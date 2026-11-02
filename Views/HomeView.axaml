@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
+             x:Class="Olympus_2.Views.HomeView"
+             x:DataType="viewmodel:HomeViewModel">
+    <Border CornerRadius="{DynamicResource XLCornerRadius}"
+            Name="Border">
+        <Grid RowDefinitions="Auto, *"
+              ColumnDefinitions="Auto, *">
+            
+            
+            
+            <!-- Sidebar-->
+            <shadUi:Sidebar Grid.Column="0" Grid.Row="0" Grid.RowSpan="2"
+                            Background="{DynamicResource CardBackgroundColor}"
+                            BorderThickness="0,0,1,0"
+                            Expanded="{Binding #Toggler.IsChecked}">
+                
+                
+                <!-- Sidebar Header -->
+                <shadUi:Sidebar.Header>
+                    <Grid RowDefinitions="Auto" ColumnDefinitions="Auto,Auto">
+                        <shadUi:Avatar Grid.Column="0" Background="Transparent" Source="../Assets/Icons/Olympus Icon.png" Margin="6"/>
+                        <StackPanel Grid.Column="1" IsVisible="{Binding #Toggler.IsChecked}" Margin="6">
+                            <Label Content="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" 
+                                   FontWeight="Bold" FontSize="14"
+                                   HorizontalAlignment="Left"
+                                   Foreground="{DynamicResource ForegroundColor}"/>
+                            
+                            <Label Content="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.Role}" 
+                                   FontStyle="Italic" FontSize="10"
+                                   Margin="4 -8 0 0"
+                                   HorizontalAlignment="Left"
+                                   Foreground="{DynamicResource ForegroundLeadColor}"/>
+                            
+                            <!--<Label Content="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.EMail}" 
+                                   FontStyle="Italic" FontSize="14"
+                                   Margin="2 0 0 0"
+                                   HorizontalAlignment="Left"
+                                   Foreground="{DynamicResource ForegroundLeadColor}"/>
+                            <Label Content="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.PhoneNumber}" 
+                                   FontStyle="Italic" FontSize="14"
+                                   Margin="2 0 0 0"
+                                   HorizontalAlignment="Left"
+                                   Foreground="{DynamicResource ForegroundLeadColor}"/>-->
+                        </StackPanel>
+                    </Grid>
+                </shadUi:Sidebar.Header>
+
+                <!-- Vertical Sidebar Content -->
+                <StackPanel Spacing="4">
+                    <Separator />
+                    
+                    <!-- Physicist Section-->
+                    <TextBlock
+                        Classes="Caption Muted"
+                        FontWeight="DemiBold"
+                        IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                        Margin="8"
+                        Text="Physicist Applications" />
+                    
+                    <!-- Go To Dashboard Button-->
+                    <shadUi:SidebarItem Content="Dashboard" Command="{Binding GoToDashboardCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="House" Foreground="{DynamicResource ForegroundColor}"/>
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    
+                    <!-- Go To Equipment Manager Button-->
+                    
+                    <shadUi:SidebarItem Content="Equipment Manager" Command="{Binding  GoToEquipmentManagerCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Factory" Foreground="{DynamicResource ForegroundColor}"/>
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    
+                    <!-- Go To Equipment Reference Button-->
+                    
+                    <shadUi:SidebarItem Content="Resources" Command="{Binding  GoToResourcesCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Book" Foreground="{DynamicResource ForegroundColor}"/>
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    
+                    <TextBlock
+                        Classes="Caption Muted"
+                        FontWeight="DemiBold"
+                        IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                        Margin="8"
+                        Text="Client Applications" />
+                    
+                    <shadUi:SidebarItem Content="Design Engineering">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <TextBlock
+                                    Classes="LucideIcon"
+                                    Foreground="{DynamicResource ForegroundColor}"
+                                    Text="&#58001;" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    
+                    <shadUi:SidebarItem Content="Design Engineering">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <TextBlock
+                                    Classes="LucideIcon"
+                                    Foreground="{DynamicResource ForegroundColor}"
+                                    Text="&#58001;" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                </StackPanel>
+
+                <!-- Sidebar Footer-->
+                <shadUi:Sidebar.Footer>
+                    <Button
+                        Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}"
+                        Background="Transparent"
+                        Padding="6"
+                        Margin="16">
+                        <LucideIcon Kind="LogOut" />
+                    </Button>
+                </shadUi:Sidebar.Footer>
+
+
+            </shadUi:Sidebar>
+            <DockPanel
+                Grid.Column="1"
+                LastChildFill="True"
+                VerticalSpacing="16">
+                <Border
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="0,0,0,1"
+                    DockPanel.Dock="Top">
+                    <StackPanel
+                        Margin="16"
+                        Orientation="Horizontal"
+                        Spacing="16">
+                        <ToggleButton
+                            Height="32"
+                            HorizontalAlignment="Left"
+                            Name="Toggler"
+                            Padding="6"
+                            Theme="{DynamicResource SideTogglerTheme}"
+                            VerticalAlignment="Top"
+                            Width="32">
+                            <Viewbox>
+                                <LucideIcon Kind="Columns2" />
+                            </Viewbox>
+                        </ToggleButton>
+                        <Rectangle
+                            Fill="{DynamicResource BorderColor}"
+                            Height="16"
+                            VerticalAlignment="Center"
+                            Width="1" />
+                        <TextBlock
+                            Classes="Small"
+                            Text="{Binding ViewTitleName}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <ContentControl Content="{Binding CurrentView}" DockPanel.Dock="Top"/>
+                <Border
+                    Background="{DynamicResource CardBackgroundColor}"
+                    CornerRadius="{DynamicResource XLCornerRadius}"
+                    Margin="16,0,16,16" />
+            </DockPanel>
+
+
+        </Grid>
+    </Border>
+</UserControl>

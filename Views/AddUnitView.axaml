@@ -1,0 +1,146 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="Olympus_2.Views.AddUnitView"
+             x:DataType="viewmodel:AddUnitViewModel">
+    <Border Background="{DynamicResource WindowBackgroundColor}">
+        <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center">
+
+            <shadUi:Card.Header>
+                <StackPanel>
+                    <shadUi:CardTitle>
+                        Add New Site
+                    </shadUi:CardTitle>
+                    <shadUi:CardDescription>
+                        Enter Site Details Below
+                    </shadUi:CardDescription>
+                </StackPanel>
+            </shadUi:Card.Header>
+
+            <StackPanel Orientation="Horizontal">
+
+
+                <StackPanel Spacing="16">
+                    <ComboBox PlaceholderText="Modality"
+                              PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                              Foreground="{DynamicResource ForegroundColor}"
+                              Text="{Binding Modality}"
+                              shadUi:ControlAssist.Label="Modality">
+                        <ComboBoxItem>X-Ray (Room)</ComboBoxItem>
+                        <ComboBoxItem>X-Ray (Portable)</ComboBoxItem>
+                        <ComboBoxItem>Fluoroscopy (Room)</ComboBoxItem>
+                        <ComboBoxItem>Fluoroscopy (C-Arm)</ComboBoxItem>
+                        <ComboBoxItem>Fluoroscopy (Mini C-Arm)</ComboBoxItem>
+                        <ComboBoxItem>Fluoroscopy (Cath Lab)</ComboBoxItem>
+                        <ComboBoxItem>CT</ComboBoxItem>
+                        <ComboBoxItem>MRI</ComboBoxItem>
+                        <ComboBoxItem>Ultrasound</ComboBoxItem>
+                        <ComboBoxItem>Mammography (Room)</ComboBoxItem>
+                        <ComboBoxItem>Mammography (Stereotactic)</ComboBoxItem>
+                        <ComboBoxItem>Mammography (Monitor)</ComboBoxItem>
+                        <ComboBoxItem>Nuclear Medicine (Gamma Camera)</ComboBoxItem>
+                        <ComboBoxItem>Nuclear Medicine (PET)</ComboBoxItem>
+                    </ComboBox>
+                    <TextBox PlaceholderText="Manufacturer"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Make}"
+                             shadUi:ControlAssist.Label="Manufacturer" />
+                    <TextBox PlaceholderText="Model"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Model}"
+                             shadUi:ControlAssist.Label="Model" />
+                    <TextBox PlaceholderText="Serial Number"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding SerialNumber}"
+                             shadUi:ControlAssist.Label="Serial Number" />
+                    <TextBox PlaceholderText="Model Number"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding ModelNumber}"
+                             shadUi:ControlAssist.Label="Model Number" />
+                    <TextBox PlaceholderText="Local ID"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding LocalID}"
+                             shadUi:ControlAssist.Label="Local ID" />
+                    <TextBox PlaceholderText="Department"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Department}"
+                             shadUi:ControlAssist.Label="Department" />
+                    <TextBox PlaceholderText="Room"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Room}"
+                             shadUi:ControlAssist.Label="Room" />
+                    <TextBox PlaceholderText="Primary Physicist in Charge"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Owner}"
+                             shadUi:ControlAssist.Label="Primary Physicist" />
+                    <TextBox PlaceholderText="Notes"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Notes}"
+                             shadUi:ControlAssist.Label="Notes" />
+
+                </StackPanel>
+                <Border IsVisible="True"
+                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="2" Margin="20"
+                        Background="{DynamicResource CardBackgroundColor}"
+                        CornerRadius="{DynamicResource 3XLCornerRadius}"
+                        ClipToBounds="True"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Height="320"
+                        Width="320" Padding="2">
+                    <Grid Background="{DynamicResource CardBackgroundColor}">
+                        <Button Background="Transparent" Command="{Binding LoadImageCommand}"
+                                CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                Width="32"
+                                Height="32"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                            <LucideIcon Kind="Camera" Height="256" Width="256"
+                                        Foreground="{DynamicResource ForegroundLeadColor}"
+                                        IsVisible="{Binding !isPhoto}" />
+                        </Button>
+                        <Image Source="{Binding Photo}"
+                               IsVisible="{Binding isPhoto}"
+                               ClipToBounds="True"
+                               Width="320"
+                               Height="320" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <shadUi:Card.Footer>
+                <StackPanel Orientation="Horizontal">
+                    <Button Background="{DynamicResource DestructiveColor}"
+                            Foreground="{DynamicResource ForegroundColor}"
+                            Command="{Binding CancelCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <LucideIcon Kind="X" />
+                            <Label Content="Cancel" />
+                        </StackPanel>
+                    </Button>
+                    <Button Background="{DynamicResource ButtonBackground}"
+                            Foreground="{DynamicResource ForegroundColor}"
+                            Command="{Binding AddUnitCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <LucideIcon Kind="Plus" />
+                            <Label Content="Add New Unit" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </shadUi:Card.Footer>
+        </shadUi:Card>
+    </Border>
+</UserControl>

@@ -1,0 +1,101 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Olympus_2.App"
+             xmlns:local="using:Olympus_2"
+             RequestedThemeVariant="Default"
+             xmlns:themes="clr-namespace:ShadUI;assembly=ShadUI">
+    <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <themes:ShadTheme />
+        <FluentTheme />
+        <StyleInclude Source="avares://TreeDataGrid.Avalonia/Themes/Fluent.axaml"/>
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+    </Application.Styles>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <!-- SHAD UI-->
+            <!-- Basic Colors-->
+            <SolidColorBrush x:Key="ForegroundColor">#FFE5E5E5</SolidColorBrush>
+            <SolidColorBrush x:Key="ForegroundLeadColor">#FFA1A1AA</SolidColorBrush>
+            <SolidColorBrush x:Key="BackgroundColor">#00FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="MutedColor">#FFA0A0A9</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor">#ff353535</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor60">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor30">#4c353535</SolidColorBrush>
+            <SolidColorBrush x:Key="OutlineColor">#ff3e3e3e</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostColor">#ff252525</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostHoverColor">#7f252525</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostHoverColor50">#33252525</SolidColorBrush>
+            <SolidColorBrush x:Key="SelectionColor">#0ce5e5e5</SolidColorBrush>
+
+            <!-- Theme Colors -->
+            <SolidColorBrush x:Key="PrimaryColor">#ffe5e5e5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor75">#bfe5e5e5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor50">#80e5e5e5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor10">#19e5e5e5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryForegroundColor">#ff18181b</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor">#ff2c2c30</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor75">#bf2c2c30</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor50">#802c2c30</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryForegroundColor">#ffe5e5e5</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor">#ff9d4042</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor75">#bf8d4042</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor50">#809d4042</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveForegroundColor">#ffe5e5e5</SolidColorBrush>
+
+            <!-- Notification Colors -->
+            <SolidColorBrush x:Key="InfoColor">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor60">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor20">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor10">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor5">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor60">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor20">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor10">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor5">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor60">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor20">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor10">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor5">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor60">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor20">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor10">#ff262626</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor5">#ff262626</SolidColorBrush>
+
+            <!-- Specific Control Colors -->
+            <SolidColorBrush x:Key="BusyAreaOverlayColor">#1971717a</SolidColorBrush>
+            <SolidColorBrush x:Key="CardBackgroundColor">#ff171717</SolidColorBrush>
+            <SolidColorBrush x:Key="DialogOverlayColor">#ff000000</SolidColorBrush>
+            <SolidColorBrush x:Key="DialogBackgroundColor">#ff0a0a0a</SolidColorBrush>
+            <SolidColorBrush x:Key="TitleBarBackgroundColor">#ff0a0a0a</SolidColorBrush>
+            <SolidColorBrush x:Key="WindowBackgroundColor">#ff0a0a0a</SolidColorBrush>
+            <SolidColorBrush x:Key="WindowButtonHoverColor">#0dfafafa</SolidColorBrush>
+            <SolidColorBrush x:Key="SidebarBackgroundColor">#ff0a0a0a</SolidColorBrush>
+            <SolidColorBrush x:Key="SwitchBackgroundColor">#ff282828</SolidColorBrush>
+            <SolidColorBrush x:Key="SwitchForegroundColor">#fffafafa</SolidColorBrush>
+            <SolidColorBrush x:Key="TabItemSelectedColor">#ff09090b</SolidColorBrush>
+            <SolidColorBrush x:Key="TabItemsBackgroundColor">#ff27272a</SolidColorBrush>
+
+            <!-- Corner Radius -->
+            <CornerRadius x:Key="SmCornerRadius">6</CornerRadius>
+            <CornerRadius x:Key="MdCornerRadius">8</CornerRadius>
+            <CornerRadius x:Key="LgCornerRadius">10</CornerRadius>
+            <CornerRadius x:Key="XLCornerRadius">14</CornerRadius>
+            <CornerRadius x:Key="2XLCornerRadius">18</CornerRadius>
+            <CornerRadius x:Key="3XLCornerRadius">22</CornerRadius>
+            <CornerRadius x:Key="4XLCornerRadius">26</CornerRadius>
+            <CornerRadius x:Key="FullCornerRadius">999</CornerRadius>
+
+
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

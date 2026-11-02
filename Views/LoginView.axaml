@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
+             x:Class="Olympus_2.Views.LoginView"
+             x:DataType="viewmodel:LoginViewModel">
+    
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Return" 
+                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}" 
+                    CommandParameter="{Binding LoginParameters}"/>
+        <KeyBinding Gesture="Escape" 
+                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}" />
+    </UserControl.KeyBindings>
+    
+    
+    <Border Background="{DynamicResource WindowBackgroundColor}">
+        <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" >
+            <shadUi:Card.Header>
+                <StackPanel>
+                    <Image Source="../Assets/Logos/Olympus Logo.png" Width="600" Margin="0 0 0 32"/>
+                    <shadUi:CardTitle>Welcome to Olympus!</shadUi:CardTitle>
+                    <shadUi:CardDescription>Please Enter Your Login Credentials Below:</shadUi:CardDescription>
+                </StackPanel>
+            </shadUi:Card.Header>
+            <StackPanel Spacing="16">
+                <TextBox PlaceholderText="Username" shadUi:ControlAssist.Label="Name" 
+                         Text="{Binding UsernameText}"/>
+                <TextBox PlaceholderText="Password" shadUi:ControlAssist.Label="Password"
+                         Text="{Binding PasswordText}"/>
+                
+            </StackPanel>
+            <shadUi:Card.Footer>
+                <DockPanel>
+                    <Button
+                        Classes="Outline"
+                        HorizontalAlignment="Left"
+                        Margin="0,20,0,0"
+                        FontWeight="Bold"
+                        Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <LucideIcon Kind="LogOut"/>
+                            <Label>
+                                Exit
+                            </Label>
+                        </StackPanel>
+                        
+                    </Button>
+                    <Button
+                        Classes="Primary"
+                        HorizontalAlignment="Right"
+                        Margin="0,20,0,0"
+                        FontWeight="Bold"
+                        Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
+                        CommandParameter="{Binding LoginParameters}">
+                        <StackPanel Orientation="Horizontal">
+                            <LucideIcon Kind="LogIn"/>
+                            <Label>
+                                Login
+                            </Label>
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
+            </shadUi:Card.Footer>
+        </shadUi:Card>
+    </Border>
+</UserControl>

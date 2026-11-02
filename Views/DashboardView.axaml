@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:sys="clr-namespace:System;assembly=netstandard"
+             xmlns:scg="clr-namespace:System.Collections.Generic;assembly=netstandard"
+             mc:Ignorable="d" d:DesignWidth="2540" d:DesignHeight="1400"
+             x:Class="Olympus_2.Views.DashboardView"
+             x:DataType="viewmodel:DashboardViewModel">
+    <Border>
+        <Grid RowDefinitions="4*, 9*" ColumnDefinitions="*, *, *, *, *" ColumnSpacing="6" RowSpacing="6" Margin="6">
+            <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" Height="300" Width="350">
+                <shadUi:Card.Header>
+                    <StackPanel>
+                        <shadUi:CardTitle>
+                            Total Facility Count
+                        </shadUi:CardTitle>
+                        <shadUi:CardDescription FontStyle="Italic" FontSize="">
+                            Active and Archived in Database
+                        </shadUi:CardDescription>
+                    </StackPanel>
+                </shadUi:Card.Header>
+                <TextBlock Foreground="{DynamicResource ForegroundColor}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="64"
+                           FontWeight="DemiBold" Margin="-14"
+                           Text="{Binding SubfacilityCount}"/>
+                <shadUi:Card.Footer>
+                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
+                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
+                        Last updated 26 September 2026 7:18:00 PM
+                    </Label>
+                </shadUi:Card.Footer>
+            </shadUi:Card>
+
+            <shadUi:Card Grid.Row="0" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Height="300" Width="350">
+                <shadUi:Card.Header>
+                    <StackPanel>
+                        <shadUi:CardTitle>
+                            Facility Count
+                        </shadUi:CardTitle>
+                        <shadUi:CardDescription FontStyle="Italic" FontSize="">
+                            Tested by Current User
+                        </shadUi:CardDescription>
+                    </StackPanel>
+                </shadUi:Card.Header>
+                <TextBlock Foreground="{DynamicResource ForegroundColor}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="64"
+                           FontWeight="DemiBold" Margin="-14">
+                    7
+                </TextBlock>
+                <shadUi:Card.Footer>
+                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
+                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
+                        Last updated 26 September 2026 7:18:00 PM
+                    </Label>
+                </shadUi:Card.Footer>
+            </shadUi:Card>
+
+            <shadUi:Card Grid.Column="2" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Height="300" Width="350">
+                <shadUi:Card.Header>
+                    <StackPanel>
+                        <shadUi:CardTitle>
+                            Total Unit Count
+                        </shadUi:CardTitle>
+                        <shadUi:CardDescription FontStyle="Italic">
+                            Current User is Responsible For
+                        </shadUi:CardDescription>
+                    </StackPanel>
+                </shadUi:Card.Header>
+                <TextBlock Foreground="{DynamicResource ForegroundColor}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="64"
+                           FontWeight="DemiBold" Margin="-14">
+                    108
+                </TextBlock>
+                <shadUi:Card.Footer>
+                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
+                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
+                        Last updated 26 September 2026 7:18:00 PM
+                    </Label>
+                </shadUi:Card.Footer>
+            </shadUi:Card>
+
+            <shadUi:Card Grid.Column="3" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Height="300" Width="350">
+                <shadUi:Card.Header>
+                    <StackPanel>
+                        <shadUi:CardTitle>
+                            Unit Status
+                        </shadUi:CardTitle>
+                        <shadUi:CardDescription FontStyle="Italic" FontSize="">
+                            Due | Reporting | Completed
+                        </shadUi:CardDescription>
+                    </StackPanel>
+                </shadUi:Card.Header>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="14">
+                    <TextBlock Foreground="{DynamicResource ForegroundColor}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="64"
+                               FontWeight="DemiBold">
+                        17
+                    </TextBlock>
+                    <Separator Width="1" Height="16" Foreground="{DynamicResource ForegroundLeadColor}" />
+                    <TextBlock Foreground="{DynamicResource ForegroundColor}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="64"
+                               FontWeight="DemiBold">
+                        16
+                    </TextBlock>
+                    <Separator Width="1" Height="16" Foreground="{DynamicResource ForegroundLeadColor}" />
+                    <TextBlock Foreground="{DynamicResource ForegroundColor}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="64"
+                               FontWeight="DemiBold">
+                        75
+                    </TextBlock>
+
+                </StackPanel>
+
+                <shadUi:Card.Footer>
+                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
+                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
+                        Last updated 26 September 2026 7:18:00 PM
+                    </Label>
+                </shadUi:Card.Footer>
+            </shadUi:Card>
+
+            <Calendar Grid.Column="4" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      CornerRadius="{DynamicResource XLCornerRadius}"
+                      Background="{DynamicResource CardBackgroundColor}">
+
+            </Calendar>
+            <Border Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" >
+                <TabControl Padding="6">
+                    <TabControl.Items>
+                        <TabItem Header="Preview">
+                            <Border Background="{DynamicResource CardBackgroundColor}" 
+                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" 
+                                    CornerRadius="{DynamicResource XLCornerRadius}">
+                                <lvc:PieChart Height="750" Width="750"
+                                              Series="{Binding Series}"
+                                              Foreground="{DynamicResource ForegroundColor}"
+                                              Margin="16">
+                                    <lvc:PieChart.Title>
+                                        <lvc:XamlDrawnLabelVisual Text="My chart title"
+                                            Paint="{lvc:SolidColorPaint Color='#EEEEEE'}"
+                                            TextSize="25"
+                                            Padding="{lvc:Padding '15'}" />
+                                    </lvc:PieChart.Title>
+                                </lvc:PieChart>
+                            </Border>
+                        </TabItem>
+                        <TabItem Header="Code">
+                            <shadUi:Card HasShadow="True" Padding="48">
+                                <TextBlock
+                                    Classes="h2"
+                                    Text="Tab 2"
+                                    TextWrapping="Wrap" />
+                            </shadUi:Card>
+                        </TabItem>
+                    </TabControl.Items>
+                </TabControl>
+            </Border>
+            <Grid Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" RowDefinitions="*,*,*" ColumnSpacing="6"
+                  RowSpacing="6">
+                <Border Grid.Row="0" Background="{DynamicResource CardBackgroundColor}"
+                        CornerRadius="{DynamicResource XLCornerRadius}" />
+                <Border Grid.Row="1" Background="{DynamicResource CardBackgroundColor}"
+                        CornerRadius="{DynamicResource XLCornerRadius}" />
+                <Border Grid.Row="2" Background="{DynamicResource CardBackgroundColor}"
+                        CornerRadius="{DynamicResource XLCornerRadius}" />
+
+            </Grid>
+
+        </Grid>
+
+
+    </Border>
+
+</UserControl>
