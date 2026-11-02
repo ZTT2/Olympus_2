@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AvaloniaProject">
+    <option name="projectPerEditor">
+      <map>
+        <entry key="App.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/AddFacilityView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/AddSiteView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/AddUnitView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/DashboardView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/EditFacilityView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/EditSiteView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/EditUnitView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/EquipmentManagerView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/HomeView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/LoginView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/MainWindow.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/ResourceView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/Resources/ResourceView.axaml" value="Olympus_2.csproj" />
+      </map>
+    </option>
+  </component>
+</project>
