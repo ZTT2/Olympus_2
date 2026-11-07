@@ -119,7 +119,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Test equipment | `TestInstrument`, `InstrumentManager` | `TestInstruments`, `TestSessionInstruments` | `TestEquipmentViewModels` | — |
 | QC | `Models/Qc/QualityControl` | `QcChecks`, `QcRecords` | `QualityControlViewModels` | — |
 | Dosimetry | `Models/Dosimetry/*` (`DoseCalculator`, `DoseWorksheet`, `DoseReports`) | `DoseReports`, `DoseReportUnits` | `DosimetryViewModels` | `DoseReportService` |
-| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Data/Ncrp*` (incl. `NcrpCtData`), `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `CtShieldingCalculator`, `NmShieldingCalculator`, `OutsideDesign`, `RadionuclideData`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
+| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Models/Shielding/` (`ShieldingVerification`, `ShieldingVerificationManager`); `Data/Ncrp*` (incl. `NcrpCtData`), `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers`, `ShieldingVerifications`, `ShieldingVerificationBarriers`, `ShieldingVerificationPoints` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `CtShieldingCalculator`, `NmShieldingCalculator`, `OutsideDesign`, `RadionuclideData`, `ShieldingVerificationCalculator`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
@@ -201,7 +201,8 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
   `ALTER TABLE … ADD COLUMN` for new columns. Nothing is dropped or renamed. Each new table or column
   gets a migration test.
 * **No SQLite foreign keys.** Relationships (see the ER diagram in CODEBASE.md §3.3) are enforced in
-  managers: `DeleteUnit` removes its attached reports, test sessions and results; a reference model
+  managers: `DeleteUnit` removes its attached reports, test sessions and results, and its shielding
+  designs with their barriers and verifications; a reference model
   with linked units can't be deleted; signed test sessions and used instruments can't be deleted.
 * SQLite runs in **WAL** mode; a `PRAGMA quick_check` failure at start-up is logged, not fatal.
 
@@ -257,7 +258,8 @@ accounts runs with nobody signed in.
 `AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a
 change and its audit entry commit together. Covered (by the `AuditTrail` calls present on 7 Nov 2026):
 unit edits and deletions, account updates, test sessions and results (including signing and
-amendments), site contacts, QC, follow-ups and dose reports (without patient names or MRNs). Not
+amendments), shielding verifications (including signing and amendments), site contacts, QC, follow-ups
+and dose reports (without patient names or MRNs). Not
 covered: sites, unit and account creation, account deletion, reference models, resources, shielding
 designs, instruments, calendar tasks. New regulated data must be audited.
 
@@ -394,6 +396,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D21 | CT designs use a separate calculator (`CtShieldingCalculator`) returning the same `BarrierResult`; workload is per design (head/body procedures, DLP, contrast %), not per source, and isocentres share it equally. Lead and concrete use the NCRP 147 CT-scatter fits; other materials fall back to Table A.1 with a warning. | The DLP method has different inputs and fits from NCRP 147 radiographic; one result type keeps the barrier table, the report and the Additional column unchanged. Missing CT fits are flagged rather than hidden. | 2026-11-07 |
 | D22 | DICOM is read with **fo-dicom** (MS-PL) and compressed pixel data decoded with **fo-dicom.Codecs** (native libraries for Windows, Linux and macOS). If the codecs can't load, compressed images are reported as skipped and everything else works. | A mature parser for the hard parts (Part 10, sequences, transfer syntaxes, anonymisation); writing our own reader would not decode compressed files. Shared by the DICOM import plan and the DICOM Viewer. | 2026-11-07 |
 | D23 | Nuclear medicine designs (`NmShieldingCalculator`) keep the workload on each source location (in the floorplan JSON), attenuate each location by its own nuclide's curve and solve the thickness numerically; F-18 uses TG-108's dose rate constant, other nuclides the air-kerma constant as dose (flagged, overridable); an optional 0.02 mSv-in-any-hour check for uncontrolled areas. Outside designs are recorded, not calculated (`OutsideDesign`). All return the same `BarrierResult`. | Mixed nuclides need per-source curves (the user's rule that sources add, D20); per-location data in the drawing avoids a sources table. One result type keeps the table, report and Additional column unchanged. | 2026-11-07 |
+| D24 | Shielding verifications are their own records (`ShieldingVerificationManager`, three tables created with the design tables) linked to a design and unit. They key design barriers by floorplan wall id, else barrier name, and snapshot what the design specified, the check source and the meter, and store every computed result. Signed verifications are locked and amended like test sessions (D14), and audited. Results are worst-of: point → barrier → verification; an untested barrier makes the verification Incomplete. Deleting a unit now deletes its shielding designs (and so their verifications). | Design barrier rows are replaced on every design save, so their IDs can't be referenced; a signed survey must not change when the design, inventory or reference data change later (D7). Deleting a unit used to leave its designs orphaned. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

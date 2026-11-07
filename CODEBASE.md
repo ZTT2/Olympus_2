@@ -42,7 +42,7 @@ Read this and §14 first; open other sections only for the area a change touches
 | Sites & units | `Models/EquipmentManager.cs` | — | `EquipmentManagerViewModel.cs`, `AddSite*`, `EditSite*` | `ViewModels/` | §6, §11.3 |
 | Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
 | Daily/weekly QC, dosimetry | `Models/Qc/QualityControl.cs`, `Models/Dosimetry/` | — | `QcCheckEditor*`, `DosimetryViewModels.cs` | `Calculation/` | §8.14–8.15 |
-| Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel.cs`; `Controls/FloorplanCanvas.cs` | `Floorplan/`, `Calculation/` | §9 |
+| Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Models/Shielding/` (verifications), `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs`, `NmShieldingCalculator.cs`, `ShieldingVerificationCalculator.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel.cs`; `Controls/FloorplanCanvas.cs` | `Floorplan/`, `Calculation/` | §9 |
 | DICOM viewer | `Models/Imaging/` | `Services/Dicom/`, `Services/Imaging/`, `ImageService.cs` | `DicomViewerViewModel*.cs`; `Controls/DicomImageCanvas*.cs` | `Imaging/` | §8.17 |
 | Calendar & follow-ups | `Models/CalendarTask.cs`, `CalendarTaskRepository.cs` (`EnsureTables()`) | — | `CalendarDayCell.cs`, `FollowUpViewModels.cs` | `ViewModels/` | §8.9, §8.12 |
 | Shell, pages, dialogs | `Data/ApplicationPageNames.cs`, `Factories/PageFactory.cs` | `LauncherService.cs`, `CrashHandler.cs`, `BackupService.cs` | `HomeViewModel.cs`, `DashboardViewModel.cs`, `App.axaml.cs` (registration), `Dialog.Register<>` | `ViewModels/PageOpeningTests.cs`, `Views/` | §2, §11 |
@@ -217,6 +217,9 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `UnitReports` | `UnitReportManager` | ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate | Files live under `Assets/Reports/<unit>/`. |
 | `ShieldingDesigns` | `ShieldingManager` | ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, Created/ModifiedDate, FloorplanImagePath, FloorplanData (JSON), BeamKvp, TubeOutput, CalculationMethod | Later columns added by `ShieldingManager.EnsureColumn`. |
 | `ShieldingBarriers` | `ShieldingManager` | ID, DesignID, WallId, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent, Notes | |
+| `ShieldingVerifications` | `ShieldingVerificationManager` | ID, DesignID, UnitID, Date, Surveyor, Method, Status, Result, ResultReason, Notes, check-source snapshot (SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate), meter snapshot (MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading), ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration, Version, SignedBy, SignedCredentials, SignedDate, Created/ModifiedDate | Created by `ShieldingManager.CreateTables`. Audited (entity `ShieldingVerification`). |
+| `ShieldingVerificationBarriers` | `ShieldingVerificationManager` | ID, VerificationID, BarrierKey (wall id or barrier name), BarrierName, Material, SpecifiedThickness, RequiredLeadEquivalent, Result, ResultReason, Notes | Snapshot of the design barrier at the survey. |
+| `ShieldingVerificationPoints` | `ShieldingVerificationManager` | ID, VerificationID, BarrierKey, Label, X, Y, SourceDistance, DetectorDistance, OpenDistance, OpenReading, ShieldedReading, PointBackground, CountTimeSeconds, Notes, SortOrder, Transmission, InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, Result, ResultReason | Results stored so signed records don't change. |
 | `ReferenceUnitModels` | `ReferenceDataManager` | ID, Modality (group), Make, Model, UnitType, Data (JSON of field values), Notes, Created/ModifiedDate | Unique make + model per modality group. |
 | `Resources` | `ReferenceDataManager` | ID, Modality (group or "General"), SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate | |
 | `TestSessions` | `TestManager` | ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status (Draft/Complete), OverallResult, Notes, Created/ModifiedDate | Index on (UnitID, TestDate). |
@@ -239,12 +242,14 @@ erDiagram
     TestSessions ||--o{ TestResults : "SessionID"
     Units ||--o{ ShieldingDesigns : "UnitID"
     ShieldingDesigns ||--o{ ShieldingBarriers : "DesignID"
+    ShieldingDesigns ||--o{ ShieldingVerifications : "DesignID"
+    ShieldingVerifications ||--o{ ShieldingVerificationPoints : "VerificationID"
     Units ||--o{ UnitReports : "UnitID"
     Users ||--o{ ClientSites : "UserID"
     Sites ||--o{ ClientSites : "SiteID"
 ```
 
-Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, test sessions and results; `DeleteSite` removes its `ClientSites` rows; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked.
+Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, test sessions and results, and its shielding designs with their verifications; `ShieldingManager.DeleteDesign` removes its barriers and verifications; `DeleteSite` removes its `ClientSites` rows; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked.
 
 ---
 
@@ -697,6 +702,20 @@ frees decoded frames and deletes ZIP temporary folders. `Models.Imaging.PixelPoi
 * `Services/DocumentReaders.cs` › `PdfDrawingImporter`: `PageCount(bytes)`, `RenderPage(bytes, index)` at 200 dpi, capped at 6000 px on the long side (`ScaleFor`). `ImageService.PickPdfAsync` returns the picked PDF's bytes. `Services/LengthParser.cs`: `ParseMetres`.
 * `ShieldingReportService`: `CreateData(site, unit, design)` (renders the floorplan on the UI thread) and `GeneratePdf` (US Letter landscape): info panels, barrier requirements, floorplan, zones, calculation details (per-source kerma when sources are combined), method. Barrier results use the same `CombinedSourcesFor` inputs as the editor. NM designs get a TG-108 panel, a source-locations table, TG-108 method lines and P in mSv/wk; outside designs an outside-design panel, Specified and Required (designer) columns and their own method lines. CT designs get a CT workload panel, CT method lines and "CT scatter (DLP)" in place of U and preshielding; `CalculateBarrier` (internal) exposes one barrier's result for tests.
 
+### 9.5 Shielding verification (`Models/Shielding/`, `Services/ShieldingVerificationCalculator.cs`; architecture.md D24)
+
+Phase 5 of the shielding verification plan: model, storage and calculation; no UI yet (Phase 7).
+
+* `ShieldingVerification`: design, unit, date, surveyor, `Method` (`VerificationMethods`: Check source / X-ray beam), `Status` (`VerificationStatuses`: Draft → Complete → Signed), `Result` / `ResultReason`, check-source snapshot (instrument id, name, nuclide, activity + `ActivityUnits`, reference date; `SourceActivityMBq`), meter snapshot (id, name, serial, calibration due, maximum reading), `ReadingUnit` (`ReadingUnits`: µSv/h, µGy/h, mR/h, µR/h, cpm and the integrated µSv, µGy, mR, µR; conversions through air kerma at 8.76 mGy/R), `DetectionMode` (`DetectionModes`), background, reference tolerance (20 %, 0 = off), pass fraction (0.9), x-ray kVp, mAs and filtration, version and signature, transient `AmendmentReason`; `Barriers`, `Points`, `PointsFor(barrier)`.
+* `ShieldingVerificationBarrier`: one design barrier, keyed by `BarrierKey` = the barrier's `WallId`, else its name (design barrier IDs change on every design save). `From(barrier)` snapshots name, material, specified shielding (`SpecifiedThickness`, else the existing `Thickness`) and the required lead equivalent (or the required thickness for lead).
+* `ShieldingVerificationPoint`: label, floorplan position, source-to-barrier and barrier-to-detector distances (`ShieldedDistance` = their sum), optional `OpenDistance`, open and shielded readings, point background, count time, notes; stored results: `Transmission`, `InferredLeadEquivalent`, `SpecifiedLeadEquivalent`, `BelowDetection`, `MeetsRequired`, `Result`, `ResultReason`, `InferredDisplay` ("≥ X mm Pb" when below detection).
+* `VerificationResults`: Pass, Fail, Inconclusive, Incomplete, Not tested; `Rank` / `Worst` (Fail is worst).
+* `ShieldingVerificationManager` (static): `CreateTables` (called from `ShieldingManager.CreateTables`), `GetForDesign`, `GetForUnit`, `LatestForDesign`, `Get` (with barriers and points), `BarriersFromDesign(design)` (one per key), `Save` (validates; replaces barriers and points; signed → needs `AmendmentReason`, bumps `Version`, keeps the signature; an unsigned save never stores a signature), `Sign` (Complete only), `Delete` (not when signed), `DeleteForDesign` / `DeleteForUnit` (inside the caller's transaction). Every write calls `EnsureCanEdit` and is audited as `ShieldingVerification` (Created, Changed fields, Signed, Amended Version + Reason, Deleted).
+* `ShieldingVerificationCalculator` (pure):
+  * `VerificationEnergy`: `ForNuclide` (radionuclide data curves) or `ForKvp` (NCRP 147 Table A.1 at the nearest tabulated kVp, with a note); `Transmission`, `Thickness`, `LeadThickness(B)`, `LeadEquivalentOf(material, mm)`, `Label` (quoted with every lead equivalent). `EnergyFor(verification, out problem)`.
+  * `EvaluatePoint` → `PointEvaluation`: net readings (point background, else the verification's); open reading corrected by (d_open/d_shielded)² when taken elsewhere; B = net shielded / net open; inferred Pb-eq at the check energy; specified Pb-eq of the specified material at the same energy (`ThicknessParser`); Pass when inferred ≥ pass fraction × specified, else Fail. Below detection — count mode with a count time: Currie L_D = 2.71 + 4.65√B (`CurrieDetectionLimit`); otherwise a net shielded reading ≤ 0, bounded by the background — gives a lower bound: Pass or Inconclusive. Missing readings, distances, specification or data → Incomplete with the reason. Warnings: a reading over the meter maximum; an open reading outside the tolerance of `ExpectedOpenReading` (Γ·A(t)/d² from `DecayCorrectedActivityMBq` in rate units, or tube output × mAs/60/d² for x-ray in integrated units; none for counts). `Apply` copies it onto the point.
+  * `Evaluate(verification, design)`: every point; each barrier takes its worst point (none → Not tested); the verification takes its worst barrier, and any untested barrier makes it Incomplete rather than Pass.
+
 ---
 
 ## 10. Shared services
@@ -895,6 +914,8 @@ Test kinds:
 
 **`NmShieldingTests`** — TG-108's F-18 dose rate constant and patient attenuation; R_t = 0.832 for an hour of F-18; one patient an hour at 1 m; closed-form agreement for one nuclide; decay before arrival, vials, voiding, body transmission, distance; mixed nuclides each through their own curve (transmitted dose equals the goal); concrete with a lead equivalent; the hourly limit governing only in uncontrolled areas; unknown nuclides, missing inputs and fits reported; `NmSourcesFor`; `DoseRateConstant` from the data file.
 
+**`VerificationCalculatorTests`** — Cs-137 transmission gives the published lead HVL, TVL and MVL; the 0.9 × specified pass rule and a custom pass fraction; background and point background; inverse-square correction of the open reading (and the missing-distance case); gypsum converted to lead at Tc-99m; the x-ray method on Table A.1 at the nearest kVp; below-detection lower bounds (Pass or Inconclusive) and Currie's L_D in count mode; incomplete inputs; the open-reading cross-check and its tolerance; decay correction; unit conversions; the x-ray reference reading; meter-maximum warnings; meets-required; barrier and verification aggregation; barrier keys and snapshots; `Worst`.
+
 **`CombinedSourcesTests`** — several sources on one barrier: one listed source equals its own distance and workload; kerma is summed before the thickness is found; two equal sources double the kerma; own or design workload per patient; a failing source names itself; secondary barriers combine too.
 
 **`NcrpTableA1Tests`, `NcrpTable45Tests`, `NcrpTable47Tests`** — the transcribed NCRP tables.
@@ -941,6 +962,8 @@ Test kinds:
 * `EquipmentManagerTests`: site and unit CRUD, duplicate names and serials ignored, creating tables twice is harmless.
 * `UserAuthenticationTests`: a fresh database's default administrator must choose a new password and is created once; wrong credentials rejected; plain-text passwords from older databases are hashed and still work.
 * `ShieldingManagerTests`: design round trip with all fields and barriers, barrier replacement, per-unit listing and counts, image files deleted with the design, old databases migrated.
+
+**`ShieldingVerificationTests.cs`** — verification round trip (snapshots, barriers, points, stored results, audit); points replaced and newest-first listing; signing only when complete, signed verifications locked, amendments with a reason bump the version and are audited; an unsigned save can't claim a signature; drafts deleted with their rows; deleting a design or unit removes its verifications (and the unit's designs); invalid verifications refused; older databases get the tables.
 
 **`ReferenceDataTests.cs`**
 
@@ -1126,3 +1149,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Shielding verification, phase 3: NCRP 147 CT designs (DLP method) — CT workload on the Design tab, CT-scatter fits at 120/140 kVp, isocentres sharing the workload, CT report panels and method (architecture.md D21). | 622 → 650 |
 | 2026-11-07 | Shielding verification, phase 4: nuclear medicine designs (AAPM TG-108, any nuclide, per-location workload, mixed nuclides solved numerically, 0.02 mSv-in-any-hour check; architecture.md D23); outside designs (recorded, not calculated); "Shielded modalities" filter adds gamma camera and PET. | 650 → 771 (with the DICOM work) |
 | 2026-11-07 | DICOM Viewer (sub-project A of the image series spec): shared fo-dicom reader, series import (files, folders, DICOMDIR, ZIP), slices, window/level, header, measurements (distance, angle, ellipse/rectangle/freehand ROI, profile + FWHM, probe, text), 1/2/4 synchronised panes with mirrored ROIs, PNG export. | 779 |
+| 2026-11-07 | Shielding verification, phase 5: verification model, storage and calculator (check source or x-ray beam; inferred vs specified lead equivalent at the check energy; below-detection lower bounds; signing, amendments, audit; architecture.md D24). Deleting a unit now also deletes its shielding designs. | 803 → 831 |

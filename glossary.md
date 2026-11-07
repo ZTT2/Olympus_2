@@ -193,6 +193,19 @@ use the **canonical term**.
 | Radionuclide data | Half-life, exposure-rate constant, lead layers and broad-beam transmission fits for each radionuclide: the built-in table plus data-folder overrides. | | `RadionuclideTable`, `RadionuclideDataService`, `Radionuclide`; `radionuclide-data.json` |
 | Exposure-rate constant (Γ) | Exposure rate at 1 cm per unit activity, R·cm²/(mCi·h); converted to the air-kerma rate constant in µGy·m²/(MBq·h). *Avoid:* gamma constant, specific gamma-ray constant. | | `ExposureRateConstant`, `AirKermaRateConstant` |
 | Lead layers | Lead thicknesses giving transmission 1/2, 1/4, 1/10, 1/100 and 1/1000 for a nuclide (HVL, QVL, TVL, CVL, MVL). | | `RadionuclideTable.LeadLayers` |
+| Shielding verification | A survey of an installed room against its shielding design: each barrier's transmission measured, its lead equivalent inferred and compared with the specification. Draft → Complete → Signed. *Avoid:* shielding survey, verification survey (that is a design type), verification (alone) outside shielding. | Shielding Verification | `ShieldingVerification`, `ShieldingVerificationManager`; table `ShieldingVerifications` |
+| Verification method | How transmission is measured: Check source or X-ray beam. *Avoid:* method (alone). | Method | `ShieldingVerification.Method`, `VerificationMethods` |
+| Check source | A sealed radioactive source used to measure barrier transmission (decay-corrected from its reference date). Its details are kept on the verification as they were when used. *Avoid:* source (alone). | Check source | `ShieldingVerification.SourceNuclide`, `SourceActivity`, `SourceActivityUnit`, `SourceReferenceDate`, `SourceActivityMBq`; `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` |
+| Verification barrier | A design barrier as recorded on a verification, keyed by its floorplan wall id or name, with a snapshot of the specification. | Barrier | `ShieldingVerificationBarrier`, `BarrierKey`; table `ShieldingVerificationBarriers` |
+| Measurement point | One place on a barrier where open and shielded readings were taken. *Avoid:* survey point, reading (alone). | Point | `ShieldingVerificationPoint`; table `ShieldingVerificationPoints` |
+| Open / shielded reading | The meter reading without the barrier between source and detector, and with it. | Open, Shielded | `OpenReading`, `ShieldedReading`, `OpenDistance` |
+| Inferred lead equivalent | The lead thickness giving the measured transmission at the check energy; "≥ X mm Pb" when the shielded reading is below detection. | Inferred (mm Pb) | `InferredLeadEquivalent`, `BelowDetection`, `InferredDisplay` |
+| Specified lead equivalent | The specified shielding converted to lead at the same check energy. | Specified (mm Pb) | `SpecifiedLeadEquivalent`; `VerificationEnergy.LeadEquivalentOf` |
+| Check energy | The nuclide or beam kVp a verification measures at; every lead equivalent is quoted with it because lead equivalence depends on energy. | | `VerificationEnergy` (`ForNuclide`, `ForKvp`), `Label` |
+| Pass fraction | A barrier passes when its inferred lead equivalent is at least this share (0.9) of the specified one. | | `ShieldingVerification.PassFraction` |
+| Below detection | A shielded reading not distinguishable from background: Currie's L_D in count mode, else a net reading ≤ 0. Gives a lower bound. | | `BelowDetection`, `ShieldingVerificationCalculator.CurrieDetectionLimit` |
+| Verification result | Pass, Fail, Inconclusive (below detection, bound short of the specification), Incomplete (something missing), Not tested (barrier with no points); worst-of from point to barrier to verification. *Avoid:* status for these (status is Draft/Complete/Signed). | Result | `VerificationResults`, `Result`, `ResultReason` |
+| Reading unit | The unit a survey meter reads in: µSv/h, µGy/h, mR/h, µR/h, cpm, or integrated µSv, µGy, mR, µR. | Reading unit | `ShieldingVerification.ReadingUnit`, `ReadingUnits`, `DetectionMode`, `DetectionModes` |
 
 ## DICOM and images
 
@@ -259,7 +272,7 @@ Words that mean several things. Always qualify them.
 | Word | Use instead |
 |---|---|
 | report | attached report · test report · visit report · dose report · shielding report · (page) Client Report Viewer |
-| status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status |
+| status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status · verification status (Draft/Complete/Signed; its outcome is the verification result) |
 | test | test (one protocol check) · test session (one run) · QC check (never "test") · unit tests (the xUnit suite) |
 | protocol | test protocol · CT default protocol |
 | modality | unit modality · modality group |
@@ -269,8 +282,8 @@ Words that mean several things. Always qualify them.
 | check | QC check only |
 | issue | follow-up (UI and docs); `TestIssue` in code |
 | design | shielding design; UI design work is "layout" |
-| method | test method (how readings become a result) · calculation method (shielding design) |
-| source | floorplan source (radiation source on a shielding floorplan) · check source (Phase 6, test equipment) · data source / citation (`DataSource`, reference values) |
+| method | test method (how readings become a result) · calculation method (shielding design) · verification method (check source or x-ray beam) |
+| source | floorplan source (radiation source on a shielding floorplan) · check source (shielding verification; test equipment from Phase 6) · data source / citation (`DataSource`, reference values) |
 | session | test session; time signed in is a "sign-in" |
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit); never a test session |
