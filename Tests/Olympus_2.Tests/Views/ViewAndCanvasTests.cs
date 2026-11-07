@@ -416,4 +416,28 @@ public class FloorplanCanvasInteractionTests
         Assert.Empty(h.Vm.Floorplan.Items);
         h.Window.Close();
     }
+
+    [AvaloniaFact]
+    public void Escape_in_a_text_box_cancels_the_insert_tool()
+    {
+        var h = Open();
+        h.Vm.InsertSymbolCommand.Execute(FloorplanSymbols.Desk);
+        Assert.Equal(FloorplanTool.Insert, h.Vm.Tool);
+
+        var box = h.Window.GetVisualDescendants().OfType<TextBox>().First(b => b.IsEffectivelyVisible && b.IsEnabled);
+        box.Focus();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(h.Canvas.IsFocused);
+        h.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        h.Window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(FloorplanTool.Select, h.Vm.Tool);
+
+        h.Vm.SetToolCommand.Execute("Wall");                              // the drawing tools too
+        box.Focus();
+        h.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(FloorplanTool.Select, h.Vm.Tool);
+        h.Window.Close();
+    }
 }

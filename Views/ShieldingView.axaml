@@ -91,17 +91,16 @@
 
                 <!-- Quick reference -->
                 <StackPanel Grid.Column="6" Spacing="{DynamicResource SpaceMd}">
-                    <TextBlock Classes="GroupLabel" Text="DESIGN GOALS (NCRP 147)" />
-                    <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="GroupLabel" Text="{Binding DesignGoals.Title}" />
+                    <Grid Classes="CountRow" ColumnDefinitions="*,Auto" IsVisible="{Binding DesignGoals.ShowValues}">
                         <TextBlock Text="Controlled areas" />
-                        <TextBlock Grid.Column="1" Classes="Count" Text="P = 0.1 mGy/wk" />
+                        <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DesignGoals.Controlled}" />
                     </Grid>
-                    <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <Grid Classes="CountRow" ColumnDefinitions="*,Auto" IsVisible="{Binding DesignGoals.ShowValues}">
                         <TextBlock Text="Uncontrolled areas" />
-                        <TextBlock Grid.Column="1" Classes="Count" Text="P = 0.02 mGy/wk" />
+                        <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DesignGoals.Uncontrolled}" />
                     </Grid>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                               Text="Air kerma at the occupied point beyond each barrier. Confirm against your state's regulations." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DesignGoals.Hint}" />
                 </StackPanel>
             </Grid>
         </Border>

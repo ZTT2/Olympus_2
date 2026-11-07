@@ -84,3 +84,23 @@ public static class ShieldingOptions
     public static bool IsShielded(string? modality) =>
         ShieldedModalities.Any(m => Modalities.Is(modality, m));
 }
+
+/// <summary>
+/// The Shielding page's design-goals panel for a calculation method: NCRP 147 air kerma (mGy/wk) for radiographic and
+/// CT designs (and when no design is selected), TG-108 effective dose (mSv/wk) for nuclear medicine, and no
+/// values for outside designs, whose goals are the outside designer's.
+/// </summary>
+public sealed record DesignGoalSummary(string Title, string? Controlled, string? Uncontrolled, string Hint)
+{
+    public bool ShowValues => Controlled is not null;
+
+    public static DesignGoalSummary For(string? calculationMethod) => ShieldingOptions.EffectiveCalculationMethod(calculationMethod) switch
+    {
+        ShieldingOptions.MethodNuclearMedicine => new("DESIGN GOALS (AAPM TG-108)", "P = 0.1 mSv/wk", "P = 0.02 mSv/wk",
+            "Effective dose at the occupied point beyond each barrier; uncontrolled areas may also be held to 0.02 mSv in any one hour. Confirm against your state's regulations."),
+        ShieldingOptions.MethodOutside => new("DESIGN GOALS", null, null,
+            "Set by the outside designer; see their report. Olympus records this design without calculating it."),
+        _ => new("DESIGN GOALS (NCRP 147)", "P = 0.1 mGy/wk", "P = 0.02 mGy/wk",
+            "Air kerma at the occupied point beyond each barrier. Confirm against your state's regulations.")
+    };
+}

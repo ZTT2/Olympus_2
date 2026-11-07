@@ -71,6 +71,9 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private string? _designNotes;
     [ObservableProperty] private IReadOnlyList<ShieldingBarrier> _designBarriers = Array.Empty<ShieldingBarrier>();
 
+    /// <summary>The design-goals panel, following the selected design's calculation method (NCRP 147 when none).</summary>
+    [ObservableProperty] private DesignGoalSummary _designGoals = DesignGoalSummary.For(null);
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasDesignFloorplan))]
     private Avalonia.Media.Imaging.Bitmap? _designFloorplan;
 
@@ -341,6 +344,7 @@ public partial class ShieldingViewModel : PageViewModel
         DesignNotes = design?.Notes;
         DesignFloorplan = Olympus_2.Services.ImageService.TryLoad(design?.FloorplanImagePath);
         DesignBarriers = design?.Barriers ?? (IReadOnlyList<ShieldingBarrier>)Array.Empty<ShieldingBarrier>();
+        DesignGoals = DesignGoalSummary.For(design?.CalculationMethod);
     }
 
     private void RefreshCountsAndDesigns()

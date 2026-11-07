@@ -213,6 +213,57 @@ public class ShieldingDesignEditorViewModelTests
     }
 
     [AvaloniaFact]
+    public void Cancel_tool_returns_temporary_tools_to_select()
+    {
+        var vm = NewEditor();
+        Assert.False(vm.CancelTool());                                     // already Select: Escape does its usual job
+
+        vm.InsertSymbolCommand.Execute(FloorplanSymbols.Door);
+        Assert.True(vm.CancelTool());
+        Assert.Equal(FloorplanTool.Select, vm.Tool);
+
+        foreach (var tool in new[] { "Wall", "Door", "Window", "Zone", "Source", "Pan" })
+        {
+            vm.SetToolCommand.Execute(tool);
+            Assert.True(vm.CancelTool(), tool);
+            Assert.Equal(FloorplanTool.Select, vm.Tool);
+        }
+
+        vm.SetToolCommand.Execute("SetScale");
+        vm.MeasuredScaleLength = 2.5;
+        vm.ScaleRealDistanceText = "3 m";
+        Assert.True(vm.CancelTool());
+        Assert.Equal(FloorplanTool.Select, vm.Tool);
+        Assert.Null(vm.MeasuredScaleLength);
+        Assert.Null(vm.ScaleRealDistanceText);
+    }
+
+    [Theory]
+    [InlineData(null, "DESIGN GOALS (NCRP 147)", "P = 0.1 mGy/wk")]
+    [InlineData(ShieldingOptions.MethodRadiographic, "DESIGN GOALS (NCRP 147)", "P = 0.1 mGy/wk")]
+    [InlineData(ShieldingOptions.MethodCt, "DESIGN GOALS (NCRP 147)", "P = 0.1 mGy/wk")]
+    [InlineData(ShieldingOptions.MethodNuclearMedicine, "DESIGN GOALS (AAPM TG-108)", "P = 0.1 mSv/wk")]
+    [InlineData(ShieldingOptions.MethodOutside, "DESIGN GOALS", null)]
+    public void Design_goals_panel_follows_the_calculation_method(string? method, string title, string? controlled)
+    {
+        var goals = DesignGoalSummary.For(method);
+        Assert.Equal(title, goals.Title);
+        Assert.Equal(controlled, goals.Controlled);
+        Assert.Equal(controlled is not null, goals.ShowValues);
+        if (method == ShieldingOptions.MethodNuclearMedicine)
+        {
+            Assert.Equal("P = 0.02 mSv/wk", goals.Uncontrolled);
+            Assert.DoesNotContain("mGy", goals.Hint);
+        }
+
+        if (method == ShieldingOptions.MethodOutside)
+        {
+            Assert.DoesNotContain("NCRP", goals.Title + goals.Hint);
+            Assert.Null(goals.Uncontrolled);
+        }
+    }
+
+    [AvaloniaFact]
     public void Symbols_can_be_armed_rotated_mirrored_duplicated_arranged_and_deleted()
     {
         var vm = NewEditor();

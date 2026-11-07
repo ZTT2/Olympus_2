@@ -994,6 +994,18 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         Mode = ShieldingEditorMode.Edit;
     }
 
+    /// <summary>
+    /// Escape anywhere in the editor: leaves a temporary tool (Insert, Wall, Door, Window, Zone, Source, Pan, Set Scale)
+    /// for Select. Returns false when Select was already active, so Escape can do its usual job.
+    /// </summary>
+    public bool CancelTool()
+    {
+        if (Tool == FloorplanTool.Select) return false;
+        if (Tool == FloorplanTool.SetScale) CancelScale();
+        else Tool = FloorplanTool.Select;
+        return true;
+    }
+
     [RelayCommand]
     private void SetTool(string? tool)
     {
