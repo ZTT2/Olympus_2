@@ -11,6 +11,7 @@ Current as of 6 November 2026 (402 tests, 0 build warnings).
 
 ## Contents
 
+0. [Quick reference](#0-quick-reference)
 1. [Overview](#1-overview)
 2. [Architecture](#2-architecture)
 3. [Data layer and database schema](#3-data-layer-and-database-schema)
@@ -26,6 +27,29 @@ Current as of 6 November 2026 (402 tests, 0 build warnings).
 13. [Test suite](#13-test-suite)
 14. [Conventions and extension points](#14-conventions-and-extension-points)
 15. [Change history](#15-change-history)
+
+---
+
+## 0. Quick reference
+
+Read this and §14 first; open other sections only for the area a change touches.
+
+| Area | Models / data | Services | View models / views | Tests | Section |
+|---|---|---|---|---|---|
+| Database & migrations | `Data/Db.cs`, `Data/DatabaseSchema.cs` (core tables); feature tables in each manager's `CreateTables` | — | — | `Infrastructure/` | §3 |
+| Config & reference data | `Data/GlobalConfig.cs`, `Data/Modalities.cs`, `Models/ReferenceData.cs`, `Models/ReferenceDataManager.cs` | — | `ReferenceDataEditorViewModels.cs`, `ResourceViewModels.cs` | `Services/` | §4, §7 |
+| Accounts & access | `Models/User.cs`, `UserManager.cs`, `UserAuthentication.cs`, `PasswordHasher.cs`, `ClientAccess.cs` (`EnsureCanEdit()`) | — | `LoginViewModel.cs`, `AdminViewModels.cs` | `ViewModels/`, `Integration/` | §5, §12.4 |
+| Sites & units | `Models/EquipmentManager.cs` | — | `EquipmentManagerViewModel.cs`, `AddSite*`, `EditSite*` | `ViewModels/` | §6, §11.3 |
+| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
+| Daily/weekly QC, dosimetry | `Models/Qc/QualityControl.cs`, `Models/Dosimetry/` | — | `QcCheckEditor*`, `DosimetryViewModels.cs` | `Calculation/` | §8.14–8.15 |
+| Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel.cs`; `Controls/FloorplanCanvas.cs` | `Floorplan/`, `Calculation/` | §9 |
+| DICOM viewer | `Models/Imaging/` | `Services/Dicom/`, `Services/Imaging/`, `ImageService.cs` | `DicomViewerViewModel*.cs`; `Controls/DicomImageCanvas*.cs` | `Imaging/` | §8.17 |
+| Calendar & follow-ups | `Models/CalendarTask.cs`, `CalendarTaskRepository.cs` (`EnsureTables()`) | — | `CalendarDayCell.cs`, `FollowUpViewModels.cs` | `ViewModels/` | §8.9, §8.12 |
+| Shell, pages, dialogs | `Data/ApplicationPageNames.cs`, `Factories/PageFactory.cs` | `LauncherService.cs`, `CrashHandler.cs`, `BackupService.cs` | `HomeViewModel.cs`, `DashboardViewModel.cs`, `App.axaml.cs` (registration), `Dialog.Register<>` | `ViewModels/PageOpeningTests.cs`, `Views/` | §2, §11 |
+| Styling | — | `ChartStyle.cs`, `ColorParser.cs` | `Styles/Theme.axaml`, `Styles/Controls*.axaml`, `Themes/` | — | §14.1 |
+
+Recipes for adding a page, dialog, table, modality, test method or reference-model field
+are in §14.2; pitfalls that caused real failures are in §14.3.
 
 ---
 
