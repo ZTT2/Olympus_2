@@ -15,11 +15,11 @@
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
                 <shadUi:CardTitle>
-                    <TextBlock Text="Sign Test" />
+                    <TextBlock Text="{Binding Title}" />
                 </shadUi:CardTitle>
                 <shadUi:CardDescription>
                     <TextBlock TextWrapping="Wrap"
-                               Text="Once signed, the results are locked and the report prints the signature. Later changes need a reason and are saved as a new version." />
+                               Text="Once signed, the record is locked and the report prints the signature. Later changes need a reason and are saved as a new version." />
                 </shadUi:CardDescription>
                 <TextBlock Classes="Secondary" Text="{Binding Summary}" />
             </StackPanel>

@@ -613,21 +613,34 @@ public sealed record ComparisonRow(TestAverage Unit, TestAverage Fleet)
     public string Flag => IsUnusual ? "Unusual" : "";
 }
 
-/// <summary>Signs a completed test. The physicist's name and credentials are filled in from their account and can be changed.</summary>
+/// <summary>
+/// Signs a completed test, or (through the general constructor) another signed record such as a shielding
+/// verification. The physicist's name and credentials are filled in from their account and can be changed.
+/// </summary>
 public partial class SignTestViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
-    private readonly TestSession _session;
+    private readonly Action<string, string> _sign;
 
     public SignTestViewModel(DialogManager dialog, TestSession session)
+        : this(dialog, "Sign Test", $"{session.TestType} of {session.TestDateDisplay} · {session.OverallResult}", session.Physicist,
+            (by, credentials) => TestManager.Sign(session.Id!.Value, by, credentials))
+    {
+    }
+
+    /// <summary>Signs any record: <paramref name="sign"/> receives the name and credentials and may throw to refuse.</summary>
+    public SignTestViewModel(DialogManager dialog, string title, string summary, string? defaultSigner, Action<string, string> sign)
     {
         _dialog = dialog;
-        _session = session;
-        _signedBy = Olympus_2.Data.GlobalConfig.currentUser?.DisplayName ?? session.Physicist;
+        _sign = sign;
+        Title = title;
+        Summary = summary;
+        _signedBy = Olympus_2.Data.GlobalConfig.currentUser?.DisplayName ?? defaultSigner;
         _credentials = Olympus_2.Data.GlobalConfig.currentUser?.Title;
     }
 
-    public string Summary => $"{_session.TestType} of {_session.TestDateDisplay} · {_session.OverallResult}";
+    public string Title { get; }
+    public string Summary { get; }
 
     [ObservableProperty] private string? _signedBy;
     [ObservableProperty] private string? _credentials;
@@ -655,7 +668,7 @@ public partial class SignTestViewModel : ViewModelBase
 
         try
         {
-            TestManager.Sign(_session.Id!.Value, SignedBy, Credentials);
+            _sign(SignedBy.Trim(), Credentials.Trim());
         }
         catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException or InvalidOperationException
                                        or ArgumentException)

@@ -339,6 +339,9 @@ public static class ShieldingVerificationManager
 
         transaction.Commit();
         v.AmendmentReason = null;
+
+        // Every failed barrier of a completed verification is followed up until it is resolved (architecture.md D26).
+        if (v.IsComplete) TestIssues.OpenForVerification(v, now);
     }
 
     private static void Validate(ShieldingVerification v)

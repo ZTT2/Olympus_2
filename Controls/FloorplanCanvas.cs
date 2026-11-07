@@ -107,6 +107,39 @@ public class FloorplanCanvas : Control
     public static readonly StyledProperty<string?> CursorTextProperty =
         AvaloniaProperty.Register<FloorplanCanvas, string?>(nameof(CursorText), defaultBindingMode: BindingMode.OneWayToSource);
 
+    /// <summary>Markers drawn over the floorplan (shielding verification points).</summary>
+    public static readonly StyledProperty<IReadOnlyList<FloorplanMarker>?> MarkersProperty =
+        AvaloniaProperty.Register<FloorplanCanvas, IReadOnlyList<FloorplanMarker>?>(nameof(Markers));
+
+    /// <summary>The <see cref="FloorplanMarker.Tag"/> of the selected marker (two-way).</summary>
+    public static readonly StyledProperty<object?> SelectedMarkerTagProperty =
+        AvaloniaProperty.Register<FloorplanCanvas, object?>(nameof(SelectedMarkerTag), defaultBindingMode: BindingMode.TwoWay);
+
+    /// <summary>
+    /// Read-only canvases: run with a <see cref="FloorplanPick"/> when a click misses every marker (the verification
+    /// editor adds a point where a wall is clicked).
+    /// </summary>
+    public static readonly StyledProperty<System.Windows.Input.ICommand?> PickCommandProperty =
+        AvaloniaProperty.Register<FloorplanCanvas, System.Windows.Input.ICommand?>(nameof(PickCommand));
+
+    public IReadOnlyList<FloorplanMarker>? Markers
+    {
+        get => GetValue(MarkersProperty);
+        set => SetValue(MarkersProperty, value);
+    }
+
+    public object? SelectedMarkerTag
+    {
+        get => GetValue(SelectedMarkerTagProperty);
+        set => SetValue(SelectedMarkerTagProperty, value);
+    }
+
+    public System.Windows.Input.ICommand? PickCommand
+    {
+        get => GetValue(PickCommandProperty);
+        set => SetValue(PickCommandProperty, value);
+    }
+
     private const double HandleRadius = 6;
     private const double HitTolerance = 7;
     private const double SnapPixels = 10;
@@ -166,7 +199,7 @@ public class FloorplanCanvas : Control
     static FloorplanCanvas()
     {
         AffectsRender<FloorplanCanvas>(ToolProperty, SelectedItemProperty, IsReadOnlyProperty,
-            ShowDistancesProperty, ShowGridProperty, UnderlayProperty);
+            ShowDistancesProperty, ShowGridProperty, UnderlayProperty, MarkersProperty, SelectedMarkerTagProperty);
         FocusableProperty.OverrideDefaultValue<FloorplanCanvas>(true);
         ClipToBoundsProperty.OverrideDefaultValue<FloorplanCanvas>(true);
     }
@@ -249,6 +282,9 @@ public class FloorplanCanvas : Control
 
     private Point ToScreen(Point w) => new(w.X * _scale + _offset.X, w.Y * _scale + _offset.Y);
     private Point ToWorld(Point s) => new((s.X - _offset.X) / _scale, (s.Y - _offset.Y) / _scale);
+
+    /// <summary>Where a world point (metres) is drawn on the canvas, in canvas pixels.</summary>
+    public Point WorldToScreen(Point world) => ToScreen(world);
 
     /// <summary>Zooms and pans so the whole drawing (or a default 12 × 8 m area) is visible.</summary>
     public void ZoomToFit()
@@ -352,6 +388,7 @@ public class FloorplanCanvas : Control
         var palette = Palette;
         FloorplanRenderer.Render(context, Model, view, palette, Underlay,
             SelectedItem, ShowDistances, IsReadOnly, ShowGrid);
+        FloorplanMarkerRenderer.Render(context, Markers, view, palette, SelectedMarkerTag);
 
         if (Tool == FloorplanTool.SetScale && _scaleA is { } a)
             DrawScaleLine(context, palette, a, _scaleB ?? _hoverWorld ?? a);
@@ -393,6 +430,15 @@ public class FloorplanCanvas : Control
 
         if (IsReadOnly)
         {
+            if (FloorplanMarkerRenderer.HitTest(Markers, new FloorplanView(_scale, _offset, Bounds.Size), screen) is { } marker)
+            {
+                SelectedMarkerTag = marker.Tag;
+                e.Handled = true;
+                return;
+            }
+
+            var pick = new FloorplanPick(world, WallAt(screen));
+            if (PickCommand is { } command && command.CanExecute(pick)) command.Execute(pick);
             SelectedItem = HitTest(screen);
             BeginDrag(DragMode.Pan, e);
             return;
@@ -932,6 +978,11 @@ public class FloorplanCanvas : Control
     }
 
     // ------------------------------------------------------------- helpers
+
+    /// <summary>The wall, door or window under <paramref name="screen"/>, ignoring symbols on top of it.</summary>
+    private FloorplanWall? WallAt(Point screen) =>
+        Model?.Walls.AsEnumerable().Reverse().OrderBy(x => x.IsOpening ? 0 : 1)
+            .FirstOrDefault(w => Geometry2D.DistanceToSegment(screen, ToScreen(w.Start), ToScreen(w.End)) <= HitTolerance);
 
     private object? HitTest(Point screen)
     {

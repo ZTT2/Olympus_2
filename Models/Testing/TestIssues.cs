@@ -58,7 +58,14 @@ public static class TestIssues
                                    RetestSessionID  INTEGER,
                                    UNIQUE (SessionID, TestID));
                                """);
+        // Follow-ups of failed shielding verification barriers: SessionID 0, TestID "verification:{id}:{barrier key}".
+        if (!Db.HasColumn(connection, "TestIssues", "VerificationID"))
+            Db.Execute(connection, "ALTER TABLE TestIssues ADD COLUMN VerificationID INTEGER");
     }
+
+    /// <summary>The TestID of a verification barrier's follow-up (unique with SessionID 0).</summary>
+    public static string VerificationTestId(int verificationId, string barrierKey) =>
+        $"verification:{verificationId.ToString(CultureInfo.InvariantCulture)}:{barrierKey}";
 
     private const string Columns =
         "ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID";
@@ -70,13 +77,15 @@ public static class TestIssues
     /// <summary>Open issues, or every issue when <paramref name="includeResolved"/> is true; for one unit or all units.</summary>
     public static List<TestIssue> Get(int? unitId = null, bool includeResolved = false)
     {
-        var unit = unitId is null ? "" : " AND s.UnitID = $u";
+        var unit = unitId is null ? "" : " AND COALESCE(s.UnitID, v.UnitID) = $u";
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, s.UnitID
-                         FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID
-                         WHERE 1 = 1{unit}{open}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID)
+                         FROM TestIssues i
+                         LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
+                         LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
+                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL){unit}{open}
                          ORDER BY i.OpenedDate, i.ID
                          """, Read, unitId is null ? Array.Empty<(string Name, object? Value)>() : new[] { ("$u", (object?)unitId) });
     }
@@ -104,6 +113,40 @@ public static class TestIssues
             var issueId = Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "TestName", null, result.TestName, now);
+            opened++;
+        }
+
+        transaction.Commit();
+        return opened;
+    }
+
+    /// <summary>
+    /// Opens a follow-up for each failed barrier of a completed shielding verification that doesn't have one yet
+    /// (SessionID 0, <see cref="VerificationTestId"/>). Returns how many were opened.
+    /// </summary>
+    public static int OpenForVerification(Shielding.ShieldingVerification verification, DateTime now)
+    {
+        if (verification.Id is not { } verificationId || !verification.IsComplete) return 0;
+        var opened = 0;
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        foreach (var barrier in verification.Barriers)
+        {
+            if (barrier.Result != Shielding.VerificationResults.Fail) continue;
+            var testId = VerificationTestId(verificationId, barrier.BarrierKey);
+            var existing = Db.ScalarLong(transaction,
+                "SELECT COUNT(*) FROM TestIssues WHERE SessionID = 0 AND TestID = $t", ("$t", testId));
+            if (existing > 0) continue;
+
+            var name = $"Shielding verification · {barrier.Label}";
+            Db.Execute(transaction, """
+                                    INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate, VerificationID)
+                                    VALUES (0, $t, $n, $sev, $opened, $v)
+                                    """,
+                ("$t", testId), ("$n", name), ("$sev", Major), ("$opened", now), ("$v", verificationId));
+            var issueId = Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+                "TestName", null, name, now);
             opened++;
         }
 
