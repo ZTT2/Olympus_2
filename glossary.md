@@ -129,6 +129,8 @@ use the **canonical term**.
 | Calibration state | Not recorded, Expired, Due soon (within 30 days) or Current. | | `CalibrationState` |
 | Retired instrument | An instrument kept for history but no longer offered for test sessions. | Show retired | `TestInstruments.Retired` |
 | Session instrument | The copy of an instrument's calibration kept with a test session that used it. | | `SessionInstrument`; table `TestSessionInstruments` |
+| Check source (inventory) | An instrument of category Check source: nuclide, activity and the certificate's reference date; its activity is decay-corrected to any day. Its calibration due date is the next certificate or leak-test date. | Check source; Activity today | `TestInstrument.CheckSourceCategory`, `IsCheckSource`, `Nuclide`, `Activity`, `ActivityUnit`, `ActivityReferenceDate`, `ActivityOn`, `InventoryDetail`; `InstrumentManager.GetCheckSources`; `InstrumentEditorViewModel.ForCheckSource` |
+| Maximum reading | A meter's full-scale reading on its highest range, in its reading unit; readings expected or entered above it are flagged. *Avoid:* range (alone). | Maximum Reading | `TestInstruments.MaxReading`, `ReadingUnit`; `ShieldingVerification.MeterMaxReading` |
 
 ## Daily and weekly QC
 
@@ -195,7 +197,7 @@ use the **canonical term**.
 | Lead layers | Lead thicknesses giving transmission 1/2, 1/4, 1/10, 1/100 and 1/1000 for a nuclide (HVL, QVL, TVL, CVL, MVL). | | `RadionuclideTable.LeadLayers` |
 | Shielding verification | A survey of an installed room against its shielding design: each barrier's transmission measured, its lead equivalent inferred and compared with the specification. Draft → Complete → Signed. *Avoid:* shielding survey, verification survey (that is a design type), verification (alone) outside shielding. | Shielding Verification | `ShieldingVerification`, `ShieldingVerificationManager`; table `ShieldingVerifications` |
 | Verification method | How transmission is measured: Check source or X-ray beam. *Avoid:* method (alone). | Method | `ShieldingVerification.Method`, `VerificationMethods` |
-| Check source | A sealed radioactive source used to measure barrier transmission (decay-corrected from its reference date). Its details are kept on the verification as they were when used. *Avoid:* source (alone). | Check source | `ShieldingVerification.SourceNuclide`, `SourceActivity`, `SourceActivityUnit`, `SourceReferenceDate`, `SourceActivityMBq`; `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` |
+| Check source | A sealed radioactive source used to measure barrier transmission (decay-corrected from its reference date). Kept in the Test Equipment inventory (see Check source (inventory)); its details, including its calibration due date, are kept on the verification as they were when used. *Avoid:* source (alone). | Check source | `ShieldingVerification.SourceNuclide`, `SourceActivity`, `SourceActivityUnit`, `SourceReferenceDate`, `SourceCalibrationDue`, `SourceActivityMBq`, `UseCheckSource`, `UseMeter`; `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` |
 | Verification barrier | A design barrier as recorded on a verification, keyed by its floorplan wall id or name, with a snapshot of the specification. | Barrier | `ShieldingVerificationBarrier`, `BarrierKey`; table `ShieldingVerificationBarriers` |
 | Measurement point | One place on a barrier where open and shielded readings were taken. *Avoid:* survey point, reading (alone). | Point | `ShieldingVerificationPoint`; table `ShieldingVerificationPoints` |
 | Open / shielded reading | The meter reading without the barrier between source and detector, and with it. | Open, Shielded | `OpenReading`, `ShieldedReading`, `OpenDistance` |
@@ -204,6 +206,9 @@ use the **canonical term**.
 | Check energy | The nuclide or beam kVp a verification measures at; every lead equivalent is quoted with it because lead equivalence depends on energy. | | `VerificationEnergy` (`ForNuclide`, `ForKvp`), `Label` |
 | Pass fraction | A barrier passes when its inferred lead equivalent is at least this share (0.9) of the specified one. | | `ShieldingVerification.PassFraction` |
 | Below detection | A shielded reading not distinguishable from background: Currie's L_D in count mode, else a net reading ≤ 0. Gives a lower bound. | | `BelowDetection`, `ShieldingVerificationCalculator.CurrieDetectionLimit` |
+| Survey planner | Guidance before a check-source verification: each barrier's expected open and shielded readings at the check energy, the detection limit, the minimum activity or counting time to detect the shielded reading, the largest activity within the meter's maximum, and which inventory check sources are strong enough. Nothing is stored. *Avoid:* survey plan (a design type is "verification survey"). | Survey planner | `SurveyPlanner`, `PlannerSource`, `PlannerSettings`, `BarrierPlan` |
+| Detection limit (planner) | The smallest net reading the planner counts as detected: Currie's L_D in count mode (from background and counting time), the background itself in rate mode (a reading twice background), or the user's own value. | Detection limit | `BarrierPlan.DetectionLimit`, `DetectionLimitBasis`; `PlannerSettings.DetectionLimit` |
+| Design goals panel | The Shielding page's quick reference, following the selected design's calculation method: NCRP 147 (mGy/wk), AAPM TG-108 (mSv/wk) or the outside designer's. | Design Goals | `DesignGoalSummary.For`; `ShieldingViewModel.DesignGoals` |
 | Verification result | Pass, Fail, Inconclusive (below detection, bound short of the specification), Incomplete (something missing), Not tested (barrier with no points); worst-of from point to barrier to verification. *Avoid:* status for these (status is Draft/Complete/Signed). | Result | `VerificationResults`, `Result`, `ResultReason` |
 | Reading unit | The unit a survey meter reads in: µSv/h, µGy/h, mR/h, µR/h, cpm, or integrated µSv, µGy, mR, µR. | Reading unit | `ShieldingVerification.ReadingUnit`, `ReadingUnits`, `DetectionMode`, `DetectionModes` |
 
@@ -283,7 +288,7 @@ Words that mean several things. Always qualify them.
 | issue | follow-up (UI and docs); `TestIssue` in code |
 | design | shielding design; UI design work is "layout" |
 | method | test method (how readings become a result) · calculation method (shielding design) · verification method (check source or x-ray beam) |
-| source | floorplan source (radiation source on a shielding floorplan) · check source (shielding verification; test equipment from Phase 6) · data source / citation (`DataSource`, reference values) |
+| source | floorplan source (radiation source on a shielding floorplan) · check source (shielding verification and the Test Equipment inventory) · data source / citation (`DataSource`, reference values) |
 | session | test session; time signed in is a "sign-in" |
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit); never a test session |
