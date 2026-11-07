@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Shielding;
 using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
@@ -89,6 +90,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         Dialog = new DialogManager();
         Dialog.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
+        Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
         Toast = new ToastManager();
         LoadSource();
     }
@@ -96,6 +98,18 @@ public partial class ShieldingViewModel : PageViewModel
     public ObservableCollection<Sites> SiteList { get; private set; } = new();
     public ObservableCollection<Units> UnitList { get; private set; } = new();
     public ObservableCollection<ShieldingDesign> DesignList { get; } = new();
+
+    /// <summary>The selected design's shielding verifications, newest first.</summary>
+    public ObservableCollection<VerificationListRow> VerificationList { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VerificationSelected), nameof(CanDeleteVerification))]
+    [NotifyCanExecuteChangedFor(nameof(OpenVerificationCommand), nameof(DeleteVerificationCommand))]
+    private VerificationListRow? _selectedVerification;
+
+    public bool VerificationSelected => SelectedVerification is not null;
+    public bool CanDeleteVerification => SelectedVerification is { Verification.IsSigned: false };
+    public bool HasVerifications => VerificationList.Count > 0;
 
     public bool HasDesignBarriers => DesignBarriers.Count > 0;
 
@@ -345,6 +359,27 @@ public partial class ShieldingViewModel : PageViewModel
         DesignFloorplan = Olympus_2.Services.ImageService.TryLoad(design?.FloorplanImagePath);
         DesignBarriers = design?.Barriers ?? (IReadOnlyList<ShieldingBarrier>)Array.Empty<ShieldingBarrier>();
         DesignGoals = DesignGoalSummary.For(design?.CalculationMethod);
+        RefreshVerifications(design?.DesignID);
+    }
+
+    private void RefreshVerifications(int? designId, int? select = null)
+    {
+        VerificationList.Clear();
+        if (designId is { } id)
+        {
+            try
+            {
+                foreach (var v in ShieldingVerificationManager.GetForDesign(id))
+                    VerificationList.Add(new VerificationListRow(v));
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[Olympus] Could not load shielding verifications: {e.Message}");
+            }
+        }
+
+        SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == select);
+        OnPropertyChanged(nameof(HasVerifications));
     }
 
     private void RefreshCountsAndDesigns()
@@ -449,6 +484,77 @@ public partial class ShieldingViewModel : PageViewModel
         }
     }
 
+    // ------------------------------------------------------------- verifications
+
+    [RelayCommand]
+    private void NewVerification()
+    {
+        if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design) return;
+        if (design.Barriers.Count == 0)
+        {
+            Toast.CreateToast("Shielding verification")
+                .WithContent("The design has no barriers to verify. Add barriers to the design first.")
+                .DismissOnClick()
+                .Show();
+            return;
+        }
+
+        OpenVerificationEditor(site, unit, design, null);
+    }
+
+    [RelayCommand(CanExecute = nameof(VerificationSelected))]
+    private void OpenVerification()
+    {
+        if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design
+            || SelectedVerification?.Verification.Id is not { } id) return;
+        if (ShieldingVerificationManager.Get(id) is { } verification)
+            OpenVerificationEditor(site, unit, design, verification);
+    }
+
+    [RelayCommand(CanExecute = nameof(VerificationSelected))]
+    private void DeleteVerification()
+    {
+        if (SelectedVerification is not { } row || row.Verification.Id is not { } id) return;
+        if (row.Verification.IsSigned)
+        {
+            Toast.CreateToast("Shielding verification")
+                .WithContent("A signed verification can't be deleted; amend it instead.")
+                .DismissOnClick()
+                .Show();
+            return;
+        }
+
+        Dialog.CreateDialog($"Delete the verification of {row.DateText}?",
+                "Its points and results will be permanently removed. This can't be undone.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    try
+                    {
+                        ShieldingVerificationManager.Delete(id);
+                        Toast.CreateToast("Shielding verification").WithContent("Verification deleted").DismissOnClick().ShowSuccess();
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+                    {
+                        Toast.CreateToast("Shielding verification").WithContent($"Could not delete it: {e.Message}").DismissOnClick().Show();
+                    }
+
+                    Dialog.Close(true);
+                    RefreshVerifications(SelectedDesign?.DesignID);
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    private void OpenVerificationEditor(Sites site, Units unit, ShieldingDesign design, ShieldingVerification? verification)
+    {
+        var editor = new ShieldingVerificationEditorViewModel(Dialog, site, unit, design, verification);
+        Dialog.CreateDialog(editor)
+            .WithSuccessCallback(_ => RefreshVerifications(design.DesignID, editor.Verification.Id))
+            .Show();
+    }
+
     private ShieldingDesign? LoadSelectedDesign()
     {
         if (SelectedDesign is not { } summary) return null;
@@ -478,4 +584,24 @@ public partial class ShieldingViewModel : PageViewModel
             })
             .Show();
     }
+}
+
+/// <summary>A shielding verification in the Shielding page's list: date, method, status and result.</summary>
+public sealed class VerificationListRow
+{
+    public VerificationListRow(ShieldingVerification verification) => Verification = verification;
+
+    public ShieldingVerification Verification { get; }
+    public string DateText => Verification.DateDisplay;
+    public string MethodText => Verification.IsCheckSource && !string.IsNullOrWhiteSpace(Verification.SourceNuclide)
+        ? $"Check source · {Verification.SourceNuclide}"
+        : Verification.IsXRay && Verification.XrayKvp is { } kvp ? $"X-ray beam · {kvp.ToString(CultureInfo.CurrentCulture)} kVp" : Verification.Method;
+    public string StatusText => Verification.IsSigned
+        ? $"Signed{(Verification.Version > 1 ? $" · v{Verification.Version.ToString(CultureInfo.CurrentCulture)}" : "")}"
+        : Verification.Status;
+    public string ResultText => Verification.Result ?? "—";
+    public string? ResultReason => Verification.ResultReason;
+    public Controls.FloorplanMarkerState State => VerificationText.StateFor(Verification.Result, Verification.Points.Count > 0 || Verification.Result is not null);
+    public Avalonia.Media.IBrush ResultBrush => Controls.FloorplanMarkerRenderer.BrushFor(State);
+    public string? Surveyor => Verification.Surveyor;
 }

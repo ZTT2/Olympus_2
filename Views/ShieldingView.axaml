@@ -259,6 +259,50 @@
                                 </StackPanel>
                             </StackPanel>
 
+                            <!-- Shielding verifications of this design -->
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="VERIFICATIONS" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Start a new shielding verification of this design"
+                                                Command="{Binding NewVerificationCommand}">
+                                            <LucideIcon Kind="Plus" />
+                                        </Button>
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Open the selected verification"
+                                                Command="{Binding OpenVerificationCommand}">
+                                            <LucideIcon Kind="FolderOpen" />
+                                        </Button>
+                                        <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected verification (not when signed)"
+                                                IsEnabled="{Binding CanDeleteVerification}"
+                                                Command="{Binding DeleteVerificationCommand}">
+                                            <LucideIcon Kind="Trash" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Classes="Hint" IsVisible="{Binding !HasVerifications}"
+                                           Text="No verifications yet. Use + to survey the installed barriers against this design." />
+                                <ListBox ItemsSource="{Binding VerificationList}" SelectedItem="{Binding SelectedVerification}"
+                                         IsVisible="{Binding HasVerifications}" MaxHeight="240"
+                                         DoubleTapped="OnVerificationDoubleTapped">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:VerificationListRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" ToolTip.Tip="{Binding ResultReason}">
+                                                <Ellipse Grid.Column="0" Width="10" Height="10" Fill="{Binding ResultBrush}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock FontWeight="SemiBold">
+                                                        <Run Text="{Binding DateText}" />
+                                                        <Run Text=" · " />
+                                                        <Run Text="{Binding ResultText}" />
+                                                    </TextBlock>
+                                                    <TextBlock Classes="Hint" Text="{Binding MethodText}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Text="{Binding StatusText}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                                   RowSpacing="{DynamicResource SpaceMd}">
                                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Design type" />

@@ -16,4 +16,11 @@ public partial class ShieldingView : UserControl
                 vm.ViewDesignCommand.Execute(null);
         };
     }
+
+    /// <summary>Double-clicking a verification opens it.</summary>
+    private void OnVerificationDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (DataContext is ShieldingViewModel vm && vm.OpenVerificationCommand.CanExecute(null))
+            vm.OpenVerificationCommand.Execute(null);
+    }
 }
