@@ -1,0 +1,568 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// The selected unit's testing in the Equipment Manager: its test sessions (Testing tab), its results
+/// over time (Performance tab) and how it compares with every unit of the same make and model
+/// (Reference Comparisons tab). The two analysis tabs are worked out when first shown for a unit.
+/// </summary>
+public partial class UnitTestingViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly Action<string, string, bool> _notify;
+    private Units? _unit;
+    private Sites? _site;
+    private List<ResultPoint>? _unitResults;
+    private bool _performanceBuilt;
+    private bool _comparisonBuilt;
+
+    public UnitTestingViewModel(DialogManager dialog, bool readOnly, Action<string, string, bool> notify)
+    {
+        _dialog = dialog;
+        _notify = notify;
+        IsReadOnly = readOnly;
+        SessionSource = new FlatTreeDataGridSource<TestSession>(Sessions)
+            .WithTextColumn("Date", s => s.TestDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", s => s.TestType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Physicist", s => s.Physicist, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Status", s => s.Status, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Result", s => s.OverallResult, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        SessionSource.RowSelection!.SelectionChanged += (_, _) => SelectedSession = SessionSource.RowSelection?.SelectedItem;
+    }
+
+    /// <summary>Raised after a session is saved or deleted (the unit's last-tested date and status change).</summary>
+    public event Action? Changed;
+
+    public bool IsReadOnly { get; }
+    public bool CanEdit => !IsReadOnly;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoUnit), nameof(CanAddTest))]
+    private bool _hasUnit;
+
+    public bool ShowNoUnit => !HasUnit;
+
+    /// <summary>The unit's protocol, or null when its modality has none.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanAddTest), nameof(ProtocolText))]
+    private TestProtocol? _protocol;
+
+    public bool CanAddTest => HasUnit && CanEdit && Protocol is not null;
+
+    public string ProtocolText => Protocol is { } p
+        ? $"Protocol: {p.Name} (v{p.Version})" + (p.SourceFile is { } f ? $" · {Path.GetFileName(f)}" : " · built-in default")
+        : HasUnit ? "No test protocol is defined for this unit's modality." : string.Empty;
+
+    /// <summary>Loads a unit (or clears for none). The analysis tabs are rebuilt when next shown.</summary>
+    public void Load(Units? unit, Sites? site)
+    {
+        _unit = unit?.id is null ? null : unit;
+        _site = site;
+        HasUnit = _unit is not null;
+        Protocol = _unit is null ? null : TestProtocolService.For(_unit.Modality);
+        _unitResults = null;
+        _performanceBuilt = false;
+        _comparisonBuilt = false;
+        ClearPerformance();
+        ClearComparison();
+        LoadSessions();
+        if (ActiveTab == PerformanceTab) EnsurePerformance();
+        if (ActiveTab == ComparisonTab) EnsureComparison();
+    }
+
+    // The Equipment Manager's unit tabs (Details, Testing, Performance, Reference Comparisons, Reports).
+    public const int TestingTab = 1;
+    public const int PerformanceTab = 2;
+    public const int ComparisonTab = 3;
+
+    [ObservableProperty] private int _activeTab;
+
+    partial void OnActiveTabChanged(int value)
+    {
+        if (value == PerformanceTab) EnsurePerformance();
+        if (value == ComparisonTab) EnsureComparison();
+    }
+
+    private List<ResultPoint> UnitResults =>
+        _unitResults ??= _unit?.id is { } id ? SafeResults(new[] { id }) : new List<ResultPoint>();
+
+    private static List<ResultPoint> SafeResults(IReadOnlyCollection<int> ids)
+    {
+        try
+        {
+            return TestManager.GetResults(ids);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not read test results: {e.Message}");
+            return new List<ResultPoint>();
+        }
+    }
+
+    // ================================================================== Testing tab
+
+    public ObservableCollection<TestSession> Sessions { get; } = new();
+    public FlatTreeDataGridSource<TestSession> SessionSource { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText))]
+    private TestSession? _selectedSession;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoSessions))]
+    private int _sessionCount;
+
+    public bool HasSelectedSession => SelectedSession is not null;
+    public bool CanDeleteSession => HasSelectedSession && CanEdit;
+    public bool ShowNoSessions => HasUnit && SessionCount == 0;
+    public string OpenText => CanEdit && SelectedSession is { IsComplete: false } ? "Continue" : "Open";
+
+    public string NoSessionsText => CanEdit
+        ? "No tests yet. Use New Test to start one."
+        : "No completed tests have been recorded for this unit.";
+
+    private void LoadSessions()
+    {
+        Sessions.Clear();
+        if (_unit?.id is { } id)
+        {
+            try
+            {
+                // Clients only see completed sessions; drafts are work in progress.
+                foreach (var s in TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete)) Sessions.Add(s);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[Olympus] Could not load test sessions: {e.Message}");
+            }
+        }
+
+        SessionCount = Sessions.Count;
+        SelectedSession = null;
+    }
+
+    [RelayCommand]
+    private void NewTest()
+    {
+        if (!CanAddTest || _unit is null || _site is null || Protocol is null) return;
+        OpenEditor(null);
+    }
+
+    [RelayCommand]
+    private void OpenTest()
+    {
+        if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
+        var session = TestManager.GetSession(id);
+        if (session is null)
+        {
+            _notify("Testing", "The test no longer exists.", false);
+            LoadSessions();
+            return;
+        }
+
+        OpenEditor(session);
+    }
+
+    private void OpenEditor(TestSession? session)
+    {
+        var protocol = TestProtocolService.For(session?.UnitType ?? _unit!.Modality) ?? Protocol;
+        if (protocol is null)
+        {
+            _notify("Testing", "No test protocol is defined for this unit's modality.", false);
+            return;
+        }
+
+        var editor = new TestSessionEditorViewModel(_dialog, _site!, _unit!, protocol, session, IsReadOnly)
+        {
+            ProtocolProblem = TestProtocolService.ProblemFor(protocol.UnitType)
+        };
+        _dialog.CreateDialog(editor)
+            .WithSuccessCallback(_ =>
+            {
+                Refresh();
+                _notify("Testing", editor.Result?.IsComplete == true ? "Test completed" : "Test saved as a draft", true);
+            })
+            .Show();
+    }
+
+    /// <summary>Re-reads sessions and results after a change.</summary>
+    private void Refresh()
+    {
+        var unit = _unit;
+        var site = _site;
+        Load(unit, site);
+        Changed?.Invoke();
+    }
+
+    [RelayCommand]
+    private void DeleteSession()
+    {
+        if (!CanDeleteSession || SelectedSession is not { Id: { } id } session) return;
+        _dialog.CreateDialog($"Delete the {session.TestType.ToLowerInvariant()} of {session.TestDateDisplay}?",
+                "The test and all of its results will be permanently removed.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    try
+                    {
+                        TestManager.DeleteSession(id);
+                        _notify("Testing", "Test deleted", true);
+                    }
+                    catch (Exception e)
+                    {
+                        _notify("Testing", $"Could not delete the test: {e.Message}", false);
+                    }
+
+                    _dialog.Close(true);
+                    Refresh();
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => _dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    /// <summary>Shows the selected session's report in the document viewer.</summary>
+    [RelayCommand]
+    private async Task ViewReport()
+    {
+        if (await CreateReport() is not { } report) return;
+        var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports", report.FileName);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            await File.WriteAllBytesAsync(file, report.Pdf);
+        }
+        catch (Exception e)
+        {
+            _notify("Testing", $"Could not create the report: {e.Message}", false);
+            return;
+        }
+
+        var viewer = new DocumentViewerViewModel(_dialog, report.Title, file);
+        _dialog.CreateDialog(viewer).Dismissible().Show();
+        _ = viewer.LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ExportReport(Control? anchor)
+    {
+        if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
+        var session = TestManager.GetSession(id);
+        if (session is null) return;
+        try
+        {
+            var data = new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType));
+            var saved = await ExportService.SaveAsync(anchor, "Export test report",
+                TestReportService.DefaultFileName(_site, _unit, session), ExportService.PdfFile,
+                () => Task.Run(() => TestReportService.GeneratePdf(data)));
+            if (saved is not null) _notify("Testing", $"Report saved to {saved}", true);
+        }
+        catch (Exception e)
+        {
+            _notify("Testing", $"Could not export the report: {e.Message}", false);
+        }
+    }
+
+    private async Task<(string Title, string FileName, byte[] Pdf)?> CreateReport()
+    {
+        if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return null;
+        try
+        {
+            var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
+            var data = new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType));
+            var pdf = await Task.Run(() => TestReportService.GeneratePdf(data));
+            return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(_site, _unit, session), pdf);
+        }
+        catch (Exception e)
+        {
+            _notify("Testing", $"Could not create the report: {e.Message}", false);
+            return null;
+        }
+    }
+
+    // ================================================================== Performance tab
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPerformance), nameof(ShowNoPerformance))]
+    private IReadOnlyList<TestAverage> _performanceTests = Array.Empty<TestAverage>();
+
+    [ObservableProperty] private IReadOnlyList<StatTile> _performanceTiles = Array.Empty<StatTile>();
+
+    public bool HasPerformance => PerformanceTests.Count > 0;
+    public bool ShowNoPerformance => HasUnit && !HasPerformance;
+
+    /// <summary>Tests with numeric results, for the chart's test picker.</summary>
+    [ObservableProperty] private IReadOnlyList<TestAverage> _chartTests = Array.Empty<TestAverage>();
+
+    [ObservableProperty] private TestAverage? _selectedChartTest;
+
+    [ObservableProperty] private ISeries[] _historySeries = Array.Empty<ISeries>();
+    [ObservableProperty] private Axis[] _historyXAxes = Array.Empty<Axis>();
+    [ObservableProperty] private Axis[] _historyYAxes = Array.Empty<Axis>();
+    [ObservableProperty] private IReadOnlyList<ChartKey> _historyKey = Array.Empty<ChartKey>();
+
+    [ObservableProperty] private ISeries[] _passRateSeries = Array.Empty<ISeries>();
+    [ObservableProperty] private Axis[] _passRateXAxes = Array.Empty<Axis>();
+    [ObservableProperty] private Axis[] _passRateYAxes = Array.Empty<Axis>();
+
+    private void ClearPerformance()
+    {
+        PerformanceTests = Array.Empty<TestAverage>();
+        PerformanceTiles = Array.Empty<StatTile>();
+        ChartTests = Array.Empty<TestAverage>();
+        SelectedChartTest = null;
+        PassRateSeries = Array.Empty<ISeries>();
+    }
+
+    private void EnsurePerformance()
+    {
+        if (_performanceBuilt || _unit is null) return;
+        _performanceBuilt = true;
+
+        var results = UnitResults;
+        var tests = TestStatistics.Summarize(results);
+        PerformanceTests = tests;
+        var c = CultureInfo.CurrentCulture;
+        var sessions = results.Select(r => r.SessionId).Distinct().Count();
+        var last = results.Count == 0 ? (DateTime?)null : results.Max(r => r.Date);
+        var latestSession = results.Where(r => r.Date == last).Select(r => r.SessionId).DefaultIfEmpty().Max();
+        var latestResults = results.Where(r => r.SessionId == latestSession).ToList();
+        PerformanceTiles = new[]
+        {
+            new StatTile("Completed tests", sessions.ToString(c), "All years"),
+            new StatTile("Last tested", last?.ToString("d", c) ?? "—", latestResults.Count == 0
+                ? "—"
+                : TestStatus.Overall(latestResults.Select(r => r.Status))),
+            new StatTile("Latest within limits", Percent(TestStatistics.PassRate(latestResults)), "Most recent test"),
+            new StatTile("All-time within limits", Percent(TestStatistics.PassRate(results)), "Every completed test")
+        };
+
+        ChartTests = tests.Where(t => t.IsNumeric).ToList();
+        SelectedChartTest = ChartTests.FirstOrDefault();
+        BuildUnitPassRate(tests);
+    }
+
+    partial void OnSelectedChartTestChanged(TestAverage? value) => BuildHistory(value);
+
+    private void BuildHistory(TestAverage? test)
+    {
+        HistorySeries = Array.Empty<ISeries>();
+        HistoryKey = Array.Empty<ChartKey>();
+        if (test is null) return;
+
+        var points = UnitResults.Where(r => r.TestId == test.TestId && r.Value is not null &&
+                                            r.Status is TestStatus.Pass or TestStatus.Fail)
+            .OrderBy(r => r.Date).ToList();
+        if (points.Count == 0) return;
+
+        var series = new List<ISeries> { ChartStyle.Line("This unit", points.Select(p => p.Value)) };
+        var key = new List<ChartKey> { new("This unit", ChartStyle.Primary) };
+        ChartStyle.AddLimits(series, key, test.LimitMin, test.LimitMax, points.Count);
+        HistorySeries = series.ToArray();
+        HistoryKey = key;
+        HistoryXAxes = new[] { ChartStyle.Axis(points.Select(p => p.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture)).ToArray()) };
+        HistoryYAxes = new[] { ChartStyle.Axis() };
+    }
+
+    private void BuildUnitPassRate(IReadOnlyList<TestAverage> tests)
+    {
+        var rows = tests.Where(t => t.PassRate is not null).Reverse().ToList();
+        if (rows.Count == 0) return;
+        PassRateSeries = new ISeries[] { ChartStyle.Rows("Within limits", rows.Select(t => (double?)Math.Round(t.PassRate!.Value * 100, 1))) };
+        PassRateYAxes = new[] { ChartStyle.Axis(rows.Select(t => ChartStyle.ShortName(t.TestName, 26)).ToArray()) };
+        var x = ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture) + " %");
+        x.MinLimit = 0;
+        x.MaxLimit = 100;
+        PassRateXAxes = new[] { x };
+    }
+
+    // ================================================================== Reference Comparisons tab
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowComparisonMessage))]
+    private string _comparisonMessage = string.Empty;
+
+    public bool ShowComparisonMessage => ComparisonMessage.Length > 0;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasComparison))]
+    private IReadOnlyList<ComparisonRow> _comparisonRows = Array.Empty<ComparisonRow>();
+
+    public bool HasComparison => ComparisonRows.Count > 0;
+
+    [ObservableProperty] private string _comparisonSummary = string.Empty;
+    [ObservableProperty] private IReadOnlyList<StatTile> _comparisonTiles = Array.Empty<StatTile>();
+
+    [ObservableProperty] private ISeries[] _deviationSeries = Array.Empty<ISeries>();
+    [ObservableProperty] private Axis[] _deviationXAxes = Array.Empty<Axis>();
+    [ObservableProperty] private Axis[] _deviationYAxes = Array.Empty<Axis>();
+
+    [ObservableProperty] private ComparisonRow? _selectedComparison;
+    [ObservableProperty] private ISeries[] _trendSeries = Array.Empty<ISeries>();
+    [ObservableProperty] private Axis[] _trendXAxes = Array.Empty<Axis>();
+    [ObservableProperty] private Axis[] _trendYAxes = Array.Empty<Axis>();
+    [ObservableProperty] private IReadOnlyList<ChartKey> _trendKey = Array.Empty<ChartKey>();
+
+    private List<ResultPoint> _fleetResults = new();
+
+    private void ClearComparison()
+    {
+        ComparisonRows = Array.Empty<ComparisonRow>();
+        ComparisonTiles = Array.Empty<StatTile>();
+        ComparisonSummary = string.Empty;
+        ComparisonMessage = string.Empty;
+        DeviationSeries = Array.Empty<ISeries>();
+        SelectedComparison = null;
+        _fleetResults = new List<ResultPoint>();
+    }
+
+    private void EnsureComparison()
+    {
+        if (_comparisonBuilt || _unit is null) return;
+        _comparisonBuilt = true;
+
+        var group = ModalityGroup.ForModality(_unit.Modality)?.Name;
+        if (group is null)
+        {
+            ComparisonMessage = "This unit's modality has no reference models to compare with.";
+            return;
+        }
+
+        if (_unit.ReferenceModelID is null)
+        {
+            ComparisonMessage = "This unit isn't linked to a reference model. Edit the unit and choose its make and model " +
+                                "from the Resources list to compare it with other units of its kind.";
+            return;
+        }
+
+        List<PerformanceAverages.UnitRef> fleet;
+        try
+        {
+            fleet = PerformanceAverages.FindUnits(group, _unit.ReferenceModelID, _unit.Make, _unit.Model);
+        }
+        catch (Exception e)
+        {
+            ComparisonMessage = $"The comparison could not be worked out: {e.Message}";
+            return;
+        }
+
+        _fleetResults = SafeResults(fleet.Select(u => u.UnitId).ToList());
+        var unitTests = TestStatistics.Summarize(UnitResults).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase);
+        var fleetTests = TestStatistics.Summarize(_fleetResults);
+        var sites = fleet.Select(u => u.SiteId).Distinct().Count();
+        var testedUnits = _fleetResults.Select(r => r.UnitId).Distinct().Count();
+
+        ComparisonSummary =
+            $"Compared with all {fleet.Count} {Plural(fleet.Count, "unit")} of the {_unit.Make} {_unit.Model} in Olympus " +
+            $"({testedUnits} tested, across {sites} {Plural(sites, "site")}), including this one.";
+
+        if (unitTests.Count == 0)
+        {
+            ComparisonMessage = "This unit has no completed tests yet, so there is nothing to compare.";
+            return;
+        }
+
+        ComparisonRows = fleetTests.Where(f => unitTests.ContainsKey(f.TestId))
+            .Select(f => new ComparisonRow(unitTests[f.TestId], f))
+            .ToList();
+
+        var c = CultureInfo.CurrentCulture;
+        var unitRate = TestStatistics.PassRate(UnitResults);
+        var fleetRate = TestStatistics.PassRate(_fleetResults);
+        var outliers = ComparisonRows.Count(r => r.ZScore is { } z && Math.Abs(z) >= 2);
+        ComparisonTiles = new[]
+        {
+            new StatTile("Units of this model", fleet.Count.ToString(c), $"At {sites} {Plural(sites, "site")}"),
+            new StatTile("This unit within limits", Percent(unitRate), "All completed tests"),
+            new StatTile("Model within limits", Percent(fleetRate), "All units, all tests"),
+            new StatTile("Unusual results", outliers.ToString(c), "2+ SD from the model")
+        };
+
+        BuildDeviationChart();
+        SelectedComparison = ComparisonRows.FirstOrDefault(r => r.Fleet.IsNumeric);
+    }
+
+    private void BuildDeviationChart()
+    {
+        var rows = ComparisonRows.Where(r => r.ZScore is not null).Reverse().ToList();
+        if (rows.Count == 0) return;
+        DeviationSeries = new ISeries[]
+        {
+            ChartStyle.Rows("Difference from the model average", rows.Select(r => (double?)Math.Round(r.ZScore!.Value, 2)))
+        };
+        DeviationYAxes = new[] { ChartStyle.Axis(rows.Select(r => ChartStyle.ShortName(r.TestName, 26)).ToArray()) };
+        var x = ChartStyle.Axis(labeler: v => v.ToString("+0.#;−0.#;0", CultureInfo.CurrentCulture) + " SD");
+        var extent = Math.Max(3, Math.Ceiling(rows.Max(r => Math.Abs(r.ZScore!.Value))));
+        x.MinLimit = -extent;
+        x.MaxLimit = extent;
+        DeviationXAxes = new[] { x };
+    }
+
+    partial void OnSelectedComparisonChanged(ComparisonRow? value) => BuildTrend(value);
+
+    /// <summary>The unit's yearly average for a test, against the yearly average of every unit of the model.</summary>
+    private void BuildTrend(ComparisonRow? row)
+    {
+        TrendSeries = Array.Empty<ISeries>();
+        TrendKey = Array.Empty<ChartKey>();
+        if (row is null || !row.Fleet.IsNumeric) return;
+
+        var unitYears = TestStatistics.ByYear(UnitResults, row.TestId).ToDictionary(y => y.Year);
+        var fleetYears = TestStatistics.ByYear(_fleetResults, row.TestId).ToDictionary(y => y.Year);
+        var years = unitYears.Keys.Union(fleetYears.Keys).OrderBy(y => y).ToList();
+        if (years.Count == 0) return;
+
+        var series = new List<ISeries>
+        {
+            ChartStyle.Line("Model average", years.Select(y => fleetYears.TryGetValue(y, out var p) ? p.Mean : (double?)null),
+                ChartStyle.Secondary),
+            ChartStyle.Line("This unit", years.Select(y => unitYears.TryGetValue(y, out var p) ? p.Mean : (double?)null))
+        };
+        var key = new List<ChartKey> { new("This unit", ChartStyle.Primary), new("Model average", ChartStyle.Secondary) };
+        ChartStyle.AddLimits(series, key, row.Fleet.LimitMin, row.Fleet.LimitMax, years.Count);
+        TrendSeries = series.ToArray();
+        TrendKey = key;
+        TrendXAxes = new[] { ChartStyle.Axis(years.Select(y => y.ToString(CultureInfo.InvariantCulture)).ToArray()) };
+        TrendYAxes = new[] { ChartStyle.Axis() };
+    }
+
+    private static string Percent(double? rate) =>
+        rate is { } r ? (r * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : "—";
+
+    private static string Plural(int n, string word) => n == 1 ? word : word + "s";
+}
+
+/// <summary>One test on the Reference Comparisons tab: this unit's average against the model's.</summary>
+public sealed record ComparisonRow(TestAverage Unit, TestAverage Fleet)
+{
+    public string TestId => Fleet.TestId;
+    public string TestName => Fleet.TestName;
+    public string DisplayName => Fleet.DisplayName;
+    public string LimitText => Fleet.LimitText;
+    public string UnitMean => Unit.IsNumeric ? Unit.MeanText : "—";
+    public string FleetMean => Fleet.IsNumeric ? Fleet.MeanText : "—";
+    public string FleetSd => Fleet.IsNumeric ? Fleet.StandardDeviationText : "—";
+    public string UnitPassRate => Unit.PassRateText;
+    public string FleetPassRate => Fleet.PassRateText;
+    public double? ZScore => TestStatistics.ZScore(Unit.Mean, Fleet);
+
+    public string DifferenceText => Unit.Mean is { } u && Fleet.Mean is { } f
+        ? (u - f >= 0 ? "+" : "−") + TestFormat.Number(Math.Abs(u - f), Fleet.Decimals) +
+          (ZScore is { } z ? $" ({z.ToString("+0.0;−0.0;0.0", CultureInfo.CurrentCulture)} SD)" : "")
+        : "—";
+
+    /// <summary>The unit's average is 2 or more standard deviations from the model's.</summary>
+    public bool IsUnusual => ZScore is { } z && Math.Abs(z) >= 2;
+
+    public string Flag => IsUnusual ? "Unusual" : "";
+}

@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// Adds a unit to a site or edits one. The make and model are chosen from the reference unit models on
+/// the Resources page (filtered by modality), so every unit is an instance of a known make and model
+/// and its test results can be compared with the rest of that model's fleet.
+/// </summary>
+public partial class UnitEditorViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly Sites _site;
+    private readonly Units? _existing;
+    private readonly IReadOnlyList<ReferenceModel> _referenceModels;
+    private bool _photoChanged;
+
+    /// <summary>An older unit whose make and model aren't a reference model: kept as they are unless changed.</summary>
+    private readonly (string? Make, string? Model)? _legacy;
+
+    public UnitEditorViewModel(DialogManager dialog, Sites site, Units? existing = null,
+        IReadOnlyList<ReferenceModel>? referenceModels = null)
+    {
+        _dialog = dialog;
+        _site = site;
+        _existing = existing;
+        _referenceModels = referenceModels ?? LoadReferenceModels();
+
+        if (existing is null) return;
+
+        if (FindReference(existing.Modality, existing.Make, existing.Model) is null)
+            _legacy = (existing.Make?.Trim(), existing.Model?.Trim());
+        Modality = Modalities.Normalize(existing.Modality);   // lists the makes
+        Make = existing.Make?.Trim();                         // lists the models
+        Model = existing.Model?.Trim();
+        SerialNumber = existing.SerialNumber;
+        ModelNumber = existing.ModelNumber;
+        LocalID = existing.LocalID;
+        Department = existing.Department;
+        Room = existing.Room;
+        Notes = existing.Notes;
+        Owner = existing.Owner;
+        Photo = ImageService.TryLoad(existing.PhotoPath);
+    }
+
+    private static IReadOnlyList<ReferenceModel> LoadReferenceModels()
+    {
+        try
+        {
+            return new ReferenceDataManager().GetReferenceModels();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load reference models: {e.Message}");
+            return Array.Empty<ReferenceModel>();
+        }
+    }
+
+    public bool IsNew => _existing is null;
+    public string DialogTitle => IsNew ? "Add New Unit" : "Edit Unit";
+
+    public string Description => IsNew
+        ? "Choose the modality, then the make and model from the Resources reference models. Fields marked * are required."
+        : "Update the unit details below. Fields marked * are required.";
+
+    public string SiteDisplayName => $"Site: {_site.Name ?? "Selected site"}";
+    public string SaveText => IsNew ? "Add Unit" : "Save Changes";
+
+    public string[] ModalityOptions => Modalities.All;
+
+    [ObservableProperty] private string? _modality;
+    [ObservableProperty] private string? _make;
+    [ObservableProperty] private string? _model;
+    [ObservableProperty] private string? _serialNumber;
+    [ObservableProperty] private string? _modelNumber;
+    [ObservableProperty] private string? _localID;
+    [ObservableProperty] private string? _department;
+    [ObservableProperty] private string? _room;
+    [ObservableProperty] private string? _notes;
+    [ObservableProperty] private string? _owner;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPhoto))]
+    private Bitmap? _photo;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    private string? _validationMessage;
+
+    public bool HasPhoto => Photo != null;
+    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
+    // ------------------------------------------------------------------ make and model choices
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMakes), nameof(ReferenceHint), nameof(ShowReferenceHint))]
+    private IReadOnlyList<string> _makeOptions = Array.Empty<string>();
+
+    [ObservableProperty] private IReadOnlyList<string> _modelOptions = Array.Empty<string>();
+
+    public bool HasMakes => MakeOptions.Count > 0;
+
+    /// <summary>Why the make list is empty, or that this older unit isn't linked to a reference model.</summary>
+    public string ReferenceHint => (Modality, HasMakes, IsUnlinkedLegacy) switch
+    {
+        (null, _, _) => "Choose a modality to list its makes and models.",
+        (_, _, true) => "This unit's make and model aren't in the Resources reference models, so it can't be compared " +
+                        "with others of its kind. Add them on the Resources page, or pick a listed make and model.",
+        (_, false, _) => $"No {ModalityGroup.ForModality(Modality)?.Name ?? Modality} reference models yet. " +
+                         "Add the make and model on the Resources page first.",
+        _ => string.Empty
+    };
+
+    public bool ShowReferenceHint => ReferenceHint.Length > 0;
+
+    private bool IsUnlinkedLegacy =>
+        _legacy is { } l && SameText(Make, l.Make) && SameText(Model, l.Model) && FindReference(Modality, Make, Model) is null;
+
+    /// <summary>Reference models a unit of this modality can be: same group, and the same unit type when one is set.</summary>
+    private IEnumerable<ReferenceModel> ModelsFor(string? modality)
+    {
+        var group = ModalityGroup.ForModality(modality)?.Name;
+        if (group is null) return Enumerable.Empty<ReferenceModel>();
+        return _referenceModels.Where(m =>
+            string.Equals(m.Modality, group, StringComparison.OrdinalIgnoreCase) &&
+            (string.IsNullOrWhiteSpace(m.UnitType) || Modalities.Is(m.UnitType, Modalities.Normalize(modality)!)));
+    }
+
+    private ReferenceModel? FindReference(string? modality, string? make, string? model) =>
+        ModelsFor(modality).FirstOrDefault(m => SameText(m.Make, make) && SameText(m.Model, model));
+
+    private static bool SameText(string? a, string? b) =>
+        string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private void RefreshMakes()
+    {
+        var makes = ModelsFor(Modality).Select(m => m.Make!.Trim());
+        if (_legacy is { Make: { } legacyMake }) makes = makes.Append(legacyMake);
+        MakeOptions = makes.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    private void RefreshModels()
+    {
+        var models = ModelsFor(Modality).Where(m => SameText(m.Make, Make)).Select(m => m.Model!.Trim());
+        if (_legacy is { Make: var lm, Model: { } legacyModel } && SameText(lm, Make)) models = models.Append(legacyModel);
+        ModelOptions = models.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    partial void OnModalityChanged(string? value)
+    {
+        RefreshMakes();
+        if (Make is not null && !MakeOptions.Contains(Make, StringComparer.OrdinalIgnoreCase)) Make = null;
+        else RefreshModels();
+        Hints();
+    }
+
+    partial void OnMakeChanged(string? value)
+    {
+        // Keep the option's own spelling so the combo box shows it selected.
+        var match = MakeOptions.FirstOrDefault(m => SameText(m, value));
+        if (match is not null && match != value)
+        {
+            Make = match;
+            return;
+        }
+
+        RefreshModels();
+        if (Model is not null && !ModelOptions.Contains(Model, StringComparer.OrdinalIgnoreCase)) Model = null;
+        Hints();
+    }
+
+    partial void OnModelChanged(string? value)
+    {
+        var match = ModelOptions.FirstOrDefault(m => SameText(m, value));
+        if (match is not null && match != value) Model = match;
+        Hints();
+    }
+
+    private void Hints()
+    {
+        OnPropertyChanged(nameof(ReferenceHint));
+        OnPropertyChanged(nameof(ShowReferenceHint));
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (UnitValidation.MissingFields(Modality, Make, Model, SerialNumber) is { } missing)
+        {
+            ValidationMessage = missing;
+            return;
+        }
+
+        var reference = FindReference(Modality, Make, Model);
+        if (reference is null && !IsUnlinkedLegacy)
+        {
+            ValidationMessage = "Choose a make and model from the Resources reference models.";
+            return;
+        }
+
+        var unit = _existing ?? new Units { SiteID = _site.SiteID };
+        unit.Modality = Modality;
+        unit.Make = reference?.Make?.Trim() ?? Make?.Trim();
+        unit.Model = reference?.Model?.Trim() ?? Model?.Trim();
+        unit.ReferenceModelID = reference?.Id;
+        unit.SerialNumber = SerialNumber?.Trim();
+        unit.ModelNumber = ModelNumber?.Trim();
+        unit.LocalID = LocalID?.Trim();
+        unit.Department = Department?.Trim();
+        unit.Room = Room?.Trim();
+        unit.Notes = Notes;
+        unit.Owner = Owner?.Trim();
+
+        if (Photo != null && (IsNew || _photoChanged))
+            unit.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units, $"{unit.SiteID}_{unit.SerialNumber}")
+                             ?? unit.PhotoPath;
+
+        try
+        {
+            var manager = new EquipmentManager();
+            if (IsNew)
+            {
+                if (!manager.AddUnit(unit))
+                {
+                    ValidationMessage = $"A unit with serial number {unit.SerialNumber} already exists.";
+                    return;
+                }
+            }
+            else
+            {
+                manager.EditUnit(unit);
+            }
+        }
+        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException)
+        {
+            ValidationMessage = $"Could not save the unit: {e.Message}";
+            return;
+        }
+
+        Result = unit;
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    /// <summary>The saved unit (after a successful save).</summary>
+    public Units? Result { get; private set; }
+
+    [RelayCommand]
+    private void Cancel() => _dialog.Close(this);
+
+    [RelayCommand]
+    private async Task LoadImage(Control? anchor)
+    {
+        var bitmap = await ImageService.PickImageAsync(anchor, "Select Unit Image");
+        if (bitmap is null) return;
+        Photo = bitmap;
+        _photoChanged = true;
+    }
+}
+
+/// <summary>Required-field checks matching the NOT NULL columns of the Units table.</summary>
+internal static class UnitValidation
+{
+    public static string? MissingFields(string? modality, string? make, string? model, string? serial)
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(modality)) missing.Add("Modality");
+        if (string.IsNullOrWhiteSpace(make)) missing.Add("Manufacturer");
+        if (string.IsNullOrWhiteSpace(model)) missing.Add("Model");
+        if (string.IsNullOrWhiteSpace(serial)) missing.Add("Serial Number");
+        return missing.Count == 0 ? null : "Required: " + string.Join(", ", missing);
+    }
+}

@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.DocumentViewerView"
+             x:DataType="vm:DocumentViewerViewModel">
+
+    <UserControl.Styles>
+        <!-- Documents are shown as white pages in both themes -->
+        <Style Selector="Border.Page">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BoxShadow" Value="0 2 10 0 #40000000" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,24" />
+        </Style>
+    </UserControl.Styles>
+
+    <shadUi:Card Width="1240" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <!-- The dialog frame has its own close button. -->
+            <Grid>
+                <StackPanel Spacing="4">
+                    <shadUi:CardTitle>
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    </shadUi:CardTitle>
+                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding KindText}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding FileName}" />
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+
+            <!-- Toolbar -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                            IsVisible="{Binding HasPages}">
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Previous page"
+                            Command="{Binding PreviousPageCommand}">
+                        <LucideIcon Kind="ChevronLeft" />
+                    </Button>
+                    <TextBlock Classes="Body" VerticalAlignment="Center" MinWidth="110" TextAlignment="Center"
+                               Text="{Binding PageText}" />
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Next page"
+                            Command="{Binding NextPageCommand}">
+                        <LucideIcon Kind="ChevronRight" />
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                            IsVisible="{Binding ShowContent}">
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Zoom out" Command="{Binding ZoomOutCommand}">
+                        <LucideIcon Kind="ZoomOut" />
+                    </Button>
+                    <Button Classes="Ghost" MinWidth="72" ToolTip.Tip="Reset to 100 %"
+                            Command="{Binding ResetZoomCommand}">
+                        <TextBlock Text="{Binding ZoomText}" />
+                    </Button>
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Zoom in" Command="{Binding ZoomInCommand}">
+                        <LucideIcon Kind="ZoomIn" />
+                    </Button>
+                </StackPanel>
+
+                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Open the file in its default application"
+                        Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ExternalLink" />
+                        <TextBlock Text="Open in app" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Document -->
+            <Border Grid.Row="1" Height="680" Background="{DynamicResource SurfaceInsetColor}"
+                    CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
+                <Panel>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                  IsVisible="{Binding ShowContent}">
+                        <LayoutTransformControl LayoutTransform="{Binding ZoomTransform}" HorizontalAlignment="Center">
+                            <Panel>
+                                <!-- PDF page -->
+                                <Border Classes="Page" IsVisible="{Binding IsPdf}">
+                                    <Image Source="{Binding Picture}" Width="880" Stretch="Uniform" />
+                                </Border>
+
+                                <!-- Image -->
+                                <Border Classes="Page" IsVisible="{Binding IsImage}" Background="Transparent">
+                                    <Image Source="{Binding Picture}" MaxWidth="1120" MaxHeight="620"
+                                           Stretch="Uniform" StretchDirection="DownOnly" />
+                                </Border>
+
+                                <!-- Word document (built in code from the parsed content) -->
+                                <Border Classes="Page" IsVisible="{Binding IsWord}" Width="880" Padding="72,64">
+                                    <ContentControl Name="WordHost" />
+                                </Border>
+
+                                <!-- Text file -->
+                                <Border Classes="Page" IsVisible="{Binding IsText}" Width="880" Padding="40,32">
+                                    <StackPanel Spacing="12">
+                                        <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#1A1A1A"
+                                                             FontFamily="Cascadia Mono, Consolas, Menlo, monospace" FontSize="13" />
+                                        <TextBlock IsVisible="{Binding TextTruncated}" Foreground="#6B6B70" FontSize="12"
+                                                   Text="Only the first 2 MB of this file is shown." />
+                                    </StackPanel>
+                                </Border>
+                            </Panel>
+                        </LayoutTransformControl>
+                    </ScrollViewer>
+
+                    <!-- Loading -->
+                    <StackPanel IsVisible="{Binding IsLoading}" Spacing="12"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <LucideIcon Kind="FileText" Size="40" HorizontalAlignment="Center"
+                                    Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Classes="Secondary" HorizontalAlignment="Center" Text="Loading…" />
+                    </StackPanel>
+
+                    <!-- Can't show it -->
+                    <StackPanel IsVisible="{Binding HasMessage}" Spacing="12" MaxWidth="560"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <LucideIcon Kind="TriangleAlert" Size="40" HorizontalAlignment="Center"
+                                    Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Classes="Secondary" HorizontalAlignment="Center" TextAlignment="Center"
+                                   TextWrapping="Wrap" Text="{Binding Message}" />
+                        <Button Classes="Primary" HorizontalAlignment="Center"
+                                Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ExternalLink" />
+                                <TextBlock Text="Open in app" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Panel>
+            </Border>
+        </Grid>
+    </shadUi:Card>
+</UserControl>

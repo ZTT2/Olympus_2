@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "unitType": "Fluoroscopy (C-Arm)",
+  "name": "Mobile C-arm annual survey (sample)",
+  "description": "Annual evaluation of a full-size mobile C-arm.",
+  "equipment": [
+    "Fluoroscopy dosimeter",
+    "Lead sheet",
+    "Line-pair pattern",
+    "Acrylic phantom"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "maxAkr",
+      "name": "Maximum air kerma rate",
+      "section": "Patient dose",
+      "method": "value",
+      "resultUnit": "mGy/min",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "akr",
+          "label": "Maximum AKR, normal mode",
+          "nominal": 48,
+          "unit": "mGy/min"
+        }
+      ],
+      "limits": {
+        "max": 88
+      },
+      "criteria": "Maximum air kerma rate in normal mode at the reference point no greater than 88 mGy/min.",
+      "walkthrough": {
+        "purpose": "Confirms the unit cannot exceed the regulatory limit on entrance air kerma rate.",
+        "equipment": [
+          "Calibrated fluoroscopy dosimeter",
+          "Lead sheet (to drive the system to maximum)",
+          "Tape measure"
+        ],
+        "steps": [
+          "Place the chamber at the reference point for the geometry (see notes).",
+          "Place lead between the chamber and the image receptor so the ABC drives to maximum.",
+          "Select the largest field of view and the highest-dose normal mode.",
+          "Fluoro until the reading is stable and record the rate."
+        ],
+        "notes": [
+          "Reference points: under-table tube 1 cm above the table; C-arm 30 cm from the image receptor input."
+        ],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "Some systems need the dose mode selected on the tableside module before the ABC settles."
+          },
+          {
+            "make": "GE",
+            "note": "Lock the C-arm before fluoroscopy; movement resets the ABC."
+          }
+        ]
+      },
+      "reference": "21 CFR 1020.32",
+      "sample": {
+        "spread": 0.1
+      }
+    },
+    {
+      "id": "typicalAkr",
+      "name": "Typical air kerma rate (20 cm water)",
+      "section": "Patient dose",
+      "method": "value",
+      "resultUnit": "mGy/min",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "akr",
+          "label": "AKR with 20 cm water / acrylic",
+          "nominal": 18,
+          "unit": "mGy/min"
+        }
+      ],
+      "limits": {
+        "max": 50
+      },
+      "criteria": "Typical patient AKR no greater than 50 mGy/min (sample reference level).",
+      "walkthrough": {
+        "purpose": "Measures dose rate for an average-sized patient.",
+        "equipment": [
+          "Dosimeter",
+          "20 cm water or acrylic phantom"
+        ],
+        "steps": [
+          "Place the phantom on the table centred in the field.",
+          "Place the chamber at the entrance surface (tube side) of the phantom.",
+          "Fluoro in the most-used clinical mode and record the rate."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.15
+      }
+    },
+    {
+      "id": "highContrast",
+      "name": "High contrast resolution",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "lp/mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "lpmm",
+          "label": "Resolved line pairs, largest FOV",
+          "nominal": 1.8,
+          "unit": "lp/mm"
+        }
+      ],
+      "limits": {
+        "min": 1.4
+      },
+      "criteria": "At least 1.4 lp/mm resolved in the largest field of view.",
+      "walkthrough": {
+        "purpose": "Checks the imaging chain's spatial resolution.",
+        "equipment": [
+          "Line-pair test pattern (0.5–5 lp/mm)"
+        ],
+        "steps": [
+          "Place the pattern directly on the image receptor at 45° to the pixel matrix.",
+          "Fluoro in the largest FOV and read the finest group resolved on the monitor.",
+          "Repeat in smaller FOVs if required by the protocol (record in notes)."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "kapAccuracy",
+      "name": "Displayed air kerma accuracy",
+      "section": "Patient dose",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kap",
+          "label": "Displayed vs measured cumulative air kerma (measured value)",
+          "nominal": 10,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "min": -35,
+        "max": 35
+      },
+      "criteria": "Displayed reference air kerma within ±35 % of the measured value.",
+      "walkthrough": {
+        "purpose": "Checks the dose displayed to operators is trustworthy.",
+        "equipment": [
+          "Dosimeter",
+          "Tape measure"
+        ],
+        "steps": [
+          "Place the chamber at the interventional reference point.",
+          "Reset the cumulative air kerma display.",
+          "Fluoro until about 10 mGy is displayed; enter the dosimeter's reading as the measured value with the displayed value as the target."
+        ],
+        "notes": [
+          "Edit the target to the displayed value if it is not exactly 10 mGy."
+        ],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.1,
+        "bias": 0.05
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 80 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 80 kVp",
+          "nominal": 4.1,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 2.9
+      },
+      "criteria": "HVL at 80 kVp at least 2.9 mm Al (regulatory minimum for the sample protocol).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam so patients are not given unnecessary low-energy dose.",
+        "equipment": [
+          "Calibrated multimeter with HVL function, or ion chamber and 99.9 % Al filters"
+        ],
+        "steps": [
+          "Set 80 kVp with a fixed mAs.",
+          "Position the detector at least 30 cm above the table to reduce backscatter.",
+          "If using filters: measure with 0, 1, 2, 3 and 4 mm Al and interpolate to half the open reading.",
+          "If the meter reports HVL directly, take three readings and enter the average."
+        ],
+        "notes": [
+          "Remove any added filtration the clinic does not use clinically, unless testing a specific filter setting."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "fluoroTimer",
+      "name": "Fluoroscopy timer and alarm",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "fiveMinute",
+          "label": "Five-minute alarm sounds"
+        },
+        {
+          "id": "display",
+          "label": "Cumulative time displayed"
+        },
+        {
+          "id": "lih",
+          "label": "Last image hold working"
+        },
+        {
+          "id": "kapDisplay",
+          "label": "Air kerma / KAP displayed"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms operators are warned about long fluoroscopy times and dose is displayed.",
+        "equipment": [
+          "Stopwatch"
+        ],
+        "steps": [
+          "Fluoro (with lead in the beam to protect the receptor) until the cumulative timer reaches 5 minutes.",
+          "Check the audible alarm sounds and can be reset.",
+          "Release the pedal and confirm the last image is held on screen."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    },
+    {
+      "id": "safety",
+      "name": "Safety and interlocks",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "warningLights",
+          "label": "Warning lights and signs working"
+        },
+        {
+          "id": "exposureSwitch",
+          "label": "Exposure switch is dead-man type"
+        },
+        {
+          "id": "emergencyStop",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "spacer",
+          "label": "Minimum SSD spacer cone fitted (30 cm)"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms the room and unit safety features work.",
+        "equipment": [
+          "None"
+        ],
+        "steps": [
+          "Check each item by operating it.",
+          "Mark each item Pass, Fail or N/A and note any defects."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

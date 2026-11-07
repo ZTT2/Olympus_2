@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "unitType": "Nuclear Medicine (PET)",
+  "name": "PET/CT annual survey (sample)",
+  "description": "Annual evaluation of a PET (or PET/CT) scanner.",
+  "equipment": [
+    "Ge-68 cylinder or F-18 uniform phantom",
+    "NEMA / ACR PET phantom",
+    "Dose calibrator"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "suvMean",
+      "name": "SUV accuracy (uniform phantom)",
+      "section": "Quantitation",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "suv",
+          "label": "Mean SUV in uniform region",
+          "nominal": 1.0
+        }
+      ],
+      "limits": {
+        "min": -10,
+        "max": 10
+      },
+      "criteria": "Mean SUV within ±10 % of 1.0.",
+      "walkthrough": {
+        "purpose": "Checks quantitative accuracy end to end (dose calibrator to images).",
+        "equipment": [
+          "F-18 uniform phantom",
+          "Dose calibrator"
+        ],
+        "steps": [
+          "Fill the phantom with a known F-18 activity (record assay time and residual).",
+          "Scan with the clinical whole-body protocol.",
+          "Place a large central ROI and record the mean SUV."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "Use the 'Uniform phantom' QC with the cross-calibration option on Biograph systems."
+          },
+          {
+            "make": "GE",
+            "note": "Daily QC must pass on the day of testing on Discovery systems."
+          }
+        ]
+      },
+      "sample": {
+        "spread": 0.035
+      }
+    },
+    {
+      "id": "uniformity",
+      "name": "Image uniformity",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "cov",
+          "label": "Axial uniformity (max deviation of slice means)",
+          "nominal": 4,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 10
+      },
+      "criteria": "Slice-to-slice deviation no greater than 10 %.",
+      "walkthrough": {
+        "purpose": "Checks uniform response along the axial field.",
+        "equipment": [
+          "Uniform phantom"
+        ],
+        "steps": [
+          "Using the same scan, measure the mean in each slice.",
+          "Record the largest deviation from the average."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.2
+      }
+    },
+    {
+      "id": "resolution",
+      "name": "Spatial resolution",
+      "section": "Resolution",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "fwhm",
+          "label": "Transverse FWHM at 1 cm",
+          "nominal": 4.2,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "max": 6
+      },
+      "criteria": "Transverse resolution no greater than 6 mm FWHM (sample limit).",
+      "walkthrough": {
+        "purpose": "Checks spatial resolution.",
+        "equipment": [
+          "Point source"
+        ],
+        "steps": [
+          "Scan the point source and measure the FWHM of the profile."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05
+      }
+    },
+    {
+      "id": "ctAlignment",
+      "name": "PET/CT registration",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "offset",
+          "label": "Largest PET–CT offset",
+          "nominal": 1.5,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "max": 4
+      },
+      "criteria": "PET and CT alignment within 4 mm.",
+      "walkthrough": {
+        "purpose": "Checks the PET and CT images line up.",
+        "equipment": [
+          "Alignment phantom with point sources"
+        ],
+        "steps": [
+          "Scan the alignment phantom with PET and CT.",
+          "Measure the offset of each source between the fused images."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.3
+      }
+    },
+    {
+      "id": "radiationSafety",
+      "name": "Radiation safety",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "warningLights",
+          "label": "Warning lights and signs working"
+        },
+        {
+          "id": "exposureSwitch",
+          "label": "Exposure switch is dead-man type"
+        },
+        {
+          "id": "emergencyStop",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "sources",
+          "label": "Sealed sources leak-tested and logged"
+        },
+        {
+          "id": "shielding",
+          "label": "Uptake room shielding intact"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms the room and unit safety features work.",
+        "equipment": [
+          "None"
+        ],
+        "steps": [
+          "Check each item by operating it.",
+          "Mark each item Pass, Fail or N/A and note any defects."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

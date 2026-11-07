@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+
+namespace Olympus_2.Models;
+
+/// <summary>
+/// Reads and changes accounts in the Users table (Admin page, Settings page and sign-in).
+/// <para>
+/// Passwords are stored as salted PBKDF2 hashes (<see cref="PasswordHasher"/>), never as entered.
+/// Databases from earlier builds kept them in plain text; <see cref="UpgradeStoredPasswords"/> converts
+/// those at start-up, so existing accounts keep their passwords.
+/// </para>
+/// </summary>
+public class UserManager
+{
+    private const string Columns =
+        "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn";
+
+    public List<User> GetUsers()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE";
+        using var reader = command.ExecuteReader();
+        var users = new List<User>();
+        while (reader.Read()) users.Add(Read(reader));
+        return users;
+    }
+
+    public User? GetUser(int? id)
+    {
+        if (id is null) return null;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {Columns} FROM Users WHERE ID = $id";
+        command.Parameters.AddWithValue("$id", id);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? Read(reader) : null;
+    }
+
+    /// <summary>
+    /// Checks a username and password and returns the account, or null. Usernames are matched exactly, as before.
+    /// <para>
+    /// The sign-in time is recorded only when the account may sign in straight away; an account that must
+    /// choose a new password (<see cref="User.PasswordResetRequired"/>) is recorded by <see cref="RecordSignIn"/>
+    /// once it has done so.
+    /// </para>
+    /// </summary>
+    public User? Authenticate(string? username, string? password)
+    {
+        if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password)) return null;
+        using var connection = Open();
+        int? id = null;
+        string? stored = null;
+        var found = false;
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT ID, Password FROM Users WHERE Username = $username";
+            command.Parameters.AddWithValue("$username", username);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                found = true;
+                var candidate = reader.IsDBNull(1) ? null : reader.GetString(1);
+                if (PasswordHasher.Verify(password, candidate))
+                {
+                    id = reader.GetInt32(0);
+                    stored = candidate;
+                    break;
+                }
+            }
+        }
+
+        // Take as long for an unknown username as for a wrong password, so timing doesn't reveal which accounts exist.
+        if (!found) PasswordHasher.Verify(password, UnknownUserHash.Value);
+        if (id is null) return null;
+
+        // Hashes made with an older, lower work factor are brought up to date while the password is at hand.
+        if (PasswordHasher.NeedsRehash(stored)) StorePassword(connection, id.Value, password, transaction: null);
+
+        var user = GetUser(id);
+        if (user is { PasswordResetRequired: false }) user = RecordSignIn(id);
+        return user;
+    }
+
+    /// <summary>Records the sign-in time and returns the up-to-date account.</summary>
+    public User? RecordSignIn(int? userId)
+    {
+        if (userId is null) return null;
+        using (var connection = Open())
+        using (var update = connection.CreateCommand())
+        {
+            update.CommandText = "UPDATE Users SET LastLoggedIn = $now WHERE ID = $id";
+            update.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            update.Parameters.AddWithValue("$id", userId);
+            update.ExecuteNonQuery();
+        }
+
+        return GetUser(userId);
+    }
+
+    /// <summary>
+    /// Replaces any plain-text passwords (from builds before hashing) with hashes of the same password.
+    /// Safe to run at every start-up: accounts that are already hashed are left alone. Returns how many changed.
+    /// </summary>
+    public int UpgradeStoredPasswords()
+    {
+        using var connection = Open();
+        var plain = new List<(int Id, string Password)>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT ID, Password FROM Users";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var stored = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                if (!PasswordHasher.IsHash(stored)) plain.Add((reader.GetInt32(0), stored));
+            }
+        }
+
+        if (plain.Count == 0) return 0;
+        using var transaction = connection.BeginTransaction();
+        foreach (var (id, password) in plain) StorePassword(connection, id, password, transaction);
+        transaction.Commit();
+        return plain.Count;
+    }
+
+    /// <summary>Creates an account; returns its ID. With <see cref="User.PasswordResetRequired"/> set, they must choose a new password when they first sign in.</summary>
+    public int AddUser(User user, string password)
+    {
+        ValidateProfile(user);
+        ValidatePassword(password);
+        using var connection = Open();
+        EnsureUniqueUsername(connection, user.Username!, null);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+                              INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
+                                                 OfficeNumber, Email, Phone)
+                              VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone);
+                              SELECT last_insert_rowid();
+                              """;
+        Bind(command, user);
+        command.Parameters.AddWithValue("$password", PasswordHasher.Hash(password));
+        command.Parameters.AddWithValue("$reset", user.PasswordResetRequired ? 1 : 0);
+        var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        user.UserId = id;
+        return id;
+    }
+
+    /// <summary>Saves profile details and access level (not the password).</summary>
+    public void UpdateUser(User user)
+    {
+        if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
+        ValidateProfile(user);
+        using var connection = Open();
+        EnsureUniqueUsername(connection, user.Username!, user.UserId);
+        if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId))
+            throw new InvalidOperationException("This is the only administrator account. Make another account an administrator first.");
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
+                                  Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone
+                              WHERE ID = $id
+                              """;
+        Bind(command, user);
+        command.Parameters.AddWithValue("$id", user.UserId);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Sets a new password. <paramref name="requireChange"/> makes the user choose another before their next sign-in completes.</summary>
+    public void SetPassword(int? userId, string newPassword, bool requireChange = false)
+    {
+        if (userId is null) throw new ArgumentException("The account has not been saved yet.");
+        ValidatePassword(newPassword);
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id";
+        command.Parameters.AddWithValue("$password", PasswordHasher.Hash(newPassword));
+        command.Parameters.AddWithValue("$reset", requireChange ? 1 : 0);
+        command.Parameters.AddWithValue("$id", userId);
+        if (command.ExecuteNonQuery() == 0)
+            throw new InvalidOperationException("The account no longer exists.");
+    }
+
+    /// <summary>Changes your own password after checking the current one.</summary>
+    public void ChangePassword(int? userId, string currentPassword, string newPassword)
+    {
+        if (userId is null) throw new ArgumentException("No account is signed in.");
+        using (var connection = Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT Password FROM Users WHERE ID = $id";
+            command.Parameters.AddWithValue("$id", userId);
+            if (!PasswordHasher.Verify(currentPassword, command.ExecuteScalar() as string))
+                throw new InvalidOperationException("The current password is incorrect.");
+        }
+
+        if (newPassword == currentPassword)
+            throw new ArgumentException("Choose a password different from the current one.");
+        SetPassword(userId, newPassword);
+    }
+
+    /// <summary>Deletes an account. The last administrator and the signed-in account cannot be deleted.</summary>
+    public void DeleteUser(int? userId, int? signedInUserId)
+    {
+        if (userId is null) return;
+        if (userId == signedInUserId)
+            throw new InvalidOperationException("You can't delete the account you're signed in with.");
+        using var connection = Open();
+        if (IsLastAdministrator(connection, userId))
+            throw new InvalidOperationException("This is the only administrator account and can't be deleted.");
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM Users WHERE ID = $id";
+        command.Parameters.AddWithValue("$id", userId);
+        command.ExecuteNonQuery();
+        ClientAccess.ForgetUser(connection, userId);
+    }
+
+    public int CountAdministrators()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin";
+        command.Parameters.AddWithValue("$admin", AccessLevels.Administrator);
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
+    private static readonly Lazy<string> UnknownUserHash = new(() => PasswordHasher.Hash(Guid.NewGuid().ToString("N")));
+
+    private static void StorePassword(SqliteConnection connection, int id, string password, SqliteTransaction? transaction)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "UPDATE Users SET Password = $password WHERE ID = $id";
+        command.Parameters.AddWithValue("$password", PasswordHasher.Hash(password));
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Minimum password rules (kept simple; the old default account uses a 5-letter password).</summary>
+    public static string? PasswordProblem(string? password) => password switch
+    {
+        null or "" => "Enter a password.",
+        { Length: < 5 } => "Passwords need at least 5 characters.",
+        _ when password.Trim() != password => "Passwords can't start or end with a space.",
+        _ => null
+    };
+
+    private static void ValidatePassword(string? password)
+    {
+        if (PasswordProblem(password) is { } problem) throw new ArgumentException(problem);
+    }
+
+    private static void ValidateProfile(User user)
+    {
+        if (string.IsNullOrWhiteSpace(user.Username))
+            throw new ArgumentException("Enter a username.");
+        if (user.Username.Trim().Contains(' '))
+            throw new ArgumentException("Usernames can't contain spaces.");
+        if (string.IsNullOrWhiteSpace(user.FirstName) && string.IsNullOrWhiteSpace(user.LastName))
+            throw new ArgumentException("Enter the person's name.");
+        if (user.AccessLevel is null || AccessLevels.All.All(a => a.Key != user.AccessLevel))
+            throw new ArgumentException("Choose an access level.");
+    }
+
+    private static void EnsureUniqueUsername(SqliteConnection connection, string username, int? exceptId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $username COLLATE NOCASE AND ($id IS NULL OR ID <> $id)";
+        command.Parameters.AddWithValue("$username", username.Trim());
+        command.Parameters.AddWithValue("$id", (object?)exceptId ?? DBNull.Value);
+        if (Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+            throw new InvalidOperationException($"The username \"{username.Trim()}\" is already taken.");
+    }
+
+    private static bool IsLastAdministrator(SqliteConnection connection, int? userId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT (SELECT AccessLevel FROM Users WHERE ID = $id) = $admin
+                                 AND (SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin) <= 1
+                              """;
+        command.Parameters.AddWithValue("$id", userId);
+        command.Parameters.AddWithValue("$admin", AccessLevels.Administrator);
+        return Convert.ToInt64(command.ExecuteScalar() ?? 0L, CultureInfo.InvariantCulture) == 1;
+    }
+
+    private static void Bind(SqliteCommand command, User user)
+    {
+        command.Parameters.AddWithValue("$username", user.Username!.Trim());
+        command.Parameters.AddWithValue("$level", user.AccessLevel ?? AccessLevels.Default);
+        command.Parameters.AddWithValue("$first", Db(user.FirstName));
+        command.Parameters.AddWithValue("$last", Db(user.LastName));
+        command.Parameters.AddWithValue("$title", Db(user.Title));
+        command.Parameters.AddWithValue("$role", Db(user.Role));
+        command.Parameters.AddWithValue("$office", Db(user.OfficeNumber));
+        command.Parameters.AddWithValue("$email", Db(user.EMail));
+        command.Parameters.AddWithValue("$phone", Db(user.PhoneNumber));
+    }
+
+    private static User Read(SqliteDataReader r) => new()
+    {
+        UserId = r.GetInt32(0),
+        Username = Str(r, 1),
+        FirstName = Str(r, 2),
+        LastName = Str(r, 3),
+        Title = Str(r, 4),
+        Role = Str(r, 5),
+        AccessLevel = r.IsDBNull(6) ? null : r.GetInt32(6),
+        PasswordResetRequired = !r.IsDBNull(7) && r.GetInt32(7) != 0,
+        AvatarPath = Str(r, 8),
+        AddressLine1 = Str(r, 9),
+        AddressLine2 = Str(r, 10),
+        City = Str(r, 11),
+        State = Str(r, 12),
+        ZIP = Str(r, 13),
+        OfficeNumber = Str(r, 14),
+        EMail = Str(r, 15),
+        PhoneNumber = Str(r, 16),
+        LastLogin = Str(r, 17) is { } d && DateTime.TryParse(d, CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind, out var parsed)
+            ? parsed
+            : null
+    };
+
+    private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture);
+    private static object Db(string? s) => string.IsNullOrWhiteSpace(s) ? DBNull.Value : s.Trim();
+
+    private static SqliteConnection Open()
+    {
+        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
+        connection.Open();
+        return connection;
+    }
+}

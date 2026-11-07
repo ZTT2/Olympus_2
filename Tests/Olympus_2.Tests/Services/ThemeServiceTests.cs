@@ -1,0 +1,141 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Olympus_2.Services;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Services;
+
+public class ThemeServiceTests
+{
+    private static readonly string[] BuiltIn = ["Dark", "Light", "Nord Dark", "Nord Light"];
+
+    /// <summary>Theme is app-wide; put it back after each test.</summary>
+    private sealed class RestoreTheme : IDisposable
+    {
+        private readonly string _theme = UiScaleService.Settings.Theme;
+        public void Dispose() => ThemeService.Apply(_theme);
+    }
+
+    private static (Window Window, Border Probe) Probe()
+    {
+        var probe = new Border();
+        var window = new Window { Width = 400, Height = 300, Content = probe };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, probe);
+    }
+
+    private static object? Find(Control probe, string key)
+    {
+        Assert.True(probe.TryFindResource(key, probe.ActualThemeVariant, out var value), $"{key} not found");
+        return value;
+    }
+
+    private static Color BrushColour(Control probe, string key) => ((ISolidColorBrush)Find(probe, key)!).Color;
+
+    [Fact]
+    public void Built_in_themes_are_listed_with_system_last()
+    {
+        Assert.Equal([.. BuiltIn, "System"], ThemeService.Options);
+        Assert.All(BuiltIn, name => Assert.StartsWith("built-in ", ThemeService.Find(name)!.Source));
+    }
+
+    [Theory]
+    [InlineData("nord dark", "Nord Dark")]
+    [InlineData(" Nord Light ", "Nord Light")]
+    [InlineData("Solarized", "Dark")]
+    public void Theme_names_are_normalised(string input, string expected) =>
+        Assert.Equal(expected, ThemeService.Normalize(input));
+
+    [Fact]
+    public void Nord_themes_keep_their_light_or_dark_base()
+    {
+        Assert.Equal(ThemeVariant.Dark, ThemeService.ToVariant("Nord Dark"));
+        Assert.Equal(ThemeVariant.Light, ThemeService.ToVariant("Nord Light"));
+        Assert.Equal(ThemeVariant.Default, ThemeService.ToVariant("System"));
+    }
+
+    [AvaloniaFact]
+    public void Every_built_in_theme_sets_every_colour_without_falling_back()
+    {
+        var app = Application.Current!;
+        foreach (var name in BuiltIn)
+        {
+            var theme = ThemeService.Find(name)!;
+            var variant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+            var resources = ThemeService.Build(app, theme, variant);
+
+            // Same 67 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
+            Assert.Equal(67, resources.Count);
+            Assert.IsType<Color>(resources["SystemAccentColor"]);
+            Assert.IsAssignableFrom<ISolidColorBrush>(resources["PrimaryColor"]);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Applying_a_nord_theme_replaces_the_palette_and_switching_back_restores_it()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        ThemeService.Apply("Nord Dark");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
+        Assert.Equal(Color.Parse("#FF2E3440"), BrushColour(probe, "WindowBackgroundColor"));
+        Assert.Equal(Color.Parse("#BF88C0D0"), BrushColour(probe, "PrimaryColor75"));
+        Assert.Equal(Color.Parse("#FF88C0D0"), (Color)Find(probe, "SystemAccentColor")!);
+        Assert.Equal(true, Find(probe, "IsDarkTheme"));
+
+        ThemeService.Apply("Nord Light");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemeVariant.Light, Application.Current.RequestedThemeVariant);
+        Assert.Equal(Color.Parse("#FFECEFF4"), BrushColour(probe, "WindowBackgroundColor"));
+        Assert.Equal(false, Find(probe, "IsDarkTheme"));
+
+        ThemeService.Apply("Dark");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(Color.Parse("#FF0C0C0D"), BrushColour(probe, "WindowBackgroundColor"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void System_follows_the_os_with_the_dark_and_light_themes()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        ThemeService.Apply("System");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemeVariant.Default, Application.Current!.RequestedThemeVariant);
+
+        // The headless platform has no OS theme, so check both sets the OS could pick.
+        Assert.True(probe.TryFindResource("WindowBackgroundColor", ThemeVariant.Dark, out var dark));
+        Assert.True(probe.TryFindResource("WindowBackgroundColor", ThemeVariant.Light, out var light));
+        Assert.Equal(Color.Parse("#FF0C0C0D"), ((ISolidColorBrush)dark!).Color);
+        Assert.Equal(Color.Parse("#FFF7F7F8"), ((ISolidColorBrush)light!).Color);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Missing_alpha_variants_are_derived_and_missing_colours_fall_back()
+    {
+        var theme = new ThemeDefinition
+        {
+            Name = "Partial",
+            BaseVariant = "Dark",
+            Colors = new() { ["PrimaryColor"] = "#123456", ["NotAKey"] = "#000000", ["ForegroundColor"] = "nonsense" }
+        };
+
+        var resources = ThemeService.Build(Application.Current!, theme, ThemeVariant.Dark);
+
+        Assert.Equal(Color.Parse("#FF123456"), ((ISolidColorBrush)resources["PrimaryColor"]!).Color);
+        Assert.Equal(Color.Parse("#BF123456"), ((ISolidColorBrush)resources["PrimaryColor75"]!).Color);
+        Assert.Equal(Color.Parse("#1A123456"), ((ISolidColorBrush)resources["PrimaryColor10"]!).Color);
+        Assert.False(resources.ContainsKey("ForegroundColor")); // invalid → left to Styles/Theme.axaml
+        Assert.True(resources.ContainsKey("NotAKey"));         // unknown keys are still applied
+    }
+}

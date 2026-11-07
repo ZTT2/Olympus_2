@@ -1,0 +1,94 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Olympus_2.Data;
+
+namespace Olympus_2.Services;
+
+/// <summary>
+/// Cross-platform helpers for loading, picking and saving photos.
+/// </summary>
+public static class ImageService
+{
+    /// <summary>Loads a stored photo path (portable or legacy absolute). Never throws.</summary>
+    public static Bitmap? TryLoad(string? storedPath)
+    {
+        var path = GlobalConfig.ResolveAssetPath(storedPath);
+        if (path is null)
+            return null;
+
+        try
+        {
+            // Load into memory so the file is not held open (lets us overwrite it later on Windows).
+            using var stream = File.OpenRead(path);
+            return new Bitmap(stream);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load image '{path}': {e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Shows the native file picker (Win32, macOS NSOpenPanel, GTK/xdg-portal on Linux) and
+    /// returns the chosen image. Reads through the storage item stream instead of
+    /// Uri.AbsolutePath, which breaks on paths with spaces and on sandboxed Linux portals.
+    /// </summary>
+    public static async Task<Bitmap?> PickImageAsync(Control? anchor, string title)
+    {
+        var topLevel = anchor is null ? null : TopLevel.GetTopLevel(anchor);
+        if (topLevel is null)
+            return null;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            FileTypeFilter = new[] { FilePickerFileTypes.ImageAll },
+            AllowMultiple = false
+        });
+
+        var file = files.FirstOrDefault();
+        if (file is null)
+            return null;
+
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            return new Bitmap(stream);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not open selected image: {e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Saves a bitmap as PNG into one of the asset folders and returns the portable path to
+    /// store in the database (e.g. "Sites/Providence Imaging Center_Alaska.png").
+    /// </summary>
+    public static string? SavePng(Bitmap bitmap, string assetFolder, string fileNameWithoutExtension)
+    {
+        try
+        {
+            Directory.CreateDirectory(assetFolder);
+            var fileName = GlobalConfig.SafeFileName(fileNameWithoutExtension) + ".png";
+            var fullPath = Path.Combine(assetFolder, fileName);
+            bitmap.Save(fullPath, new PngBitmapEncoderOptions
+            {
+                CompressionLevel = System.IO.Compression.CompressionLevel.Optimal
+            });
+            return GlobalConfig.ToStoredAssetPath(fullPath);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not save image: {e.Message}");
+            return null;
+        }
+    }
+}

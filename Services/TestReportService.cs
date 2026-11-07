@@ -1,0 +1,332 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using QuestPDF;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace Olympus_2.Services;
+
+/// <summary>Everything the test report needs. The protocol (when available) supplies input labels and criteria.</summary>
+public sealed record TestReportData(Sites Site, Units Unit, TestSession Session, TestProtocol? Protocol);
+
+/// <summary>Builds the PDF report of a test session with QuestPDF (same look as the shielding report).</summary>
+public static class TestReportService
+{
+    private const string Ink = "#111113";
+    private const string Muted = "#5F5F66";
+    private const string Rule = "#D4D4D8";
+    private const string Fill = "#F4F4F5";
+    private const string HeaderFill = "#E4E4E7";
+    private const string FailColor = "#B42318";
+    private const string PassColor = "#1E7B4B";
+
+    private static CultureInfo C => CultureInfo.CurrentCulture;
+    private static bool _configured;
+
+    private static void Configure()
+    {
+        if (_configured) return;
+        // Community licence: see ShieldingReportService.
+        Settings.License = LicenseType.Community;
+        Settings.ThrowOnMissingTextGlyphs = false;
+        _configured = true;
+    }
+
+    /// <summary>e.g. "Prov Test_Siemens Mobilette Elara Max_Annual survey_2026-11-06.pdf".</summary>
+    public static string DefaultFileName(Sites site, Units unit, TestSession session) =>
+        string.Join("_", GlobalConfig.SafeFileName(site.Name, "Site"), GlobalConfig.SafeFileName(ExportService.UnitLabel(unit), "Unit"),
+            GlobalConfig.SafeFileName(session.TestType, "Test"), session.TestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + ".pdf";
+
+    public static byte[] GeneratePdf(TestReportData data)
+    {
+        using var ms = new MemoryStream();
+        Generate(data, ms);
+        return ms.ToArray();
+    }
+
+    public static void Generate(TestReportData data, Stream output)
+    {
+        Configure();
+        Document.Create(doc =>
+            {
+                doc.Page(page =>
+                {
+                    page.Size(PageSizes.Letter);
+                    page.Margin(0.6f, Unit.Inch);
+                    page.PageColor(Colors.White);
+                    page.DefaultTextStyle(s => s.FontSize(9).FontColor(Ink).FontFamily("Lato"));
+                    page.Header().Element(h => Header(h, data));
+                    page.Content().PaddingVertical(10).Column(col =>
+                    {
+                        col.Spacing(14);
+                        col.Item().Element(c => TitleBlock(c, data));
+                        col.Item().Element(c => InfoPanels(c, data));
+                        col.Item().Element(c => ResultsTable(c, data));
+                        col.Item().Element(c => Readings(c, data));
+                        if (!string.IsNullOrWhiteSpace(data.Session.Notes))
+                            col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Session.Notes!)));
+                        col.Item().Element(c => SignOff(c, data));
+                    });
+                    page.Footer().Element(f => Footer(f, data));
+                });
+            })
+            .WithMetadata(new DocumentMetadata
+            {
+                Title = $"{data.Session.TestType} – {ExportService.UnitLabel(data.Unit)}",
+                Author = data.Session.Physicist ?? "Olympus",
+                Subject = $"{data.Site.Name} – {ExportService.UnitLabel(data.Unit)}",
+                Creator = "Olympus",
+                Producer = "Olympus (QuestPDF)"
+            })
+            .GeneratePdf(output);
+    }
+
+    private static void Header(IContainer c, TestReportData data)
+    {
+        c.BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(6).Row(row =>
+        {
+            row.RelativeItem().Column(col =>
+            {
+                col.Item().Text("MEDICAL PHYSICS TEST REPORT").FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
+                col.Item().Text(data.Session.TestType).FontSize(11).SemiBold();
+            });
+            row.RelativeItem().AlignRight().Column(col =>
+            {
+                col.Item().AlignRight().Text($"{data.Site.Name} · {ExportService.UnitLabel(data.Unit)}").FontSize(8.5f);
+                col.Item().AlignRight().Text($"{data.Session.TestDate.ToString("d", C)} · {data.Session.Status}")
+                    .FontSize(8).FontColor(Muted);
+            });
+        });
+    }
+
+    private static void Footer(IContainer c, TestReportData data)
+    {
+        c.BorderTop(0.75f).BorderColor(Rule).PaddingTop(5).Row(row =>
+        {
+            row.RelativeItem().Text($"Generated {DateTime.Now.ToString("g", C)} by Olympus · {data.Session.ProtocolName} v{data.Session.ProtocolVersion}")
+                .FontSize(7.5f).FontColor(Muted);
+            row.AutoItem().Text(t =>
+            {
+                t.DefaultTextStyle(s => s.FontSize(7.5f).FontColor(Muted));
+                t.Span("Page ");
+                t.CurrentPageNumber();
+                t.Span(" of ");
+                t.TotalPages();
+            });
+        });
+    }
+
+    private static void TitleBlock(IContainer c, TestReportData data)
+    {
+        var u = data.Unit;
+        var result = data.Session.OverallResult ?? TestStatus.Incomplete;
+        c.Row(row =>
+        {
+            row.RelativeItem().Column(col =>
+            {
+                col.Item().Text(ExportService.UnitLabel(u)).FontSize(20).SemiBold();
+                col.Item().Text($"{data.Site.Name} · {u.Modality}" + (string.IsNullOrWhiteSpace(u.Room) ? "" : $" · Room {u.Room}"))
+                    .FontSize(10.5f).FontColor(Muted);
+            });
+            row.AutoItem().AlignMiddle().Border(1).BorderColor(StatusColor(result)).PaddingVertical(6).PaddingHorizontal(14)
+                .Text(result.ToUpperInvariant()).FontSize(12).SemiBold().FontColor(StatusColor(result));
+        });
+    }
+
+    private static void InfoPanels(IContainer c, TestReportData data)
+    {
+        var s = data.Session;
+        var u = data.Unit;
+        var results = s.Results;
+        c.Row(row =>
+        {
+            row.Spacing(12);
+            row.RelativeItem().Element(x => KeyValuePanel(x, "Equipment", new (string, string?)[]
+            {
+                ("Site", data.Site.Name), ("Facility", data.Site.FacilityName), ("Modality", u.Modality),
+                ("Make / model", ExportService.UnitLabel(u)), ("Serial number", u.SerialNumber), ("Local ID", u.LocalID),
+                ("Room", u.Room)
+            }));
+            row.RelativeItem().Element(x => KeyValuePanel(x, "Test", new (string, string?)[]
+            {
+                ("Date", s.TestDate.ToString("D", C)), ("Type", s.TestType), ("Physicist", s.Physicist), ("Status", s.Status),
+                ("Protocol", $"{s.ProtocolName} (v{s.ProtocolVersion})"),
+                ("Results", $"{results.Count(r => r.Status == TestStatus.Pass)} pass · {results.Count(r => r.Status == TestStatus.Fail)} fail · " +
+                            $"{results.Count(r => r.Status is TestStatus.Incomplete or TestStatus.NotPerformed)} not done")
+            }));
+        });
+    }
+
+    private static void ResultsTable(IContainer c, TestReportData data)
+    {
+        Section(c, "Summary of results", body => body.Table(t =>
+        {
+            t.ColumnsDefinition(cols =>
+            {
+                cols.ConstantColumn(20);
+                cols.RelativeColumn(2.6f);
+                cols.RelativeColumn(1.2f);
+                cols.RelativeColumn(1.2f);
+                cols.RelativeColumn(1.3f);
+                cols.RelativeColumn(0.9f);
+            });
+            t.Header(h =>
+            {
+                foreach (var title in new[] { "#", "Test", "Section", "Result", "Limits", "Status" })
+                    h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(8);
+            });
+
+            var i = 0;
+            foreach (var r in data.Session.Results)
+            {
+                i++;
+                var shade = i % 2 == 0;
+                Cell(t, shade).Text(i.ToString(C)).FontColor(Muted);
+                Cell(t, shade).Text(r.TestName).SemiBold();
+                Cell(t, shade).Text(r.Section ?? "—");
+                Cell(t, shade).Text(r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim());
+                Cell(t, shade).Text(r.LimitDisplay);
+                Cell(t, shade).Text(r.Status).SemiBold().FontColor(StatusColor(r.Status));
+            }
+        }));
+    }
+
+    /// <summary>The readings behind each result, with each test's criteria and notes.</summary>
+    private static void Readings(IContainer c, TestReportData data)
+    {
+        Section(c, "Readings", body => body.Column(col =>
+        {
+            col.Spacing(10);
+            foreach (var r in data.Session.Results.Where(r => r.Inputs.Count > 0 || !string.IsNullOrWhiteSpace(r.Notes)))
+            {
+                var definition = data.Protocol?.Find(r.TestId);
+                col.Item().ShowEntire().Column(test =>
+                {
+                    test.Spacing(3);
+                    test.Item().Text(t =>
+                    {
+                        t.Span(r.TestName).SemiBold();
+                        t.Span($"   {r.Status}").FontColor(StatusColor(r.Status)).SemiBold();
+                    });
+                    if (definition?.Criteria is { Length: > 0 } criteria)
+                        test.Item().Text(criteria).FontSize(8).FontColor(Muted);
+                    var rows = ReadingRows(r, definition);
+                    if (rows.Count > 0)
+                        test.Item().Table(t =>
+                        {
+                            t.ColumnsDefinition(cols =>
+                            {
+                                cols.RelativeColumn(3);
+                                cols.RelativeColumn(1);
+                                cols.RelativeColumn(1);
+                            });
+                            t.Header(h =>
+                            {
+                                h.Cell().Element(HeaderCell).Text("Reading").FontSize(7.5f).SemiBold();
+                                h.Cell().Element(HeaderCell).Text("Target").FontSize(7.5f).SemiBold();
+                                h.Cell().Element(HeaderCell).Text("Entered").FontSize(7.5f).SemiBold();
+                            });
+                            var j = 0;
+                            foreach (var (label, target, value) in rows)
+                            {
+                                var shade = ++j % 2 == 0;
+                                Cell(t, shade).Text(label).FontSize(8);
+                                Cell(t, shade).Text(target).FontSize(8);
+                                Cell(t, shade).Text(value).FontSize(8);
+                            }
+                        });
+                    if (!string.IsNullOrWhiteSpace(r.Notes))
+                        test.Item().Text($"Notes: {r.Notes}").FontSize(8);
+                });
+            }
+        }));
+    }
+
+    private static List<(string Label, string Target, string Value)> ReadingRows(TestResult r, TestDefinition? definition)
+    {
+        var rows = new List<(string, string, string)>();
+        if (definition is not null)
+        {
+            foreach (var input in definition.Inputs)
+            {
+                var value = r.Inputs.TryGetValue(input.Id, out var v) && !string.IsNullOrWhiteSpace(v) ? v : "—";
+                var target = definition.HasTargets ? TestEvaluator.Target(input, r.Inputs)?.ToString(C) ?? "—" : "";
+                var unit = string.IsNullOrWhiteSpace(input.Unit) ? "" : " " + input.Unit;
+                rows.Add((input.Label, target.Length > 0 && target != "—" ? target + unit : target,
+                    value == "—" || definition.IsChecklist ? value : value + unit));
+            }
+        }
+        else
+        {
+            // The protocol no longer has this test: show what was stored.
+            foreach (var (key, value) in r.Inputs)
+                rows.Add((key, "", value ?? "—"));
+        }
+
+        return rows;
+    }
+
+    private static void SignOff(IContainer c, TestReportData data)
+    {
+        c.PaddingTop(10).Row(row =>
+        {
+            row.Spacing(24);
+            row.RelativeItem().Column(col =>
+            {
+                col.Item().PaddingTop(18).BorderBottom(0.75f).BorderColor(Ink).Text(" ");
+                col.Item().Text($"Medical physicist{(string.IsNullOrWhiteSpace(data.Session.Physicist) ? "" : $": {data.Session.Physicist}")}")
+                    .FontSize(8).FontColor(Muted);
+            });
+            row.ConstantItem(150).Column(col =>
+            {
+                col.Item().PaddingTop(18).BorderBottom(0.75f).BorderColor(Ink).Text(" ");
+                col.Item().Text("Date").FontSize(8).FontColor(Muted);
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ building blocks
+
+    private static string StatusColor(string? status) => status switch
+    {
+        TestStatus.Pass => PassColor,
+        TestStatus.Fail => FailColor,
+        _ => Muted
+    };
+
+    private static void Section(IContainer c, string title, Action<IContainer> body)
+    {
+        c.Column(col =>
+        {
+            col.Item().PaddingBottom(4).Text(title.ToUpperInvariant()).FontSize(8).SemiBold().FontColor(Muted).LetterSpacing(0.06f);
+            col.Item().Element(body);
+        });
+    }
+
+    private static void KeyValuePanel(IContainer c, string title, IEnumerable<(string Key, string? Value)> rows)
+    {
+        c.Background(Fill).Padding(10).Column(col =>
+        {
+            col.Spacing(3);
+            col.Item().PaddingBottom(3).Text(title.ToUpperInvariant()).FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.06f);
+            foreach (var (key, value) in rows)
+                col.Item().Row(r =>
+                {
+                    r.ConstantItem(85).Text(key).FontColor(Muted);
+                    r.RelativeItem().Text(string.IsNullOrWhiteSpace(value) ? "—" : value!);
+                });
+        });
+    }
+
+    private static IContainer HeaderCell(IContainer c) => c.Background(HeaderFill).PaddingVertical(4).PaddingHorizontal(5);
+
+    private static IContainer Cell(TableDescriptor t, bool shade) =>
+        t.Cell().Background(shade ? Fill : Colors.White).BorderBottom(0.5f).BorderColor(Rule).PaddingVertical(4).PaddingHorizontal(5);
+}

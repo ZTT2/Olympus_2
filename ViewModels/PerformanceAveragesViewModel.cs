@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>A headline number at the top of a summary.</summary>
+public sealed record StatTile(string Label, string Value, string Caption);
+
+/// <summary>
+/// The Performance Averages tab of a reference model: read-only, tabulated from the completed tests of
+/// every unit of the same make and model at every site (<see cref="PerformanceAverages"/>).
+/// </summary>
+public sealed class PerformanceAveragesViewModel
+{
+    private PerformanceAveragesViewModel(PerformanceSummary? summary, string? emptyMessage)
+    {
+        Summary = summary;
+        EmptyMessage = emptyMessage ?? string.Empty;
+        if (summary is null) return;
+
+        var c = CultureInfo.CurrentCulture;
+        Tiles = new[]
+        {
+            new StatTile("Units", summary.UnitCount.ToString(c),
+                $"At {summary.SiteCount} {Plural(summary.SiteCount, "site")}"),
+            new StatTile("Units tested", summary.UnitsWithResults.ToString(c), "With completed tests"),
+            new StatTile("Test sessions", summary.SessionCount.ToString(c), "Completed, all years"),
+            new StatTile("Results within limits",
+                summary.OverallPassRate is { } p ? (p * 100).ToString("0", c) + " %" : "—", "All tests")
+        };
+        Metrics = summary.Metrics;
+        BuildTrendChart(summary);
+        BuildPassRateChart(summary);
+    }
+
+    /// <summary>Tabulates a reference model (make and model are needed to find matching units).</summary>
+    public static PerformanceAveragesViewModel For(string modality, string? make, string? model, int? referenceModelId = null)
+    {
+        if (referenceModelId is null && (string.IsNullOrWhiteSpace(make) || string.IsNullOrWhiteSpace(model)))
+            return new PerformanceAveragesViewModel(null, "Enter the make and model to see the averages for matching units.");
+
+        PerformanceSummary summary;
+        try
+        {
+            summary = PerformanceAverages.Tabulate(modality, referenceModelId, make, model);
+        }
+        catch (Exception e)
+        {
+            return new PerformanceAveragesViewModel(null, $"The averages could not be worked out: {e.Message}");
+        }
+
+        if (summary.UnitCount == 0)
+            return new PerformanceAveragesViewModel(null,
+                "No units of this make and model are in the Equipment Manager yet. Averages appear once units are added and tested.");
+        if (!summary.HasMetrics)
+            return new PerformanceAveragesViewModel(null,
+                $"{summary.UnitCount} {Plural(summary.UnitCount, "unit")} of this make and model, but no completed tests yet. " +
+                "Averages appear once tests are completed on the units' Testing tab.");
+        return new PerformanceAveragesViewModel(summary, null);
+    }
+
+    public PerformanceSummary? Summary { get; }
+    public bool HasSummary => Summary is not null;
+    public bool IsEmpty => Summary is null;
+    public string EmptyMessage { get; }
+
+    public string Title => Summary is null ? string.Empty : $"{Summary.Make} {Summary.Model}".Trim();
+
+    public string SourceText => Summary is not { } s
+        ? string.Empty
+        : $"Averaged from the completed tests of {s.UnitsWithResults} of the {s.UnitCount} {Plural(s.UnitCount, "unit")} " +
+          $"of this make and model in Olympus, across {s.SiteCount} {Plural(s.SiteCount, "site")}. Updated automatically.";
+
+    public IReadOnlyList<StatTile> Tiles { get; } = Array.Empty<StatTile>();
+    public IReadOnlyList<TestAverage> Metrics { get; } = Array.Empty<TestAverage>();
+
+    // ------------------------------------------------------------------ charts
+
+    public string TrendTitle => Summary?.Headline is { } h ? $"{h.DisplayName}: average by year" : string.Empty;
+    public ISeries[] TrendSeries { get; private set; } = Array.Empty<ISeries>();
+    public Axis[] TrendXAxes { get; private set; } = Array.Empty<Axis>();
+    public Axis[] TrendYAxes { get; private set; } = Array.Empty<Axis>();
+    public IReadOnlyList<ChartKey> TrendKey { get; private set; } = Array.Empty<ChartKey>();
+
+    public string PassRateTitle => "Results within limits, by test";
+    public ISeries[] PassRateSeries { get; private set; } = Array.Empty<ISeries>();
+    public Axis[] PassRateXAxes { get; private set; } = Array.Empty<Axis>();
+    public Axis[] PassRateYAxes { get; private set; } = Array.Empty<Axis>();
+
+    private void BuildTrendChart(PerformanceSummary summary)
+    {
+        if (summary.Headline is not { } metric || summary.HeadlineTrend.Count == 0) return;
+        var trend = summary.HeadlineTrend;
+        var series = new List<ISeries>
+        {
+            ChartStyle.Line("Average of all units", trend.Select(t => (double?)Math.Round(t.Mean, metric.Decimals + 1)))
+        };
+        var key = new List<ChartKey> { new("Average of all units", ChartStyle.Primary) };
+        ChartStyle.AddLimits(series, key, metric.LimitMin, metric.LimitMax, trend.Count);
+
+        TrendSeries = series.ToArray();
+        TrendKey = key;
+        TrendXAxes = new[] { ChartStyle.Axis(trend.Select(t => t.Year.ToString(CultureInfo.InvariantCulture)).ToArray()) };
+        TrendYAxes = new[] { ChartStyle.Axis() };
+    }
+
+    private void BuildPassRateChart(PerformanceSummary summary)
+    {
+        // Horizontal bars so the test names read in full; listed top to bottom in table order.
+        var tests = summary.Metrics.Where(m => m.PassRate is not null).Reverse().ToList();
+        if (tests.Count == 0) return;
+        PassRateSeries = new ISeries[]
+        {
+            ChartStyle.Rows("Within limits", tests.Select(m => (double?)Math.Round(m.PassRate!.Value * 100, 1)))
+        };
+        PassRateYAxes = new[] { ChartStyle.Axis(tests.Select(m => ShortName(m.TestName)).ToArray()) };
+        var x = ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture) + " %");
+        x.MinLimit = 0;
+        x.MaxLimit = 100;
+        PassRateXAxes = new[] { x };
+    }
+
+    /// <summary>Axis label for a test: its name without the bracketed unit, shortened if very long.</summary>
+    internal static string ShortName(string name) => ChartStyle.ShortName(name);
+
+    private static string Plural(int n, string word) => n == 1 ? word : word + "s";
+}

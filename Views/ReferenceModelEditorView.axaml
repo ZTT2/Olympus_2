@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.ReferenceModelEditorView"
+             x:DataType="vm:ReferenceModelEditorViewModel">
+    <shadUi:Card Width="1180" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle Content="{Binding Title}" />
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Subtitle}" />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <!-- Basic Details is edited; Performance Averages is tabulated and read-only;
+             Default Manufacturer Protocols is CT only. -->
+        <TabControl Margin="0,12,0,0" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabItem Header="Basic Details">
+                    <ScrollViewer Height="640" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
+
+                            <!-- Identity -->
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="UNIT" />
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <TextBox Grid.Column="0" PlaceholderText="e.g. Siemens"
+                                             shadUi:ControlAssist.Label="Make *" Text="{Binding Make}" />
+                                    <TextBox Grid.Column="1" PlaceholderText="e.g. Ysio Max"
+                                             shadUi:ControlAssist.Label="Model *" Text="{Binding Model}" />
+                                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
+                                              shadUi:ControlAssist.Label="Unit type"
+                                              IsEnabled="{Binding HasUnitTypeChoice}"
+                                              ItemsSource="{Binding UnitTypeOptions}"
+                                              SelectedItem="{Binding UnitType}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- The modality's fields, by section -->
+                            <ItemsControl ItemsSource="{Binding Sections}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReferenceFieldSection">
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="GroupLabel" Text="{Binding Header}" />
+                                            <ItemsControl ItemsSource="{Binding Fields}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="3" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ReferenceFieldEditor">
+                                                        <Panel Margin="0,0,16,12">
+                                                            <TextBox IsVisible="{Binding IsTextEntry}"
+                                                                     shadUi:ControlAssist.Label="{Binding Label}"
+                                                                     PlaceholderText="{Binding Placeholder}"
+                                                                     Text="{Binding Value}" />
+                                                            <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
+                                                                      shadUi:ControlAssist.Label="{Binding Label}"
+                                                                      ItemsSource="{Binding Options}"
+                                                                      SelectedItem="{Binding SelectedOption}" />
+                                                        </Panel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                                         PlaceholderText="Anything else worth knowing about this model"
+                                         Text="{Binding Notes}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Performance Averages">
+                <ScrollViewer Height="640" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                    <views:PerformanceAveragesView Margin="0,0,12,0" DataContext="{Binding Performance}" />
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
+                <ScrollViewer Height="640" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                    <views:CtProtocolsView Margin="0,0,12,0" DataContext="{Binding Protocols}" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}"
+                           Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}"
+                           Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

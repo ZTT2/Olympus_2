@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1050" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.CtProtocolsView"
+             x:DataType="vm:CtProtocolsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.StatusChip">
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.StatusChip TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!-- The app's palette is neutral: pass and review are told apart by their icons; fail is red. -->
+        <Style Selector="Border.StatusChip.Pass">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="Border.StatusChip.Review">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="Border.StatusChip.Fail">
+            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
+        </Style>
+        <Style Selector="Border.StatusChip.Missing">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="TextBlock.FieldValue.Empty">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Intro}" />
+
+        <ItemsControl ItemsSource="{Binding Protocols}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceLg}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CtProtocolCard">
+                    <Border Classes="Panel">
+                        <StackPanel>
+                            <!-- Protocol and its ACR CTDIvol values -->
+                            <Border Classes="PanelHeader">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap">
+                                            <Run Text="{Binding Patient}" />
+                                            <Run Text=" · CTDIvol phantom " />
+                                            <Run Text="{Binding PhantomText}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Classes="FieldLabel" Text="ACR reference" />
+                                        <TextBlock Classes="FieldValue" Text="{Binding ReferenceText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Classes="FieldLabel" Text="Pass/fail limit" />
+                                        <TextBlock Classes="FieldValue" Text="{Binding PassFailText}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Margin="20,14,20,16" Spacing="{DynamicResource SpaceMd}">
+                                <!-- CTDIvol check -->
+                                <Panel>
+                                    <Border Classes="StatusChip Pass" IsVisible="{Binding IsBelowReference}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <LucideIcon Kind="Check" Size="14" VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource ForegroundColor}" />
+                                            <TextBlock Text="{Binding StatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusChip Review" IsVisible="{Binding IsAboveReference}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <LucideIcon Kind="TriangleAlert" Size="14" VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource ForegroundColor}" />
+                                            <TextBlock Text="{Binding StatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusChip Fail" IsVisible="{Binding ExceedsPassFail}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <LucideIcon Kind="X" Size="14" VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource ErrorColor}" />
+                                            <TextBlock Text="{Binding StatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusChip Missing" IsVisible="{Binding IsNotEntered}">
+                                        <TextBlock Classes="Hint" Text="{Binding StatusText}" />
+                                    </Border>
+                                </Panel>
+
+                                <!-- Editor: the parameters as fields -->
+                                <ItemsControl ItemsSource="{Binding Fields}" IsVisible="{Binding IsEditable}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="3" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ReferenceFieldEditor">
+                                            <Panel Margin="0,0,16,12">
+                                                <TextBox IsVisible="{Binding IsTextEntry}"
+                                                         shadUi:ControlAssist.Label="{Binding Label}"
+                                                         PlaceholderText="{Binding Placeholder}"
+                                                         Text="{Binding Value}" />
+                                                <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
+                                                          shadUi:ControlAssist.Label="{Binding Label}"
+                                                          ItemsSource="{Binding Options}"
+                                                          SelectedItem="{Binding SelectedOption}" />
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Details panel: the recorded values -->
+                                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsReadOnly}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DetailRow">
+                                            <Grid ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                  Margin="0,3,24,3">
+                                                <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap"
+                                                           Text="{Binding Label}" />
+                                                <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                                           Classes.Empty="{Binding IsEmpty}" Text="{Binding Value}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Footnote}" />
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "unitType": "Fluoroscopy (Mini C-Arm)",
+  "name": "Mini C-arm annual survey (sample)",
+  "description": "Annual evaluation of a mini C-arm used for extremities.",
+  "equipment": [
+    "Fluoroscopy dosimeter",
+    "Lead sheet",
+    "Line-pair pattern"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "maxAkr",
+      "name": "Maximum air kerma rate",
+      "section": "Patient dose",
+      "method": "value",
+      "resultUnit": "mGy/min",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "akr",
+          "label": "Maximum AKR, normal mode",
+          "nominal": 12,
+          "unit": "mGy/min"
+        }
+      ],
+      "limits": {
+        "max": 88
+      },
+      "criteria": "Maximum air kerma rate in normal mode at the reference point no greater than 88 mGy/min.",
+      "walkthrough": {
+        "purpose": "Confirms the unit cannot exceed the regulatory limit on entrance air kerma rate.",
+        "equipment": [
+          "Calibrated fluoroscopy dosimeter",
+          "Lead sheet (to drive the system to maximum)",
+          "Tape measure"
+        ],
+        "steps": [
+          "Place the chamber at the reference point for the geometry (see notes).",
+          "Place lead between the chamber and the image receptor so the ABC drives to maximum.",
+          "Select the largest field of view and the highest-dose normal mode.",
+          "Fluoro until the reading is stable and record the rate."
+        ],
+        "notes": [
+          "Reference points: under-table tube 1 cm above the table; C-arm 30 cm from the image receptor input."
+        ],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "Some systems need the dose mode selected on the tableside module before the ABC settles."
+          },
+          {
+            "make": "GE",
+            "note": "Lock the C-arm before fluoroscopy; movement resets the ABC."
+          }
+        ]
+      },
+      "reference": "21 CFR 1020.32",
+      "sample": {
+        "spread": 0.1
+      }
+    },
+    {
+      "id": "highContrast",
+      "name": "High contrast resolution",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "lp/mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "lpmm",
+          "label": "Resolved line pairs, largest FOV",
+          "nominal": 2.6,
+          "unit": "lp/mm"
+        }
+      ],
+      "limits": {
+        "min": 2.0
+      },
+      "criteria": "At least 2.0 lp/mm resolved in the largest field of view.",
+      "walkthrough": {
+        "purpose": "Checks the imaging chain's spatial resolution.",
+        "equipment": [
+          "Line-pair test pattern (0.5–5 lp/mm)"
+        ],
+        "steps": [
+          "Place the pattern directly on the image receptor at 45° to the pixel matrix.",
+          "Fluoro in the largest FOV and read the finest group resolved on the monitor.",
+          "Repeat in smaller FOVs if required by the protocol (record in notes)."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 60 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 60 kVp",
+          "nominal": 2.1,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 1.5
+      },
+      "criteria": "HVL at 60 kVp at least 1.5 mm Al (regulatory minimum for the sample protocol).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam so patients are not given unnecessary low-energy dose.",
+        "equipment": [
+          "Calibrated multimeter with HVL function, or ion chamber and 99.9 % Al filters"
+        ],
+        "steps": [
+          "Set 60 kVp with a fixed mAs.",
+          "Position the detector at least 30 cm above the table to reduce backscatter.",
+          "If using filters: measure with 0, 1, 2, 3 and 4 mm Al and interpolate to half the open reading.",
+          "If the meter reports HVL directly, take three readings and enter the average."
+        ],
+        "notes": [
+          "Remove any added filtration the clinic does not use clinically, unless testing a specific filter setting."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "fluoroTimer",
+      "name": "Fluoroscopy timer and alarm",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "fiveMinute",
+          "label": "Five-minute alarm sounds"
+        },
+        {
+          "id": "display",
+          "label": "Cumulative time displayed"
+        },
+        {
+          "id": "lih",
+          "label": "Last image hold working"
+        },
+        {
+          "id": "kapDisplay",
+          "label": "Air kerma / KAP displayed"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms operators are warned about long fluoroscopy times and dose is displayed.",
+        "equipment": [
+          "Stopwatch"
+        ],
+        "steps": [
+          "Fluoro (with lead in the beam to protect the receptor) until the cumulative timer reaches 5 minutes.",
+          "Check the audible alarm sounds and can be reset.",
+          "Release the pedal and confirm the last image is held on screen."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    },
+    {
+      "id": "ssd",
+      "name": "Minimum source-to-skin distance",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "cm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "ssd",
+          "label": "Minimum source-to-skin distance",
+          "nominal": 11,
+          "unit": "cm"
+        }
+      ],
+      "limits": {
+        "min": 10
+      },
+      "criteria": "Source-to-skin distance at least 10 cm at the closest approach.",
+      "walkthrough": {
+        "purpose": "Confirms the patient cannot be placed too close to the source.",
+        "equipment": [
+          "Tape measure"
+        ],
+        "steps": [
+          "Close the C-arm to its minimum gap.",
+          "Measure from the focal spot mark to the tube-side cover surface."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.03
+      }
+    }
+  ]
+}

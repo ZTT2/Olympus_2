@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// Summarises test performance for every unit of one modality at a site, and compares the units with
+/// each other: a table of each unit's average per test, the site average, and charts.
+/// </summary>
+public partial class SiteSummaryViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly IReadOnlyList<Units> _units;
+    private List<ResultPoint> _results = new();
+    private List<Units> _modalityUnits = new();
+
+    public SiteSummaryViewModel(DialogManager dialog, Sites site, IReadOnlyList<Units> units, string? modality = null)
+    {
+        _dialog = dialog;
+        Site = site;
+        _units = units.Where(u => u.id is not null).ToList();
+        ModalityOptions = Modalities.All.Where(m => _units.Any(u => Modalities.Is(u.Modality, m))).ToList();
+        SelectedModality = ModalityOptions.FirstOrDefault(m => Modalities.Is(modality, m)) ?? ModalityOptions.FirstOrDefault();
+    }
+
+    public Sites Site { get; }
+    public string Title => $"{Site.Name}: unit performance";
+    public string Subtitle => "Average results from completed tests for every unit of a modality at this site, compared with each other.";
+
+    public IReadOnlyList<string> ModalityOptions { get; }
+    public bool HasUnits => ModalityOptions.Count > 0;
+    public bool HasNoUnits => !HasUnits;
+
+    [ObservableProperty] private string? _selectedModality;
+
+    /// <summary>Show each unit's latest result instead of its average over all tests.</summary>
+    [ObservableProperty] private bool _showLatest;
+
+    partial void OnSelectedModalityChanged(string? value) => Build();
+    partial void OnShowLatestChanged(bool value) => BuildTable();
+
+    [ObservableProperty] private IReadOnlyList<StatTile> _tiles = Array.Empty<StatTile>();
+    [ObservableProperty] private FlatTreeDataGridSource<SiteSummaryRow>? _tableSource;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasResults), nameof(ShowNoResults))]
+    private int _resultCount;
+
+    public bool HasResults => ResultCount > 0;
+    public bool ShowNoResults => HasUnits && !HasResults;
+
+    [ObservableProperty] private IReadOnlyList<TestAverage> _chartTests = Array.Empty<TestAverage>();
+    [ObservableProperty] private TestAverage? _selectedChartTest;
+
+    [ObservableProperty] private ISeries[] _testSeries = Array.Empty<ISeries>();
+    [ObservableProperty] private Axis[] _testXAxes = Array.Empty<Axis>();
+    [ObservableProperty] private Axis[] _testYAxes = Array.Empty<Axis>();
+    [ObservableProperty] private IReadOnlyList<ChartKey> _testKey = Array.Empty<ChartKey>();
+
+    [ObservableProperty] private ISeries[] _passRateSeries = Array.Empty<ISeries>();
+    [ObservableProperty] private Axis[] _passRateXAxes = Array.Empty<Axis>();
+    [ObservableProperty] private Axis[] _passRateYAxes = Array.Empty<Axis>();
+
+    private List<TestAverage> _siteTests = new();
+
+    private void Build()
+    {
+        _modalityUnits = _units.Where(u => Modalities.Is(u.Modality, SelectedModality ?? ""))
+            .OrderBy(UnitName, StringComparer.CurrentCultureIgnoreCase).ToList();
+        try
+        {
+            _results = TestManager.GetResults(_modalityUnits.Select(u => u.id!.Value).ToList());
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not read test results: {e.Message}");
+            _results = new List<ResultPoint>();
+        }
+
+        ResultCount = _results.Count;
+        _siteTests = TestStatistics.Summarize(_results);
+
+        var c = CultureInfo.CurrentCulture;
+        var tested = _results.Select(r => r.UnitId).Distinct().Count();
+        var last = _results.Count == 0 ? (DateTime?)null : _results.Max(r => r.Date);
+        Tiles = new[]
+        {
+            new StatTile("Units", _modalityUnits.Count.ToString(c), $"{tested} with completed tests"),
+            new StatTile("Test sessions", _results.Select(r => r.SessionId).Distinct().Count().ToString(c), "Completed, all years"),
+            new StatTile("Within limits", Percent(TestStatistics.PassRate(_results)), "All units, all tests"),
+            new StatTile("Last tested", last?.ToString("d", c) ?? "—", "Most recent test at this site")
+        };
+
+        BuildTable();
+        ChartTests = _siteTests.Where(t => t.IsNumeric).ToList();
+        SelectedChartTest = ChartTests.FirstOrDefault();
+        BuildPassRates();
+    }
+
+    /// <summary>One row per test: limits, the site average, then each unit's average (or latest) result.</summary>
+    private void BuildTable()
+    {
+        var perUnit = _modalityUnits.Select(u =>
+            TestStatistics.Summarize(_results.Where(r => r.UnitId == u.id)).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase)).ToList();
+
+        var rows = _siteTests.Select(t => new SiteSummaryRow(t,
+            perUnit.Select(d => d.TryGetValue(t.TestId, out var a) ? Cell(a) : "—").ToArray())).ToList();
+
+        var source = new FlatTreeDataGridSource<SiteSummaryRow>(rows)
+            .WithTextColumn("Test", r => r.Test.TestName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Limits", r => r.Test.LimitText, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Site average", r => r.SiteValue, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Within limits", r => r.Test.PassRateText, o => { o.CanUserResize = true; o.IsReadOnly = true; });
+        for (var i = 0; i < _modalityUnits.Count; i++)
+        {
+            var index = i;
+            source = source.WithTextColumn(UnitName(_modalityUnits[i]), r => r.UnitValues[index],
+                o => { o.CanUserResize = true; o.IsReadOnly = true; });
+        }
+
+        TableSource = source;
+    }
+
+    private string Cell(TestAverage a)
+    {
+        if (ShowLatest)
+            return a.Latest.Value is { } v ? $"{TestFormat.Number(v, a.Decimals)} ({a.Latest.Status})" : a.Latest.Status;
+        return a.IsNumeric ? $"{a.MeanText} ({a.PassRateText})" : a.PassRateText;
+    }
+
+    partial void OnSelectedChartTestChanged(TestAverage? value) => BuildTestChart(value);
+
+    /// <summary>Each unit's average for one test side by side, with the limits.</summary>
+    private void BuildTestChart(TestAverage? test)
+    {
+        TestSeries = Array.Empty<ISeries>();
+        TestKey = Array.Empty<ChartKey>();
+        if (test is null || _modalityUnits.Count == 0) return;
+
+        var means = _modalityUnits.Select(u =>
+        {
+            var values = _results.Where(r => r.UnitId == u.id && r.TestId == test.TestId && r.Value is not null &&
+                                             r.Status is TestStatus.Pass or TestStatus.Fail)
+                .Select(r => r.Value!.Value).ToList();
+            return values.Count == 0 ? (double?)null : Math.Round(values.Average(), test.Decimals + 1);
+        }).ToList();
+
+        var series = new List<ISeries> { ChartStyle.Columns("Average", means) };
+        var key = new List<ChartKey> { new("Unit average", ChartStyle.Primary) };
+        ChartStyle.AddLimits(series, key, test.LimitMin, test.LimitMax, _modalityUnits.Count);
+        TestSeries = series.ToArray();
+        TestKey = key;
+        TestXAxes = new[] { ChartStyle.Axis(_modalityUnits.Select(u => ChartStyle.ShortName(UnitName(u), 22)).ToArray()) };
+        TestYAxes = new[] { ChartStyle.Axis() };
+    }
+
+    /// <summary>Share of each unit's results within limits.</summary>
+    private void BuildPassRates()
+    {
+        PassRateSeries = Array.Empty<ISeries>();
+        if (_modalityUnits.Count == 0) return;
+        var rates = _modalityUnits.Select(u => TestStatistics.PassRate(_results.Where(r => r.UnitId == u.id)) is { } p
+            ? (double?)Math.Round(p * 100, 1)
+            : null).Reverse().ToList();
+        PassRateSeries = new ISeries[] { ChartStyle.Rows("Within limits", rates) };
+        PassRateYAxes = new[] { ChartStyle.Axis(_modalityUnits.Select(u => ChartStyle.ShortName(UnitName(u), 22)).Reverse().ToArray()) };
+        var x = ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture) + " %");
+        x.MinLimit = 0;
+        x.MaxLimit = 100;
+        PassRateXAxes = new[] { x };
+    }
+
+    /// <summary>How a unit is named in the table and charts: its local ID or room, then make and model.</summary>
+    public static string UnitName(Units u)
+    {
+        var label = ExportService.UnitLabel(u);
+        var where = !string.IsNullOrWhiteSpace(u.LocalID) ? u.LocalID : !string.IsNullOrWhiteSpace(u.Room) ? $"Room {u.Room}" : u.SerialNumber;
+        return string.IsNullOrWhiteSpace(where) ? label : $"{where} · {label}";
+    }
+
+    private static string Percent(double? rate) =>
+        rate is { } r ? (r * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : "—";
+
+    [RelayCommand]
+    private void Close() => _dialog.Close(this);
+}
+
+/// <summary>A row of the site summary table.</summary>
+public sealed record SiteSummaryRow(TestAverage Test, string[] UnitValues)
+{
+    public string SiteValue => Test.IsNumeric ? $"{Test.MeanText} ± {Test.StandardDeviationText}" : "—";
+}

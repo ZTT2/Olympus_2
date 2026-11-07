@@ -1,0 +1,156 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Media;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Tests.Infrastructure;
+
+// Tests share static state (GlobalConfig, the SQLite file, Avalonia's UI thread): run them one at a time.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
+// Headless Avalonia app used by [AvaloniaFact] tests: the real App (themes, XAML, start-up) with
+// Skia rendering, so views and bitmaps behave as they do in the running program.
+[assembly: Avalonia.Headless.AvaloniaTestApplication(typeof(TestAppBuilder))]
+
+namespace Olympus_2.Tests.Infrastructure;
+
+public static class TestAppBuilder
+{
+    public static AppBuilder BuildAvaloniaApp() =>
+        AppBuilder.Configure<App>()
+            .UseSkia()
+            .WithInterFont()
+            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+}
+
+/// <summary>
+/// Runs before any test: points Olympus at a throw-away data folder (so the real database and
+/// settings are never touched) and fixes the culture so number formatting is predictable.
+/// </summary>
+public static class TestEnvironment
+{
+    public static string Root { get; private set; } = string.Empty;
+
+    [ModuleInitializer]
+    public static void Initialise()
+    {
+        Root = Path.Combine(Path.GetTempPath(), "OlympusTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Root);
+        Environment.SetEnvironmentVariable("OLYMPUS_DATA_DIR", Root);
+        Environment.SetEnvironmentVariable("OLYMPUS_UI_SCALE", null);
+
+        // Every test database hashes passwords; the full work factor would add seconds per test.
+        // (Each stored hash records its own count, so verification is unaffected.)
+        PasswordHasher.Iterations = 1_000;
+
+        var culture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+
+        GlobalConfig.EnsureFolders();
+
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                SqliteConnection.ClearAllPools();
+                Directory.Delete(Root, recursive: true);
+            }
+            catch
+            {
+                // Best effort: the OS cleans the temp folder eventually.
+            }
+        };
+    }
+
+    /// <summary>Sets en-US on the current thread (Avalonia's UI thread is created by the test runner).</summary>
+    public static void UseInvariantNumbers()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+    }
+}
+
+/// <summary>
+/// A fresh, fully migrated SQLite database for one test. Dispose to switch back to the previous one.
+/// </summary>
+public sealed class TestDatabase : IDisposable
+{
+    private readonly string _previous;
+
+    public string Path { get; }
+
+    private TestDatabase()
+    {
+        _previous = GlobalConfig.dbLocation_test;
+        GlobalConfig.currentUser = null;   // each test starts signed out (a client left signed in can't write)
+        Path = System.IO.Path.Combine(TestEnvironment.Root, $"test_{Guid.NewGuid():N}.db");
+        GlobalConfig.appState = "Design";
+        GlobalConfig.dbLocation_test = Path;
+        new EquipmentManager().createTables();
+        new ShieldingManager().CreateTables();
+        new ReferenceDataManager().CreateTables();
+    }
+
+    public static TestDatabase Create() => new();
+
+    public SqliteConnection Open()
+    {
+        var c = new SqliteConnection(GlobalConfig.ConnectionString);
+        c.Open();
+        return c;
+    }
+
+    /// <summary>Adds a site and one radiographic unit, returning both with their database ids.</summary>
+    public (Sites Site, Units Unit) AddSiteAndUnit(string siteName = "Test Hospital", string serial = "SN-1")
+    {
+        var equipment = new EquipmentManager();
+        equipment.AddSite(new Sites
+        {
+            Name = siteName, FacilityName = "Test Health", AddressLine1 = "1 Main St", City = "Anchorage",
+            State = "Alaska", ZIP = "99501", Shortcode = "TH"
+        });
+        var site = equipment.GetSites().Single(s => s.Name == siteName);
+        equipment.AddUnit(new Units
+        {
+            SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "Siemens", Model = "Ysio",
+            SerialNumber = serial, Room = "3", Department = "Radiology"
+        });
+        var unit = equipment.GetUnits().Single(u => u.SerialNumber == serial);
+        return (site, unit);
+    }
+
+    /// <summary>
+    /// The seeded Admin account must choose a new password at first sign-in. Tests that just need to be
+    /// signed in as an administrator clear that first.
+    /// </summary>
+    public void SkipAdminPasswordChange()
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE Users SET PasswordResetFlag = 0 WHERE Username = 'Admin'";
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>The value stored in the Password column for <paramref name="username"/>.</summary>
+    public string? StoredPassword(string username)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT Password FROM Users WHERE Username = $u";
+        cmd.Parameters.AddWithValue("$u", username);
+        return cmd.ExecuteScalar() as string;
+    }
+
+    public void Dispose()
+    {
+        GlobalConfig.dbLocation_test = _previous;
+        SqliteConnection.ClearAllPools();
+    }
+}

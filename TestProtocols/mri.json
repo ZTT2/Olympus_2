@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "unitType": "MRI",
+  "name": "MRI annual survey (sample)",
+  "description": "Annual performance evaluation using the ACR large phantom.",
+  "equipment": [
+    "ACR large MRI phantom",
+    "Head coil",
+    "Thermometer (phantom temperature)"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Let the phantom sit in the magnet room for at least an hour so it reaches room temperature."
+  ],
+  "tests": [
+    {
+      "id": "centralFrequency",
+      "name": "Central frequency",
+      "section": "System",
+      "method": "deviation",
+      "resultUnit": "ppm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "drift",
+          "label": "Change since last test",
+          "nominal": 0,
+          "unit": "ppm"
+        }
+      ],
+      "limits": {
+        "min": -3,
+        "max": 3
+      },
+      "criteria": "Central frequency within ±3 ppm of the previous value.",
+      "walkthrough": {
+        "purpose": "Tracks magnet field drift.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Centre the phantom in the head coil and run the prescan.",
+          "Record the frequency; enter the change in ppm."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.7,
+        "absolute": true
+      }
+    },
+    {
+      "id": "snr",
+      "name": "Signal-to-noise ratio",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "snr",
+          "label": "SNR, slice 7 (ACR T1)",
+          "nominal": 180
+        }
+      ],
+      "limits": {
+        "min": 120
+      },
+      "criteria": "SNR at least 120 for the ACR T1 series (sample limit).",
+      "walkthrough": {
+        "purpose": "Tracks receive chain performance.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Acquire the ACR T1 series.",
+          "Divide the mean of a large central ROI by the background noise SD."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.07
+      }
+    },
+    {
+      "id": "piu",
+      "name": "Percent integral uniformity",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "piu",
+          "label": "PIU, slice 7",
+          "nominal": 92,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "min": 87.5
+      },
+      "criteria": "PIU at least 87.5 % (below 3 T).",
+      "walkthrough": {
+        "purpose": "Checks image intensity uniformity.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "On slice 7 place a 200 cm² ROI.",
+          "Find the highest and lowest 1 cm² ROI means.",
+          "PIU = 100 × (1 − (high − low)/(high + low))."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "Use the prescan normalise filter setting the site uses clinically."
+          }
+        ]
+      },
+      "reference": "ACR MRI QC Manual",
+      "sample": {
+        "spread": 0.02
+      }
+    },
+    {
+      "id": "ghosting",
+      "name": "Percent signal ghosting",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "ghost",
+          "label": "Ghosting ratio × 100",
+          "nominal": 0.8,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 2.5
+      },
+      "criteria": "Ghosting no greater than 2.5 %.",
+      "walkthrough": {
+        "purpose": "Checks for ghost artefacts from instability.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Place elliptical ROIs outside the phantom on all four sides of slice 7.",
+          "Compute |((top + bottom) − (left + right)) / (2 × large ROI)| × 100."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.5
+      }
+    },
+    {
+      "id": "geometric",
+      "name": "Geometric accuracy",
+      "section": "Geometry",
+      "method": "deviation",
+      "resultUnit": "mm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "length",
+          "label": "Worst measured − true length (190 mm)",
+          "nominal": 0,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "min": -2,
+        "max": 2
+      },
+      "criteria": "All lengths within ±2 mm of true.",
+      "walkthrough": {
+        "purpose": "Checks gradient calibration.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Measure the phantom's length on the localiser and its diameter on slices 1 and 5.",
+          "Enter the worst difference from the true size (keep the sign)."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.6,
+        "absolute": true
+      }
+    },
+    {
+      "id": "lowContrast",
+      "name": "Low contrast detectability",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "spokes",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "spokes",
+          "label": "Total spokes, slices 8–11",
+          "nominal": 36
+        }
+      ],
+      "limits": {
+        "min": 30
+      },
+      "criteria": "At least 30 spokes in total (below 3 T, T1 series).",
+      "walkthrough": {
+        "purpose": "Checks low contrast object detectability.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Display slices 8–11 with a narrow window.",
+          "Count complete spokes on each slice and add them."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.06
+      }
+    },
+    {
+      "id": "siteSafety",
+      "name": "Site safety",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "warningLights",
+          "label": "Warning lights and signs working"
+        },
+        {
+          "id": "exposureSwitch",
+          "label": "Exposure switch is dead-man type"
+        },
+        {
+          "id": "emergencyStop",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "zone4",
+          "label": "Zone IV signage and door controls"
+        },
+        {
+          "id": "quench",
+          "label": "Quench button cover in place"
+        },
+        {
+          "id": "o2",
+          "label": "Oxygen monitor working"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms the room and unit safety features work.",
+        "equipment": [
+          "None"
+        ],
+        "steps": [
+          "Check each item by operating it.",
+          "Mark each item Pass, Fail or N/A and note any defects."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

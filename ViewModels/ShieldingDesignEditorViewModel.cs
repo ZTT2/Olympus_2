@@ -1,0 +1,1293 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+public enum ShieldingEditorMode
+{
+    Create,
+    View,
+    Edit
+}
+
+/// <summary>An entry in the "adjacent area" drop-down of a wall (Id null = detect automatically).</summary>
+public sealed record ZoneChoice(string? Id, string Name);
+
+/// <summary>
+/// Dialog used for creating, viewing and editing a shielding design. View mode shows the same
+/// layout read-only, with an "Edit" button that switches the dialog into edit mode in place.
+///
+/// Tab 1 ("Design") holds the design data, the floorplan image and the barrier table.
+/// Tab 2 ("Floorplan") is a 2D CAD editor; every wall drawn there becomes a linked barrier row
+/// whose distance, adjacent area, occupancy and design goal are calculated from the drawing.
+/// </summary>
+public partial class ShieldingDesignEditorViewModel : PageViewModel
+{
+    private readonly DialogManager _dialog;
+    private readonly ShieldingDesign _design;
+    private readonly FloorplanChangeTracker _tracker;
+    private Bitmap? _storedImage;
+    private bool _underlayChanged;
+    private bool _suppressSync;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsReadOnly), nameof(IsEditable), nameof(IsViewMode),
+        nameof(Title), nameof(Description), nameof(PrimaryButtonText), nameof(CanRemoveFloorplanImage))]
+    private ShieldingEditorMode _mode;
+
+    [ObservableProperty] private string? _name;
+    [ObservableProperty] private string? _revisionText;
+    [ObservableProperty] private string? _designType;
+    [ObservableProperty] private string? _status;
+    [ObservableProperty] private string? _designer;
+    [ObservableProperty] private string? _workloadDistribution;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TotalWorkloadDisplay))]
+    private string? _patientsPerWeekText;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TotalWorkloadDisplay))]
+    private string? _workloadPerPatientText;
+
+    [ObservableProperty] private string? _notes;
+
+    /// <summary>"Workload distribution fits" or e.g. "100 kVp" (NCRP 147 Table A.1).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BeamKvp), nameof(TransmissionSourceHint))]
+    private string? _beamKvpChoice = UseDistributionFits;
+
+    /// <summary>Measured tube output at 1 m, mGy/mA·min.</summary>
+    [ObservableProperty] private string? _tubeOutputText;
+
+    public const string UseDistributionFits = "Workload distribution fits";
+
+    public static string KvpLabel(int kvp) => $"{kvp} kVp";
+
+    public string[] BeamKvpOptions { get; } =
+        new[] { UseDistributionFits }.Concat(NcrpTableA1.KvpValues.Select(KvpLabel)).ToArray();
+
+    public int? BeamKvp => BeamKvpChoice is { } c && c.EndsWith(" kVp", StringComparison.Ordinal) &&
+                           int.TryParse(c[..^4], NumberStyles.Integer, CultureInfo.InvariantCulture, out var k)
+        ? k
+        : null;
+
+    public string TransmissionSourceHint => BeamKvp is { } k
+        ? $"α, β, γ from NCRP 147 Table A.1 at {k} kVp" + (NcrpTableA1.IsMolybdenumAnode(k) ? " (Mo-anode fits)" : "")
+        : "α, β, γ from the workload-distribution fits in the constants file";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasValidationMessage), nameof(HasInfoMessage))]
+    private string? _validationMessage;
+
+    // ----- Tabs / floorplan image
+    [ObservableProperty] private int _selectedTabIndex;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFloorplanPreview))]
+    private Bitmap? _floorplanPreview;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnderlay), nameof(CanRemoveFloorplanImage), nameof(HasFloorplanContent))]
+    private Bitmap? _underlayImage;
+
+    // ----- CAD editor state
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSelectTool), nameof(IsWallTool), nameof(IsDoorTool), nameof(IsWindowTool),
+        nameof(IsZoneTool), nameof(IsSourceTool), nameof(IsPanTool), nameof(IsInsertTool), nameof(ToolHint))]
+    private FloorplanTool _tool = FloorplanTool.Select;
+
+    /// <summary>What the Insert tool places (see <see cref="FloorplanSymbols"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToolHint), nameof(InsertDisplay))]
+    private string? _insertKind;
+
+    /// <summary>Asset path of the image waiting to be placed.</summary>
+    [ObservableProperty] private string? _insertImagePath;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedWall), nameof(SelectedZone), nameof(SelectedSource),
+        nameof(IsWallSelected), nameof(IsZoneSelected), nameof(IsSourceSelected), nameof(IsNothingSelected),
+        nameof(SelectedWallZoneChoice), nameof(SelectedWallDistanceDisplay), nameof(SelectedWallLengthDisplay),
+        nameof(SelectedWallAreaDisplay), nameof(SelectedZoneGoalDisplay), nameof(SelectedSourceWorkloadDisplay),
+        nameof(SelectedWallRequiredDisplay), nameof(SelectedWallAdditionalDisplay),
+        nameof(SelectedElement), nameof(IsElementSelected), nameof(IsSymbolSelected), nameof(IsTextSelected),
+        nameof(IsImageSelected), nameof(SelectedElementTitle))]
+    private object? _selectedFloorplanItem;
+
+    [ObservableProperty] private bool _snapToGrid = true;
+    [ObservableProperty] private bool _showDistances = true;
+
+    /// <summary>Grid lines on the floorplan canvas (and in the PNG export). The report never shows them.</summary>
+    [ObservableProperty] private bool _showGrid = true;
+
+    /// <summary>Confirmation shown after an export (path of the saved file).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInfoMessage))]
+    private string? _infoMessage;
+
+    public bool HasInfoMessage => !string.IsNullOrWhiteSpace(InfoMessage) && !HasValidationMessage;
+
+    [ObservableProperty] private bool _isExporting;
+
+    /// <summary>True when there is a drawing or traced image to export.</summary>
+    public bool HasFloorplanContent => !Floorplan.IsEmpty || UnderlayImage is not null;
+
+    private readonly Sites _site;
+    private readonly Units _unit;
+    [ObservableProperty] private string? _cursorText;
+
+    public ShieldingDesignEditorViewModel(ShieldingEditorMode mode, Sites site, Units unit,
+        ShieldingDesign? design, DialogManager dialog)
+    {
+        _dialog = dialog;
+        _mode = mode;
+        _site = site;
+        _unit = unit;
+        UnitDisplay = $"{site.Name} · {unit.Modality} · {unit.Make} {unit.Model}" +
+                      (string.IsNullOrWhiteSpace(unit.Room) ? "" : $" · Room {unit.Room}");
+
+        _design = design ?? new ShieldingDesign { UnitID = unit.id };
+
+        // The floorplan must exist before any barrier row is added: rows linked to a drawn wall
+        // write their values back to it when they change.
+        Floorplan = FloorplanModel.FromJson(design?.FloorplanData);
+        Barriers.CollectionChanged += OnBarriersChanged;
+
+        if (design is null)
+        {
+            RevisionText = 1.ToString(CultureInfo.CurrentCulture);
+            Status = "Draft";
+            DesignType = ShieldingOptions.DesignTypes[0];
+            Designer = string.Join(" ", new[] { GlobalConfig.currentUser?.FirstName, GlobalConfig.currentUser?.LastName }
+                .Where(s => !string.IsNullOrWhiteSpace(s)));
+            WorkloadDistribution = DefaultDistributionFor(unit.Modality);
+        }
+        else
+        {
+            Name = design.Name;
+            RevisionText = design.Revision?.ToString(CultureInfo.CurrentCulture);
+            DesignType = design.DesignType;
+            Status = design.Status;
+            Designer = design.Designer;
+            WorkloadDistribution = design.WorkloadDistribution;
+            PatientsPerWeekText = Format(design.PatientsPerWeek);
+            WorkloadPerPatientText = Format(design.WorkloadPerPatient);
+            Notes = design.Notes;
+            BeamKvpChoice = design.BeamKvp is { } kvp && NcrpTableA1.KvpValues.Contains(kvp)
+                ? KvpLabel(kvp)
+                : UseDistributionFits;
+            TubeOutputText = design.TubeOutput?.ToString("0.######", CultureInfo.CurrentCulture);
+            // Loading saved rows is not an edit: nothing is written back to the walls here.
+            _suppressSync = true;
+            try
+            {
+                foreach (var b in design.Barriers)
+                    Barriers.Add(BarrierRowViewModel.From(b));
+            }
+            finally
+            {
+                _suppressSync = false;
+            }
+        }
+
+        // Traced underlay and the stored image
+        UnderlayImage = ImageService.TryLoad(Floorplan.UnderlayPath);
+        _storedImage = ImageService.TryLoad(design?.FloorplanImagePath);
+
+        _tracker = new FloorplanChangeTracker(Floorplan);
+        _tracker.Changed += OnFloorplanChanged;
+        RebuildZoneChoices();
+        SyncBarriersFromFloorplan();
+        UpdateRowLocks();
+        Recalculate();
+        RefreshPreview();
+    }
+
+    public string UnitDisplay { get; }
+
+    public FloorplanModel Floorplan { get; }
+
+    public ObservableCollection<BarrierRowViewModel> Barriers { get; } = new();
+
+    public ObservableCollection<ZoneChoice> ZoneChoices { get; } = new();
+
+    public bool HasBarriers => Barriers.Count > 0;
+    public string BarrierCountDisplay => Barriers.Count == 1 ? "1 barrier" : $"{Barriers.Count} barriers";
+
+    public string[] DesignTypeOptions => ShieldingOptions.DesignTypes;
+    public string[] StatusOptions => ShieldingOptions.Statuses;
+    public string[] WorkloadDistributionOptions => ShieldingOptions.WorkloadDistributions;
+    public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;
+    public string[] MaterialOptions => ShieldingOptions.Materials;
+    public string[] AreaTypeOptions { get; } = { "Controlled", "Uncontrolled" };
+
+    public bool IsReadOnly => Mode == ShieldingEditorMode.View;
+    public bool IsEditable => !IsReadOnly;
+    public bool IsViewMode => Mode == ShieldingEditorMode.View;
+    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
+    public bool HasFloorplanPreview => FloorplanPreview is not null;
+    public bool HasUnderlay => UnderlayImage is not null;
+    public bool CanRemoveFloorplanImage => IsEditable && (UnderlayImage is not null || _storedImage is not null);
+
+    public string Title => Mode switch
+    {
+        ShieldingEditorMode.Create => "New Shielding Design",
+        ShieldingEditorMode.Edit => "Edit Shielding Design",
+        _ => string.IsNullOrWhiteSpace(Name) ? "Shielding Design" : Name!
+    };
+
+    public string Description => Mode switch
+    {
+        ShieldingEditorMode.View => "Read-only view. Select Edit to make changes.",
+        _ => "Describe the room's workload and each barrier to be shielded. Fields marked * are required."
+    };
+
+    public string PrimaryButtonText => Mode == ShieldingEditorMode.Create ? "Create Design" : "Save Changes";
+
+    /// <summary>Total weekly workload, recalculated as the inputs change.</summary>
+    public string TotalWorkloadDisplay
+    {
+        get
+        {
+            var n = ParseNumber(PatientsPerWeekText);
+            var w = ParseNumber(WorkloadPerPatientText);
+            return n is { } a && w is { } b
+                ? (a * b).ToString("0.##", CultureInfo.CurrentCulture) + " mA·min/wk"
+                : "—";
+        }
+    }
+
+    // ----------------------------------------------------- CAD tool state
+
+    public bool IsSelectTool => Tool == FloorplanTool.Select;
+    public bool IsWallTool => Tool == FloorplanTool.Wall;
+    public bool IsDoorTool => Tool == FloorplanTool.Door;
+    public bool IsWindowTool => Tool == FloorplanTool.Window;
+
+    /// <summary>Barrier kinds for the barrier panel (Wall, Door, Window).</summary>
+    public string[] WallKindOptions => WallKinds.All;
+
+    /// <summary>Sets the grid / snap size (metres, invariant number) and turns snapping on.</summary>
+    [RelayCommand]
+    private void SetGridSize(string? metres)
+    {
+        if (!double.TryParse(metres, NumberStyles.Float, CultureInfo.InvariantCulture, out var g) || g <= 0) return;
+        Floorplan.GridSize = g;
+        SnapToGrid = true;
+    }
+    public bool IsZoneTool => Tool == FloorplanTool.Zone;
+    public bool IsSourceTool => Tool == FloorplanTool.Source;
+    public bool IsPanTool => Tool == FloorplanTool.Pan;
+    public bool IsInsertTool => Tool == FloorplanTool.Insert;
+
+    /// <summary>Insert menu: symbols grouped by section.</summary>
+    public IReadOnlyList<SymbolGroup> SymbolGroups { get; } = FloorplanSymbols.All
+        .Where(s => s.Kind is not (FloorplanSymbols.Text or FloorplanSymbols.Image))
+        .GroupBy(s => s.Group)
+        .Select(g => new SymbolGroup(g.Key, g.ToList()))
+        .ToList();
+
+    public string InsertDisplay => FloorplanSymbols.Get(InsertKind)?.Name ?? "Insert";
+
+    public FloorplanItem? SelectedElement => SelectedFloorplanItem as FloorplanItem;
+
+    partial void OnSelectedFloorplanItemChanged(object? value)
+    {
+        // Editing a text box (loaded from a saved design) lets its height follow the text again.
+        if (value is FloorplanItem { IsText: true } t && !IsReadOnly)
+            t.AutoFit = true;
+    }
+    public bool IsElementSelected => SelectedElement is not null;
+    public bool IsSymbolSelected => SelectedElement is { IsSymbol: true };
+    public bool IsTextSelected => SelectedElement is { IsText: true };
+    public bool IsImageSelected => SelectedElement is { IsImage: true };
+    public string SelectedElementTitle => SelectedElement?.DisplayName ?? string.Empty;
+
+    public string ToolHint => Tool switch
+    {
+        FloorplanTool.Wall => "Drag to draw a barrier. Hold Shift for horizontal/vertical. Ends snap to other walls.",
+        FloorplanTool.Door => "Drag to draw a door (a thinner barrier). Ends snap to walls; Shift for horizontal/vertical.",
+        FloorplanTool.Window => "Drag to draw a window (a thin, hollow barrier). Ends snap to walls; Shift for horizontal/vertical.",
+        FloorplanTool.Zone => "Drag a rectangle over the room on the other side of a barrier.",
+        FloorplanTool.Source => "Click to place the x-ray source (one per design).",
+        FloorplanTool.Pan => "Drag to move the view. Scroll or + / − to zoom.",
+        FloorplanTool.Insert => InsertKind switch
+        {
+            FloorplanSymbols.Text => "Click where the text box should go.",
+            FloorplanSymbols.Image => "Click where the image should go.",
+            _ => $"Click to place a {InsertDisplay.ToLowerInvariant()}; keep clicking to place more. Esc to finish."
+        },
+        _ => "Click to select; drag to move; square handle resizes, round handle rotates. R rotates 90°, Ctrl+D duplicates, Delete removes."
+    };
+
+    public FloorplanWall? SelectedWall => SelectedFloorplanItem as FloorplanWall;
+    public FloorplanZone? SelectedZone => SelectedFloorplanItem as FloorplanZone;
+    public FloorplanSource? SelectedSource => SelectedFloorplanItem as FloorplanSource;
+    public bool IsWallSelected => SelectedWall is not null;
+    public bool IsZoneSelected => SelectedZone is not null;
+    public bool IsSourceSelected => SelectedSource is not null;
+    public bool IsNothingSelected => SelectedFloorplanItem is null;
+
+    /// <summary>Adjacent-area choice for the selected wall ("Auto-detect" or a specific zone).</summary>
+    public ZoneChoice? SelectedWallZoneChoice
+    {
+        get => SelectedWall is { } w ? ZoneChoices.FirstOrDefault(c => c.Id == w.AdjacentZoneId) ?? ZoneChoices.FirstOrDefault() : null;
+        set
+        {
+            if (SelectedWall is { } w && value is not null && w.AdjacentZoneId != value.Id)
+                w.AdjacentZoneId = value.Id;
+        }
+    }
+
+    public string SelectedWallDistanceDisplay => SelectedWall is { } w && Floorplan.DistanceFor(w) is { } d
+        ? string.Format(CultureInfo.CurrentCulture, "{0:0.00} m  (includes {1:0.##} m to occupied point)", d, Floorplan.OccupiedPointOffset)
+        : "Place a source to calculate";
+
+    public string SelectedWallLengthDisplay => SelectedWall is { } w
+        ? string.Format(CultureInfo.CurrentCulture, "{0:0.00} m", w.Length)
+        : "—";
+
+    public string SelectedWallAreaDisplay => SelectedWall is { } w
+        ? Floorplan.AdjacentZoneFor(w) is { } z
+            ? $"{z.Name}  ·  T = {Format(z.Occupancy)}  ·  P = {Format(z.DesignGoal)} mGy/wk"
+            : "No area found beyond this barrier"
+        : "—";
+
+    public string SelectedZoneGoalDisplay => SelectedZone is { } z
+        ? $"P = {Format(z.DesignGoal)} mGy/wk ({z.AreaType.ToLowerInvariant()} area)"
+        : "—";
+
+    public string SelectedSourceWorkloadDisplay => SelectedSource is { } s && s.PatientsPerWeek > 0 && s.WorkloadPerPatient > 0
+        ? (s.PatientsPerWeek * s.WorkloadPerPatient).ToString("0.##", CultureInfo.CurrentCulture) + " mA·min/wk"
+        : "—";
+
+    partial void OnModeChanged(ShieldingEditorMode value) => UpdateRowLocks();
+
+    // Any input that feeds the NCRP 147 calculation triggers a recalculation of every barrier.
+    partial void OnWorkloadDistributionChanged(string? value) => Recalculate();
+    partial void OnPatientsPerWeekTextChanged(string? value) => Recalculate();
+    partial void OnWorkloadPerPatientTextChanged(string? value) => Recalculate();
+    partial void OnBeamKvpChoiceChanged(string? value) => Recalculate();
+    partial void OnTubeOutputTextChanged(string? value) => Recalculate();
+
+    /// <summary>Summary under the barrier table (e.g. which constants are missing).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCalculationStatus))]
+    private string? _calculationStatus;
+
+    public bool HasCalculationStatus => !string.IsNullOrWhiteSpace(CalculationStatus);
+
+    public string ConstantsFilePath => ShieldingConstantsService.FilePath;
+
+    public string[] PreshieldingOptions => ShieldingConstantsService.PreshieldingOptions;
+
+    public string[] SecondaryKermaOptions => NcrpTable47.Components;
+
+    /// <summary>Additional shielding for the selected floorplan wall (from its barrier row).</summary>
+    public string SelectedWallAdditionalDisplay =>
+        SelectedWall is { } w && Barriers.FirstOrDefault(r => r.WallId == w.Id) is { } row
+            ? row.AdditionalLongDisplay
+            : "—";
+
+    /// <summary>Required thickness of the selected floorplan wall (from its barrier row).</summary>
+    public string SelectedWallRequiredDisplay =>
+        SelectedWall is { } w && Barriers.FirstOrDefault(r => r.WallId == w.Id) is { } row
+            ? row.RequiredLongDisplay
+            : "—";
+
+    /// <summary>Re-reads shielding-constants.json (after it was edited) and recalculates.</summary>
+    [RelayCommand]
+    private void ReloadConstants()
+    {
+        ShieldingConstantsService.Reload();
+        OnPropertyChanged(nameof(PreshieldingOptions));
+        Recalculate();
+    }
+
+    private bool _recalculating;
+
+    /// <summary>Runs the NCRP 147 / Archer calculation for every barrier row.</summary>
+    private void Recalculate()
+    {
+        if (_recalculating) return;
+        _recalculating = true;
+        try
+        {
+            var n = ParseNumber(PatientsPerWeekText);
+            var w = ParseNumber(WorkloadPerPatientText);
+            var problems = 0;
+            string? firstProblem = null;
+
+            foreach (var row in Barriers)
+            {
+                var result = ArcherCalculator.Calculate(new BarrierInputs(
+                    WorkloadDistribution, n, w,
+                    IsPrimary: row.IsPrimary,
+                    Material: row.Material,
+                    Distance: ParseNumber(row.DistanceText),
+                    Occupancy: ParseNumber(row.OccupancyText),
+                    UseFactor: ParseNumber(row.UseFactorText),
+                    DesignGoal: ParseNumber(row.DesignGoalText),
+                    Preshielding: row.Preshielding,
+                    CustomPreshielding: ParseNumber(row.PreshieldingCustomText),
+                    Kvp: BeamKvp,
+                    TubeOutput: ParseNumber(TubeOutputText),
+                    SecondaryComponent: row.SecondaryKerma));
+                row.ApplyResult(result);
+                if (!result.Ok)
+                {
+                    problems++;
+                    firstProblem ??= $"{row.Name}: {result.Problem}";
+                }
+            }
+
+            CalculationStatus = problems == 0
+                ? null
+                : $"{problems} of {Barriers.Count} barrier(s) not calculated — {firstProblem}.";
+            OnPropertyChanged(nameof(SelectedWallRequiredDisplay));
+            OnPropertyChanged(nameof(SelectedWallAdditionalDisplay));
+        }
+        finally
+        {
+            _recalculating = false;
+        }
+    }
+
+    private void OnRowPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is BarrierRowViewModel { IsLinked: true } row)
+            WriteBackToWall(row, e.PropertyName);
+
+        if (BarrierRowViewModel.IsInputProperty(e.PropertyName))
+            Recalculate();
+    }
+
+    /// <summary>
+    /// Shielding specification edited in the barrier table for a drawn barrier (existing thickness,
+    /// material, preshielding, K_sec¹) is stored on its floorplan wall, so the drawing stays the
+    /// source of truth and the value survives the next sync and saving.
+    /// </summary>
+    private void WriteBackToWall(BarrierRowViewModel row, string? property)
+    {
+        if (_suppressSync || IsReadOnly) return;
+        var wall = Floorplan.Walls.FirstOrDefault(w => w.Id == row.WallId);
+        if (wall is null) return;
+
+        _suppressSync = true; // the row already holds the value; don't re-sync it while typing
+        try
+        {
+            switch (property)
+            {
+                case nameof(BarrierRowViewModel.Thickness):
+                    wall.Thickness = string.IsNullOrWhiteSpace(row.Thickness) ? null : row.Thickness;
+                    break;
+                case nameof(BarrierRowViewModel.Material):
+                    wall.Material = row.Material;
+                    break;
+                case nameof(BarrierRowViewModel.Preshielding):
+                    wall.Preshielding = row.Preshielding;
+                    break;
+                case nameof(BarrierRowViewModel.PreshieldingCustomText):
+                    wall.PreshieldingCustom = ParseNumber(row.PreshieldingCustomText) ?? 0;
+                    break;
+                case nameof(BarrierRowViewModel.SecondaryKerma):
+                    wall.SecondaryKerma = row.SecondaryKerma;
+                    break;
+            }
+        }
+        finally
+        {
+            _suppressSync = false;
+        }
+    }
+
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        if (value == 0)
+            RefreshPreview();
+    }
+
+    // ------------------------------------------------------------- commands
+
+    [RelayCommand]
+    private void AddBarrier()
+    {
+        Barriers.Add(new BarrierRowViewModel
+        {
+            Name = $"Barrier {Barriers.Count + 1}",
+            BarrierType = "Secondary",
+            Material = "Lead",
+            DesignGoalText = Format(0.02) // uncontrolled area default; change to 0.1 for controlled areas
+        });
+        UpdateRowLocks();
+    }
+
+    [RelayCommand]
+    private void RemoveBarrier(BarrierRowViewModel? row)
+    {
+        if (row is not null && !row.IsLinked)
+            Barriers.Remove(row);
+    }
+
+    [RelayCommand]
+    private void SwitchToEdit()
+    {
+        Mode = ShieldingEditorMode.Edit;
+    }
+
+    [RelayCommand]
+    private void SetTool(string? tool)
+    {
+        if (Enum.TryParse<FloorplanTool>(tool, true, out var t))
+            Tool = IsReadOnly && t != FloorplanTool.Pan ? FloorplanTool.Select : t;
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedItem()
+    {
+        if (IsReadOnly) return;
+        switch (SelectedFloorplanItem)
+        {
+            case FloorplanWall w:
+                Floorplan.Walls.Remove(w);
+                break;
+            case FloorplanZone z:
+                Floorplan.Zones.Remove(z);
+                foreach (var wall in Floorplan.Walls.Where(x => x.AdjacentZoneId == z.Id))
+                    wall.AdjacentZoneId = null;
+                break;
+            case FloorplanSource:
+                Floorplan.Source = null;
+                break;
+            case FloorplanItem i:
+                Floorplan.Items.Remove(i);
+                break;
+        }
+
+        SelectedFloorplanItem = null;
+    }
+
+    // ------------------------------------------------------------- symbols, text, images
+
+    /// <summary>Arms the Insert tool with a symbol kind (from the Insert menu) or "Text".</summary>
+    [RelayCommand]
+    private void InsertSymbol(string? kind)
+    {
+        if (IsReadOnly || FloorplanSymbols.Get(kind) is null) return;
+        InsertKind = kind;
+        Tool = FloorplanTool.Insert;
+    }
+
+    /// <summary>Picks an image file, copies it into the app's assets, then arms the Insert tool to place it.</summary>
+    [RelayCommand]
+    private async Task InsertImage(Control? anchor)
+    {
+        if (IsReadOnly) return;
+        var bitmap = await ImageService.PickImageAsync(anchor, "Insert Image");
+        if (bitmap is null) return;
+
+        var path = ImageService.SavePng(bitmap, GlobalConfig.assetPath_Shielding, $"item_{Guid.NewGuid():N}");
+        if (path is null)
+        {
+            ValidationMessage = "Could not copy the image into the Olympus data folder.";
+            return;
+        }
+
+        InsertImagePath = path;
+        InsertKind = FloorplanSymbols.Image;
+        Tool = FloorplanTool.Insert;
+    }
+
+    [RelayCommand]
+    private void RotateSelected(string? degrees)
+    {
+        if (IsReadOnly || SelectedElement is not { } item) return;
+        if (double.TryParse(degrees, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
+            FloorplanCanvas.RotateBy(item, d);
+    }
+
+    [RelayCommand]
+    private void MirrorSelected()
+    {
+        if (IsReadOnly || SelectedElement is not { } item) return;
+        item.Mirrored = !item.Mirrored;
+    }
+
+    [RelayCommand]
+    private void DuplicateSelected()
+    {
+        if (IsReadOnly || SelectedElement is not { } item) return;
+        var copy = item.Clone();
+        copy.X += 0.5;
+        copy.Y += 0.5;
+        Floorplan.Items.Add(copy);
+        SelectedFloorplanItem = copy;
+    }
+
+    // ------------------------------------------------------------- barrier labels
+
+    [RelayCommand]
+    private void AlignWallLabel()
+    {
+        if (!IsReadOnly && SelectedWall is { } w) w.LabelRotation = w.AlongWallAngle;
+    }
+
+    [RelayCommand]
+    private void LevelWallLabel()
+    {
+        if (!IsReadOnly && SelectedWall is { } w) w.LabelRotation = 0;
+    }
+
+    [RelayCommand]
+    private void ResetWallLabel()
+    {
+        if (!IsReadOnly && SelectedWall is { } w) w.ResetLabel();
+    }
+
+    /// <summary>Moves the selected item to the front (drawn last) or back (drawn first).</summary>
+    [RelayCommand]
+    private void ArrangeSelected(string? where)
+    {
+        if (IsReadOnly || SelectedElement is not { } item) return;
+        var i = Floorplan.Items.IndexOf(item);
+        if (i < 0) return;
+        Floorplan.Items.Move(i, where == "Back" ? 0 : Floorplan.Items.Count - 1);
+    }
+
+    [RelayCommand]
+    private void OpenFloorplanTab()
+    {
+        SelectedTabIndex = 1;
+    }
+
+    // ------------------------------------------------------------- exports
+
+    /// <summary>Saves the floorplan as a PNG (print colours; grid lines follow the Grid toggle).</summary>
+    [RelayCommand]
+    private async Task ExportFloorplanPng(Control? anchor)
+    {
+        ValidationMessage = null;
+        InfoMessage = null;
+        var png = ExportService.RenderFloorplanPng(Floorplan, UnderlayImage, ShowGrid);
+        if (png is null)
+        {
+            ValidationMessage = "Draw the floorplan (or import a drawing) before exporting it.";
+            return;
+        }
+
+        try
+        {
+            var path = await ExportService.SaveAsync(anchor, "Save Floorplan Image",
+                ExportService.DefaultFileName(_site, _unit, "Floorplan", CurrentRevision, ".png"),
+                ExportService.PngFile, () => Task.FromResult(png));
+            if (path is not null) InfoMessage = $"Floorplan saved to {path}";
+        }
+        catch (Exception e)
+        {
+            ValidationMessage = $"Could not save the floorplan image: {e.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Generates the PDF shielding report from what is currently in the dialog (saved or not): design
+    /// details, workload, barrier results with their working, and the floorplan without grid lines.
+    /// </summary>
+    [RelayCommand]
+    private async Task GenerateReport(Control? anchor)
+    {
+        ValidationMessage = null;
+        InfoMessage = null;
+        if (IsExporting) return;
+
+        // Everything that touches Avalonia (rendering) happens here on the UI thread.
+        var design = CurrentDesignSnapshot();
+        var image = ExportService.RenderFloorplanPng(Floorplan, UnderlayImage, showGrid: false)
+                    ?? ExportService.ToPng(_storedImage);
+        var data = new ShieldingReportData(_site, _unit, design, Floorplan.IsEmpty ? null : Floorplan, image);
+
+        try
+        {
+            IsExporting = true;
+            var path = await ExportService.SaveAsync(anchor, "Save Shielding Report",
+                ExportService.DefaultFileName(_site, _unit, "Shielding Design", CurrentRevision, ".pdf"),
+                ExportService.PdfFile,
+                // QuestPDF layout is CPU-bound: build the PDF off the UI thread.
+                () => Task.Run(() => ShieldingReportService.GeneratePdf(data)));
+            if (path is not null) InfoMessage = $"Report saved to {path}";
+        }
+        catch (Exception e)
+        {
+            ValidationMessage = $"Could not create the report: {e.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    private int? CurrentRevision =>
+        int.TryParse(RevisionText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var r) ? r : _design.Revision;
+
+    /// <summary>The design as currently entered, without changing the stored copy.</summary>
+    private ShieldingDesign CurrentDesignSnapshot()
+    {
+        if (!IsReadOnly) SyncBarriersFromFloorplan();
+        return new ShieldingDesign
+        {
+            DesignID = _design.DesignID,
+            UnitID = _design.UnitID,
+            Name = string.IsNullOrWhiteSpace(Name) ? "Untitled design" : Name.Trim(),
+            Revision = CurrentRevision,
+            DesignType = DesignType,
+            Status = Status,
+            Designer = Designer?.Trim(),
+            WorkloadDistribution = WorkloadDistribution,
+            PatientsPerWeek = ParseNumber(PatientsPerWeekText),
+            WorkloadPerPatient = ParseNumber(WorkloadPerPatientText),
+            BeamKvp = BeamKvp,
+            TubeOutput = ParseNumber(TubeOutputText),
+            Notes = Notes,
+            CreatedDate = _design.CreatedDate,
+            ModifiedDate = _design.ModifiedDate,
+            Barriers = Barriers.Select(b => b.ToModel()).ToList()
+        };
+    }
+
+    /// <summary>Imports an image (e.g. an architect's drawing). It is shown on the design and traced over in the editor.</summary>
+    [RelayCommand]
+    private async Task ImportFloorplanImage(Control? anchor)
+    {
+        if (IsReadOnly) return;
+        var bitmap = await ImageService.PickImageAsync(anchor, "Select Floorplan Image");
+        if (bitmap is null) return;
+
+        UnderlayImage = bitmap;
+        _underlayChanged = true;
+        RefreshPreview();
+    }
+
+    [RelayCommand]
+    private void RemoveFloorplanImage()
+    {
+        if (IsReadOnly) return;
+        UnderlayImage = null;
+        _underlayChanged = true;
+        _storedImage = null;
+        OnPropertyChanged(nameof(CanRemoveFloorplanImage));
+        RefreshPreview();
+    }
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (IsReadOnly) return;
+
+        var error = Validate(out var revision, out var patients, out var workload);
+        if (error is not null)
+        {
+            ValidationMessage = error;
+            return;
+        }
+
+        _design.Name = Name!.Trim();
+        _design.Revision = revision;
+        _design.DesignType = DesignType;
+        _design.Status = Status;
+        _design.Designer = Designer?.Trim();
+        _design.WorkloadDistribution = WorkloadDistribution;
+        _design.PatientsPerWeek = patients;
+        _design.WorkloadPerPatient = workload;
+        _design.Notes = Notes;
+        _design.BeamKvp = BeamKvp;
+        _design.TubeOutput = ParseNumber(TubeOutputText);
+
+        SyncBarriersFromFloorplan();
+        _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
+
+        SaveFloorplanFiles();
+
+        try
+        {
+            var manager = new ShieldingManager();
+            if (_design.DesignID is null)
+                manager.AddDesign(_design);
+            else
+                manager.UpdateDesign(_design);
+        }
+        catch (SqliteException e)
+        {
+            ValidationMessage = $"Could not save the design: {e.Message}";
+            return;
+        }
+
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        _dialog.Close(this);
+    }
+
+    // ------------------------------------------------------ floorplan sync
+
+    private void OnFloorplanChanged()
+    {
+        if (_suppressSync) return;
+        _suppressSync = true;
+        try
+        {
+            RebuildZoneChoices();
+            SyncBarriersFromFloorplan();
+            OnPropertyChanged(nameof(SelectedWallDistanceDisplay));
+            OnPropertyChanged(nameof(SelectedWallLengthDisplay));
+            OnPropertyChanged(nameof(SelectedWallAreaDisplay));
+            OnPropertyChanged(nameof(SelectedZoneGoalDisplay));
+            OnPropertyChanged(nameof(SelectedSourceWorkloadDisplay));
+            OnPropertyChanged(nameof(HasFloorplanContent));
+        }
+        finally
+        {
+            _suppressSync = false;
+        }
+    }
+
+    /// <summary>
+    /// Creates/updates one barrier row per wall and removes rows whose wall was deleted.
+    /// Distance, adjacent area, T and P are calculated from the drawing; rows entered by hand
+    /// (no WallId) are left untouched. The source's workload feeds the workload fields.
+    /// </summary>
+    private void SyncBarriersFromFloorplan()
+    {
+        foreach (var wall in Floorplan.Walls)
+        {
+            var row = Barriers.FirstOrDefault(r => r.WallId == wall.Id);
+            if (row is null)
+            {
+                row = new BarrierRowViewModel { WallId = wall.Id, DesignGoalText = Format(0.02) };
+                Barriers.Add(row);
+            }
+
+            row.Name = string.IsNullOrWhiteSpace(wall.Name) ? "Barrier" : wall.Name;
+            row.BarrierType = wall.BarrierType;
+            row.Material = wall.Material;
+            row.Thickness = wall.Thickness;
+            row.UseFactorText = wall.BarrierType == "Primary" ? Format(wall.UseFactor) : null;
+            row.Preshielding = string.IsNullOrWhiteSpace(wall.Preshielding) ? ShieldingConstantsService.PreshieldNone : wall.Preshielding;
+            row.PreshieldingCustomText = wall.PreshieldingCustom > 0 ? Format(wall.PreshieldingCustom) : null;
+            row.SecondaryKerma = NcrpTable47.Normalize(wall.SecondaryKerma);
+            row.Notes = wall.Notes;
+            row.DistanceText = Format(Floorplan.DistanceFor(wall));
+
+            var zone = Floorplan.AdjacentZoneFor(wall);
+            if (zone is not null)
+            {
+                row.AdjacentArea = zone.Name;
+                row.OccupancyText = Format(zone.Occupancy);
+                row.DesignGoalText = Format(zone.DesignGoal);
+            }
+            else
+            {
+                row.AdjacentArea = null;
+            }
+        }
+
+        var wallIds = Floorplan.Walls.Select(w => w.Id).ToHashSet();
+        foreach (var orphan in Barriers.Where(r => r.WallId is not null && !wallIds.Contains(r.WallId)).ToList())
+            Barriers.Remove(orphan);
+
+        if (Floorplan.Source is { } src)
+        {
+            if (src.PatientsPerWeek > 0) PatientsPerWeekText = Format(src.PatientsPerWeek);
+            if (src.WorkloadPerPatient > 0) WorkloadPerPatientText = Format(src.WorkloadPerPatient);
+        }
+
+        UpdateRowLocks();
+        Recalculate();
+    }
+
+    private void RebuildZoneChoices()
+    {
+        var wanted = new[] { new ZoneChoice(null, "Auto-detect (area beyond the barrier)") }
+            .Concat(Floorplan.Zones.Select(z => new ZoneChoice(z.Id, string.IsNullOrWhiteSpace(z.Name) ? "Area" : z.Name!)))
+            .ToList();
+        if (wanted.SequenceEqual(ZoneChoices)) return;
+
+        ZoneChoices.Clear();
+        foreach (var c in wanted) ZoneChoices.Add(c);
+        OnPropertyChanged(nameof(SelectedWallZoneChoice));
+    }
+
+    private void UpdateRowLocks()
+    {
+        foreach (var row in Barriers)
+        {
+            row.IsReadOnly = IsReadOnly || row.IsLinked;
+            row.IsSpecReadOnly = IsReadOnly;
+        }
+    }
+
+    /// <summary>Updates the image shown in the Floorplan section of the Design tab.</summary>
+    private void RefreshPreview()
+    {
+        try
+        {
+            if (!Floorplan.IsEmpty)
+                FloorplanPreview = FloorplanRenderer.RenderToBitmap(Floorplan, UnderlayImage);
+            else
+                FloorplanPreview = UnderlayImage ?? _storedImage;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not render floorplan: {e.Message}");
+            FloorplanPreview = UnderlayImage ?? _storedImage;
+        }
+    }
+
+    /// <summary>Writes the underlay and the floorplan image to Assets/Shielding and records their paths.</summary>
+    private void SaveFloorplanFiles()
+    {
+        if (_underlayChanged)
+        {
+            Floorplan.UnderlayPath = UnderlayImage is null
+                ? null
+                : ImageService.SavePng(UnderlayImage, GlobalConfig.assetPath_Shielding,
+                    ReuseName(Floorplan.UnderlayPath, "underlay"));
+            _underlayChanged = false;
+        }
+
+        RefreshPreview();
+        _design.FloorplanImagePath = FloorplanPreview is null
+            ? null
+            : ImageService.SavePng(FloorplanPreview, GlobalConfig.assetPath_Shielding,
+                ReuseName(_design.FloorplanImagePath, "floorplan")) ?? _design.FloorplanImagePath;
+
+        _design.FloorplanData = Floorplan.IsEmpty && Floorplan.UnderlayPath is null ? null : Floorplan.ToJson();
+    }
+
+    /// <summary>Keeps an existing file name so re-saving overwrites it instead of piling up copies.</summary>
+    private static string ReuseName(string? storedPath, string prefix)
+    {
+        var existing = string.IsNullOrWhiteSpace(storedPath)
+            ? null
+            : Path.GetFileNameWithoutExtension(storedPath.Replace('\\', '/').Split('/').Last());
+        return string.IsNullOrWhiteSpace(existing) ? $"{prefix}_{Guid.NewGuid():N}" : existing;
+    }
+
+    // -------------------------------------------------------------- helpers
+
+    private string? Validate(out int? revision, out double? patients, out double? workload)
+    {
+        revision = null;
+        patients = ParseNumber(PatientsPerWeekText);
+        workload = ParseNumber(WorkloadPerPatientText);
+
+        if (string.IsNullOrWhiteSpace(Name))
+            return "Required: Design Name";
+
+        if (!string.IsNullOrWhiteSpace(RevisionText))
+        {
+            if (!int.TryParse(RevisionText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var r) || r < 0)
+                return "Revision must be a whole number.";
+            revision = r;
+        }
+
+        if (!string.IsNullOrWhiteSpace(PatientsPerWeekText) && patients is null or < 0)
+            return "Patients per week must be a non-negative number.";
+        if (!string.IsNullOrWhiteSpace(WorkloadPerPatientText) && workload is null or < 0)
+            return "Workload per patient must be a non-negative number.";
+        if (!string.IsNullOrWhiteSpace(TubeOutputText) && ParseNumber(TubeOutputText) is null or < 0)
+            return "Tube output must be a non-negative number.";
+
+        for (var i = 0; i < Barriers.Count; i++)
+        {
+            var error = Barriers[i].Validate();
+            if (error is not null)
+                return $"Barrier {i + 1} ({Barriers[i].Name ?? "unnamed"}): {error}";
+        }
+
+        return null;
+    }
+
+    private void OnBarriersChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+            foreach (BarrierRowViewModel r in e.OldItems) r.PropertyChanged -= OnRowPropertyChanged;
+        if (e.NewItems is not null)
+            foreach (BarrierRowViewModel r in e.NewItems) r.PropertyChanged += OnRowPropertyChanged;
+
+        OnPropertyChanged(nameof(HasBarriers));
+        OnPropertyChanged(nameof(BarrierCountDisplay));
+        Recalculate();
+    }
+
+    internal static double? ParseNumber(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var v)) return v;
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return v;
+        return null;
+    }
+
+    internal static string? Format(double? value) => value?.ToString("0.###", CultureInfo.CurrentCulture);
+
+    private static string DefaultDistributionFor(string? modality)
+    {
+        if (Modalities.Is(modality, Modalities.MammoRoom) || Modalities.Is(modality, Modalities.MammoStereotactic))
+            return "Mammography Room";
+        if (Modalities.Is(modality, Modalities.FluoroCathLab))
+            return "Cardiac Angiography";
+        if (Modalities.Is(modality, Modalities.FluoroRoom))
+            return "Fluoroscopy Tube (R&F room)";
+        if (Modalities.Is(modality, Modalities.XRayRoom))
+            return "Rad Room (all barriers)";
+        return "Other";
+    }
+}
+
+/// <summary>One barrier row in the design editor (entered by hand, or generated from a floorplan wall).</summary>
+public partial class BarrierRowViewModel : ObservableObject
+{
+    [ObservableProperty] private string? _name;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPrimary), nameof(IsSecondary), nameof(UseFactorEditable), nameof(PreshieldingEditable),
+        nameof(SecondaryKermaEditable))]
+    private string? _barrierType;
+
+    [ObservableProperty] private string? _adjacentArea;
+    [ObservableProperty] private string? _material;
+    [ObservableProperty] private string? _distanceText;
+    [ObservableProperty] private string? _occupancyText;
+    [ObservableProperty] private string? _useFactorText;
+    [ObservableProperty] private string? _designGoalText;
+    [ObservableProperty] private string? _thickness;
+    [ObservableProperty] private string? _notes;
+
+    /// <summary>NCRP 147 Table 4.7 K_sec¹ component (secondary barriers only).</summary>
+    [ObservableProperty] private string? _secondaryKerma = NcrpTable47.DefaultComponent;
+
+    /// <summary>Preshielding option (primary barriers only).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCustomPreshielding))]
+    private string? _preshielding = ShieldingConstantsService.PreshieldNone;
+
+    /// <summary>Custom x_pre (mm of the barrier material).</summary>
+    [ObservableProperty] private string? _preshieldingCustomText;
+
+    // ---- calculated outputs
+    [ObservableProperty] private string _requiredDisplay = "—";
+    [ObservableProperty] private string _requiredLongDisplay = "—";
+    [ObservableProperty] private string? _requiredDetail;
+    [ObservableProperty] private bool _hasCalculationProblem;
+
+    /// <summary>max(0, required − existing).</summary>
+    [ObservableProperty] private string _additionalDisplay = "—";
+    [ObservableProperty] private string _additionalLongDisplay = "—";
+    [ObservableProperty] private string? _additionalDetail;
+    [ObservableProperty] private bool _needsAdditional;
+
+    private BarrierResult? _result;
+
+    /// <summary>Floorplan wall this row is generated from; such rows are edited on the Floorplan tab.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLinked))]
+    private string? _wallId;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditable), nameof(CanRemove), nameof(UseFactorEditable), nameof(PreshieldingEditable),
+        nameof(SecondaryKermaEditable))]
+    private bool _isReadOnly;
+
+    public string[] SecondaryKermaOptions => NcrpTable47.Components;
+    public bool SecondaryKermaEditable => IsSecondary && !IsSpecReadOnly;
+
+    /// <summary>
+    /// Locks the shielding specification (existing thickness, material, preshielding, K_sec¹). Unlike
+    /// <see cref="IsReadOnly"/> it stays unlocked for barriers drawn on the floorplan: those values are
+    /// not derived from the drawing and are written back to the wall.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpecEditable), nameof(PreshieldingEditable), nameof(SecondaryKermaEditable))]
+    private bool _isSpecReadOnly;
+
+    public bool SpecEditable => !IsSpecReadOnly;
+
+    public string[] PreshieldingOptions => ShieldingConstantsService.PreshieldingOptions;
+    public bool IsCustomPreshielding => Preshielding == ShieldingConstantsService.PreshieldCustom;
+    public bool PreshieldingEditable => IsPrimary && !IsSpecReadOnly;
+
+    private static readonly string[] InputProperties =
+    {
+        nameof(BarrierType), nameof(Material), nameof(DistanceText), nameof(OccupancyText), nameof(UseFactorText),
+        nameof(DesignGoalText), nameof(Preshielding), nameof(PreshieldingCustomText), nameof(Name),
+        nameof(SecondaryKerma)
+    };
+
+    /// <summary>True when a change to this property affects the calculated thickness.</summary>
+    public static bool IsInputProperty(string? name) => name is not null && InputProperties.Contains(name);
+
+    public void ApplyResult(BarrierResult result)
+    {
+        ApplyRequired(result);
+        UpdateAdditional();
+    }
+
+    partial void OnThicknessChanged(string? value) => UpdateAdditional();
+
+    /// <summary>Additional shielding = max(0, required − existing); negative values are reported as 0.</summary>
+    private void UpdateAdditional()
+    {
+        var c = CultureInfo.CurrentCulture;
+        if (_result is not { Ok: true, RequiredThickness: { } req } r)
+        {
+            AdditionalDisplay = "—";
+            AdditionalLongDisplay = "—";
+            AdditionalDetail = "Needs a calculated required thickness.";
+            NeedsAdditional = false;
+            return;
+        }
+
+        if (ThicknessParser.AdditionalNeeded(Thickness, req, r.RequiredLeadEquivalent, Material) is not { } add)
+        {
+            AdditionalDisplay = "—";
+            AdditionalLongDisplay = "Existing thickness not understood";
+            AdditionalDetail = $"Could not read the existing thickness '{Thickness}'. Enter e.g. 1.5, 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb.";
+            NeedsAdditional = false;
+            return;
+        }
+
+        var unit = add.InLead ? " mm Pb" : " mm";
+        AdditionalDisplay = add.Millimetres <= 0 ? "0 mm" : add.Millimetres.ToString("0.##", c) + unit;
+        AdditionalLongDisplay = add.Millimetres <= 0
+            ? "None – existing shielding is sufficient"
+            : add.Millimetres.ToString("0.##", c) + (add.InLead ? " mm Pb" : " mm " + Material);
+        NeedsAdditional = add.Millimetres > 0;
+
+        var existing = string.IsNullOrWhiteSpace(Thickness)
+            ? "none entered"
+            : ThicknessParser.TryParse(Thickness, out var have, out var isLead)
+                ? have.ToString("0.##", c) + (isLead ? " mm Pb" : " mm")
+                : Thickness;
+        var required = add.InLead && Material != "Lead"
+            ? (r.RequiredLeadEquivalent ?? 0).ToString("0.##", c) + " mm Pb"
+            : req.ToString("0.##", c) + " mm";
+        AdditionalDetail = $"Additional = max(0, required − existing) = max(0, {required} − {existing})";
+    }
+
+    private void ApplyRequired(BarrierResult result)
+    {
+        _result = result;
+        HasCalculationProblem = !result.Ok;
+        RequiredDetail = result.Detail;
+        if (!result.Ok || result.RequiredThickness is not { } x)
+        {
+            RequiredDisplay = "—";
+            RequiredLongDisplay = result.Problem ?? "—";
+            return;
+        }
+
+        var c = CultureInfo.CurrentCulture;
+        if (x <= 0)
+        {
+            RequiredDisplay = "None";
+            RequiredLongDisplay = "No shielding required";
+            return;
+        }
+
+        RequiredDisplay = x.ToString("0.##", c) + " mm";
+        RequiredLongDisplay = x.ToString("0.##", c) + " mm " + Material +
+                              (Material != "Lead" && result.RequiredLeadEquivalent is { } pb
+                                  ? "  (" + pb.ToString("0.##", c) + " mm Pb)"
+                                  : "");
+        if (Material != "Lead" && result.RequiredLeadEquivalent is { } pb2)
+            RequiredDisplay += " (" + pb2.ToString("0.##", c) + " Pb)";
+    }
+
+    public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;
+    public string[] MaterialOptions => ShieldingOptions.Materials;
+
+    /// <summary>The use factor only applies to primary barriers.</summary>
+    public bool IsPrimary => BarrierType == "Primary";
+
+    /// <summary>The K_sec¹ selection only applies to secondary barriers.</summary>
+    public bool IsSecondary => !IsPrimary;
+
+    public bool IsLinked => WallId is not null;
+    public bool IsEditable => !IsReadOnly;
+    public bool CanRemove => !IsReadOnly && !IsLinked;
+    public bool UseFactorEditable => IsPrimary && !IsReadOnly;
+
+    public static BarrierRowViewModel From(ShieldingBarrier b) => new()
+    {
+        Name = b.Name,
+        BarrierType = b.BarrierType,
+        AdjacentArea = b.AdjacentArea,
+        Material = b.Material,
+        DistanceText = ShieldingDesignEditorViewModel.Format(b.Distance),
+        OccupancyText = ShieldingDesignEditorViewModel.Format(b.OccupancyFactor),
+        UseFactorText = ShieldingDesignEditorViewModel.Format(b.UseFactor),
+        DesignGoalText = ShieldingDesignEditorViewModel.Format(b.DesignGoal),
+        Thickness = b.Thickness,
+        Notes = b.Notes,
+        WallId = b.WallId,
+        Preshielding = string.IsNullOrWhiteSpace(b.Preshielding) ? ShieldingConstantsService.PreshieldNone : b.Preshielding,
+        PreshieldingCustomText = ShieldingDesignEditorViewModel.Format(b.PreshieldingCustom),
+        SecondaryKerma = NcrpTable47.Normalize(b.SecondaryKerma)
+    };
+
+    public ShieldingBarrier ToModel() => new()
+    {
+        Name = Name?.Trim(),
+        BarrierType = BarrierType,
+        AdjacentArea = AdjacentArea?.Trim(),
+        Material = Material,
+        Distance = ShieldingDesignEditorViewModel.ParseNumber(DistanceText),
+        OccupancyFactor = ShieldingDesignEditorViewModel.ParseNumber(OccupancyText),
+        UseFactor = IsPrimary ? ShieldingDesignEditorViewModel.ParseNumber(UseFactorText) : null,
+        DesignGoal = ShieldingDesignEditorViewModel.ParseNumber(DesignGoalText),
+        Thickness = Thickness?.Trim(),
+        Notes = Notes,
+        WallId = WallId,
+        Preshielding = IsPrimary ? Preshielding : ShieldingConstantsService.PreshieldNone,
+        PreshieldingCustom = IsPrimary && IsCustomPreshielding ? ShieldingDesignEditorViewModel.ParseNumber(PreshieldingCustomText) : null,
+        SecondaryKerma = IsSecondary ? NcrpTable47.Normalize(SecondaryKerma) : null,
+        RequiredThickness = _result is { Ok: true } r ? r.RequiredThickness : null,
+        RequiredLeadEquivalent = _result is { Ok: true } r2 ? r2.RequiredLeadEquivalent : null
+    };
+
+    public string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Name)) return "a name is required.";
+
+        if (!CheckNumber(DistanceText, 0, double.MaxValue, out var bad)) return $"distance '{bad}' is not a positive number.";
+        if (ShieldingDesignEditorViewModel.ParseNumber(DistanceText) is 0) return "distance must be greater than 0 m.";
+        if (!CheckNumber(OccupancyText, 0, 1, out bad)) return $"occupancy factor '{bad}' must be between 0 and 1.";
+        if (IsPrimary && !CheckNumber(UseFactorText, 0, 1, out bad)) return $"use factor '{bad}' must be between 0 and 1.";
+        if (!CheckNumber(DesignGoalText, 0, double.MaxValue, out bad)) return $"design goal '{bad}' is not a positive number.";
+        if (IsPrimary && IsCustomPreshielding && !CheckNumber(PreshieldingCustomText, 0, double.MaxValue, out bad))
+            return $"preshielding '{bad}' is not a positive number of mm.";
+        return null;
+    }
+
+    private static bool CheckNumber(string? text, double min, double max, out string? bad)
+    {
+        bad = text;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        return ShieldingDesignEditorViewModel.ParseNumber(text) is { } v && v >= min && v <= max;
+    }
+}
+
+/// <summary>A section of the Insert menu.</summary>
+public sealed record SymbolGroup(string Name, IReadOnlyList<FloorplanSymbols.Symbol> Symbols);

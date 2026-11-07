@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:AdminViewModel"
+             x:Class="Olympus_2.Views.AdminView">
+
+    <Grid>
+        <!-- Shown only if someone without administrator access reaches this page -->
+        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    IsVisible="{Binding !IsAuthorised}">
+            <LucideIcon Kind="Lock" Size="40" HorizontalAlignment="Center"
+                        Foreground="{DynamicResource MutedColor}" />
+            <TextBlock Classes="Secondary" HorizontalAlignment="Center"
+                       Text="Administration is only available to administrator accounts." />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="7*,4*" ColumnSpacing="{DynamicResource SpaceLg}"
+              IsVisible="{Binding IsAuthorised}">
+
+            <!-- ================= Accounts ================= -->
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="User Accounts" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                       Text="{Binding UserSummary}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Add an account"
+                                        Command="{Binding AddUserCommand}">
+                                    <LucideIcon Kind="UserPlus" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected account"
+                                        IsEnabled="{Binding HasSelectedUser}"
+                                        Command="{Binding EditUserCommand}">
+                                    <LucideIcon Kind="Pencil" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Reset the selected account's password"
+                                        IsEnabled="{Binding HasSelectedUser}"
+                                        Command="{Binding ResetPasswordCommand}">
+                                    <LucideIcon Kind="KeyRound" />
+                                </Button>
+                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected account"
+                                        IsEnabled="{Binding CanDeleteSelected}"
+                                        Command="{Binding DeleteUserCommand}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload"
+                                        Command="{Binding RefreshCommand}">
+                                    <LucideIcon Kind="RefreshCw" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <TreeDataGrid Grid.Row="1" Source="{Binding UserSource}" SelectionMode="Row" />
+                </Grid>
+            </Border>
+
+            <!-- ================= System ================= -->
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
+                <Border Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <TextBlock Classes="PanelTitle" Text="Database" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="GroupLabel" Text="{Binding AppStateLabel}" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
+                                <TextBlock Classes="Hint" Text="{Binding DatabaseSize, StringFormat='Size {0}'}" />
+                            </StackPanel>
+
+                            <ItemsControl ItemsSource="{Binding Counts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SystemCount">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                                            <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" />
+                                            <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Value}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Command="{Binding BackupDatabaseCommand}"
+                                        CommandParameter="{Binding $self}"
+                                        ToolTip.Tip="Save a copy of the database to a file you choose">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="DatabaseBackup" />
+                                        <TextBlock Text="Back Up Database" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Outline" Command="{Binding OpenDataFolderCommand}"
+                                        CommandParameter="{Binding $self}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Open Data Folder" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <TextBlock Classes="PanelTitle" Text="Demonstration Data" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap"
+                                       Text="Adds made-up units of several modalities at the Prov Test site (and a few at Providence Imaging Center), with reference models and several years of generated test results, to try out testing, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again." />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Command="{Binding AddDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add Demonstration Data" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Destructive" Command="{Binding RemoveDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Trash" />
+                                        <TextBlock Text="Remove Demonstration Data" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <TextBlock Classes="PanelTitle" Text="Access Levels" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="160,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBlock Classes="FieldValue" Text="Administrator" />
+                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap"
+                                           Text="Everything, including this page: accounts, passwords and database backups." />
+                            </Grid>
+                            <Grid ColumnDefinitions="160,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBlock Classes="FieldValue" Text="Physicist" />
+                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap"
+                                           Text="All physicist and client applications, and their own settings." />
+                            </Grid>
+                            <Grid ColumnDefinitions="160,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBlock Classes="FieldValue" Text="Client" />
+                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap"
+                                           Text="The Client Report Viewer only, read-only and limited to the sites assigned to them (Edit account › Sites), and their own settings." />
+                            </Grid>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="There must always be at least one administrator. You can't delete the account you're signed in with." />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

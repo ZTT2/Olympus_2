@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "unitType": "Mammography (Stereotactic)",
+  "name": "Stereotactic biopsy annual survey (sample)",
+  "description": "Annual evaluation of a stereotactic breast biopsy system.",
+  "equipment": [
+    "Stereotactic accreditation phantom",
+    "Localisation accuracy phantom",
+    "Dosimeter"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kv26",
+          "label": "Measured at 26 kVp set",
+          "nominal": 26,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv28",
+          "label": "Measured at 28 kVp set",
+          "nominal": 28,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv30",
+          "label": "Measured at 30 kVp set",
+          "nominal": 30,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (worst station reported).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected, which sets beam quality and contrast.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter / multimeter",
+          "Tape measure"
+        ],
+        "steps": [
+          "Place the meter on the table (or detector holder) at the manufacturer's recommended SID, centred in the field.",
+          "Collimate to just cover the meter's sensitive area.",
+          "Select a fixed mA and time (e.g. 100 mA, 100 ms) so the exposure is long enough for the meter.",
+          "Expose once at each kVp station listed and record the measured kVp.",
+          "Olympus reports the worst percentage error across the stations."
+        ],
+        "notes": [
+          "Allow the meter to settle between exposures if it has a dead time.",
+          "Use the meter's waveform display to spot ripple or ramp-up problems."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "localization",
+      "name": "Localisation accuracy",
+      "section": "Geometry",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "x",
+          "label": "Largest X/Y/Z error",
+          "nominal": 0.6,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "max": 1.0
+      },
+      "criteria": "Needle tip within 1 mm of the target in each axis.",
+      "walkthrough": {
+        "purpose": "Checks that the biopsy needle reaches the computed target.",
+        "equipment": [
+          "Localisation phantom",
+          "Biopsy needle"
+        ],
+        "steps": [
+          "Acquire a stereo pair of the localisation phantom.",
+          "Target the central object and advance the needle.",
+          "Acquire post-fire images and measure the error in each axis."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Hologic",
+            "note": "Run the system's built-in QC alignment test first; it must pass before measuring."
+          },
+          {
+            "make": "Siemens",
+            "note": "For prone and upright systems, test in the orientation used clinically."
+          }
+        ]
+      },
+      "sample": {
+        "spread": 0.25
+      }
+    },
+    {
+      "id": "agd",
+      "name": "Average glandular dose",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "agd",
+          "label": "AGD per view, stereotactic phantom",
+          "nominal": 1.2,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 3.0
+      },
+      "criteria": "AGD per view no greater than 3.0 mGy.",
+      "walkthrough": {
+        "purpose": "Checks patient dose per view.",
+        "equipment": [
+          "Phantom",
+          "Dosimeter"
+        ],
+        "steps": [
+          "Measure as for screening mammography using the stereo technique."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "phantomScore",
+      "name": "Phantom image score",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "score",
+          "label": "Total objects visible",
+          "nominal": 9
+        }
+      ],
+      "limits": {
+        "min": 7
+      },
+      "criteria": "At least 7 objects visible.",
+      "walkthrough": {
+        "purpose": "Checks image quality.",
+        "equipment": [
+          "Stereotactic phantom"
+        ],
+        "steps": [
+          "Image and score the phantom."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.08
+      }
+    }
+  ]
+}

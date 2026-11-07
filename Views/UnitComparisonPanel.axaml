@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.UnitComparisonPanel"
+             x:DataType="vm:UnitTestingViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.TileValue">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="Grid.MetricRow">
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style Selector="Grid.MetricRow > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- This unit's average results against every unit of the same make and model, at every site. -->
+    <Panel>
+        <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowNoUnit}" Text="Select a unit to compare it with its make and model" />
+        <StackPanel IsVisible="{Binding ShowComparisonMessage}" Spacing="12" MaxWidth="520"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+            <LucideIcon Kind="ChartColumn" Size="36" HorizontalAlignment="Center" Foreground="{DynamicResource MutedColor}" />
+            <TextBlock Classes="Secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ComparisonMessage}" />
+        </StackPanel>
+
+        <ScrollViewer IsVisible="{Binding HasComparison}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,14,4">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ComparisonSummary}" />
+
+                <ItemsControl ItemsSource="{Binding ComparisonTiles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatTile">
+                            <Border Classes="Panel Padded" Margin="0,0,10,0">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                    <TextBlock Classes="TileValue" Text="{Binding Value}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Caption}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Table -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="AVERAGE RESULTS: THIS UNIT AND ITS MODEL" />
+                    <Rectangle Classes="HDivider" />
+                    <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
+                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Limits" />
+                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="This unit" />
+                        <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Model avg" />
+                        <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Model SD" />
+                        <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Difference" />
+                        <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Unit in limits" />
+                        <TextBlock Grid.Column="7" Classes="FieldLabel" Text="Model in limits" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding ComparisonRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ComparisonRow">
+                                <StackPanel>
+                                    <Rectangle Classes="HDivider" Opacity="0.6" />
+                                    <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
+                                        <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding UnitMean}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding FleetMean}" />
+                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding FleetSd}" />
+                                        <StackPanel Grid.Column="5" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="Body" Text="{Binding DifferenceText}" />
+                                            <TextBlock IsVisible="{Binding IsUnusual}" FontSize="{DynamicResource FontSizeSmall}"
+                                                       FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}"
+                                                       Text="Unusual for this model" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="6" Classes="Body" Text="{Binding UnitPassRate}" />
+                                        <TextBlock Grid.Column="7" Classes="Body" Text="{Binding FleetPassRate}" />
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Difference from the model, all tests -->
+                <Border Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Difference from the model average" />
+                        <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap"
+                                   Text="In standard deviations of all units of this model. Bars beyond ±2 SD are unusual." />
+                        <lvc:CartesianChart Grid.Row="2" Height="260" Series="{Binding DeviationSeries}"
+                                            XAxes="{Binding DeviationXAxes}" YAxes="{Binding DeviationYAxes}" />
+                    </Grid>
+                </Border>
+
+                <!-- One test over the years -->
+                <Border Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="By year" />
+                            <ComboBox Grid.Column="1" MinWidth="300" ItemsSource="{Binding ComparisonRows}"
+                                      SelectedItem="{Binding SelectedComparison}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ComparisonRow">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <lvc:CartesianChart Grid.Row="1" Height="240" Series="{Binding TrendSeries}"
+                                            XAxes="{Binding TrendXAxes}" YAxes="{Binding TrendYAxes}" />
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding TrendKey}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="16" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="services:ChartKey">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Name}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

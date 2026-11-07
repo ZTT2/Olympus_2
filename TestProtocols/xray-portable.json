@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "unitType": "X-Ray (Portable)",
+  "name": "Portable radiography annual survey (sample)",
+  "description": "Annual performance evaluation of a mobile radiographic unit.",
+  "equipment": [
+    "Calibrated multimeter",
+    "Collimator tool",
+    "Tape measure",
+    "Portable detector or CR plate"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Charge the unit fully before testing; battery-powered generators can drop output when low."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kv60",
+          "label": "Measured at 60 kVp set",
+          "nominal": 60,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv70",
+          "label": "Measured at 70 kVp set",
+          "nominal": 70,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv80",
+          "label": "Measured at 80 kVp set",
+          "nominal": 80,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv100",
+          "label": "Measured at 100 kVp set",
+          "nominal": 100,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (worst station reported).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected, which sets beam quality and contrast.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter / multimeter",
+          "Tape measure"
+        ],
+        "steps": [
+          "Place the meter on the table (or detector holder) at the manufacturer's recommended SID, centred in the field.",
+          "Collimate to just cover the meter's sensitive area.",
+          "Select a fixed mA and time (e.g. 100 mA, 100 ms) so the exposure is long enough for the meter.",
+          "Expose once at each kVp station listed and record the measured kVp.",
+          "Olympus reports the worst percentage error across the stations."
+        ],
+        "notes": [
+          "Allow the meter to settle between exposures if it has a dead time.",
+          "Use the meter's waveform display to spot ripple or ramp-up problems."
+        ],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "On the Mobilette, select a manual technique (APR off) for the generator tests.",
+            "model": "Mobilette Elara Max"
+          },
+          {
+            "make": "GE",
+            "note": "Unlock the column and extend it fully to reach 100 cm SID."
+          }
+        ]
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "timerAccuracy",
+      "name": "Exposure time accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "t10",
+          "label": "Measured at 10 ms set",
+          "nominal": 10,
+          "unit": "ms"
+        },
+        {
+          "id": "t50",
+          "label": "Measured at 50 ms set",
+          "nominal": 50,
+          "unit": "ms"
+        },
+        {
+          "id": "t100",
+          "label": "Measured at 100 ms set",
+          "nominal": 100,
+          "unit": "ms"
+        }
+      ],
+      "limits": {
+        "min": -10,
+        "max": 10
+      },
+      "criteria": "Measured exposure time within ±10 % of the set time.",
+      "walkthrough": {
+        "purpose": "Confirms the exposure timer terminates at the selected time.",
+        "equipment": [
+          "Calibrated multimeter with exposure time function"
+        ],
+        "steps": [
+          "Set a fixed kVp and mA.",
+          "Expose at each time station and record the measured time."
+        ],
+        "notes": [
+          "Very short times (under 10 ms) may need a looser limit; note it in the result notes."
+        ],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.02,
+        "bias": 0.005
+      }
+    },
+    {
+      "id": "reproducibility",
+      "name": "Exposure reproducibility",
+      "section": "Generator",
+      "method": "cov",
+      "resultUnit": "COV",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "r1",
+          "label": "Exposure 1",
+          "nominal": 0.3,
+          "unit": "mGy"
+        },
+        {
+          "id": "r2",
+          "label": "Exposure 2",
+          "nominal": 0.3,
+          "unit": "mGy"
+        },
+        {
+          "id": "r3",
+          "label": "Exposure 3",
+          "nominal": 0.3,
+          "unit": "mGy"
+        },
+        {
+          "id": "r4",
+          "label": "Exposure 4",
+          "nominal": 0.3,
+          "unit": "mGy"
+        },
+        {
+          "id": "r5",
+          "label": "Exposure 5",
+          "nominal": 0.3,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.05
+      },
+      "criteria": "Coefficient of variation of five repeated exposures no greater than 0.05.",
+      "walkthrough": {
+        "purpose": "Confirms the same technique gives the same output every time.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Choose a common clinical technique (e.g. 80 kVp, 10 mAs).",
+          "Without moving anything, make five exposures, changing the technique away and back between each one.",
+          "Record each reading; Olympus works out the coefficient of variation (standard deviation ÷ mean)."
+        ],
+        "notes": [
+          "Changing the selected technique between exposures tests the controls as well as the generator."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.012
+      }
+    },
+    {
+      "id": "linearity",
+      "name": "mAs linearity",
+      "section": "Generator",
+      "method": "linearity",
+      "resultUnit": "",
+      "decimals": 3,
+      "inputs": [
+        {
+          "id": "mas2",
+          "label": "Output at 2 mAs",
+          "nominal": 2,
+          "unit": "mGy"
+        },
+        {
+          "id": "mas5",
+          "label": "Output at 5 mAs",
+          "nominal": 5,
+          "unit": "mGy"
+        },
+        {
+          "id": "mas10",
+          "label": "Output at 10 mAs",
+          "nominal": 10,
+          "unit": "mGy"
+        },
+        {
+          "id": "mas20",
+          "label": "Output at 20 mAs",
+          "nominal": 20,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 0.1
+      },
+      "criteria": "Linearity coefficient (max − min) ÷ (max + min) of output per mAs no greater than 0.10.",
+      "walkthrough": {
+        "purpose": "Checks that output per mAs stays constant across mA and time settings.",
+        "equipment": [
+          "Calibrated dosimeter"
+        ],
+        "steps": [
+          "Fix the kVp (e.g. 80 kVp) and geometry.",
+          "Expose at each mAs station listed, using adjacent mA stations where possible.",
+          "Enter the dose reading for each station. Olympus divides by the mAs and works out the coefficient."
+        ],
+        "notes": [
+          "The 'target' column for this test is the mAs set, not an expected reading."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31",
+      "sample": {
+        "spread": 0.025,
+        "scale": 0.04
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 80 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 80 kVp",
+          "nominal": 3.4,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 2.9
+      },
+      "criteria": "HVL at 80 kVp at least 2.9 mm Al (regulatory minimum for the sample protocol).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam so patients are not given unnecessary low-energy dose.",
+        "equipment": [
+          "Calibrated multimeter with HVL function, or ion chamber and 99.9 % Al filters"
+        ],
+        "steps": [
+          "Set 80 kVp with a fixed mAs.",
+          "Position the detector at least 30 cm above the table to reduce backscatter.",
+          "If using filters: measure with 0, 1, 2, 3 and 4 mm Al and interpolate to half the open reading.",
+          "If the meter reports HVL directly, take three readings and enter the average."
+        ],
+        "notes": [
+          "Remove any added filtration the clinic does not use clinically, unless testing a specific filter setting."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "collimation",
+      "name": "Collimation and alignment",
+      "section": "Geometry",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "lightField",
+          "label": "Light field to x-ray field alignment within 2 % of SID"
+        },
+        {
+          "id": "centering",
+          "label": "Beam centring to detector within 1 % of SID"
+        },
+        {
+          "id": "pbl",
+          "label": "Positive beam limitation working (if fitted)"
+        },
+        {
+          "id": "sidIndicator",
+          "label": "SID indicator accurate to ±2 %"
+        },
+        {
+          "id": "drive",
+          "label": "Drive and brake working, cables undamaged"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes (items not applicable may be marked N/A).",
+      "walkthrough": {
+        "purpose": "Confirms the x-ray field matches the light field and the detector so tissue outside the area of interest is not exposed.",
+        "equipment": [
+          "Collimator test tool and beam alignment tool, or CR/DR detector",
+          "Tape measure"
+        ],
+        "steps": [
+          "Set the SID to the clinical value (usually 100 cm for the table, 180 cm for the wall stand).",
+          "Place the collimator tool on the detector and align the light field to the marked rectangle.",
+          "Expose and measure the offset of each x-ray field edge from the light field edge.",
+          "Check the alignment tool's central ball images within the inner circle.",
+          "Mark each item Pass, Fail or N/A."
+        ],
+        "notes": [
+          "Sum of the offsets on each axis must be within 2 % of SID."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.31"
+    },
+    {
+      "id": "exposureCord",
+      "name": "Exposure switch cord length",
+      "section": "Safety",
+      "method": "value",
+      "resultUnit": "m",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "length",
+          "label": "Exposure switch cord length",
+          "nominal": 2.2,
+          "unit": "m"
+        }
+      ],
+      "limits": {
+        "min": 1.8
+      },
+      "criteria": "Operator can stand at least 1.8 m from the tube and patient.",
+      "walkthrough": {
+        "purpose": "Confirms the operator can keep a safe distance during exposures.",
+        "equipment": [
+          "Tape measure"
+        ],
+        "steps": [
+          "Extend the exposure switch cord fully (or check the wireless switch range).",
+          "Measure from the tube housing to the furthest operator position."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05
+      }
+    }
+  ]
+}

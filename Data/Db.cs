@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+
+namespace Olympus_2.Data;
+
+/// <summary>
+/// Small helpers for the SQLite database, so data classes don't each repeat connection, parameter and
+/// null-handling code. Dates are stored as ISO-8601 text.
+/// </summary>
+public static class Db
+{
+    /// <summary>An open connection to the current database (dispose it).</summary>
+    public static SqliteConnection Open()
+    {
+        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
+        connection.Open();
+        return connection;
+    }
+
+    /// <summary>A command with parameters given as ("$name", value) pairs; nulls become DBNull.</summary>
+    public static SqliteCommand Command(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, Value(value));
+        return command;
+    }
+
+    public static int Execute(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(connection, sql, parameters);
+        return command.ExecuteNonQuery();
+    }
+
+    /// <summary>Runs a statement inside a transaction (commands must name the transaction they belong to).</summary>
+    public static int Execute(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(transaction.Connection!, sql, parameters);
+        command.Transaction = transaction;
+        return command.ExecuteNonQuery();
+    }
+
+    public static long ScalarLong(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(transaction.Connection!, sql, parameters);
+        command.Transaction = transaction;
+        return ToLong(command.ExecuteScalar());
+    }
+
+    public static int Execute(string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var connection = Open();
+        return Execute(connection, sql, parameters);
+    }
+
+    public static long ScalarLong(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(connection, sql, parameters);
+        return ToLong(command.ExecuteScalar());
+    }
+
+    private static long ToLong(object? value) =>
+        value is null or DBNull ? 0L : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+
+    /// <summary>Runs a query and maps each row.</summary>
+    public static List<T> Query<T>(SqliteConnection connection, string sql, Func<SqliteDataReader, T> map,
+        params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(connection, sql, parameters);
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read()) rows.Add(map(reader));
+        return rows;
+    }
+
+    public static List<T> Query<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
+    {
+        using var connection = Open();
+        return Query(connection, sql, map, parameters);
+    }
+
+    /// <summary>Converts a .NET value to what SQLite stores (null as NULL, dates as ISO text, bools as 1/0).</summary>
+    public static object Value(object? value) => value switch
+    {
+        null => DBNull.Value,
+        DateTime d => d.ToString("O", CultureInfo.InvariantCulture),
+        bool b => b ? 1 : 0,
+        _ => value
+    };
+
+    // ------------------------------------------------------------------ reading
+
+    public static string? Str(this SqliteDataReader r, int i) =>
+        r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture);
+
+    public static int? Int(this SqliteDataReader r, int i) =>
+        r.IsDBNull(i) ? null : Convert.ToInt32(r.GetValue(i), CultureInfo.InvariantCulture);
+
+    public static double? Real(this SqliteDataReader r, int i) =>
+        r.IsDBNull(i) ? null : Convert.ToDouble(r.GetValue(i), CultureInfo.InvariantCulture);
+
+    public static bool? Bool(this SqliteDataReader r, int i) => r.Int(i) is { } v ? v != 0 : null;
+
+    /// <summary>Reads ISO-8601 text (or SQLite's own date text) as a date; anything unreadable is null.</summary>
+    public static DateTime? Date(this SqliteDataReader r, int i) =>
+        r.Str(i) is { } s && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d)
+            ? d
+            : null;
+
+    /// <summary>True when the table has the column (used by schema migrations).</summary>
+    public static bool HasColumn(SqliteConnection connection, string table, string column)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info({table})";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+}

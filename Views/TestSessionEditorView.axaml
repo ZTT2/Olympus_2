@@ -1,0 +1,410 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:sys="using:System"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.TestSessionEditorView"
+             x:DataType="vm:TestSessionEditorViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.Badge">
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.Badge > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.Badge.Pass">
+            <Setter Property="Background" Value="{DynamicResource SuccessColor10}" />
+        </Style>
+        <Style Selector="Border.Badge.Pass > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessColor}" />
+        </Style>
+        <Style Selector="Border.Badge.Fail">
+            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+        </Style>
+        <Style Selector="Border.Badge.Fail > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+        </Style>
+        <Style Selector="Border.Badge.Pending">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        </Style>
+        <Style Selector="Border.Badge.Pending > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+        </Style>
+        <Style Selector="Border.Callout">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="TextBlock.Number">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <shadUi:Card Width="1280" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <shadUi:CardTitle Content="{Binding Title}" />
+                    <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
+                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
+                               ToolTip.Tip="{Binding ProtocolFile}" />
+                    <TextBlock IsVisible="{Binding HasProtocolProblem}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningColor}" Text="{Binding ProtocolProblem}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <TextBlock Classes="FieldLabel" HorizontalAlignment="Right" Text="Overall result" />
+                    <TextBlock Classes="Title" HorizontalAlignment="Right" Text="{Binding OverallResult}" />
+                    <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding ProgressText}" />
+                </StackPanel>
+            </Grid>
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+
+            <!-- Session details -->
+            <Grid Grid.Row="0" ColumnDefinitions="1*,1.4*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Test date *" PlaceholderText="yyyy-mm-dd"
+                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding TestDateText}" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test type"
+                          IsEnabled="{Binding CanEdit}"
+                          ItemsSource="{Binding TestTypes}" SelectedItem="{Binding TestType}" />
+                <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Physicist" PlaceholderText="Who performed the tests"
+                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Physicist}" />
+            </Grid>
+
+            <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
+
+                <!-- ================= Tests ================= -->
+                <TabItem Header="Tests">
+                    <ScrollViewer Name="TestsScroll" Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                        <ItemsControl Name="TestsList" ItemsSource="{Binding Tests}" Margin="0,0,14,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TestEntryViewModel">
+                                    <StackPanel Spacing="6" Margin="0,0,0,12">
+                                        <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
+                                                   Text="{Binding SectionHeader}" />
+                                        <Border Classes="Panel Padded">
+                                            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number}" />
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Criteria}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Top"
+                                                            ToolTip.Tip="How to perform this test (Testing Walkthrough)"
+                                                            Command="{Binding ShowWalkthroughCommand}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="BookOpen" />
+                                                            <TextBlock Text="Walkthrough" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Panel Grid.Column="3" VerticalAlignment="Top">
+                                                        <Border Classes="Badge Pass" IsVisible="{Binding IsPass}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                        <Border Classes="Badge Fail" IsVisible="{Binding IsFail}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                        <Border Classes="Badge Pending" IsVisible="{Binding IsPending}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                    </Panel>
+                                                </Grid>
+
+                                                <!-- Readings -->
+                                                <ItemsControl ItemsSource="{Binding Inputs}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:TestInputViewModel">
+                                                            <Grid ColumnDefinitions="3*,1.2*,1.4*,0.8*" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                                  Margin="0,3">
+                                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center"
+                                                                           TextWrapping="Wrap" Text="{Binding Label}" />
+                                                                <TextBox Grid.Column="1" IsVisible="{Binding HasTarget}"
+                                                                         ToolTip.Tip="Target (from the protocol; change it if the set value differs)"
+                                                                         PlaceholderText="Target" IsReadOnly="{Binding IsReadOnly}"
+                                                                         Text="{Binding Target}">
+                                                                    <TextBox.InnerLeftContent>
+                                                                        <TextBlock Classes="Hint" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                                                   Text="Target" />
+                                                                    </TextBox.InnerLeftContent>
+                                                                </TextBox>
+                                                                <TextBox Grid.Column="2" IsVisible="{Binding IsNumeric}"
+                                                                         PlaceholderText="{Binding ValuePlaceholder}"
+                                                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
+                                                                <ComboBox Grid.Column="2" IsVisible="{Binding IsChecklist}" HorizontalAlignment="Stretch"
+                                                                          PlaceholderText="Pass / Fail / N/A" IsEnabled="{Binding CanEdit}"
+                                                                          ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
+                                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
+                                                                    <TextBlock Classes="Hint" Text="{Binding Unit}" />
+                                                                    <TextBlock IsVisible="{Binding IsInvalid}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                               Foreground="{DynamicResource ErrorColor}" Text="Not a number" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <Rectangle Classes="HDivider" />
+
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                                    <StackPanel Grid.Column="0" Spacing="2" MinWidth="240">
+                                                        <TextBlock Classes="FieldLabel" Text="Result" />
+                                                        <TextBlock Classes="FieldValue" Text="{Binding ResultText}" />
+                                                        <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock Classes="FieldLabel" Text="Limits" />
+                                                        <TextBlock Classes="Body" Text="{Binding LimitText}" />
+                                                        <TextBlock Classes="Hint" IsVisible="{Binding HasReference}" Text="{Binding Reference}" />
+                                                    </StackPanel>
+                                                    <CheckBox Grid.Column="2" VerticalAlignment="Top" Content="Not performed"
+                                                              IsEnabled="{Binding CanEdit}" IsChecked="{Binding NotPerformed}" />
+                                                </Grid>
+                                                <TextBox PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True"
+                                                         TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ================= Testing Walkthrough ================= -->
+                <TabItem Header="Testing Walkthrough">
+                    <ScrollViewer Name="WalkthroughScroll" Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
+                            <Border Classes="Panel Padded">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="PanelTitle" Text="Before you start" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProtocolDescription}" />
+                                    <TextBlock Classes="GroupLabel" Margin="0,6,0,0" IsVisible="{Binding HasEquipment}" Text="EQUIPMENT" />
+                                    <ItemsControl ItemsSource="{Binding Equipment}" IsVisible="{Binding HasEquipment}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="sys:String">
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="GroupLabel" Margin="0,6,0,0" IsVisible="{Binding HasGeneralNotes}" Text="NOTES" />
+                                    <ItemsControl ItemsSource="{Binding GeneralNotes}" IsVisible="{Binding HasGeneralNotes}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="sys:String">
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl Name="WalkthroughList" ItemsSource="{Binding Walkthrough}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WalkthroughEntryViewModel">
+                                        <StackPanel Spacing="6" Margin="0,0,0,12">
+                                            <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
+                                                       Text="{Binding SectionHeader}" />
+                                            <Border Classes="Panel Padded">
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number}" />
+                                                        <TextBlock Grid.Column="1" Classes="PanelTitle" VerticalAlignment="Center"
+                                                                   Text="{Binding Name}" />
+                                                        <Button Grid.Column="2" Classes="Ghost" ToolTip.Tip="Go to this test's readings"
+                                                                Command="{Binding BackToTestCommand}">
+                                                            <StackPanel Classes="ButtonContent">
+                                                                <LucideIcon Kind="ArrowLeft" />
+                                                                <TextBlock Text="Back to test" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </Grid>
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasPurpose}"
+                                                               Text="{Binding Purpose}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}"
+                                                               Text="{Binding EquipmentText, StringFormat='Equipment: {0}'}" />
+
+                                                    <TextBlock Classes="GroupLabel" Margin="0,6,0,0" IsVisible="{Binding HasSteps}" Text="STEPS" />
+                                                    <ItemsControl ItemsSource="{Binding Steps}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="sys:String">
+                                                                <TextBlock Classes="Body" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+
+                                                    <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="sys:String">
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StringFormat='Note: {0}'}" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+
+                                                    <Border Classes="Callout" IsVisible="{Binding HasUnitNotes}">
+                                                        <StackPanel Spacing="4">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <LucideIcon Kind="Wrench" Size="14" Foreground="{DynamicResource ForegroundColor}" />
+                                                                <TextBlock Classes="GroupLabel" Text="{Binding UnitNotesHeader}" />
+                                                            </StackPanel>
+                                                            <ItemsControl ItemsSource="{Binding UnitNotes}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="sys:String">
+                                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+
+                                                    <StackPanel Spacing="2" IsVisible="{Binding HasOtherNotes}">
+                                                        <TextBlock Classes="FieldLabel" Text="Other manufacturers" />
+                                                        <ItemsControl ItemsSource="{Binding OtherNotes}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="sys:String">
+                                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+
+                                                    <TextBlock Classes="Body" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                               Text="{Binding CriteriaText}" />
+                                                    <TextBlock Classes="Hint" IsVisible="{Binding HasReference}"
+                                                               Text="{Binding Reference, StringFormat='Reference: {0}'}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ================= Summary ================= -->
+                <TabItem Header="Summary">
+                    <ScrollViewer Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,0,14,0">
+                            <UniformGrid Columns="4">
+                                <Border Classes="Panel Padded" Margin="0,0,12,0">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="FieldLabel" Text="Passed" />
+                                        <TextBlock Classes="Title" Text="{Binding PassCount}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="Panel Padded" Margin="0,0,12,0">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="FieldLabel" Text="Failed" />
+                                        <TextBlock Classes="Title" Text="{Binding FailCount}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="Panel Padded" Margin="0,0,12,0">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="FieldLabel" Text="Still to do" />
+                                        <TextBlock Classes="Title" Text="{Binding IncompleteCount}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="Panel Padded">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="FieldLabel" Text="Not performed" />
+                                        <TextBlock Classes="Title" Text="{Binding NotPerformedCount}" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1*" ColumnSpacing="12">
+                                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="#" />
+                                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Test" />
+                                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Result" />
+                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Limits" />
+                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Status" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Tests}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TestEntryViewModel">
+                                            <StackPanel>
+                                                <Rectangle Classes="HDivider" Opacity="0.6" />
+                                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1*" ColumnSpacing="12" Margin="0,7">
+                                                    <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Number}" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
+                                                    <TextBlock Grid.Column="2" Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                                    <TextBlock Grid.Column="3" Classes="Body" Text="{Binding LimitText}" />
+                                                    <Panel Grid.Column="4" HorizontalAlignment="Left">
+                                                        <Border Classes="Badge Pass" IsVisible="{Binding IsPass}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                        <Border Classes="Badge Fail" IsVisible="{Binding IsFail}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                        <Border Classes="Badge Pending" IsVisible="{Binding IsPending}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                    </Panel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <TextBox shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                                     PlaceholderText="Findings, recommendations or anything the client should know"
+                                     IsReadOnly="{Binding IsReadOnly}" Text="{Binding SessionNotes}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
+                        Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileDown" />
+                        <TextBlock Text="Export PDF" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Close" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanEdit}"
+                        ToolTip.Tip="Save and come back to it later" Command="{Binding SaveDraftCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save Draft" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4" Classes="Primary" IsVisible="{Binding CanEdit}"
+                        ToolTip.Tip="Save as complete: the results count towards averages and comparisons"
+                        Command="{Binding CompleteCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CircleCheck" />
+                        <TextBlock Text="Complete" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

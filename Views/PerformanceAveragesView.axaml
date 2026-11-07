@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="1050" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.PerformanceAveragesView"
+             x:DataType="vm:PerformanceAveragesViewModel">
+
+    <!-- Read-only: tabulated from every unit of the same modality, make and model. -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.TileValue">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="Grid.MetricRow">
+            <Setter Property="Margin" Value="0,7" />
+        </Style>
+        <Style Selector="Grid.MetricRow > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- Nothing to tabulate yet -->
+        <StackPanel IsVisible="{Binding IsEmpty}" Spacing="12" Margin="0,60"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+            <LucideIcon Kind="ChartColumn" Size="40" HorizontalAlignment="Center"
+                        Foreground="{DynamicResource MutedColor}" />
+            <TextBlock Classes="Secondary" HorizontalAlignment="Center" TextWrapping="Wrap"
+                       TextAlignment="Center" MaxWidth="520" Text="{Binding EmptyMessage}" />
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding HasSummary}" Spacing="{DynamicResource SpaceXl}">
+
+            <!-- Where the numbers come from -->
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SourceText}" />
+
+            <!-- Headline numbers -->
+            <ItemsControl ItemsSource="{Binding Tiles}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StatTile">
+                        <Border Classes="Panel Padded" Margin="0,0,12,0">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                <TextBlock Classes="TileValue" Text="{Binding Value}" />
+                                <TextBlock Classes="Hint" Text="{Binding Caption}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Per-test averages -->
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="AVERAGE RESULTS BY TEST" />
+                <Rectangle Classes="HDivider" />
+                <Grid Classes="MetricRow" ColumnDefinitions="2.6*,1.1*,1*,1*,1.5*,0.7*,1.1*" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
+                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Limits" />
+                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Average" />
+                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Std dev" />
+                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Range" />
+                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Units" />
+                    <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Within limits" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Metrics}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="testing:TestAverage">
+                            <StackPanel>
+                                <Rectangle Classes="HDivider" Opacity="0.6" />
+                                <Grid Classes="MetricRow" ColumnDefinitions="2.6*,1.1*,1*,1*,1.5*,0.7*,1.1*" ColumnSpacing="12">
+                                    <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
+                                    <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding MeanText}" />
+                                    <TextBlock Grid.Column="3" Classes="Body" Text="{Binding StandardDeviationText}" />
+                                    <TextBlock Grid.Column="4" Classes="Body" Text="{Binding RangeText}" />
+                                    <TextBlock Grid.Column="5" Classes="Body" Text="{Binding Units}" />
+                                    <TextBlock Grid.Column="6" Classes="Body" Text="{Binding PassRateText}" />
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Charts -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Border Grid.Column="0" Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding TrendTitle}" />
+                        <lvc:CartesianChart Grid.Row="1" Height="250"
+                                            Series="{Binding TrendSeries}"
+                                            XAxes="{Binding TrendXAxes}"
+                                            YAxes="{Binding TrendYAxes}" />
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding TrendKey}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="16" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="services:ChartKey">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Name}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="1" Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding PassRateTitle}" />
+                        <lvc:CartesianChart Grid.Row="1" Height="276"
+                                            Series="{Binding PassRateSeries}"
+                                            XAxes="{Binding PassRateXAxes}"
+                                            YAxes="{Binding PassRateYAxes}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </Panel>
+</UserControl>

@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.UnitPerformancePanel"
+             x:DataType="vm:UnitTestingViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.TileValue">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="Grid.MetricRow">
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style Selector="Grid.MetricRow > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The selected unit's results over time (completed tests only). -->
+    <Panel>
+        <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowNoUnit}" Text="Select a unit to see its performance" />
+        <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                   TextWrapping="Wrap" MaxWidth="460" IsVisible="{Binding ShowNoPerformance}"
+                   Text="No completed tests yet. Results appear here once a test is completed on the Testing tab." />
+
+        <ScrollViewer IsVisible="{Binding HasPerformance}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,14,4">
+                <ItemsControl ItemsSource="{Binding PerformanceTiles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatTile">
+                            <Border Classes="Panel Padded" Margin="0,0,10,0">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                    <TextBlock Classes="TileValue" Text="{Binding Value}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Caption}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- History chart -->
+                <Border Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Results over time" />
+                            <ComboBox Grid.Column="1" MinWidth="300" ItemsSource="{Binding ChartTests}"
+                                      SelectedItem="{Binding SelectedChartTest}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="testing:TestAverage">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <lvc:CartesianChart Grid.Row="1" Height="240" Series="{Binding HistorySeries}"
+                                            XAxes="{Binding HistoryXAxes}" YAxes="{Binding HistoryYAxes}" />
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding HistoryKey}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="16" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="services:ChartKey">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Name}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+
+                <!-- Per-test table -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="RESULTS BY TEST" />
+                    <Rectangle Classes="HDivider" />
+                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
+                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Limits" />
+                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Latest" />
+                        <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Status" />
+                        <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Average" />
+                        <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Std dev" />
+                        <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Tests" />
+                        <TextBlock Grid.Column="7" Classes="FieldLabel" Text="Within limits" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding PerformanceTests}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="testing:TestAverage">
+                                <StackPanel>
+                                    <Rectangle Classes="HDivider" Opacity="0.6" />
+                                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
+                                        <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding LatestText}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding LatestStatus}" />
+                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding MeanText}" />
+                                        <TextBlock Grid.Column="5" Classes="Body" Text="{Binding StandardDeviationText}" />
+                                        <TextBlock Grid.Column="6" Classes="Body" Text="{Binding Results}" />
+                                        <TextBlock Grid.Column="7" Classes="Body" Text="{Binding PassRateText}" />
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Border Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Results within limits, by test" />
+                        <lvc:CartesianChart Grid.Row="1" Height="260" Series="{Binding PassRateSeries}"
+                                            XAxes="{Binding PassRateXAxes}" YAxes="{Binding PassRateYAxes}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

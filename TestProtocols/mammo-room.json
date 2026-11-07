@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "unitType": "Mammography (Room)",
+  "name": "Mammography annual survey (sample)",
+  "description": "Annual MQSA-style evaluation of a digital mammography unit.",
+  "equipment": [
+    "ACR digital mammography phantom",
+    "Mammography dosimeter with HVL filters",
+    "Compression scale"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "kv26",
+          "label": "Measured at 26 kVp set",
+          "nominal": 26,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv28",
+          "label": "Measured at 28 kVp set",
+          "nominal": 28,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv30",
+          "label": "Measured at 30 kVp set",
+          "nominal": 30,
+          "unit": "kVp"
+        },
+        {
+          "id": "kv32",
+          "label": "Measured at 32 kVp set",
+          "nominal": 32,
+          "unit": "kVp"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Measured kVp within ±5 % of the set value at every station (worst station reported).",
+      "walkthrough": {
+        "purpose": "Confirms the generator delivers the tube potential that is selected, which sets beam quality and contrast.",
+        "equipment": [
+          "Calibrated non-invasive kVp meter / multimeter",
+          "Tape measure"
+        ],
+        "steps": [
+          "Place the meter on the table (or detector holder) at the manufacturer's recommended SID, centred in the field.",
+          "Collimate to just cover the meter's sensitive area.",
+          "Select a fixed mA and time (e.g. 100 mA, 100 ms) so the exposure is long enough for the meter.",
+          "Expose once at each kVp station listed and record the measured kVp.",
+          "Olympus reports the worst percentage error across the stations."
+        ],
+        "notes": [
+          "Allow the meter to settle between exposures if it has a dead time.",
+          "Use the meter's waveform display to spot ripple or ramp-up problems."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "AAPM Report 74",
+      "sample": {
+        "spread": 0.012,
+        "bias": 0.004
+      }
+    },
+    {
+      "id": "hvl",
+      "name": "Half-value layer at 28 kVp",
+      "section": "Beam quality",
+      "method": "value",
+      "resultUnit": "mm Al",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "hvl",
+          "label": "Measured HVL at 28 kVp",
+          "nominal": 0.52,
+          "unit": "mm Al"
+        }
+      ],
+      "limits": {
+        "min": 0.31
+      },
+      "criteria": "HVL at 28 kVp at least 0.31 mm Al (regulatory minimum for the sample protocol).",
+      "walkthrough": {
+        "purpose": "Checks there is enough filtration in the beam so patients are not given unnecessary low-energy dose.",
+        "equipment": [
+          "Calibrated multimeter with HVL function, or ion chamber and 99.9 % Al filters"
+        ],
+        "steps": [
+          "Set 28 kVp with a fixed mAs.",
+          "Position the detector at least 30 cm above the table to reduce backscatter.",
+          "If using filters: measure with 0, 1, 2, 3 and 4 mm Al and interpolate to half the open reading.",
+          "If the meter reports HVL directly, take three readings and enter the average."
+        ],
+        "notes": [
+          "Remove any added filtration the clinic does not use clinically, unless testing a specific filter setting."
+        ],
+        "manufacturerNotes": []
+      },
+      "reference": "21 CFR 1020.30",
+      "sample": {
+        "spread": 0.05,
+        "bias": 0.0
+      }
+    },
+    {
+      "id": "agd",
+      "name": "Average glandular dose",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "agd",
+          "label": "AGD, ACR phantom (4.2 cm compressed breast)",
+          "nominal": 1.6,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 3.0
+      },
+      "criteria": "AGD for the ACR phantom no greater than 3.0 mGy.",
+      "walkthrough": {
+        "purpose": "Checks patient dose for a standard breast.",
+        "equipment": [
+          "ACR phantom",
+          "Dosimeter"
+        ],
+        "steps": [
+          "Image the phantom with the clinical AEC mode and note the technique.",
+          "Measure entrance exposure for that technique and convert to AGD with the HVL."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Hologic",
+            "note": "Read the console-displayed AGD as a cross-check; it should agree within 25 %.",
+            "model": "Selenia Dimensions"
+          }
+        ]
+      },
+      "reference": "MQSA",
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "phantomFibers",
+      "name": "Phantom image: fibres",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "score",
+          "label": "Fibre score",
+          "nominal": 4
+        }
+      ],
+      "limits": {
+        "min": 2
+      },
+      "criteria": "At least 2 fibres visible (sample limit for the ACR digital phantom).",
+      "walkthrough": {
+        "purpose": "Scores the visibility of fibre objects.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Image the phantom with clinical settings.",
+          "Score the fibres under standard viewing conditions."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.1
+      }
+    },
+    {
+      "id": "phantomSpecks",
+      "name": "Phantom image: speck groups",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "score",
+          "label": "Speck group score",
+          "nominal": 3.5
+        }
+      ],
+      "limits": {
+        "min": 3
+      },
+      "criteria": "At least 3 speck groups visible.",
+      "walkthrough": {
+        "purpose": "Scores microcalcification-like specks.",
+        "equipment": [
+          "ACR phantom"
+        ],
+        "steps": [
+          "Score the speck groups on the same image."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "compression",
+      "name": "Compression force",
+      "section": "Safety",
+      "method": "value",
+      "resultUnit": "N",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "force",
+          "label": "Maximum powered compression force",
+          "nominal": 180,
+          "unit": "N"
+        }
+      ],
+      "limits": {
+        "min": 111,
+        "max": 200
+      },
+      "criteria": "Powered compression between 111 and 200 N.",
+      "walkthrough": {
+        "purpose": "Checks the compression device.",
+        "equipment": [
+          "Compression scale",
+          "Towel"
+        ],
+        "steps": [
+          "Place the scale on the bucky with a towel on top.",
+          "Apply full powered compression and record the force."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05
+      }
+    },
+    {
+      "id": "checklist",
+      "name": "Mammography equipment checklist",
+      "section": "Safety",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "warningLights",
+          "label": "Warning lights and signs working"
+        },
+        {
+          "id": "exposureSwitch",
+          "label": "Exposure switch is dead-man type"
+        },
+        {
+          "id": "emergencyStop",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "faceShield",
+          "label": "Face shield in place"
+        },
+        {
+          "id": "release",
+          "label": "Compression release works on power failure"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms the room and unit safety features work.",
+        "equipment": [
+          "None"
+        ],
+        "steps": [
+          "Check each item by operating it.",
+          "Mark each item Pass, Fail or N/A and note any defects."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

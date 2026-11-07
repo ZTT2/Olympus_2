@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "unitType": "Ultrasound",
+  "name": "Ultrasound annual survey (sample)",
+  "description": "Annual evaluation of an ultrasound system with a general-purpose phantom.",
+  "equipment": [
+    "Tissue-mimicking QA phantom",
+    "Lint-free cloth and transducer cleaner"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Test each clinically used transducer; record the transducer in the result notes."
+  ],
+  "tests": [
+    {
+      "id": "depth",
+      "name": "Depth of penetration",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "cm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "depth",
+          "label": "Maximum depth of visualisation",
+          "nominal": 15,
+          "unit": "cm"
+        }
+      ],
+      "limits": {
+        "min": 12
+      },
+      "criteria": "Depth of penetration at least 12 cm with the curvilinear probe (sample baseline).",
+      "walkthrough": {
+        "purpose": "Tracks sensitivity loss over time.",
+        "equipment": [
+          "QA phantom"
+        ],
+        "steps": [
+          "Set the probe on the phantom's uniform region with clinical abdomen presets.",
+          "Increase gain until noise appears; record the depth where speckle is lost."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.06
+      }
+    },
+    {
+      "id": "axial",
+      "name": "Axial resolution",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "axial",
+          "label": "Smallest resolved axial spacing",
+          "nominal": 0.5,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "max": 1.0
+      },
+      "criteria": "Axial resolution 1 mm or better.",
+      "walkthrough": {
+        "purpose": "Checks resolution along the beam.",
+        "equipment": [
+          "QA phantom (axial resolution targets)"
+        ],
+        "steps": [
+          "Image the axial resolution pins at the focal depth.",
+          "Record the smallest separation resolved."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.15
+      }
+    },
+    {
+      "id": "lateral",
+      "name": "Lateral resolution",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "lateral",
+          "label": "Smallest resolved lateral spacing",
+          "nominal": 1.0,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "max": 2.0
+      },
+      "criteria": "Lateral resolution 2 mm or better at the focal depth.",
+      "walkthrough": {
+        "purpose": "Checks resolution across the beam.",
+        "equipment": [
+          "QA phantom"
+        ],
+        "steps": [
+          "Image the lateral pins at the focal depth.",
+          "Record the smallest separation resolved."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.15
+      }
+    },
+    {
+      "id": "distance",
+      "name": "Distance accuracy",
+      "section": "Geometry",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "vertical",
+          "label": "Measured vertical distance (target 100 mm)",
+          "nominal": 100,
+          "unit": "mm"
+        },
+        {
+          "id": "horizontal",
+          "label": "Measured horizontal distance (target 60 mm)",
+          "nominal": 60,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "min": -2,
+        "max": 2
+      },
+      "criteria": "Caliper measurements within ±2 % of the known distance.",
+      "walkthrough": {
+        "purpose": "Checks caliper accuracy.",
+        "equipment": [
+          "QA phantom"
+        ],
+        "steps": [
+          "Measure between the vertical pin targets 100 mm apart.",
+          "Measure between horizontal targets 60 mm apart."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "GE",
+            "note": "On Logiq systems use the ellipse-free 'distance' caliper, not the trace tool."
+          }
+        ]
+      },
+      "sample": {
+        "spread": 0.006
+      }
+    },
+    {
+      "id": "transducer",
+      "name": "Transducer and system condition",
+      "section": "Physical",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "cables",
+          "label": "Cables and strain reliefs intact"
+        },
+        {
+          "id": "lens",
+          "label": "Lens free of cracks and delamination"
+        },
+        {
+          "id": "elements",
+          "label": "No dropped elements (air scan)"
+        },
+        {
+          "id": "monitor",
+          "label": "Monitor and printer image quality acceptable"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Checks for physical damage that affects imaging or safety.",
+        "equipment": [
+          "None"
+        ],
+        "steps": [
+          "Inspect each probe and cable.",
+          "Run an air scan with a paperclip across the face to find dead elements."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

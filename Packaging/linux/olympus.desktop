@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Olympus
+Comment=Medical physics equipment, test and report management
+Exec=/opt/olympus/Olympus_2
+Icon=/opt/olympus/olympus.png
+Terminal=false
+Categories=Science;MedicalSoftware;Office;
+StartupWMClass=Olympus_2

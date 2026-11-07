@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "unitType": "Nuclear Medicine (Gamma Camera)",
+  "name": "Gamma camera annual survey (sample)",
+  "description": "Annual evaluation of a scintillation camera.",
+  "equipment": [
+    "Tc-99m point source (intrinsic) or Co-57 flood (extrinsic)",
+    "Four-quadrant bar phantom",
+    "Dose calibrator"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "iuUfov",
+      "name": "Integral uniformity, UFOV",
+      "section": "Uniformity",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "iu",
+          "label": "Integral uniformity, UFOV",
+          "nominal": 3.2,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 5
+      },
+      "criteria": "Intrinsic integral uniformity no greater than 5 % in the UFOV (sample limit).",
+      "walkthrough": {
+        "purpose": "Checks the detector's response is even across the field.",
+        "equipment": [
+          "Tc-99m point source",
+          "Source holder"
+        ],
+        "steps": [
+          "Remove the collimator and place the point source at 5 × the UFOV diameter.",
+          "Acquire at least 30 million counts.",
+          "Use the vendor analysis to compute integral uniformity."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "On Symbia systems use the 'Intrinsic flood' QC workflow so the analysis runs automatically."
+          },
+          {
+            "make": "GE",
+            "note": "Lock the detector in the 0° position before removing the collimator."
+          }
+        ]
+      },
+      "reference": "NEMA NU 1",
+      "sample": {
+        "spread": 0.15
+      }
+    },
+    {
+      "id": "duUfov",
+      "name": "Differential uniformity, UFOV",
+      "section": "Uniformity",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "du",
+          "label": "Differential uniformity, UFOV",
+          "nominal": 2.2,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 3.5
+      },
+      "criteria": "Differential uniformity no greater than 3.5 % in the UFOV.",
+      "walkthrough": {
+        "purpose": "Checks for local non-uniformities.",
+        "equipment": [
+          "As for integral uniformity"
+        ],
+        "steps": [
+          "Read the differential value from the same flood."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.15
+      }
+    },
+    {
+      "id": "resolution",
+      "name": "Spatial resolution",
+      "section": "Resolution",
+      "method": "value",
+      "resultUnit": "mm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "bars",
+          "label": "Smallest bars resolved",
+          "nominal": 3.0,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "max": 3.5
+      },
+      "criteria": "Smallest bar quadrant resolved 3.5 mm or finer.",
+      "walkthrough": {
+        "purpose": "Checks spatial resolution and linearity.",
+        "equipment": [
+          "Four-quadrant bar phantom"
+        ],
+        "steps": [
+          "Place the bar phantom on the detector with a flood source.",
+          "Acquire 10 million counts and record the smallest bars resolved."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.06
+      }
+    },
+    {
+      "id": "energyResolution",
+      "name": "Energy resolution",
+      "section": "Spectrum",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "fwhm",
+          "label": "FWHM at 140 keV",
+          "nominal": 9.5,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 11
+      },
+      "criteria": "Energy resolution no greater than 11 % FWHM.",
+      "walkthrough": {
+        "purpose": "Checks the detector's ability to reject scatter.",
+        "equipment": [
+          "Tc-99m point source"
+        ],
+        "steps": [
+          "Acquire an energy spectrum.",
+          "Record FWHM as a percentage of the photopeak energy."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.05
+      }
+    },
+    {
+      "id": "sensitivity",
+      "name": "System sensitivity",
+      "section": "Sensitivity",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "cps",
+          "label": "Sensitivity vs acceptance value (measured cps/MBq)",
+          "nominal": 90,
+          "unit": "cps/MBq"
+        }
+      ],
+      "limits": {
+        "min": -10,
+        "max": 10
+      },
+      "criteria": "Sensitivity within ±10 % of the acceptance value (target column).",
+      "walkthrough": {
+        "purpose": "Tracks detector and collimator sensitivity.",
+        "equipment": [
+          "Calibrated Tc-99m source in a dish",
+          "Dose calibrator"
+        ],
+        "steps": [
+          "Assay the source and place it 10 cm from the collimator face.",
+          "Acquire for a fixed time; compute cps/MBq.",
+          "Edit the target to the acceptance value if it differs."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.04
+      }
+    }
+  ]
+}

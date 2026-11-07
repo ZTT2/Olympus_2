@@ -1,0 +1,207 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Avalonia;
+using Avalonia.Platform;
+using Olympus_2.Data;
+
+namespace Olympus_2.Services;
+
+/// <summary>
+/// User-tunable display settings, stored as display-settings.json in the Olympus data folder.
+/// The file is created with defaults on first launch so it can be edited by hand.
+/// </summary>
+public sealed class DisplaySettings
+{
+    /// <summary>Logical resolution the views were designed for. Every other screen is scaled relative to this.</summary>
+    public double ReferenceWidth { get; set; } = 2560;
+    public double ReferenceHeight { get; set; } = 1440;
+
+    /// <summary>Lower bound so text stays readable on small laptop panels (layouts reflow below this).</summary>
+    public double MinScale { get; set; } = 0.6;
+
+    /// <summary>Upper bound so very large / low-DPI displays do not get comically large controls.</summary>
+    public double MaxScale { get; set; } = 2.5;
+
+    /// <summary>Multiplier applied after auto-detection (e.g. 1.1 = everything 10% larger).</summary>
+    public double UserScaleMultiplier { get; set; } = 1.0;
+
+    /// <summary>Fixed scale that bypasses auto-detection entirely (null = automatic).</summary>
+    public double? ScaleOverride { get; set; }
+
+    /// <summary>Launch full screen (true) or maximized with normal window controls (false).</summary>
+    public bool StartFullScreen { get; set; } = true;
+
+    /// <summary>Colour theme: "Dark", "Light" or "System" (follow the operating system).</summary>
+    public string Theme { get; set; } = ThemeService.Dark;
+}
+
+/// <summary>
+/// Detects the monitor the app is shown on and computes one uniform scale factor so the UI
+/// occupies the same proportion of the screen on every monitor and OS.
+///
+/// Avalonia already converts physical pixels to device-independent pixels (DIPs) using the OS
+/// scaling setting (Windows display scaling, macOS Retina, GNOME/KDE scale). This service works
+/// in DIPs, so a 4K panel at 150% and a 1440p panel at 100% both resolve to 2560x1440 DIPs and
+/// render identically, while a 1080p panel at 100% gets a 0.75x scale instead of overflowing.
+///
+/// Overrides (highest priority first):
+///   1. OLYMPUS_UI_SCALE environment variable, e.g. OLYMPUS_UI_SCALE=1.25
+///   2. ScaleOverride in display-settings.json
+///   3. Automatic detection x UserScaleMultiplier
+/// </summary>
+public static class UiScaleService
+{
+    private const string SettingsFileName = "display-settings.json";
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static DisplaySettings Settings { get; } = LoadSettings();
+
+    /// <summary>Raised after <see cref="Save"/> so open windows re-apply scale and window mode.</summary>
+    public static event EventHandler? SettingsChanged;
+
+    private static string SettingsPath => Path.Combine(GlobalConfig.appFolder, SettingsFileName);
+
+    /// <summary>Writes the current settings to display-settings.json and tells open windows to re-apply them.</summary>
+    public static bool Save()
+    {
+        Sanitize(Settings);
+        var ok = true;
+        try
+        {
+            Directory.CreateDirectory(GlobalConfig.appFolder);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, JsonOptions));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not save {SettingsPath}: {e.Message}");
+            ok = false;
+        }
+
+        SettingsChanged?.Invoke(null, EventArgs.Empty);
+        return ok;
+    }
+
+    /// <summary>True when OLYMPUS_UI_SCALE is set, which overrides the saved scale settings.</summary>
+    public static bool EnvironmentOverridesScale =>
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OLYMPUS_UI_SCALE"));
+
+    public static double CurrentScale { get; private set; } = 1.0;
+
+    /// <summary>Human-readable description of the last detection, written to the console log.</summary>
+    public static string LastDetection { get; private set; } = "not yet detected";
+
+    /// <summary>Scale for a logical (DIP) area, applying overrides and clamping.</summary>
+    public static double ComputeScale(Size logicalArea)
+    {
+        var forced = GetForcedScale();
+        if (forced is { } f)
+            return f;
+
+        if (logicalArea.Width <= 0 || logicalArea.Height <= 0)
+            return CurrentScale;
+
+        var widthRatio = logicalArea.Width / Settings.ReferenceWidth;
+        var heightRatio = logicalArea.Height / Settings.ReferenceHeight;
+
+        // Fit the reference canvas inside the screen. On 16:10 or 3:2 displays (MacBooks,
+        // Surface) the width limits the scale and the extra height becomes usable space.
+        var scale = Math.Min(widthRatio, heightRatio) * Settings.UserScaleMultiplier;
+        return Math.Clamp(scale, Settings.MinScale, Settings.MaxScale);
+    }
+
+    /// <summary>Logical (DIP) size of a screen: physical pixels divided by the OS scaling factor.</summary>
+    public static Size LogicalSize(Screen screen)
+    {
+        var scaling = screen.Scaling > 0 ? screen.Scaling : 1.0;
+        return new Size(screen.Bounds.Width / scaling, screen.Bounds.Height / scaling);
+    }
+
+    /// <summary>Records and returns the scale for the given screen (and optional actual client area).</summary>
+    public static double Update(Screen? screen, Size? clientArea)
+    {
+        double scale;
+        if (screen is not null)
+        {
+            var logical = LogicalSize(screen);
+
+            // If the window is smaller than the monitor (windowed mode, macOS menu bar, etc.)
+            // fit to the area actually available so nothing is cut off.
+            var target = logical;
+            if (clientArea is { Width: > 0, Height: > 0 } c &&
+                (c.Width < logical.Width - 1 || c.Height < logical.Height - 1))
+                target = new Size(Math.Min(c.Width, logical.Width), Math.Min(c.Height, logical.Height));
+
+            scale = ComputeScale(target);
+            LastDetection = string.Format(CultureInfo.InvariantCulture,
+                "{0}: {1}x{2} px @ {3:0.##}x OS scaling = {4:0}x{5:0} DIP, using {6:0}x{7:0} -> UI scale {8:0.###}{9}",
+                string.IsNullOrWhiteSpace(screen.DisplayName) ? (screen.IsPrimary ? "Primary display" : "Display") : screen.DisplayName,
+                screen.Bounds.Width, screen.Bounds.Height, screen.Scaling,
+                logical.Width, logical.Height, target.Width, target.Height, scale,
+                GetForcedScale() is null ? string.Empty : " (forced)");
+        }
+        else
+        {
+            scale = ComputeScale(clientArea ?? default);
+            LastDetection = string.Format(CultureInfo.InvariantCulture,
+                "No screen info; client area {0:0}x{1:0} DIP -> UI scale {2:0.###}",
+                clientArea?.Width ?? 0, clientArea?.Height ?? 0, scale);
+        }
+
+        CurrentScale = scale;
+        return scale;
+    }
+
+    private static double? GetForcedScale()
+    {
+        var env = Environment.GetEnvironmentVariable("OLYMPUS_UI_SCALE");
+        if (!string.IsNullOrWhiteSpace(env) &&
+            double.TryParse(env, NumberStyles.Float, CultureInfo.InvariantCulture, out var envScale) &&
+            envScale > 0)
+            return Math.Clamp(envScale, 0.25, 4.0);
+
+        if (Settings.ScaleOverride is double o && o > 0)
+            return Math.Clamp(o, 0.25, 4.0);
+
+        return null;
+    }
+
+    private static DisplaySettings LoadSettings()
+    {
+        var path = SettingsPath;
+        try
+        {
+            if (File.Exists(path))
+            {
+                var loaded = JsonSerializer.Deserialize<DisplaySettings>(File.ReadAllText(path), JsonOptions);
+                if (loaded is not null)
+                    return Sanitize(loaded);
+            }
+
+            var defaults = new DisplaySettings();
+            Directory.CreateDirectory(GlobalConfig.appFolder);
+            File.WriteAllText(path, JsonSerializer.Serialize(defaults, JsonOptions));
+            return defaults;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not read {path}, using defaults: {e.Message}");
+            return new DisplaySettings();
+        }
+    }
+
+    private static DisplaySettings Sanitize(DisplaySettings s)
+    {
+        if (s.ReferenceWidth <= 0) s.ReferenceWidth = 2560;
+        if (s.ReferenceHeight <= 0) s.ReferenceHeight = 1440;
+        if (s.MinScale <= 0) s.MinScale = 0.6;
+        if (s.MaxScale < s.MinScale) s.MaxScale = Math.Max(s.MinScale, 2.5);
+        if (s.UserScaleMultiplier <= 0) s.UserScaleMultiplier = 1.0;
+        if (s.ScaleOverride is <= 0) s.ScaleOverride = null;
+        s.Theme = ThemeService.Normalize(s.Theme);
+        return s;
+    }
+}

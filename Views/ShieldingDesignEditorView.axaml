@@ -1,0 +1,941 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:ctl="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1700" d:DesignHeight="1100"
+             x:Class="Olympus_2.Views.ShieldingDesignEditorView"
+             x:DataType="vm:ShieldingDesignEditorViewModel">
+
+    <UserControl.Styles>
+        <!-- Column headings above the barrier rows -->
+        <Style Selector="Grid.BarrierHeader > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style Selector="Grid.BarrierRow > ComboBox">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <!-- CAD toolbar: the active tool is highlighted -->
+        <Style Selector="Button.InsertItem">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+        <Style Selector="TextBlock.InsertGroup">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Margin" Value="6,6,0,2" />
+        </Style>
+        <Style Selector="Button.Tool">
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+        <Style Selector="Button.Tool.Active">
+            <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}" />
+        </Style>
+        <!-- Properties panel -->
+        <Style Selector="StackPanel.Props > TextBlock.PropHeading">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="StackPanel.Props ComboBox">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <shadUi:Card Width="1640" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Border Grid.Column="0" Classes="PhotoFrame" Width="56" Height="56" VerticalAlignment="Top">
+                    <LucideIcon Kind="ShieldCheck" Size="28"
+                                Foreground="{DynamicResource ForegroundLeadColor}" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <shadUi:CardTitle Content="{Binding Title}" />
+                    <shadUi:CardDescription Content="{Binding Description}" />
+                    <TextBlock Classes="Hint" Text="{Binding UnitDisplay}" />
+                </StackPanel>
+            </Grid>
+        </shadUi:Card.Header>
+
+        <TabControl Margin="0,12,0,0" SelectedIndex="{Binding SelectedTabIndex}">
+
+            <!-- =============================== TAB 1: DESIGN =============================== -->
+            <TabItem Header="Design">
+                <ScrollViewer Height="760" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                    <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
+
+                        <!-- ============ Design ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="GroupLabel" Text="DESIGN" />
+                            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto"
+                                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                                <TextBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                                         PlaceholderText="e.g. Rad Room 3 – initial design"
+                                         shadUi:ControlAssist.Label="Design Name *"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding Name}" />
+                                <TextBox Grid.Row="0" Grid.Column="2"
+                                         PlaceholderText="1"
+                                         shadUi:ControlAssist.Label="Revision"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding RevisionText}" />
+                                <ComboBox Grid.Row="1" Grid.Column="0"
+                                          HorizontalAlignment="Stretch"
+                                          PlaceholderText="Select a type"
+                                          shadUi:ControlAssist.Label="Design Type"
+                                          IsEnabled="{Binding IsEditable}"
+                                          ItemsSource="{Binding DesignTypeOptions}"
+                                          SelectedItem="{Binding DesignType}" />
+                                <ComboBox Grid.Row="1" Grid.Column="1"
+                                          HorizontalAlignment="Stretch"
+                                          PlaceholderText="Select a status"
+                                          shadUi:ControlAssist.Label="Status"
+                                          IsEnabled="{Binding IsEditable}"
+                                          ItemsSource="{Binding StatusOptions}"
+                                          SelectedItem="{Binding Status}" />
+                                <TextBox Grid.Row="1" Grid.Column="2"
+                                         PlaceholderText="Qualified expert"
+                                         shadUi:ControlAssist.Label="Designer"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding Designer}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- ============ Workload ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="GroupLabel" Text="WORKLOAD" />
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <ComboBox Grid.Column="0"
+                                          HorizontalAlignment="Stretch"
+                                          PlaceholderText="Select a distribution"
+                                          shadUi:ControlAssist.Label="Workload Distribution (NCRP 147)"
+                                          IsEnabled="{Binding IsEditable}"
+                                          ItemsSource="{Binding WorkloadDistributionOptions}"
+                                          SelectedItem="{Binding WorkloadDistribution}" />
+                                <TextBox Grid.Column="1"
+                                         PlaceholderText="e.g. 125"
+                                         shadUi:ControlAssist.Label="Patients per Week"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding PatientsPerWeekText}" />
+                                <TextBox Grid.Column="2"
+                                         PlaceholderText="e.g. 2.5"
+                                         shadUi:ControlAssist.Label="Workload per Patient (mA·min/patient)"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding WorkloadPerPatientText}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <ComboBox Grid.Column="0"
+                                          HorizontalAlignment="Stretch"
+                                          shadUi:ControlAssist.Label="Beam kVp (NCRP 147 Table A.1)"
+                                          IsEnabled="{Binding IsEditable}"
+                                          ItemsSource="{Binding BeamKvpOptions}"
+                                          SelectedItem="{Binding BeamKvpChoice}" />
+                                <TextBox Grid.Column="1"
+                                         PlaceholderText="Optional, e.g. 0.05"
+                                         shadUi:ControlAssist.Label="Tube Output at 1 m (mGy/mA·min)"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding TubeOutputText}"
+                                         ToolTip.Tip="Primary-barrier kerma K¹ = output × workload per patient. Leave blank to use NCRP 147 K_P¹." />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="{DynamicResource SpaceXs}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="FieldLabel" Text="Total weekly workload" />
+                                        <TextBlock Classes="FieldValue" Text="{Binding TotalWorkloadDisplay}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TransmissionSourceHint}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- ============ Floorplan image ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Margin="0"
+                                           Text="FLOORPLAN" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Outline"
+                                            IsVisible="{Binding IsEditable}"
+                                            Command="{Binding ImportFloorplanImageCommand}"
+                                            CommandParameter="{Binding $self}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="ImagePlus" />
+                                            <TextBlock Text="Import Image" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline"
+                                            IsVisible="{Binding CanRemoveFloorplanImage}"
+                                            Command="{Binding RemoveFloorplanImageCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Trash" />
+                                            <TextBlock Text="Remove Image" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" Command="{Binding OpenFloorplanTabCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="PencilRuler" />
+                                            <TextBlock Text="Open Floorplan Editor" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <Border Classes="PhotoFrame" Height="400">
+                                <Grid>
+                                    <Image Source="{Binding FloorplanPreview}" Stretch="Uniform" Margin="8"
+                                           IsVisible="{Binding HasFloorplanPreview}" />
+                                    <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                IsVisible="{Binding !HasFloorplanPreview}">
+                                        <LucideIcon Kind="PencilRuler" Size="40" HorizontalAlignment="Center"
+                                                    Foreground="{DynamicResource MutedColor}" />
+                                        <TextBlock Classes="Secondary" HorizontalAlignment="Center" Text="No floorplan yet" />
+                                        <TextBlock Classes="Hint" HorizontalAlignment="Center"
+                                                   Text="Draw the room on the Floorplan tab, or import an architect's drawing." />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ============ Barriers ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Margin="0"
+                                           Text="BARRIERS" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                           Text="{Binding BarrierCountDisplay}" />
+                                <Button Grid.Column="3" Classes="Outline"
+                                        IsVisible="{Binding IsEditable}"
+                                        Command="{Binding AddBarrierCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="BrickWall" />
+                                        <TextBlock Text="Add Barrier" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Classes="Hint" IsVisible="{Binding !HasBarriers}" TextWrapping="Wrap"
+                                       Text="No barriers yet. Draw walls on the Floorplan tab, or add rows here by hand." />
+
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasBarriers}">
+                                <Grid Classes="BarrierHeader"
+                                      ColumnDefinitions="1.5*,1*,1.3*,1.2*,0.6*,0.5*,0.5*,0.65*,1.8*,0.95*,1.35*,1.05*,40"
+                                      ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" Text="BARRIER" />
+                                    <TextBlock Grid.Column="1" Text="TYPE" />
+                                    <TextBlock Grid.Column="2" Text="ADJACENT AREA" />
+                                    <TextBlock Grid.Column="3" Text="MATERIAL" />
+                                    <TextBlock Grid.Column="4" Text="d (m)" ToolTip.Tip="Distance from source to occupied point" />
+                                    <TextBlock Grid.Column="5" Text="T" ToolTip.Tip="Occupancy factor (0–1)" />
+                                    <TextBlock Grid.Column="6" Text="U" ToolTip.Tip="Use factor (0–1), primary barriers only" />
+                                    <TextBlock Grid.Column="7" Text="P (mGy/wk)" ToolTip.Tip="Shielding design goal" />
+                                    <TextBlock Grid.Column="8" Text="PRESHIELDING / K¹ SEC"
+                                               ToolTip.Tip="Primary barriers: image receptor / table preshielding x_pre (NCRP 147 Table 4.6).&#10;Secondary barriers: which unshielded secondary air kerma K_sec¹ to use (NCRP 147 Table 4.7)." />
+                                    <TextBlock Grid.Column="9" Text="EXISTING" ToolTip.Tip="Shielding already in the barrier, e.g. 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb (a bare number is mm of the barrier material)" />
+                                    <TextBlock Grid.Column="10" Text="REQUIRED" ToolTip.Tip="Calculated with the Archer equation (NCRP 147). Hover a value for the working." />
+                                    <TextBlock Grid.Column="11" Text="ADDITIONAL" ToolTip.Tip="Shielding still to be added: max(0, required − existing)" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Barriers}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:BarrierRowViewModel">
+                                            <Grid Classes="BarrierRow"
+                                                  ColumnDefinitions="1.5*,1*,1.3*,1.2*,0.6*,0.5*,0.5*,0.65*,1.8*,0.95*,1.35*,1.05*,40"
+                                                  ColumnSpacing="{DynamicResource SpaceSm}"
+                                                  Margin="0,0,0,8">
+                                                <TextBox Grid.Column="0" PlaceholderText="North wall"
+                                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Name}" />
+                                                <ComboBox Grid.Column="1"
+                                                          IsEnabled="{Binding IsEditable}"
+                                                          ItemsSource="{Binding BarrierTypeOptions}"
+                                                          SelectedItem="{Binding BarrierType}" />
+                                                <TextBox Grid.Column="2" PlaceholderText="—"
+                                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding AdjacentArea}" />
+                                                <ComboBox Grid.Column="3"
+                                                          IsEnabled="{Binding SpecEditable}"
+                                                          ItemsSource="{Binding MaterialOptions}"
+                                                          SelectedItem="{Binding Material}" />
+                                                <TextBox Grid.Column="4" PlaceholderText="—"
+                                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding DistanceText}" />
+                                                <TextBox Grid.Column="5" PlaceholderText="—"
+                                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OccupancyText}" />
+                                                <TextBox Grid.Column="6" PlaceholderText="—"
+                                                         IsEnabled="{Binding IsPrimary}"
+                                                         IsReadOnly="{Binding !UseFactorEditable}" Text="{Binding UseFactorText}" />
+                                                <TextBox Grid.Column="7" PlaceholderText="—"
+                                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding DesignGoalText}" />
+                                                <Grid Grid.Column="8" ColumnDefinitions="*,Auto" ColumnSpacing="4"
+                                                      IsVisible="{Binding IsPrimary}">
+                                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                                              IsEnabled="{Binding PreshieldingEditable}"
+                                                              ItemsSource="{Binding PreshieldingOptions}"
+                                                              SelectedItem="{Binding Preshielding}" />
+                                                    <TextBox Grid.Column="1" Width="64" PlaceholderText="mm"
+                                                             IsVisible="{Binding IsCustomPreshielding}"
+                                                             IsReadOnly="{Binding !PreshieldingEditable}"
+                                                             Text="{Binding PreshieldingCustomText}" />
+                                                </Grid>
+                                                <ComboBox Grid.Column="8" HorizontalAlignment="Stretch"
+                                                          IsVisible="{Binding IsSecondary}"
+                                                          IsEnabled="{Binding SecondaryKermaEditable}"
+                                                          ToolTip.Tip="Unshielded secondary air kerma K_sec¹ (NCRP 147 Table 4.7)"
+                                                          ItemsSource="{Binding SecondaryKermaOptions}"
+                                                          SelectedItem="{Binding SecondaryKerma}" />
+                                                <TextBox Grid.Column="9" PlaceholderText="—"
+                                                         IsReadOnly="{Binding IsSpecReadOnly}" Text="{Binding Thickness}" />
+                                                <Border Grid.Column="10" Classes="PhotoFrame" Padding="10,0" CornerRadius="6"
+                                                        ToolTip.Tip="{Binding RequiredDetail}">
+                                                    <TextBlock Classes="FieldValue" VerticalAlignment="Center"
+                                                               Classes.Hint="{Binding HasCalculationProblem}"
+                                                               Text="{Binding RequiredDisplay}" />
+                                                </Border>
+                                                <Border Grid.Column="11" Classes="PhotoFrame" Padding="10,0" CornerRadius="6"
+                                                        ToolTip.Tip="{Binding AdditionalDetail}">
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               Classes="FieldValue"
+                                                               Classes.Hint="{Binding !NeedsAdditional}"
+                                                               Text="{Binding AdditionalDisplay}" />
+                                                </Border>
+                                                <Button Grid.Column="12" Classes="Ghost IconButton"
+                                                        ToolTip.Tip="Remove barrier"
+                                                        IsVisible="{Binding CanRemove}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:ShieldingDesignEditorViewModel)DataContext).RemoveBarrierCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <LucideIcon Kind="Trash" />
+                                                </Button>
+                                                <LucideIcon Grid.Column="12" Kind="PencilRuler" Size="16"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource MutedColor}"
+                                                            ToolTip.Tip="Calculated from the floorplan – edit it on the Floorplan tab"
+                                                            IsVisible="{Binding IsLinked}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorColor}"
+                                           IsVisible="{Binding HasCalculationStatus}"
+                                           Text="{Binding CalculationStatus}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Text="{Binding ConstantsFilePath, StringFormat='Required thickness: NCRP 147 / Archer equation. Constants (α, β, γ, K¹, W_norm, x_pre) are read from {0}'}" />
+                                    <Button Grid.Column="1" Classes="Ghost" Command="{Binding ReloadConstantsCommand}"
+                                            ToolTip.Tip="Re-read the constants file after editing it">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="RefreshCw" />
+                                            <TextBlock Text="Reload Constants" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Rows marked with the ruler icon come from walls on the Floorplan tab: their distance (source to the occupied point 0.3 m beyond the barrier), adjacent area, T and P are calculated from the drawing. T = occupancy factor, U = use factor (primary barriers only), P = design goal: 0.1 mGy/wk for controlled areas, 0.02 mGy/wk for uncontrolled areas." />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ============ Notes ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="GroupLabel" Text="NOTES" />
+                            <TextBox PlaceholderText="Assumptions, drawings referenced, construction details…"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="96"
+                                     IsReadOnly="{Binding IsReadOnly}"
+                                     Text="{Binding Notes}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- =============================== TAB 2: FLOORPLAN =============================== -->
+            <TabItem Header="Floorplan">
+                <Grid Height="760" Margin="0,12,0,0"
+                      ColumnDefinitions="*,360" RowDefinitions="Auto,*,Auto"
+                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+
+                    <!-- Toolbar -->
+                    <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,Auto,Auto,*"
+                          ColumnSpacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsSelectTool}" ToolTip.Tip="Select / move / resize (Esc)"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Select">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="MousePointer2" /><TextBlock Text="Select" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsWallTool}" ToolTip.Tip="Draw a barrier"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Wall">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="BrickWall" /><TextBlock Text="Barrier" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsDoorTool}"
+                                    ToolTip.Tip="Draw a door: a barrier like any other, drawn thinner"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Door">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorClosed" /><TextBlock Text="Door" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsWindowTool}"
+                                    ToolTip.Tip="Draw a window: a barrier like any other, drawn thin and hollow"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Window">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="AppWindow" /><TextBlock Text="Window" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsZoneTool}" ToolTip.Tip="Draw an occupied area"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Zone">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Layers" /><TextBlock Text="Area" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsSourceTool}" ToolTip.Tip="Place the x-ray source"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Source">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Radiation" /><TextBlock Text="Source" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsPanTool}" ToolTip.Tip="Pan (or drag with the middle/right mouse button)"
+                                    Command="{Binding SetToolCommand}" CommandParameter="Pan">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Hand" /><TextBlock Text="Pan" /></StackPanel>
+                            </Button>
+                            <Rectangle Classes="VDivider" Height="18" Margin="4,0" />
+                            <Button Name="InsertButton" Classes="Ghost Tool" Classes.Active="{Binding IsInsertTool}"
+                                    ToolTip.Tip="Insert a door, window, equipment, furniture or a person"
+                                    IsEnabled="{Binding IsEditable}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Shapes" />
+                                    <TextBlock Text="Symbols" />
+                                    <LucideIcon Kind="ChevronDown" Size="12" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Spacing="4" Width="300" Margin="2">
+                                            <TextBlock Classes="InsertGroup" Text="ARCHITECTURE" />
+                                            <UniformGrid Columns="2">
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Door">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorOpen" /><TextBlock Text="Door" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="DoubleDoor">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorOpen" /><TextBlock Text="Double door" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="SlidingDoor">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorClosed" /><TextBlock Text="Sliding door" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Window">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="AppWindow" /><TextBlock Text="Window" /></StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                            <TextBlock Classes="InsertGroup" Text="IMAGING EQUIPMENT" />
+                                            <UniformGrid Columns="2">
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="XrayTable">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Bed" /><TextBlock Text="X-ray table" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="XrayTube">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Radiation" /><TextBlock Text="X-ray tube" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="WallBucky">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="PanelTop" /><TextBlock Text="Wall bucky" /></StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                            <TextBlock Classes="InsertGroup" Text="FURNITURE &amp; IT" />
+                                            <UniformGrid Columns="2">
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Desk">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Table2" /><TextBlock Text="Desk" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Chair">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Armchair" /><TextBlock Text="Chair" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Cabinet">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Cabinet" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Monitor">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Monitor" /><TextBlock Text="Monitor" /></StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Keyboard">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Keyboard" /><TextBlock Text="Keyboard" /></StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                            <TextBlock Classes="InsertGroup" Text="PEOPLE" />
+                                            <UniformGrid Columns="2">
+                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Person">
+                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="User" /><TextBlock Text="Person" /></StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button Classes="Ghost Tool" ToolTip.Tip="Add a text box"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding InsertSymbolCommand}" CommandParameter="Text">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Type" /><TextBlock Text="Text" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost Tool" ToolTip.Tip="Insert an image (logo, photo, equipment drawing)"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding InsertImageCommand}" CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="ImagePlus" /><TextBlock Text="Image" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Outline IconButton" ToolTip.Tip="Delete the selected item (Del)"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding DeleteSelectedItemCommand}">
+                                <LucideIcon Kind="Trash" />
+                            </Button>
+                            <Button Classes="Outline" Click="OnZoomToFit" ToolTip.Tip="Zoom to fit the drawing">
+                                <TextBlock Text="Fit" />
+                            </Button>
+                            <Button Classes="Outline" ToolTip.Tip="Save the floorplan as a PNG image (uses the Grid setting)"
+                                    IsEnabled="{Binding HasFloorplanContent}"
+                                    Command="{Binding ExportFloorplanPngCommand}"
+                                    CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="ImageDown" /><TextBlock Text="Export PNG" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}"
+                                    VerticalAlignment="Center">
+                            <Button Classes="Outline" ToolTip.Tip="Grid lines, snap size and grid opacity">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="LayoutGrid" />
+                                    <TextBlock Text="Grid" />
+                                    <LucideIcon Kind="ChevronDown" Size="12" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Spacing="10" Width="260" Margin="4">
+                                            <CheckBox Content="Show grid lines" IsChecked="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).ShowGrid}" />
+                                            <CheckBox Content="Snap to grid" IsChecked="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SnapToGrid}" />
+                                            <TextBlock Classes="InsertGroup" Text="GRID / SNAP SIZE" />
+                                            <UniformGrid Columns="3">
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Margin="1" Content="1 cm"
+                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.01" />
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Margin="1" Content="5 cm"
+                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.05" />
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Margin="1" Content="10 cm"
+                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.1" />
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Margin="1" Content="25 cm"
+                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.25" />
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Margin="1" Content="50 cm"
+                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.5" />
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Margin="1" Content="1 m"
+                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="1" />
+                                            </UniformGrid>
+                                            <TextBox shadUi:ControlAssist.Label="Custom size (m)" IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                     Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridSize}" />
+                                            <StackPanel Spacing="2">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Classes="FieldLabel" Text="Grid opacity" />
+                                                    <TextBlock Grid.Column="1" Classes="Hint"
+                                                               Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridOpacity, StringFormat={}{0:P0}}" />
+                                                </Grid>
+                                                <Slider Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1"
+                                                        Value="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridOpacity}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                       Text="Lines closer than a few pixels are thinned out until you zoom in; snapping always uses the size above." />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                            <CheckBox Content="Distances" IsChecked="{Binding ShowDistances}" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   TextAlignment="Right" Text="{Binding ToolHint}" />
+                    </Grid>
+
+                    <!-- Drawing surface -->
+                    <Border Grid.Row="1" Grid.Column="0" Classes="PhotoFrame">
+                      <Panel>
+                        <ctl:FloorplanCanvas Name="FloorplanEditor"
+                                             Model="{Binding Floorplan}"
+                                             Tool="{Binding Tool}"
+                                             SelectedItem="{Binding SelectedFloorplanItem}"
+                                             IsReadOnly="{Binding IsReadOnly}"
+                                             SnapToGrid="{Binding SnapToGrid}"
+                                             ShowDistances="{Binding ShowDistances}"
+                                             ShowGrid="{Binding ShowGrid}"
+                                             InsertKind="{Binding InsertKind}"
+                                             InsertImagePath="{Binding InsertImagePath}"
+                                             Underlay="{Binding UnderlayImage}"
+                                             CursorText="{Binding CursorText}" />
+
+                        <!-- Zoom controls -->
+                        <Border Classes="Panel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10"
+                                Padding="2" CornerRadius="6">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button Classes="Ghost IconButton" Click="OnZoomOut" ToolTip.Tip="Zoom out (−)">
+                                    <LucideIcon Kind="ZoomOut" />
+                                </Button>
+                                <Button Classes="Ghost" Click="OnZoomReset" MinWidth="58" Padding="4,0"
+                                        ToolTip.Tip="Zoom level; click for 100 %">
+                                    <TextBlock Text="{Binding #FloorplanEditor.ZoomPercent, StringFormat={}{0:0}%}" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" Click="OnZoomIn" ToolTip.Tip="Zoom in (+)">
+                                    <LucideIcon Kind="ZoomIn" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" Click="OnZoomToFit" ToolTip.Tip="Zoom to fit (Ctrl+0)">
+                                    <LucideIcon Kind="Maximize" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                      </Panel>
+                    </Border>
+
+                    <!-- Properties panel -->
+                    <Border Grid.Row="1" Grid.Column="1" Classes="Panel">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="16" Spacing="{DynamicResource SpaceXl}">
+
+                                <!-- Nothing selected: drawing settings -->
+                                <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNothingSelected}"
+                                            IsEnabled="{Binding IsEditable}">
+                                    <TextBlock Classes="PropHeading" Text="Drawing" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="1. Place the source.  2. Draw each barrier.  3. Draw the areas beyond the barriers.  Select anything to edit its properties." />
+                                    <TextBox shadUi:ControlAssist.Label="Occupied point beyond barrier (m)"
+                                             Text="{Binding Floorplan.OccupiedPointOffset}"
+                                             ToolTip.Tip="NCRP 147 assumes 0.3 m beyond the barrier" />
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnderlay}">
+                                        <TextBlock Classes="GroupLabel" Text="IMPORTED DRAWING" />
+                                        <TextBox shadUi:ControlAssist.Label="Real width of the drawing (m)"
+                                                 Text="{Binding Floorplan.UnderlayWidth}" />
+                                        <TextBox shadUi:ControlAssist.Label="Opacity (0–1)"
+                                                 Text="{Binding Floorplan.UnderlayOpacity}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Wall / barrier -->
+                                <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsWallSelected}">
+                                    <TextBlock Classes="PropHeading" Text="Barrier" />
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding IsEditable}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Name" Text="{Binding SelectedWall.Name}" />
+                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Bottom">
+                                                <TextBlock Classes="FieldLabel" Text="Colour" />
+                                                <ctl:ColorPickerButton Color="{Binding SelectedWall.Color}" DefaultLabel="By type" MinWidth="110" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Drawn as"
+                                                  ToolTip.Tip="Doors and windows are calculated like any barrier; they are only drawn thinner."
+                                                  ItemsSource="{Binding WallKindOptions}"
+                                                  SelectedItem="{Binding SelectedWall.Kind}" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Type"
+                                                      ItemsSource="{Binding BarrierTypeOptions}"
+                                                      SelectedItem="{Binding SelectedWall.BarrierType}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Use factor U"
+                                                     IsEnabled="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Primary}"
+                                                     Text="{Binding SelectedWall.UseFactor}" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Material"
+                                                      ItemsSource="{Binding MaterialOptions}"
+                                                      SelectedItem="{Binding SelectedWall.Material}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Thickness" PlaceholderText="1/16 in"
+                                                     Text="{Binding SelectedWall.Thickness}" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                              IsVisible="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Primary}">
+                                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                                      shadUi:ControlAssist.Label="Preshielding"
+                                                      ItemsSource="{Binding PreshieldingOptions}"
+                                                      SelectedItem="{Binding SelectedWall.Preshielding}" />
+                                            <TextBox Grid.Column="1" Width="80" shadUi:ControlAssist.Label="Custom mm"
+                                                     Text="{Binding SelectedWall.PreshieldingCustom}" />
+                                        </Grid>
+                                        <ComboBox HorizontalAlignment="Stretch"
+                                                  shadUi:ControlAssist.Label="Secondary kerma K¹sec (NCRP 147 Table 4.7)"
+                                                  IsVisible="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=Primary}"
+                                                  ItemsSource="{Binding SecondaryKermaOptions}"
+                                                  SelectedItem="{Binding SelectedWall.SecondaryKerma}" />
+                                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Area beyond barrier"
+                                                  ItemsSource="{Binding ZoneChoices}"
+                                                  SelectedItem="{Binding SelectedWallZoneChoice}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZoneChoice">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
+                                                 MinHeight="60" Text="{Binding SelectedWall.Notes}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Label rotation °"
+                                                     ToolTip.Tip="Drag the label to move it; drag its round handle to rotate (15° steps, Shift for free)."
+                                                     Text="{Binding SelectedWall.LabelRotation}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Align the label with the wall"
+                                                        Command="{Binding AlignWallLabelCommand}">
+                                                    <LucideIcon Kind="RulerDimensionLine" />
+                                                </Button>
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Make the label horizontal"
+                                                        Command="{Binding LevelWallLabelCommand}">
+                                                    <LucideIcon Kind="AlignHorizontalSpaceAround" />
+                                                </Button>
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Put the label back beside the wall"
+                                                        Command="{Binding ResetWallLabelCommand}">
+                                                    <LucideIcon Kind="Undo2" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceXs}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x1" Text="{Binding SelectedWall.X1}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y1" Text="{Binding SelectedWall.Y1}" />
+                                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="x2" Text="{Binding SelectedWall.X2}" />
+                                            <TextBox Grid.Column="3" shadUi:ControlAssist.Label="y2" Text="{Binding SelectedWall.Y2}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <Rectangle Classes="HDivider" />
+                                    <TextBlock Classes="GroupLabel" Text="CALCULATED" />
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Required" />
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                                   Text="{Binding SelectedWallRequiredDisplay}" />
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Additional" />
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                                   Text="{Binding SelectedWallAdditionalDisplay}" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Length" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedWallLengthDisplay}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Distance d" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                                   Text="{Binding SelectedWallDistanceDisplay}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Area" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                                   Text="{Binding SelectedWallAreaDisplay}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Zone / area -->
+                                <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsZoneSelected}">
+                                    <TextBlock Classes="PropHeading" Text="Occupied Area" />
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding IsEditable}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Room name" PlaceholderText="Corridor"
+                                                     Text="{Binding SelectedZone.Name}" />
+                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Bottom">
+                                                <TextBlock Classes="FieldLabel" Text="Colour" />
+                                                <ctl:ColorPickerButton Color="{Binding SelectedZone.Color}" DefaultLabel="Default" MinWidth="110" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBox shadUi:ControlAssist.Label="Description" AcceptsReturn="True" TextWrapping="Wrap"
+                                                 MinHeight="60" Text="{Binding SelectedZone.Description}" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Occupancy T"
+                                                     Text="{Binding SelectedZone.Occupancy}" />
+                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Area type"
+                                                      ItemsSource="{Binding AreaTypeOptions}"
+                                                      SelectedItem="{Binding SelectedZone.AreaType}" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceXs}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x" Text="{Binding SelectedZone.X}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y" Text="{Binding SelectedZone.Y}" />
+                                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="width" Text="{Binding SelectedZone.Width}" />
+                                            <TextBox Grid.Column="3" shadUi:ControlAssist.Label="height" Text="{Binding SelectedZone.Height}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <Rectangle Classes="HDivider" />
+                                    <TextBlock Classes="GroupLabel" Text="DESIGN GOAL" />
+                                    <TextBlock Classes="FieldValue" Text="{Binding SelectedZoneGoalDisplay}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Typical T (NCRP 147): 1 offices, labs, nurses' stations; 1/5 corridors, staff lounges; 1/20 public toilets, unattended waiting; 1/40 outdoors, stairways." />
+                                </StackPanel>
+
+                                <!-- Source -->
+                                <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsSourceSelected}">
+                                    <TextBlock Classes="PropHeading" Text="Source" />
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding IsEditable}">
+                                        <TextBox shadUi:ControlAssist.Label="Label" Text="{Binding SelectedSource.Label}" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x (m)" Text="{Binding SelectedSource.X}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y (m)" Text="{Binding SelectedSource.Y}" />
+                                        </Grid>
+                                        <TextBox shadUi:ControlAssist.Label="Patients per week"
+                                                 Text="{Binding SelectedSource.PatientsPerWeek}" />
+                                        <TextBox shadUi:ControlAssist.Label="Workload per patient (mA·min)"
+                                                 Text="{Binding SelectedSource.WorkloadPerPatient}" />
+                                    </StackPanel>
+                                    <Rectangle Classes="HDivider" />
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Total workload" />
+                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedSourceWorkloadDisplay}" />
+                                    </Grid>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="The workload entered here fills in the Workload section on the Design tab." />
+                                </StackPanel>
+
+                                <!-- Symbol / text box / image -->
+                                <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsElementSelected}">
+                                    <TextBlock Classes="PropHeading" Text="{Binding SelectedElementTitle}" />
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding IsEditable}">
+                                        <!-- Text box -->
+                                        <TextBox shadUi:ControlAssist.Label="Text" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
+                                                 IsVisible="{Binding IsTextSelected}"
+                                                 Text="{Binding SelectedElement.Text}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsTextSelected}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Text height (m)"
+                                                     Text="{Binding SelectedElement.FontSize}" />
+                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Bottom">
+                                                <TextBlock Classes="FieldLabel" Text="Colour" />
+                                                <ctl:ColorPickerButton Color="{Binding SelectedElement.Color}" MinWidth="110" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsTextSelected}">
+                                            <CheckBox Content="Bold" IsChecked="{Binding SelectedElement.Bold}" />
+                                            <CheckBox Content="Frame" IsChecked="{Binding SelectedElement.Boxed}" />
+                                        </StackPanel>
+
+                                        <!-- Symbol -->
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSymbolSelected}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Label (optional)"
+                                                     PlaceholderText="e.g. Control desk" Text="{Binding SelectedElement.Label}" />
+                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Bottom">
+                                                <TextBlock Classes="FieldLabel" Text="Colour" />
+                                                <ctl:ColorPickerButton Color="{Binding SelectedElement.Color}" MinWidth="110" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Image -->
+                                        <TextBox shadUi:ControlAssist.Label="Opacity (0–1)" IsVisible="{Binding IsImageSelected}"
+                                                 Text="{Binding SelectedElement.Opacity}" />
+
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Width (m)" Text="{Binding SelectedElement.Width}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Depth (m)" Text="{Binding SelectedElement.Height}" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceXs}">
+                                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x (m)" Text="{Binding SelectedElement.X}" />
+                                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y (m)" Text="{Binding SelectedElement.Y}" />
+                                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Rotation °" Text="{Binding SelectedElement.Rotation}" />
+                                        </Grid>
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Classes="Outline IconButton" Margin="0,0,4,4" ToolTip.Tip="Rotate 90° left (Shift+R)"
+                                                    Command="{Binding RotateSelectedCommand}" CommandParameter="-90">
+                                                <LucideIcon Kind="RotateCcw" />
+                                            </Button>
+                                            <Button Classes="Outline IconButton" Margin="0,0,4,4" ToolTip.Tip="Rotate 90° right (R)"
+                                                    Command="{Binding RotateSelectedCommand}" CommandParameter="90">
+                                                <LucideIcon Kind="RotateCw" />
+                                            </Button>
+                                            <Button Classes="Outline IconButton" Margin="0,0,4,4" ToolTip.Tip="Mirror (e.g. swap the door hinge side)"
+                                                    IsVisible="{Binding IsSymbolSelected}"
+                                                    Command="{Binding MirrorSelectedCommand}">
+                                                <LucideIcon Kind="MirrorRectangular" />
+                                            </Button>
+                                            <Button Classes="Outline IconButton" Margin="0,0,4,4" ToolTip.Tip="Duplicate (Ctrl+D)"
+                                                    Command="{Binding DuplicateSelectedCommand}">
+                                                <LucideIcon Kind="Copy" />
+                                            </Button>
+                                            <Button Classes="Outline IconButton" Margin="0,0,4,4" ToolTip.Tip="Bring to front"
+                                                    Command="{Binding ArrangeSelectedCommand}" CommandParameter="Front">
+                                                <LucideIcon Kind="BringToFront" />
+                                            </Button>
+                                            <Button Classes="Outline IconButton" Margin="0,0,4,4" ToolTip.Tip="Send to back"
+                                                    Command="{Binding ArrangeSelectedCommand}" CommandParameter="Back">
+                                                <LucideIcon Kind="SendToBack" />
+                                            </Button>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Drag to move. Square handle resizes (Shift keeps proportions), round handle rotates in 15° steps (Shift for free rotation). Symbols are annotations only and do not change the shielding calculation." />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Status bar -->
+                    <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding CursorText}" />
+                        <TextBlock Grid.Column="1" Classes="Hint"
+                                   Text="Scroll to zoom  ·  middle/right-drag to pan  ·  Shift = horizontal/vertical  ·  Del deletes" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}"
+                           Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}"
+                           Text="{Binding ValidationMessage}" />
+                <SelectableTextBlock Grid.Column="0"
+                                     VerticalAlignment="Center"
+                                     TextWrapping="Wrap"
+                                     FontSize="{DynamicResource FontSizeBody}"
+                                     IsVisible="{Binding HasInfoMessage}"
+                                     Text="{Binding InfoMessage}" />
+
+                <!-- Report (any mode; uses what is currently entered) -->
+                <Button Grid.Column="1" Classes="Outline"
+                        ToolTip.Tip="Generate a PDF shielding report from the current design (floorplan without grid lines)"
+                        IsEnabled="{Binding !IsExporting}"
+                        Command="{Binding GenerateReportCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="Generate Report" />
+                    </StackPanel>
+                </Button>
+
+                <!-- View mode -->
+                <Button Grid.Column="2" Classes="Outline"
+                        IsVisible="{Binding IsViewMode}"
+                        Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Close" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="Primary"
+                        IsVisible="{Binding IsViewMode}"
+                        Command="{Binding SwitchToEditCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Pencil" />
+                        <TextBlock Text="Edit" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Create / edit mode -->
+                <Button Grid.Column="2" Classes="Outline"
+                        IsVisible="{Binding IsEditable}"
+                        Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="Primary"
+                        IsVisible="{Binding IsEditable}"
+                        Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="{Binding PrimaryButtonText}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

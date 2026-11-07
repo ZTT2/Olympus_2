@@ -1,0 +1,259 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// Shows a resource's file in a dialog: PDF (one page at a time), Word (.docx), images and plain text.
+/// Anything else offers to open the file in its default application.
+/// </summary>
+public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
+{
+    /// <summary>Text files bigger than this are cut off in the viewer.</summary>
+    public const int MaxTextBytes = 2 * 1024 * 1024;
+
+    public const double MinZoom = 25;
+    public const double MaxZoom = 300;
+
+    private readonly DialogManager _dialog;
+    private PdfRenderer? _pdf;
+    private int _renderVersion;
+    private bool _disposed;
+
+    public DocumentViewerViewModel(DialogManager dialog, string title, string filePath)
+    {
+        _dialog = dialog;
+        Title = title;
+        FilePath = filePath;
+        Kind = DocumentTypes.KindOf(filePath);
+    }
+
+    public string Title { get; }
+    public string FilePath { get; }
+    public string FileName => Path.GetFileName(FilePath);
+    public DocumentKind Kind { get; }
+    public string KindText => DocumentTypes.Describe(Kind);
+
+    public bool IsPdf => Kind == DocumentKind.Pdf;
+    public bool IsWord => Kind == DocumentKind.Word;
+    public bool IsImage => Kind == DocumentKind.Image;
+    public bool IsText => Kind == DocumentKind.Text;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowContent))]
+    private bool _isLoading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMessage), nameof(ShowContent))]
+    private string? _message;
+
+    public bool HasMessage => !string.IsNullOrWhiteSpace(Message);
+    public bool ShowContent => !IsLoading && !HasMessage;
+
+    // ------------------------------------------------------------------ content
+
+    /// <summary>The PDF page or image being shown.</summary>
+    [ObservableProperty] private Bitmap? _picture;
+
+    [ObservableProperty] private DocxDocument? _wordDocument;
+    [ObservableProperty] private string? _text;
+    [ObservableProperty] private bool _textTruncated;
+
+    // ------------------------------------------------------------------ pages (PDF)
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageText), nameof(CanGoBack), nameof(CanGoForward))]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand), nameof(NextPageCommand))]
+    private int _pageNumber = 1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageText), nameof(CanGoBack), nameof(CanGoForward), nameof(HasPages))]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand), nameof(NextPageCommand))]
+    private int _pageCount;
+
+    public bool HasPages => IsPdf && PageCount > 0;
+    public string PageText => PageCount == 0 ? string.Empty : $"Page {PageNumber} of {PageCount}";
+    public bool CanGoBack => PageNumber > 1;
+    public bool CanGoForward => PageNumber < PageCount;
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private Task PreviousPage() => GoToPage(PageNumber - 1);
+
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    private Task NextPage() => GoToPage(PageNumber + 1);
+
+    public async Task GoToPage(int number)
+    {
+        if (_pdf is null || number < 1 || number > PageCount) return;
+        PageNumber = number;
+        await RenderPdfPage();
+    }
+
+    // ------------------------------------------------------------------ zoom
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ZoomText), nameof(ZoomTransform))]
+    private double _zoom = 100;
+
+    public string ZoomText => $"{Zoom:0} %";
+    public ITransform ZoomTransform => new ScaleTransform(Zoom / 100, Zoom / 100);
+
+    [RelayCommand]
+    private void ZoomIn() => Zoom = Math.Min(MaxZoom, Zoom + 25);
+
+    [RelayCommand]
+    private void ZoomOut() => Zoom = Math.Max(MinZoom, Zoom - 25);
+
+    [RelayCommand]
+    private void ResetZoom() => Zoom = 100;
+
+    // ------------------------------------------------------------------ loading
+
+    /// <summary>Loads the file (reading and rendering happen off the UI thread).</summary>
+    public async Task LoadAsync()
+    {
+        if (!File.Exists(FilePath))
+        {
+            Message = "The file could not be found. It may have been moved or deleted.";
+            return;
+        }
+
+        if (Kind == DocumentKind.Unsupported)
+        {
+            Message = DocumentTypes.UnsupportedReason(FilePath) + " Use \"Open in app\" to open it in its default application.";
+            return;
+        }
+
+        IsLoading = true;
+        try
+        {
+            switch (Kind)
+            {
+                case DocumentKind.Pdf:
+                    var path = FilePath;
+                    _pdf = await Task.Run(() => new PdfRenderer(path));
+                    if (_disposed) { _pdf.Dispose(); _pdf = null; return; }
+                    PageCount = _pdf.PageCount;
+                    if (PageCount == 0) Message = "The PDF has no pages.";
+                    else await RenderPdfPage();
+                    break;
+                case DocumentKind.Word:
+                    var document = await Task.Run(() => DocxReader.Read(FilePath));
+                    WordDocument = document;
+                    if (document.Blocks.Count == 0) Message = "The Word document is empty.";
+                    break;
+                case DocumentKind.Image:
+                    Picture = await Task.Run(() =>
+                    {
+                        using var stream = File.OpenRead(FilePath);
+                        return new Bitmap(stream);
+                    });
+                    break;
+                case DocumentKind.Text:
+                    (Text, TextTruncated) = await Task.Run(() => ReadText(FilePath));
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not show {FilePath}: {e}");
+            Message = $"The {KindText.ToLowerInvariant()} could not be shown: {e.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task RenderPdfPage()
+    {
+        if (_pdf is not { } pdf) return;
+        var version = ++_renderVersion;
+        var index = PageNumber - 1;
+        try
+        {
+            var bitmap = await Task.Run(() => ToBitmap(pdf.RenderPage(index)));
+            if (version != _renderVersion || _disposed)
+            {
+                bitmap.Dispose();     // a newer page was asked for meanwhile
+                return;
+            }
+
+            var old = Picture;
+            Picture = bitmap;
+            old?.Dispose();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not render page {PageNumber} of {FilePath}: {e}");
+            Message = $"Page {PageNumber} could not be shown: {e.Message}";
+        }
+    }
+
+    internal static Bitmap ToBitmap(RenderedPage page)
+    {
+        var handle = GCHandle.Alloc(page.Bgra, GCHandleType.Pinned);
+        try
+        {
+            return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Opaque, handle.AddrOfPinnedObject(),
+                new PixelSize(page.Width, page.Height), new Vector(96, 96), page.Width * 4);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    internal static (string Text, bool Truncated) ReadText(string path)
+    {
+        using var stream = File.OpenRead(path);
+        var truncated = stream.Length > MaxTextBytes;
+        var buffer = new byte[Math.Min(stream.Length, MaxTextBytes)];
+        var read = 0;
+        while (read < buffer.Length)
+        {
+            var n = stream.Read(buffer, read, buffer.Length - read);
+            if (n == 0) break;
+            read += n;
+        }
+
+        using var reader = new StreamReader(new MemoryStream(buffer, 0, read), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return (reader.ReadToEnd(), truncated);
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    [RelayCommand]
+    private async Task OpenExternally(Control? anchor)
+    {
+        if (!await LauncherService.OpenFileAsync(anchor, FilePath))
+            Message ??= "The file could not be opened in its default application.";
+    }
+
+    [RelayCommand]
+    private void Close() => _dialog.Close(this);
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _renderVersion++;
+        _pdf?.Dispose();
+        _pdf = null;
+        Picture?.Dispose();
+        Picture = null;
+        GC.SuppressFinalize(this);
+    }
+}

@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "unitType": "Mammography (Monitor)",
+  "name": "Mammography workstation monitor survey (sample)",
+  "description": "Annual evaluation of a diagnostic review workstation display.",
+  "equipment": [
+    "Calibrated photometer",
+    "AAPM TG18 / manufacturer test patterns"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use."
+  ],
+  "tests": [
+    {
+      "id": "maxLuminance",
+      "name": "Maximum luminance",
+      "section": "Display",
+      "method": "value",
+      "resultUnit": "cd/m²",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "lmax",
+          "label": "Maximum luminance (TG18-LN12-18)",
+          "nominal": 450,
+          "unit": "cd/m²"
+        }
+      ],
+      "limits": {
+        "min": 420
+      },
+      "criteria": "Maximum luminance at least 420 cd/m² (sample limit).",
+      "walkthrough": {
+        "purpose": "Checks the display is bright enough for diagnosis.",
+        "equipment": [
+          "Calibrated photometer"
+        ],
+        "steps": [
+          "Display the TG18-LN12-18 pattern.",
+          "Measure luminance at the centre of the screen with the photometer."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Barco",
+            "note": "The QAWeb front-sensor reading can be used if it has been cross-calibrated this year."
+          }
+        ]
+      },
+      "sample": {
+        "spread": 0.04
+      }
+    },
+    {
+      "id": "luminanceRatio",
+      "name": "Luminance ratio",
+      "section": "Display",
+      "method": "value",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "ratio",
+          "label": "Lmax / Lmin",
+          "nominal": 500
+        }
+      ],
+      "limits": {
+        "min": 250
+      },
+      "criteria": "Luminance ratio at least 250.",
+      "walkthrough": {
+        "purpose": "Checks contrast range.",
+        "equipment": [
+          "Photometer"
+        ],
+        "steps": [
+          "Measure Lmin on the TG18-LN12-01 pattern and divide Lmax by it."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "uniformity",
+      "name": "Luminance uniformity",
+      "section": "Display",
+      "method": "value",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "nonuniformity",
+          "label": "Maximum non-uniformity",
+          "nominal": 12,
+          "unit": "%"
+        }
+      ],
+      "limits": {
+        "max": 30
+      },
+      "criteria": "Non-uniformity no greater than 30 %.",
+      "walkthrough": {
+        "purpose": "Checks uniformity across the screen.",
+        "equipment": [
+          "Photometer"
+        ],
+        "steps": [
+          "Display the TG18-UN80 pattern.",
+          "Measure the centre and four corners; non-uniformity = 200 × (max − min)/(max + min)."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.15
+      }
+    },
+    {
+      "id": "visual",
+      "name": "Visual pattern check",
+      "section": "Display",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "tg18qc",
+          "label": "TG18-QC pattern: all low-contrast patches visible"
+        },
+        {
+          "id": "artifacts",
+          "label": "No artefacts or pixel defects"
+        },
+        {
+          "id": "ambient",
+          "label": "Reading room ambient light appropriate"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "A visual check of the display with test patterns.",
+        "equipment": [
+          "TG18-QC pattern"
+        ],
+        "steps": [
+          "View the pattern from a normal reading distance.",
+          "Check each item and mark Pass, Fail or N/A."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

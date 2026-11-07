@@ -1,0 +1,517 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using QuestPDF;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace Olympus_2.Services;
+
+/// <summary>Everything the shielding report needs; build it on the UI thread, generate anywhere.</summary>
+public sealed record ShieldingReportData(
+    Sites Site,
+    Units Unit,
+    ShieldingDesign Design,
+    FloorplanModel? Floorplan,
+    byte[]? FloorplanImage);
+
+/// <summary>
+/// Builds the shielding design summary report (PDF) with QuestPDF. Barrier results are recalculated
+/// from the design's inputs with the same <see cref="ArcherCalculator"/> the editor uses, so the
+/// report always shows the working behind each number.
+/// </summary>
+public static class ShieldingReportService
+{
+    /// <summary>
+    /// Gathers a saved design's report inputs, including the rendered floorplan. Call on the UI thread;
+    /// then <see cref="GeneratePdf"/> can run anywhere.
+    /// </summary>
+    public static ShieldingReportData CreateData(Sites site, Units unit, ShieldingDesign design)
+    {
+        var floorplan = FloorplanModel.FromJson(design.FloorplanData);
+        var underlay = ImageService.TryLoad(floorplan.UnderlayPath);
+        var image = ExportService.RenderFloorplanPng(floorplan, underlay, showGrid: false)
+                    ?? ExportService.ToPng(ImageService.TryLoad(design.FloorplanImagePath));
+        return new ShieldingReportData(site, unit, design, floorplan.IsEmpty ? null : floorplan, image);
+    }
+
+    // Grayscale palette to match the app.
+    private const string Ink = "#111113";
+    private const string Muted = "#5F5F66";
+    private const string Rule = "#D4D4D8";
+    private const string Fill = "#F4F4F5";
+    private const string HeaderFill = "#E4E4E7";
+    private const string Warn = "#B42318";
+
+    private static readonly CultureInfo C = CultureInfo.CurrentCulture;
+    private static bool _configured;
+
+    private static void Configure()
+    {
+        if (_configured) return;
+        // Community licence: free for individuals, non-profits and organisations under USD 1M annual
+        // revenue. Larger organisations need a QuestPDF Professional/Enterprise licence.
+        Settings.License = LicenseType.Community;
+        // Never fail a report over a single unusual character typed into a name or note.
+        Settings.ThrowOnMissingTextGlyphs = false;
+        _configured = true;
+    }
+
+    private sealed record BarrierLine(ShieldingBarrier Barrier, BarrierResult Result, ThicknessParser.Additional? Additional);
+
+    public static byte[] GeneratePdf(ShieldingReportData data)
+    {
+        using var ms = new MemoryStream();
+        Generate(data, ms);
+        return ms.ToArray();
+    }
+
+    public static void Generate(ShieldingReportData data, Stream output)
+    {
+        Configure();
+        var lines = data.Design.Barriers.Select(b => Calculate(data.Design, b)).ToList();
+
+        Document.Create(doc =>
+        {
+            doc.Page(page =>
+            {
+                page.Size(PageSizes.Letter.Landscape());
+                page.Margin(0.55f, Unit.Inch);
+                page.PageColor(Colors.White);
+                // Lato ships with QuestPDF (covers Latin, Greek and the superscripts used here), so the
+                // report looks the same on Windows, macOS and Linux without relying on system fonts.
+                page.DefaultTextStyle(s => s.FontSize(8.5f).FontColor(Ink).FontFamily("Lato"));
+
+                page.Header().Element(h => Header(h, data));
+                page.Content().PaddingVertical(10).Column(col =>
+                {
+                    col.Spacing(14);
+                    col.Item().Element(c => TitleBlock(c, data));
+                    col.Item().Element(c => InfoPanels(c, data));
+                    col.Item().Element(c => ResultsTable(c, lines));
+                    col.Item().Element(c => FloorplanSection(c, data));
+                    if (data.Floorplan is { Zones.Count: > 0 } fp)
+                        col.Item().Element(c => ZonesTable(c, fp));
+                    col.Item().Element(c => CalculationDetails(c, lines));
+                    if (!string.IsNullOrWhiteSpace(data.Design.Notes))
+                        col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Design.Notes!)));
+                    col.Item().Element(MethodSection);
+                });
+                page.Footer().Element(f => Footer(f, data));
+            });
+        })
+        .WithMetadata(new DocumentMetadata
+        {
+            Title = $"Shielding Design – {data.Design.Name}",
+            Author = data.Design.Designer ?? "Olympus",
+            Subject = $"{data.Site.Name} – {ExportService.UnitLabel(data.Unit)}",
+            Creator = "Olympus",
+            Producer = "Olympus (QuestPDF)"
+        })
+        .GeneratePdf(output);
+    }
+
+    // ------------------------------------------------------------------ calculation
+
+    private static BarrierLine Calculate(ShieldingDesign d, ShieldingBarrier b)
+    {
+        var primary = b.BarrierType == "Primary";
+        var result = ArcherCalculator.Calculate(new BarrierInputs(
+            d.WorkloadDistribution,
+            d.PatientsPerWeek,
+            d.WorkloadPerPatient,
+            primary,
+            b.Material,
+            b.Distance,
+            b.OccupancyFactor,
+            primary ? b.UseFactor ?? 1 : 1,
+            b.DesignGoal,
+            b.Preshielding,
+            b.PreshieldingCustom,
+            d.BeamKvp,
+            d.TubeOutput,
+            b.SecondaryKerma));
+
+        var additional = result.Ok
+            ? ThicknessParser.AdditionalNeeded(b.Thickness, result.RequiredThickness, result.RequiredLeadEquivalent, b.Material)
+            : null;
+        return new BarrierLine(b, result, additional);
+    }
+
+    // ------------------------------------------------------------------ page chrome
+
+    private static void Header(IContainer c, ShieldingReportData data)
+    {
+        c.BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(6).Row(row =>
+        {
+            row.RelativeItem().Column(col =>
+            {
+                col.Item().Text("SHIELDING DESIGN REPORT").FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
+                col.Item().Text(data.Design.Name ?? "Shielding design").FontSize(11).SemiBold();
+            });
+            row.RelativeItem().AlignRight().Column(col =>
+            {
+                col.Item().AlignRight().Text($"{data.Site.Name} · {ExportService.UnitLabel(data.Unit)}").FontSize(8.5f);
+                col.Item().AlignRight().Text($"{data.Design.RevisionDisplay} · {data.Design.Status ?? "—"}")
+                    .FontSize(8).FontColor(Muted);
+            });
+        });
+    }
+
+    private static void Footer(IContainer c, ShieldingReportData data)
+    {
+        c.BorderTop(0.75f).BorderColor(Rule).PaddingTop(5).Row(row =>
+        {
+            row.RelativeItem().Text(
+                    $"Generated {DateTime.Now.ToString("g", C)} by Olympus · Method: NCRP Report No. 147 (2004)")
+                .FontSize(7.5f).FontColor(Muted);
+            row.AutoItem().Text(t =>
+            {
+                t.DefaultTextStyle(s => s.FontSize(7.5f).FontColor(Muted));
+                t.Span("Page ");
+                t.CurrentPageNumber();
+                t.Span(" of ");
+                t.TotalPages();
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ sections
+
+    private static void TitleBlock(IContainer c, ShieldingReportData data)
+    {
+        var site = data.Site;
+        var address = string.Join(", ", new[]
+        {
+            site.AddressLine1, site.AddressLine2, site.City,
+            string.Join(" ", new[] { site.State, site.ZIP }.Where(s => !string.IsNullOrWhiteSpace(s)))
+        }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        c.Column(col =>
+        {
+            col.Item().Text(data.Design.Name ?? "Shielding design").FontSize(20).SemiBold();
+            col.Item().Text($"{site.Name} · {data.Unit.Modality} · {ExportService.UnitLabel(data.Unit)}" +
+                            (string.IsNullOrWhiteSpace(data.Unit.Room) ? "" : $" · Room {data.Unit.Room}"))
+                .FontSize(10.5f).FontColor(Muted);
+            if (address.Length > 0)
+                col.Item().Text(address).FontSize(8.5f).FontColor(Muted);
+        });
+    }
+
+    private static void InfoPanels(IContainer c, ShieldingReportData data)
+    {
+        var d = data.Design;
+        var u = data.Unit;
+        var s = data.Site;
+
+        c.Row(row =>
+        {
+            row.Spacing(12);
+            row.RelativeItem().Element(x => KeyValuePanel(x, "Facility & equipment", new (string, string?)[]
+            {
+                ("Site", s.Name),
+                ("Facility", s.FacilityName ?? u.FacilityName),
+                ("Modality", u.Modality),
+                ("Make / model", ExportService.UnitLabel(u)),
+                ("Serial number", u.SerialNumber),
+                ("Room", u.Room),
+                ("Department", u.Department)
+            }));
+
+            row.RelativeItem().Element(x => KeyValuePanel(x, "Design", new (string, string?)[]
+            {
+                ("Design type", d.DesignType),
+                ("Status", d.Status),
+                ("Revision", d.Revision?.ToString(C)),
+                ("Designer", d.Designer),
+                ("Created", d.CreatedDate?.ToLocalTime().ToString("d", C)),
+                ("Last modified", d.ModifiedDate?.ToLocalTime().ToString("d", C)),
+                ("Barriers", d.Barriers.Count.ToString(C))
+            }));
+
+            var dataSource = d.BeamKvp is { } kvp
+                ? $"NCRP 147 Table A.1 at {kvp} kVp"
+                : "Workload-distribution fits (constants file)";
+            row.RelativeItem().Element(x => KeyValuePanel(x, "Workload", new (string, string?)[]
+            {
+                ("Workload distribution", d.WorkloadDistribution),
+                ("Patients per week (N)", Num(d.PatientsPerWeek, "0.#")),
+                ("Workload per patient (W)", Num(d.WorkloadPerPatient, "0.###", " mA·min")),
+                ("Total weekly workload", Num(d.TotalWorkload, "0.#", " mA·min/wk")),
+                ("Transmission data (α, β, γ)", dataSource),
+                ("Primary kerma K_P¹", d.TubeOutput is > 0
+                    ? $"Tube output {d.TubeOutput.Value.ToString("0.####", C)} mGy/mA·min × W"
+                    : "NCRP 147 Table 4.5"),
+                ("Secondary kerma K_sec¹", "NCRP 147 Table 4.7")
+            }));
+        });
+    }
+
+    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines)
+    {
+        Section(c, "Barrier requirements", body =>
+        {
+            if (lines.Count == 0)
+            {
+                body.Text("No barriers have been defined.").FontColor(Muted);
+                return;
+            }
+
+            body.Column(outer =>
+            {
+                outer.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cols =>
+                    {
+                        cols.ConstantColumn(18);   // #
+                        cols.RelativeColumn(1.6f); // barrier
+                        cols.RelativeColumn(0.9f); // type
+                        cols.RelativeColumn(1.4f); // adjacent
+                        cols.RelativeColumn(1.1f); // material
+                        cols.RelativeColumn(0.55f); // d
+                        cols.RelativeColumn(0.5f); // T
+                        cols.RelativeColumn(0.5f); // U
+                        cols.RelativeColumn(0.6f); // P
+                        cols.RelativeColumn(1.6f); // preshield / Ksec
+                        cols.RelativeColumn(0.9f); // existing
+                        cols.RelativeColumn(1.0f); // required
+                        cols.RelativeColumn(0.8f); // Pb eq
+                        cols.RelativeColumn(1.0f); // additional
+                    });
+
+                    t.Header(h =>
+                    {
+                        foreach (var title in new[]
+                                 {
+                                     "#", "Barrier", "Type", "Adjacent area", "Material", "d (m)", "T", "U", "P (mGy/wk)",
+                                     "Preshielding / K¹sec", "Existing", "Required", "Pb equiv.", "Additional"
+                                 })
+                            h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(7.5f);
+                    });
+
+                    var i = 0;
+                    foreach (var line in lines)
+                    {
+                        i++;
+                        var b = line.Barrier;
+                        var r = line.Result;
+                        var primary = b.BarrierType == "Primary";
+                        var shade = i % 2 == 0;
+
+                        Cell(t, shade).Text(i.ToString(C)).FontColor(Muted);
+                        Cell(t, shade).Text(b.Name ?? "—").SemiBold();
+                        Cell(t, shade).Text(b.BarrierType ?? "—");
+                        Cell(t, shade).Text(b.AdjacentArea ?? "—");
+                        Cell(t, shade).Text(b.Material ?? "—");
+                        Cell(t, shade).Text(Num(b.Distance, "0.##"));
+                        Cell(t, shade).Text(Num(b.OccupancyFactor, "0.###"));
+                        Cell(t, shade).Text(primary ? Num(b.UseFactor ?? 1, "0.###") : "—");
+                        Cell(t, shade).Text(Num(b.DesignGoal, "0.###"));
+                        Cell(t, shade).Text(primary
+                            ? PreshieldLabel(b)
+                            : NcrpTable47.Normalize(b.SecondaryKerma));
+                        Cell(t, shade).Text(string.IsNullOrWhiteSpace(b.Thickness) ? "—" : b.Thickness!);
+
+                        if (!r.Ok)
+                        {
+                            Cell(t, shade).Text("Not calculated").FontColor(Warn);
+                            Cell(t, shade).Text("—");
+                            Cell(t, shade).Text("—");
+                            continue;
+                        }
+
+                        var req = r.RequiredThickness is > 0 ? Num(r.RequiredThickness, "0.##", " mm") : "None";
+                        Cell(t, shade).Text(req).SemiBold();
+                        Cell(t, shade).Text(b.Material == "Lead" ? "—" : Num(r.RequiredLeadEquivalent, "0.##", " mm"));
+                        var add = line.Additional;
+                        var addText = add is null
+                            ? "—"
+                            : add.Value.Millimetres <= 0
+                                ? "0 mm"
+                                : add.Value.Millimetres.ToString("0.##", C) + (add.Value.InLead ? " mm Pb" : " mm");
+                        var addCell = Cell(t, shade).Text(addText);
+                        if (add is { Millimetres: > 0 }) addCell.SemiBold();
+                    }
+                });
+
+                var problems = lines.Where(l => !l.Result.Ok).ToList();
+                foreach (var p in problems)
+                    outer.Item().PaddingTop(3).Text($"{p.Barrier.Name}: {p.Result.Problem}").FontSize(7.5f).FontColor(Warn);
+            });
+        });
+    }
+
+    private static void FloorplanSection(IContainer c, ShieldingReportData data)
+    {
+        c.ShowEntire().Element(x => Section(x, "Floorplan", body =>
+        {
+            if (data.FloorplanImage is null)
+            {
+                body.Text("No floorplan has been drawn or imported for this design.").FontColor(Muted);
+                return;
+            }
+
+            body.Column(col =>
+            {
+                col.Item().Border(0.75f).BorderColor(Rule).Padding(4).MaxHeight(320)
+                    .AlignCenter().Image(data.FloorplanImage).FitArea();
+                col.Item().PaddingTop(4).Text(
+                        "Dashed lines show the source-to-barrier distances; d is measured to the occupied point 0.3 m beyond each barrier.")
+                    .FontSize(7.5f).FontColor(Muted);
+            });
+        }));
+    }
+
+    private static void ZonesTable(IContainer c, FloorplanModel fp)
+    {
+        Section(c, "Occupied areas", body =>
+        {
+            body.Table(t =>
+            {
+                t.ColumnsDefinition(cols =>
+                {
+                    cols.RelativeColumn(1.4f);
+                    cols.RelativeColumn(3f);
+                    cols.RelativeColumn(0.7f);
+                    cols.RelativeColumn(1f);
+                    cols.RelativeColumn(0.9f);
+                });
+                t.Header(h =>
+                {
+                    foreach (var title in new[] { "Area", "Description", "Occupancy T", "Area type", "P (mGy/wk)" })
+                        h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(7.5f);
+                });
+                var i = 0;
+                foreach (var z in fp.Zones)
+                {
+                    var shade = ++i % 2 == 0;
+                    Cell(t, shade).Text(z.Name ?? "Area").SemiBold();
+                    Cell(t, shade).Text(string.IsNullOrWhiteSpace(z.Description) ? "—" : z.Description!);
+                    Cell(t, shade).Text(z.Occupancy.ToString("0.###", C));
+                    Cell(t, shade).Text(z.AreaType);
+                    Cell(t, shade).Text(z.DesignGoal.ToString("0.##", C));
+                }
+            });
+        });
+    }
+
+    private static void CalculationDetails(IContainer c, IReadOnlyList<BarrierLine> lines)
+    {
+        if (lines.Count == 0) return;
+        Section(c, "Calculation details", body =>
+        {
+            body.Column(col =>
+            {
+                col.Spacing(8);
+                foreach (var line in lines)
+                {
+                    var b = line.Barrier;
+                    col.Item().ShowEntire().Border(0.75f).BorderColor(Rule).Padding(7).Column(inner =>
+                    {
+                        inner.Spacing(2);
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text($"{b.Name ?? "Barrier"}  ·  {b.BarrierType}  ·  {b.Material}").SemiBold();
+                            r.AutoItem().Text(line.Result.Ok
+                                    ? line.Result.RequiredThickness is > 0
+                                        ? $"Required {line.Result.RequiredThickness.Value.ToString("0.##", C)} mm"
+                                        : "No shielding required"
+                                    : "Not calculated")
+                                .SemiBold().FontColor(line.Result.Ok ? Ink : Warn);
+                        });
+                        foreach (var step in line.Result.Detail.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                            inner.Item().Text(step).FontSize(8).FontColor(step.StartsWith("Note", StringComparison.Ordinal) ? Muted : Ink);
+                        if (line.Additional is { } add)
+                            inner.Item().Text(add.Millimetres <= 0
+                                    ? $"Existing ({b.Thickness}) is sufficient – additional = 0 mm"
+                                    : $"Additional = max(0, required − existing{(string.IsNullOrWhiteSpace(b.Thickness) ? " (none)" : $" {b.Thickness}")}) = {add.Millimetres.ToString("0.##", C)} {(add.InLead ? "mm Pb" : "mm " + b.Material)}")
+                                .FontSize(8).SemiBold();
+                        if (!string.IsNullOrWhiteSpace(b.Notes))
+                            inner.Item().Text("Notes: " + b.Notes).FontSize(8).FontColor(Muted);
+                    });
+                }
+            });
+        });
+    }
+
+    private static void MethodSection(IContainer c)
+    {
+        Section(c, "Method and assumptions", body =>
+        {
+            body.Column(col =>
+            {
+                col.Spacing(3);
+                foreach (var line in new[]
+                         {
+                             "Barrier requirements follow NCRP Report No. 147, Structural Shielding Design for Medical X-Ray Imaging Facilities (2004).",
+                             "Unshielded air kerma: K(0) = K¹ · U · N / d², with K¹ scaled by W / W_norm. Primary K_P¹ from Table 4.5 (or measured tube output × W); secondary K_sec¹ from Table 4.7 for the selected component.",
+                             "Required transmission: B = P / (T · K(0)). Thickness from the inverse Archer equation x = 1/(αγ) · ln[(B^−γ + β/α)/(1 + β/α)].",
+                             "Primary barriers: preshielding x_pre (Table 4.6 or custom) is subtracted, x_barrier = max(0, x − x_pre). Use factor U applies to primary barriers only.",
+                             "Design goals P: 0.1 mGy/wk air kerma for controlled areas, 0.02 mGy/wk for uncontrolled areas. Distances are to an occupied point 0.3 m beyond the barrier.",
+                             "Additional shielding = max(0, required − existing). Existing values entered as lead equivalents (\"mm Pb\") are compared with the required lead equivalent.",
+                             "This report is a design aid. Results must be reviewed and approved by a qualified expert and checked against applicable state regulations before construction."
+                         })
+                    col.Item().Row(r =>
+                    {
+                        r.ConstantItem(10).Text("•").FontColor(Muted);
+                        r.RelativeItem().Text(line).FontSize(8);
+                    });
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static void Section(IContainer c, string title, Action<IContainer> body)
+    {
+        // Start the section on a new page rather than leave its heading alone at the bottom.
+        c.EnsureSpace(110).Column(col =>
+        {
+            col.Item().PaddingBottom(5).BorderBottom(0.75f).BorderColor(Rule)
+                .Text(title.ToUpperInvariant()).FontSize(8).SemiBold().FontColor(Muted).LetterSpacing(0.06f);
+            col.Item().PaddingTop(6).Element(body);
+        });
+    }
+
+    private static void KeyValuePanel(IContainer c, string title, IEnumerable<(string Key, string? Value)> rows)
+    {
+        c.Border(0.75f).BorderColor(Rule).Background(Fill).Padding(8).Column(col =>
+        {
+            col.Spacing(3);
+            col.Item().PaddingBottom(2).Text(title.ToUpperInvariant()).FontSize(7.5f).SemiBold().FontColor(Muted)
+                .LetterSpacing(0.06f);
+            foreach (var (key, value) in rows)
+            {
+                col.Item().Row(r =>
+                {
+                    r.RelativeItem(1.1f).Text(key).FontColor(Muted);
+                    r.RelativeItem(1.6f).Text(string.IsNullOrWhiteSpace(value) ? "—" : value!);
+                });
+            }
+        });
+    }
+
+    private static IContainer HeaderCell(IContainer c) =>
+        c.Background(HeaderFill).PaddingVertical(4).PaddingHorizontal(4);
+
+    private static IContainer Cell(TableDescriptor t, bool shade)
+    {
+        // ShowEntire keeps each row on one page instead of splitting it across a page break.
+        var cell = t.Cell().ShowEntire().BorderBottom(0.5f).BorderColor(Rule);
+        if (shade) cell = cell.Background(Fill);
+        return cell.PaddingVertical(3.5f).PaddingHorizontal(4);
+    }
+
+    private static string PreshieldLabel(ShieldingBarrier b) =>
+        b.Preshielding == ShieldingConstantsService.PreshieldCustom
+            ? $"Custom {Num(b.PreshieldingCustom, "0.##", " mm")}"
+            : string.IsNullOrWhiteSpace(b.Preshielding) ? ShieldingConstantsService.PreshieldNone : b.Preshielding!;
+
+    private static string Num(double? v, string format, string suffix = "") =>
+        v is { } x ? x.ToString(format, C) + suffix : "—";
+}

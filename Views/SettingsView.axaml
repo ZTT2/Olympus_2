@@ -1,0 +1,225 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:SettingsViewModel"
+             x:Class="Olympus_2.Views.SettingsView">
+
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,0,8,0">
+
+                <!-- ================= Left: this computer ================= -->
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
+
+                    <!-- Appearance -->
+                    <Border Classes="Panel">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <TextBlock Classes="PanelTitle" Text="Appearance" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
+                                <ComboBox HorizontalAlignment="Left" Width="420"
+                                          shadUi:ControlAssist.Label="Theme"
+                                          ItemsSource="{Binding ThemeOptions}"
+                                          SelectedItem="{Binding Theme}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Display -->
+                    <Border Classes="Panel">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="PanelTitle" Text="Display" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                               Text="{Binding CurrentScaleText}" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                                <ComboBox HorizontalAlignment="Left" Width="420"
+                                          shadUi:ControlAssist.Label="UI scale"
+                                          ItemsSource="{Binding ScaleModes}"
+                                          SelectedItem="{Binding ScaleMode}" />
+
+                                <StackPanel Spacing="4" IsVisible="{Binding IsAutomaticScale}">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="FieldLabel" Text="Size adjustment" />
+                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SizeAdjustmentText}" />
+                                    </Grid>
+                                    <Slider Minimum="70" Maximum="150" SmallChange="5" LargeChange="10"
+                                            TickFrequency="5" IsSnapToTickEnabled="True"
+                                            Value="{Binding SizeAdjustment}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Olympus fits itself to the screen; this makes everything larger or smaller than that." />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4" IsVisible="{Binding IsFixedScale}">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="FieldLabel" Text="Scale" />
+                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding FixedScaleText}" />
+                                    </Grid>
+                                    <Slider Minimum="50" Maximum="200" SmallChange="5" LargeChange="10"
+                                            TickFrequency="5" IsSnapToTickEnabled="True"
+                                            Value="{Binding FixedScale}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="The same size on every screen; 100 % is the size Olympus was designed at." />
+                                </StackPanel>
+
+                                <CheckBox Content="Full screen (no window frame)" IsChecked="{Binding StartFullScreen}" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Primary" IsEnabled="{Binding HasDisplayChanges}"
+                                            Command="{Binding ApplyDisplayCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Check" />
+                                            <TextBlock Text="Apply" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" Command="{Binding ResetDisplayCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="RotateCcw" />
+                                            <TextBlock Text="Reset to Defaults" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- About -->
+                    <Border Classes="Panel">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <TextBlock Classes="PanelTitle" Text="About Olympus" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="6">
+                                    <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Version" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding Version}" />
+                                    <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Data folder" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DataFolder}" />
+                                    <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Database" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
+                                    <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Display settings" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SettingsFile}" />
+                                </Grid>
+                                <Button Classes="Outline" HorizontalAlignment="Left"
+                                        Command="{Binding OpenDataFolderCommand}" CommandParameter="{Binding $self}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Open Data Folder" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- ================= Right: your account ================= -->
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
+
+                    <!-- Profile -->
+                    <Border Classes="Panel">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="PanelTitle" Text="Your Profile" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                               Text="{Binding AccessLevelName}" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}"
+                                        IsEnabled="{Binding HasAccount}">
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                                    <TextBox Grid.Row="0" Grid.Column="0" IsReadOnly="True"
+                                             shadUi:ControlAssist.Label="Username"
+                                             ToolTip.Tip="An administrator can change usernames on the Admin page"
+                                             Text="{Binding Username}" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Title"
+                                             PlaceholderText="e.g. MS, DABR" Text="{Binding UserTitle}" />
+                                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="First name"
+                                             Text="{Binding FirstName}" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Last name"
+                                             Text="{Binding LastName}" />
+                                    <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Role"
+                                             PlaceholderText="e.g. Medical Physicist" Text="{Binding Role}" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Email"
+                                             Text="{Binding Email}" />
+                                    <TextBox Grid.Row="3" Grid.Column="0" shadUi:ControlAssist.Label="Phone"
+                                             Text="{Binding Phone}" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" shadUi:ControlAssist.Label="Office"
+                                             Text="{Binding Office}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               FontSize="{DynamicResource FontSizeBody}"
+                                               Foreground="{DynamicResource ErrorColor}"
+                                               IsVisible="{Binding HasProfileMessage}"
+                                               Text="{Binding ProfileMessage}" />
+                                    <Button Grid.Column="1" Classes="Primary" Command="{Binding SaveProfileCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Save" />
+                                            <TextBlock Text="Save Profile" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Password -->
+                    <Border Classes="Panel">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <TextBlock Classes="PanelTitle" Text="Password" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}"
+                                        IsEnabled="{Binding HasAccount}">
+                                <Border Classes="PhotoFrame" Padding="14,10"
+                                        IsVisible="{Binding PasswordChangeRequired}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <LucideIcon Kind="TriangleAlert" Size="18" VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource ErrorColor}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                   Text="Your account is using a default or temporary password. Please choose a new one." />
+                                    </Grid>
+                                </Border>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <TextBox Grid.Column="0" PasswordChar="•" shadUi:ControlAssist.Label="Current password"
+                                             Text="{Binding CurrentPassword}" />
+                                    <TextBox Grid.Column="1" PasswordChar="•" shadUi:ControlAssist.Label="New password"
+                                             Text="{Binding NewPassword}" />
+                                    <TextBox Grid.Column="2" PasswordChar="•" shadUi:ControlAssist.Label="Confirm new password"
+                                             Text="{Binding ConfirmPassword}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               FontSize="{DynamicResource FontSizeBody}"
+                                               Foreground="{DynamicResource ErrorColor}"
+                                               IsVisible="{Binding HasPasswordMessage}"
+                                               Text="{Binding PasswordMessage}" />
+                                    <Button Grid.Column="1" Classes="Primary" Command="{Binding ChangePasswordCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="KeyRound" />
+                                            <TextBlock Text="Change Password" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <shadUi:ToastHost Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

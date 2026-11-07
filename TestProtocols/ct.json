@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "unitType": "CT",
+  "name": "CT annual survey (sample)",
+  "description": "Annual performance evaluation of a CT scanner using the ACR CT phantom.",
+  "equipment": [
+    "ACR CT accreditation phantom (Gammex 464)",
+    "CTDI head and body phantoms",
+    "100 mm pencil chamber and electrometer"
+  ],
+  "generalNotes": [
+    "Sample protocol: the tests, limits and notes below are placeholders to demonstrate the testing workflow. Replace them with the approved protocol before clinical use.",
+    "Warm up the tube and run the daily air calibration before testing."
+  ],
+  "tests": [
+    {
+      "id": "waterHu",
+      "name": "CT number of water",
+      "section": "Image quality",
+      "method": "deviation",
+      "resultUnit": "HU",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "water",
+          "label": "Mean CT number, water (module 1)",
+          "nominal": 0,
+          "unit": "HU"
+        }
+      ],
+      "limits": {
+        "min": -7,
+        "max": 7
+      },
+      "criteria": "Water CT number within ±7 HU (ACR criterion; ±5 HU recommended).",
+      "walkthrough": {
+        "purpose": "Checks CT number calibration, which underpins quantitative reading.",
+        "equipment": [
+          "ACR CT phantom"
+        ],
+        "steps": [
+          "Align the phantom using the external marks and the laser lights.",
+          "Scan module 1 with the clinical adult abdomen technique.",
+          "Place a ~200 mm² ROI in the water region and record the mean."
+        ],
+        "notes": [],
+        "manufacturerNotes": [
+          {
+            "make": "Siemens",
+            "note": "Use the 'ACR' protocol in the QA folder if the site has one set up."
+          },
+          {
+            "make": "GE",
+            "note": "Run the daily QA (fast cal) first; a stale air cal shifts the water value."
+          }
+        ]
+      },
+      "reference": "ACR CT QC Manual",
+      "sample": {
+        "spread": 1.6,
+        "absolute": true
+      }
+    },
+    {
+      "id": "noise",
+      "name": "Image noise",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "HU",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "sd",
+          "label": "Standard deviation, uniformity module (centre ROI)",
+          "nominal": 5.5,
+          "unit": "HU"
+        }
+      ],
+      "limits": {
+        "max": 8
+      },
+      "criteria": "Noise no greater than 8 HU for the reference technique (sample limit).",
+      "walkthrough": {
+        "purpose": "Tracks image noise for a fixed technique; an increase can mean a detector or tube problem.",
+        "equipment": [
+          "ACR CT phantom"
+        ],
+        "steps": [
+          "Scan module 3 with the reference technique.",
+          "Record the standard deviation in a central ROI."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.06
+      }
+    },
+    {
+      "id": "uniformity",
+      "name": "CT number uniformity",
+      "section": "Image quality",
+      "method": "deviation",
+      "resultUnit": "HU",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "edge",
+          "label": "Largest edge − centre difference (module 3)",
+          "nominal": 0,
+          "unit": "HU"
+        }
+      ],
+      "limits": {
+        "min": -5,
+        "max": 5
+      },
+      "criteria": "Edge-to-centre difference within ±5 HU.",
+      "walkthrough": {
+        "purpose": "Checks the image is uniform across the field (no cupping or capping).",
+        "equipment": [
+          "ACR CT phantom"
+        ],
+        "steps": [
+          "Place ROIs at the centre and at 12, 3, 6 and 9 o'clock in module 3.",
+          "Enter the largest edge-minus-centre difference (keep its sign)."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 1.2,
+        "absolute": true
+      }
+    },
+    {
+      "id": "highContrast",
+      "name": "High contrast resolution",
+      "section": "Image quality",
+      "method": "value",
+      "resultUnit": "lp/cm",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "lpcm",
+          "label": "Highest bar pattern visible (module 4)",
+          "nominal": 7,
+          "unit": "lp/cm"
+        }
+      ],
+      "limits": {
+        "min": 6
+      },
+      "criteria": "At least 6 lp/cm visible with the adult abdomen technique.",
+      "walkthrough": {
+        "purpose": "Checks spatial resolution.",
+        "equipment": [
+          "ACR CT phantom"
+        ],
+        "steps": [
+          "Display module 4 with a narrow window (e.g. W 100, L 1100).",
+          "Record the highest bar pattern seen."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.06
+      }
+    },
+    {
+      "id": "sliceThickness",
+      "name": "Slice thickness accuracy",
+      "section": "Geometry",
+      "method": "deviation",
+      "resultUnit": "mm",
+      "decimals": 2,
+      "inputs": [
+        {
+          "id": "thin",
+          "label": "Measured − nominal, 5 mm slice",
+          "nominal": 0,
+          "unit": "mm"
+        }
+      ],
+      "limits": {
+        "min": -1.5,
+        "max": 1.5
+      },
+      "criteria": "Measured slice thickness within ±1.5 mm of nominal.",
+      "walkthrough": {
+        "purpose": "Checks the reconstructed slice width.",
+        "equipment": [
+          "ACR CT phantom"
+        ],
+        "steps": [
+          "Scan module 1 in axial mode with a 5 mm slice.",
+          "Count the visible wire ramp lines and convert to thickness (0.5 mm per line).",
+          "Enter measured minus nominal."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.3,
+        "absolute": true
+      }
+    },
+    {
+      "id": "ctdiHead",
+      "name": "CTDIvol, adult head",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "ctdi",
+          "label": "Measured CTDIvol, adult head protocol",
+          "nominal": 52,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 80
+      },
+      "criteria": "Adult head CTDIvol below the 80 mGy ACR pass/fail value.",
+      "walkthrough": {
+        "purpose": "Checks patient dose for the head protocol.",
+        "equipment": [
+          "16 cm CTDI phantom",
+          "100 mm pencil chamber"
+        ],
+        "steps": [
+          "Scan the head phantom with the clinical adult head protocol (axial, one rotation).",
+          "Measure centre and four peripheral positions; Olympus records the CTDIvol you compute.",
+          "Compare with the console-displayed CTDIvol (note any difference > 20 %)."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "reference": "ACR CT QC Manual",
+      "sample": {
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "ctdiBody",
+      "name": "CTDIvol, adult abdomen",
+      "section": "Dose",
+      "method": "value",
+      "resultUnit": "mGy",
+      "decimals": 1,
+      "inputs": [
+        {
+          "id": "ctdi",
+          "label": "Measured CTDIvol, adult abdomen protocol",
+          "nominal": 15,
+          "unit": "mGy"
+        }
+      ],
+      "limits": {
+        "max": 30
+      },
+      "criteria": "Adult abdomen CTDIvol below the 30 mGy ACR pass/fail value.",
+      "walkthrough": {
+        "purpose": "Checks patient dose for the abdomen protocol.",
+        "equipment": [
+          "32 cm CTDI phantom",
+          "100 mm pencil chamber"
+        ],
+        "steps": [
+          "Repeat the CTDI measurement in the body phantom with the adult abdomen protocol."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      },
+      "sample": {
+        "spread": 0.1
+      }
+    },
+    {
+      "id": "mechanical",
+      "name": "Mechanical and safety checks",
+      "section": "Geometry",
+      "method": "checklist",
+      "resultUnit": "",
+      "decimals": 0,
+      "inputs": [
+        {
+          "id": "warningLights",
+          "label": "Warning lights and signs working"
+        },
+        {
+          "id": "exposureSwitch",
+          "label": "Exposure switch is dead-man type"
+        },
+        {
+          "id": "emergencyStop",
+          "label": "Emergency stop working"
+        },
+        {
+          "id": "lasers",
+          "label": "Alignment lasers within 2 mm of the scan plane"
+        },
+        {
+          "id": "table",
+          "label": "Table indexing accurate to ±1 mm"
+        }
+      ],
+      "limits": {},
+      "criteria": "Every item passes.",
+      "walkthrough": {
+        "purpose": "Confirms the room and unit safety features work.",
+        "equipment": [
+          "None"
+        ],
+        "steps": [
+          "Check each item by operating it.",
+          "Mark each item Pass, Fail or N/A and note any defects."
+        ],
+        "notes": [],
+        "manufacturerNotes": []
+      }
+    }
+  ]
+}

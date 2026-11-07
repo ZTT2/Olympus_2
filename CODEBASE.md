@@ -1,0 +1,921 @@
+# Olympus Codebase Guide
+
+This guide describes the Olympus desktop application (`Olympus_2`): what it does, how the code is organised, the main classes, functions and variables in each area, how they work together, and the automated test suite.
+
+Current as of 6 November 2026 (402 tests, 0 build warnings).
+
+---
+
+## Contents
+
+1. [Overview](#1-overview)
+2. [Architecture](#2-architecture)
+3. [Data layer and database schema](#3-data-layer-and-database-schema)
+4. [Configuration and reference data](#4-configuration-and-reference-data)
+5. [Accounts, sign-in and access control](#5-accounts-sign-in-and-access-control)
+6. [Equipment: sites and units](#6-equipment-sites-and-units)
+7. [Resources: reference models and documents](#7-resources-reference-models-and-documents)
+8. [Medical physics testing](#8-medical-physics-testing)
+9. [Shielding design](#9-shielding-design)
+10. [Shared services](#10-shared-services)
+11. [Pages, view models and views](#11-pages-view-models-and-views)
+12. [How the pieces interact](#12-how-the-pieces-interact)
+13. [Test suite](#13-test-suite)
+14. [Conventions and extension points](#14-conventions-and-extension-points)
+
+---
+
+## 1. Overview
+
+### 1.1 What Olympus is
+
+Olympus is a desktop application for a medical physics practice. It keeps track of the client sites a practice looks after and the imaging equipment (units) at each site. Around that equipment it supports the physicist's main jobs:
+
+| Area | What it does |
+|---|---|
+| **Equipment Manager** | Sites and their units, unit details, photos, attached report files. |
+| **Testing** | Performance testing of units against JSON-defined protocols, with a step-by-step walkthrough, PDF reports, performance history and comparison with every other unit of the same make and model. |
+| **Shielding** | NCRP Report No. 147 shielding designs with a 2D floorplan editor, barrier calculations and PDF reports. |
+| **Resources** | Reference unit models (baseline specifications per make and model, CT default protocols, performance averages) and a library of documents per modality, plus a General tab. |
+| **Client Report Viewer** | A read-only view of the Equipment Manager for client accounts, limited to the sites assigned to them. |
+| **Dashboard** | Counts and a modality breakdown. |
+| **Admin / Settings** | User accounts, database backup, demonstration data; theme, display scale, own profile and password. |
+
+### 1.2 Technology
+
+| Concern | Technology |
+|---|---|
+| Runtime | .NET 10 (`net10.0`), C# with nullable reference types |
+| UI | Avalonia 12, ShadUI component library (cards, dialogs, toasts, sidebar), Lucide icons |
+| MVVM | CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]` source generators) |
+| Grids | TreeDataGrid (`FlatTreeDataGridSource<T>`) |
+| Charts | LiveChartsCore (SkiaSharp) |
+| Database | SQLite via Microsoft.Data.Sqlite (hand-written SQL; no ORM in use) |
+| PDF output | QuestPDF (Community licence) |
+| PDF viewing | Docnet.Core (PDFium) |
+| Dependency injection | Microsoft.Extensions.DependencyInjection (page view models only) |
+| Tests | xUnit v3 and Avalonia.Headless (Skia rendering, no window) |
+
+### 1.3 Repository layout
+
+```
+Olympus_2/
+├── App.axaml(.cs)            Application start-up, DI container, theme
+├── Program.cs                Entry point (AppBuilder)
+├── ViewLocator.cs            Maps FooViewModel → FooView
+├── Olympus_2.csproj          Project file (embeds TestProtocols/*.json)
+├── Controls/                 Custom controls (floorplan canvas, colour picker)
+├── Data/                     Static configuration, lookup tables, database helpers
+├── Factories/                PageFactory (page navigation)
+├── Models/                   Domain classes and their SQLite managers
+│   └── Testing/              Test protocols, evaluation, sessions, statistics
+├── Services/                 Cross-cutting services (reports, export, images, charts …)
+├── Styles/                   Theme.axaml (colours, sizes), Controls.axaml (control styles)
+├── TestProtocols/            Default test protocol JSON files (one per unit type)
+├── ViewModels/               One view model per page or dialog
+├── Views/                    Avalonia XAML views and their code-behind
+├── Assets/                   Icons, logos (AvaloniaResource)
+├── Packaging/                Publish scripts (publish.sh / publish.ps1)
+└── Tests/Olympus_2.Tests/    Unit and integration tests
+```
+
+---
+
+## 2. Architecture
+
+### 2.1 Layers
+
+```mermaid
+flowchart TB
+    V[Views<br/>XAML + code-behind] -->|compiled bindings| VM[ViewModels<br/>ObservableObject]
+    VM --> M[Models / managers<br/>EquipmentManager, TestManager …]
+    VM --> S[Services<br/>reports, export, charts, images]
+    M --> D[Data<br/>Db helper, DatabaseSchema, GlobalConfig]
+    S --> M
+    D --> DB[(SQLite file)]
+    M --> FS[(Assets folder<br/>photos, reports, resources)]
+    S --> JSON[(JSON files<br/>protocols, constants, display settings)]
+```
+
+* **Views** contain layout only. Code-behind is limited to control-specific work (scrolling to an entry, rendering a Word document, canvas input).
+* **View models** hold page state and commands. They call managers and services directly (there is no repository interface layer).
+* **Models / managers** own the SQL. Every write method calls `ClientAccess.EnsureCanEdit()` so a client account can never change data, whatever the UI does.
+* **Data** holds the database helper (`Db`), schema creation and migration (`DatabaseSchema`), application paths (`GlobalConfig`) and static lookup tables.
+
+### 2.2 Start-up sequence
+
+`Program.Main` → `App.Initialize` → `App.OnFrameworkInitializationCompleted`:
+
+1. Builds the DI container. `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation).
+2. Registers a `Func<ApplicationPageNames, PageViewModel>` factory, wrapped by `PageFactory`.
+3. `GlobalConfig.EnsureFolders()` creates the data and asset folders.
+4. `DatabaseSchema.EnsureCreated()` creates and upgrades every table and seeds the default administrator.
+5. `TestProtocolService.EnsureFiles()` writes any missing or outdated protocol JSON files.
+6. `ThemeService.Apply(...)` applies the saved theme.
+7. Creates `MainWindow` with `MainViewModel` as its data context.
+
+### 2.3 Navigation
+
+* `MainViewModel.CurrentPage` is either the `LoginViewModel` or the `HomeViewModel`.
+* `HomeViewModel.CurrentView` is the page shown inside the sidebar layout. The `GoTo…` commands (`GoToDashboard`, `GoToEquipmentManager`, `GoToShielding`, `GoToResources`, `GoToClientReportViewer`, `GoToAdmin`, `GoToSettings`) ask `PageFactory.GetPageViewModel(ApplicationPageNames)` for the page.
+* `ViewLocator` turns a view model into its view by replacing "ViewModel" with "View" in the type name (`Olympus_2.ViewModels.ShieldingViewModel` → `Olympus_2.Views.ShieldingView`).
+* `HomeViewModel.ShowStartPage()` starts physicists and administrators on the Dashboard and clients on the Client Report Viewer.
+
+### 2.4 Dialogs and notifications
+
+Each page owns a ShadUI `DialogManager` and `ToastManager` (exposed as `Dialog` and `Toast`) and hosts them with `<shadUi:DialogHost>` and `<shadUi:ToastHost>`.
+
+* A dialog view model is registered once: `Dialog.Register<UnitEditorView, UnitEditorViewModel>()`.
+* It is opened with `Dialog.CreateDialog(vm).Dismissible().WithSuccessCallback(...).Show()`.
+* It closes itself with `_dialog.Close(this, new CloseDialogOptions { Success = true })` (success) or `_dialog.Close(this)` (cancel).
+* Dialog results are passed back through a `Result` property on the dialog view model.
+
+### 2.5 Data folder
+
+`GlobalConfig` resolves one data folder per platform (override with the `OLYMPUS_DATA_DIR` environment variable):
+
+| Platform | Folder |
+|---|---|
+| Windows | `%APPDATA%\Olympus\Olympus2` |
+| macOS | `~/Library/Application Support/Olympus/Olympus2` |
+| Linux | `$XDG_DATA_HOME/Olympus/Olympus2` |
+
+Contents: `Olympus2_Test.db` (development, `appState = "Design"`) or `Olympus2.db` (`appState = "Prod"`); `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports); `TestProtocols/*.json`; `shielding-constants.json`; `display-settings.json`.
+
+Stored file paths are **portable**: a path inside `Assets` is saved relative to it ("Units/2_SN123.png") by `GlobalConfig.ToStoredAssetPath` and turned back into a real path by `GlobalConfig.ResolveAssetPath`, which also understands legacy absolute paths written on another OS.
+
+---
+
+## 3. Data layer and database schema
+
+### 3.1 `Data/Db.cs` — SQLite helper
+
+A small static helper so data classes don't repeat connection, parameter and null-handling code.
+
+| Member | Purpose |
+|---|---|
+| `Open()` | Opens a connection to `GlobalConfig.ConnectionString` (dispose it). |
+| `Command(connection, sql, params (string Name, object? Value)[])` | Builds a parameterised command; values go through `Value()`. |
+| `Execute(connection | transaction | sql-only, sql, params)` | Runs a statement; returns rows affected. The transaction overload sets `command.Transaction`. |
+| `ScalarLong(connection | transaction, sql, params)` | Runs a scalar query; NULL becomes 0. |
+| `Query<T>(connection?, sql, Func<SqliteDataReader,T> map, params)` | Runs a query and maps each row. |
+| `Value(object?)` | null → `DBNull`, `DateTime` → ISO-8601 "O" text, `bool` → 1/0. |
+| Reader extensions `Str`, `Int`, `Real`, `Bool`, `Date` | Null-safe column reads (dates parsed from ISO text). |
+| `HasColumn(connection, table, column)` | `PRAGMA table_info` check used by migrations. |
+
+Parameters are always passed as `("$name", value)` tuples. Dates are stored as ISO-8601 text.
+
+### 3.2 `Data/DatabaseSchema.cs` — creation and migration
+
+`DatabaseSchema.EnsureCreated()` is safe to run at every start-up:
+
+1. Creates `Sites`, `Units` and `Users` if missing.
+2. Adds `Units.ReferenceModelID` to older databases and creates the unit indexes.
+3. Seeds the default administrator (`EquipmentManager.DefaultAdminUsername`, password hashed, `PasswordResetFlag = 1`), only when it doesn't exist.
+4. Calls `UserManager.UpgradeStoredPasswords()` (hashes plain-text passwords from early builds).
+5. Calls the other modules' table creation: `ShieldingManager.CreateTables`, `ReferenceDataManager.CreateTables`, `ClientAccess.CreateTables`, `UnitReportManager.CreateTables`, `TestManager.CreateTables`.
+6. `LinkUnitsToReferenceModels()`: links unlinked units to the reference model with the same make and model (trimmed, case-insensitive).
+
+`EquipmentManager.createTables()` simply calls `EnsureCreated()` (kept for existing callers and tests). `IsMissingTable(Exception)` recognises SQLite's "no such table" error.
+
+### 3.3 Tables
+
+| Table | Owner | Key columns | Notes |
+|---|---|---|---|
+| `Sites` | `EquipmentManager` | ID, FacilityName, SiteName, AddressLine1/2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner | FacilityName, SiteName, AddressLine1, City, State, ZIP, Shortcode are NOT NULL. Site names are unique (enforced in code). |
+| `Units` | `EquipmentManager` | ID, SiteID (TEXT), Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, **ReferenceModelID** | Serial numbers are unique (enforced in code). LastTested/CurrentStatus are maintained by `TestManager`. |
+| `Users` | `UserManager` | ID, FirstName, LastName, Username, Password (PBKDF2 hash), PasswordResetFlag, AccessLevel, Title, Role, Photopath, address fields, Email, Phone, LastLoggedIn | |
+| `ClientSites` | `ClientAccess` | (UserID, SiteID) primary key | Sites a client account may view. |
+| `UnitReports` | `UnitReportManager` | ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate | Files live under `Assets/Reports/<unit>/`. |
+| `ShieldingDesigns` | `ShieldingManager` | ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, Created/ModifiedDate, FloorplanImagePath, FloorplanData (JSON), BeamKvp, TubeOutput | Later columns added by `ShieldingManager.EnsureColumn`. |
+| `ShieldingBarriers` | `ShieldingManager` | ID, DesignID, WallId, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent, Notes | |
+| `ReferenceUnitModels` | `ReferenceDataManager` | ID, Modality (group), Make, Model, UnitType, Data (JSON of field values), Notes, Created/ModifiedDate | Unique make + model per modality group. |
+| `Resources` | `ReferenceDataManager` | ID, Modality (group or "General"), SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate | |
+| `TestSessions` | `TestManager` | ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status (Draft/Complete), OverallResult, Notes, Created/ModifiedDate | Index on (UnitID, TestDate). |
+| `TestResults` | `TestManager` | ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData (JSON), SortOrder | Index on SessionID. Keeps the name, unit and limits used at the time. |
+
+```mermaid
+erDiagram
+    Sites ||--o{ Units : "SiteID"
+    ReferenceUnitModels ||--o{ Units : "ReferenceModelID"
+    Units ||--o{ TestSessions : "UnitID"
+    TestSessions ||--o{ TestResults : "SessionID"
+    Units ||--o{ ShieldingDesigns : "UnitID"
+    ShieldingDesigns ||--o{ ShieldingBarriers : "DesignID"
+    Units ||--o{ UnitReports : "UnitID"
+    Users ||--o{ ClientSites : "UserID"
+    Sites ||--o{ ClientSites : "SiteID"
+```
+
+Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, test sessions and results; `DeleteSite` removes its `ClientSites` rows; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked.
+
+---
+
+## 4. Configuration and reference data
+
+### 4.1 `Data/GlobalConfig.cs`
+
+| Member | Meaning |
+|---|---|
+| `appDataFolder`, `appFolder` | Platform data folder and the Olympus folder inside it. |
+| `appState` | "Design" (uses `dbLocation_test`) or "Prod" (uses `dbLocation_prod`). |
+| `currentUser` | The signed-in `User`, or null. Drives access control everywhere. |
+| `assetsRoot`, `assetPath_Sites/Units/Personnel/Shielding/Resources/Reports` | Asset folders. |
+| `currentDBPath`, `ConnectionString` | The active database and its quoted connection string. |
+| `EnsureFolders()` | Creates the data folder and every asset folder. |
+| `ToStoredAssetPath(fullPath)` / `ResolveAssetPath(stored)` | Portable path conversion (see §2.5). |
+| `SafeFileName(name, fallback)` | Strips characters that are invalid on any OS. |
+
+### 4.2 `Data/Modalities.cs`
+
+The 14 canonical unit modalities (`XRayRoom`, `XRayPortable`, `FluoroRoom`, `FluoroCArm`, `FluoroMiniCArm`, `FluoroCathLab`, `CT`, `MRI`, `Ultrasound`, `MammoRoom`, `MammoStereotactic`, `MammoMonitor`, `NMGammaCamera`, `NMPET`) and `All`.
+
+* `Is(value, modality)`: case-insensitive match that also accepts legacy spellings ("Mammography", "Gamma Camera", "PET" …).
+* `Normalize(value)`: maps any stored spelling to the canonical name.
+
+### 4.3 `Models/ReferenceData.cs` — `ModalityGroup`
+
+A record `ModalityGroup(Name, Modalities)` groups unit modalities into the seven major modalities used on the Resources page: X-Ray, Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine.
+
+| Member | Purpose |
+|---|---|
+| `All`, `Names` | The seven groups. |
+| `ForModality(modality)` | The group a unit modality belongs to. |
+| `Find(name)` | A group by name (modalities only). |
+| `General`, `GeneralGroup`, `ResourceTabs`, `FindResourceTab(name)`, `IsGeneral` | The extra General tab of the Resources page (documents only). |
+
+### 4.4 Other lookup tables
+
+| File | Contents |
+|---|---|
+| `Data/UsStates.cs` | `All` states for the site dialogs; `Normalize` fixes an old misspelling. |
+| `Data/ShieldingOptions.cs` | Drop-down values for the shielding editor: `DesignTypes`, `Statuses`, `BarrierTypes`, `Materials`, `CalculationMaterials`, `WorkloadDistributions`, `RadiographicModalities`, `IsRadiographic(modality)`. |
+| `Data/NcrpTable45.cs` | NCRP 147 Table 4.5: unshielded primary air kerma per patient by workload distribution (`Get`, `Distributions`). |
+| `Data/NcrpTable47.cs` | NCRP 147 Table 4.7: secondary air kerma per patient (leakage, side-scatter, forward/backscatter and totals); `Get`, `Kerma(component)`, `Components`, `DefaultComponent`, `Normalize`. |
+| `Data/NcrpTableA1.cs` | NCRP 147 Table A.1: Archer fit parameters (α, β, γ) for broad primary beams by kVp (25–150) and material; `Get(kvp, material)`, `KvpValues`, `IsMolybdenumAnode(kvp)`. |
+| `Data/ApplicationPageNames.cs` | Enum of navigable pages. |
+
+---
+
+## 5. Accounts, sign-in and access control
+
+### 5.1 `Models/User.cs`
+
+`User` holds the account fields (`UserId`, `Username`, names, contact details, `AccessLevel`, `LastLogin`, `PasswordResetRequired`) with helpers `IsAdministrator`, `CanUsePhysicistApplications`, `DisplayName`, `AccessLevelName`, `Clone()`.
+
+`AccessLevels`: `Administrator = 0`, `Physicist = 1`, `Client = 2` (`Default = Physicist`), with `Name`, `Names`, `FromName` and `CanUsePhysicistApplications(level)`.
+
+| Level | Can use |
+|---|---|
+| 0 Administrator | Everything, including the Admin page. |
+| 1 Physicist | Physicist applications (Dashboard, Equipment Manager, Shielding, Resources) and client applications. |
+| 2 Client | Client Report Viewer and their own Settings only. |
+
+### 5.2 `Models/PasswordHasher.cs`
+
+PBKDF2-HMAC-SHA256 with a random salt, stored as `pbkdf2-sha256$<iterations>$<salt>$<hash>`.
+
+* `Hash(password)`, `Verify(password, stored)` (constant-time; plain text never matches), `IsHash`, `NeedsRehash`.
+* `DefaultIterations = 600_000`; the internal `Iterations` is lowered by the test suite for speed.
+
+### 5.3 `Models/UserManager.cs`
+
+CRUD for the `Users` table: `GetUsers`, `GetUser`, `Authenticate`, `RecordSignIn`, `AddUser(user, password)`, `UpdateUser`, `SetPassword(id, password, requireChange)`, `ChangePassword`, `DeleteUser(id, signedInId)` (refuses the last administrator and yourself), `CountAdministrators`, `UpgradeStoredPasswords`, `PasswordProblem(password)` (minimum rules).
+
+### 5.4 `Models/UserAuthentication.cs`
+
+* `SignIn(username, password, out account)` returns a `SignInResult`: `Failed`, `Succeeded` (sets `GlobalConfig.currentUser`) or `PasswordChangeRequired` (the account must choose a new password first).
+* `CompletePasswordChange(account, current, new)` saves the new password and signs in.
+* `Logout()` clears `currentUser`. `CurrentUserUpdated` / `NotifyCurrentUserUpdated()` let the sidebar refresh after a profile edit.
+
+### 5.5 `Models/ClientAccess.cs` — client site visibility
+
+| Member | Purpose |
+|---|---|
+| `GetSiteIds(userId)`, `SetSites(userId, siteIds)`, `CountSitesByUser()` | Read and replace a client's site assignments (`ClientSites`). |
+| `VisibleSiteIds(user)` | null (every site) for administrators and physicists; the assigned set for clients. |
+| `CanEdit(user)` | True for administrators and physicists. |
+| `EnsureCanEdit()` | Throws `UnauthorizedAccessException` when a client is signed in. Called by every write method in every manager. Nobody signed in (start-up, tests) is allowed. |
+| `ForgetSite`, `ForgetUser` | Clean-up when a site or account is deleted. |
+
+The same file holds unit report files: `UnitReport` (Id, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate, `ResolvedFile`, `FileMissing`), `UnitReportTypes.All`, and `UnitReportManager` (`GetReports(unitId)`, `CountReportsByUnit`, `AddReport(report, sourceFile)` which copies the file into `Assets/Reports/<unit>/`, `DeleteReport`, `DeleteReportsForUnit`).
+
+---
+
+## 6. Equipment: sites and units
+
+### 6.1 Models
+
+* `Models/Sites.cs` — `Sites`: `SiteID`, `Name`, `FacilityName`, address fields, `PhotoPath`, `Shortcode`, `CurrentTestStatus`, `Owner` (primary physicist).
+* `Models/Units.cs` — `Units`: `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `Room`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `Owner`, `ReferenceModelID`.
+
+### 6.2 `Models/EquipmentManager.cs`
+
+| Member | Purpose |
+|---|---|
+| `GetSites()`, `GetSite(id)` | Read sites. |
+| `AddSite(site)` → bool | Adds unless the name exists; sets `site.SiteID`. |
+| `EditSite(site)`, `DeleteSite(id)` | Update / delete (deleting also forgets client assignments). |
+| `GetUnits()`, `GetUnit(id)`, `GetUnitsOfModel(referenceModelId)` | Read units. |
+| `AddUnit(unit)` → bool | Adds unless the serial number exists; sets `unit.id`. |
+| `EditUnit(unit)` | Updates descriptive fields and `ReferenceModelID` (never LastTested/CurrentStatus). |
+| `DeleteUnit(id)` | Deletes reports, test sessions and results, then the unit (one transaction). |
+| `DefaultAdminUsername` / `DefaultAdminPassword` | Seeded account for a fresh database. |
+
+### 6.3 Unit ↔ reference model link
+
+Every unit is meant to be an instance of a reference model on the Resources page:
+
+* The **unit editor** (`UnitEditorViewModel`) lists makes and models from the reference models whose group matches the chosen modality and whose `UnitType` is empty or equal to it. Saving stores `ReferenceModelID`.
+* Older units whose make and model aren't reference models keep their values ("legacy" units) and can still be edited; the editor explains that they can't be compared until linked.
+* `DatabaseSchema.LinkUnitsToReferenceModels()` links unlinked units automatically when a matching model appears.
+* Renaming a reference model renames its units; a model with linked units can't be deleted.
+
+---
+
+## 7. Resources: reference models and documents
+
+### 7.1 Reference unit models (`Models/ReferenceData.cs`)
+
+* `ReferenceModel`: `Id`, `Modality` (group name), `Make`, `Model`, `UnitType`, `Notes`, dates, `Values` (field key → value), indexer `this[key]`, `FilledCount`, `Completeness`, `ToJson()`, `ValuesFromJson()`, `Clone()`.
+* `ReferenceModelSchema`: per-group lists of `ReferenceField(Key, Label, Section, Kind, Unit, Choices, Hint)`; `FieldsFor(group)`, `SectionsFor(group)`, `Validate(field, value)`, `TryParseNumber`. Values are stored as JSON by key, so fields can be added or renamed without a database change; unknown keys are kept and shown under "Other".
+* `ReferenceFieldKind`: Text, Number, Choice, YesNo.
+
+### 7.2 Resource documents
+
+* `ResourceItem`: `Modality` (group or General), `SubType`, `Title`, `FilePath` (portable when copied into `Assets/Resources/<tab>/`, absolute when linked), `Url`, `Publisher`, `Year`, `Description`, plus display helpers (`ResolvedFile`, `FileMissing`, `FileType`, `SourceLine`).
+* `ResourceSubTypes.All` (modality tabs), `ResourceSubTypes.General` (Shielding, Dosimetry, Radiation Safety, Company Document, Policy / Procedure …), `For(tab)`.
+
+### 7.3 `Models/ReferenceDataManager.cs`
+
+| Member | Purpose |
+|---|---|
+| `GetReferenceModels(group?)`, `GetReferenceModel(id)` | Read models. |
+| `AddReferenceModel(model)` → id | Validates (make, model, known group) and enforces unique make + model per group. |
+| `UpdateReferenceModel(model)` | Saves; renames linked units. |
+| `CountLinkedUnits(id)`, `DeleteReferenceModel(id)` | Delete refused while units are linked. |
+| `GetResources(tab?)`, `AddResource`, `UpdateResource`, `DeleteResource` | Resource CRUD; deleting removes a library copy only when no other resource uses it, never a linked file. |
+| `IsInResourceLibrary(path)`, `CopyIntoLibrary(source, tab)` | Library helpers (adds " (2)" etc. to avoid overwriting). |
+
+### 7.4 CT default protocols (`Models/CtProtocols.cs`)
+
+The four ACR CT accreditation protocols (`AcrCtProtocol` records with reference and pass/fail CTDIvol values), the parameters recorded for each (`Parameters`, `ParametersFor`), storage keys in the model's `Values` (`ctp.<protocol>.<parameter>`), and `Evaluate(protocol, ctdivol, phantom)` → `CtdiStatus` (NotEntered, BelowReference, AboveReference, ExceedsPassFail). Shown on CT models by `CtProtocolsViewModel`.
+
+### 7.5 Performance averages (`Models/PerformanceAverages.cs`)
+
+Tabulates the test performance of **every unit of a make and model at every site**:
+
+* `FindUnits(group, referenceModelId, make, model)`: linked units plus unlinked units with the same make and model in the group.
+* `Tabulate(group, referenceModelId, make, model)` → `PerformanceSummary` (UnitCount, SiteCount, UnitsWithResults, SessionCount, OverallPassRate, Metrics, Headline, HeadlineTrend).
+* `Summarize(...)`: the pure averaging over `ResultPoint`s (uses `TestStatistics`).
+
+---
+
+## 8. Medical physics testing
+
+All testing code lives in `Models/Testing/`, with view models in `ViewModels/` and the PDF in `Services/TestReportService.cs`.
+
+### 8.1 Protocol definitions (JSON)
+
+Each unit type has one protocol file. Defaults are in the repository's `TestProtocols/` folder, embedded in the assembly (`LogicalName = TestProtocols.<file>`), and written to the data folder's `TestProtocols/` folder, where a physicist can edit them.
+
+| Unit type | File |
+|---|---|
+| X-Ray (Room) / (Portable) | `xray-room.json`, `xray-portable.json` |
+| Fluoroscopy (Room) / (C-Arm) / (Mini C-Arm) / (Cath Lab) | `fluoro-room.json`, `fluoro-c-arm.json`, `fluoro-mini-c-arm.json`, `fluoro-cath-lab.json` |
+| CT, MRI, Ultrasound | `ct.json`, `mri.json`, `ultrasound.json` |
+| Mammography (Room) / (Stereotactic) / (Monitor) | `mammo-room.json`, `mammo-stereotactic.json`, `mammo-monitor.json` |
+| Nuclear Medicine (Gamma Camera) / (PET) | `nm-gamma-camera.json`, `nm-pet.json` |
+
+The shipped protocols are **samples with placeholder limits**, to be replaced by the practice's real tests.
+
+Shape of a protocol file:
+
+```json
+{
+  "version": 1,
+  "unitType": "X-Ray (Room)",
+  "name": "Radiographic room annual survey",
+  "description": "…",
+  "equipment": ["Calibrated multimeter", "…"],
+  "generalNotes": ["…"],
+  "tests": [
+    {
+      "id": "kvpAccuracy",
+      "name": "kVp accuracy",
+      "section": "Generator",
+      "reference": "AAPM Report 74",
+      "method": "percentError",
+      "resultUnit": "%",
+      "decimals": 1,
+      "inputs": [ { "id": "kv80", "label": "Measured at 80 kVp set", "nominal": 80, "unit": "kVp" } ],
+      "limits": { "min": -5, "max": 5 },
+      "criteria": "Measured kVp within ±5 % of the set value at every station.",
+      "sample": { "spread": 0.012, "bias": 0.004 },
+      "walkthrough": {
+        "purpose": "…",
+        "equipment": ["…"],
+        "steps": ["…", "…"],
+        "notes": ["…"],
+        "manufacturerNotes": [ { "make": "Siemens", "model": "Ysio Max", "note": "…" } ]
+      }
+    }
+  ]
+}
+```
+
+### 8.2 `TestProtocol.cs` — protocol model
+
+| Type | Members |
+|---|---|
+| `TestProtocol` | `Version`, `UnitType`, `Name`, `Description`, `Equipment`, `GeneralNotes`, `Tests`, `SourceFile` (not serialised), `Find(id)`, `Validate()` (unit type, unique ids, known methods, inputs, targets). |
+| `TestDefinition` | `Id`, `Name`, `Section`, `Reference`, `Method`, `ResultUnit`, `Decimals`, `Inputs`, `Limits`, `Criteria`, `Sample`, `Walkthrough`, `IsChecklist`, `HasTargets`, `FormatResult`, `LimitText`. |
+| `TestInput` | `Id`, `Label`, `Nominal` (target / set value), `Unit`. |
+| `TestLimits` | `Min`, `Max` (either may be open). |
+| `TestSample` | Demonstration-data parameters: `Spread`, `Bias`, `Absolute`, `Scale`. |
+| `TestWalkthrough` | `Purpose`, `Equipment`, `Steps`, `Notes`, `ManufacturerNotes`. |
+| `ManufacturerNote` | `Make`, `Model` (null = all models), `Note`, `AppliesTo(make, model)`, `Heading`. |
+| `TestMethods` | Method names and helpers: `NeedsTarget`, `IsNumeric`. |
+| `TestFormat` | `Number(value, decimals)` (no "-0.0"), `Limits(min, max, decimals, unit)` ("± 5.0 %", "≥ 2.90 mm Al" …), `WithinLimits`, `TryParse` (current culture or invariant). |
+
+### 8.3 `TestEvaluator.cs` — how results are worked out
+
+Inputs are stored as a dictionary: input id → reading (or checklist answer). A changed target is stored as `<id>:target`; `TestEvaluator.Target(input, values)` returns it or the protocol's nominal value.
+
+| Method | Result | Typical use |
+|---|---|---|
+| `value` | Average of the readings | HVL, noise, SNR, dose |
+| `percentError` | Worst `(measured − target) / target × 100`, sign kept | kVp, timer, distance accuracy |
+| `deviation` | Worst `measured − target`, sign kept | CT number of water, slice thickness |
+| `cov` | Standard deviation ÷ mean of repeated readings | Exposure reproducibility |
+| `linearity` | `(max − min) / (max + min)` of reading ÷ target | mAs linearity |
+| `checklist` | No value; passes when no item is "Fail" | Safety, collimation |
+
+`Evaluate(test, values, notPerformed)` returns a `TestEvaluation(Value, Status, Detail)`. The value is rounded to the test's decimals before comparing with the limits.
+
+`TestStatus` holds the statuses (`Pass`, `Fail`, `Incomplete`, `Not performed`), checklist answers (`Pass`, `Fail`, `N/A`) and `Overall(statuses)`: Fail if any test failed; Pass if every test that was performed passed; otherwise Incomplete.
+
+### 8.4 `TestProtocolService.cs` — loading protocols
+
+| Member | Purpose |
+|---|---|
+| `FileNames` | Unit type → file name. |
+| `Folder` | Data-folder `TestProtocols/` (tests point it at a temporary folder). |
+| `For(unitType)` | The protocol for a unit modality (any spelling); cached. |
+| `ProblemFor(unitType)` | A message when the file couldn't be used (shown in the test dialog). |
+| `Default(unitType)`, `Parse(json)` | The embedded default, and JSON parsing (camelCase, comments and trailing commas allowed). |
+| `EnsureFiles()`, `Reload()`, `PathFor(unitType)` | Write missing files, clear the cache, file path. |
+
+Loading rules: a missing file is written from the default. An unreadable or invalid file falls back to the default (with a problem message). When the shipped default has a higher `version`, the old file is kept as `<name>.v<old>.bak.json` and replaced.
+
+### 8.5 `TestSession.cs` and `TestManager.cs` — storage
+
+* `TestSession`: `Id`, `UnitId`, `UnitType`, `ProtocolName`, `ProtocolVersion`, `TestDate`, `TestType` (Annual survey, Acceptance test, Post-repair, Quarterly QC, Other), `Physicist`, `Status` (`Draft` / `Complete`), `OverallResult`, `Notes`, dates, `Results`.
+* `TestResult`: the stored outcome of one test with `TestName`, `Section`, `Method`, `ResultValue`, `ResultUnit`, `Decimals`, `Status`, `LimitMin`, `LimitMax`, `Notes`, `Inputs` (JSON), `SortOrder`.
+* `ResultPoint`: a flattened completed result (unit, session, date, test, value, status, limits) used for statistics.
+
+`TestManager` (static):
+
+| Member | Purpose |
+|---|---|
+| `CreateTables()` | `TestSessions`, `TestResults` and indexes. |
+| `GetSessions(unitId)` | A unit's sessions, newest first, without results. |
+| `GetSession(id)` | One session with its results. |
+| `SaveSession(session)` | Insert or update; replaces the results; recomputes `OverallResult`; updates the unit's `LastTested` / `CurrentStatus` from its latest **completed** session. One transaction. |
+| `DeleteSession(id)` | Deletes and updates the unit's status. |
+| `GetResults(unitIds)` | Every result of completed sessions for the units, oldest first. |
+| `UnitsOfModel(referenceModelId)` | Units linked to a model. |
+
+### 8.6 `TestStatistics.cs` — averages
+
+* `Summarize(points)` → one `TestAverage` per test: mean, SD, min, max, number of results and units, pass rate, limits and the latest result. Only Pass/Fail results count.
+* `PassRate(points)`, `ByYear(points, testId)` (each unit averaged first, so busy units don't dominate), `ZScore(unitMean, fleet)`, `StandardDeviation(values)`.
+
+### 8.7 Testing user interface
+
+| View model | View | Role |
+|---|---|---|
+| `UnitTestingViewModel` | `UnitTestingPanel`, `UnitPerformancePanel`, `UnitComparisonPanel` | The Testing, Performance and Reference Comparisons tabs of the selected unit. |
+| `TestSessionEditorViewModel` (+ `TestEntryViewModel`, `TestInputViewModel`, `WalkthroughEntryViewModel`) | `TestSessionEditorView` | The test dialog. |
+| `SiteSummaryViewModel` | `SiteSummaryView` | Units of one modality at a site, compared. |
+| `PerformanceAveragesViewModel` | `PerformanceAveragesView` | Model-wide averages on the Resources page. |
+
+**`UnitTestingViewModel`** — created by `EquipmentManagerViewModel` as its `Testing` property.
+
+* `Load(unit, site)` reads the sessions and the unit's protocol and marks the analysis tabs as stale.
+* `ActiveTab` (bound to the unit tab index) builds the Performance tab (`EnsurePerformance`) or the Reference Comparisons tab (`EnsureComparison`) only when shown.
+* Testing tab: `Sessions` / `SessionSource`, `NewTest`, `OpenTest`, `ViewReport`, `ExportReport`, `DeleteSession`. Clients see only completed sessions and can't add, edit or delete.
+* Performance tab: `PerformanceTiles`, `PerformanceTests`, `ChartTests` / `SelectedChartTest` → `HistorySeries` (results over time with limit lines), `PassRateSeries`.
+* Reference Comparisons tab: `ComparisonSummary`, `ComparisonTiles`, `ComparisonRows` (`ComparisonRow(Unit, Fleet)` with `DifferenceText`, `ZScore`, `IsUnusual` at |z| ≥ 2), `DeviationSeries` (z-score bars), `SelectedComparison` → `TrendSeries` (this unit vs model average by year). The fleet is every unit linked to the same reference model at any site, this unit included.
+* `Changed` event: raised after a save or delete so the Equipment Manager refreshes the unit's last-tested date and status.
+
+**`TestSessionEditorViewModel`**
+
+* Built from a `TestProtocol`, an optional existing session and a read-only flag.
+* `Tests` (one `TestEntryViewModel` per test, in protocol order; `IsFirstInSection` draws section headers) and `Walkthrough` (one `WalkthroughEntryViewModel` per test).
+* `TestEntryViewModel`: `Inputs`, `NotPerformed`, `Notes`, `Evaluation` → `Status`, `ResultText`, `Detail`; re-evaluates whenever an input changes. `ShowWalkthroughCommand` jumps to the walkthrough.
+* `TestInputViewModel`: `Value` (reading or checklist answer), `Target` (pre-filled from the protocol, only stored when changed), `IsInvalid`.
+* `WalkthroughEntryViewModel`: `Steps` (numbered), `UnitNotes` (manufacturer notes for this unit's make and model), `OtherNotes`, `CriteriaText`, `BackToTestCommand`.
+* Summary counts: `PassCount`, `FailCount`, `IncompleteCount`, `NotPerformedCount`, `OverallResult`, `ProgressText`.
+* Navigation: `SelectedTabIndex` and the `ScrollRequested(tab, index)` event, handled in `TestSessionEditorView.axaml.cs` by scrolling the right list to the entry once the tab has been laid out.
+* Commands: `SaveDraft`, `Complete`, `ExportPdf`, `Cancel`. `BuildSession(status)` creates the `TestSession` (results for tests no longer in the protocol are kept unchanged).
+
+**`SiteSummaryViewModel`**: `ModalityOptions` (modalities present at the site), `SelectedModality`, `ShowLatest` (latest result instead of average), `Tiles`, `TableSource` (one column per unit, built in code), `ChartTests` / `SelectedChartTest` → `TestSeries` (unit averages with limits), `PassRateSeries`.
+
+### 8.8 `Services/TestReportService.cs`
+
+`TestReportData(Site, Unit, Session, Protocol?)` → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, summary table, readings per test (labels, targets and criteria from the protocol), notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+
+---
+
+## 9. Shielding design
+
+### 9.1 Models
+
+* `ShieldingDesign` (`Models/ShieldingDesign.cs`): name, revision, type, status, designer, workload distribution, patients per week, workload per patient, `BeamKvp` (Table A.1 fits) or `TubeOutput` (measured output), notes, floorplan image path and `FloorplanData` JSON, `Barriers`, `TotalWorkload`.
+* `ShieldingBarrier`: one wall/door/window: type (Primary/Secondary), adjacent area, material, distance, occupancy factor T, use factor U, design goal P, existing thickness, preshielding, K_sec¹ component, calculated required thickness and lead equivalent, `WallId` (when generated from a floorplan wall), `SummaryLine`.
+* `ShieldingManager`: `CreateTables` (with column migrations), `GetDesignsForUnit`, `GetDesignCountsByUnit`, `GetDesign` (with barriers), `AddDesign`, `UpdateDesign` (replaces barriers), `DeleteDesign` (also removes image files).
+
+### 9.2 Calculation (`Services/ShieldingConstants.cs`)
+
+* `ShieldingConstants` / `ShieldingConstantsService`: `shielding-constants.json` in the data folder holds workload-distribution constants and Archer parameters by material (primary and secondary) and Table 4.6 preshielding values. A template is written when missing. `Current`, `Reload()`, `Distribution(name)`, `Parameters(distribution, primary, material)`, `PreshieldingFor(option, material)`, `PreshieldingOptions`.
+* `ArcherCalculator`:
+  * `Transmission(x, α, β, γ)` = [(1 + β/α)e^(αγx) − β/α]^(−1/γ).
+  * `Thickness(B, α, β, γ)` is its inverse.
+  * `Calculate(BarrierInputs)` → `BarrierResult` (required thickness, lead equivalent, warnings, or a message explaining why no thickness could be given). Primary kerma comes from tube output, Table 4.5 or the constants file; secondary kerma from Table 4.7; Table A.1 fits are used when a beam kVp is set.
+* `ThicknessParser`: reads free-text thickness ("1/16 in Pb", "0.8 mm Pb", "6 in") and `AdditionalNeeded(existing, required, requiredLead, material)`.
+
+### 9.3 Floorplan
+
+* `Models/Floorplan.cs`: `FloorplanModel` (walls, zones, items, one source, grid settings, underlay image; `ToJson` / `FromJson`, `DistanceFor(wall)`, `AdjacentZoneFor(wall)`), `FloorplanWall` (end points, kind Wall/Door/Window, barrier spec, label offset and rotation), `FloorplanZone` (rectangle, occupancy, controlled/uncontrolled → design goal), `FloorplanSource` (x-ray source position and workload), `FloorplanChangeTracker` (one `Changed` event for any edit), `WallKinds`, `Geometry2D`.
+* `Models/FloorplanItems.cs`: `FloorplanItem` (symbols, text boxes, images; rotation, mirroring, local/world transforms, hit testing, `FitText`) and the `FloorplanSymbols` catalogue (doors, windows, bucky, table, tube, furniture, person, text, image).
+* `Controls/FloorplanCanvas.cs`: a CAD-style control. Styled properties `Model`, `Tool` (`FloorplanTool`: Select, Wall, Door, Window, Zone, Source, Pan, Insert), `SelectedItem`, `IsReadOnly`, `SnapToGrid`, `ShowDistances`, `ShowGrid`, `InsertKind`, `Underlay`, `CursorText`, zoom (`Scale` pixels per metre, `ZoomPercent`, `ZoomBy`, `ZoomToFit`). Pointer and keyboard handlers draw and edit. Also contains `FloorplanView` (world ↔ screen mapping), `FloorplanPalette` (`Screen` and `Print`), and `FloorplanRenderer` (shared by the canvas and PNG export: walls with mitred joins via `WallOutline`, zones, distances, labels).
+* `Controls/FloorplanItemRenderer.cs`: draws symbols, text and images and their selection handles.
+
+### 9.4 Editor, page and report
+
+* `ShieldingViewModel` (Shielding page): site → unit → design lists, design summary, `NewDesign`, `ViewDesign`, `EditDesign`, `DeleteDesign`, `GenerateReport`.
+* `ShieldingDesignEditorViewModel` (dialog, mode `ShieldingEditorMode` Create/Edit/View): design fields, `Barriers` (`BarrierRowViewModel` rows recalculated whenever an input changes; rows generated from floorplan walls stay linked to them), floorplan tools and selection (`SetTool`, `InsertSymbol`, `InsertImage`, rotate, mirror, duplicate, arrange, wall-label commands), `ExportFloorplanPng`, `GenerateReport`, `Save`.
+* `ShieldingReportService`: `CreateData(site, unit, design)` (renders the floorplan on the UI thread) and `GeneratePdf` (US Letter landscape): info panels, barrier requirements, floorplan, zones, calculation details, method.
+
+---
+
+## 10. Shared services
+
+| Service | Purpose and main members |
+|---|---|
+| `ExportService` | `UnitLabel(unit)`, `DefaultFileName(site, unit, kind, revision, ext)`, `SaveAsync(anchor, title, name, type, produce)` (save dialog; content produced before the file is opened), `RenderFloorplanPng`, `ToPng`, `PngFile`, `PdfFile`. |
+| `ImageService` | `TryLoad(storedPath)` (never throws), `PickImageAsync(anchor, title)`, `SavePng(bitmap, folder, name)` → portable path. |
+| `LauncherService` | `OpenFileAsync`, `OpenFolderAsync`, `OpenUrlAsync`, `TryMakeWebUri`. |
+| `DocumentReaders` | `DocumentTypes.KindOf(path)` (Pdf, Word, Image, Text, Unsupported), `PdfRenderer` (PDFium page rendering on white), `DocxReader.Read` (paragraphs, headings, lists, tables, images) → `DocxDocument`. Used by `DocumentViewerViewModel`. |
+| `ChartStyle` | Shared LiveCharts look: colours (`Primary`, `Secondary`, `Limit`, `Palette`), `Axis(labels, labeler)`, `Line`, `LimitLine`, `Columns`, `Rows`, `AddLimits(series, key, min, max, count)`, `ShortName`; and `ChartKey` (legend entries). |
+| `ColorParser` | Hex / rgb() / hsl() / named colours for the colour picker. |
+| `UiScaleService` / `DisplaySettings` | Fits the UI to the screen (one uniform scale against a reference size), user multiplier or fixed scale, full screen; `display-settings.json`; `OLYMPUS_UI_SCALE` override. |
+| `ThemeService` | Dark / Light / System themes (`Apply`, `Normalize`, `ToVariant`). |
+| `DemoDataService` | `Add(today, seed)` creates reference models, 17 `DEMO-` units at "Prov Test" and "Providence Imaging Center" and several years of completed tests generated from each protocol's `sample` settings; `Remove()` deletes exactly those (units by serial prefix, models by the "[Demonstration data]" note); `IsInstalled()`. |
+| `TestReportService` / `ShieldingReportService` | PDF reports (see §8.8, §9.4). |
+
+---
+
+## 11. Pages, view models and views
+
+### 11.1 Shell
+
+| View model | View | Notes |
+|---|---|---|
+| `MainViewModel` | `MainWindow` | `CurrentPage` (login or home), `CurrentUser`, `IsAdministrator`, `CanUsePhysicistApplications`, `Login`, `Logout`, `Exit`, `RefreshCurrentUser`. |
+| `LoginViewModel` | `LoginView` | Two steps: sign in, then (when flagged) choose a new password (`BeginPasswordChange`, `TryCompletePasswordChange`, `CancelPasswordChange`). |
+| `HomeViewModel` | `HomeView` | Sidebar and `CurrentView`; `GoTo…` commands; `CanOpenPhysicistApplications`, `CanOpenAdmin`. |
+| `PageViewModel` / `ViewModelBase` | — | Base classes (`ObservableObject`). |
+
+### 11.2 Pages
+
+| Page | View model | Main state and commands |
+|---|---|---|
+| Dashboard | `DashboardViewModel` | Site and unit counts, `ModalityBreakdown` and pie `Series`. |
+| Equipment Manager | `EquipmentManagerViewModel` | See §11.3. |
+| Client Report Viewer | `ClientReportViewerViewModel` (inherits the Equipment Manager) | `IsReadOnly = true`, `VisibleSiteIds()` from `ClientAccess`, `ScopeText`, `Reload`. Tabs: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports. |
+| Shielding | `ShieldingViewModel` | §9.4. |
+| Resources | `ResourceViewModel` → `Tabs` of `ModalityResourcesViewModel` | One tab per `ModalityGroup.ResourceTabs`; each has a models/resources selector (`ViewOptions`, `SelectedView`; General shows resources only), filters (`FilterText`, `SubTypeFilter`), lists, details sections (`BuildSections`), Performance Averages and CT protocols tabs (`DetailsTabIndex`), and `Create`, `Edit`, `Delete`, `View`, `OpenFile`, `OpenFolder`, `OpenUrl`. |
+| Admin | `AdminViewModel` | Accounts (`Users`, `AddUser`, `EditUser`, `ResetPassword`, `DeleteUser`), database (`Counts`, `BackupDatabase`, `BackupTo`, `OpenDataFolder`), demonstration data (`AddDemoData`, `RemoveDemoData`). |
+| Settings | `SettingsViewModel` | Theme, display scale (`ApplyDisplay`, `ResetDisplay`), own profile (`SaveProfile`), password (`ChangePassword`), about (version, paths). |
+
+### 11.3 Equipment Manager in detail
+
+`EquipmentManagerViewModel` holds:
+
+* **Sites**: `SiteList`, `Source` (grid), `SiteFilterString`, selected-site fields (`SiteName`, `SiteAddress`, `Shortcode`, `ParentFacility`, `SiteOwner`, `SitePhoto`) and per-modality counts (`XRayRoomCount` … `NMPETCount`, `TotalUnitCount`). Commands `AddNewSite`, `EditSelectedSite`, `DeleteSelectedSite`, `LoadSource`, `ShowSiteSummary`.
+* **Units**: `UnitList`, `SourceUnit` (filtered to the selected site), `UnitFilterString`, selected-unit fields (`SelectedUnitMake`, `SelectedUnitModel`, … `UnitPhoto`). Commands `AddNewUnit`, `EditSelectedUnit` (both open `UnitEditorViewModel`), `DeleteSelectedUnit`.
+* **Unit tabs**: `SelectedUnitTabIndex` (Details 0, Testing 1, Performance 2, Reference Comparisons 3, Reports 4) → `Testing.ActiveTab`; `Testing` (`UnitTestingViewModel`); `Reports` / `ReportSource` (`AddReport`, `ViewReport`, `DeleteReport`); `Designs` / `DesignSource` (`ViewDesignReport`).
+* **Access**: virtual `IsReadOnly`, `CanEdit`, virtual `VisibleSiteIds()`.
+
+Dialogs registered: `AddSiteView`, `EditSiteView`, `UnitEditorView`, `UnitReportEditorView`, `DocumentViewerView`, `TestSessionEditorView`, `SiteSummaryView`.
+
+### 11.4 Dialogs
+
+| Dialog view model | Purpose |
+|---|---|
+| `AddSiteViewModel`, `EditSiteViewModel` | Site details and photo (`SiteValidation.MissingFields`). |
+| `UnitEditorViewModel` | Add or edit a unit with modality → make → model dropdowns (`MakeOptions`, `ModelOptions`, `ReferenceHint`), photo, `Save` (sets `ReferenceModelID`; reports duplicate serials). `UnitValidation.MissingFields`. |
+| `UnitReportEditorViewModel` | Attach a report file to a unit. |
+| `TestSessionEditorViewModel` | Testing dialog (§8.7). |
+| `SiteSummaryViewModel` | Site/modality comparison (§8.7). |
+| `DocumentViewerViewModel` | Shows PDF (page by page), Word, images and text with zoom; `LoadAsync`, `OpenExternally`. |
+| `ReferenceModelEditorViewModel` | Reference model form built from the schema (`Sections` of `ReferenceFieldEditor`), Performance Averages tab, CT protocols tab, `BuildModel`, `Save`. |
+| `ResourceEditorViewModel` | Resource details, file (copy into library or link) and/or web address. |
+| `UserEditorViewModel`, `SetPasswordViewModel` | Account editing with site checklist for clients (`SiteChoices`); administrator password reset. |
+| `ShieldingDesignEditorViewModel` | Shielding design dialog (§9.4). |
+
+---
+
+## 12. How the pieces interact
+
+### 12.1 Selecting a unit in the Equipment Manager
+
+```mermaid
+sequenceDiagram
+    participant Grid as Units grid
+    participant EM as EquipmentManagerViewModel
+    participant UT as UnitTestingViewModel
+    participant TM as TestManager
+    participant PS as TestProtocolService
+    Grid->>EM: RowSelection changed
+    EM->>EM: UpdateSelectedUnit() (detail fields, photo)
+    EM->>EM: LoadReportsAndDesigns(unit)
+    EM->>UT: Load(unit, site)
+    UT->>PS: For(unit.Modality)
+    UT->>TM: GetSessions(unitId)
+    Note over UT: Performance and comparison marked stale
+    Grid-->>EM: user opens Performance tab
+    EM->>UT: ActiveTab = 2
+    UT->>TM: GetResults([unitId])
+    UT->>UT: TestStatistics.Summarize → tiles, table, charts
+```
+
+### 12.2 Running a test
+
+1. **New Test** → `UnitTestingViewModel.OpenEditor` creates a `TestSessionEditorViewModel` from the unit's protocol and shows `TestSessionEditorView`.
+2. Typing a reading sets `TestInputViewModel.Value` → `TestEntryViewModel.Evaluate()` → `TestEvaluator.Evaluate` → status and result update; the session totals update through `UpdateSummary()`.
+3. **Walkthrough** link → `ShowWalkthrough(index)` → `SelectedTabIndex = 1` and `ScrollRequested` → the view scrolls to the entry.
+4. **Save Draft** / **Complete** → `BuildSession(status)` → `TestManager.SaveSession` (results replaced, unit status updated) → dialog closes with success.
+5. The success callback calls `UnitTestingViewModel.Refresh()` → `Load` again and the `Changed` event → `EquipmentManagerViewModel.RefreshSelectedUnitStatus()` updates "Last tested" and "Status".
+6. Completed results now feed the unit's Performance tab, its Reference Comparisons, the site summary and the model's Performance Averages on the Resources page.
+
+### 12.3 From protocol to report
+
+```mermaid
+flowchart LR
+    J[TestProtocols/*.json] --> PS[TestProtocolService]
+    PS --> ED[TestSessionEditorViewModel]
+    ED -->|readings| EV[TestEvaluator]
+    EV --> ED
+    ED -->|BuildSession| TM[TestManager.SaveSession]
+    TM --> DB[(TestSessions / TestResults)]
+    DB -->|GetResults| ST[TestStatistics]
+    ST --> UT[Unit tabs]
+    ST --> SS[Site summary]
+    ST --> PA[PerformanceAverages]
+    DB --> RS[TestReportService → PDF]
+    PS --> RS
+```
+
+### 12.4 Access control
+
+`GlobalConfig.currentUser` is set at sign-in. Pages read it for visibility (`HomeViewModel.CanOpenPhysicistApplications`, `ClientAccess.VisibleSiteIds`), view models for read-only state (`IsReadOnly`, `CanEdit`), and every manager write method calls `ClientAccess.EnsureCanEdit()` as the final guard.
+
+---
+
+## 13. Test suite
+
+### 13.1 Description
+
+`Tests/Olympus_2.Tests` is an xUnit v3 project that references the application project. It contains **402 test cases** (theories count once per data row) covering calculations, data storage, view models and rendered views. Tests run without a window on Avalonia's headless platform, so they also run on build servers.
+
+| Folder | Test cases | Focus |
+|---|---|---|
+| `Calculation/` | 55 | NCRP 147 tables and the Archer barrier calculation. |
+| `Floorplan/` | 80 | Floorplan model, geometry, wall joins, rendering, labels, text boxes, images. |
+| `Integration/` | 68 | SQLite storage for equipment, accounts, shielding, reference data; testing module end to end. |
+| `Services/` | 83 | Paths, options, constants file, UI scale, export names, thickness and colour parsing. |
+| `ViewModels/` | 98 | Page and dialog view models: accounts, settings, admin, client viewer, resources, reference models, documents, shielding editor. |
+| `Views/` | 18 | Page view models, view loading and floorplan canvas interaction. |
+
+Run from Rider (Tests › Run All Tests from Solution) or with `dotnet test` from the repository root.
+
+### 13.2 Test infrastructure (`Infrastructure/TestEnvironment.cs`)
+
+* **`[assembly: CollectionBehavior(DisableTestParallelization = true)]`**: tests share static state (`GlobalConfig`, the SQLite file, Avalonia's UI thread), so they run one at a time.
+* **`TestAppBuilder`**: the headless Avalonia app used by `[AvaloniaFact]` tests: the real `App` with Skia rendering and the Inter font, so views, themes and bitmaps behave as in the program.
+* **`TestEnvironment.Initialise()`** (module initializer, runs before any test):
+  * points `OLYMPUS_DATA_DIR` at a throw-away temp folder, so the real database and settings are never touched;
+  * clears `OLYMPUS_UI_SCALE`;
+  * lowers `PasswordHasher.Iterations` to 1,000;
+  * fixes the culture to en-US;
+  * deletes the temp folder at exit.
+
+  `UseInvariantNumbers()` re-applies en-US on the UI thread.
+* **`TestDatabase`** (`IDisposable`):
+  * `Create()` makes a fresh, fully migrated database file, signs out (`currentUser = null`) and restores the previous path on dispose.
+  * `Open()` opens a connection to it.
+  * `AddSiteAndUnit(siteName, serial)` adds a site and a Siemens Ysio X-ray room unit.
+  * `SkipAdminPasswordChange()` clears the seeded admin's forced password change.
+* **`TestingTestData`** (in `Integration/TestingTests.cs`):
+  * `CompleteSession(unit, date, scale, status)` saves a session with every test at its nominal reading (optionally scaled).
+  * `AddReferenceModel`, `AddUnit`, `AddSite` are shorthand used by the testing, averages and comparison tests.
+
+Test kinds:
+
+* `[Fact]` and `[Theory]` with `[InlineData]` for pure logic and database tests.
+* `[AvaloniaFact]` for anything that needs the UI thread: view models that create LiveCharts objects or dialogs, and views rendered with `window.CaptureRenderedFrame()`.
+
+### 13.3 Detailed breakdown
+
+#### Calculation
+
+**`ArcherCalculatorTests`** — the NCRP 147 barrier calculation.
+
+* `Thickness` is the inverse of `Transmission`; transmission is 1 at zero thickness and falls with thickness; no thickness is needed when the required transmission is ≥ 1.
+* Lead at 100 kVp matches published transmission.
+* Primary barriers: from tube output; from Table 4.5 kerma scaled by workload; concrete reports a lead equivalent.
+* Table and custom preshielding are subtracted, and never make the requirement negative.
+* Secondary barriers: kerma from the selected Table 4.7 component; use factor and preshielding ignored; leakage-only needing no shielding; Table A.1 fits carry a primary-beam warning; mammography kVp carries a molybdenum-anode warning.
+* Error reporting: missing inputs, materials without data, gaps in Table A.1 (reported, not guessed), distributions without Table 4.5 entries, secondary barriers without a distribution, and a primary use factor of zero.
+
+**`NcrpTableA1Tests`, `NcrpTable45Tests`, `NcrpTable47Tests`** — the transcribed NCRP tables.
+
+* Table A.1: all 146 fits present, kVp range 25–150, spot values, α falling with kVp, null for gaps, the molybdenum range.
+* Table 4.5: primary kerma per patient, nulls, case-insensitive lookup.
+* Table 4.7: the rad-room row, all nine distributions, totals never below their parts, the neuroangiography alias, the conservative default.
+
+#### Floorplan
+
+**`WallKindTests`, `BarrierOutlineTests`, `BarrierAndGridRenderingTests`, `ZoomAndGridCommandTests`** (`BarrierJoinAndGridTests.cs`).
+
+* Wall kinds normalise and save; older designs load as walls.
+* Wall outlines: doors and windows thinner; square caps; L-corners and angled corners mitred; T-junctions trimmed; doors butt flat; three-way joins; sharp-angle fallback; zero-length walls; convex hull.
+* Rooms render with joins; grid opacity and any grid size render.
+* Zoom limits and anchor point; fit after zoom; grid presets; door and window tools.
+
+**`GeometryTests`, `FloorplanModelTests`, `WallLabelModelTests`, `FloorplanChangeTrackerTests`, `FloorplanItemTests`** (`FloorplanModelTests.cs`).
+
+* Distances to the occupied point beyond the wall (and none without a source).
+* Adjacent zone detected or chosen; zone design goals by area type; `IsEmpty`.
+* JSON round trip, bad JSON → empty plan, older JSON still loads.
+* Readable label angles and offsets; the change tracker reports every kind of change until disposed.
+* Item transforms with rotation and mirroring, hit tolerance, clone, the symbol catalogue.
+
+**`RenderingTests`, `WallLabelGeometryTests`, `TextBoxTests`, `ImageServiceTests`** (`RenderingTests.cs`).
+
+* PNG export (empty plan → no bitmap, size, grid off, colours).
+* Every symbol, text box and image in any orientation; item colours; handles follow rotation.
+* Label placement, text, rotation hit testing and handles; clamped wall thickness.
+* Text boxes fit their text and keep their top edge (but not when loaded or for symbols).
+* PNG assets saved with portable paths; missing images load as null.
+
+#### Integration
+
+**`DatabaseTests.cs`**
+
+* `EquipmentManagerTests`: site and unit CRUD, duplicate names and serials ignored, creating tables twice is harmless.
+* `UserAuthenticationTests`: a fresh database's default administrator must choose a new password and is created once; wrong credentials rejected; plain-text passwords from older databases are hashed and still work.
+* `ShieldingManagerTests`: design round trip with all fields and barriers, barrier replacement, per-unit listing and counts, image files deleted with the design, old databases migrated.
+
+**`ReferenceDataTests.cs`**
+
+* `ReferenceSchemaTests`: each unit modality belongs to exactly one group; per-group fields with unique keys; labels with units; validation by field kind; values round trip and keep unknown keys; completeness; resource display helpers; web address checks.
+* `ReferenceDataDatabaseTests`: model and resource CRUD and validation, unique make and model per group, files copied without overwriting, library copies deleted but linked files never, shared library files kept until the last resource goes, repeatable table creation.
+
+**`ReportAndModelTests.cs`**
+
+* `ShieldingDesignModelTests`: workload and display helpers, barrier summary lines.
+* `ShieldingReportTests`: the PDF has metadata, minimal designs still report, the floorplan image is embedded, writing to a stream works.
+
+**`TestingTests.cs`** — the testing module.
+
+* `TestProtocolTests`
+  * Every one of the 14 unit types has a valid default protocol, with a walkthrough and criteria for every test, and minor modalities differ (portables have the exposure-cord test).
+  * Protocol files are written to the folder, edited files are used after `Reload`, a broken file falls back to the default with a problem message, and an older file version is backed up and replaced.
+* `TestEvaluatorTests` — every method:
+  * percentError keeps the sign of the worst error, and a changed target is honoured;
+  * deviation, cov and linearity values are correct;
+  * value tests round before comparing with limits;
+  * invalid input is Incomplete; not performed; checklist Incomplete / Pass / Fail;
+  * `TestStatus.Overall`; limit formatting.
+* `TestSessionStorageTests`
+  * Drafts don't set LastTested or appear in results; completed sessions reload with inputs and dates.
+  * Unit status follows the latest completed session; editing replaces results; deleting updates the unit; deleting a unit removes its tests.
+  * An old `Units` table gains `ReferenceModelID` and is linked by trimmed, case-insensitive make and model (twice is safe).
+  * Reference models in use can't be deleted, and renames reach their units.
+* `TestStatisticsTests`: mean, SD, z-score and latest value for a three-unit fleet.
+* `TestingViewModelTests`
+  * Unit editor: options filtered by modality and unit type, make spelling matched, MRI with no models explained, save links the reference model, duplicate serials reported, legacy units keep their make and model.
+  * Test dialog: live status and result text, invalid input flagged, targets pre-filled, checklist and not-performed handling, walkthrough jump and back, draft saved with the right date and inputs (unchanged targets not stored), reopening restores readings, PDF starts with `%PDF`.
+  * Walkthrough manufacturer notes picked by make and model.
+  * Clients get a read-only dialog that can't save.
+  * Unit tabs: sessions, lazily built performance and comparison across two sites, unlinked units explained, clients see completed sessions only.
+  * Site summary: modality options, one column per unit, charts, a modality with no results.
+  * Demonstration data: refused without the Prov Test site, adds ≥ 15 units with history, links an existing unit, is added only once, removes cleanly and leaves other units unlinked.
+  * General resources tab: resources only, its own types, no reference models allowed.
+  * Rendering: the test dialog (all tabs and a walkthrough jump), the site summary, the Equipment Manager on every unit tab, and the unit editor.
+
+#### Services
+
+**`ConfigAndOptionsTests.cs`**
+
+* `GlobalConfigTests`: isolated data folder, safe file names, portable and legacy asset paths, connection string.
+* `OptionsTests`: legacy modality names, case-insensitive matching, US states, calculation materials, radiographic modalities, Table 4.7 coverage.
+* `ShieldingConstantsServiceTests`: template file with Table 4.6 preshielding, option order, entries for every distribution and material, Archer completeness.
+* `UiScaleServiceTests`: scale fits and clamps, environment override, detection description.
+* `ExportNamingTests`: default file names and unsafe characters.
+
+**`ParserTests.cs`**
+
+* `ThicknessParserTests`: common notations (mm, inches, fractions, Pb, decimal commas), rejects non-thicknesses, additional = required − existing (never below zero), blank existing, lead lining compared as lead equivalent.
+* `ColorParserTests`: hex, rgb(), hsl() and named colours, invalid input, formatting and round trips.
+
+#### ViewModels
+
+**`AccountsAndSettingsTests.cs`**
+
+* `UserModelTests`, `UserManagerTests`: display names, access levels, password rules; account CRUD, sign-in timestamps, unique usernames, always one administrator, password reset and change.
+* `LoginLogoutAndNavigationTests`, `ClientAccessTests`: logout returns to login, only administrators open Admin, profile edits update the sidebar, clients only get client applications.
+* `AdminPageTests`: account list and database counts, backup, account editor.
+* `SettingsPageTests`: theme normalisation and saving, display changes wait for Apply, password change, no account → profile disabled.
+* `AccountPageViewTests`: Admin, Settings and account dialogs render in both themes; the light theme swaps the palette; the sidebar shows Admin only to administrators.
+* `PasswordHashingTests`: salted hashes, malformed values never verify, the recommended work factor with rehash on sign-in, every path stores a hash.
+* `ForcedPasswordChangeTests`: a flagged account must choose a new password, Back leaves nobody signed in, an administrator reset applies at the next sign-in.
+
+**`ClientReportViewerTests.cs`**
+
+* Clients see only their sites; client accounts can't change anything (every write method throws).
+* The viewer is read-only and limited; reports and designs are listed; administrators assign sites in the account editor.
+* The viewer and the Equipment Manager render with no add, edit or delete buttons for clients.
+
+**`ReferenceTabsAndViewerTests.cs`**
+
+* `PerformanceAveragesTests`: averaging from completed results (means, SD, ranges, pass rates, sessions, units, yearly trend, not-performed excluded); finding linked and unlinked units of a model; the tab's tiles, table and charts once units are tested, and its empty messages.
+* `CtProtocolTests`: ACR CTDIvol values, the reference and pass/fail check, the CT editor saving protocols with the model.
+* `ReferenceTabsTests`: Performance Averages computed when the tab opens and recomputed when the make or model changes; the details panel's read-only tabs; the tabbed editor and details render in both themes.
+* `DocumentViewerTests`: file kinds; Word reading (headings, lists, tables, pictures); PDF pages rendered on white one at a time; transparency flattening; the viewer shows each kind, explains unsupported files, and opens resources' files.
+
+**`ResourcePageTests.cs`**
+
+* `ResourcePageTests`: one tab per major modality plus General; the models/resources drop-down; filtering; model details by section; delete confirmation wording; saved items replace or append; every tab renders.
+* `ReferenceEditorTests`: the model form is built from the schema; validation; editing and saving; duplicates reported; the resource editor copies, links or uses only a web address; editor dialogs render.
+* `ShieldingPhotoAndBrandingTests`: the shielding header shows site and unit photos; the logo and icon are packaged.
+
+**`ShieldingDesignEditorViewModelTests.cs`**
+
+* New-design defaults and the Table A.1 kVp list.
+* Barrier rows calculate required and additional shielding; secondary rows use the chosen Table 4.7 component; problems are summarised.
+* Drawn walls become linked barrier rows with calculated geometry, and table edits write back to the wall; hand-entered rows can be removed but drawn ones can't.
+* Wall label commands; symbol commands (arm, rotate, mirror, duplicate, arrange, delete); text box fitting; the floorplan-content flag.
+* View mode locks everything; saving requires a name and valid numbers; saved designs reopen for editing and viewing; saving writes the design, barriers and floorplan.
+
+#### Views
+
+**`ViewAndCanvasTests.cs`**
+
+* `PageViewModelTests`: Dashboard counts, Equipment Manager and Shielding site lists, login parameters.
+* `ViewTests`: main pages load and render; the shielding dialog loads both tabs; the colour picker shows its value.
+* `FloorplanCanvasInteractionTests` (pointer events on the real canvas):
+  * drawing a wall creates a barrier row, and the door and window tools draw those kinds;
+  * zooming allows finer placement, and the mouse wheel zooms inside the dialog;
+  * a click without dragging creates nothing; drawing a zone and placing the source;
+  * inserting and moving symbols, and placing a text box returns to Select;
+  * dragging a label moves only the label, and clicking it keeps it automatic;
+  * Delete removes the selection.
+
+### 13.4 Writing new tests
+
+* Use `using var db = TestDatabase.Create();` at the start of any test that touches the database.
+* Use `[AvaloniaFact]` for anything that builds view models with charts or dialogs, or renders a view.
+* Fill every NOT NULL site column (`AddressLine1`, `ZIP`, `Shortcode` …) when adding sites directly.
+* In test files, `TestResult` clashes with `Xunit.TestResult`: alias it (`using TestResult = Olympus_2.Models.Testing.TestResult;`).
+* To test as a client, set `GlobalConfig.currentUser` and reset it to null in a `finally` block.
+
+---
+
+## 14. Conventions and extension points
+
+### 14.1 Conventions
+
+* **MVVM source generators**: a private field `_fooBar` with `[ObservableProperty]` generates `FooBar` and `partial void OnFooBarChanged(...)`; a private method with `[RelayCommand]` generates `FooCommand` (async methods generate `AsyncRelayCommand`, with a `Control? anchor` parameter for pickers and save dialogs).
+* **Compiled bindings**: every view and data template declares `x:DataType`.
+* **Styling**: colours and sizes come from `Styles/Theme.axaml` resources (`ForegroundColor`, `MutedColor`, `SpaceMd` …) and shared classes in `Styles/Controls.axaml` (`Panel`, `PanelHeader`, `GroupLabel`, `FieldLabel`, `Hint`, `IconButton`, `ButtonContent` …).
+* **Writes are guarded**: every manager method that changes data calls `ClientAccess.EnsureCanEdit()`.
+* **Portable paths** for anything under `Assets`; never store absolute paths for copied files.
+* **Dates** are stored as ISO-8601 text.
+* **Builds** must have zero warnings.
+
+### 14.2 Adding or changing things
+
+| To… | Change |
+|---|---|
+| Replace the sample tests with real ones | Edit the files in `TestProtocols/`, increase `version` so existing installations take the new default (their old file is backed up), and keep test `id`s stable where results should stay comparable. |
+| Add a test method | Add a constant to `TestMethods` and a case to `TestEvaluator.EvaluateNumeric`. |
+| Add a unit modality | Add it to `Modalities`, a `ModalityGroup`, `TestProtocolService.FileNames` and a protocol file. |
+| Add a reference model field | Add it to the group's list in `ReferenceModelSchema` (no database change needed). |
+| Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
+| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel`. |
+| Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |

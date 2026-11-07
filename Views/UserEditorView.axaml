@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.UserEditorView"
+             x:DataType="vm:UserEditorViewModel">
+    <shadUi:Card Width="900" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle Content="{Binding DialogTitle}" />
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Subtitle}" />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,16,0,0">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="SIGN-IN" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Username *"
+                             PlaceholderText="e.g. jdoe" Text="{Binding Username}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Access level *"
+                              ItemsSource="{Binding AccessLevelOptions}"
+                              SelectedItem="{Binding AccessLevelName}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsNew}">
+                    <TextBox Grid.Column="0" PasswordChar="•" shadUi:ControlAssist.Label="Password *"
+                             Text="{Binding Password}" />
+                    <TextBox Grid.Column="1" PasswordChar="•" shadUi:ControlAssist.Label="Confirm password *"
+                             Text="{Binding ConfirmPassword}" />
+                </Grid>
+                <CheckBox IsVisible="{Binding IsNew}" IsChecked="{Binding RequirePasswordChange}"
+                          Content="Make them choose a new password when they next sign in" />
+            </StackPanel>
+
+            <!-- Client accounts: which sites they can view -->
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsClient}">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                    <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="SITES THIS CLIENT CAN VIEW" />
+                    <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding HasSiteChoices}"
+                            Command="{Binding SelectAllSitesCommand}" Content="Select all" />
+                    <Button Grid.Column="2" Classes="Ghost" IsVisible="{Binding HasSiteChoices}"
+                            Command="{Binding SelectNoSitesCommand}" Content="Clear" />
+                </Grid>
+                <Border Classes="PhotoFrame" Padding="12,8" IsVisible="{Binding HasSiteChoices}">
+                    <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding SiteChoices}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SiteChoice">
+                                    <CheckBox IsChecked="{Binding IsSelected}" Margin="0,3,12,3">
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                            <TextBlock Classes="Hint" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SitesHint}" />
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="PERSON" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
+                      RowSpacing="{DynamicResource SpaceLg}">
+                    <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="First name" Text="{Binding FirstName}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Last name" Text="{Binding LastName}" />
+                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Title" PlaceholderText="e.g. MS, DABR"
+                             Text="{Binding UserTitle}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Role" PlaceholderText="e.g. Medical Physicist"
+                             Text="{Binding Role}" />
+                    <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Email" Text="{Binding Email}" />
+                    <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Phone" Text="{Binding Phone}" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}"
+                           Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}"
+                           Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
