@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
+             xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Views.DicomViewerView"
+             Focusable="True">
+
+    <Grid ColumnDefinitions="300,*,360" ColumnSpacing="{DynamicResource SpaceMd}">
+
+        <!-- Series list -->
+        <Border Grid.Column="0" Classes="Panel">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="PanelTitle" Text="Series" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Outline IconButton" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+                                <LucideIcon Kind="FilePlus" />
+                            </Button>
+                            <Button Classes="Outline IconButton" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
+                                <LucideIcon Kind="FolderOpen" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXs}">
+                    <Panel IsVisible="{Binding IsImporting}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
+                            <Button Grid.Column="1" Classes="Ghost" Content="Cancel" Command="{Binding CancelImportCommand}" />
+                        </Grid>
+                    </Panel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" />
+                </StackPanel>
+
+                <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
+                         DoubleTapped="OnSeriesDoubleTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ImportedSeriesItem">
+                            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding WarningText}">
+                                <Border Width="64" Height="64" Background="Black" CornerRadius="4">
+                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Hint" Foreground="OrangeRed" Text="Sorted by instance number" IsVisible="{Binding HasWarnings}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
+                    <Grid RowDefinitions="*,Auto">
+                        <ListBox MaxHeight="220" ItemsSource="{Binding Skipped}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="dicom:SkippedFile">
+                                    <StackPanel>
+                                        <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Reason}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Button Grid.Row="1" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
+                    </Grid>
+                </Expander>
+            </Grid>
+        </Border>
+
+        <!-- Toolbar + panes -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+            <Border Grid.Row="0" Classes="Panel Padded">
+                <WrapPanel x:Name="Toolbar" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                    <ItemsControl ItemsSource="{Binding ActivePane.Presets}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="img:WindowPreset">
+                                <Button Classes="Outline" Content="{Binding Name}"
+                                        Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ApplyPresetCommand}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Invert grey scale" Command="{Binding ToggleInvertCommand}">
+                        <LucideIcon Kind="Contrast" />
+                    </Button>
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Reset zoom, pan and window (fit to pane)" Command="{Binding ResetViewCommand}">
+                        <LucideIcon Kind="Maximize" />
+                    </Button>
+                    <Button Classes="Outline IconButton" ToolTip.Tip="Play or stop cine (Space)" Command="{Binding ToggleCineCommand}">
+                        <LucideIcon Kind="Play" />
+                    </Button>
+                </WrapPanel>
+            </Border>
+
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding Panes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ViewerPaneViewModel">
+                        <controls:DicomImageCanvas Margin="2" Pane="{Binding}"
+                                                   Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+
+        <!-- Measurements, header, profile -->
+        <Border Grid.Column="2" Classes="Panel">
+            <TabControl x:Name="SideTabs">
+                <TabItem Header="Measurements">
+                    <TextBlock Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
+                               Text="Choose a tool on the toolbar and draw on the image." />
+                </TabItem>
+            </TabControl>
+        </Border>
+    </Grid>
+</UserControl>

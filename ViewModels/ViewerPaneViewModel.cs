@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services.Dicom;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>The mouse tool chosen on the DICOM Viewer toolbar.</summary>
+public enum ViewerTool { Pointer, Pan, Zoom, Distance, Angle, Ellipse, Rectangle, Freehand, Profile, Probe, Text }
+
+/// <summary>What changed in a pane, for synchronising the others.</summary>
+public enum ViewChangeKind { Slice, Window, Zoom }
+
+/// <summary>
+/// One viewer pane: the series shown, the current slice, window/level, zoom and pan, cine, and the
+/// annotations on each slice. Frames are decoded off the UI thread through a <see cref="FrameCache"/>.
+/// </summary>
+public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
+{
+    private FrameCache? _cache;
+    private readonly LatestOnly<ImageFrame?> _latest = new();
+    private DispatcherTimer? _cine;
+    private bool _windowChosen;
+
+    [ObservableProperty] private ImportedSeries? _series;
+    [ObservableProperty] private int _sliceIndex;
+    [ObservableProperty] private int _sliceCount;
+    [ObservableProperty] private ImageFrame? _frame;
+    [ObservableProperty] private WindowLevel _window = new(40, 400);
+    [ObservableProperty] private bool _invert;
+    [ObservableProperty] private double _zoom = 1;
+    [ObservableProperty] private double _panX;
+    [ObservableProperty] private double _panY;
+    [ObservableProperty] private bool _isPlaying;
+    [ObservableProperty] private string? _frameError;
+    [ObservableProperty] private string _sliceText = string.Empty;
+    [ObservableProperty] private string _positionText = string.Empty;
+    [ObservableProperty] private string _techniqueText = string.Empty;
+    [ObservableProperty] private bool _isActive;
+
+    public int CineFps { get; set; } = 10;
+
+    /// <summary>The load started by the last slice change; tests and callers can await it.</summary>
+    public Task LoadTask { get; private set; } = Task.CompletedTask;
+
+    public IReadOnlyList<WindowPreset> Presets => WindowPresets.For(Series?.Modality ?? string.Empty);
+
+    public string WindowText => $"W {Window.Width.ToString("0", CultureInfo.CurrentCulture)}  L {Window.Centre.ToString("0", CultureInfo.CurrentCulture)}";
+
+    public string Title => Series is null ? "Drop a series here or double-click one in the list" : $"{Series.Modality} · {Series.Description}";
+
+    public bool HasSeries => Series is not null;
+
+    /// <summary>Raised when the frame shown changes (new slice decoded).</summary>
+    public event EventHandler? FrameChanged;
+
+    /// <summary>Raised when the user changes slice, window or zoom (not when a pane is synchronised).</summary>
+    public event EventHandler<ViewChangeKind>? ViewChanged;
+
+    /// <summary>Shows <paramref name="series"/> from its first slice. <paramref name="loader"/> replaces the DICOM decoder (tests).</summary>
+    public void Load(ImportedSeries series, Func<int, CancellationToken, ImageFrame>? loader = null)
+    {
+        StopCine();
+        _cache?.Dispose();
+        loader ??= (i, _) =>
+        {
+            var (header, frame) = series.FrameAt(i);
+            return DicomPixelLoader.Load(header, frame);
+        };
+        _cache = new FrameCache(series.FrameCount, loader);
+        _windowChosen = false;
+        Series = series;
+        SliceCount = series.FrameCount;
+        Zoom = 1; PanX = 0; PanY = 0; Invert = false;
+        Frame = null;
+        FrameError = null;
+        OnPropertyChanged(nameof(Presets));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(HasSeries));
+        ShowSlice(0, notify: false);
+    }
+
+    /// <summary>Moves by <paramref name="delta"/> slices, clamped to the series.</summary>
+    public void Step(int delta)
+    {
+        if (Series is null) return;
+        ShowSlice(Math.Clamp(SliceIndex + delta, 0, SliceCount - 1), notify: true);
+    }
+
+    /// <summary>Shows slice <paramref name="index"/>; <paramref name="notify"/> is false when another pane drives the change.</summary>
+    public void ShowSlice(int index, bool notify)
+    {
+        if (Series is null || _cache is null) return;
+        index = Math.Clamp(index, 0, SliceCount - 1);
+        var changed = index != SliceIndex;
+        SliceIndex = index;
+        SliceText = $"{index + 1} / {SliceCount}";
+        var header = Series.FrameAt(index).Header;
+        TechniqueText = header.Image is { } img ? string.Join(" · ", img.Technique.Select(kv => $"{kv.Key} {kv.Value}")) : string.Empty;
+        LoadTask = ShowAsync(index);
+        if (notify && changed) ViewChanged?.Invoke(this, ViewChangeKind.Slice);
+    }
+
+    private async Task ShowAsync(int index)
+    {
+        var cache = _cache!;
+        var (isCurrent, frame) = await _latest.Run(ct => cache.GetAsync(index, ct));
+        if (!isCurrent || !ReferenceEquals(cache, _cache)) return;
+        Frame = frame;
+        FrameError = frame is null ? cache.Failures.GetValueOrDefault(index, "This slice could not be shown.") : null;
+        if (frame is not null)
+        {
+            if (!_windowChosen)
+            {
+                Window = WindowLevel.Default(frame);
+                _windowChosen = true;
+            }
+            PositionText = ImageGeometry.SlicePosition(frame) is { } z ? $"z = {z.ToString("0.0", CultureInfo.CurrentCulture)} mm" : string.Empty;
+        }
+        else PositionText = string.Empty;
+        FrameChanged?.Invoke(this, EventArgs.Empty);
+        cache.Prefetch(index);
+    }
+
+    /// <summary>Applies the 1-based preset; ignored when there is no such preset.</summary>
+    public void ApplyPreset(int number)
+    {
+        var presets = Presets;
+        if (number < 1 || number > presets.Count) return;
+        SetWindow(presets[number - 1].Value, notify: true);
+    }
+
+    /// <summary>Window/level drag: right/left changes width, down/up changes centre, scaled to the current width.</summary>
+    public void AdjustWindow(double dx, double dy)
+    {
+        var step = Window.Width / 256;
+        SetWindow(new WindowLevel(Window.Centre + dy * step, Window.Width + dx * step), notify: true);
+    }
+
+    public void SetWindow(WindowLevel value, bool notify)
+    {
+        _windowChosen = true;
+        Window = value;
+        if (notify) ViewChanged?.Invoke(this, ViewChangeKind.Window);
+    }
+
+    public void SetZoom(double zoom, bool notify)
+    {
+        Zoom = Math.Clamp(zoom, 0.1, 20);
+        if (notify) ViewChanged?.Invoke(this, ViewChangeKind.Zoom);
+    }
+
+    /// <summary>Fit to window, no pan, the default window and no inversion.</summary>
+    public void ResetView()
+    {
+        Zoom = 1; PanX = 0; PanY = 0; Invert = false;
+        if (Frame is not null) Window = WindowLevel.Default(Frame);
+        ViewChanged?.Invoke(this, ViewChangeKind.Zoom);
+    }
+
+    public void ToggleCine()
+    {
+        if (IsPlaying) { StopCine(); return; }
+        if (Series is null || SliceCount < 2) return;
+        _cine = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000.0 / Math.Max(1, CineFps)) };
+        _cine.Tick += (_, _) => ShowSlice(SliceIndex + 1 >= SliceCount ? 0 : SliceIndex + 1, notify: true);
+        _cine.Start();
+        IsPlaying = true;
+    }
+
+    private void StopCine()
+    {
+        _cine?.Stop();
+        _cine = null;
+        IsPlaying = false;
+    }
+
+    partial void OnWindowChanged(WindowLevel value) => OnPropertyChanged(nameof(WindowText));
+
+    public void Dispose()
+    {
+        StopCine();
+        _cache?.Dispose();
+        _cache = null;
+    }
+}

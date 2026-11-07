@@ -100,6 +100,20 @@ public partial class HomeViewModel : PageViewModel
     }
 
     [RelayCommand]
+    private void GoToDicomViewer()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        ViewTitleName = "DICOM Viewer";
+        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.DicomViewer);
+    }
+
+    /// <summary>Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left.</summary>
+    partial void OnCurrentViewChanged(PageViewModel? oldValue, PageViewModel newValue)
+    {
+        if (!ReferenceEquals(oldValue, newValue) && oldValue is IDisposable disposable) disposable.Dispose();
+    }
+
+    [RelayCommand]
     private void GoToFollowUps()
     {
         if (!CanOpenPhysicistApplications) return;

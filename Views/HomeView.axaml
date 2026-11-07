@@ -99,6 +99,14 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
+                    <shadUi:SidebarItem Content="DICOM Viewer" Command="{Binding GoToDicomViewerCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ScanLine" Foreground="{DynamicResource ForegroundColor}" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
                     <shadUi:SidebarItem Content="Test Equipment" Command="{Binding GoToTestEquipmentCommand}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>

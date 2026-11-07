@@ -1,0 +1,171 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using FellowOakDicom;
+using Olympus_2.Controls;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.Imaging;
+
+public class ViewerPaneTests
+{
+    public ViewerPaneTests() => TestEnvironment.UseInvariantNumbers();
+
+    private static async Task<ImportedSeries> Series(TempFolder t, int slices = 5)
+    {
+        SyntheticDicom.WriteCtSeries(t.Path, slices, sliceSpacing: 5);
+        return (await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, CancellationToken.None)).Series.Single();
+    }
+
+    private static async Task<ViewerPaneViewModel> Loaded(TempFolder t, int slices = 5)
+    {
+        var pane = new ViewerPaneViewModel();
+        pane.Load(await Series(t, slices));
+        await pane.LoadTask;
+        return pane;
+    }
+
+    [Fact]
+    public async Task Step_clamps_at_ends()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.Step(-1);
+        Assert.Equal(0, pane.SliceIndex);
+        pane.Step(10);
+        Assert.Equal(4, pane.SliceIndex);
+        await pane.LoadTask;
+        Assert.Equal("5 / 5", pane.SliceText);
+    }
+
+    [Fact]
+    public async Task Preset_sets_window()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.ApplyPreset(2);
+        Assert.Equal(new WindowLevel(-600, 1500), pane.Window);
+        Assert.Equal("W 1500  L -600", pane.WindowText);
+        pane.ApplyPreset(99);
+        Assert.Equal(new WindowLevel(-600, 1500), pane.Window);
+    }
+
+    [Fact]
+    public async Task Right_drag_changes_width_and_centre()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.Window = new WindowLevel(40, 256);
+        pane.AdjustWindow(10, -5);
+        Assert.Equal(266, pane.Window.Width, 6);
+        Assert.Equal(35, pane.Window.Centre, 6);
+    }
+
+    [Fact]
+    public async Task Slice_text_and_position_text()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.Step(2);
+        await pane.LoadTask;
+        Assert.Equal("3 / 5", pane.SliceText);
+        Assert.Equal("z = 10.0 mm", pane.PositionText);
+        Assert.Contains("kVp 120", pane.TechniqueText);
+    }
+
+    [Fact]
+    public async Task Window_starts_from_the_header()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        Assert.Equal(new WindowLevel(40, 400), pane.Window);
+    }
+
+    [Fact]
+    public async Task Failed_slice_shows_error_and_keeps_scrolling()
+    {
+        using var t = new TempFolder();
+        var series = await Series(t, 4);
+        var pane = new ViewerPaneViewModel();
+        pane.Load(series, (i, _) => i == 2 ? throw new DicomPixelException("Codec not available for JPEG 2000") : DicomPixelLoader.Load(series.FrameAt(i).Header, 0));
+        await pane.LoadTask;
+        pane.Step(2);
+        await pane.LoadTask;
+        Assert.Null(pane.Frame);
+        Assert.Equal("Codec not available for JPEG 2000", pane.FrameError);
+        pane.Step(1);
+        await pane.LoadTask;
+        Assert.NotNull(pane.Frame);
+        Assert.Null(pane.FrameError);
+        pane.Dispose();
+    }
+
+    [Fact]
+    public async Task Reset_view_restores_zoom_pan_and_window()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.Zoom = 3; pane.PanX = 10; pane.Window = new WindowLevel(1, 2); pane.Invert = true;
+        pane.ResetView();
+        Assert.Equal(1, pane.Zoom);
+        Assert.Equal(0, pane.PanX);
+        Assert.Equal(new WindowLevel(40, 400), pane.Window);
+        Assert.False(pane.Invert);
+    }
+
+    private static (Window Window, DicomImageCanvas Canvas) Host(ViewerPaneViewModel pane)
+    {
+        var canvas = new DicomImageCanvas { Pane = pane, Width = 300, Height = 300 };
+        var window = new Window { Width = 300, Height = 300, Content = canvas };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, canvas);
+    }
+
+    [AvaloniaFact]
+    public async Task Canvas_renders_a_frame_headless()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.ApplyPreset(1);
+        var (window, _) = Host(pane);
+        var frame = window.CaptureRenderedFrame()!;
+        using var fb = frame.Lock();
+        byte Px(int x, int y) => System.Runtime.InteropServices.Marshal.ReadByte(fb.Address, y * fb.RowBytes + x * 4 + 1);
+        Assert.True(Px(150, 150) > Px(290, 150) + 50, $"centre {Px(150, 150)}, edge {Px(290, 150)}");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Wheel_on_canvas_steps_slice()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        var (window, _) = Host(pane);
+        window.MouseWheel(new Point(150, 150), new Vector(0, -1));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, pane.SliceIndex);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Screen_and_image_coordinates_round_trip()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        var (window, canvas) = Host(pane);
+        var p = canvas.ScreenToImage(new Point(150, 150));
+        Assert.Equal(32, p.X, 1);
+        Assert.Equal(32, p.Y, 1);
+        var back = canvas.ImageToScreen(p);
+        Assert.Equal(150, back.X, 3);
+        window.Close();
+    }
+}

@@ -18,7 +18,7 @@ public class PageOpeningTests
     {
         nameof(DashboardViewModel), nameof(EquipmentManagerViewModel), nameof(ResourceViewModel), nameof(ShieldingViewModel),
         nameof(AdminViewModel), nameof(SettingsViewModel), nameof(ClientReportViewerViewModel), nameof(TestEquipmentViewModel),
-        nameof(QualityControlViewModel), nameof(DosimetryViewModel), nameof(FollowUpsViewModel), nameof(UnitTestingViewModel),
+        nameof(QualityControlViewModel), nameof(DosimetryViewModel), nameof(FollowUpsViewModel), nameof(UnitTestingViewModel), nameof(DicomViewerViewModel),
     };
 
     private static object Open(string page) => page switch
@@ -34,6 +34,7 @@ public class PageOpeningTests
         nameof(QualityControlViewModel) => new QualityControlViewModel(),
         nameof(DosimetryViewModel) => new DosimetryViewModel(),
         nameof(FollowUpsViewModel) => new FollowUpsViewModel(),
+        nameof(DicomViewerViewModel) => new DicomViewerViewModel(),
         nameof(UnitTestingViewModel) => new UnitTestingViewModel(new DialogManager(), false, (_, _, _) => { }),
         _ => throw new ArgumentOutOfRangeException(nameof(page), page, null),
     };

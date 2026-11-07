@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services;
+using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>An imported series in the viewer's list (not saved anywhere).</summary>
+public sealed partial class ImportedSeriesItem : ObservableObject
+{
+    public ImportedSeriesItem(ImportedSeries series)
+    {
+        Series = series;
+        Title = $"{series.Modality} · {series.Description}";
+        var date = series.StudyDate is { } d ? d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture) : "no date";
+        Detail = $"{series.FrameCount} image{(series.FrameCount == 1 ? "" : "s")} · {date}";
+        Group = string.Join(" · ", new[] { series.PatientName, series.StudyDescription }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        WarningText = string.Join(" ", series.Warnings);
+    }
+
+    public ImportedSeries Series { get; }
+    public string Title { get; }
+    public string Detail { get; }
+    public string Group { get; }
+    public string WarningText { get; }
+    public bool HasWarnings => WarningText.Length > 0;
+
+    [ObservableProperty] private Bitmap? _thumbnail;
+}
+
+/// <summary>
+/// DICOM Viewer page: import series from files, folders or ZIPs, show them in 1, 2 or 4 panes, and measure on
+/// them. Nothing is saved: imported files stay where they are, and ZIPs are extracted to a temporary folder
+/// that is deleted when the page closes.
+/// </summary>
+public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
+{
+    public const int ThumbnailSize = 64;
+
+    private CancellationTokenSource? _importCts;
+    private readonly List<string> _tempFolders = new();
+
+    public DicomViewerViewModel()
+    {
+        PageName = ApplicationPageNames.DicomViewer;
+        var first = new ViewerPaneViewModel { IsActive = true };
+        Panes.Add(first);
+        _activePane = first;
+    }
+
+    public ObservableCollection<ImportedSeriesItem> Series { get; } = new();
+    public ObservableCollection<SkippedFile> Skipped { get; } = new();
+    public ObservableCollection<ViewerPaneViewModel> Panes { get; } = new();
+
+    [ObservableProperty] private ViewerPaneViewModel _activePane;
+    [ObservableProperty] private ImportedSeriesItem? _selectedSeries;
+    [ObservableProperty] private bool _isImporting;
+    [ObservableProperty] private int _importProgress;
+    [ObservableProperty] private string? _statusText;
+    [ObservableProperty] private ViewerTool _tool = ViewerTool.Pointer;
+
+    public IReadOnlyList<string> TempFolders => _tempFolders;
+
+    public bool HasSkipped => Skipped.Count > 0;
+
+    public string SkippedHeader => $"{Skipped.Count} file{(Skipped.Count == 1 ? "" : "s")} skipped";
+
+    /// <summary>Thumbnails of the last import; finished when every thumbnail has been drawn.</summary>
+    public Task ThumbnailsTask { get; private set; } = Task.CompletedTask;
+
+    partial void OnActivePaneChanged(ViewerPaneViewModel? oldValue, ViewerPaneViewModel newValue)
+    {
+        if (oldValue is not null) oldValue.IsActive = false;
+        newValue.IsActive = true;
+    }
+
+    /// <summary>Imports files, folders, DICOMDIRs or ZIPs. A running import is cancelled first.</summary>
+    public async Task ImportPathsAsync(IReadOnlyList<string> paths)
+    {
+        _importCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _importCts = cts;
+        IsImporting = true;
+        ImportProgress = 0;
+        StatusText = "Reading files…";
+        try
+        {
+            var progress = new Progress<int>(n => { if (ReferenceEquals(_importCts, cts)) ImportProgress = n; });
+            var result = await DicomSeriesLoader.ScanAsync(paths, progress, cts.Token);
+            _tempFolders.AddRange(result.TempFolders);
+            if (cts.IsCancellationRequested) return;
+
+            var added = new List<ImportedSeriesItem>();
+            foreach (var s in result.Series)
+            {
+                var item = new ImportedSeriesItem(s);
+                var existing = Series.FirstOrDefault(x => x.Series.SeriesUid == s.SeriesUid && !string.IsNullOrEmpty(s.SeriesUid));
+                if (existing is not null) Series[Series.IndexOf(existing)] = item;
+                else Series.Add(item);
+                added.Add(item);
+            }
+            foreach (var skip in result.Skipped) Skipped.Add(skip);
+            OnPropertyChanged(nameof(HasSkipped));
+            OnPropertyChanged(nameof(SkippedHeader));
+
+            var images = result.Series.Sum(s => s.FrameCount);
+            var skippedText = result.Skipped.Count == 0 ? string.Empty
+                : $" {result.Skipped.Count} file{(result.Skipped.Count == 1 ? "" : "s")} skipped.";
+            StatusText = result.Series.Count == 0
+                ? "No DICOM images found." + skippedText
+                : $"Imported {result.Series.Count} series ({images} image{(images == 1 ? "" : "s")}).{skippedText}";
+            ThumbnailsTask = RenderThumbnailsAsync(added);
+            if (ActivePane.Series is null && added.Count > 0) OpenInPane(added[0]);
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer import replaced this one.
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            StatusText = "Could not read the files: " + e.Message;
+            LogService.Warn("[Olympus] DICOM import failed.", e);
+        }
+        finally
+        {
+            if (ReferenceEquals(_importCts, cts)) IsImporting = false;
+        }
+    }
+
+    private static async Task RenderThumbnailsAsync(IReadOnlyList<ImportedSeriesItem> items)
+    {
+        foreach (var item in items)
+        {
+            var s = item.Series;
+            var bgra = await Task.Run(() =>
+            {
+                try
+                {
+                    var (header, frame) = s.FrameAt(s.FrameCount / 2);
+                    var f = DicomPixelLoader.Load(header, frame);
+                    return (Width: f.Width, Height: f.Height, Pixels: ImageRenderer.ToBgra(f, WindowLevel.Default(f), false));
+                }
+                catch (Exception e) when (e is DicomPixelException or IOException or InvalidOperationException or ArgumentException)
+                {
+                    return (Width: 0, Height: 0, Pixels: Array.Empty<byte>());
+                }
+            });
+            if (bgra.Pixels.Length == 0) continue;
+            item.Thumbnail = ToBitmap(bgra.Width, bgra.Height, bgra.Pixels);
+        }
+    }
+
+    /// <summary>A bitmap from premultiplied BGRA bytes.</summary>
+    internal static WriteableBitmap ToBitmap(int width, int height, byte[] bgra)
+    {
+        var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using var fb = bitmap.Lock();
+        for (var y = 0; y < height; y++)
+            Marshal.Copy(bgra, y * width * 4, fb.Address + y * fb.RowBytes, width * 4);
+        return bitmap;
+    }
+
+    /// <summary>Shows a series in <paramref name="pane"/> (the active pane by default).</summary>
+    public void OpenInPane(ImportedSeriesItem item, ViewerPaneViewModel? pane = null)
+    {
+        pane ??= ActivePane;
+        pane.Load(item.Series);
+        ActivePane = pane;
+    }
+
+    [RelayCommand]
+    private void OpenSelected()
+    {
+        if (SelectedSeries is not null) OpenInPane(SelectedSeries);
+    }
+
+    [RelayCommand]
+    private void CancelImport() => _importCts?.Cancel();
+
+    [RelayCommand]
+    private async Task ImportFiles()
+    {
+        if (TopLevelOrNull() is not { } top) return;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import DICOM files",
+            AllowMultiple = true,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("DICOM files, DICOMDIR or ZIP") { Patterns = new[] { "*.dcm", "*.dicom", "*.ima", "*.zip", "DICOMDIR", "*" } },
+            },
+        });
+        var paths = files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (paths.Count > 0) await ImportPathsAsync(paths);
+    }
+
+    [RelayCommand]
+    private async Task ImportFolder()
+    {
+        if (TopLevelOrNull() is not { } top) return;
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Import a DICOM folder", AllowMultiple = true });
+        var paths = folders.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (paths.Count > 0) await ImportPathsAsync(paths);
+    }
+
+    [RelayCommand]
+    private void ClearSkipped()
+    {
+        Skipped.Clear();
+        OnPropertyChanged(nameof(HasSkipped));
+        OnPropertyChanged(nameof(SkippedHeader));
+    }
+
+    [RelayCommand]
+    private void SetTool(string name)
+    {
+        if (Enum.TryParse<ViewerTool>(name, out var tool)) Tool = tool;
+    }
+
+    [RelayCommand]
+    private void ApplyPreset(WindowPreset? preset)
+    {
+        if (preset is not null) ActivePane.SetWindow(preset.Value, notify: true);
+    }
+
+    [RelayCommand]
+    private void ToggleInvert() => ActivePane.Invert = !ActivePane.Invert;
+
+    [RelayCommand]
+    private void ResetView() => ActivePane.ResetView();
+
+    [RelayCommand]
+    private void ToggleCine() => ActivePane.ToggleCine();
+
+    private static TopLevel? TopLevelOrNull() =>
+        Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } w } ? TopLevel.GetTopLevel(w) : null;
+
+    public void Dispose()
+    {
+        _importCts?.Cancel();
+        foreach (var p in Panes) p.Dispose();
+        foreach (var folder in _tempFolders)
+        {
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("[Olympus] Could not delete " + folder, e); }
+        }
+        _tempFolders.Clear();
+    }
+}

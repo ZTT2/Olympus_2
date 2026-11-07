@@ -14,5 +14,6 @@ public enum ApplicationPageNames
     TestEquipment,
     QualityControl,
     Dosimetry,
-    FollowUps
+    FollowUps,
+    DicomViewer
 }
