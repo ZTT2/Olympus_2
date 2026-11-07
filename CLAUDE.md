@@ -11,7 +11,7 @@ Before writing or changing any code:
    edit, the tests to add or update, and the risks (schema migrations, access rules,
    known Avalonia pitfalls in `CODEBASE.md`).
 3. **Only then write code.** Build with 0 errors / 0 warnings and run the full test
-   suite before calling the work done.
+   suite (see "Building and testing") before calling the work done.
 
 ## The main chat is the lead software architect
 
@@ -34,18 +34,28 @@ sub-agents as needed to carry it out.
 
 ## Building and testing
 
-- **Build and test from the command line with Desktop Commander** (PowerShell on
-  Windows; .NET SDK 10.0.400 and git are installed):
-  - `dotnet build Olympus_2.sln -nologo -v q`, then
-    `dotnet test Olympus_2.sln --no-build -nologo`, from the repo root.
-  - Target: 0 warnings, all tests passing (528 on 2026-11-07, about 40 s).
-- **Don't drive Rider by screenshots for builds or tests**, and don't copy test binaries
-  to the cloud. Use Rider (computer use) only to launch the app for in-app checks.
+- **All compiling and testing runs on the command line** (user's rule), with Desktop
+  Commander's `start_process` (PowerShell on Windows; .NET SDK 10.0.400 and git are
+  installed), from the repo root:
+  - `dotnet build Olympus_2.sln -nologo -v q` (add `--no-incremental` for the final
+    check), then `dotnet test Olympus_2.sln --no-build -nologo`.
+  - While iterating, narrow with `--filter "FullyQualifiedName~ClassOrTestName"`, but
+    always finish with the full suite.
+  - Read failures from the output: `dotnet test` prints each failing test's message and
+    stack trace.
+  - Target: 0 warnings, all tests passing (529 on 2026-11-07, about 40 s).
+- **Never drive Rider or the screen for builds or tests**, and don't copy test binaries
+  to the cloud. Take control of the screen only when it is absolutely necessary to check
+  the *running* app (see "Running the app").
+- If Desktop Commander isn't available in a session, say so and ask the user how to
+  proceed rather than falling back to the screen. (The cloud workspace can install the
+  .NET 10 SDK but can't reach api.nuget.org, so it can't restore packages.)
 - The `device_bash` Linux VM has no dotnet and no sudo. Use it only to read and search
   files.
 - **Close Olympus before building.** Check with
-  `Get-Process | Where-Object { $_.ProcessName -like 'Olympus*' }`, then stop it from
-  Rider or with the app's Exit button.
+  `Get-Process | Where-Object { $_.ProcessName -like 'Olympus*' }`. A running copy locks
+  the build output: if the user started it, ask them to close it; if Claude started it,
+  stop it from Rider or with the app's Exit button.
 - **Build in small batches.** Build and run all tests after every 2–3 features. Never
   hand back code that hasn't been built.
 - **Commit on `master` after each green build.** `.gitattributes` keeps LF in the
@@ -63,6 +73,9 @@ sub-agents as needed to carry it out.
 
 ## Running the app and signing in
 
+- **Only when absolutely necessary**: run the app by screen control only for behaviour the
+  tests can't reach (a page that crashes on opening, a visual check). Close it again
+  afterwards so the next command-line build isn't locked.
 - **Launch the dev build only from Rider's Run button** (just left of the bug icon,
   top right). The computer-use `open_application` call can start a second copy.
   - If an access approval leaves the desktop in front of Olympus, stop and re-run from
@@ -118,3 +131,20 @@ several names, and two concepts never share one.
   silently picking a name. Remove a row once the drift is fixed.
 - **Sub-agents**: the lead includes the relevant glossary terms in each brief and checks
   that returned work uses them.
+
+## Use the architecture document
+
+`architecture.md` describes the app's layers, modules, data architecture, cross-cutting
+concerns (access control, audit, transactions, errors, threading), the decision record
+and known architectural debt.
+
+- **Read it before any architecture-related decision**: where new code goes, how layers
+  depend on each other, how data is stored or migrated, how access, audit, transactions
+  and errors are handled, adding a page, module, table or service.
+- **Follow it by default.** If a task needs the architecture to change, say so in the plan
+  (what changes and why), then update `architecture.md` in the same change and add a row
+  to its decision record.
+- **Keep it true**: when you fix an item in its "Known deviations and debt" section,
+  remove the row; when you find a new deviation, add one.
+- **Sub-agents**: the lead includes the relevant sections in each brief and checks
+  returned work against it.

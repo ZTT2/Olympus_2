@@ -1,0 +1,416 @@
+# Olympus Architecture
+
+How Olympus (`Olympus_2`) is put together and why. This file records **structure, rules and
+decisions**; [CODEBASE.md](CODEBASE.md) is the class-by-class reference and
+[glossary.md](glossary.md) defines every term used here.
+
+Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests).
+
+**Keeping this file true**
+
+- Read it before any decision about where code goes, how layers talk, how data is stored or how a
+  cross-cutting concern (access, audit, transactions, errors) is handled.
+- Follow it. If a task can't be done well within it, change the architecture deliberately: say so in
+  the plan, update this file in the same change, and add a row to the [decision record](#11-decision-record).
+- When you fix an item in [Known deviations and debt](#12-known-deviations-and-debt), remove it here.
+
+---
+
+## Contents
+
+1. [System context](#1-system-context)
+2. [Architectural style and layers](#2-architectural-style-and-layers)
+3. [Feature modules](#3-feature-modules)
+4. [Composition, start-up and navigation](#4-composition-start-up-and-navigation)
+5. [Data architecture](#5-data-architecture)
+6. [Cross-cutting concerns](#6-cross-cutting-concerns)
+7. [Test session lifecycle](#7-test-session-lifecycle)
+8. [Presentation](#8-presentation)
+9. [Test architecture](#9-test-architecture)
+10. [Build, platforms and deployment](#10-build-platforms-and-deployment)
+11. [Decision record](#11-decision-record)
+12. [Known deviations and debt](#12-known-deviations-and-debt)
+13. [Where new code goes](#13-where-new-code-goes)
+
+---
+
+## 1. System context
+
+Olympus is a **single-process desktop application** for a medical physics practice. There is no
+server: each installation keeps its own SQLite database and files in the per-user data folder.
+
+```mermaid
+flowchart LR
+    P[Physicist / Administrator] --> APP
+    C[Client account] --> APP
+    subgraph APP [Olympus desktop app · .NET 10 · Avalonia 12]
+        UI[Views + ViewModels] --> CORE[Models / managers + Services]
+    end
+    CORE --> DB[(SQLite database<br/>Olympus2.db / Olympus2_Test.db)]
+    CORE --> FILES[(Data folder<br/>Assets · TestProtocols · Backups · Logs · JSON settings)]
+    CORE --> PDF[PDF / PNG / CSV exports<br/>chosen by the user]
+    METER[Meter software CSV] --> CORE
+```
+
+| Property | Consequence |
+|---|---|
+| Single user at a time per installation | No concurrency control beyond SQLite's own locking (WAL + busy timeout). |
+| Local data only | Backups, integrity checks and restore are the app's job (§6.6). Moving the database to a shared drive is possible but not designed for. |
+| Clinical/regulated records | Audit trail, signed and locked test sessions, snapshots of limits and calibration (§5.4, §6.2, §7). |
+| Patient data only in dose reports | MRNs and names never leave the `DoseReports` table (not in the audit trail or logs). |
+| Three platforms | Windows is primary; macOS and Ubuntu supported (CROSS_PLATFORM.md). Paths are portable (§5.5). |
+
+---
+
+## 2. Architectural style and layers
+
+A **layered MVVM monolith** in one project (`Olympus_2.csproj`) plus one test project.
+
+```mermaid
+flowchart TB
+    Views["Views (Views/, Controls/)<br/>XAML + code-behind"] --> VM["ViewModels (ViewModels/, Factories/)"]
+    VM --> M["Models / managers (Models/)"]
+    VM --> S["Services (Services/)"]
+    S --> M
+    M --> D["Data (Data/)"]
+    S --> D
+    D --> SQL[(SQLite)]
+```
+
+### 2.1 Layer responsibilities and rules
+
+| Layer | Owns | May depend on | Must not |
+|---|---|---|---|
+| **Views** (`Views/`, `Controls/`) | Layout, styles, control-specific behaviour (scrolling, canvas input, document rendering). | ViewModels (via compiled bindings), Avalonia, ShadUI. | Read or write data; hold business rules. |
+| **ViewModels** (`ViewModels/`) | Page and dialog state, commands, validation messages, toasts, opening dialogs, charts. | Models, Services, Data (`GlobalConfig`, lookup tables), ShadUI, LiveCharts. Views only to register dialogs (ShadUI needs the view type). | Write SQL (use a manager); bypass a manager's guard. |
+| **Models / managers** (`Models/`) | Domain types, rules, all SQL, transactions, access guard (`EnsureCanEdit`), audit entries. | Data, other Models. | Depend on ViewModels or Views; show UI. |
+| **Services** (`Services/`) | Cross-cutting and platform work: PDF/PNG/CSV export, images, files, logging, crash handling, backups, theme, scale, shielding constants, meter import. | Models, Data, Avalonia/QuestPDF/LiveCharts. | Hold page state. |
+| **Data** (`Data/`) | `Db` helper, `DatabaseSchema` (creation/migration), `GlobalConfig` (paths, signed-in account), static lookup tables (modalities, NCRP tables, options). | SQLite; Models only so `DatabaseSchema` can call each manager's `CreateTables`. | Hold business rules. |
+
+### 2.2 Measured dependencies (7 Nov 2026)
+
+From `using` directives per folder:
+
+| From | Uses |
+|---|---|
+| Data (10 files, ~1 k lines) | Sqlite; Models (schema calls each module's `CreateTables`); Services (`LogService` in `DatabaseSchema`). |
+| Models (43 files, ~7.2 k lines) | Data (19 files), Sqlite (15), Audit (6). Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps); `GlobalSearch`, `TestSchedule` use `ExportService` (unit labels). |
+| Services (19 files, ~4.4 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts. |
+| ViewModels (31 files, ~10.8 k lines) | Toolkit, Models, ShadUI, Services, Data. `Microsoft.Data.Sqlite` in 13 files, almost all only to catch `SqliteException`; `AdminViewModels` also opens a connection (§12). Views in 8 files, for `Dialog.Register<View, ViewModel>()`. |
+| Views (80 files, ~8.5 k lines) | ViewModels, Avalonia; Services in `MainWindow` and `DocumentViewerView` (scale, document rendering). |
+| Controls (3 files, ~2.3 k lines) | Models (floorplan), Services (palette/rendering helpers). |
+
+Nothing in Models, Services or Data depends on ViewModels or Views.
+
+---
+
+## 3. Feature modules
+
+Vertical slices across the layers. Each module's manager owns its tables.
+
+| Module | Models / managers | Tables | ViewModels | Services |
+|---|---|---|---|---|
+| Sites and units | `Sites`, `Units`, `EquipmentManager`, `SitePointsOfContact` | `Sites`, `Units`, `SiteContacts` | `EquipmentManagerViewModel`, `AddSite`/`EditSite`, `UnitEditor`, `SiteSummary`, site contacts | `ImageService`, `CsvWriter` |
+| Attached reports | `UnitReport`, `UnitReportManager` (in `ClientAccess.cs`) | `UnitReports` | `UnitReportEditorViewModel`, `DocumentViewerViewModel` | `DocumentReaders`, `LauncherService` |
+| Accounts and access | `User`, `UserManager`, `UserAuthentication`, `PasswordHasher`, `ClientAccess` | `Users`, `ClientSites` | `LoginViewModel`, `AdminViewModel` (accounts), `UserEditor`, `SetPassword`, `SettingsViewModel` | — |
+| Resources | `ReferenceData` (`ReferenceModel`, `ModalityGroup`, schema), `ReferenceDataManager`, `CtProtocols`, `PerformanceAverages` | `ReferenceUnitModels`, `Resources` | `ResourceViewModel`, `ReferenceModelEditor`, `ResourceEditor`, `CtProtocolsViewModel`, `PerformanceAveragesViewModel` | `DocumentReaders` |
+| Testing | `Models/Testing/*` (`TestProtocol`, `TestProtocolService`, `TestEvaluator`, `TestSession`, `TestManager`, `TestStatistics`, `TestSessionFactory`, `TestIssues`) | `TestSessions`, `TestResults`, `TestIssues` | `UnitTestingViewModel`, `TestSessionEditorViewModel`, `FollowUpViewModels`, sign dialog | `TestReportService`, `MeterImport` |
+| Due dates and visits | `TestSchedule`, `SiteVisit`, `CalendarTask`, `CalendarTaskRepository` | `TestIntervals`, `CalendarTasks`, `CalendarTaskAttachments` | `DashboardViewModel`, `TaskEditorViewModel`, site visit dialog | `TestReportService` (combined PDF) |
+| Test equipment | `TestInstrument`, `InstrumentManager` | `TestInstruments`, `TestSessionInstruments` | `TestEquipmentViewModels` | — |
+| QC | `Models/Qc/QualityControl` | `QcChecks`, `QcRecords` | `QualityControlViewModels` | — |
+| Dosimetry | `Models/Dosimetry/*` (`DoseCalculator`, `DoseWorksheet`, `DoseReports`) | `DoseReports`, `DoseReportUnits` | `DosimetryViewModels` | `DoseReportService` |
+| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Data/Ncrp*`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
+| Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
+| Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
+| Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
+| Appearance | — | — | `SettingsViewModel` | `ThemeService`, `UiScaleService`, `ChartStyle`, `ColorParser` |
+
+---
+
+## 4. Composition, start-up and navigation
+
+### 4.1 Composition
+
+* **Dependency injection is used only for page view models** (`App.axaml.cs`): `MainViewModel`,
+  `HomeViewModel`, `ResourceViewModel` and `DialogManager` are singletons; every other page view model
+  is transient (rebuilt on each navigation). A `Func<ApplicationPageNames, PageViewModel>` wrapped by
+  `PageFactory` creates pages.
+* **Everything else is static or created with `new`.** Most managers and all services are static
+  classes (`TestManager`, `InstrumentManager`, `AuditTrail`, `BackupService` …); the older managers
+  are instance classes with no state (`new EquipmentManager()`, `UserManager`, `ReferenceDataManager`,
+  `ShieldingManager`, `ClientAccess`, `UnitReportManager`). Either way they read the connection
+  string and the signed-in account from `GlobalConfig`.
+* **Dialogs** are created by the page view model, registered with the page's ShadUI `DialogManager`
+  (`Dialog.Register<XView, XViewModel>()`) and return results through a `Result` property and a
+  success callback.
+
+### 4.2 Start-up (`App.OnFrameworkInitializationCompleted`)
+
+1. Build the DI container.
+2. Desktop only: `LogService.Start()`, `CrashHandler.Install()`.
+3. `GlobalConfig.EnsureFolders()` → `DatabaseSchema.EnsureCreated()` (tables, migrations, WAL,
+   `quick_check`, default administrator) → `CalendarTaskRepository.EnsureTables()`. Failures are
+   logged and the app still opens, so a backup can be restored.
+4. Desktop only: `BackupService.RunScheduledBackup` now, `RunExitBackup` on exit.
+5. `TestProtocolService.EnsureFiles()` writes missing or outdated protocol JSON.
+6. `ThemeService.Apply`, then the `MainWindow` with `MainViewModel`.
+
+### 4.3 Navigation
+
+`MainViewModel.CurrentPage` is the login page or `HomeViewModel`; `HomeViewModel.CurrentView` is the
+page inside the sidebar layout, chosen by `GoTo…` commands through `PageFactory`. `ViewLocator` maps
+`XViewModel` → `XView` by name. Physicists and administrators start on the Dashboard, client
+accounts on the Client Report Viewer. The Client Report Viewer *inherits*
+`EquipmentManagerViewModel` and switches it to read-only, so both share one implementation.
+
+---
+
+## 5. Data architecture
+
+### 5.1 Storage
+
+| Store | Location | Contents |
+|---|---|---|
+| SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
+| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports) | Photos, attached reports, resource library, floorplan images. |
+| Test protocols | `TestProtocols/*.json` | Editable copies of the embedded defaults. |
+| Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json` | Per-installation settings. |
+| Backups / logs | `Backups/`, `Logs/` | §6.6. |
+
+The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be redirected with
+`OLYMPUS_DATA_DIR` (used by the tests).
+
+### 5.2 Access pattern
+
+* **Hand-written SQL, no ORM.** Every statement goes through `Data/Db.cs`: `Open()` (applies
+  `busy_timeout` 5 s), `Execute` / `Query<T>` / `ScalarLong` with `("$name", value)` parameters and
+  transaction overloads, null-safe reader extensions.
+* **Managers own their SQL and tables.** A manager's public methods are the only way to read or write
+  its tables. Multi-row changes run in one transaction that also writes the audit entries.
+* **Value conventions:** dates as ISO-8601 text; booleans as 0/1; free-form structures as JSON text
+  (`ReferenceUnitModels.Data`, `ShieldingDesigns.FloorplanData`, `TestResults.InputData`,
+  `DoseReports.InputsJson`/`ResultsJson`).
+
+### 5.3 Schema ownership and migration
+
+* `DatabaseSchema.EnsureCreated()` runs at every start-up: creates core tables (`Sites`, `Units`,
+  `Users`), then calls each module's `CreateTables`; then data migrations (link units to reference
+  models, hash old passwords).
+* **Migrations are additive and idempotent**: `CREATE TABLE IF NOT EXISTS`, and `Db.HasColumn` +
+  `ALTER TABLE … ADD COLUMN` for new columns. Nothing is dropped or renamed. Each new table or column
+  gets a migration test.
+* **No SQLite foreign keys.** Relationships (see the ER diagram in CODEBASE.md §3.3) are enforced in
+  managers: `DeleteUnit` removes its attached reports, test sessions and results; a reference model
+  with linked units can't be deleted; signed test sessions and used instruments can't be deleted.
+* SQLite runs in **WAL** mode; a `PRAGMA quick_check` failure at start-up is logged, not fatal.
+
+### 5.4 Snapshots instead of references
+
+Records that must stay true after the source changes copy what they used:
+
+* `TestResults` keep the test name, unit, decimals and limits used.
+* `TestSessions` keep the protocol name and version.
+* `TestSessionInstruments` keep the instrument's name, make/model, serial number and calibration due date.
+* `Units` keep make and model text even when linked to a reference model (renaming a reference model renames its units).
+
+### 5.5 Files and portable paths
+
+Files copied into the asset folder are stored **relative to it** (`GlobalConfig.ToStoredAssetPath` /
+`ResolveAssetPath`), so a database moved between machines or operating systems still finds them.
+Linked (not copied) resources keep absolute paths. Missing files are shown as missing, never crash.
+
+### 5.6 Configuration as data
+
+* **Test protocols** are JSON, embedded as resources and written to the data folder; a higher
+  `version` in the shipped default backs up and replaces the local file; an invalid local file falls
+  back to the default with a visible problem message.
+* **Reference model fields** are defined in code (`ReferenceModelSchema`) and stored by key as JSON,
+  so fields can change without a schema change.
+* **Shielding constants** live in `shielding-constants.json` (template written when missing).
+* **Themes** are JSON files in `Themes/`.
+
+---
+
+## 6. Cross-cutting concerns
+
+### 6.1 Access control (three layers)
+
+| Layer | Mechanism |
+|---|---|
+| Navigation | `HomeViewModel.CanOpenPhysicistApplications`, `CanOpenAdmin` hide pages by access level. |
+| View model | `IsReadOnly`, `CanEdit`; client views list only `ClientAccess.VisibleSiteIds()`. |
+| Model (final guard) | Write methods call `ClientAccess.EnsureCanEdit()`, which throws `UnauthorizedAccessException` for a client account. Account management calls `ClientAccess.EnsureAdministrator(message)` instead: adding and deleting accounts, resetting passwords and assigning client sites are administrator-only; `UserManager.UpdateUser` lets anyone else change only their own profile (not its username or access level), and `ChangePassword` works only on your own account. Nobody signed in (start-up, tests, a forced password change before sign-in completes) is allowed. |
+
+Rule: **every new write method in a manager calls `EnsureCanEdit()`** (or a stricter check:
+`EnsureAdministrator` for accounts, the calendar's own admin rules). The guard runs before validation,
+so a refused call never reveals anything about the data. `ClientReportViewerTests.Client_accounts_cannot_change_anything`
+and `AccountsAndSettingsTests.Only_administrators_manage_accounts_and_others_edit_only_their_own_profile`
+check every guarded manager; extend them when adding a write method. Test set-up that creates
+accounts runs with nobody signed in.
+
+### 6.2 Audit trail
+
+`AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a
+change and its audit entry commit together. Covered (by the `AuditTrail` calls present on 7 Nov 2026):
+unit edits and deletions, account updates, test sessions and results (including signing and
+amendments), site contacts, QC, follow-ups and dose reports (without patient names or MRNs). Not
+covered: sites, unit and account creation, account deletion, reference models, resources, shielding
+designs, instruments, calendar tasks. New regulated data must be audited.
+
+### 6.3 Transactions
+
+Managers open one connection per call and use one transaction for any change that touches several
+rows or tables (saving a test session replaces its results, updates the unit's status and writes audit
+entries atomically). Services and view models never manage transactions.
+
+### 6.4 Errors
+
+* Managers throw (`ArgumentException`, `InvalidOperationException`, `UnauthorizedAccessException`,
+  `SqliteException`).
+* View models catch expected exceptions around commands and show a validation message or toast.
+* `CrashHandler` catches anything unhandled (UI thread, tasks, process), logs it, saves the open test
+  session as a draft and shows a message; more than five UI errors in ten seconds lets the app close.
+
+### 6.5 Logging
+
+`LogService` writes daily files (`Logs/olympus-yyyy-MM-dd.log`, 14 days) and copies everything written
+to the console; code logs with `Console.WriteLine("[Olympus] …")` or `LogService.Info/Warn/Error`.
+Desktop lifetime only.
+
+### 6.6 Backups and integrity
+
+`BackupService` uses SQLite online backup: automatic at start-up when due and on exit if the database
+changed, manual from Admin › Backups, pruned to a count (manual backups are kept). Restore validates
+the file (integrity check + core tables), takes a safety copy, upgrades the schema and signs everyone
+out (`DatabaseRestored`).
+
+### 6.7 Global state
+
+* `GlobalConfig.currentUser` is the signed-in account and drives access everywhere.
+* `GlobalConfig` paths, cached protocols (`TestProtocolService`), shielding constants and display
+  settings are process-wide statics.
+* Consequence: tests can't run in parallel (§9), and anything that changes these must restore them.
+
+### 6.8 Threading
+
+Database calls are **synchronous on the UI thread**; the data set is small enough that this has been
+acceptable. `Task.Run` / `Dispatcher.UIThread` appear in about a dozen places (document rendering,
+deferred scrolling, crash handling, some loading). Avalonia objects (bitmaps, charts, floorplan
+rendering) must be created on the UI thread; `ShieldingReportService.CreateData` renders the
+floorplan there before PDF generation.
+
+---
+
+## 7. Test session lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: New Test / Retest Failed
+    Draft --> Draft: Save Draft
+    Draft --> Complete: Complete (in-calibration instruments required)
+    Complete --> Signed: Sign Test
+    Signed --> Signed: Amendment (reason, version + 1)
+    Complete --> [*]: Delete (unsigned only)
+    Draft --> [*]: Delete
+```
+
+On Complete: overall result computed; unit's **last tested** and **unit status** updated from the
+latest Complete test session; one **follow-up** opened per failed test result; due dates move. A
+**retest** links back to the original and to its follow-ups. Complete test sessions feed the
+Performance tab, Reference Comparisons, site summary and performance averages; drafts never do.
+
+---
+
+## 8. Presentation
+
+* **MVVM with CommunityToolkit source generators** (`[ObservableProperty]`, `[RelayCommand]`).
+* **Compiled bindings everywhere** (`x:DataType`). Known traps are in CODEBASE.md §14.3.
+* **ShadUI** for cards, dialogs, toasts and the sidebar; **Lucide** icons; **TreeDataGrid** for grids
+  (column lambdas are expression trees); **LiveCharts** via `ChartStyle`.
+* **Styling** from `Styles/Theme.axaml` resources and `Styles/Controls.axaml` classes; JSON themes;
+  `UiScaleService` scales the whole UI to the screen.
+* **Reports**: QuestPDF documents built in services from plain data records (`TestReportData`,
+  shielding report data), US Letter, saved through `ExportService.SaveAsync`.
+
+---
+
+## 9. Test architecture
+
+* One xUnit v3 project, `Tests/Olympus_2.Tests`, folders mirror concerns: `Calculation`, `Floorplan`,
+  `Integration` (real SQLite), `Services`, `ViewModels`, `Views`.
+* **Real database, no mocks**: `TestDatabase.Create()` builds a fresh, fully migrated file in a temp
+  data folder (`OLYMPUS_DATA_DIR`), so tests exercise the real SQL and migrations.
+* **Headless Avalonia** (`[AvaloniaFact]`) runs view models and renders views without a window.
+* **Serial execution** because of global state (§6.7).
+* `PageOpeningTests` constructs every sidebar page signed in as Admin, catching runtime-only binding and
+  TreeDataGrid errors. New pages must be added to it.
+* Bar for every change: 0 build warnings, all tests passing.
+
+---
+
+## 10. Build, platforms and deployment
+
+* .NET 10 (`net10.0`), nullable reference types, zero-warning builds.
+* Developed in Rider on Windows; `dotnet build` / `dotnet test` work on all three platforms.
+* `Packaging/publish.ps1` and `publish.sh` produce self-contained builds (Windows, macOS, Linux).
+* Default test protocols are embedded resources (`LogicalName = TestProtocols.<file>`).
+* `.gitattributes`: LF in the repository, CRLF in Windows working copies.
+
+---
+
+## 11. Decision record
+
+| # | Decision | Why | Recorded |
+|---|---|---|---|
+| D1 | Layered MVVM monolith in one project | One developer, one desktop app; simplicity over modular packaging. | 2026-11-05 |
+| D2 | SQLite with hand-written SQL through `Db`, no ORM | Small schema, full control of migrations, no runtime dependency. | 2026-11-06 |
+| D3 | Each manager owns its tables; `DatabaseSchema` orchestrates additive migrations | Old databases upgrade in place at start-up. | 2026-11-06 |
+| D4 | Relationships enforced in code, not SQLite foreign keys | Existing databases predate them; deletes need custom rules (signed, in use). | 2026-11-06 |
+| D5 | Model-level access guard (`EnsureCanEdit`) in every write | Client accounts must never change data whatever the UI does. | 2026-11-06 |
+| D6 | Test protocols as versioned JSON, embedded defaults, local editable copies | Physicists can supply real tests without a code change. | 2026-11-06 |
+| D7 | Snapshots of limits, protocol version and calibration on stored records | Historic results stay true when protocols or instruments change. | 2026-11-06/07 |
+| D8 | Units linked to reference models (`ReferenceModelID`), with make/model text kept | Fleet comparisons and averages; legacy units still work. | 2026-11-06 |
+| D9 | Own calendar grid; no Avalonia `TimePicker`/`DatePicker` | `TimePicker` crashes with brush-based theme resources. | 2026-11-06 |
+| D10 | Backups, logging and crash handling only in the desktop lifetime | Headless tests keep console output and see errors directly. | 2026-11-07 |
+| D11 | Standard test interval per unit modality with a per-unit override | The user's choice for due dates. | 2026-11-07 |
+| D12 | Audit entries written in the same transaction; no patient identifiers | Integrity of the record; privacy. | 2026-11-07 |
+| D13 | WAL + busy timeout; integrity check logs but doesn't block start-up | Robustness, while still allowing a restore. | 2026-11-07 |
+| D14 | Signed test sessions locked; changes are amendments with a reason and version | Matches regulated QA practice. | 2026-11-07 |
+| D15 | Previous readings are copied on request, never pre-filled | A test session can't be completed with last year's numbers by accident. | 2026-11-07 |
+| D16 | CSV, not .xlsx, for exports | No extra dependency; Excel opens CSV. | 2026-11-07 |
+| D17 | Real-database integration tests, run serially | Exercises real SQL and migrations; global state forbids parallel runs. | 2026-11-06 |
+| D18 | Account management guarded at model level by `ClientAccess.EnsureAdministrator`; non-administrators may update only their own profile and password | Closes the gap where only the Admin page's visibility protected accounts; extends D5 to reference data. | 2026-11-07 |
+
+New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
+
+---
+
+## 12. Known deviations and debt
+
+Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests), then remove the row.
+
+| Area | Deviation | Risk | Direction |
+|---|---|---|---|
+| Data access | `AdminViewModel` opens a `SqliteConnection` directly for record counts, bypassing `Db.Open` (no busy timeout) and the manager layer. | Inconsistent; lock errors possible during a backup. | Move counts to a manager or `Db`. |
+| Schema | Calendar tables are created by `CalendarTaskRepository.EnsureTables()` from `App`, not from `DatabaseSchema.EnsureCreated()`; tests must call it separately. | Restored or test databases can lack the tables. | Call it from `EnsureCreated`. |
+| Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
+| Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
+| Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
+| Size | `FloorplanCanvas` (~1.7 k lines), `ShieldingDesignEditorViewModel` (~1.3 k), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
+| Audit coverage | Sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments and calendar tasks aren't audited. | Gaps for inspectors if those become regulated records. | Audit instruments and shielding designs first. |
+
+---
+
+## 13. Where new code goes
+
+| Adding | Put it in | And |
+|---|---|---|
+| A domain concept with data | `Models/<Area>/` type + static manager owning its table(s) | `CreateTables` called from `DatabaseSchema.EnsureCreated`; `EnsureCanEdit` in writes; audit if regulated; migration test; glossary entry. |
+| A column | The owning manager's `CreateTables` with `Db.HasColumn` + `ALTER TABLE` | Migration test. |
+| A page | `ApplicationPageNames`, `XViewModel : PageViewModel`, `XView`, DI registration, `GoTo…` command | Add to `PageOpeningTests`; sidebar access rule. |
+| A dialog | `XViewModel` + `XView`, registered by the page that opens it | Result via `Result` property. |
+| A PDF/CSV/export | `Services/` with a plain data record as input | Save through `ExportService`. |
+| A calculation | Pure static class in `Models/` or `Services/` with unit tests | No UI or database dependency. |
+| A test method | `TestMethods` + `TestEvaluator` | Evaluator tests. |
+| Real tests for a unit modality | `TestProtocols/<file>.json`, raise `version` | Keep test `id`s stable. |
+| Anything that changes this file's rules | This file + a decision record row | Say so in the plan. |
