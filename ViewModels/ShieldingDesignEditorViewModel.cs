@@ -83,7 +83,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty] private string? _designType;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod), nameof(IsNmMethod),
-        nameof(DesignGoalHeader), nameof(IsOutsideMethod), nameof(MethodColumnHeader), nameof(RequiredColumnHeader))]
+        nameof(DesignGoalHeader), nameof(IsOutsideMethod), nameof(MethodColumnHeader), nameof(RequiredColumnHeader),
+        nameof(BarrierMethodNote))]
     private string? _calculationMethod;
 
     // ----- Outside designs (no calculation)
@@ -821,6 +822,18 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     public bool HasCalculationStatus => !string.IsNullOrWhiteSpace(CalculationStatus);
 
     public string ConstantsFilePath => ShieldingConstantsService.FilePath;
+
+    /// <summary>The note under the barrier table: how the Required column is worked out for this design's method.</summary>
+    public string BarrierMethodNote => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) switch
+    {
+        ShieldingOptions.MethodCt =>
+            "Required thickness: NCRP 147 CT (DLP method) from the CT workload above, with the CT-scatter fits for lead and concrete at the selected kVp. Hover a value for the working.",
+        ShieldingOptions.MethodNuclearMedicine =>
+            "Required thickness: AAPM TG-108 method from the source locations on the Floorplan tab, each through its own nuclide's transmission curve (values can be overridden in radionuclide-data.json). Hover a value for the working.",
+        ShieldingOptions.MethodOutside =>
+            "Outside design: Specified and Required are recorded as the outside designer gave them; Olympus doesn't calculate them.",
+        _ => $"Required thickness: NCRP 147 / Archer equation. Constants (α, β, γ, K¹, W_norm, x_pre) are read from {ConstantsFilePath}"
+    };
 
     public string[] PreshieldingOptions => ShieldingConstantsService.PreshieldingOptions;
 

@@ -423,8 +423,9 @@
                                            Text="{Binding CalculationStatus}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
-                                               Text="{Binding ConstantsFilePath, StringFormat='Required thickness: NCRP 147 / Archer equation. Constants (α, β, γ, K¹, W_norm, x_pre) are read from {0}'}" />
+                                               Text="{Binding BarrierMethodNote}" />
                                     <Button Grid.Column="1" Classes="Ghost" Command="{Binding ReloadConstantsCommand}"
+                                            IsVisible="{Binding IsRadiographicMethod}"
                                             ToolTip.Tip="Re-read the constants file after editing it">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="RefreshCw" />
@@ -459,7 +460,7 @@
 
                     <!-- Toolbar -->
                     <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,Auto,Auto,*"
-                          ColumnSpacing="{DynamicResource SpaceLg}">
+                          RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                             <Button Classes="Ghost Tool" Classes.Active="{Binding IsSelectTool}" ToolTip.Tip="Select / move / resize (Esc)"
                                     Command="{Binding SetToolCommand}" CommandParameter="Select">
@@ -514,7 +515,7 @@
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedLeft">
                                         <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
-                                            <ItemsControl Width="340" Margin="2"
+                                            <ItemsControl Width="390" Margin="2"
                                                           ItemsSource="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SymbolGroups}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:SymbolMenuGroup">
@@ -628,8 +629,10 @@
                             <CheckBox Content="Distances" IsChecked="{Binding ShowDistances}" />
                         </StackPanel>
 
-                        <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   TextAlignment="Right" Text="{Binding ToolHint}" />
+                        <!-- One line under the tools, so the toolbar keeps its height whatever the hint says -->
+                        <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Classes="Hint" Height="16"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding ToolHint}" Text="{Binding ToolHint}" />
                     </Grid>
 
                     <!-- Drawing surface -->
@@ -694,7 +697,7 @@
                                         <TextBlock Classes="Hint" Foreground="{DynamicResource ErrorColor}" TextWrapping="Wrap"
                                                    IsVisible="{Binding HasScaleMessage}" Text="{Binding ScaleMessage}" />
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                            <Button Content="Apply" Command="{Binding ApplyScaleCommand}" IsDefault="True" />
+                                            <Button Classes="Primary" Content="Apply" Command="{Binding ApplyScaleCommand}" IsDefault="True" />
                                             <Button Classes="Outline" Content="Cancel" Command="{Binding CancelScaleCommand}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -756,6 +759,7 @@
                                                       ItemsSource="{Binding BarrierTypeOptions}"
                                                       SelectedItem="{Binding SelectedWall.BarrierType}" />
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Use factor U"
+                                                     IsVisible="{Binding IsRadiographicMethod}"
                                                      IsEnabled="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Primary}"
                                                      Text="{Binding SelectedWall.UseFactor}" />
                                         </Grid>
@@ -766,20 +770,23 @@
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Thickness" PlaceholderText="1/16 in"
                                                      Text="{Binding SelectedWall.Thickness}" />
                                         </Grid>
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
-                                              IsVisible="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Primary}">
-                                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
-                                                      shadUi:ControlAssist.Label="Preshielding"
-                                                      ItemsSource="{Binding PreshieldingOptions}"
-                                                      SelectedItem="{Binding SelectedWall.Preshielding}" />
-                                            <TextBox Grid.Column="1" Width="80" shadUi:ControlAssist.Label="Custom mm"
-                                                     Text="{Binding SelectedWall.PreshieldingCustom}" />
-                                        </Grid>
-                                        <ComboBox HorizontalAlignment="Stretch"
-                                                  shadUi:ControlAssist.Label="Secondary kerma K¹sec (NCRP 147 Table 4.7)"
-                                                  IsVisible="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=Primary}"
-                                                  ItemsSource="{Binding SecondaryKermaOptions}"
-                                                  SelectedItem="{Binding SelectedWall.SecondaryKerma}" />
+                                        <!-- Radiographic (NCRP 147) inputs; CT, nuclear medicine and outside designs don't use them -->
+                                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                                  IsVisible="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Primary}">
+                                                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                                          shadUi:ControlAssist.Label="Preshielding"
+                                                          ItemsSource="{Binding PreshieldingOptions}"
+                                                          SelectedItem="{Binding SelectedWall.Preshielding}" />
+                                                <TextBox Grid.Column="1" Width="80" shadUi:ControlAssist.Label="Custom mm"
+                                                         Text="{Binding SelectedWall.PreshieldingCustom}" />
+                                            </Grid>
+                                            <ComboBox HorizontalAlignment="Stretch"
+                                                      shadUi:ControlAssist.Label="Secondary kerma K¹sec (NCRP 147 Table 4.7)"
+                                                      IsVisible="{Binding SelectedWall.BarrierType, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=Primary}"
+                                                      ItemsSource="{Binding SecondaryKermaOptions}"
+                                                      SelectedItem="{Binding SelectedWall.SecondaryKerma}" />
+                                        </StackPanel>
                                         <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Area beyond barrier"
                                                   ItemsSource="{Binding ZoneChoices}"
                                                   SelectedItem="{Binding SelectedWallZoneChoice}">

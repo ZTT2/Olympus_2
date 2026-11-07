@@ -164,33 +164,35 @@ public partial class FloorplanModel : ObservableObject
         if (!(factor > 0) || double.IsInfinity(factor))
             throw new ArgumentOutOfRangeException(nameof(factor), "The scale factor must be a positive number.");
 
-        UnderlayWidth *= factor;
+        // Positions are rounded to 0.1 mm so the panels don't show long fractions after a rescale.
+        static double R(double v) => Math.Round(v, 4);
+        UnderlayWidth = R(UnderlayWidth * factor);
         foreach (var w in Walls)
         {
-            w.X1 *= factor;
-            w.Y1 *= factor;
-            w.X2 *= factor;
-            w.Y2 *= factor;
+            w.X1 = R(w.X1 * factor);
+            w.Y1 = R(w.Y1 * factor);
+            w.X2 = R(w.X2 * factor);
+            w.Y2 = R(w.Y2 * factor);
         }
 
         foreach (var z in Zones)
         {
-            z.X *= factor;
-            z.Y *= factor;
-            z.Width *= factor;
-            z.Height *= factor;
+            z.X = R(z.X * factor);
+            z.Y = R(z.Y * factor);
+            z.Width = R(z.Width * factor);
+            z.Height = R(z.Height * factor);
         }
 
         foreach (var s in Sources)
         {
-            s.X *= factor;
-            s.Y *= factor;
+            s.X = R(s.X * factor);
+            s.Y = R(s.Y * factor);
         }
 
         foreach (var i in Items)
         {
-            i.X *= factor;
-            i.Y *= factor;
+            i.X = R(i.X * factor);
+            i.Y = R(i.Y * factor);
         }
     }
 

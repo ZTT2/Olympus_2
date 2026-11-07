@@ -140,4 +140,31 @@ public class OutsideDesignAndFilterTests
         vm.ShieldedModalitiesOnly = false;
         Assert.Equal(4, vm.SourceUnit.Rows.Count);
     }
+
+    [AvaloniaFact]
+    public void The_note_under_the_barrier_table_follows_the_method()
+    {
+        TestEnvironment.UseInvariantNumbers();
+        GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
+        var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, Site, Unit, null, new DialogManager());
+        Assert.Contains("NCRP 147 / Archer", vm.BarrierMethodNote);
+        vm.CalculationMethod = ShieldingOptions.MethodCt;
+        Assert.Contains("DLP method", vm.BarrierMethodNote);
+        vm.CalculationMethod = ShieldingOptions.MethodNuclearMedicine;
+        Assert.Contains("TG-108", vm.BarrierMethodNote);
+        vm.CalculationMethod = ShieldingOptions.MethodOutside;
+        Assert.Contains("doesn't calculate", vm.BarrierMethodNote);
+    }
+
+    [Fact]
+    public void Rescaled_positions_are_rounded_to_a_tenth_of_a_millimetre()
+    {
+        var m = new FloorplanModel();
+        m.Sources.Add(new FloorplanSource { X = -0.5, Y = 4.5 });
+        m.Walls.Add(new FloorplanWall { X1 = 1, Y1 = 1, X2 = 3, Y2 = 1 });
+        m.Rescale(0.6071);
+        Assert.Equal(-0.3036, m.Sources[0].X);
+        Assert.Equal(2.732, m.Sources[0].Y);
+        Assert.Equal(1.8213, m.Walls[0].X2);
+    }
 }

@@ -38,7 +38,7 @@
                     </StackPanel>
                     <StackPanel IsVisible="{Binding FacilitySelected}">
                         <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Radiographic units" />
+                            <TextBlock Text="Shielded units" ToolTip.Tip="X-ray, fluoroscopy, CT, mammography, gamma camera and PET units at this site" />
                             <TextBlock Grid.Column="1" Classes="Count" Text="{Binding SiteUnitCount}" />
                         </Grid>
                         <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
