@@ -1,0 +1,17 @@
+# Repository copies are stored with LF; working copies on Windows use CRLF.
+* text=auto eol=crlf
+*.sh text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.db binary
+*.sqlite binary
+*.dll binary
