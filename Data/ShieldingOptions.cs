@@ -21,9 +21,9 @@ public static class ShieldingOptions
 
     /// <summary>
     /// Calculation methods the design editor can offer. Methods are added here as their
-    /// calculations are built (CT, nuclear medicine and outside designs follow).
+    /// calculations are built (nuclear medicine and outside designs follow).
     /// </summary>
-    public static readonly string[] AvailableCalculationMethods = { MethodRadiographic };
+    public static readonly string[] AvailableCalculationMethods = { MethodRadiographic, MethodCt };
 
     /// <summary>The calculation method a design stored with none (older databases) uses.</summary>
     public static string EffectiveCalculationMethod(string? stored) =>

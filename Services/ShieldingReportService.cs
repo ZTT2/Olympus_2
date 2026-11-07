@@ -93,14 +93,14 @@ public static class ShieldingReportService
                     col.Spacing(14);
                     col.Item().Element(c => TitleBlock(c, data));
                     col.Item().Element(c => InfoPanels(c, data));
-                    col.Item().Element(c => ResultsTable(c, lines));
+                    col.Item().Element(c => ResultsTable(c, lines, data.Design.IsCt));
                     col.Item().Element(c => FloorplanSection(c, data));
                     if (data.Floorplan is { Zones.Count: > 0 } fp)
                         col.Item().Element(c => ZonesTable(c, fp));
                     col.Item().Element(c => CalculationDetails(c, lines));
                     if (!string.IsNullOrWhiteSpace(data.Design.Notes))
                         col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Design.Notes!)));
-                    col.Item().Element(MethodSection);
+                    col.Item().Element(c => MethodSection(c, data.Design.IsCt));
                 });
                 page.Footer().Element(f => Footer(f, data));
             });
@@ -118,10 +118,25 @@ public static class ShieldingReportService
 
     // ------------------------------------------------------------------ calculation
 
+    /// <summary>A barrier's result exactly as the report calculates it (for tests).</summary>
+    internal static BarrierResult CalculateBarrier(ShieldingDesign d, ShieldingBarrier b, FloorplanModel? plan) =>
+        Calculate(d, b, plan).Result;
+
     private static BarrierLine Calculate(ShieldingDesign d, ShieldingBarrier b, FloorplanModel? plan)
     {
         var primary = b.BarrierType == "Primary";
         var wall = b.WallId is null ? null : plan?.Walls.FirstOrDefault(w => w.Id == b.WallId);
+        if (d.IsCt)
+        {
+            var ct = CtShieldingCalculator.Calculate(new CtBarrierInputs(
+                d.HeadProceduresPerWeek, d.BodyProceduresPerWeek, d.HeadDlp, d.BodyDlp, d.CtContrastRepeatPercent, d.CtKvp,
+                b.Material, b.Distance, b.OccupancyFactor, b.DesignGoal, primary, plan?.CtSharesFor(wall)));
+            var ctAdditional = ct.Ok
+                ? ThicknessParser.AdditionalNeeded(b.Thickness, ct.RequiredThickness, ct.RequiredLeadEquivalent, b.Material)
+                : null;
+            return new BarrierLine(b, ct, ctAdditional);
+        }
+
         var sources = plan?.CombinedSourcesFor(wall, d.PatientsPerWeek, d.WorkloadPerPatient);
         var result = ArcherCalculator.Calculate(new BarrierInputs(
             d.WorkloadDistribution,
@@ -237,6 +252,23 @@ public static class ShieldingReportService
                 ("Barriers", d.Barriers.Count.ToString(C))
             }));
 
+            if (d.IsCt)
+            {
+                row.RelativeItem().Element(x => KeyValuePanel(x, "CT workload (NCRP 147 DLP method)", new (string, string?)[]
+                {
+                    ("Head procedures per week", Num(d.HeadProceduresPerWeek, "0.#")),
+                    ("Head DLP per procedure", Num(d.HeadDlp, "0.#", " mGy·cm")),
+                    ("Body procedures per week", Num(d.BodyProceduresPerWeek, "0.#")),
+                    ("Body DLP per procedure", Num(d.BodyDlp, "0.#", " mGy·cm")),
+                    ("With and without contrast", Num(d.CtContrastRepeatPercent ?? 0, "0.#", " %")
+                                                  + $" (× {NcrpCtData.ContrastFactor(d.CtContrastRepeatPercent).ToString("0.##", C)})"),
+                    ("Secondary kerma at 1 m", Num(CtShieldingCalculator.WeeklyKermaAt1m(d.HeadProceduresPerWeek,
+                        d.BodyProceduresPerWeek, d.HeadDlp, d.BodyDlp, d.CtContrastRepeatPercent), "0.###", " mGy/wk")),
+                    ("Transmission data (α, β, γ)", d.CtKvp is { } ck ? $"NCRP 147 CT scatter, {ck} kVp" : null)
+                }));
+                return;
+            }
+
             var dataSource = d.BeamKvp is { } kvp
                 ? $"NCRP 147 Table A.1 at {kvp} kVp"
                 : "Workload-distribution fits (constants file)";
@@ -255,7 +287,7 @@ public static class ShieldingReportService
         });
     }
 
-    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines)
+    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines, bool ct)
     {
         Section(c, "Barrier requirements", body =>
         {
@@ -313,11 +345,13 @@ public static class ShieldingReportService
                         Cell(t, shade).Text(b.Material ?? "—");
                         Cell(t, shade).Text(Num(b.Distance, "0.##"));
                         Cell(t, shade).Text(Num(b.OccupancyFactor, "0.###"));
-                        Cell(t, shade).Text(primary ? Num(b.UseFactor ?? 1, "0.###") : "—");
+                        Cell(t, shade).Text(primary && !ct ? Num(b.UseFactor ?? 1, "0.###") : "—");
                         Cell(t, shade).Text(Num(b.DesignGoal, "0.###"));
-                        Cell(t, shade).Text(primary
-                            ? PreshieldLabel(b)
-                            : NcrpTable47.Normalize(b.SecondaryKerma));
+                        Cell(t, shade).Text(ct
+                            ? "CT scatter (DLP)"
+                            : primary
+                                ? PreshieldLabel(b)
+                                : NcrpTable47.Normalize(b.SecondaryKerma));
                         Cell(t, shade).Text(string.IsNullOrWhiteSpace(b.Thickness) ? "—" : b.Thickness!);
 
                         if (!r.Ok)
@@ -442,14 +476,26 @@ public static class ShieldingReportService
         });
     }
 
-    private static void MethodSection(IContainer c)
+    private static readonly string[] CtMethodLines =
+    {
+        "Barrier requirements follow NCRP Report No. 147, Structural Shielding Design for Medical X-Ray Imaging Facilities (2004), Section 5.6 (CT, DLP method).",
+        "Secondary air kerma per procedure at 1 m from the isocentre: K¹sec(head) = κ_head · DLP (κ_head = 9 × 10⁻⁵ cm⁻¹); K¹sec(body) = 1.2 · κ_body · DLP (κ_body = 3 × 10⁻⁴ cm⁻¹). Multiplied by 1 + f for the share f of procedures scanned with and without contrast.",
+        "Unshielded air kerma: K(0) = Σ sᵢ · (N_head · K¹head + N_body · K¹body) / dᵢ², with each isocentre's share sᵢ of the workload and its distance dᵢ to the occupied point.",
+        "Required transmission: B = P / (T · K(0)). Thickness from the inverse Archer equation with the NCRP 147 CT-scatter fits (lead, concrete) at the selected kVp; other materials use Table A.1 primary-beam fits and are flagged.",
+        "CT barriers are secondary barriers: no use factor and no preshielding.",
+        "Design goals P: 0.1 mGy/wk air kerma for controlled areas, 0.02 mGy/wk for uncontrolled areas. Distances are to an occupied point 0.3 m beyond the barrier.",
+        "Additional shielding = max(0, required − existing). Existing values entered as lead equivalents (\"mm Pb\") are compared with the required lead equivalent.",
+        "This report is a design aid. Results must be reviewed and approved by a qualified expert and checked against applicable state regulations before construction."
+    };
+
+    private static void MethodSection(IContainer c, bool ct)
     {
         Section(c, "Method and assumptions", body =>
         {
             body.Column(col =>
             {
                 col.Spacing(3);
-                foreach (var line in new[]
+                foreach (var line in ct ? CtMethodLines : new[]
                          {
                              "Barrier requirements follow NCRP Report No. 147, Structural Shielding Design for Medical X-Ray Imaging Facilities (2004).",
                              "Unshielded air kerma: K(0) = K¹ · U · N / d², with K¹ scaled by W / W_norm. Primary K_P¹ from Table 4.5 (or measured tube output × W); secondary K_sec¹ from Table 4.7 for the selected component.",

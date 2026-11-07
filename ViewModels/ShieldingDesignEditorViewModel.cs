@@ -81,7 +81,55 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _revisionText;
     [ObservableProperty] private string? _designType;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(NewSourceKind))] private string? _calculationMethod;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod))]
+    private string? _calculationMethod;
+
+    // ----- CT workload (NCRP 147 DLP method)
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _headProceduresText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _bodyProceduresText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _headDlpText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _bodyDlpText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _ctContrastPercentText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtKvp))] private string? _ctKvpChoice = KvpLabel(NcrpCtData.DefaultKvp);
+
+    public string[] CtKvpOptions { get; } = NcrpCtData.KvpValues.Select(KvpLabel).ToArray();
+
+    public int? CtKvp => NcrpCtData.KvpValues.FirstOrDefault(k => KvpLabel(k) == CtKvpChoice) is var k && k > 0 ? k : null;
+
+    /// <summary>The design uses the NCRP 147 CT (DLP) method: the CT workload replaces the radiographic one.</summary>
+    public bool IsCtMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodCt;
+
+    public bool IsRadiographicMethod => !IsCtMethod;
+
+    /// <summary>Weekly secondary air kerma at 1 m from the isocentre, e.g. "0.98 mGy/wk at 1 m".</summary>
+    public string CtWeeklyKermaDisplay => CtShieldingCalculator.WeeklyKermaAt1m(
+            ParseNumber(HeadProceduresText), ParseNumber(BodyProceduresText), ParseNumber(HeadDlpText),
+            ParseNumber(BodyDlpText), ParseNumber(CtContrastPercentText)) is { } k
+        ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} mGy/wk at 1 m", k)
+        : "—";
+
+    partial void OnCalculationMethodChanged(string? value)
+    {
+        // Switching a design to CT pre-fills NCRP 147 Table 5.2 typical values where nothing is entered yet.
+        if (IsCtMethod && !IsReadOnly)
+        {
+            if (string.IsNullOrWhiteSpace(HeadDlpText)) HeadDlpText = Format(NcrpCtData.TypicalHeadDlp);
+            if (string.IsNullOrWhiteSpace(BodyDlpText)) BodyDlpText = Format(NcrpCtData.TypicalBodyDlp);
+            if (string.IsNullOrWhiteSpace(CtContrastPercentText)) CtContrastPercentText = Format(NcrpCtData.TypicalContrastRepeatPercent);
+            CtKvpChoice ??= KvpLabel(NcrpCtData.DefaultKvp);
+        }
+
+        foreach (var row in Barriers) row.IsCtMethod = IsCtMethod;
+        Recalculate();
+    }
+
+    partial void OnHeadProceduresTextChanged(string? value) => Recalculate();
+    partial void OnBodyProceduresTextChanged(string? value) => Recalculate();
+    partial void OnHeadDlpTextChanged(string? value) => Recalculate();
+    partial void OnBodyDlpTextChanged(string? value) => Recalculate();
+    partial void OnCtContrastPercentTextChanged(string? value) => Recalculate();
+    partial void OnCtKvpChoiceChanged(string? value) => Recalculate();
     [ObservableProperty] private string? _status;
     [ObservableProperty] private string? _designer;
     [ObservableProperty] private string? _workloadDistribution;
@@ -360,6 +408,12 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
                 ? KvpLabel(kvp)
                 : UseDistributionFits;
             TubeOutputText = design.TubeOutput?.ToString("0.######", CultureInfo.CurrentCulture);
+            HeadProceduresText = Format(design.HeadProceduresPerWeek);
+            BodyProceduresText = Format(design.BodyProceduresPerWeek);
+            HeadDlpText = Format(design.HeadDlp);
+            BodyDlpText = Format(design.BodyDlp);
+            CtContrastPercentText = Format(design.CtContrastRepeatPercent);
+            CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
             // Loading saved rows is not an edit: nothing is written back to the walls here.
             _suppressSync = true;
             try
@@ -735,7 +789,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             foreach (var row in Barriers)
             {
                 var wall = row.WallId is null ? null : Floorplan.Walls.FirstOrDefault(x => x.Id == row.WallId);
-                var result = ArcherCalculator.Calculate(new BarrierInputs(
+                var result = IsCtMethod ? CalculateCt(row, wall) : ArcherCalculator.Calculate(new BarrierInputs(
                     WorkloadDistribution, n, w,
                     IsPrimary: row.IsPrimary,
                     Material: row.Material,
@@ -1063,6 +1117,12 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             WorkloadPerPatient = ParseNumber(WorkloadPerPatientText),
             BeamKvp = BeamKvp,
             TubeOutput = ParseNumber(TubeOutputText),
+            HeadProceduresPerWeek = ParseNumber(HeadProceduresText),
+            BodyProceduresPerWeek = ParseNumber(BodyProceduresText),
+            HeadDlp = ParseNumber(HeadDlpText),
+            BodyDlp = ParseNumber(BodyDlpText),
+            CtKvp = CtKvp,
+            CtContrastRepeatPercent = ParseNumber(CtContrastPercentText),
             Notes = Notes,
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate,
@@ -1128,6 +1188,12 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         _design.Notes = Notes;
         _design.BeamKvp = BeamKvp;
         _design.TubeOutput = ParseNumber(TubeOutputText);
+        _design.HeadProceduresPerWeek = ParseNumber(HeadProceduresText);
+        _design.BodyProceduresPerWeek = ParseNumber(BodyProceduresText);
+        _design.HeadDlp = ParseNumber(HeadDlpText);
+        _design.BodyDlp = ParseNumber(BodyDlpText);
+        _design.CtKvp = CtKvp;
+        _design.CtContrastRepeatPercent = ParseNumber(CtContrastPercentText);
 
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
@@ -1333,6 +1399,15 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             return "Workload per patient must be a non-negative number.";
         if (!string.IsNullOrWhiteSpace(TubeOutputText) && ParseNumber(TubeOutputText) is null or < 0)
             return "Tube output must be a non-negative number.";
+        foreach (var (text, label) in new[]
+                 {
+                     (HeadProceduresText, "Head procedures per week"), (BodyProceduresText, "Body procedures per week"),
+                     (HeadDlpText, "Head DLP"), (BodyDlpText, "Body DLP")
+                 })
+            if (!string.IsNullOrWhiteSpace(text) && ParseNumber(text) is null or < 0)
+                return $"{label} must be a non-negative number.";
+        if (!string.IsNullOrWhiteSpace(CtContrastPercentText) && ParseNumber(CtContrastPercentText) is null or < 0 or > 100)
+            return "Contrast repeat must be a percentage from 0 to 100.";
 
         for (var i = 0; i < Barriers.Count; i++)
         {
@@ -1349,12 +1424,23 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         if (e.OldItems is not null)
             foreach (BarrierRowViewModel r in e.OldItems) r.PropertyChanged -= OnRowPropertyChanged;
         if (e.NewItems is not null)
-            foreach (BarrierRowViewModel r in e.NewItems) r.PropertyChanged += OnRowPropertyChanged;
+            foreach (BarrierRowViewModel r in e.NewItems)
+            {
+                r.IsCtMethod = IsCtMethod;
+                r.PropertyChanged += OnRowPropertyChanged;
+            }
 
         OnPropertyChanged(nameof(HasBarriers));
         OnPropertyChanged(nameof(BarrierCountDisplay));
         Recalculate();
     }
+
+    /// <summary>One barrier of a CT design (NCRP 147 DLP method), from the CT workload and the drawing.</summary>
+    private BarrierResult CalculateCt(BarrierRowViewModel row, FloorplanWall? wall) =>
+        CtShieldingCalculator.Calculate(new CtBarrierInputs(
+            ParseNumber(HeadProceduresText), ParseNumber(BodyProceduresText), ParseNumber(HeadDlpText), ParseNumber(BodyDlpText),
+            ParseNumber(CtContrastPercentText), CtKvp, row.Material, ParseNumber(row.DistanceText),
+            ParseNumber(row.OccupancyText), ParseNumber(row.DesignGoalText), row.IsPrimary, Floorplan.CtSharesFor(wall)));
 
     internal static double? ParseNumber(string? text)
     {
@@ -1387,8 +1473,17 @@ public partial class BarrierRowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPrimary), nameof(IsSecondary), nameof(UseFactorEditable), nameof(PreshieldingEditable),
-        nameof(SecondaryKermaEditable))]
+        nameof(SecondaryKermaEditable), nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor))]
     private string? _barrierType;
+
+    /// <summary>The design uses the CT (DLP) method: no use factor, preshielding or Table 4.7 component.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable))]
+    private bool _isCtMethod;
+
+    public bool ShowPreshielding => IsPrimary && !IsCtMethod;
+    public bool ShowSecondaryKerma => IsSecondary && !IsCtMethod;
+    public bool UsesUseFactor => IsPrimary && !IsCtMethod;
 
     [ObservableProperty] private string? _adjacentArea;
     [ObservableProperty] private string? _material;
@@ -1549,7 +1644,7 @@ public partial class BarrierRowViewModel : ObservableObject
     public bool IsLinked => WallId is not null;
     public bool IsEditable => !IsReadOnly;
     public bool CanRemove => !IsReadOnly && !IsLinked;
-    public bool UseFactorEditable => IsPrimary && !IsReadOnly;
+    public bool UseFactorEditable => IsPrimary && !IsCtMethod && !IsReadOnly;
 
     public static BarrierRowViewModel From(ShieldingBarrier b) => new()
     {

@@ -118,8 +118,46 @@
                             </Grid>
                         </StackPanel>
 
+                        <!-- ============ CT workload (NCRP 147 DLP method) ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsCtMethod}">
+                            <TextBlock Classes="GroupLabel" Text="CT WORKLOAD (NCRP 147 DLP METHOD)" />
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBox Grid.Column="0" PlaceholderText="e.g. 40"
+                                         shadUi:ControlAssist.Label="Head Procedures per Week"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeadProceduresText}" />
+                                <TextBox Grid.Column="1" PlaceholderText="1200"
+                                         shadUi:ControlAssist.Label="Head DLP per Procedure (mGy·cm)"
+                                         ToolTip.Tip="NCRP 147 Table 5.2 typical head DLP: 1200 mGy·cm (CTDIvol 60 mGy × 20 cm)"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeadDlpText}" />
+                                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
+                                          shadUi:ControlAssist.Label="CT kVp (transmission fits)"
+                                          IsEnabled="{Binding IsEditable}"
+                                          ItemsSource="{Binding CtKvpOptions}"
+                                          SelectedItem="{Binding CtKvpChoice}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBox Grid.Column="0" PlaceholderText="e.g. 160"
+                                         shadUi:ControlAssist.Label="Body Procedures per Week"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding BodyProceduresText}" />
+                                <TextBox Grid.Column="1" PlaceholderText="550"
+                                         shadUi:ControlAssist.Label="Body DLP per Procedure (mGy·cm)"
+                                         ToolTip.Tip="NCRP 147 Table 5.2 typical body DLP: 550 mGy·cm (chest, abdomen, pelvis average)"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding BodyDlpText}" />
+                                <TextBox Grid.Column="2" PlaceholderText="40"
+                                         shadUi:ControlAssist.Label="Scanned With and Without Contrast (%)"
+                                         ToolTip.Tip="Share of procedures repeated with contrast. NCRP 147's example uses 40 %, which multiplies the kerma by 1.4."
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding CtContrastPercentText}" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="FieldLabel" Text="Secondary kerma" />
+                                <TextBlock Classes="FieldValue" Text="{Binding CtWeeklyKermaDisplay}" />
+                            </StackPanel>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="K¹sec = κ·DLP per procedure (κ_head 9×10⁻⁵ cm⁻¹; κ_body 3×10⁻⁴ cm⁻¹ × 1.2). Distances run from the CT isocentre. Lead and concrete use the NCRP 147 CT-scatter fits." />
+                        </StackPanel>
+
                         <!-- ============ Workload ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
                             <TextBlock Classes="GroupLabel" Text="WORKLOAD" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <ComboBox Grid.Column="0"
@@ -283,12 +321,16 @@
                                                 <TextBox Grid.Column="5" PlaceholderText="—"
                                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding OccupancyText}" />
                                                 <TextBox Grid.Column="6" PlaceholderText="—"
-                                                         IsEnabled="{Binding IsPrimary}"
+                                                         IsEnabled="{Binding UsesUseFactor}"
                                                          IsReadOnly="{Binding !UseFactorEditable}" Text="{Binding UseFactorText}" />
                                                 <TextBox Grid.Column="7" PlaceholderText="—"
                                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding DesignGoalText}" />
+                                                <TextBlock Grid.Column="8" Classes="Hint" VerticalAlignment="Center"
+                                                           IsVisible="{Binding IsCtMethod}"
+                                                           ToolTip.Tip="CT barriers are secondary: no use factor or preshielding (NCRP 147 §5.6)"
+                                                           Text="CT scatter (DLP)" />
                                                 <Grid Grid.Column="8" ColumnDefinitions="*,Auto" ColumnSpacing="4"
-                                                      IsVisible="{Binding IsPrimary}">
+                                                      IsVisible="{Binding ShowPreshielding}">
                                                     <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
                                                               IsEnabled="{Binding PreshieldingEditable}"
                                                               ItemsSource="{Binding PreshieldingOptions}"
@@ -299,7 +341,7 @@
                                                              Text="{Binding PreshieldingCustomText}" />
                                                 </Grid>
                                                 <ComboBox Grid.Column="8" HorizontalAlignment="Stretch"
-                                                          IsVisible="{Binding IsSecondary}"
+                                                          IsVisible="{Binding ShowSecondaryKerma}"
                                                           IsEnabled="{Binding SecondaryKermaEditable}"
                                                           ToolTip.Tip="Unshielded secondary air kerma K_sec¹ (NCRP 147 Table 4.7)"
                                                           ItemsSource="{Binding SecondaryKermaOptions}"
@@ -827,24 +869,32 @@
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x (m)" Text="{Binding SelectedSource.X}" />
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y (m)" Text="{Binding SelectedSource.Y}" />
                                         </Grid>
-                                        <TextBox shadUi:ControlAssist.Label="Patients per week"
-                                                 Text="{Binding SelectedSource.PatientsPerWeek}" />
-                                        <TextBox shadUi:ControlAssist.Label="Workload per patient (mA·min)"
-                                                 Text="{Binding SelectedSource.WorkloadPerPatient}" />
+                                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
+                                            <TextBox shadUi:ControlAssist.Label="Patients per week"
+                                                     Text="{Binding SelectedSource.PatientsPerWeek}" />
+                                            <TextBox shadUi:ControlAssist.Label="Workload per patient (mA·min)"
+                                                     Text="{Binding SelectedSource.WorkloadPerPatient}" />
+                                        </StackPanel>
+                                        <Panel IsVisible="{Binding IsCtMethod}">
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                       Text="CT isocentres share the Design tab's head and body procedures equally." />
+                                        </Panel>
                                     </StackPanel>
-                                    <Rectangle Classes="HDivider" />
-                                    <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Total workload" />
-                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedSourceWorkloadDisplay}" />
-                                    </Grid>
-                                    <Panel IsVisible="{Binding !HasSeveralSources}">
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="With one source, the workload entered here fills in the Workload section on the Design tab." />
-                                    </Panel>
-                                    <Panel IsVisible="{Binding HasSeveralSources}">
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="Each source uses its own patients per week. Sources left at 0 share the Design tab's patients per week equally." />
-                                    </Panel>
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
+                                        <Rectangle Classes="HDivider" />
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Total workload" />
+                                            <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedSourceWorkloadDisplay}" />
+                                        </Grid>
+                                        <Panel IsVisible="{Binding !HasSeveralSources}">
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                       Text="With one source, the workload entered here fills in the Workload section on the Design tab." />
+                                        </Panel>
+                                        <Panel IsVisible="{Binding HasSeveralSources}">
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                       Text="Each source uses its own patients per week. Sources left at 0 share the Design tab's patients per week equally." />
+                                        </Panel>
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <!-- Symbol / text box / image -->
