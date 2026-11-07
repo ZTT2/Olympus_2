@@ -2,6 +2,8 @@
 
 This guide describes the Olympus desktop application (`Olympus_2`): what it does, how the code is organised, the main classes, functions and variables in each area, how they work together, and the automated test suite.
 
+Terms follow [glossary.md](glossary.md): use the canonical term defined there.
+
 Current as of 6 November 2026 (402 tests, 0 build warnings).
 
 ---
@@ -472,7 +474,7 @@ Inputs are stored as a dictionary: input id → reading (or checklist answer). A
 | `FileNames` | Unit type → file name. |
 | `Folder` | Data-folder `TestProtocols/` (tests point it at a temporary folder). |
 | `For(unitType)` | The protocol for a unit modality (any spelling); cached. |
-| `ProblemFor(unitType)` | A message when the file couldn't be used (shown in the test dialog). |
+| `ProblemFor(unitType)` | A message when the file couldn't be used (shown in the testing dialog). |
 | `Default(unitType)`, `Parse(json)` | The embedded default, and JSON parsing (camelCase, comments and trailing commas allowed). |
 | `EnsureFiles()`, `Reload()`, `PathFor(unitType)` | Write missing files, clear the cache, file path. |
 
@@ -506,7 +508,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 | View model | View | Role |
 |---|---|---|
 | `UnitTestingViewModel` | `UnitTestingPanel`, `UnitPerformancePanel`, `UnitComparisonPanel` | The Testing, Performance and Reference Comparisons tabs of the selected unit. |
-| `TestSessionEditorViewModel` (+ `TestEntryViewModel`, `TestInputViewModel`, `WalkthroughEntryViewModel`) | `TestSessionEditorView` | The test dialog. |
+| `TestSessionEditorViewModel` (+ `TestEntryViewModel`, `TestInputViewModel`, `WalkthroughEntryViewModel`) | `TestSessionEditorView` | The testing dialog. |
 | `SiteSummaryViewModel` | `SiteSummaryView` | Units of one modality at a site, compared. |
 | `PerformanceAveragesViewModel` | `PerformanceAveragesView` | Model-wide averages on the Resources page. |
 
@@ -556,13 +558,13 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 ### 8.11 Signing, amendments and the audit trail (`Models/Audit/AuditTrail.cs`)
 
 * `TestManager.Sign` records name, credentials and date on a completed test. A signed test is locked: `SaveSession` refuses a change without `TestSession.AmendmentReason`, bumps `Version`, keeps the signature, and writes the reason to the audit trail. Signed tests can't be deleted.
-* `AuditTrail.Record` / `RecordChanges` write inside the caller's transaction. Units, users, sessions, results, contacts, QC, issues and dose reports are audited. Admin › Audit Trail lists the latest 2000 entries.
+* `AuditTrail.Record` / `RecordChanges` write inside the caller's transaction. Units, users, sessions, results, contacts, QC, follow-ups and dose reports are audited. Admin › Audit Trail lists the latest 2000 entries.
 * Start-up: WAL journal, `busy_timeout` 5 s on every connection (`Db.Open`), `PRAGMA quick_check` logged if it fails.
 
 ### 8.12 Follow-ups and retests (`Models/Testing/TestIssues.cs`, `TestSessionFactory.cs`)
 
-* Completing a test opens one issue per failed result. The Follow-ups page sets severity, responsible and date told, and resolves with a description.
-* Retest Failed (unit Test Results tab) opens the testing dialog with only the failed tests; completing it sets `RetestOfSessionID` and links the original's issues.
+* Completing a test session opens one follow-up per failed test result. The Follow-ups page sets severity, responsible and date told, and resolves with a description.
+* Retest Failed (unit Testing tab; Test Results in the Client Report Viewer) opens the testing dialog with only the failed tests; completing it sets `RetestOfSessionID` and links the original's follow-ups.
 
 ### 8.13 Testing dialog time-savers and keyboard entry
 
@@ -879,7 +881,7 @@ Test kinds:
   * Site summary: modality options, one column per unit, charts, a modality with no results.
   * Demonstration data: refused without the Prov Test site, adds ≥ 15 units with history, links an existing unit, is added only once, removes cleanly and leaves other units unlinked.
   * General resources tab: resources only, its own types, no reference models allowed.
-  * Rendering: the test dialog (all tabs and a walkthrough jump), the site summary, the Equipment Manager on every unit tab, and the unit editor.
+  * Rendering: the testing dialog (all tabs and a walkthrough jump), the site summary, the Equipment Manager on every unit tab, and the unit editor.
 
 #### Services
 

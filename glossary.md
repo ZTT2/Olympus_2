@@ -1,0 +1,256 @@
+# Olympus Glossary
+
+The single source of truth for what things are called in Olympus. Every domain term,
+internal concept name and on-screen label with a technical counterpart is defined here
+once. CODEBASE.md, CLAUDE.md, code comments, commit messages, plans and agent reports
+use the **canonical term**.
+
+**How to read the tables**
+
+- **Term**: the canonical term. Use it in docs, plans and conversation.
+- **Definition**: one line, canonical.
+- **On screen**: the label users see (blank when the concept has no label).
+- **Code / database**: classes, members, tables and columns that hold it.
+
+**Rules**
+
+1. One concept, one canonical term. Synonyms are listed under *Avoid* and are not used in new text.
+2. One term, one concept. If a word already means something here, a new concept gets a different name.
+3. Before naming a new concept, label, class, table or column, check this file. Adding or renaming
+   a concept updates this file in the same change.
+4. When the on-screen label and the code name differ, both are recorded here; neither is renamed
+   without updating this file. Mismatches that should be fixed go under [Known drift](#known-drift).
+
+---
+
+## Practice, sites and units
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Practice | The medical physics practice that runs Olympus and looks after client sites. | | |
+| Site | A client location where units are installed and tested. *Avoid:* facility, location, client. | Site, Sites | `Sites` class; table `Sites`; `SiteID` |
+| Parent facility | The hospital or organisation a site belongs to. | Parent Facility | `Sites.FacilityName`; `EquipmentManagerViewModel.ParentFacility` |
+| Shortcode | A short abbreviation that identifies a site. | Shortcode | `Sites.Shortcode` |
+| Primary physicist | The physicist responsible for a site or unit. *Avoid:* owner. | Primary Physicist | `Sites.Owner`, `Units.Owner` |
+| Site contact | A person to call at a site; at most one is the primary contact. *Avoid:* point of contact (code name only). | Point of Contact | `Models/SitePointsOfContact.cs`; table `SiteContacts` (`IsPrimary`) |
+| Unit | One piece of imaging equipment at a site. *Avoid:* machine, device, system, equipment. | Unit, Units | `Units` class; table `Units`; `UnitID` / `id` |
+| Make | The manufacturer of a unit or instrument. | Manufacturer | `Make` |
+| Model | The manufacturer's model name of a unit, as text. Not the same as a reference model. | Model | `Units.Model` |
+| Model number | The manufacturer's catalogue number for the model. | Model Number / Model No. | `Units.ModelNumber` |
+| Serial number | The manufacturer's serial number; unique across units. | Serial Number / Serial No. | `Units.SerialNumber` |
+| Local ID | The site's own identifier for a unit. | Local ID | `Units.LocalID` |
+| Room | The room a unit is installed in. | Room | `Units.Room` |
+| Unit photo / site photo | Picture stored in the asset folder for a unit or site. | Unit Photo / Site Photo | `Photopath` / `PhotoPath` |
+| Attached report | A document file (any format) attached to a unit, such as a service report. Not a test report. | Reports tab | `UnitReport`, `UnitReportManager`; table `UnitReports`; `Assets/Reports/<unit>/` |
+
+## Modalities
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Unit modality | One of the 14 kinds of unit, e.g. "X-Ray (Room)", "Fluoroscopy (C-Arm)", "Nuclear Medicine (PET)". *Avoid:* unit type (code name only). | Modality; Unit type (reference model editor) | `Data/Modalities.cs`; `Units.Modality`; `UnitType` in test protocols, `TestSession`, `ReferenceModel` |
+| Modality group | One of the seven major modalities (X-Ray, Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine) that group unit modalities. *Avoid:* major modality, group (alone). | Resources tabs | `ModalityGroup`; `ReferenceUnitModels.Modality`, `Resources.Modality` |
+| Legacy spelling | An older stored spelling of a unit modality ("PET", "Mammography") that `Modalities.Normalize` maps to the canonical one. | | `Modalities.Is`, `Modalities.Normalize` |
+
+## Resources and reference data
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Reference model | The baseline specification for one make and model in a modality group, kept on the Resources page. *Avoid:* reference unit model, model (alone). | Resources › models | `ReferenceModel`, `ReferenceDataManager`; table `ReferenceUnitModels`; `Units.ReferenceModelID` |
+| Reference field | One specification field of a reference model, defined per modality group. | Basic Details tab | `ReferenceField`, `ReferenceModelSchema`; JSON in `ReferenceUnitModels.Data` |
+| Linked unit | A unit whose `ReferenceModelID` points at a reference model. | | `Units.ReferenceModelID` |
+| Legacy unit | A unit not yet linked to a reference model; it can't be compared until linked. *Avoid:* unlinked unit. | | `ReferenceModelID IS NULL` |
+| Fleet | Every unit linked to the same reference model at any site, the unit itself included. | Units compared | `ComparisonRow.Fleet`, `PerformanceAverages.FindUnits` |
+| Performance averages | Test statistics across a reference model's fleet. | Performance Averages tab | `PerformanceAverages`, `PerformanceAveragesViewModel` |
+| CT default protocol | One of the four ACR CT accreditation scan protocols with reference and pass/fail CTDIvol values, recorded on a CT reference model. Not a test protocol. | Default Manufacturer Protocols tab | `Models/CtProtocols.cs`, `AcrCtProtocol`, `CtdiStatus`; keys `ctp.<protocol>.<parameter>` |
+| Resource | A reference document or web link filed under a resource tab. *Avoid:* document (alone). | Resources › resources | `ResourceItem`; table `Resources` |
+| Resource tab | A modality group or the General tab on the Resources page. | X-Ray … General | `ModalityGroup.ResourceTabs`, `ModalityGroup.General` |
+| Resource subtype | The category of a resource (e.g. Policy / Procedure). | Type | `ResourceSubTypes`; `Resources.SubType` |
+| Resource library | Copies of resource files kept in the data folder. A linked resource points at a file outside it. | | `Assets/Resources/<tab>/`; `CopyIntoLibrary` |
+
+## Testing
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Test protocol | The JSON file that defines every test for one unit modality. *Avoid:* protocol (alone). | | `TestProtocol`, `TestProtocolService`; `TestProtocols/*.json` |
+| Test | One check defined in a test protocol (e.g. kVp accuracy). *Avoid:* test item, check. | Tests tab | `TestDefinition` (`id`) |
+| Section | The heading a test is grouped under in a test protocol. | | `TestDefinition.Section` |
+| Input | A slot for one reading defined by a test. | | `TestInput` |
+| Reading | A measured value (or checklist answer) entered for an input. *Avoid:* measurement, value (alone). | | `TestInputViewModel.Value`; `TestResults.InputData` |
+| Target | The nominal or set value a reading is compared with; can be changed per test session. | Target | `TestInput.Nominal`; stored as `<id>:target` |
+| Limits | The minimum and/or maximum a test result must fall within. | Limits | `TestLimits`; `LimitMin`, `LimitMax` |
+| Test method | How a test's readings become a result: value, percentError, deviation, cov, linearity, checklist. | | `TestMethods`, `TestEvaluator` |
+| Checklist test | A test with no numeric result that passes when no item is Fail; items are Pass, Fail or N/A. | | `method = checklist` |
+| Test session | One run of a unit's test protocol on a test date, with all its test results. *On screen it is called a "test".* *Avoid:* session (alone), survey. | Test (New Test, Sign Test) | `TestSession`, `TestManager`; table `TestSessions` |
+| Test type | Why a test session was run: Annual survey, Acceptance test, Post-repair, Quarterly QC, Other. | Test type | `TestSession.TestType` |
+| Draft / Complete | The state of a test session. Only Complete test sessions count in statistics, due dates and the client view. *Avoid:* finished, submitted. | Save Draft, Complete | `TestSession.Status` |
+| Test result | The stored outcome of one test in one test session, keeping the name, unit and limits used. | Result | `TestResult`; table `TestResults` |
+| Result status | Pass, Fail, Incomplete or Not performed for one test result. | Status | `TestStatus`; `TestResults.Status` |
+| Not performed | A test deliberately skipped in a test session. | Not performed | `TestStatus.NotPerformed` |
+| Overall result | Session-level outcome: Fail if any test failed, Pass if every performed test passed, otherwise Incomplete. | Overall result | `TestSession.OverallResult`; `TestStatus.Overall` |
+| Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
+| Last tested | The test date of a unit's latest Complete test session. | Last Tested | `Units.LastTested` |
+| Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Test Status | `Sites.CurrentTestStatus` |
+| Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary and Test Equipment tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
+| Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
+| Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote` |
+| Previous value | A test's result from the unit's newest other Complete test session, shown for comparison. | Previous | `TestManager.GetPreviousCompleted` |
+| Sharp change | A result that moved more than 10 % from its previous value, even if within limits. *Avoid:* drift (reserved for terminology drift in this file). | flag | `TestSessionFactory.IsSharpChange` |
+| Meter file import | Filling readings from a Name/Value/Unit CSV exported by meter software. | Import Meter File | `Services/MeterImport.cs` |
+| Test report | The PDF of one test session. | Export PDF, View Report | `TestReportService.GeneratePdf` |
+| Signature | The physicist's name, credentials and date recorded on a Complete test session. | Sign Test, Sign and Lock | `TestManager.Sign`; `SignedBy`, `SignedCredentials`, `SignedDate` |
+| Signed test session | A test session with a signature. It is locked: changing it needs an amendment, and it can't be deleted. | Signed | `SignedDate IS NOT NULL` |
+| Amendment | A recorded change to a signed test session, with a reason, that increases its version. | | `TestSession.AmendmentReason`, `TestSessions.Version` |
+| Retest | A test session that re-runs only the failed tests of an earlier one and links back to it. | Retest Failed | `TestSessions.RetestOfSessionID` |
+| Follow-up | A failed test result tracked until it is resolved: severity, who's responsible, date the site was told, resolution. *Avoid:* issue (code name only), ticket. | Follow-ups page | `TestIssue`, `TestIssues`; table `TestIssues` |
+| Severity | How serious a follow-up is: Minor, Major or Critical. | Severity | `TestIssues.Severity` |
+| Site summary | Dialog comparing the units of one unit modality at a site. | chart button in the Units panel | `SiteSummaryViewModel` |
+| Reference comparison | A unit's average results compared with its fleet, as z-scores; unusual at \|z\| ≥ 2. | Reference Comparisons tab; Unusual for this model | `UnitTestingViewModel`, `ComparisonRow`, `TestStatistics.ZScore` |
+
+## Due dates, visits and the schedule
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Test interval | Months between test sessions for a unit. | Test interval | `TestSchedule` |
+| Standard interval | The test interval for a unit modality (12 months unless changed). | Admin › Test Intervals | table `TestIntervals` |
+| Interval override | A unit's own test interval; empty = standard interval, 0 = not scheduled. | Test interval (unit editor) | `Units.TestIntervalMonths` |
+| Due date | Last tested plus the unit's test interval. *Avoid:* next test date. | Next Due | `DueItem` |
+| Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. | Testing Status (Dashboard) | `DueState`, `TestSchedule.StateOf` |
+| Site visit | A day's testing at one site: the units due within 30 days, most urgent first. | Plan Visit | `Models/SiteVisit.cs` |
+| Visit report | One PDF combining a day's test reports at a site. | Visit Report | `TestReportService.GenerateCombinedPdf` |
+| Schedule | The Dashboard's calendar panel of calendar tasks. *Avoid:* calendar (alone). | Schedule | `DashboardViewModel`, `CalendarDayCell` |
+| Calendar task | An item on the schedule with an assignee, start and end; removed once completed and approved. *Avoid:* event, appointment. | Task | `CalendarTask`, `CalendarTaskRepository`; table `CalendarTasks` |
+
+## Test equipment
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Instrument | A piece of test equipment (meter, ion chamber, phantom, light meter) used to test units. *Avoid:* device, tool, meter (as a general term). | Test Equipment | `TestInstrument`, `InstrumentManager`; table `TestInstruments` |
+| Calibration | An instrument's calibration date, due date, laboratory and certificate number. | | `CalibrationDate`, `CalibrationDue`, `CalibratedBy`, `CertificateNumber` |
+| Calibration state | Not recorded, Expired, Due soon (within 30 days) or Current. | | `CalibrationState` |
+| Retired instrument | An instrument kept for history but no longer offered for test sessions. | Show retired | `TestInstruments.Retired` |
+| Session instrument | The copy of an instrument's calibration kept with a test session that used it. | | `SessionInstrument`; table `TestSessionInstruments` |
+
+## Daily and weekly QC
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| QC | Routine quality control done by technologists between test sessions. Not a test session. | Daily QC | `Models/Qc/QualityControl.cs`; `ApplicationPageNames.QualityControl` |
+| QC check | One routine check defined for a unit, daily or weekly, with optional limits. *Avoid:* QC test. | Check | table `QcChecks` |
+| QC record | One performance of a QC check: Pass, Fail or Recorded. | | table `QcRecords` |
+| QC due state | Due, Done or Missed for the current day or week (weeks run Monday to Sunday). | | `QualityControl.DueFor` |
+| Standard checks | The ACR starting checklists offered for CT, mammography, MRI and nuclear medicine. | | `QualityControl.StandardChecks` |
+
+## Dosimetry
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Dose report | A patient dose estimate filed by site, listing the units used, the working and the results. *Avoid:* dosimetry report. | Dosimetry page | `DoseReports`; tables `DoseReports`, `DoseReportUnits` |
+| Exam type | The kind of dose report: Radiography, Fluoroscopy, CT or Fetal dose. | | `DoseReports.ExamTypes` |
+| Worksheet | The fields and calculation for one exam type, showing the working. | Worksheet | `DoseWorksheet`, `DoseCalculator` |
+| MRN | The patient's medical record number. Never written to the audit trail. | MRN | `DoseReports.PatientMRN` |
+
+## Shielding
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Shielding design | An NCRP 147 shielding calculation for one unit's room, with revision, type, status and designer. *Avoid:* design (alone) outside shielding. | Shielding Designs | `ShieldingDesign`, `ShieldingManager`; table `ShieldingDesigns` |
+| Barrier | A wall, door or window with its shielding inputs and required thickness. | Barrier | `ShieldingBarrier`; table `ShieldingBarriers` |
+| Barrier type | Primary or Secondary. | | `ShieldingBarriers.BarrierType` |
+| Workload | Tube use per week (mA·min), from patients per week × workload per patient. | Total workload | `TotalWorkload`, `WorkloadPerPatient` |
+| Workload distribution | The NCRP 147 clinical workload spectrum used for kerma values. | Workload distribution | `WorkloadDistribution` |
+| Occupancy factor (T) / use factor (U) / design goal (P) | NCRP 147 barrier inputs. | Occupancy factor T, Use factor U, design goal P | `OccupancyFactor`, `UseFactor`, `DesignGoal` |
+| Preshielding | Attenuation already provided by the image receptor and table (NCRP 147 Table 4.6). | Preshielding | `Preshielding`, `PreshieldingCustom` |
+| Required thickness / lead equivalent | The calculated barrier thickness needed, in the chosen material and in lead. | | `RequiredThickness`, `RequiredLeadEquivalent` |
+| Floorplan | The 2D room drawing of a shielding design: walls, zones, items, one source, optional underlay. | Floorplan tab | `FloorplanModel`; `ShieldingDesigns.FloorplanData` |
+| Zone | A floorplan area with an occupancy and a controlled/uncontrolled flag (sets the design goal). | Area | `FloorplanZone` |
+| Source | The x-ray source position on a floorplan. | Source | `FloorplanSource` |
+| Floorplan item | A symbol, text box or image placed on a floorplan. | Symbols | `FloorplanItem`, `FloorplanSymbols` |
+| Shielding report | The PDF of a shielding design. | View Design Report | `ShieldingReportService` |
+| Shielding constants | The data-folder JSON of workload-distribution constants, Archer parameters and preshielding values. | | `shielding-constants.json`; `ShieldingConstants` |
+
+## Accounts and access
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Account | A person's sign-in with name, contact details and access level. *Avoid:* user (in UI text), login. | User Accounts | `User`, `UserManager`; table `Users` |
+| Access level | Administrator (0), Physicist (1) or Client (2). *Avoid:* role (the `Role` column is a job title field). | Access level | `AccessLevels`; `Users.AccessLevel` |
+| Administrator | Access level with everything, including the Admin page. | Administrator | `AccessLevels.Administrator` |
+| Physicist | Access level for the physicist and client applications. Also the person recorded on a test session. | Physicist | `AccessLevels.Physicist`; `TestSessions.Physicist` |
+| Client account | An account with the Client access level: read-only, limited to its assigned sites. | Client | `AccessLevels.Client` |
+| Assigned site | A site a client account may view. | Sites this client can view | `ClientAccess`; table `ClientSites` |
+| Visible sites | The sites the signed-in account can see: all for administrators and physicists, assigned sites for clients. | | `ClientAccess.VisibleSiteIds` |
+| Sign in / sign out | Starting and ending a session in the app. *Avoid:* log in, log out, login. | Sign In; Log out (see drift) | `UserAuthentication.SignIn`, `Logout`; `LoginViewModel` |
+| Password change required | The flag that makes an account choose a new password before sign-in completes. *Avoid:* password reset (for the flag). | Choose a new password | `Users.PasswordResetFlag`; `User.PasswordResetRequired` |
+| Physicist applications / client applications | The two sidebar groups of pages, by access level. | PHYSICIST APPLICATIONS, CLIENT APPLICATIONS | `CanUsePhysicistApplications` |
+
+## App structure
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Page | A sidebar destination. *Avoid:* screen, view (for a page). | sidebar entries | `ApplicationPageNames`, `PageViewModel` |
+| Dashboard | Start page for physicists: counts, due dates, calibrations, QC and the schedule. | Dashboard | `DashboardViewModel` |
+| Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
+| Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
+| Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
+| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
+| Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
+| Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
+| Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
+| Toast | A short notification shown on a page. | | ShadUI `ToastManager` |
+
+## Data and operations
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Data folder | The per-user folder holding the database, assets, protocols, logs and backups. | Open Data Folder | `GlobalConfig.appFolder`; `%APPDATA%\Olympus\Olympus2` |
+| Asset folder | `Assets/` inside the data folder: photos, attached reports, resources, shielding images. | | `GlobalConfig.assetsRoot` |
+| Portable path | A path stored relative to the asset folder. | | `ToStoredAssetPath`, `ResolveAssetPath` |
+| Backup | A copy of the database in `Backups/`: automatic (start-up, exit) or manual. | Admin › Backups | `BackupService` |
+| Safety copy | The backup of the current database taken just before a restore. | | `BackupService.Restore` |
+| Log | Daily text log in `Logs/`, kept 14 days. | | `LogService` |
+| Audit trail | Append-only record of who changed what, when, with old and new values. One row is an audit entry. | Admin › Audit Trail | `AuditTrail`; table `AuditLog` |
+| Demonstration data | Sample units (serials starting `DEMO-`), reference models and test sessions that can be added and removed. *Avoid:* test data, demo data (in docs). | Demonstration Data | `DemoDataService` |
+
+---
+
+## Overloaded words
+
+Words that mean several things. Always qualify them.
+
+| Word | Use instead |
+|---|---|
+| report | attached report · test report · visit report · dose report · shielding report · (page) Client Report Viewer |
+| status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status |
+| test | test (one protocol check) · test session (one run) · QC check (never "test") · unit tests (the xUnit suite) |
+| protocol | test protocol · CT default protocol |
+| modality | unit modality · modality group |
+| model | model (text) · reference model · view model (MVVM) |
+| physicist | Physicist access level · primary physicist · test session's physicist |
+| facility | parent facility only; a client location is a site |
+| check | QC check only |
+| issue | follow-up (UI and docs); `TestIssue` in code |
+| design | shielding design; UI design work is "layout" |
+| session | test session; time signed in is a "sign-in" |
+
+---
+
+## Known drift
+
+Places where a concept has more than one name, or one name covers two concepts. Fix these in
+code and on screen when the area is next touched (it needs a build and tests), then remove the row.
+
+| Where | Problem | Canonical fix |
+|---|---|---|
+| Unit tab names | The same tab is "Testing" in the Equipment Manager and "Test Results" in the Client Report Viewer. | Pick one label for both. |
+| Dashboard "Total Facility Count" | Counts sites (`SubfacilityCount`), but "facility" means parent facility. | "Sites" / `SiteCount`. |
+| "Test Status" vs "Testing Status" | Site test status (site details) and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
+| Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
+| `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
+| `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |
+| `TestIssue` | Code name for a follow-up. | Keep in code; say "follow-up". |
+| Sign in / Log out | The login screen says "Sign In"; the sidebar menu says "Log out"; code says `Logout`/`LoginViewModel`. | "Sign out" on screen. |
+| "Daily QC" page | Also covers weekly QC checks; code says `QualityControl`. | Consider "QC" as the page label. |
+| Test type "Quarterly QC" | A test session type that sounds like a QC check. | Consider "Quarterly test". |
+| "Default Manufacturer Protocols" tab | Holds the ACR CT accreditation protocols. | Consider "CT Default Protocols". |
+| Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
+| Serial No. / Model No. | Short forms of Serial Number / Model Number in grids. | Acceptable abbreviations. |
