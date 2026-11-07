@@ -69,6 +69,11 @@ public class ShieldingManager
         EnsureColumn(connection, "ShieldingDesigns", "CtKvp", "INTEGER");
         EnsureColumn(connection, "ShieldingDesigns", "CtContrastRepeatPercent", "REAL");
         EnsureColumn(connection, "ShieldingDesigns", "NmHourlyCheck", "INTEGER");
+        EnsureColumn(connection, "ShieldingDesigns", "OutsideDesigner", "TEXT");
+        EnsureColumn(connection, "ShieldingDesigns", "OutsideCompany", "TEXT");
+        EnsureColumn(connection, "ShieldingDesigns", "OutsideReportReference", "TEXT");
+        EnsureColumn(connection, "ShieldingBarriers", "SpecifiedThickness", "TEXT");
+        EnsureColumn(connection, "ShieldingBarriers", "RequiredByDesigner", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "WallId", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "Preshielding", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "PreshieldingCustom", "REAL");
@@ -170,7 +175,9 @@ public class ShieldingManager
                     PreshieldingCustom = GetDouble(reader, "PreshieldingCustom"),
                     SecondaryKerma = GetString(reader, "SecondaryKerma"),
                     RequiredThickness = GetDouble(reader, "RequiredThickness"),
-                    RequiredLeadEquivalent = GetDouble(reader, "RequiredLeadEquivalent")
+                    RequiredLeadEquivalent = GetDouble(reader, "RequiredLeadEquivalent"),
+                    SpecifiedThickness = GetString(reader, "SpecifiedThickness"),
+                    RequiredByDesigner = GetString(reader, "RequiredByDesigner")
                 });
             }
         }
@@ -196,10 +203,12 @@ public class ShieldingManager
                                       INSERT INTO ShieldingDesigns (UnitID, Name, Revision, DesignType, Status, Designer,
                                           WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate,
                                           FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod,
-                                          HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, CtKvp, CtContrastRepeatPercent, NmHourlyCheck)
+                                          HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, CtKvp, CtContrastRepeatPercent, NmHourlyCheck,
+                                          OutsideDesigner, OutsideCompany, OutsideReportReference)
                                       VALUES ($unit, $name, $rev, $type, $status, $designer,
                                           $dist, $patients, $wpp, $notes, $created, $modified, $image, $plan, $kvp, $output, $method,
-                                          $headN, $bodyN, $headDlp, $bodyDlp, $ctKvp, $contrast, $nmHourly);
+                                          $headN, $bodyN, $headDlp, $bodyDlp, $ctKvp, $contrast, $nmHourly,
+                                          $outDesigner, $outCompany, $outReport);
                                       SELECT last_insert_rowid();
                                   """;
             AddDesignParameters(command, design);
@@ -231,7 +240,8 @@ public class ShieldingManager
                                           WorkloadPerPatient=$wpp, Notes=$notes, CreatedDate=$created, ModifiedDate=$modified,
                                           FloorplanImagePath=$image, FloorplanData=$plan, BeamKvp=$kvp, TubeOutput=$output,
                                           CalculationMethod=$method, HeadProceduresPerWeek=$headN, BodyProceduresPerWeek=$bodyN,
-                                          HeadDlp=$headDlp, BodyDlp=$bodyDlp, CtKvp=$ctKvp, CtContrastRepeatPercent=$contrast, NmHourlyCheck=$nmHourly
+                                          HeadDlp=$headDlp, BodyDlp=$bodyDlp, CtKvp=$ctKvp, CtContrastRepeatPercent=$contrast, NmHourlyCheck=$nmHourly,
+                                          OutsideDesigner=$outDesigner, OutsideCompany=$outCompany, OutsideReportReference=$outReport
                                       WHERE ID=$id
                                   """;
             AddDesignParameters(command, design);
@@ -312,9 +322,10 @@ public class ShieldingManager
             command.CommandText = """
                                       INSERT INTO ShieldingBarriers (DesignID, Name, BarrierType, AdjacentArea, Material,
                                           Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, WallId,
-                                          Preshielding, PreshieldingCustom, RequiredThickness, RequiredLeadEquivalent, SecondaryKerma)
+                                          Preshielding, PreshieldingCustom, RequiredThickness, RequiredLeadEquivalent, SecondaryKerma,
+                                          SpecifiedThickness, RequiredByDesigner)
                                       VALUES ($design, $name, $type, $adjacent, $material,
-                                          $distance, $t, $u, $p, $thickness, $notes, $wall, $pre, $precustom, $req, $reqpb, $ksec);
+                                          $distance, $t, $u, $p, $thickness, $notes, $wall, $pre, $precustom, $req, $reqpb, $ksec, $specified, $byDesigner);
                                       SELECT last_insert_rowid();
                                   """;
             command.Parameters.AddWithValue("$design", design.DesignID);
@@ -334,6 +345,8 @@ public class ShieldingManager
             command.Parameters.AddWithValue("$req", Db(barrier.RequiredThickness));
             command.Parameters.AddWithValue("$reqpb", Db(barrier.RequiredLeadEquivalent));
             command.Parameters.AddWithValue("$ksec", Db(barrier.SecondaryKerma));
+            command.Parameters.AddWithValue("$specified", Db(barrier.SpecifiedThickness));
+            command.Parameters.AddWithValue("$byDesigner", Db(barrier.RequiredByDesigner));
             barrier.BarrierID = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
         }
     }
@@ -362,6 +375,9 @@ public class ShieldingManager
         command.Parameters.AddWithValue("$ctKvp", Db(d.CtKvp));
         command.Parameters.AddWithValue("$contrast", Db(d.CtContrastRepeatPercent));
         command.Parameters.AddWithValue("$nmHourly", d.NmHourlyCheck is { } h ? (h ? 1 : 0) : DBNull.Value);
+        command.Parameters.AddWithValue("$outDesigner", Db(d.OutsideDesigner));
+        command.Parameters.AddWithValue("$outCompany", Db(d.OutsideCompany));
+        command.Parameters.AddWithValue("$outReport", Db(d.OutsideReportReference));
         // ISO 8601 round-trip format sorts correctly as text and parses identically on every OS/locale.
         command.Parameters.AddWithValue("$created", Db(d.CreatedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
         command.Parameters.AddWithValue("$modified", Db(d.ModifiedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
@@ -392,6 +408,9 @@ public class ShieldingManager
         CtKvp = GetInt(reader, "CtKvp"),
         CtContrastRepeatPercent = GetDouble(reader, "CtContrastRepeatPercent"),
         NmHourlyCheck = GetInt(reader, "NmHourlyCheck") is { } nh ? nh != 0 : null,
+        OutsideDesigner = GetString(reader, "OutsideDesigner"),
+        OutsideCompany = GetString(reader, "OutsideCompany"),
+        OutsideReportReference = GetString(reader, "OutsideReportReference"),
         CreatedDate = GetDate(reader, "CreatedDate"),
         ModifiedDate = GetDate(reader, "ModifiedDate")
     };

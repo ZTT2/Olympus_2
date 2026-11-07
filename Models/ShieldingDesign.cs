@@ -70,6 +70,19 @@ public class ShieldingDesign
     /// <summary>The design uses the nuclear medicine (TG-108) method.</summary>
     public bool IsNm => EffectiveCalculationMethod == ShieldingOptions.MethodNuclearMedicine;
 
+    // ---- Outside designs (no calculation): the design was done by someone else and is recorded here.
+    /// <summary>Who produced an outside design, e.g. "J. Smith, DABR".</summary>
+    public string? OutsideDesigner { get; set; }
+
+    /// <summary>The outside designer's company or practice.</summary>
+    public string? OutsideCompany { get; set; }
+
+    /// <summary>The outside design report: title, number and/or date.</summary>
+    public string? OutsideReportReference { get; set; }
+
+    /// <summary>The design records an outside designer's specification and is not calculated.</summary>
+    public bool IsOutside => EffectiveCalculationMethod == ShieldingOptions.MethodOutside;
+
     public string? Notes { get; set; }
 
     /// <summary>Portable path (under the Assets folder) of the floorplan image shown on the design.</summary>
@@ -137,6 +150,12 @@ public class ShieldingBarrier
 
     /// <summary>Secondary barriers: which NCRP 147 Table 4.7 K_sec¹ component is used (see NcrpTable47.Components).</summary>
     public string? SecondaryKerma { get; set; }
+
+    /// <summary>Shielding the design specifies to install, free text (e.g. "1/16 in Pb"); recorded for outside designs.</summary>
+    public string? SpecifiedThickness { get; set; }
+
+    /// <summary>Outside designs: the required shielding as the outside designer gave it, free text.</summary>
+    public string? RequiredByDesigner { get; set; }
 
     /// <summary>Calculated required thickness (mm of the barrier material), stored for reports.</summary>
     public double? RequiredThickness { get; set; }

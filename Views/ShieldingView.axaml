@@ -144,9 +144,9 @@
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Units" />
                             <CheckBox Grid.Column="1"
                                       VerticalAlignment="Center"
-                                      IsChecked="{Binding RadiographicOnly}"
-                                      ToolTip.Tip="Hide MRI, ultrasound and nuclear medicine units"
-                                      Content="Radiographic only" />
+                                      IsChecked="{Binding ShieldedModalitiesOnly}"
+                                      ToolTip.Tip="Show only units whose rooms need shielding: x-ray, fluoroscopy, CT, mammography, gamma camera and PET (hides MRI, ultrasound and others)"
+                                      Content="Shielded modalities" />
                         </Grid>
                     </Border>
                     <TreeDataGrid Grid.Row="1" Source="{Binding SourceUnit}" SelectionMode="Row" />

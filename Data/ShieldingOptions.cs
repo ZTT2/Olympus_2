@@ -21,9 +21,9 @@ public static class ShieldingOptions
 
     /// <summary>
     /// Calculation methods the design editor can offer. Methods are added here as their
-    /// calculations are built (outside designs follow).
+    /// calculations are built.
     /// </summary>
-    public static readonly string[] AvailableCalculationMethods = { MethodRadiographic, MethodCt, MethodNuclearMedicine };
+    public static readonly string[] AvailableCalculationMethods = { MethodRadiographic, MethodCt, MethodNuclearMedicine, MethodOutside };
 
     /// <summary>The calculation method a design stored with none (older databases) uses.</summary>
     public static string EffectiveCalculationMethod(string? stored) =>
@@ -76,4 +76,11 @@ public static class ShieldingOptions
 
     public static bool IsRadiographic(string? modality) =>
         RadiographicModalities.Any(m => Modalities.Is(modality, m));
+
+    /// <summary>Modalities whose rooms need a shielding design: the radiographic ones plus gamma cameras and PET.</summary>
+    public static readonly string[] ShieldedModalities =
+        RadiographicModalities.Concat(new[] { Modalities.NMGammaCamera, Modalities.NMPET }).ToArray();
+
+    public static bool IsShielded(string? modality) =>
+        ShieldedModalities.Any(m => Modalities.Is(modality, m));
 }

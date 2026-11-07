@@ -83,8 +83,21 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty] private string? _designType;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod), nameof(IsNmMethod),
-        nameof(DesignGoalHeader))]
+        nameof(DesignGoalHeader), nameof(IsOutsideMethod), nameof(MethodColumnHeader), nameof(RequiredColumnHeader))]
     private string? _calculationMethod;
+
+    // ----- Outside designs (no calculation)
+    [ObservableProperty] private string? _outsideDesigner;
+    [ObservableProperty] private string? _outsideCompany;
+    [ObservableProperty] private string? _outsideReportReference;
+
+    /// <summary>The design records an outside designer's specification: nothing is calculated.</summary>
+    public bool IsOutsideMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodOutside;
+
+    /// <summary>Barrier table heading of the preshielding / K¹sec column, which holds "Specified" for outside designs.</summary>
+    public string MethodColumnHeader => IsOutsideMethod ? "SPECIFIED" : IsCtMethod || IsNmMethod ? "METHOD" : "PRESHIELDING / K¹ SEC";
+
+    public string RequiredColumnHeader => IsOutsideMethod ? "REQUIRED (DESIGNER)" : "REQUIRED";
 
     // ----- Nuclear medicine (TG-108 method)
     /// <summary>Hold uncontrolled areas to 0.02 mSv in any hour as well as the weekly goal.</summary>
@@ -165,6 +178,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         {
             row.IsCtMethod = IsCtMethod;
             row.IsNmMethod = IsNmMethod;
+            row.IsOutsideMethod = IsOutsideMethod;
         }
 
         if (IsNmMethod && !IsReadOnly) FillDefaultNuclides();
@@ -469,6 +483,9 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             CtContrastPercentText = Format(design.CtContrastRepeatPercent);
             CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
             NmHourlyCheck = design.NmHourlyCheck ?? true;
+            OutsideDesigner = design.OutsideDesigner;
+            OutsideCompany = design.OutsideCompany;
+            OutsideReportReference = design.OutsideReportReference;
             // Loading saved rows is not an edit: nothing is written back to the walls here.
             _suppressSync = true;
             try
@@ -847,7 +864,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             foreach (var row in Barriers)
             {
                 var wall = row.WallId is null ? null : Floorplan.Walls.FirstOrDefault(x => x.Id == row.WallId);
-                var result = IsNmMethod ? CalculateNm(row, wall) : IsCtMethod ? CalculateCt(row, wall) : ArcherCalculator.Calculate(new BarrierInputs(
+                var result = IsOutsideMethod ? OutsideDesign.RequirementFrom(row.RequiredByDesigner, row.Material)
+                    : IsNmMethod ? CalculateNm(row, wall) : IsCtMethod ? CalculateCt(row, wall) : ArcherCalculator.Calculate(new BarrierInputs(
                     WorkloadDistribution, n, w,
                     IsPrimary: row.IsPrimary,
                     Material: row.Material,
@@ -1182,6 +1200,9 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             CtKvp = CtKvp,
             CtContrastRepeatPercent = ParseNumber(CtContrastPercentText),
             NmHourlyCheck = NmHourlyCheck,
+            OutsideDesigner = OutsideDesigner?.Trim(),
+            OutsideCompany = OutsideCompany?.Trim(),
+            OutsideReportReference = OutsideReportReference?.Trim(),
             Notes = Notes,
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate,
@@ -1254,6 +1275,9 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         _design.CtKvp = CtKvp;
         _design.CtContrastRepeatPercent = ParseNumber(CtContrastPercentText);
         _design.NmHourlyCheck = NmHourlyCheck;
+        _design.OutsideDesigner = OutsideDesigner?.Trim();
+        _design.OutsideCompany = OutsideCompany?.Trim();
+        _design.OutsideReportReference = OutsideReportReference?.Trim();
 
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
@@ -1491,6 +1515,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             {
                 r.IsCtMethod = IsCtMethod;
                 r.IsNmMethod = IsNmMethod;
+                r.IsOutsideMethod = IsOutsideMethod;
                 r.PropertyChanged += OnRowPropertyChanged;
             }
 
@@ -1553,17 +1578,34 @@ public partial class BarrierRowViewModel : ObservableObject
     /// <summary>The design uses the CT (DLP) method: no use factor, preshielding or Table 4.7 component.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
-        nameof(HidesRadiographicInputs), nameof(MethodCellText))]
+        nameof(HidesRadiographicInputs), nameof(MethodCellText), nameof(ShowMethodCellText))]
     private bool _isCtMethod;
 
     /// <summary>The design uses the nuclear medicine (TG-108) method: the workload is on the source locations.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
-        nameof(HidesRadiographicInputs), nameof(MethodCellText))]
+        nameof(HidesRadiographicInputs), nameof(MethodCellText), nameof(ShowMethodCellText))]
     private bool _isNmMethod;
 
-    /// <summary>CT and nuclear medicine barriers have no use factor, preshielding or Table 4.7 component.</summary>
-    public bool HidesRadiographicInputs => IsCtMethod || IsNmMethod;
+    /// <summary>Outside designs: the barrier records the designer's specification; nothing is calculated.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
+        nameof(HidesRadiographicInputs), nameof(MethodCellText), nameof(ShowMethodCellText), nameof(ShowCalculatedRequired))]
+    private bool _isOutsideMethod;
+
+    /// <summary>Shielding the design specifies to install (outside designs).</summary>
+    [ObservableProperty] private string? _specifiedThickness;
+
+    /// <summary>The required shielding as the outside designer gave it, e.g. "1/16 in Pb".</summary>
+    [ObservableProperty] private string? _requiredByDesigner;
+
+    /// <summary>CT, nuclear medicine and outside barriers have no use factor, preshielding or Table 4.7 component.</summary>
+    public bool HidesRadiographicInputs => IsCtMethod || IsNmMethod || IsOutsideMethod;
+
+    public bool ShowMethodCellText => (IsCtMethod || IsNmMethod) && !IsOutsideMethod;
+
+    /// <summary>The Required cell shows the calculated value; outside designs type it in instead.</summary>
+    public bool ShowCalculatedRequired => !IsOutsideMethod;
 
     public string MethodCellText => IsNmMethod ? "TG-108 sources" : IsCtMethod ? "CT scatter (DLP)" : "";
 
@@ -1635,7 +1677,7 @@ public partial class BarrierRowViewModel : ObservableObject
     {
         nameof(BarrierType), nameof(Material), nameof(DistanceText), nameof(OccupancyText), nameof(UseFactorText),
         nameof(DesignGoalText), nameof(Preshielding), nameof(PreshieldingCustomText), nameof(Name),
-        nameof(SecondaryKerma)
+        nameof(SecondaryKerma), nameof(RequiredByDesigner)
     };
 
     /// <summary>True when a change to this property affects the calculated thickness.</summary>
@@ -1743,6 +1785,8 @@ public partial class BarrierRowViewModel : ObservableObject
         UseFactorText = ShieldingDesignEditorViewModel.Format(b.UseFactor),
         DesignGoalText = ShieldingDesignEditorViewModel.Format(b.DesignGoal),
         Thickness = b.Thickness,
+        SpecifiedThickness = b.SpecifiedThickness,
+        RequiredByDesigner = b.RequiredByDesigner,
         Notes = b.Notes,
         WallId = b.WallId,
         Preshielding = string.IsNullOrWhiteSpace(b.Preshielding) ? ShieldingConstantsService.PreshieldNone : b.Preshielding,
@@ -1761,6 +1805,8 @@ public partial class BarrierRowViewModel : ObservableObject
         UseFactor = IsPrimary ? ShieldingDesignEditorViewModel.ParseNumber(UseFactorText) : null,
         DesignGoal = ShieldingDesignEditorViewModel.ParseNumber(DesignGoalText),
         Thickness = Thickness?.Trim(),
+        SpecifiedThickness = string.IsNullOrWhiteSpace(SpecifiedThickness) ? null : SpecifiedThickness.Trim(),
+        RequiredByDesigner = string.IsNullOrWhiteSpace(RequiredByDesigner) ? null : RequiredByDesigner.Trim(),
         Notes = Notes,
         WallId = WallId,
         Preshielding = IsPrimary ? Preshielding : ShieldingConstantsService.PreshieldNone,

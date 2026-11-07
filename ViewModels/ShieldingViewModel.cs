@@ -19,7 +19,7 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// Shielding page: pick a site, then a unit, then create / view / edit / delete the
-/// radiographic shielding designs stored for that unit.
+/// shielding designs stored for that unit.
 /// </summary>
 public partial class ShieldingViewModel : PageViewModel
 {
@@ -76,7 +76,8 @@ public partial class ShieldingViewModel : PageViewModel
 
     public bool HasDesignFloorplan => DesignFloorplan is not null;
 
-    [ObservableProperty] private bool _radiographicOnly = true;
+    /// <summary>Show only units whose rooms need shielding: x-ray, fluoroscopy, CT, mammography, gamma camera and PET.</summary>
+    [ObservableProperty] private bool _shieldedModalitiesOnly = true;
 
     private string _siteFilterString = string.Empty;
     private Dictionary<int, int> _designCounts = new();
@@ -128,7 +129,7 @@ public partial class ShieldingViewModel : PageViewModel
     partial void OnDesignBarriersChanged(IReadOnlyList<ShieldingBarrier> value) =>
         OnPropertyChanged(nameof(HasDesignBarriers));
 
-    partial void OnRadiographicOnlyChanged(bool value)
+    partial void OnShieldedModalitiesOnlyChanged(bool value)
     {
         if (SourceUnit is null) return;
         SourceUnit.RowSelection?.Clear();
@@ -252,8 +253,8 @@ public partial class ShieldingViewModel : PageViewModel
         var siteId = SelectedSite?.SiteID;
         if (siteId is null)
             SourceUnit.Filter(_ => false);
-        else if (RadiographicOnly)
-            SourceUnit.Filter(u => u.SiteID == siteId && ShieldingOptions.IsRadiographic(u.Modality));
+        else if (ShieldedModalitiesOnly)
+            SourceUnit.Filter(u => u.SiteID == siteId && ShieldingOptions.IsShielded(u.Modality));
         else
             SourceUnit.Filter(u => u.SiteID == siteId);
         SourceUnit.RefreshFilter();
@@ -271,7 +272,7 @@ public partial class ShieldingViewModel : PageViewModel
                 .Where(l => !string.IsNullOrWhiteSpace(l)));
 
         var units = site is null ? Array.Empty<Units>() : UnitList.Where(u => u.SiteID == site.SiteID).ToArray();
-        SiteUnitCount = units.Count(u => ShieldingOptions.IsRadiographic(u.Modality));
+        SiteUnitCount = units.Count(u => ShieldingOptions.IsShielded(u.Modality));
         SiteDesignCount = units.Sum(u => u.id is { } id && _designCounts.TryGetValue(id, out var c) ? c : 0);
 
         SourceUnit.RowSelection?.Clear();

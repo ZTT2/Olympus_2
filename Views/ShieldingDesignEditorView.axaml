@@ -156,6 +156,24 @@
                                        Text="K¹sec = κ·DLP per procedure (κ_head 9×10⁻⁵ cm⁻¹; κ_body 3×10⁻⁴ cm⁻¹ × 1.2). Distances run from the CT isocentre. Lead and concrete use the NCRP 147 CT-scatter fits." />
                         </StackPanel>
 
+                        <!-- ============ Outside design ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsOutsideMethod}">
+                            <TextBlock Classes="GroupLabel" Text="OUTSIDE DESIGN (NO CALCULATION)" />
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBox Grid.Column="0" PlaceholderText="e.g. J. Smith, DABR"
+                                         shadUi:ControlAssist.Label="Outside Designer"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OutsideDesigner}" />
+                                <TextBox Grid.Column="1" PlaceholderText="Company or practice"
+                                         shadUi:ControlAssist.Label="Company"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OutsideCompany}" />
+                                <TextBox Grid.Column="2" PlaceholderText="Report title, number or date"
+                                         shadUi:ControlAssist.Label="Design Report"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OutsideReportReference}" />
+                            </Grid>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="Record each barrier's Specified shielding and the Required shielding from the outside report. Nothing is calculated; Additional compares Required with Existing." />
+                        </StackPanel>
+
                         <!-- ============ Nuclear medicine (TG-108) ============ -->
                         <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNmMethod}">
                             <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE (AAPM TG-108 METHOD)" />
@@ -300,10 +318,10 @@
                                     <TextBlock Grid.Column="5" Text="T" ToolTip.Tip="Occupancy factor (0–1)" />
                                     <TextBlock Grid.Column="6" Text="U" ToolTip.Tip="Use factor (0–1), primary barriers only" />
                                     <TextBlock Grid.Column="7" Text="{Binding DesignGoalHeader}" ToolTip.Tip="Shielding design goal" />
-                                    <TextBlock Grid.Column="8" Text="PRESHIELDING / K¹ SEC"
+                                    <TextBlock Grid.Column="8" Text="{Binding MethodColumnHeader}"
                                                ToolTip.Tip="Primary barriers: image receptor / table preshielding x_pre (NCRP 147 Table 4.6).&#10;Secondary barriers: which unshielded secondary air kerma K_sec¹ to use (NCRP 147 Table 4.7)." />
                                     <TextBlock Grid.Column="9" Text="EXISTING" ToolTip.Tip="Shielding already in the barrier, e.g. 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb (a bare number is mm of the barrier material)" />
-                                    <TextBlock Grid.Column="10" Text="REQUIRED" ToolTip.Tip="Calculated with the Archer equation (NCRP 147). Hover a value for the working." />
+                                    <TextBlock Grid.Column="10" Text="{Binding RequiredColumnHeader}" ToolTip.Tip="Calculated for this design (hover a value for the working), or for outside designs as the designer gave it, e.g. 1/16 in Pb." />
                                     <TextBlock Grid.Column="11" Text="ADDITIONAL" ToolTip.Tip="Shielding still to be added: max(0, required − existing)" />
                                 </Grid>
 
@@ -335,8 +353,13 @@
                                                          IsReadOnly="{Binding !UseFactorEditable}" Text="{Binding UseFactorText}" />
                                                 <TextBox Grid.Column="7" PlaceholderText="—"
                                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding DesignGoalText}" />
+                                                <TextBox Grid.Column="8" PlaceholderText="e.g. 1/16 in Pb"
+                                                         IsVisible="{Binding IsOutsideMethod}"
+                                                         IsReadOnly="{Binding IsSpecReadOnly}"
+                                                         ToolTip.Tip="Shielding the outside design specifies to install"
+                                                         Text="{Binding SpecifiedThickness}" />
                                                 <TextBlock Grid.Column="8" Classes="Hint" VerticalAlignment="Center"
-                                                           IsVisible="{Binding HidesRadiographicInputs}"
+                                                           IsVisible="{Binding ShowMethodCellText}"
                                                            ToolTip.Tip="No use factor or preshielding: CT barriers use the DLP method, nuclear medicine barriers the source locations (TG-108)"
                                                            Text="{Binding MethodCellText}" />
                                                 <Grid Grid.Column="8" ColumnDefinitions="*,Auto" ColumnSpacing="4"
@@ -358,7 +381,13 @@
                                                           SelectedItem="{Binding SecondaryKerma}" />
                                                 <TextBox Grid.Column="9" PlaceholderText="—"
                                                          IsReadOnly="{Binding IsSpecReadOnly}" Text="{Binding Thickness}" />
+                                                <TextBox Grid.Column="10" PlaceholderText="e.g. 1/16 in Pb"
+                                                         IsVisible="{Binding IsOutsideMethod}"
+                                                         IsReadOnly="{Binding IsSpecReadOnly}"
+                                                         ToolTip.Tip="{Binding RequiredDetail}"
+                                                         Text="{Binding RequiredByDesigner}" />
                                                 <Border Grid.Column="10" Classes="PhotoFrame" Padding="10,0" CornerRadius="6"
+                                                        IsVisible="{Binding ShowCalculatedRequired}"
                                                         ToolTip.Tip="{Binding RequiredDetail}">
                                                     <TextBlock Classes="FieldValue" VerticalAlignment="Center"
                                                                Classes.Hint="{Binding HasCalculationProblem}"

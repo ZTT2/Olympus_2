@@ -128,6 +128,15 @@ public static class ShieldingReportService
     {
         var primary = b.BarrierType == "Primary";
         var wall = b.WallId is null ? null : plan?.Walls.FirstOrDefault(w => w.Id == b.WallId);
+        if (d.IsOutside)
+        {
+            var outside = OutsideDesign.RequirementFrom(b.RequiredByDesigner, b.Material);
+            var outsideAdditional = outside.Ok && outside.RequiredThickness is not null
+                ? ThicknessParser.AdditionalNeeded(b.Thickness, outside.RequiredThickness, outside.RequiredLeadEquivalent, b.Material)
+                : null;
+            return new BarrierLine(b, outside, outsideAdditional);
+        }
+
         if (d.IsNm)
         {
             var nmSources = plan?.NmSourcesFor(wall)
@@ -200,7 +209,7 @@ public static class ShieldingReportService
         c.BorderTop(0.75f).BorderColor(Rule).PaddingTop(5).Row(row =>
         {
             row.RelativeItem().Text(
-                    $"Generated {DateTime.Now.ToString("g", C)} by Olympus · Method: {(data.Design.IsNm ? "AAPM TG-108 (2006)" : "NCRP Report No. 147 (2004)")}")
+                    $"Generated {DateTime.Now.ToString("g", C)} by Olympus · Method: {(data.Design.IsOutside ? "outside design (not calculated)" : data.Design.IsNm ? "AAPM TG-108 (2006)" : "NCRP Report No. 147 (2004)")}")
                 .FontSize(7.5f).FontColor(Muted);
             row.AutoItem().Text(t =>
             {
@@ -265,6 +274,18 @@ public static class ShieldingReportService
                 ("Last modified", d.ModifiedDate?.ToLocalTime().ToString("d", C)),
                 ("Barriers", d.Barriers.Count.ToString(C))
             }));
+
+            if (d.IsOutside)
+            {
+                row.RelativeItem().Element(x => KeyValuePanel(x, "Outside design", new (string, string?)[]
+                {
+                    ("Outside designer", d.OutsideDesigner),
+                    ("Company", d.OutsideCompany),
+                    ("Design report", d.OutsideReportReference),
+                    ("Calculation", "None in Olympus: requirements as specified by the outside designer")
+                }));
+                return;
+            }
 
             if (d.IsNm)
             {
@@ -353,7 +374,8 @@ public static class ShieldingReportService
                         foreach (var title in new[]
                                  {
                                      "#", "Barrier", "Type", "Adjacent area", "Material", "d (m)", "T", "U", design.IsNm ? "P (mSv/wk)" : "P (mGy/wk)",
-                                     "Preshielding / K¹sec", "Existing", "Required", "Pb equiv.", "Additional"
+                                     design.IsOutside ? "Specified" : "Preshielding / K¹sec", "Existing",
+                                     design.IsOutside ? "Required (designer)" : "Required", "Pb equiv.", "Additional"
                                  })
                             h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(7.5f);
                     });
@@ -376,7 +398,9 @@ public static class ShieldingReportService
                         Cell(t, shade).Text(Num(b.OccupancyFactor, "0.###"));
                         Cell(t, shade).Text(primary && !design.IsCt && !design.IsNm ? Num(b.UseFactor ?? 1, "0.###") : "—");
                         Cell(t, shade).Text(Num(b.DesignGoal, "0.###"));
-                        Cell(t, shade).Text(design.IsNm
+                        Cell(t, shade).Text(design.IsOutside
+                            ? string.IsNullOrWhiteSpace(b.SpecifiedThickness) ? "—" : b.SpecifiedThickness!
+                            : design.IsNm
                             ? "TG-108 sources"
                             : design.IsCt
                             ? "CT scatter (DLP)"
@@ -393,7 +417,9 @@ public static class ShieldingReportService
                             continue;
                         }
 
-                        var req = r.RequiredThickness is > 0 ? Num(r.RequiredThickness, "0.##", " mm") : "None";
+                        var req = design.IsOutside
+                            ? string.IsNullOrWhiteSpace(b.RequiredByDesigner) ? "—" : b.RequiredByDesigner!
+                            : r.RequiredThickness is > 0 ? Num(r.RequiredThickness, "0.##", " mm") : "None";
                         Cell(t, shade).Text(req).SemiBold();
                         Cell(t, shade).Text(b.Material == "Lead" ? "—" : Num(r.RequiredLeadEquivalent, "0.##", " mm"));
                         var add = line.Additional;
@@ -576,6 +602,14 @@ public static class ShieldingReportService
         "This report is a design aid. Results must be reviewed and approved by a qualified expert and checked against applicable state regulations before construction."
     };
 
+    private static readonly string[] OutsideMethodLines =
+    {
+        "This design was produced outside Olympus and is recorded here as specified by the outside designer named above. Olympus has not calculated the barrier requirements.",
+        "Specified: the shielding the design calls for. Required (designer): the requirement stated in the outside report. Lead equivalents are given where the requirement is stated in lead.",
+        "Additional shielding = max(0, required − existing), where both can be read.",
+        "Results must be reviewed and approved by a qualified expert and checked against applicable state regulations before construction."
+    };
+
     private static void MethodSection(IContainer c, ShieldingDesign design)
     {
         var ct = design.IsCt;
@@ -584,7 +618,7 @@ public static class ShieldingReportService
             body.Column(col =>
             {
                 col.Spacing(3);
-                foreach (var line in design.IsNm ? NmMethodLines : ct ? CtMethodLines : new[]
+                foreach (var line in design.IsOutside ? OutsideMethodLines : design.IsNm ? NmMethodLines : ct ? CtMethodLines : new[]
                          {
                              "Barrier requirements follow NCRP Report No. 147, Structural Shielding Design for Medical X-Ray Imaging Facilities (2004).",
                              "Unshielded air kerma: K(0) = K¹ · U · N / d², with K¹ scaled by W / W_norm. Primary K_P¹ from Table 4.5 (or measured tube output × W); secondary K_sec¹ from Table 4.7 for the selected component.",
