@@ -10,6 +10,35 @@ public static class ShieldingOptions
 
     public static readonly string[] Statuses = { "Draft", "In Review", "Approved", "Archived" };
 
+    // Calculation methods: how a shielding design works out its required thicknesses.
+    public const string MethodRadiographic = "NCRP 147 Radiographic";
+    public const string MethodCt = "NCRP 147 CT";
+    public const string MethodNuclearMedicine = "Nuclear Medicine (TG-108 method)";
+    public const string MethodOutside = "Outside design (no calculation)";
+
+    public static readonly string[] CalculationMethods =
+        { MethodRadiographic, MethodCt, MethodNuclearMedicine, MethodOutside };
+
+    /// <summary>
+    /// Calculation methods the design editor can offer. Methods are added here as their
+    /// calculations are built (CT, nuclear medicine and outside designs follow).
+    /// </summary>
+    public static readonly string[] AvailableCalculationMethods = { MethodRadiographic };
+
+    /// <summary>The calculation method a design stored with none (older databases) uses.</summary>
+    public static string EffectiveCalculationMethod(string? stored) =>
+        string.IsNullOrWhiteSpace(stored) ? MethodRadiographic : stored;
+
+    /// <summary>The default calculation method for a new design of a unit with this modality.</summary>
+    public static string DefaultCalculationMethodFor(string? modality)
+    {
+        var preferred =
+            Modalities.Is(modality, Modalities.CT) ? MethodCt :
+            Modalities.Is(modality, Modalities.NMGammaCamera) || Modalities.Is(modality, Modalities.NMPET) ? MethodNuclearMedicine :
+            MethodRadiographic;
+        return AvailableCalculationMethods.Contains(preferred) ? preferred : MethodRadiographic;
+    }
+
     public static readonly string[] BarrierTypes = { "Primary", "Secondary" };
 
     public static readonly string[] Materials =

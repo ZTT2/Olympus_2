@@ -61,6 +61,7 @@ public class ShieldingManager
         EnsureColumn(connection, "ShieldingDesigns", "FloorplanData", "TEXT");
         EnsureColumn(connection, "ShieldingDesigns", "BeamKvp", "INTEGER");
         EnsureColumn(connection, "ShieldingDesigns", "TubeOutput", "REAL");
+        EnsureColumn(connection, "ShieldingDesigns", "CalculationMethod", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "WallId", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "Preshielding", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "PreshieldingCustom", "REAL");
@@ -187,9 +188,9 @@ public class ShieldingManager
             command.CommandText = """
                                       INSERT INTO ShieldingDesigns (UnitID, Name, Revision, DesignType, Status, Designer,
                                           WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate,
-                                          FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput)
+                                          FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod)
                                       VALUES ($unit, $name, $rev, $type, $status, $designer,
-                                          $dist, $patients, $wpp, $notes, $created, $modified, $image, $plan, $kvp, $output);
+                                          $dist, $patients, $wpp, $notes, $created, $modified, $image, $plan, $kvp, $output, $method);
                                       SELECT last_insert_rowid();
                                   """;
             AddDesignParameters(command, design);
@@ -219,7 +220,8 @@ public class ShieldingManager
                                       SET UnitID=$unit, Name=$name, Revision=$rev, DesignType=$type, Status=$status,
                                           Designer=$designer, WorkloadDistribution=$dist, PatientsPerWeek=$patients,
                                           WorkloadPerPatient=$wpp, Notes=$notes, CreatedDate=$created, ModifiedDate=$modified,
-                                          FloorplanImagePath=$image, FloorplanData=$plan, BeamKvp=$kvp, TubeOutput=$output
+                                          FloorplanImagePath=$image, FloorplanData=$plan, BeamKvp=$kvp, TubeOutput=$output,
+                                          CalculationMethod=$method
                                       WHERE ID=$id
                                   """;
             AddDesignParameters(command, design);
@@ -342,6 +344,7 @@ public class ShieldingManager
         command.Parameters.AddWithValue("$plan", Db(d.FloorplanData));
         command.Parameters.AddWithValue("$kvp", Db(d.BeamKvp));
         command.Parameters.AddWithValue("$output", Db(d.TubeOutput));
+        command.Parameters.AddWithValue("$method", Db(d.CalculationMethod));
         // ISO 8601 round-trip format sorts correctly as text and parses identically on every OS/locale.
         command.Parameters.AddWithValue("$created", Db(d.CreatedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
         command.Parameters.AddWithValue("$modified", Db(d.ModifiedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
@@ -364,6 +367,7 @@ public class ShieldingManager
         FloorplanData = GetString(reader, "FloorplanData"),
         BeamKvp = GetInt(reader, "BeamKvp"),
         TubeOutput = GetDouble(reader, "TubeOutput"),
+        CalculationMethod = GetString(reader, "CalculationMethod"),
         CreatedDate = GetDate(reader, "CreatedDate"),
         ModifiedDate = GetDate(reader, "ModifiedDate")
     };

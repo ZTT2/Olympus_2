@@ -54,6 +54,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _revisionText;
     [ObservableProperty] private string? _designType;
+    [ObservableProperty] private string? _calculationMethod;
     [ObservableProperty] private string? _status;
     [ObservableProperty] private string? _designer;
     [ObservableProperty] private string? _workloadDistribution;
@@ -174,12 +175,14 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             Designer = string.Join(" ", new[] { GlobalConfig.currentUser?.FirstName, GlobalConfig.currentUser?.LastName }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             WorkloadDistribution = DefaultDistributionFor(unit.Modality);
+            CalculationMethod = ShieldingOptions.DefaultCalculationMethodFor(unit.Modality);
         }
         else
         {
             Name = design.Name;
             RevisionText = design.Revision?.ToString(CultureInfo.CurrentCulture);
             DesignType = design.DesignType;
+            CalculationMethod = design.EffectiveCalculationMethod;
             Status = design.Status;
             Designer = design.Designer;
             WorkloadDistribution = design.WorkloadDistribution;
@@ -228,6 +231,10 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     public string BarrierCountDisplay => Barriers.Count == 1 ? "1 barrier" : $"{Barriers.Count} barriers";
 
     public string[] DesignTypeOptions => ShieldingOptions.DesignTypes;
+    public string[] CalculationMethodOptions => ShieldingOptions.AvailableCalculationMethods;
+
+    /// <summary>The method picker only appears once there is more than one method to choose from.</summary>
+    public bool ShowCalculationMethod => ShieldingOptions.AvailableCalculationMethods.Length > 1;
     public string[] StatusOptions => ShieldingOptions.Statuses;
     public string[] WorkloadDistributionOptions => ShieldingOptions.WorkloadDistributions;
     public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;
@@ -752,6 +759,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             Name = string.IsNullOrWhiteSpace(Name) ? "Untitled design" : Name.Trim(),
             Revision = CurrentRevision,
             DesignType = DesignType,
+            CalculationMethod = CalculationMethod,
             Status = Status,
             Designer = Designer?.Trim(),
             WorkloadDistribution = WorkloadDistribution,
@@ -805,6 +813,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         _design.Name = Name!.Trim();
         _design.Revision = revision;
         _design.DesignType = DesignType;
+        _design.CalculationMethod = CalculationMethod;
         _design.Status = Status;
         _design.Designer = Designer?.Trim();
         _design.WorkloadDistribution = WorkloadDistribution;

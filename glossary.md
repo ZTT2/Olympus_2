@@ -167,6 +167,10 @@ use the **canonical term**.
 | Floorplan item | A symbol, text box or image placed on a floorplan. | Symbols | `FloorplanItem`, `FloorplanSymbols` |
 | Shielding report | The PDF of a shielding design. | View Design Report | `ShieldingReportService` |
 | Shielding constants | The data-folder JSON of workload-distribution constants, Archer parameters and preshielding values. | | `shielding-constants.json`; `ShieldingConstants` |
+| Calculation method | How a shielding design works out required thicknesses: NCRP 147 Radiographic, NCRP 147 CT, Nuclear Medicine (TG-108 method) or Outside design (no calculation). Null in older designs means radiographic. *Avoid:* method (alone). | Calculation Method | `ShieldingDesign.CalculationMethod`, `EffectiveCalculationMethod`; `ShieldingOptions.CalculationMethods`, `AvailableCalculationMethods` |
+| Radionuclide data | Half-life, exposure-rate constant, lead layers and broad-beam transmission fits for each radionuclide: the built-in table plus data-folder overrides. | | `RadionuclideTable`, `RadionuclideDataService`, `Radionuclide`; `radionuclide-data.json` |
+| Exposure-rate constant (Γ) | Exposure rate at 1 cm per unit activity, R·cm²/(mCi·h); converted to the air-kerma rate constant in µGy·m²/(MBq·h). *Avoid:* gamma constant, specific gamma-ray constant. | | `ExposureRateConstant`, `AirKermaRateConstant` |
+| Lead layers | Lead thicknesses giving transmission 1/2, 1/4, 1/10, 1/100 and 1/1000 for a nuclide (HVL, QVL, TVL, CVL, MVL). | | `RadionuclideTable.LeadLayers` |
 
 ## Accounts and access
 
@@ -230,6 +234,7 @@ Words that mean several things. Always qualify them.
 | check | QC check only |
 | issue | follow-up (UI and docs); `TestIssue` in code |
 | design | shielding design; UI design work is "layout" |
+| method | test method (how readings become a result) · calculation method (shielding design) |
 | session | test session; time signed in is a "sign-in" |
 
 ---

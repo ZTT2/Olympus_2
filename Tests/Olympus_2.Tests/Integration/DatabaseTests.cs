@@ -342,13 +342,15 @@ public class ShieldingManagerTests
                 }
             }
 
-            foreach (var col in new[] { "FloorplanImagePath", "FloorplanData", "BeamKvp", "TubeOutput", "WallId", "Preshielding",
+            foreach (var col in new[] { "FloorplanImagePath", "FloorplanData", "BeamKvp", "TubeOutput", "CalculationMethod", "WallId", "Preshielding",
                          "PreshieldingCustom", "SecondaryKerma", "RequiredThickness", "RequiredLeadEquivalent" })
                 Assert.Contains(col, columns);
 
             var legacy = Assert.Single(manager.GetDesignsForUnit(1));
             Assert.Equal("Legacy design", legacy.Name);
             Assert.Null(legacy.BeamKvp);
+            Assert.Null(legacy.CalculationMethod);
+            Assert.Equal(ShieldingOptions.MethodRadiographic, legacy.EffectiveCalculationMethod);
         }
         finally
         {

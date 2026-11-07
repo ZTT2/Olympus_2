@@ -119,7 +119,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Test equipment | `TestInstrument`, `InstrumentManager` | `TestInstruments`, `TestSessionInstruments` | `TestEquipmentViewModels` | — |
 | QC | `Models/Qc/QualityControl` | `QcChecks`, `QcRecords` | `QualityControlViewModels` | — |
 | Dosimetry | `Models/Dosimetry/*` (`DoseCalculator`, `DoseWorksheet`, `DoseReports`) | `DoseReports`, `DoseReportUnits` | `DosimetryViewModels` | `DoseReportService` |
-| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Data/Ncrp*`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
+| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Data/Ncrp*`, `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `RadionuclideData`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
@@ -174,7 +174,7 @@ accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 | SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
 | Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports) | Photos, attached reports, resource library, floorplan images. |
 | Test protocols | `TestProtocols/*.json` | Editable copies of the embedded defaults. |
-| Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json` | Per-installation settings. |
+| Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json`, `radionuclide-data.json` | Per-installation settings and reference-data overrides. |
 | Backups / logs | `Backups/`, `Logs/` | §6.6. |
 
 The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be redirected with
@@ -227,6 +227,9 @@ Linked (not copied) resources keep absolute paths. Missing files are shown as mi
 * **Reference model fields** are defined in code (`ReferenceModelSchema`) and stored by key as JSON,
   so fields can change without a schema change.
 * **Shielding constants** live in `shielding-constants.json` (template written when missing).
+* **Radionuclide data** is built in (`Data/RadionuclideTable.cs`, every value cited) and can be
+  overridden or extended per value in `radionuclide-data.json`; file values are marked user-entered
+  wherever they are shown. A missing value is reported, never guessed (D19).
 * **Themes** are JSON files in `Themes/`.
 
 ---
@@ -380,6 +383,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D16 | CSV, not .xlsx, for exports | No extra dependency; Excel opens CSV. | 2026-11-07 |
 | D17 | Real-database integration tests, run serially | Exercises real SQL and migrations; global state forbids parallel runs. | 2026-11-06 |
 | D18 | Account management guarded at model level by `ClientAccess.EnsureAdministrator`; non-administrators may update only their own profile and password | Closes the gap where only the Admin page's visibility protected accounts; extends D5 to reference data. | 2026-11-07 |
+| D19 | Published reference data (radionuclide half-lives, Γ, transmission fits) built in with a citation per value, overridable per value from a data-folder JSON; missing data is reported, not guessed | Correct defaults ship with the app, a qualified expert can still correct or extend them without a build, and every number in a report can be traced to its source. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

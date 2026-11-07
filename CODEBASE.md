@@ -144,7 +144,7 @@ Each page owns a ShadUI `DialogManager` and `ToastManager` (exposed as `Dialog` 
 | macOS | `~/Library/Application Support/Olympus/Olympus2` |
 | Linux | `$XDG_DATA_HOME/Olympus/Olympus2` |
 
-Contents: `Olympus2_Test.db` (development, `appState = "Design"`) or `Olympus2.db` (`appState = "Prod"`); `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports); `TestProtocols/*.json`; `shielding-constants.json`; `display-settings.json`.
+Contents: `Olympus2_Test.db` (development, `appState = "Design"`) or `Olympus2.db` (`appState = "Prod"`); `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports); `TestProtocols/*.json`; `shielding-constants.json`; `radionuclide-data.json`; `display-settings.json`.
 
 Stored file paths are **portable**: a path inside `Assets` is saved relative to it ("Units/2_SN123.png") by `GlobalConfig.ToStoredAssetPath` and turned back into a real path by `GlobalConfig.ResolveAssetPath`, which also understands legacy absolute paths written on another OS.
 
@@ -191,7 +191,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `Users` | `UserManager` | ID, FirstName, LastName, Username, Password (PBKDF2 hash), PasswordResetFlag, AccessLevel, Title, Role, Photopath, address fields, Email, Phone, LastLoggedIn | |
 | `ClientSites` | `ClientAccess` | (UserID, SiteID) primary key | Sites a client account may view. |
 | `UnitReports` | `UnitReportManager` | ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate | Files live under `Assets/Reports/<unit>/`. |
-| `ShieldingDesigns` | `ShieldingManager` | ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, Created/ModifiedDate, FloorplanImagePath, FloorplanData (JSON), BeamKvp, TubeOutput | Later columns added by `ShieldingManager.EnsureColumn`. |
+| `ShieldingDesigns` | `ShieldingManager` | ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, Created/ModifiedDate, FloorplanImagePath, FloorplanData (JSON), BeamKvp, TubeOutput, CalculationMethod | Later columns added by `ShieldingManager.EnsureColumn`. |
 | `ShieldingBarriers` | `ShieldingManager` | ID, DesignID, WallId, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent, Notes | |
 | `ReferenceUnitModels` | `ReferenceDataManager` | ID, Modality (group), Make, Model, UnitType, Data (JSON of field values), Notes, Created/ModifiedDate | Unique make + model per modality group. |
 | `Resources` | `ReferenceDataManager` | ID, Modality (group or "General"), SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate | |
@@ -266,6 +266,7 @@ A record `ModalityGroup(Name, Modalities)` groups unit modalities into the seven
 | `Data/NcrpTable45.cs` | NCRP 147 Table 4.5: unshielded primary air kerma per patient by workload distribution (`Get`, `Distributions`). |
 | `Data/NcrpTable47.cs` | NCRP 147 Table 4.7: secondary air kerma per patient (leakage, side-scatter, forward/backscatter and totals); `Get`, `Kerma(component)`, `Components`, `DefaultComponent`, `Normalize`. |
 | `Data/NcrpTableA1.cs` | NCRP 147 Table A.1: Archer fit parameters (α, β, γ) for broad primary beams by kVp (25–150) and material; `Get(kvp, material)`, `KvpValues`, `IsMolybdenumAnode(kvp)`. |
+| `Data/RadionuclideTable.cs` | Built-in radionuclide data (21 nuclides): half-life (ICRP 107), Γ and lead layers HVL–MVL (Smith & Stabin 2012), and broad-beam Archer fits by material (AAPM TG-108 for 511 keV; Oumano et al. 2025 for Tc-99m, I-131, Lu-177), each with its citation. Read through `RadionuclideDataService`. |
 | `Data/ApplicationPageNames.cs` | Enum of navigable pages. |
 
 ---
@@ -600,7 +601,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 ### 9.1 Models
 
-* `ShieldingDesign` (`Models/ShieldingDesign.cs`): name, revision, type, status, designer, workload distribution, patients per week, workload per patient, `BeamKvp` (Table A.1 fits) or `TubeOutput` (measured output), notes, floorplan image path and `FloorplanData` JSON, `Barriers`, `TotalWorkload`.
+* `ShieldingDesign` (`Models/ShieldingDesign.cs`): name, revision, type, status, designer, calculation method, workload distribution, patients per week, workload per patient, `BeamKvp` (Table A.1 fits) or `TubeOutput` (measured output), notes, floorplan image path and `FloorplanData` JSON, `Barriers`, `TotalWorkload`.
 * `ShieldingBarrier`: one wall/door/window: type (Primary/Secondary), adjacent area, material, distance, occupancy factor T, use factor U, design goal P, existing thickness, preshielding, K_sec¹ component, calculated required thickness and lead equivalent, `WallId` (when generated from a floorplan wall), `SummaryLine`.
 * `ShieldingManager`: `CreateTables` (with column migrations), `GetDesignsForUnit`, `GetDesignCountsByUnit`, `GetDesign` (with barriers), `AddDesign`, `UpdateDesign` (replaces barriers), `DeleteDesign` (also removes image files).
 
@@ -612,6 +613,8 @@ Loading rules: a missing file is written from the default. An unreadable or inva
   * `Thickness(B, α, β, γ)` is its inverse.
   * `Calculate(BarrierInputs)` → `BarrierResult` (required thickness, lead equivalent, warnings, or a message explaining why no thickness could be given). Primary kerma comes from tube output, Table 4.5 or the constants file; secondary kerma from Table 4.7; Table A.1 fits are used when a beam kVp is set.
 * `ThicknessParser`: reads free-text thickness ("1/16 in Pb", "0.8 mm Pb", "6 in") and `AdditionalNeeded(existing, required, requiredLead, material)`.
+* Calculation method (`ShieldingDesign.CalculationMethod`, `ShieldingOptions.CalculationMethods`): NCRP 147 Radiographic, NCRP 147 CT, Nuclear Medicine (TG-108 method), Outside design. A null value (older designs) means radiographic (`EffectiveCalculationMethod`). `AvailableCalculationMethods` lists the ones the editor can calculate; `DefaultCalculationMethodFor(modality)` only returns one of those. The editor's picker is hidden while only one is available.
+* Radionuclide data (`Services/RadionuclideData.cs`): `RadionuclideDataService` merges `RadionuclideTable` with `radionuclide-data.json` in the data folder (overrides by nuclide name, extra materials and nuclides; a template is written when missing; unreadable files fall back to the built-in table). `Radionuclide`: `AirKermaRateConstant` (µGy·m²/(MBq·h), from Γ at 8.76 mGy/R), `DecayFactor`, `ActivityAt`, `AirKermaRate(MBq, m)`, `Transmission(material, mm)`, `Thickness(material, B)`, `LeadEquivalent(B)`, `LeadEquivalentOf(material, mm)`, `HasData`, `DataSource` (citation, marked "user-entered" for file values). Lead without an Archer fit uses the lead layers (log-linear between HVL, QVL, TVL, CVL, MVL). Materials without data return null rather than a guess.
 
 ### 9.3 Floorplan
 
@@ -811,6 +814,14 @@ Test kinds:
 * Table and custom preshielding are subtracted, and never make the requirement negative.
 * Secondary barriers: kerma from the selected Table 4.7 component; use factor and preshielding ignored; leakage-only needing no shielding; Table A.1 fits carry a primary-beam warning; mammography kVp carries a molybdenum-anode warning.
 * Error reporting: missing inputs, materials without data, gaps in Table A.1 (reported, not guessed), distributions without Table 4.5 entries, secondary barriers without a distribution, and a primary use factor of zero.
+
+**`RadionuclideTableTests`, `RadionuclideDataServiceTests`, `CalculationMethodTests`** — radionuclide data and the design's calculation method.
+
+* Every nuclide has a half-life, Γ, increasing lead layers and cited fits; names are unique; common check sources are present.
+* Γ → air kerma conversion, inverse square, decay; the TG-108 concrete fit reproduces the published 511 keV transmission at 10 and 20 cm and 10 cm ≈ 6.9 mm Pb; each Archer lead fit is within 15 % of Smith & Stabin's HVL.
+* Thickness inverts transmission for every curve; transmission falls with thickness; lead layers hit their tabulated points; materials without data return null; citations.
+* radionuclide-data.json: template written, overrides and additions merged (incomplete fits and nuclides without a half-life ignored), unreadable file falls back.
+* Calculation method: null means radiographic, defaults are always available, database round trip, editor default and save.
 
 **`NcrpTableA1Tests`, `NcrpTable45Tests`, `NcrpTable47Tests`** — the transcribed NCRP tables.
 
@@ -1016,3 +1027,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Remaining roadmap items: audit trail, SQLite hardening, signed and amended reports, follow-ups and retests, previous values and drift flags, meter CSV import, daily QC, Ctrl+K search, CSV export, site visits, site contacts, dosimetry, keyboard entry. Fixed 5 C# and 2 XAML compile errors, 8 test failures, and the Follow-ups and Dosimetry crashes on opening (TreeDataGrid lambdas). | 516 → 528 |
 | 2026-11-07 | Work committed to git; `.gitattributes` added (LF in the repository, CRLF on Windows); old worktrees removed. | 528 |
 | 2026-11-07 | Access guards: `ReferenceDataManager` writes call `EnsureCanEdit`; account management is administrator-only at model level (`ClientAccess.EnsureAdministrator`), with own-profile and own-password exceptions. | 529 |
+| 2026-11-07 | Shielding verification, phase 1 of 10 (plan in the Olympus project docs): built-in radionuclide data with citations and `radionuclide-data.json` overrides; calculation method on shielding designs (only radiographic is offered for now). | 553 |

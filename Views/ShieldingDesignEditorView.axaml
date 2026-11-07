@@ -107,6 +107,15 @@
                                          IsReadOnly="{Binding IsReadOnly}"
                                          Text="{Binding Designer}" />
                             </Grid>
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}"
+                                  IsVisible="{Binding ShowCalculationMethod}">
+                                <ComboBox Grid.Column="0" Grid.ColumnSpan="2"
+                                          HorizontalAlignment="Stretch"
+                                          shadUi:ControlAssist.Label="Calculation Method"
+                                          IsEnabled="{Binding IsEditable}"
+                                          ItemsSource="{Binding CalculationMethodOptions}"
+                                          SelectedItem="{Binding CalculationMethod}" />
+                            </Grid>
                         </StackPanel>
 
                         <!-- ============ Workload ============ -->

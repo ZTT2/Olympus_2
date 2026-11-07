@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Data;
 
 namespace Olympus_2.Models;
 
@@ -21,6 +22,12 @@ public class ShieldingDesign
 
     /// <summary>Draft, In Review, Approved, Archived.</summary>
     public string? Status { get; set; }
+
+    /// <summary>How required thicknesses are worked out (see <see cref="ShieldingOptions.CalculationMethods"/>); null = radiographic.</summary>
+    public string? CalculationMethod { get; set; }
+
+    /// <summary>The calculation method in use; older designs with none stored are radiographic.</summary>
+    public string EffectiveCalculationMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod);
 
     public string? Designer { get; set; }
 
