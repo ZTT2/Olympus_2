@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Models.Testing;
 
 namespace Olympus_2.Models.Shielding;
 
@@ -96,6 +97,8 @@ public static class ShieldingVerificationManager
                                    Result  TEXT,
                                    ResultReason  TEXT);
                                """);
+        if (!Db.HasColumn(connection, "ShieldingVerifications", "SourceCalibrationDue"))
+            Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN SourceCalibrationDue TEXT"); // phase 6
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerifications_DesignID ON ShieldingVerifications(DesignID)");
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerifications_UnitID ON ShieldingVerifications(UnitID)");
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationBarriers_VerificationID ON ShieldingVerificationBarriers(VerificationID)");
@@ -109,7 +112,7 @@ public static class ShieldingVerificationManager
         "SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate, " +
         "MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading, " +
         "ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration, " +
-        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate";
+        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue";
 
     private static ShieldingVerification Read(SqliteDataReader r) => new()
     {
@@ -124,7 +127,7 @@ public static class ShieldingVerificationManager
         Background = r.Real(23), ReferenceTolerancePercent = r.Real(24) ?? 20, PassFraction = r.Real(25) ?? 0.9,
         XrayKvp = r.Int(26), XrayMas = r.Real(27), XrayFiltration = r.Str(28),
         Version = r.Int(29) ?? 1, SignedBy = r.Str(30), SignedCredentials = r.Str(31), SignedDate = r.Date(32),
-        CreatedDate = r.Date(33), ModifiedDate = r.Date(34)
+        CreatedDate = r.Date(33), ModifiedDate = r.Date(34), SourceCalibrationDue = r.Date(35)
     };
 
     private const string BarrierColumns =
@@ -194,6 +197,8 @@ public static class ShieldingVerificationManager
     {
         ClientAccess.EnsureCanEdit();
         Validate(v);
+        if (v.IsComplete && InstrumentManager.CalibrationProblem(v.UsedInstruments, v.Date, "verification") is { } problem)
+            throw new InvalidOperationException(problem);
 
         var now = DateTime.UtcNow;
         var stored = v.Id is { } existingId ? Get(existingId) : null;
@@ -224,7 +229,7 @@ public static class ShieldingVerificationManager
             ("$design", v.DesignId), ("$unit", v.UnitId), ("$date", v.Date.Date), ("$surveyor", v.Surveyor), ("$method", v.Method),
             ("$status", v.Status), ("$result", v.Result), ("$reason", v.ResultReason), ("$notes", v.Notes),
             ("$sid", v.SourceInstrumentId), ("$sname", v.SourceName), ("$snuc", v.SourceNuclide), ("$sact", v.SourceActivity),
-            ("$sunit", v.SourceActivityUnit), ("$sref", v.SourceReferenceDate),
+            ("$sunit", v.SourceActivityUnit), ("$sref", v.SourceReferenceDate), ("$sdue", v.SourceCalibrationDue?.Date),
             ("$mid", v.MeterInstrumentId), ("$mname", v.MeterName), ("$mserial", v.MeterSerialNumber), ("$mdue", v.MeterCalibrationDue),
             ("$mmax", v.MeterMaxReading), ("$runit", v.ReadingUnit), ("$mode", v.DetectionMode), ("$bkg", v.Background),
             ("$tol", v.ReferenceTolerancePercent), ("$pass", v.PassFraction), ("$kvp", v.XrayKvp), ("$mas", v.XrayMas), ("$filt", v.XrayFiltration),
@@ -239,12 +244,12 @@ public static class ShieldingVerificationManager
                                         SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate,
                                         MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading,
                                         ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration,
-                                        Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate)
+                                        Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue)
                                     VALUES ($design, $unit, $date, $surveyor, $method, $status, $result, $reason, $notes,
                                         $sid, $sname, $snuc, $sact, $sunit, $sref,
                                         $mid, $mname, $mserial, $mdue, $mmax,
                                         $runit, $mode, $bkg, $tol, $pass, $kvp, $mas, $filt,
-                                        $version, $sby, $scred, $sdate, $modified, $modified)
+                                        $version, $sby, $scred, $sdate, $modified, $modified, $sdue)
                                     """, parameters);
             v.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
@@ -255,7 +260,7 @@ public static class ShieldingVerificationManager
                                     UPDATE ShieldingVerifications SET DesignID = $design, UnitID = $unit, Date = $date, Surveyor = $surveyor,
                                         Method = $method, Status = $status, Result = $result, ResultReason = $reason, Notes = $notes,
                                         SourceInstrumentID = $sid, SourceName = $sname, SourceNuclide = $snuc, SourceActivity = $sact,
-                                        SourceActivityUnit = $sunit, SourceReferenceDate = $sref,
+                                        SourceActivityUnit = $sunit, SourceReferenceDate = $sref, SourceCalibrationDue = $sdue,
                                         MeterInstrumentID = $mid, MeterName = $mname, MeterSerialNumber = $mserial, MeterCalibrationDue = $mdue,
                                         MeterMaxReading = $mmax, ReadingUnit = $runit, DetectionMode = $mode, Background = $bkg,
                                         ReferenceTolerancePercent = $tol, PassFraction = $pass, XrayKvp = $kvp, XrayMas = $mas, XrayFiltration = $filt,

@@ -7,7 +7,9 @@ using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
+using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
 
@@ -34,6 +36,7 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithTextColumn("Type", i => i.Category, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Make / model", i => i.MakeModel, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Serial number", i => i.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Source / range", i => i.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibrated", i => i.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibration due", i => i.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Status", i => i.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
@@ -156,7 +159,7 @@ public partial class TestEquipmentViewModel : PageViewModel
 
         if (uses > 0)
         {
-            Notify($"{instrument.Name} was used in {uses} recorded test{(uses == 1 ? "" : "s")}, so it can't be deleted. Retire it instead.",
+            Notify($"{instrument.Name} was used in {uses} recorded test{(uses == 1 ? "" : "s")} or verification{(uses == 1 ? "" : "s")}, so it can't be deleted. Retire it instead.",
                 success: false);
             return;
         }
@@ -191,7 +194,11 @@ public partial class TestEquipmentViewModel : PageViewModel
     }
 }
 
-/// <summary>Adds or edits a test instrument and its calibration.</summary>
+/// <summary>
+/// Adds or edits a test instrument and its calibration. Check sources also record nuclide, activity and reference
+/// date (with the decay-corrected activity shown live); meters their maximum reading. <see cref="ForCheckSource"/>
+/// opens it as the add/edit check-source dialog (category fixed), e.g. from a shielding verification.
+/// </summary>
 public partial class InstrumentEditorViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
@@ -201,12 +208,22 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     {
         _dialog = dialog;
         _existing = existing;
+        _activityText = string.Empty;
+        _activityReferenceDateText = string.Empty;
+        _maxReadingText = string.Empty;
         if (existing is null)
         {
             _calibrationDateText = string.Empty;
             _calibrationDueText = string.Empty;
             return;
         }
+
+        _nuclide = existing.Nuclide;
+        _activityText = NumberText(existing.Activity);
+        _activityUnit = existing.ActivityUnit ?? ActivityUnits.MicroCurie;
+        _activityReferenceDateText = DateText(existing.ActivityReferenceDate);
+        _maxReadingText = NumberText(existing.MaxReading);
+        _readingUnit = existing.ReadingUnit ?? ReadingUnits.MicroSievertPerHour;
 
         _name = existing.Name;
         _category = existing.Category;
@@ -220,13 +237,80 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         _notes = existing.Notes;
     }
 
+    /// <summary>The add/edit check-source dialog: the category is fixed to Check source.</summary>
+    public static InstrumentEditorViewModel ForCheckSource(DialogManager dialog, TestInstrument? existing)
+    {
+        var vm = new InstrumentEditorViewModel(dialog, existing) { IsCheckSourceDialog = true };
+        vm.Category = TestInstrument.CheckSourceCategory;
+        return vm;
+    }
+
     public bool IsNew => _existing is null;
-    public string DialogTitle => IsNew ? "Add Test Equipment" : "Edit Test Equipment";
-    public string SaveText => IsNew ? "Add Instrument" : "Save Changes";
+
+    /// <summary>Opened as the check-source dialog (category fixed).</summary>
+    public bool IsCheckSourceDialog { get; private init; }
+
+    public bool CanChooseCategory => !IsCheckSourceDialog;
+
+    public string DialogTitle => IsCheckSourceDialog
+        ? IsNew ? "Add Check Source" : "Edit Check Source"
+        : IsNew ? "Add Test Equipment" : "Edit Test Equipment";
+
+    public string SaveText => IsCheckSourceDialog ? IsNew ? "Add Check Source" : "Save Changes" : IsNew ? "Add Instrument" : "Save Changes";
     public IReadOnlyList<string> Categories => TestInstrument.Categories;
+    public IReadOnlyList<string> NuclideOptions => RadionuclideDataService.Names;
+    public IReadOnlyList<string> ActivityUnitOptions => ActivityUnits.All;
+    public IReadOnlyList<string> ReadingUnitOptions => ReadingUnits.RateUnits;
 
     [ObservableProperty] private string? _name;
-    [ObservableProperty] private string? _category;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCheckSource), nameof(ShowMeterFields))]
+    private string? _category;
+
+    /// <summary>Show the check-source fields (nuclide, activity, reference date).</summary>
+    public bool IsCheckSource => Category == TestInstrument.CheckSourceCategory;
+
+    /// <summary>Show the maximum reading (meters only).</summary>
+    public bool ShowMeterFields => Category is { } c && TestInstrument.ReadingCategories.Contains(c);
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
+    private string? _nuclide;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
+    private string _activityText;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
+    private string? _activityUnit = ActivityUnits.MicroCurie;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
+    private string _activityReferenceDateText;
+
+    [ObservableProperty] private string _maxReadingText;
+    [ObservableProperty] private string? _readingUnit = ReadingUnits.MicroSievertPerHour;
+
+    /// <summary>The day the decay-corrected activity is shown for (today; settable for tests).</summary>
+    public DateTime Today { get; set; } = DateTime.Today;
+
+    /// <summary>"Activity today: 9.62 µCi (0.356 MBq)", or what is missing.</summary>
+    public string ActivityTodayDisplay
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(ActivityText)) return "Enter the activity from the source certificate.";
+            if (!TryParseNumber(ActivityText, out var activity) || activity is not > 0) return "Enter the activity as a number.";
+            if (!ParseDate(ActivityReferenceDateText, out var reference)) return "Enter the reference date as yyyy-mm-dd.";
+            var probe = new TestInstrument { Nuclide = Nuclide, Activity = activity, ActivityUnit = ActivityUnit, ActivityReferenceDate = reference };
+            if (reference is null) return "Enter the reference date to correct for decay.";
+            if (RadionuclideDataService.Get(Nuclide) is null)
+                return string.IsNullOrWhiteSpace(Nuclide) ? "Choose the nuclide to correct for decay." : $"There is no half-life for {Nuclide}.";
+            var now = probe.ActivityOn(Today)!.Value;
+            var mbq = probe.ActivityMBqOn(Today);
+            var text = "Activity today: " + TestInstrument.FormatActivity(now, ActivityUnit);
+            if (mbq is { } m && ActivityUnit != ActivityUnits.MegaBecquerel) text += $" ({TestInstrument.FormatActivity(m, ActivityUnits.MegaBecquerel)})";
+            return text;
+        }
+    }
+
     [ObservableProperty] private string? _make;
     [ObservableProperty] private string? _model;
     [ObservableProperty] private string? _serialNumber;
@@ -272,6 +356,39 @@ public partial class InstrumentEditorViewModel : ViewModelBase
             return;
         }
 
+        double? activity = null, maxReading = null;
+        DateTime? activityReference = null;
+        if (IsCheckSource)
+        {
+            if (!string.IsNullOrWhiteSpace(ActivityText))
+            {
+                if (!TryParseNumber(ActivityText, out var a) || a is not > 0)
+                {
+                    ValidationMessage = "Enter the activity as a number greater than zero (or leave it empty).";
+                    return;
+                }
+
+                activity = a;
+            }
+
+            if (!ParseDate(ActivityReferenceDateText, out activityReference))
+            {
+                ValidationMessage = "Enter the activity reference date as yyyy-mm-dd (or leave it empty).";
+                return;
+            }
+        }
+
+        if (ShowMeterFields && !string.IsNullOrWhiteSpace(MaxReadingText))
+        {
+            if (!TryParseNumber(MaxReadingText, out var m) || m is not > 0)
+            {
+                ValidationMessage = "Enter the maximum reading as a number greater than zero (or leave it empty).";
+                return;
+            }
+
+            maxReading = m;
+        }
+
         var instrument = _existing ?? new TestInstrument();
         instrument.Name = Name.Trim();
         instrument.Category = Clean(Category);
@@ -283,6 +400,13 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         instrument.CalibratedBy = Clean(CalibratedBy);
         instrument.CertificateNumber = Clean(CertificateNumber);
         instrument.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes;
+        // Check-source and meter fields are kept only for those categories.
+        instrument.Nuclide = IsCheckSource ? Clean(Nuclide) : null;
+        instrument.Activity = activity;
+        instrument.ActivityUnit = activity is null ? null : ActivityUnit;
+        instrument.ActivityReferenceDate = IsCheckSource ? activityReference : null;
+        instrument.MaxReading = maxReading;
+        instrument.ReadingUnit = maxReading is null ? null : ReadingUnit;
 
         try
         {
@@ -304,6 +428,13 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     private static string DateText(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    private static string NumberText(double? d) => d?.ToString("0.######", CultureInfo.CurrentCulture) ?? string.Empty;
+
+    /// <summary>A number in the current culture (or invariant, with a point).</summary>
+    internal static bool TryParseNumber(string? text, out double value) =>
+        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
+        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
 
     /// <summary>Empty is fine (no date); otherwise yyyy-mm-dd or a date in the current culture.</summary>
     internal static bool ParseDate(string? text, out DateTime? date)

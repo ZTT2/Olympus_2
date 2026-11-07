@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Models.Shielding;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models.Testing;
 
@@ -18,18 +20,30 @@ public enum CalibrationState
 }
 
 /// <summary>
-/// A piece of test equipment (meter, ion chamber, phantom…) with its calibration. A test session records which
-/// instruments were used; a session can't be completed with an instrument whose calibration had expired by the
-/// test date.
+/// A piece of test equipment (meter, ion chamber, phantom, check source…) with its calibration. A test session or
+/// shielding verification records which instruments were used; neither can be completed with an instrument whose
+/// calibration had expired by its date. Check sources also record their nuclide and activity on a reference date;
+/// survey meters their maximum reading.
 /// </summary>
 public sealed class TestInstrument
 {
     public const int DueSoonDays = 30;
 
+    /// <summary>A sealed radioactive source used to measure barrier transmission in shielding verifications.</summary>
+    public const string CheckSourceCategory = "Check source";
+
+    public const string SurveyMeterCategory = "Survey meter";
+
     public static readonly IReadOnlyList<string> Categories = new[]
     {
-        "Multi-function meter (kVp, dose, time, HVL)", "Ion chamber", "Electrometer", "Survey meter", "Solid-state dosimeter",
-        "Light meter / photometer", "Phantom", "Thermometer / barometer", "Other"
+        "Multi-function meter (kVp, dose, time, HVL)", "Ion chamber", "Electrometer", SurveyMeterCategory, "Solid-state dosimeter",
+        "Light meter / photometer", "Phantom", CheckSourceCategory, "Thermometer / barometer", "Other"
+    };
+
+    /// <summary>Categories that read radiation and so may have a maximum reading (shown in the editor).</summary>
+    public static readonly IReadOnlyList<string> ReadingCategories = new[]
+    {
+        "Multi-function meter (kVp, dose, time, HVL)", "Ion chamber", "Electrometer", SurveyMeterCategory, "Solid-state dosimeter", "Other"
     };
 
     public int? Id { get; set; }
@@ -47,6 +61,26 @@ public sealed class TestInstrument
     /// <summary>No longer in use: hidden from the testing dialog but kept for the history of past sessions.</summary>
     public bool IsRetired { get; set; }
 
+    // ---- Check sources (null for other instruments)
+    /// <summary>The check source's radionuclide (a name from the radionuclide data, e.g. "Cs-137").</summary>
+    public string? Nuclide { get; set; }
+
+    /// <summary>Activity on <see cref="ActivityReferenceDate"/>, in <see cref="ActivityUnit"/>.</summary>
+    public double? Activity { get; set; }
+
+    /// <summary>See <see cref="ActivityUnits"/>.</summary>
+    public string? ActivityUnit { get; set; }
+
+    /// <summary>The date the source certificate gives the activity for (decay is corrected from it).</summary>
+    public DateTime? ActivityReferenceDate { get; set; }
+
+    // ---- Meters (null when not recorded)
+    /// <summary>Full-scale reading in <see cref="ReadingUnit"/>; readings expected above it are flagged.</summary>
+    public double? MaxReading { get; set; }
+
+    /// <summary>See <see cref="ReadingUnits"/>.</summary>
+    public string? ReadingUnit { get; set; }
+
     public DateTime? CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
 
@@ -56,6 +90,53 @@ public sealed class TestInstrument
     public string Label => string.IsNullOrWhiteSpace(SerialNumber) ? Name : $"{Name} (S/N {SerialNumber})";
     public string CalibrationDateDisplay => CalibrationDate?.ToString("d", C) ?? "—";
     public string CalibrationDueDisplay => CalibrationDue?.ToString("d", C) ?? "—";
+
+    public bool IsCheckSource => Category == CheckSourceCategory;
+
+    /// <summary>Activity on the reference date in MBq, or null.</summary>
+    public double? ActivityMBq => ActivityUnits.ToMegaBecquerel(Activity, ActivityUnit);
+
+    /// <summary>
+    /// Activity on <paramref name="day"/> in the source's own unit, decay-corrected from the reference date (no
+    /// correction without one); null without an activity or when the nuclide isn't in the radionuclide data.
+    /// </summary>
+    public double? ActivityOn(DateTime day)
+    {
+        if (Activity is not { } a) return null;
+        if (ActivityReferenceDate is not { } reference) return a;
+        return RadionuclideDataService.Get(Nuclide) is { } n ? n.ActivityAt(a, reference, day) : null;
+    }
+
+    /// <summary>Decay-corrected activity on <paramref name="day"/> in MBq.</summary>
+    public double? ActivityMBqOn(DateTime day) => ActivityUnits.ToMegaBecquerel(ActivityOn(day), ActivityUnit);
+
+    /// <summary>"10 µCi on 2020-01-01" (or "—").</summary>
+    public string ActivityDisplay =>
+        Activity is not { } a
+            ? "—"
+            : FormatActivity(a, ActivityUnit) + (ActivityReferenceDate is { } d ? " on " + d.ToString("d", C) : "");
+
+    /// <summary>The Test Equipment grid's check-source or meter column: "Cs-137 · 9.62 µCi today", "Max 1000 µSv/h".</summary>
+    public string InventoryDetail
+    {
+        get
+        {
+            if (IsCheckSource || !string.IsNullOrWhiteSpace(Nuclide))
+            {
+                var today = ActivityOn(DateTime.Today);
+                var activity = today is { } t ? FormatActivity(t, ActivityUnit) + " today" : null;
+                return string.Join(" · ", new[] { Nuclide, activity }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            }
+
+            return MaxReading is { } max ? $"Max {FormatNumber(max)} {ReadingUnit}".TrimEnd() : string.Empty;
+        }
+    }
+
+    /// <summary>Activity with three significant figures and its unit, e.g. "9.62 µCi".</summary>
+    public static string FormatActivity(double activity, string? unit) => $"{FormatNumber(activity)} {unit}".TrimEnd();
+
+    internal static string FormatNumber(double d) =>
+        d == 0 ? "0" : Math.Abs(d) >= 100 ? d.ToString("#,0", C) : d.ToString("G3", C);
 
     public static CalibrationState StateOf(DateTime? due, DateTime day)
     {

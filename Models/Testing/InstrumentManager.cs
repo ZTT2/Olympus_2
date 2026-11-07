@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Shielding;
 
 namespace Olympus_2.Models.Testing;
 
@@ -43,18 +44,28 @@ public static class InstrumentManager
                                    CalibrationDue  TEXT,
                                    PRIMARY KEY (SessionID, InstrumentID));
                                """);
+
+        // Check sources and meter ranges (shielding verification, phase 6).
+        foreach (var (column, type) in new[]
+                 {
+                     ("Nuclide", "TEXT"), ("Activity", "REAL"), ("ActivityUnit", "TEXT"), ("ActivityReferenceDate", "TEXT"),
+                     ("MaxReading", "REAL"), ("ReadingUnit", "TEXT")
+                 })
+            if (!Db.HasColumn(connection, "TestInstruments", column))
+                Db.Execute(connection, $"ALTER TABLE TestInstruments ADD COLUMN {column} {type}");
     }
 
     private const string Columns =
         "ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, " +
-        "Retired, CreatedDate, ModifiedDate";
+        "Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit";
 
     private static TestInstrument Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), Name = r.Str(1) ?? string.Empty, Category = r.Str(2), Make = r.Str(3), Model = r.Str(4),
         SerialNumber = r.Str(5), CalibrationDate = r.Date(6), CalibrationDue = r.Date(7), CalibratedBy = r.Str(8),
         CertificateNumber = r.Str(9), Notes = r.Str(10), IsRetired = r.Bool(11) ?? false, CreatedDate = r.Date(12),
-        ModifiedDate = r.Date(13)
+        ModifiedDate = r.Date(13), Nuclide = r.Str(14), Activity = r.Real(15), ActivityUnit = r.Str(16),
+        ActivityReferenceDate = r.Date(17), MaxReading = r.Real(18), ReadingUnit = r.Str(19)
     };
 
     /// <summary>Instruments in name order (retired ones only when asked for).</summary>
@@ -65,6 +76,23 @@ public static class InstrumentManager
     public static TestInstrument? GetInstrument(int id) =>
         Db.Query($"SELECT {Columns} FROM TestInstruments WHERE ID = $id", Read, ("$id", id)).FirstOrDefault();
 
+    /// <summary>Check sources in use (not retired), in name order.</summary>
+    public static List<TestInstrument> GetCheckSources() =>
+        Db.Query($"SELECT {Columns} FROM TestInstruments WHERE Retired = 0 AND Category = $cat ORDER BY Name COLLATE NOCASE, SerialNumber",
+            Read, ("$cat", TestInstrument.CheckSourceCategory));
+
+    /// <summary>Why the check-source and meter fields can't be saved, or null.</summary>
+    public static string? FieldProblem(TestInstrument instrument)
+    {
+        if (instrument.Activity is { } a && a <= 0) return "The activity must be greater than zero.";
+        if (instrument.Activity is not null && string.IsNullOrWhiteSpace(instrument.ActivityUnit)) return "Choose the activity's unit.";
+        if (instrument.ActivityUnit is { } au && !ActivityUnits.All.Contains(au)) return $"Unknown activity unit '{au}'.";
+        if (instrument.MaxReading is { } m && m <= 0) return "The maximum reading must be greater than zero.";
+        if (instrument.MaxReading is not null && string.IsNullOrWhiteSpace(instrument.ReadingUnit)) return "Choose the maximum reading's unit.";
+        if (instrument.ReadingUnit is { } ru && !ReadingUnits.All.Contains(ru)) return $"Unknown reading unit '{ru}'.";
+        return null;
+    }
+
     /// <summary>Adds or updates an instrument (sets the id of a new one).</summary>
     public static void Save(TestInstrument instrument)
     {
@@ -72,6 +100,7 @@ public static class InstrumentManager
         if (string.IsNullOrWhiteSpace(instrument.Name)) throw new ArgumentException("Give the instrument a name.");
         if (instrument.CalibrationDate is { } done && instrument.CalibrationDue is { } due && due.Date < done.Date)
             throw new ArgumentException("The calibration due date is before the calibration date.");
+        if (FieldProblem(instrument) is { } problem) throw new ArgumentException(problem);
 
         var now = DateTime.UtcNow;
         instrument.CreatedDate ??= now;
@@ -82,7 +111,9 @@ public static class InstrumentManager
             ("$model", instrument.Model), ("$sn", instrument.SerialNumber), ("$cal", instrument.CalibrationDate?.Date),
             ("$due", instrument.CalibrationDue?.Date), ("$by", instrument.CalibratedBy), ("$cert", instrument.CertificateNumber),
             ("$notes", instrument.Notes), ("$retired", instrument.IsRetired), ("$created", instrument.CreatedDate),
-            ("$modified", instrument.ModifiedDate)
+            ("$modified", instrument.ModifiedDate), ("$nuclide", Clean(instrument.Nuclide)), ("$activity", instrument.Activity),
+            ("$aunit", Clean(instrument.ActivityUnit)), ("$aref", instrument.ActivityReferenceDate?.Date),
+            ("$max", instrument.MaxReading), ("$runit", Clean(instrument.ReadingUnit))
         ];
 
         using var connection = Db.Open();
@@ -90,8 +121,10 @@ public static class InstrumentManager
         {
             Db.Execute(connection, """
                                    INSERT INTO TestInstruments (Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue,
-                                       CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate)
-                                   VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified)
+                                       CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate,
+                                       Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit)
+                                   VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified,
+                                       $nuclide, $activity, $aunit, $aref, $max, $runit)
                                    """, p);
             instrument.Id = (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
         }
@@ -100,26 +133,40 @@ public static class InstrumentManager
             Db.Execute(connection, """
                                    UPDATE TestInstruments SET Name = $name, Category = $cat, Make = $make, Model = $model, SerialNumber = $sn,
                                        CalibrationDate = $cal, CalibrationDue = $due, CalibratedBy = $by, CertificateNumber = $cert,
-                                       Notes = $notes, Retired = $retired, ModifiedDate = $modified
+                                       Notes = $notes, Retired = $retired, ModifiedDate = $modified, Nuclide = $nuclide,
+                                       Activity = $activity, ActivityUnit = $aunit, ActivityReferenceDate = $aref, MaxReading = $max,
+                                       ReadingUnit = $runit
                                    WHERE ID = $id
                                    """, p);
         }
     }
 
-    /// <summary>How many test sessions recorded the instrument.</summary>
+    /// <summary>How many test sessions and shielding verifications recorded the instrument.</summary>
     public static int UsageCount(int instrumentId)
     {
         using var connection = Db.Open();
-        return (int)Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessionInstruments WHERE InstrumentID = $id", ("$id", instrumentId));
+        return UsageCount(connection, instrumentId);
     }
 
-    /// <summary>Deletes an instrument no session used; one that was used can only be retired (its history stays).</summary>
+    private static int UsageCount(SqliteConnection connection, int instrumentId)
+    {
+        var uses = Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessionInstruments WHERE InstrumentID = $id", ("$id", instrumentId));
+        if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ShieldingVerifications'") > 0)
+            uses += Db.ScalarLong(connection,
+                "SELECT COUNT(*) FROM ShieldingVerifications WHERE SourceInstrumentID = $id OR MeterInstrumentID = $id", ("$id", instrumentId));
+        return (int)uses;
+    }
+
+    /// <summary>
+    /// Deletes an instrument no test session or shielding verification used; one that was used can only be retired
+    /// (its history stays).
+    /// </summary>
     public static void Delete(int instrumentId)
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessionInstruments WHERE InstrumentID = $id", ("$id", instrumentId)) > 0)
-            throw new InvalidOperationException("This instrument was used in recorded tests, so it can't be deleted. Retire it instead.");
+        if (UsageCount(connection, instrumentId) > 0)
+            throw new InvalidOperationException("This instrument was used in recorded tests or shielding verifications, so it can't be deleted. Retire it instead.");
         Db.Execute(connection, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
     }
 
@@ -156,15 +203,18 @@ public static class InstrumentManager
 
     /// <summary>
     /// Why the instruments can't be used for a test on <paramref name="testDate"/> (an expired calibration), or null.
+    /// <paramref name="record"/> names what is being completed ("test", "verification").
     /// </summary>
-    public static string? CalibrationProblem(IEnumerable<SessionInstrument> instruments, DateTime testDate)
+    public static string? CalibrationProblem(IEnumerable<SessionInstrument> instruments, DateTime testDate, string record = "test")
     {
         var expired = instruments.Where(i => TestInstrument.StateOf(i.CalibrationDue, testDate) == CalibrationState.Expired).ToList();
         if (expired.Count == 0) return null;
         var c = CultureInfo.CurrentCulture;
-        return "Calibration expired before the test date: " +
+        return $"Calibration expired before the {record} date: " +
                string.Join("; ", expired.Select(i => $"{i.Name}{(string.IsNullOrWhiteSpace(i.SerialNumber) ? "" : $" (S/N {i.SerialNumber})")}, " +
                                                      $"due {i.CalibrationDue!.Value.ToString("d", c)}")) +
-               ". Recalibrate the instrument (or record its new calibration) before completing the test, or save it as a draft.";
+               $". Recalibrate the instrument (or record its new calibration) before completing the {record}, or save it as a draft.";
     }
+
+    private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

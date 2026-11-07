@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Models.Testing;
 
 namespace Olympus_2.Models.Shielding;
 
@@ -190,6 +191,9 @@ public sealed class ShieldingVerification
     /// <summary>When <see cref="SourceActivity"/> was true (decay is corrected to <see cref="Date"/>).</summary>
     public DateTime? SourceReferenceDate { get; set; }
 
+    /// <summary>The check source's calibration (certificate or leak test) due date when used.</summary>
+    public DateTime? SourceCalibrationDue { get; set; }
+
     // ---- Meter, as it was when used
     public int? MeterInstrumentId { get; set; }
     public string? MeterName { get; set; }
@@ -245,6 +249,43 @@ public sealed class ShieldingVerification
 
     public string DateDisplay => Date.ToString("d", CultureInfo.CurrentCulture);
     public string VersionDisplay => Version > 1 ? $"v{Version.ToString(CultureInfo.CurrentCulture)}" : "";
+
+    /// <summary>Copies a check source from the inventory onto the verification (a snapshot; null clears it).</summary>
+    public void UseCheckSource(TestInstrument? source)
+    {
+        SourceInstrumentId = source?.Id;
+        SourceName = source?.Label;
+        SourceNuclide = source?.Nuclide;
+        SourceActivity = source?.Activity;
+        SourceActivityUnit = source?.ActivityUnit;
+        SourceReferenceDate = source?.ActivityReferenceDate;
+        SourceCalibrationDue = source?.CalibrationDue;
+    }
+
+    /// <summary>Copies a meter from the inventory onto the verification (a snapshot; null clears it).</summary>
+    public void UseMeter(TestInstrument? meter)
+    {
+        MeterInstrumentId = meter?.Id;
+        MeterName = meter?.Name;
+        MeterSerialNumber = meter?.SerialNumber;
+        MeterCalibrationDue = meter?.CalibrationDue;
+        MeterMaxReading = meter?.MaxReading is { } max && (meter.ReadingUnit is null || meter.ReadingUnit == ReadingUnit) ? max : null;
+    }
+
+    /// <summary>
+    /// The meter and (check-source method) the check source as recorded, for the calibration check
+    /// (<see cref="InstrumentManager.CalibrationProblem"/>).
+    /// </summary>
+    public IEnumerable<SessionInstrument> UsedInstruments
+    {
+        get
+        {
+            if (MeterInstrumentId is not null || !string.IsNullOrWhiteSpace(MeterName))
+                yield return new SessionInstrument(MeterInstrumentId ?? 0, MeterName ?? "Meter", null, MeterSerialNumber, MeterCalibrationDue);
+            if (IsCheckSource && (SourceInstrumentId is not null || !string.IsNullOrWhiteSpace(SourceName)))
+                yield return new SessionInstrument(SourceInstrumentId ?? 0, SourceName ?? "Check source", null, null, SourceCalibrationDue);
+        }
+    }
 
     /// <summary>Points belonging to one barrier, in order.</summary>
     public IEnumerable<ShieldingVerificationPoint> PointsFor(ShieldingVerificationBarrier barrier) =>
