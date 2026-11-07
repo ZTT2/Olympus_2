@@ -64,6 +64,12 @@ public class ShieldingDesign
     /// <summary>The design uses the NCRP 147 CT (DLP) method.</summary>
     public bool IsCt => EffectiveCalculationMethod == ShieldingOptions.MethodCt;
 
+    /// <summary>Nuclear medicine designs: also hold uncontrolled areas to 0.02 mSv in any hour; null = on.</summary>
+    public bool? NmHourlyCheck { get; set; }
+
+    /// <summary>The design uses the nuclear medicine (TG-108) method.</summary>
+    public bool IsNm => EffectiveCalculationMethod == ShieldingOptions.MethodNuclearMedicine;
+
     public string? Notes { get; set; }
 
     /// <summary>Portable path (under the Assets folder) of the floorplan image shown on the design.</summary>

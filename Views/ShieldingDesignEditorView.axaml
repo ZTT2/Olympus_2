@@ -156,6 +156,16 @@
                                        Text="K¹sec = κ·DLP per procedure (κ_head 9×10⁻⁵ cm⁻¹; κ_body 3×10⁻⁴ cm⁻¹ × 1.2). Distances run from the CT isocentre. Lead and concrete use the NCRP 147 CT-scatter fits." />
                         </StackPanel>
 
+                        <!-- ============ Nuclear medicine (TG-108) ============ -->
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNmMethod}">
+                            <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE (AAPM TG-108 METHOD)" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="The workload is entered on each source location on the Floorplan tab: nuclide, activity per patient, patients per week, the delay before arriving and the time spent there. Every barrier adds up all its source locations, each through its own nuclide's transmission curve. Design goals are in mSv/week." />
+                            <CheckBox IsEnabled="{Binding IsEditable}" IsChecked="{Binding NmHourlyCheck}"
+                                      Content="Also limit uncontrolled areas to 0.02 mSv in any one hour"
+                                      ToolTip.Tip="Each source location's busiest hour (its first hour, one patient at a time), summed, must stay under 0.02 mSv behind the barrier. No occupancy factor is applied." />
+                        </StackPanel>
+
                         <!-- ============ Workload ============ -->
                         <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
                             <TextBlock Classes="GroupLabel" Text="WORKLOAD" />
@@ -289,7 +299,7 @@
                                     <TextBlock Grid.Column="4" Text="d (m)" ToolTip.Tip="Distance from source to occupied point" />
                                     <TextBlock Grid.Column="5" Text="T" ToolTip.Tip="Occupancy factor (0–1)" />
                                     <TextBlock Grid.Column="6" Text="U" ToolTip.Tip="Use factor (0–1), primary barriers only" />
-                                    <TextBlock Grid.Column="7" Text="P (mGy/wk)" ToolTip.Tip="Shielding design goal" />
+                                    <TextBlock Grid.Column="7" Text="{Binding DesignGoalHeader}" ToolTip.Tip="Shielding design goal" />
                                     <TextBlock Grid.Column="8" Text="PRESHIELDING / K¹ SEC"
                                                ToolTip.Tip="Primary barriers: image receptor / table preshielding x_pre (NCRP 147 Table 4.6).&#10;Secondary barriers: which unshielded secondary air kerma K_sec¹ to use (NCRP 147 Table 4.7)." />
                                     <TextBlock Grid.Column="9" Text="EXISTING" ToolTip.Tip="Shielding already in the barrier, e.g. 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb (a bare number is mm of the barrier material)" />
@@ -326,9 +336,9 @@
                                                 <TextBox Grid.Column="7" PlaceholderText="—"
                                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding DesignGoalText}" />
                                                 <TextBlock Grid.Column="8" Classes="Hint" VerticalAlignment="Center"
-                                                           IsVisible="{Binding IsCtMethod}"
-                                                           ToolTip.Tip="CT barriers are secondary: no use factor or preshielding (NCRP 147 §5.6)"
-                                                           Text="CT scatter (DLP)" />
+                                                           IsVisible="{Binding HidesRadiographicInputs}"
+                                                           ToolTip.Tip="No use factor or preshielding: CT barriers use the DLP method, nuclear medicine barriers the source locations (TG-108)"
+                                                           Text="{Binding MethodCellText}" />
                                                 <Grid Grid.Column="8" ColumnDefinitions="*,Auto" ColumnSpacing="4"
                                                       IsVisible="{Binding ShowPreshielding}">
                                                     <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
@@ -879,6 +889,36 @@
                                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                        Text="CT isocentres share the Design tab's head and body procedures equally." />
                                         </Panel>
+                                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNmMethod}">
+                                            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Nuclide"
+                                                      ItemsSource="{Binding NuclideOptions}"
+                                                      SelectedItem="{Binding SelectedSource.Nuclide}" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Activity per patient (MBq)"
+                                                         Text="{Binding SelectedSource.ActivityMBq}" />
+                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                                                           Text="{Binding SelectedSourceActivityMciDisplay}" />
+                                            </Grid>
+                                            <TextBox shadUi:ControlAssist.Label="Patients per week here"
+                                                     Text="{Binding SelectedSource.PatientsPerWeek}" />
+                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Delay before (h)"
+                                                         ToolTip.Tip="Hours from administration to arriving here (e.g. 1 h of uptake before the scanner)"
+                                                         Text="{Binding SelectedSource.DelayHours}" />
+                                                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Time here (h)"
+                                                         ToolTip.Tip="Hours each patient spends at this location"
+                                                         Text="{Binding SelectedSource.HoursAtLocation}" />
+                                            </Grid>
+                                            <CheckBox Content="Vial or syringe (no body attenuation)" IsChecked="{Binding SelectedSource.IsVial}" />
+                                            <TextBox shadUi:ControlAssist.Label="Body transmission (0–1)"
+                                                     IsEnabled="{Binding !SelectedSource.IsVial}"
+                                                     PlaceholderText="{Binding SelectedSourceBodyTransmissionHint}"
+                                                     ToolTip.Tip="Fraction of the dose rate that leaves the patient. TG-108: 0.092 / 0.143 ≈ 0.64 for F-18. Leave blank for the nuclide's default."
+                                                     Text="{Binding SelectedSourceBodyTransmissionText}" />
+                                            <CheckBox Content="Patient voids before arriving (× 0.85)"
+                                                      IsEnabled="{Binding !SelectedSource.IsVial}"
+                                                      IsChecked="{Binding SelectedSource.VoidsBeforeArriving}" />
+                                        </StackPanel>
                                     </StackPanel>
                                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
                                         <Rectangle Classes="HDivider" />

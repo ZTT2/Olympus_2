@@ -82,8 +82,49 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty] private string? _revisionText;
     [ObservableProperty] private string? _designType;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod))]
+    [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod), nameof(IsNmMethod),
+        nameof(DesignGoalHeader))]
     private string? _calculationMethod;
+
+    // ----- Nuclear medicine (TG-108 method)
+    /// <summary>Hold uncontrolled areas to 0.02 mSv in any hour as well as the weekly goal.</summary>
+    [ObservableProperty] private bool _nmHourlyCheck = true;
+
+    partial void OnNmHourlyCheckChanged(bool value) => Recalculate();
+
+    /// <summary>The design uses the nuclear medicine (TG-108) method: workload lives on the source locations.</summary>
+    public bool IsNmMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodNuclearMedicine;
+
+    /// <summary>Barrier table heading for the design goal: air kerma for x-ray and CT, dose for nuclear medicine.</summary>
+    public string DesignGoalHeader => IsNmMethod ? "P (mSv/wk)" : "P (mGy/wk)";
+
+    /// <summary>Nuclides offered for a source location.</summary>
+    public IReadOnlyList<string> NuclideOptions => RadionuclideDataService.Names;
+
+    /// <summary>The nuclide a new source location starts with: F-18 for PET units, Tc-99m otherwise.</summary>
+    public string DefaultNuclide => Modalities.Is(_unit.Modality, Modalities.NMPET) ? "F-18" : "Tc-99m";
+
+    /// <summary>The selected source's body transmission as text; blank = the nuclide's default.</summary>
+    public string? SelectedSourceBodyTransmissionText
+    {
+        get => SelectedSource?.BodyTransmission is { } b ? Format(b) : null;
+        set
+        {
+            if (SelectedSource is not { } s) return;
+            s.BodyTransmission = ParseNumber(value) is { } v and > 0 and <= 1 ? v : null;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Default body transmission shown as a placeholder, e.g. "0.64 (F-18 default)".</summary>
+    public string SelectedSourceBodyTransmissionHint => SelectedSource is { } s && RadionuclideDataService.Get(s.Nuclide) is { } n
+        ? $"{Format(Math.Round(n.DefaultBodyTransmission, 2))} ({n.Name} default)"
+        : "Nuclide default";
+
+    /// <summary>The selected source's activity in mCi, e.g. "= 10 mCi".</summary>
+    public string SelectedSourceActivityMciDisplay => SelectedSource is { ActivityMBq: > 0 } s
+        ? string.Format(CultureInfo.CurrentCulture, "= {0:0.##} mCi", s.ActivityMBq / 37.0)
+        : "";
 
     // ----- CT workload (NCRP 147 DLP method)
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _headProceduresText;
@@ -100,7 +141,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     /// <summary>The design uses the NCRP 147 CT (DLP) method: the CT workload replaces the radiographic one.</summary>
     public bool IsCtMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodCt;
 
-    public bool IsRadiographicMethod => !IsCtMethod;
+    public bool IsRadiographicMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodRadiographic;
 
     /// <summary>Weekly secondary air kerma at 1 m from the isocentre, e.g. "0.98 mGy/wk at 1 m".</summary>
     public string CtWeeklyKermaDisplay => CtShieldingCalculator.WeeklyKermaAt1m(
@@ -120,8 +161,21 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             CtKvpChoice ??= KvpLabel(NcrpCtData.DefaultKvp);
         }
 
-        foreach (var row in Barriers) row.IsCtMethod = IsCtMethod;
+        foreach (var row in Barriers)
+        {
+            row.IsCtMethod = IsCtMethod;
+            row.IsNmMethod = IsNmMethod;
+        }
+
+        if (IsNmMethod && !IsReadOnly) FillDefaultNuclides();
         Recalculate();
+    }
+
+    /// <summary>Source locations of a nuclear medicine design start with the unit's usual nuclide.</summary>
+    private void FillDefaultNuclides()
+    {
+        foreach (var s in Floorplan.Sources.Where(s => string.IsNullOrWhiteSpace(s.Nuclide)))
+            s.Nuclide = DefaultNuclide;
     }
 
     partial void OnHeadProceduresTextChanged(string? value) => Recalculate();
@@ -414,6 +468,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             BodyDlpText = Format(design.BodyDlp);
             CtContrastPercentText = Format(design.CtContrastRepeatPercent);
             CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
+            NmHourlyCheck = design.NmHourlyCheck ?? true;
             // Loading saved rows is not an edit: nothing is written back to the walls here.
             _suppressSync = true;
             try
@@ -661,6 +716,9 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         OnPropertyChanged(nameof(ShowWallSourceChoices));
         OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
         OnPropertyChanged(nameof(SelectedSourceKindName));
+        OnPropertyChanged(nameof(SelectedSourceBodyTransmissionText));
+        OnPropertyChanged(nameof(SelectedSourceBodyTransmissionHint));
+        OnPropertyChanged(nameof(SelectedSourceActivityMciDisplay));
         NotifyLinkState();
     }
     public bool IsElementSelected => SelectedElement is not null;
@@ -789,7 +847,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             foreach (var row in Barriers)
             {
                 var wall = row.WallId is null ? null : Floorplan.Walls.FirstOrDefault(x => x.Id == row.WallId);
-                var result = IsCtMethod ? CalculateCt(row, wall) : ArcherCalculator.Calculate(new BarrierInputs(
+                var result = IsNmMethod ? CalculateNm(row, wall) : IsCtMethod ? CalculateCt(row, wall) : ArcherCalculator.Calculate(new BarrierInputs(
                     WorkloadDistribution, n, w,
                     IsPrimary: row.IsPrimary,
                     Material: row.Material,
@@ -1123,6 +1181,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             BodyDlp = ParseNumber(BodyDlpText),
             CtKvp = CtKvp,
             CtContrastRepeatPercent = ParseNumber(CtContrastPercentText),
+            NmHourlyCheck = NmHourlyCheck,
             Notes = Notes,
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate,
@@ -1194,6 +1253,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         _design.BodyDlp = ParseNumber(BodyDlpText);
         _design.CtKvp = CtKvp;
         _design.CtContrastRepeatPercent = ParseNumber(CtContrastPercentText);
+        _design.NmHourlyCheck = NmHourlyCheck;
 
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
@@ -1232,6 +1292,9 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         try
         {
             if (!IsReadOnly) Floorplan.SyncLinkedSources();
+            if (IsNmMethod && !IsReadOnly) FillDefaultNuclides();
+            OnPropertyChanged(nameof(SelectedSourceBodyTransmissionHint));
+            OnPropertyChanged(nameof(SelectedSourceActivityMciDisplay));
             RebuildZoneChoices();
             SyncBarriersFromFloorplan();
             OnPropertyChanged(nameof(SelectedWallDistanceDisplay));
@@ -1427,6 +1490,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             foreach (BarrierRowViewModel r in e.NewItems)
             {
                 r.IsCtMethod = IsCtMethod;
+                r.IsNmMethod = IsNmMethod;
                 r.PropertyChanged += OnRowPropertyChanged;
             }
 
@@ -1441,6 +1505,16 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             ParseNumber(HeadProceduresText), ParseNumber(BodyProceduresText), ParseNumber(HeadDlpText), ParseNumber(BodyDlpText),
             ParseNumber(CtContrastPercentText), CtKvp, row.Material, ParseNumber(row.DistanceText),
             ParseNumber(row.OccupancyText), ParseNumber(row.DesignGoalText), row.IsPrimary, Floorplan.CtSharesFor(wall)));
+
+    /// <summary>One barrier of a nuclear medicine design (TG-108 method): drawn walls use each source's distance;
+    /// hand-entered rows put every source at the row's distance.</summary>
+    private BarrierResult CalculateNm(BarrierRowViewModel row, FloorplanWall? wall)
+    {
+        var sources = Floorplan.NmSourcesFor(wall)
+                      ?? (ParseNumber(row.DistanceText) is double d and > 0 ? Floorplan.NmSourcesAt(d) : new List<NmSourceInput>());
+        return NmShieldingCalculator.Calculate(new NmBarrierInputs(sources, row.Material, ParseNumber(row.OccupancyText),
+            ParseNumber(row.DesignGoalText), NmHourlyCheck));
+    }
 
     internal static double? ParseNumber(string? text)
     {
@@ -1478,12 +1552,24 @@ public partial class BarrierRowViewModel : ObservableObject
 
     /// <summary>The design uses the CT (DLP) method: no use factor, preshielding or Table 4.7 component.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable))]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
+        nameof(HidesRadiographicInputs), nameof(MethodCellText))]
     private bool _isCtMethod;
 
-    public bool ShowPreshielding => IsPrimary && !IsCtMethod;
-    public bool ShowSecondaryKerma => IsSecondary && !IsCtMethod;
-    public bool UsesUseFactor => IsPrimary && !IsCtMethod;
+    /// <summary>The design uses the nuclear medicine (TG-108) method: the workload is on the source locations.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
+        nameof(HidesRadiographicInputs), nameof(MethodCellText))]
+    private bool _isNmMethod;
+
+    /// <summary>CT and nuclear medicine barriers have no use factor, preshielding or Table 4.7 component.</summary>
+    public bool HidesRadiographicInputs => IsCtMethod || IsNmMethod;
+
+    public string MethodCellText => IsNmMethod ? "TG-108 sources" : IsCtMethod ? "CT scatter (DLP)" : "";
+
+    public bool ShowPreshielding => IsPrimary && !HidesRadiographicInputs;
+    public bool ShowSecondaryKerma => IsSecondary && !HidesRadiographicInputs;
+    public bool UsesUseFactor => IsPrimary && !HidesRadiographicInputs;
 
     [ObservableProperty] private string? _adjacentArea;
     [ObservableProperty] private string? _material;
@@ -1644,7 +1730,7 @@ public partial class BarrierRowViewModel : ObservableObject
     public bool IsLinked => WallId is not null;
     public bool IsEditable => !IsReadOnly;
     public bool CanRemove => !IsReadOnly && !IsLinked;
-    public bool UseFactorEditable => IsPrimary && !IsCtMethod && !IsReadOnly;
+    public bool UseFactorEditable => IsPrimary && !HidesRadiographicInputs && !IsReadOnly;
 
     public static BarrierRowViewModel From(ShieldingBarrier b) => new()
     {

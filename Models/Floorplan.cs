@@ -260,6 +260,14 @@ public partial class FloorplanModel : ObservableObject
             s.DelayHours, s.HoursAtLocation, s.IsVial, s.BodyTransmission, s.VoidsBeforeArriving, DistanceFor(wall, s))).ToList();
     }
 
+    /// <summary>
+    /// Nuclear medicine barriers entered by hand (a floor or ceiling, not a drawn wall): every source location,
+    /// all at the barrier's own distance.
+    /// </summary>
+    public System.Collections.Generic.List<NmSourceInput> NmSourcesAt(double distance) =>
+        Sources.Select(s => new NmSourceInput(SourceLabel(s), s.Nuclide, s.ActivityMBq, s.PatientsPerWeek,
+            s.DelayHours, s.HoursAtLocation, s.IsVial, s.BodyTransmission, s.VoidsBeforeArriving, distance)).ToList();
+
     /// <summary>Removes a source and drops it from every wall that singled it out.</summary>
     public void RemoveSource(FloorplanSource source)
     {

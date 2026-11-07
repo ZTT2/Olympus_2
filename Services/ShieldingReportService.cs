@@ -93,14 +93,16 @@ public static class ShieldingReportService
                     col.Spacing(14);
                     col.Item().Element(c => TitleBlock(c, data));
                     col.Item().Element(c => InfoPanels(c, data));
-                    col.Item().Element(c => ResultsTable(c, lines, data.Design.IsCt));
+                    col.Item().Element(c => ResultsTable(c, lines, data.Design));
+                    if (data.Design.IsNm && data.Floorplan is { Sources.Count: > 0 } nmPlan)
+                        col.Item().Element(c => NmSourcesTable(c, nmPlan));
                     col.Item().Element(c => FloorplanSection(c, data));
                     if (data.Floorplan is { Zones.Count: > 0 } fp)
                         col.Item().Element(c => ZonesTable(c, fp));
                     col.Item().Element(c => CalculationDetails(c, lines));
                     if (!string.IsNullOrWhiteSpace(data.Design.Notes))
                         col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Design.Notes!)));
-                    col.Item().Element(c => MethodSection(c, data.Design.IsCt));
+                    col.Item().Element(c => MethodSection(c, data.Design));
                 });
                 page.Footer().Element(f => Footer(f, data));
             });
@@ -126,6 +128,18 @@ public static class ShieldingReportService
     {
         var primary = b.BarrierType == "Primary";
         var wall = b.WallId is null ? null : plan?.Walls.FirstOrDefault(w => w.Id == b.WallId);
+        if (d.IsNm)
+        {
+            var nmSources = plan?.NmSourcesFor(wall)
+                            ?? (b.Distance is > 0 && plan is not null ? plan.NmSourcesAt(b.Distance.Value) : new List<NmSourceInput>());
+            var nm = NmShieldingCalculator.Calculate(new NmBarrierInputs(nmSources, b.Material, b.OccupancyFactor, b.DesignGoal,
+                d.NmHourlyCheck ?? true));
+            var nmAdditional = nm.Ok
+                ? ThicknessParser.AdditionalNeeded(b.Thickness, nm.RequiredThickness, nm.RequiredLeadEquivalent, b.Material)
+                : null;
+            return new BarrierLine(b, nm, nmAdditional);
+        }
+
         if (d.IsCt)
         {
             var ct = CtShieldingCalculator.Calculate(new CtBarrierInputs(
@@ -186,7 +200,7 @@ public static class ShieldingReportService
         c.BorderTop(0.75f).BorderColor(Rule).PaddingTop(5).Row(row =>
         {
             row.RelativeItem().Text(
-                    $"Generated {DateTime.Now.ToString("g", C)} by Olympus · Method: NCRP Report No. 147 (2004)")
+                    $"Generated {DateTime.Now.ToString("g", C)} by Olympus · Method: {(data.Design.IsNm ? "AAPM TG-108 (2006)" : "NCRP Report No. 147 (2004)")}")
                 .FontSize(7.5f).FontColor(Muted);
             row.AutoItem().Text(t =>
             {
@@ -252,6 +266,21 @@ public static class ShieldingReportService
                 ("Barriers", d.Barriers.Count.ToString(C))
             }));
 
+            if (d.IsNm)
+            {
+                var nuclides = data.Floorplan?.Sources.Select(s => s.Nuclide).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+                row.RelativeItem().Element(x => KeyValuePanel(x, "Nuclear medicine (AAPM TG-108 method)", new (string, string?)[]
+                {
+                    ("Source locations", (data.Floorplan?.Sources.Count ?? 0).ToString(C)),
+                    ("Nuclides", nuclides is { Count: > 0 } ? string.Join(", ", nuclides) : null),
+                    ("Patients per week (all locations)", Num(data.Floorplan?.Sources.Sum(s => s.PatientsPerWeek), "0.#")),
+                    ("Design goals", "mSv/week (dose)"),
+                    ("0.02 mSv in any hour", d.NmHourlyCheck ?? true ? "Checked for uncontrolled areas" : "Not checked"),
+                    ("Transmission data", "Per nuclide: TG-108, Oumano 2025, Smith & Stabin lead layers")
+                }));
+                return;
+            }
+
             if (d.IsCt)
             {
                 row.RelativeItem().Element(x => KeyValuePanel(x, "CT workload (NCRP 147 DLP method)", new (string, string?)[]
@@ -287,7 +316,7 @@ public static class ShieldingReportService
         });
     }
 
-    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines, bool ct)
+    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines, ShieldingDesign design)
     {
         Section(c, "Barrier requirements", body =>
         {
@@ -323,7 +352,7 @@ public static class ShieldingReportService
                     {
                         foreach (var title in new[]
                                  {
-                                     "#", "Barrier", "Type", "Adjacent area", "Material", "d (m)", "T", "U", "P (mGy/wk)",
+                                     "#", "Barrier", "Type", "Adjacent area", "Material", "d (m)", "T", "U", design.IsNm ? "P (mSv/wk)" : "P (mGy/wk)",
                                      "Preshielding / K¹sec", "Existing", "Required", "Pb equiv.", "Additional"
                                  })
                             h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(7.5f);
@@ -345,9 +374,11 @@ public static class ShieldingReportService
                         Cell(t, shade).Text(b.Material ?? "—");
                         Cell(t, shade).Text(Num(b.Distance, "0.##"));
                         Cell(t, shade).Text(Num(b.OccupancyFactor, "0.###"));
-                        Cell(t, shade).Text(primary && !ct ? Num(b.UseFactor ?? 1, "0.###") : "—");
+                        Cell(t, shade).Text(primary && !design.IsCt && !design.IsNm ? Num(b.UseFactor ?? 1, "0.###") : "—");
                         Cell(t, shade).Text(Num(b.DesignGoal, "0.###"));
-                        Cell(t, shade).Text(ct
+                        Cell(t, shade).Text(design.IsNm
+                            ? "TG-108 sources"
+                            : design.IsCt
                             ? "CT scatter (DLP)"
                             : primary
                                 ? PreshieldLabel(b)
@@ -402,6 +433,50 @@ public static class ShieldingReportService
                     .FontSize(7.5f).FontColor(Muted);
             });
         }));
+    }
+
+    private static void NmSourcesTable(IContainer c, FloorplanModel fp)
+    {
+        Section(c, "Source locations", body =>
+        {
+            body.Table(t =>
+            {
+                t.ColumnsDefinition(cols =>
+                {
+                    cols.RelativeColumn(1.6f);
+                    cols.RelativeColumn(0.8f);
+                    cols.RelativeColumn(1.1f);
+                    cols.RelativeColumn(0.8f);
+                    cols.RelativeColumn(0.8f);
+                    cols.RelativeColumn(0.8f);
+                    cols.RelativeColumn(1.4f);
+                });
+                t.Header(h =>
+                {
+                    foreach (var title in new[] { "Location", "Nuclide", "Activity", "Patients/wk", "Delay (h)", "Time (h)", "Source" })
+                        h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(7.5f);
+                });
+                var i = 0;
+                foreach (var s in fp.Sources)
+                {
+                    var shade = ++i % 2 == 0;
+                    var n = RadionuclideDataService.Get(s.Nuclide);
+                    var body = s.IsVial
+                        ? "Vial / syringe"
+                        : $"Patient, body × {(s.BodyTransmission ?? n?.DefaultBodyTransmission ?? 1).ToString("0.##", C)}" +
+                          (s.VoidsBeforeArriving ? ", voided × 0.85" : "");
+                    Cell(t, shade).Text(fp.SourceLabel(s)).SemiBold();
+                    Cell(t, shade).Text(s.Nuclide ?? "—");
+                    Cell(t, shade).Text(s.ActivityMBq > 0
+                        ? $"{s.ActivityMBq.ToString("0.#", C)} MBq ({(s.ActivityMBq / 37).ToString("0.##", C)} mCi)"
+                        : "—");
+                    Cell(t, shade).Text(Num(s.PatientsPerWeek, "0.#"));
+                    Cell(t, shade).Text(Num(s.DelayHours, "0.##"));
+                    Cell(t, shade).Text(Num(s.HoursAtLocation, "0.##"));
+                    Cell(t, shade).Text(body);
+                }
+            });
+        });
     }
 
     private static void ZonesTable(IContainer c, FloorplanModel fp)
@@ -488,14 +563,28 @@ public static class ShieldingReportService
         "This report is a design aid. Results must be reviewed and approved by a qualified expert and checked against applicable state regulations before construction."
     };
 
-    private static void MethodSection(IContainer c, bool ct)
+    private static readonly string[] NmMethodLines =
     {
+        "Barrier requirements follow AAPM Task Group 108, PET and PET/CT Shielding Requirements (Madsen et al. 2006), applied to every nuclide in the radionuclide data.",
+        "Weekly dose from each source location: D = N · A₀ · F · f_body · Γ · t · R_t / d², with F = e^(−λ·t_delay) for decay before arriving, R_t = 1.443 · (T½/t) · (1 − e^(−0.693·t/T½)) for decay during the time t, f_body the body transmission (TG-108: 0.64 for F-18 patients; 1 for vials) and × 0.85 when the patient voids first.",
+        "Γ: TG-108's 0.143 µSv·m²/(MBq·h) for F-18; other nuclides use the air-kerma rate constant from Smith & Stabin (2012) taken as dose, unless radionuclide-data.json gives a dose rate constant. Barriers note when the air-kerma value is used.",
+        "Each source location is attenuated by its own nuclide's broad-beam transmission curve; the thickness x solves T · Σ Dᵢ · Bᵢ(x) = P. Where a nuclide has no data for the barrier material, the barrier is not calculated.",
+        "Design goals P in mSv/week: 0.1 for controlled areas, 0.02 for uncontrolled areas. Distances are to an occupied point 0.3 m beyond the barrier.",
+        "When the hourly check is on, uncontrolled areas must also receive no more than 0.02 mSv in any one hour (each location's first hour, one patient at a time, summed; no occupancy factor). The larger thickness is required.",
+        "PET/CT rooms: the CT scanner's own shielding is a separate CT design (NCRP 147 DLP method).",
+        "Additional shielding = max(0, required − existing). Existing values entered as lead equivalents (\"mm Pb\") are compared with the required lead equivalent.",
+        "This report is a design aid. Results must be reviewed and approved by a qualified expert and checked against applicable state regulations before construction."
+    };
+
+    private static void MethodSection(IContainer c, ShieldingDesign design)
+    {
+        var ct = design.IsCt;
         Section(c, "Method and assumptions", body =>
         {
             body.Column(col =>
             {
                 col.Spacing(3);
-                foreach (var line in ct ? CtMethodLines : new[]
+                foreach (var line in design.IsNm ? NmMethodLines : ct ? CtMethodLines : new[]
                          {
                              "Barrier requirements follow NCRP Report No. 147, Structural Shielding Design for Medical X-Ray Imaging Facilities (2004).",
                              "Unshielded air kerma: K(0) = K¹ · U · N / d², with K¹ scaled by W / W_norm. Primary K_P¹ from Table 4.5 (or measured tube output × W); secondary K_sec¹ from Table 4.7 for the selected component.",
