@@ -294,7 +294,7 @@ public class FloorplanCanvasInteractionTests
 
         h.Vm.SetToolCommand.Execute("Source");
         h.Click(new Point(400, 300));
-        Assert.NotNull(h.Vm.Floorplan.Source);
+        Assert.Single(h.Vm.Floorplan.Sources);
         h.Window.Close();
     }
 

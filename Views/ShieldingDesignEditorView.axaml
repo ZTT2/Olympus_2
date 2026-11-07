@@ -584,6 +584,7 @@
                                              ShowDistances="{Binding ShowDistances}"
                                              ShowGrid="{Binding ShowGrid}"
                                              InsertKind="{Binding InsertKind}"
+                                             NewSourceKind="{Binding NewSourceKind}"
                                              InsertImagePath="{Binding InsertImagePath}"
                                              Underlay="{Binding UnderlayImage}"
                                              CursorText="{Binding CursorText}" />
@@ -686,6 +687,23 @@
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
+                                        <Panel IsVisible="{Binding ShowWallSourceChoices}">
+                                            <StackPanel Spacing="4">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Sources" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedWallSourcesDisplay}" />
+                                                </Grid>
+                                                <ItemsControl ItemsSource="{Binding SelectedWallSourceChoices}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:SourceChoice">
+                                                            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsIncluded}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                           Text="The barrier combines every ticked source. Untick sources that can't irradiate it." />
+                                            </StackPanel>
+                                        </Panel>
                                         <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
                                                  MinHeight="60" Text="{Binding SelectedWall.Notes}" />
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -774,6 +792,9 @@
                                     <TextBlock Classes="PropHeading" Text="Source" />
                                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding IsEditable}">
                                         <TextBox shadUi:ControlAssist.Label="Label" Text="{Binding SelectedSource.Label}" />
+                                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kind"
+                                                  ItemsSource="{Binding SourceKindNames}"
+                                                  SelectedItem="{Binding SelectedSourceKindName}" />
                                         <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x (m)" Text="{Binding SelectedSource.X}" />
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y (m)" Text="{Binding SelectedSource.Y}" />
@@ -788,8 +809,14 @@
                                         <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Total workload" />
                                         <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedSourceWorkloadDisplay}" />
                                     </Grid>
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="The workload entered here fills in the Workload section on the Design tab." />
+                                    <Panel IsVisible="{Binding !HasSeveralSources}">
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="With one source, the workload entered here fills in the Workload section on the Design tab." />
+                                    </Panel>
+                                    <Panel IsVisible="{Binding HasSeveralSources}">
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="Each source uses its own patients per week. Sources left at 0 share the Design tab's patients per week equally." />
+                                    </Panel>
                                 </StackPanel>
 
                                 <!-- Symbol / text box / image -->

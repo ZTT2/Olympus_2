@@ -131,7 +131,7 @@ public class ShieldingDesignEditorViewModelTests
         SetWorkload(vm);
         var wall = new FloorplanWall { X1 = 0, Y1 = 0, X2 = 4, Y2 = 0, Name = "North", BarrierType = "Primary" };
         vm.Floorplan.Zones.Add(new FloorplanZone { X = 0, Y = -3, Width = 4, Height = 3, Name = "Office", Occupancy = 1, Controlled = true });
-        vm.Floorplan.Source = new FloorplanSource { X = 2, Y = 1.7 };
+        vm.Floorplan.Sources.Add(new FloorplanSource { X = 2, Y = 1.7 });
         vm.Floorplan.Walls.Add(wall);
 
         var row = Assert.Single(vm.Barriers);
@@ -144,7 +144,7 @@ public class ShieldingDesignEditorViewModelTests
         Assert.False(row.IsSpecReadOnly);        // …but the shielding spec can still be edited
         Assert.False(row.CanRemove);
 
-        vm.Floorplan.Source!.Y = 2.7;
+        vm.Floorplan.Sources[0].Y = 2.7;
         Assert.Equal("3", row.DistanceText);
 
         vm.Floorplan.Walls.Remove(wall);
@@ -336,7 +336,7 @@ public class ShieldingDesignEditorViewModelTests
         SetWorkload(vm);
         vm.Floorplan.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 4, Y2 = 0, Name = "North", Thickness = "1 mm" });
         vm.Floorplan.Walls.Add(new FloorplanWall { X1 = 4, Y1 = 0, X2 = 4, Y2 = 3, Name = "Door 1", Kind = WallKinds.Door });
-        vm.Floorplan.Source = new FloorplanSource { X = 2, Y = 2 };
+        vm.Floorplan.Sources.Add(new FloorplanSource { X = 2, Y = 2 });
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* dialog never shown */ }
         Assert.False(vm.HasValidationMessage, vm.ValidationMessage);
 
@@ -369,7 +369,7 @@ public class ShieldingDesignEditorViewModelTests
         vm.Name = "Saved from editor";
         SetWorkload(vm);
         vm.Floorplan.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 4, Y2 = 0, Name = "North", Thickness = "1 mm" });
-        vm.Floorplan.Source = new FloorplanSource { X = 2, Y = 2 };
+        vm.Floorplan.Sources.Add(new FloorplanSource { X = 2, Y = 2 });
         vm.Floorplan.Items.Add(new FloorplanItem { Kind = FloorplanSymbols.XrayTable, X = 2, Y = 2 });
 
         try

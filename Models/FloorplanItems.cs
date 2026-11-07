@@ -165,6 +165,23 @@ public static class FloorplanSymbols
     public const string WallBucky = "WallBucky";
     public const string XrayTable = "XrayTable";
     public const string XrayTube = "XrayTube";
+    public const string CtGantry = "CtGantry";
+    public const string CtCouch = "CtCouch";
+    public const string RfTable = "RfTable";
+    public const string MobileCArm = "MobileCArm";
+    public const string MiniCArm = "MiniCArm";
+    public const string FixedCArm = "FixedCArm";
+    public const string RollingShield = "RollingShield";
+    public const string CeilingShield = "CeilingShield";
+    public const string SpectCamera = "SpectCamera";
+    public const string PetCtGantry = "PetCtGantry";
+    public const string ImagingTable = "ImagingTable";
+    public const string UptakeChair = "UptakeChair";
+    public const string DoseCalibrator = "DoseCalibrator";
+    public const string LBlock = "LBlock";
+    public const string FumeHood = "FumeHood";
+    public const string ShieldedWaste = "ShieldedWaste";
+    public const string SourceSafe = "SourceSafe";
     public const string Monitor = "Monitor";
     public const string Desk = "Desk";
     public const string Cabinet = "Cabinet";
@@ -188,9 +205,26 @@ public static class FloorplanSymbols
         new(DoubleDoor, "Double door", "Architecture", 1.6, 0.8, "DoorOpen"),
         new(SlidingDoor, "Sliding door", "Architecture", 1.0, 0.12, "DoorClosed"),
         new(Window, "Window", "Architecture", 1.2, 0.15, "AppWindow"),
-        new(XrayTable, "X-ray table", "Imaging equipment", 2.2, 0.8, "Bed"),
-        new(XrayTube, "X-ray tube", "Imaging equipment", 0.7, 0.45, "Radiation"),
-        new(WallBucky, "Wall bucky", "Imaging equipment", 0.75, 0.45, "PanelTop"),
+        new(XrayTable, "X-ray table", "X-ray", 2.2, 0.8, "Bed"),
+        new(XrayTube, "X-ray tube", "X-ray", 0.7, 0.45, "Radiation"),
+        new(WallBucky, "Wall bucky", "X-ray", 0.75, 0.45, "PanelTop"),
+        new(CtGantry, "CT gantry", "CT", 2.1, 0.95, "ScanLine"),
+        new(CtCouch, "CT couch", "CT", 2.6, 0.6, "BedSingle"),
+        new(RfTable, "R&F table", "Fluoroscopy", 2.4, 0.95, "BedSingle"),
+        new(MobileCArm, "Mobile C-arm", "Fluoroscopy", 1.9, 0.85, "Orbit"),
+        new(MiniCArm, "Mini C-arm", "Fluoroscopy", 1.0, 0.6, "Orbit"),
+        new(FixedCArm, "Fixed C-arm", "Fluoroscopy", 1.2, 1.2, "Orbit"),
+        new(RollingShield, "Rolling lead shield", "Fluoroscopy", 0.9, 0.25, "ShieldHalf"),
+        new(CeilingShield, "Ceiling shield", "Fluoroscopy", 0.6, 0.08, "ShieldHalf"),
+        new(SpectCamera, "SPECT gamma camera", "Nuclear medicine", 2.2, 1.6, "Donut"),
+        new(PetCtGantry, "PET/CT gantry", "Nuclear medicine", 2.3, 1.9, "Donut"),
+        new(ImagingTable, "Imaging table", "Nuclear medicine", 2.4, 0.55, "BedSingle"),
+        new(UptakeChair, "Uptake chair", "Nuclear medicine", 0.85, 1.0, "Armchair"),
+        new(DoseCalibrator, "Dose calibrator", "Nuclear medicine", 0.45, 0.45, "Cylinder"),
+        new(LBlock, "L-block", "Nuclear medicine", 0.6, 0.45, "RectangleHorizontal"),
+        new(FumeHood, "Fume hood / hot cell", "Nuclear medicine", 1.2, 0.8, "FlaskConical"),
+        new(ShieldedWaste, "Shielded waste", "Nuclear medicine", 0.5, 0.5, "Cylinder"),
+        new(SourceSafe, "Source safe", "Nuclear medicine", 0.6, 0.5, "Vault"),
         new(Monitor, "Monitor", "Furniture & IT", 0.6, 0.22, "Monitor"),
         new(Keyboard, "Keyboard", "Furniture & IT", 0.45, 0.16, "Keyboard"),
         new(Desk, "Desk", "Furniture & IT", 1.5, 0.75, "Table2"),

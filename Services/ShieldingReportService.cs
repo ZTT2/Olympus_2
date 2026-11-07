@@ -74,7 +74,7 @@ public static class ShieldingReportService
     public static void Generate(ShieldingReportData data, Stream output)
     {
         Configure();
-        var lines = data.Design.Barriers.Select(b => Calculate(data.Design, b)).ToList();
+        var lines = data.Design.Barriers.Select(b => Calculate(data.Design, b, data.Floorplan)).ToList();
 
         Document.Create(doc =>
         {
@@ -118,9 +118,11 @@ public static class ShieldingReportService
 
     // ------------------------------------------------------------------ calculation
 
-    private static BarrierLine Calculate(ShieldingDesign d, ShieldingBarrier b)
+    private static BarrierLine Calculate(ShieldingDesign d, ShieldingBarrier b, FloorplanModel? plan)
     {
         var primary = b.BarrierType == "Primary";
+        var wall = b.WallId is null ? null : plan?.Walls.FirstOrDefault(w => w.Id == b.WallId);
+        var sources = plan?.CombinedSourcesFor(wall, d.PatientsPerWeek, d.WorkloadPerPatient);
         var result = ArcherCalculator.Calculate(new BarrierInputs(
             d.WorkloadDistribution,
             d.PatientsPerWeek,
@@ -135,7 +137,8 @@ public static class ShieldingReportService
             b.PreshieldingCustom,
             d.BeamKvp,
             d.TubeOutput,
-            b.SecondaryKerma));
+            b.SecondaryKerma,
+            sources));
 
         var additional = result.Ok
             ? ThicknessParser.AdditionalNeeded(b.Thickness, result.RequiredThickness, result.RequiredLeadEquivalent, b.Material)

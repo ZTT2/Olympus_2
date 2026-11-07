@@ -27,7 +27,7 @@ public class FloorplanModelTests
         m.Walls.Add(new FloorplanWall { X1 = 4, Y1 = 0, X2 = 4, Y2 = 4, Name = "East" });
         m.Zones.Add(new FloorplanZone { X = 0, Y = -3, Width = 4, Height = 3, Name = "Corridor", Occupancy = 0.2 });
         m.Zones.Add(new FloorplanZone { X = 4, Y = 0, Width = 3, Height = 4, Name = "Office", Controlled = true });
-        m.Source = new FloorplanSource { X = 2, Y = 2 };
+        m.Sources.Add(new FloorplanSource { X = 2, Y = 2 });
         return m;
     }
 
@@ -44,7 +44,7 @@ public class FloorplanModelTests
     public void Distance_needs_a_source()
     {
         var m = Room();
-        m.Source = null;
+        m.Sources.Clear();
         Assert.Null(m.DistanceFor(m.Walls[0]));
     }
 
@@ -101,8 +101,8 @@ public class FloorplanModelTests
         w.LabelRotation = 45;
         m.Zones[0].Color = "#30A46C";
         m.Zones[0].Description = "Main corridor";
-        m.Source!.PatientsPerWeek = 120;
-        m.Source.WorkloadPerPatient = 2.5;
+        m.Sources[0].PatientsPerWeek = 120;
+        m.Sources[0].WorkloadPerPatient = 2.5;
         m.GridSize = 0.1;
         m.Items.Add(new FloorplanItem
         {
@@ -127,7 +127,7 @@ public class FloorplanModelTests
         Assert.Equal("#30A46C", copy.Zones[0].Color);
         Assert.Equal(0.2, copy.Zones[0].Occupancy);
         Assert.True(copy.Zones[1].Controlled);
-        Assert.Equal(120, copy.Source!.PatientsPerWeek);
+        Assert.Equal(120, copy.Sources[0].PatientsPerWeek);
         Assert.Equal(0.1, copy.GridSize);
         Assert.Equal(2, copy.Items.Count);
         var door = copy.Items[0];
@@ -207,8 +207,8 @@ public class FloorplanChangeTrackerTests
         m.Items.Add(item);                                   // item added
         item.Rotation = 90;                                  // added item edited
         m.Zones.Add(new FloorplanZone());                    // zone added
-        m.Source = new FloorplanSource();                    // source placed
-        m.Source.X = 1;                                      // source moved
+        m.Sources.Add(new FloorplanSource());                    // source placed
+        m.Sources[0].X = 1;                                      // source moved
         m.GridSize = 0.5;                                    // model setting
         wall.LabelRotation = 15;                             // label rotated
         Assert.Equal(8, count);

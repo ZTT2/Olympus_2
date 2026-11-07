@@ -18,7 +18,7 @@ public class RenderingTests
         m.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North", Thickness = "1/16 in" });
         m.Walls.Add(new FloorplanWall { X1 = 6, Y1 = 0, X2 = 6, Y2 = 4, Name = "East", BarrierType = "Primary" });
         m.Zones.Add(new FloorplanZone { X = 0, Y = -3, Width = 6, Height = 3, Name = "Corridor" });
-        m.Source = new FloorplanSource { X = 3, Y = 2 };
+        m.Sources.Add(new FloorplanSource { X = 3, Y = 2 });
         return m;
     }
 

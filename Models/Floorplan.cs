@@ -19,22 +19,28 @@ public partial class FloorplanModel : ObservableObject
 
     /// <summary>Symbols (doors, equipment, furniture, people), text boxes and images. Annotation only.</summary>
     public ObservableCollection<FloorplanItem> Items { get; set; } = new();
-    private FloorplanSource? _source;
 
-    public FloorplanSource? Source
+    /// <summary>
+    /// Radiation source positions (x-ray tube, CT isocentre, nuclear medicine source locations). Every
+    /// barrier combines all of them unless the wall singles some out (<see cref="FloorplanWall.SourceIds"/>).
+    /// </summary>
+    public ObservableCollection<FloorplanSource> Sources { get; set; } = new();
+
+    /// <summary>
+    /// Reads the single <c>"Source"</c> saved by designs made before the source list. Never written.
+    /// </summary>
+    [JsonPropertyName("Source")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public FloorplanSource? LegacySource
     {
-        get => _source;
+        get => null;
         set
         {
-            if (ReferenceEquals(_source, value)) return;
-            _source = value;
-            OnPropertyChanged();
-            SourceChanged?.Invoke();
+            if (value is not null && Sources.All(s => s.Id != value.Id))
+                Sources.Insert(0, value);
         }
     }
-
-    /// <summary>Raised when the source is placed, replaced or removed.</summary>
-    public event Action? SourceChanged;
 
     /// <summary>Snap increment in metres.</summary>
     [ObservableProperty] private double _gridSize = 0.25;
@@ -54,7 +60,7 @@ public partial class FloorplanModel : ObservableObject
     [ObservableProperty] private double _underlayOpacity = 0.45;
 
     [JsonIgnore]
-    public bool IsEmpty => Walls.Count == 0 && Zones.Count == 0 && Items.Count == 0 && Source is null;
+    public bool IsEmpty => Walls.Count == 0 && Zones.Count == 0 && Items.Count == 0 && Sources.Count == 0;
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
@@ -76,27 +82,106 @@ public partial class FloorplanModel : ObservableObject
 
     // ------------------------------------------------------------ geometry
 
-    /// <summary>Calculated source-to-occupied-point distance for a wall, in metres (null without a source).</summary>
-    public double? DistanceFor(FloorplanWall wall)
+    /// <summary>
+    /// The sources a wall's barrier calculation uses: all of them, or only those listed in
+    /// <see cref="FloorplanWall.SourceIds"/> (ids that no longer exist are ignored; if none are left, all are used).
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<FloorplanSource> IncludedSources(FloorplanWall wall)
     {
-        if (Source is null) return null;
-        var p = new Point(Source.X, Source.Y);
-        return Geometry2D.DistanceToSegment(p, wall.Start, wall.End) + OccupiedPointOffset;
+        if (wall.SourceIds is { Count: > 0 } ids)
+        {
+            var chosen = Sources.Where(s => ids.Contains(s.Id)).ToList();
+            if (chosen.Count > 0) return chosen;
+        }
+
+        return Sources.ToList();
+    }
+
+    /// <summary>Source-to-occupied-point distance (m) from one source to a wall.</summary>
+    public double DistanceFor(FloorplanWall wall, FloorplanSource source) =>
+        Geometry2D.DistanceToSegment(new Point(source.X, source.Y), wall.Start, wall.End) + OccupiedPointOffset;
+
+    /// <summary>The included source nearest the wall (null without a source).</summary>
+    public FloorplanSource? NearestSource(FloorplanWall wall) =>
+        IncludedSources(wall).OrderBy(s => DistanceFor(wall, s)).FirstOrDefault();
+
+    /// <summary>Distance (m) from the nearest included source to the occupied point beyond a wall (null without a source).</summary>
+    public double? DistanceFor(FloorplanWall wall) =>
+        NearestSource(wall) is { } s ? DistanceFor(wall, s) : null;
+
+    /// <summary>
+    /// Each included source's share of a wall's barrier calculation. A source with its own patients per week
+    /// uses it (and its own workload per patient when set); sources without one share the design's patients
+    /// per week equally, so one source with no workload of its own reproduces the design-level calculation.
+    /// Sources whose share would be zero are left out.
+    /// </summary>
+    public System.Collections.Generic.List<SourceContribution> ContributionsFor(
+        FloorplanWall wall, double? designPatientsPerWeek, double? designWorkloadPerPatient)
+    {
+        if (Sources.Count == 1)
+        {
+            // One source carries the design's workload (the editor keeps the two in step).
+            var only = Sources[0];
+            return designPatientsPerWeek is > 0
+                ? new() { new SourceContribution(SourceLabel(only), DistanceFor(wall, only), designPatientsPerWeek.Value, designWorkloadPerPatient) }
+                : new();
+        }
+
+        var sharing = Sources.Count(s => s.PatientsPerWeek <= 0);
+        var list = new System.Collections.Generic.List<SourceContribution>();
+        foreach (var s in IncludedSources(wall))
+        {
+            double n = s.PatientsPerWeek > 0
+                ? s.PatientsPerWeek
+                : designPatientsPerWeek is > 0 && sharing > 0 ? designPatientsPerWeek.Value / sharing : 0;
+            if (n <= 0) continue;
+            double? w = s.WorkloadPerPatient > 0 ? s.WorkloadPerPatient : designWorkloadPerPatient;
+            list.Add(new SourceContribution(SourceLabel(s), DistanceFor(wall, s), n, w));
+        }
+
+        return list;
     }
 
     /// <summary>
-    /// The zone on the far side of the wall from the source: either the one the user chose, or
-    /// the zone containing a point just beyond the wall along the source-to-wall direction.
+    /// The per-source inputs for a barrier calculation, or null when the barrier is calculated from its own
+    /// distance: no wall, fewer than two sources, or no source with any workload.
+    /// </summary>
+    public System.Collections.Generic.List<SourceContribution>? CombinedSourcesFor(
+        FloorplanWall? wall, double? designPatientsPerWeek, double? designWorkloadPerPatient)
+    {
+        if (wall is null || Sources.Count < 2) return null;
+        var list = ContributionsFor(wall, designPatientsPerWeek, designWorkloadPerPatient);
+        return list.Count == 0 ? null : list;
+    }
+
+    /// <summary>Removes a source and drops it from every wall that singled it out.</summary>
+    public void RemoveSource(FloorplanSource source)
+    {
+        if (!Sources.Remove(source)) return;
+        foreach (var w in Walls.Where(w => w.SourceIds?.Contains(source.Id) == true))
+        {
+            var rest = w.SourceIds!.Where(id => id != source.Id).ToList();
+            w.SourceIds = rest.Count == 0 ? null : rest;
+        }
+    }
+
+    /// <summary>A source's label, or "Source n" when it has none.</summary>
+    public string SourceLabel(FloorplanSource source) =>
+        string.IsNullOrWhiteSpace(source.Label) ? $"Source {Sources.IndexOf(source) + 1}" : source.Label!;
+
+    /// <summary>
+    /// The zone on the far side of the wall from the nearest included source: either the one the user chose,
+    /// or the zone containing a point just beyond the wall along the source-to-wall direction.
     /// </summary>
     public FloorplanZone? AdjacentZoneFor(FloorplanWall wall)
     {
         if (!string.IsNullOrEmpty(wall.AdjacentZoneId))
             return Zones.FirstOrDefault(z => z.Id == wall.AdjacentZoneId);
 
-        if (Source is null)
+        if (NearestSource(wall) is not { } source)
             return null;
 
-        var s = new Point(Source.X, Source.Y);
+        var s = new Point(source.X, source.Y);
         var c = Geometry2D.ClosestPointOnSegment(s, wall.Start, wall.End);
         double dx = c.X - s.X, dy = c.Y - s.Y;
         var len = Math.Sqrt(dx * dx + dy * dy);
@@ -122,7 +207,6 @@ public partial class FloorplanModel : ObservableObject
 public sealed class FloorplanChangeTracker : IDisposable
 {
     private readonly FloorplanModel _model;
-    private FloorplanSource? _trackedSource;
 
     public FloorplanChangeTracker(FloorplanModel model)
     {
@@ -130,12 +214,12 @@ public sealed class FloorplanChangeTracker : IDisposable
         _model.Walls.CollectionChanged += OnCollectionChanged;
         _model.Zones.CollectionChanged += OnCollectionChanged;
         _model.Items.CollectionChanged += OnCollectionChanged;
-        _model.SourceChanged += OnSourceChanged;
+        _model.Sources.CollectionChanged += OnCollectionChanged;
         _model.PropertyChanged += OnModelPropertyChanged;
         foreach (var w in _model.Walls) w.PropertyChanged += OnItemChanged;
         foreach (var z in _model.Zones) z.PropertyChanged += OnItemChanged;
         foreach (var i in _model.Items) i.PropertyChanged += OnItemChanged;
-        TrackSource();
+        foreach (var s in _model.Sources) s.PropertyChanged += OnItemChanged;
     }
 
     public event Action? Changed;
@@ -145,12 +229,12 @@ public sealed class FloorplanChangeTracker : IDisposable
         _model.Walls.CollectionChanged -= OnCollectionChanged;
         _model.Zones.CollectionChanged -= OnCollectionChanged;
         _model.Items.CollectionChanged -= OnCollectionChanged;
-        _model.SourceChanged -= OnSourceChanged;
+        _model.Sources.CollectionChanged -= OnCollectionChanged;
         _model.PropertyChanged -= OnModelPropertyChanged;
         foreach (var w in _model.Walls) w.PropertyChanged -= OnItemChanged;
         foreach (var z in _model.Zones) z.PropertyChanged -= OnItemChanged;
         foreach (var i in _model.Items) i.PropertyChanged -= OnItemChanged;
-        if (_trackedSource is not null) _trackedSource.PropertyChanged -= OnItemChanged;
+        foreach (var s in _model.Sources) s.PropertyChanged -= OnItemChanged;
     }
 
     private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -164,27 +248,10 @@ public sealed class FloorplanChangeTracker : IDisposable
         Changed?.Invoke();
     }
 
-    private void OnSourceChanged()
-    {
-        TrackSource();
-        Changed?.Invoke();
-    }
-
-    private void TrackSource()
-    {
-        if (_trackedSource is not null) _trackedSource.PropertyChanged -= OnItemChanged;
-        _trackedSource = _model.Source;
-        if (_trackedSource is not null) _trackedSource.PropertyChanged += OnItemChanged;
-    }
-
     private void OnItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Changed?.Invoke();
 
-    // Source replacement is reported through SourceChanged; everything else (grid, offset, underlay) here.
-    private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName != nameof(FloorplanModel.Source))
-            Changed?.Invoke();
-    }
+    // Grid, offset and underlay settings.
+    private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Changed?.Invoke();
 }
 
 /// <summary>The kinds of barrier a floorplan wall can be drawn as.</summary>
@@ -251,6 +318,12 @@ public partial class FloorplanWall : ObservableObject
 
     /// <summary>Zone on the other side of the wall; null = detect automatically.</summary>
     [ObservableProperty] private string? _adjacentZoneId;
+
+    /// <summary>
+    /// Sources this barrier is calculated for (<see cref="FloorplanSource.Id"/>s); null or empty = every source.
+    /// Replace the list to change it, so the change is reported.
+    /// </summary>
+    [ObservableProperty] private System.Collections.Generic.List<string>? _sourceIds;
 
     [ObservableProperty] private string? _notes;
 
@@ -332,11 +405,40 @@ public partial class FloorplanZone : ObservableObject
     public bool Contains(Point p) => Bounds.Contains(p);
 }
 
+/// <summary>
+/// One source's share of a barrier calculation: its source-to-occupied-point distance (m), patients per
+/// week and workload per patient (mA·min; null = the design's).
+/// </summary>
+public sealed record SourceContribution(string Label, double Distance, double PatientsPerWeek, double? WorkloadPerPatient = null);
+
+/// <summary>What a floorplan source stands for.</summary>
+public static class FloorplanSourceKinds
+{
+    public const string XrayTube = "XrayTube";
+    public const string CtIsocentre = "CtIsocentre";
+    public const string NmSourceLocation = "NmSourceLocation";
+
+    public static readonly string[] All = { XrayTube, CtIsocentre, NmSourceLocation };
+
+    public static string DisplayName(string? kind) => kind switch
+    {
+        CtIsocentre => "CT isocentre",
+        NmSourceLocation => "NM source location",
+        _ => "X-ray tube"
+    };
+}
+
+/// <summary>A radiation source position on a floorplan (see <see cref="FloorplanSourceKinds"/>).</summary>
 public partial class FloorplanSource : ObservableObject
 {
+    [ObservableProperty] private string _id = Guid.NewGuid().ToString("N");
+    [ObservableProperty] private string _kind = FloorplanSourceKinds.XrayTube;
     [ObservableProperty] private double _x;
     [ObservableProperty] private double _y;
     [ObservableProperty] private string? _label = "X-ray tube";
+
+    /// <summary>The floorplan item this source sits on and moves with ("Use as source location"); null = free.</summary>
+    [ObservableProperty] private string? _linkedItemId;
     /// <summary>Patients per week (0 = not set).</summary>
     [ObservableProperty] private double _patientsPerWeek;
 

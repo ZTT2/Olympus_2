@@ -68,6 +68,16 @@ public class FloorplanCanvas : Control
     public static readonly StyledProperty<string?> InsertKindProperty =
         AvaloniaProperty.Register<FloorplanCanvas, string?>(nameof(InsertKind));
 
+    /// <summary>The kind of source the Source tool adds (a <see cref="FloorplanSourceKinds"/> value).</summary>
+    public static readonly StyledProperty<string> NewSourceKindProperty =
+        AvaloniaProperty.Register<FloorplanCanvas, string>(nameof(NewSourceKind), FloorplanSourceKinds.XrayTube);
+
+    public string NewSourceKind
+    {
+        get => GetValue(NewSourceKindProperty);
+        set => SetValue(NewSourceKindProperty, value);
+    }
+
     /// <summary>Asset path of the image the Insert tool places when <see cref="InsertKind"/> is Image.</summary>
     public static readonly StyledProperty<string?> InsertImagePathProperty =
         AvaloniaProperty.Register<FloorplanCanvas, string?>(nameof(InsertImagePath));
@@ -122,6 +132,7 @@ public class FloorplanCanvas : Control
     private Point _dragStartWorld;
     private Vector _panStartOffset;
     private FloorplanWall? _dragWall;
+    private FloorplanSource? _dragSource;
     private FloorplanZone? _dragZone;
     private FloorplanItem? _dragItem;
     private Point _itemAnchor; // opposite corner while resizing
@@ -391,16 +402,26 @@ public class FloorplanCanvas : Control
             }
             case FloorplanTool.Source:
             {
-                var p = Snap(world, null);
-                if (Model.Source is null)
-                    Model.Source = new FloorplanSource { X = p.X, Y = p.Y };
-                else
+                // Clicking an existing source picks it up; anywhere else adds another source.
+                if (HitTest(screen) is FloorplanSource existing)
                 {
-                    Model.Source.X = p.X;
-                    Model.Source.Y = p.Y;
+                    _dragSource = existing;
+                    SelectedItem = existing;
+                    _o1 = existing.X;
+                    _o2 = existing.Y;
+                    BeginDrag(DragMode.MoveSource, e);
+                    break;
                 }
 
-                SelectedItem = Model.Source;
+                var p = Snap(world, null);
+                var source = new FloorplanSource
+                {
+                    X = p.X, Y = p.Y, Kind = NewSourceKind,
+                    Label = FloorplanSourceKinds.DisplayName(NewSourceKind) + (Model.Sources.Count > 0 ? $" {Model.Sources.Count + 1}" : "")
+                };
+                Model.Sources.Add(source);
+                _dragSource = source;
+                SelectedItem = source;
                 _o1 = p.X;
                 _o2 = p.Y;
                 BeginDrag(DragMode.MoveSource, e);
@@ -532,6 +553,7 @@ public class FloorplanCanvas : Control
         switch (hit)
         {
             case FloorplanSource s:
+                _dragSource = s;
                 _o1 = s.X;
                 _o2 = s.Y;
                 BeginDrag(DragMode.MoveSource, e);
@@ -696,7 +718,7 @@ public class FloorplanCanvas : Control
                 rw.LabelRotation = deg;
                 break;
             }
-            case DragMode.MoveSource when Model?.Source is { } src:
+            case DragMode.MoveSource when _dragSource is { } src:
             {
                 var p = Snap(new Point(_o1, _o2) + (world - _dragStartWorld), null);
                 src.X = p.X;
@@ -838,8 +860,8 @@ public class FloorplanCanvas : Control
                 foreach (var wall in Model.Walls.Where(x => x.AdjacentZoneId == z.Id))
                     wall.AdjacentZoneId = null;
                 break;
-            case FloorplanSource:
-                Model.Source = null;
+            case FloorplanSource src:
+                Model.RemoveSource(src);
                 break;
             case FloorplanItem i:
                 Model.Items.Remove(i);
@@ -857,8 +879,9 @@ public class FloorplanCanvas : Control
         var model = Model;
         if (model is null) return null;
 
-        if (model.Source is { } s && Geometry2D.Distance(screen, ToScreen(new Point(s.X, s.Y))) <= 14)
-            return s;
+        foreach (var s in model.Sources.Reverse())
+            if (Geometry2D.Distance(screen, ToScreen(new Point(s.X, s.Y))) <= 14)
+                return s;
 
         // Items sit on top of walls (a door over its wall), so they are picked first.
         var w0 = ToWorld(screen);
@@ -1070,7 +1093,7 @@ public static class FloorplanRenderer
             Add(z.Bounds);
         foreach (var i in model.Items)
             Add(i.Bounds);
-        if (model.Source is { } s)
+        foreach (var s in model.Sources)
             Add(new Rect(s.X, s.Y, 0.01, 0.01));
         if (underlay is not null && UnderlayRect(model, underlay) is { } u)
             Add(u);
@@ -1123,19 +1146,25 @@ public static class FloorplanRenderer
             DrawLabelBlock(ctx, pal, r.Center, lines, r.Width - 8, bold: true);
         }
 
-        // Distance lines (source -> closest point on each wall)
-        if (showDistances && model.Source is { } src)
+        // Distance lines: from the selected source to every wall it is included in; otherwise from the
+        // nearest included source of each wall (one line per wall keeps the plan readable).
+        if (showDistances && model.Sources.Count > 0)
         {
-            var sp = new Point(src.X, src.Y);
             var distPen = new Pen(pal.Distance, 1, new DashStyle(new double[] { 3, 3 }, 0));
+            var selectedSource = selected as FloorplanSource;
             foreach (var w in model.Walls)
             {
                 if (w.Length < 0.01) continue;
+                var src = selectedSource is not null
+                    ? model.IncludedSources(w).Contains(selectedSource) ? selectedSource : null
+                    : model.NearestSource(w);
+                if (src is null) continue;
+                var sp = new Point(src.X, src.Y);
                 var c = Geometry2D.ClosestPointOnSegment(sp, w.Start, w.End);
                 var a = view.ToScreen(sp);
                 var b = view.ToScreen(c);
                 ctx.DrawLine(distPen, a, b);
-                var d = model.DistanceFor(w) ?? 0;
+                var d = model.DistanceFor(w, src);
                 var mid = new Point((a.X + b.X) / 2, (a.Y + b.Y) / 2);
                 DrawTag(ctx, pal, mid, string.Format(CultureInfo.CurrentCulture, "d = {0:0.00} m", d));
             }
@@ -1234,8 +1263,8 @@ public static class FloorplanRenderer
             DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y + sz.Height)));
         }
 
-        // Source
-        if (model.Source is { } s)
+        // Sources
+        foreach (var s in model.Sources)
         {
             var p = view.ToScreen(new Point(s.X, s.Y));
             var isSel = ReferenceEquals(s, selected);
@@ -1244,7 +1273,7 @@ public static class FloorplanRenderer
             var cross = new Pen(pal.Background, 1.5);
             ctx.DrawLine(cross, new Point(p.X - 4, p.Y), new Point(p.X + 4, p.Y));
             ctx.DrawLine(cross, new Point(p.X, p.Y - 4), new Point(p.X, p.Y + 4));
-            DrawTag(ctx, pal, new Point(p.X, p.Y + 28), s.Label ?? "Source", bold: true);
+            DrawTag(ctx, pal, new Point(p.X, p.Y + 28), model.SourceLabel(s), bold: true);
         }
     }
 

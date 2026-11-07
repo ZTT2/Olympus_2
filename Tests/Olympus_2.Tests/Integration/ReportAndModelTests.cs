@@ -102,7 +102,7 @@ public class ShieldingReportTests
     {
         var plan = new FloorplanModel();
         plan.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 5, Y2 = 0, Name = "North" });
-        plan.Source = new FloorplanSource { X = 2, Y = 2 };
+        plan.Sources.Add(new FloorplanSource { X = 2, Y = 2 });
         var png = ExportService.RenderFloorplanPng(plan, null, showGrid: false)!;
 
         var without = ShieldingReportService.GeneratePdf(Data());

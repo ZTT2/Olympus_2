@@ -29,6 +29,27 @@ public enum ShieldingEditorMode
 /// <summary>An entry in the "adjacent area" drop-down of a wall (Id null = detect automatically).</summary>
 public sealed record ZoneChoice(string? Id, string Name);
 
+/// <summary>One source in the selected barrier's "Sources" checklist.</summary>
+public sealed partial class SourceChoice : ObservableObject
+{
+    private readonly Action<SourceChoice> _toggled;
+
+    public SourceChoice(string id, string label, bool included, Action<SourceChoice> toggled)
+    {
+        Id = id;
+        Label = label;
+        _isIncluded = included;
+        _toggled = toggled;
+    }
+
+    public string Id { get; }
+    public string Label { get; }
+
+    [ObservableProperty] private bool _isIncluded;
+
+    partial void OnIsIncludedChanged(bool value) => _toggled(this);
+}
+
 /// <summary>
 /// Dialog used for creating, viewing and editing a shielding design. View mode shows the same
 /// layout read-only, with an "Edit" button that switches the dialog into edit mode in place.
@@ -54,7 +75,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _revisionText;
     [ObservableProperty] private string? _designType;
-    [ObservableProperty] private string? _calculationMethod;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(NewSourceKind))] private string? _calculationMethod;
     [ObservableProperty] private string? _status;
     [ObservableProperty] private string? _designer;
     [ObservableProperty] private string? _workloadDistribution;
@@ -227,6 +248,74 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
 
     public ObservableCollection<ZoneChoice> ZoneChoices { get; } = new();
 
+    /// <summary>The selected barrier's sources, ticked when included in its calculation.</summary>
+    public ObservableCollection<SourceChoice> SelectedWallSourceChoices { get; } = new();
+
+    /// <summary>The checklist only matters once there is more than one source.</summary>
+    public bool ShowWallSourceChoices => IsWallSelected && Floorplan.Sources.Count > 1;
+
+    public string SelectedWallSourcesDisplay => SelectedWall is { } w
+        ? Floorplan.IncludedSources(w).Count is var k && k == Floorplan.Sources.Count
+            ? $"All sources ({k})"
+            : $"{k} of {Floorplan.Sources.Count} sources"
+        : "—";
+
+    /// <summary>The kind of source the Source tool adds, from the calculation method.</summary>
+    public string NewSourceKind => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) switch
+    {
+        ShieldingOptions.MethodCt => FloorplanSourceKinds.CtIsocentre,
+        ShieldingOptions.MethodNuclearMedicine => FloorplanSourceKinds.NmSourceLocation,
+        _ => FloorplanSourceKinds.XrayTube
+    };
+
+    public string[] SourceKindNames { get; } = FloorplanSourceKinds.All.Select(FloorplanSourceKinds.DisplayName).ToArray();
+
+    /// <summary>The selected source's kind, by display name.</summary>
+    public string? SelectedSourceKindName
+    {
+        get => SelectedSource is { } s ? FloorplanSourceKinds.DisplayName(s.Kind) : null;
+        set
+        {
+            var kind = FloorplanSourceKinds.All.FirstOrDefault(k => FloorplanSourceKinds.DisplayName(k) == value);
+            if (SelectedSource is { } s && kind is not null && s.Kind != kind)
+            {
+                s.Kind = kind;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Several sources each carry their own workload; one source uses the design's.</summary>
+    public bool HasSeveralSources => Floorplan.Sources.Count > 1;
+
+    private void RebuildWallSourceChoices()
+    {
+        var wanted = SelectedWall is { } w
+            ? Floorplan.Sources.Select(s => (s.Id, Label: Floorplan.SourceLabel(s), Included: Floorplan.IncludedSources(w).Contains(s))).ToList()
+            : new List<(string Id, string Label, bool Included)>();
+        if (wanted.SequenceEqual(SelectedWallSourceChoices.Select(c => (c.Id, c.Label, Included: c.IsIncluded))))
+            return;
+
+        SelectedWallSourceChoices.Clear();
+        foreach (var (id, label, included) in wanted)
+            SelectedWallSourceChoices.Add(new SourceChoice(id, label, included, OnSourceChoiceToggled));
+    }
+
+    private void OnSourceChoiceToggled(SourceChoice choice)
+    {
+        if (SelectedWall is not { } w || IsReadOnly) return;
+        var ids = SelectedWallSourceChoices.Where(c => c.IsIncluded).Select(c => c.Id).ToList();
+        if (ids.Count == 0)
+        {
+            // A barrier needs at least one source.
+            choice.IsIncluded = true;
+            return;
+        }
+
+        w.SourceIds = ids.Count == Floorplan.Sources.Count ? null : ids;
+        OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
+    }
+
     public bool HasBarriers => Barriers.Count > 0;
     public string BarrierCountDisplay => Barriers.Count == 1 ? "1 barrier" : $"{Barriers.Count} barriers";
 
@@ -317,6 +406,11 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         // Editing a text box (loaded from a saved design) lets its height follow the text again.
         if (value is FloorplanItem { IsText: true } t && !IsReadOnly)
             t.AutoFit = true;
+
+        RebuildWallSourceChoices();
+        OnPropertyChanged(nameof(ShowWallSourceChoices));
+        OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
+        OnPropertyChanged(nameof(SelectedSourceKindName));
     }
     public bool IsElementSelected => SelectedElement is not null;
     public bool IsSymbolSelected => SelectedElement is { IsSymbol: true };
@@ -330,7 +424,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         FloorplanTool.Door => "Drag to draw a door (a thinner barrier). Ends snap to walls; Shift for horizontal/vertical.",
         FloorplanTool.Window => "Drag to draw a window (a thin, hollow barrier). Ends snap to walls; Shift for horizontal/vertical.",
         FloorplanTool.Zone => "Drag a rectangle over the room on the other side of a barrier.",
-        FloorplanTool.Source => "Click to place the x-ray source (one per design).",
+        FloorplanTool.Source => "Click to add a source; click an existing source to move it. Every barrier combines all sources unless you single some out.",
         FloorplanTool.Pan => "Drag to move the view. Scroll or + / − to zoom.",
         FloorplanTool.Insert => InsertKind switch
         {
@@ -440,6 +534,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
 
             foreach (var row in Barriers)
             {
+                var wall = row.WallId is null ? null : Floorplan.Walls.FirstOrDefault(x => x.Id == row.WallId);
                 var result = ArcherCalculator.Calculate(new BarrierInputs(
                     WorkloadDistribution, n, w,
                     IsPrimary: row.IsPrimary,
@@ -452,7 +547,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
                     CustomPreshielding: ParseNumber(row.PreshieldingCustomText),
                     Kvp: BeamKvp,
                     TubeOutput: ParseNumber(TubeOutputText),
-                    SecondaryComponent: row.SecondaryKerma));
+                    SecondaryComponent: row.SecondaryKerma,
+                    Sources: Floorplan.CombinedSourcesFor(wall, n, w)));
                 row.ApplyResult(result);
                 if (!result.Ok)
                 {
@@ -576,8 +672,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
                 foreach (var wall in Floorplan.Walls.Where(x => x.AdjacentZoneId == z.Id))
                     wall.AdjacentZoneId = null;
                 break;
-            case FloorplanSource:
-                Floorplan.Source = null;
+            case FloorplanSource src:
+                Floorplan.RemoveSource(src);
                 break;
             case FloorplanItem i:
                 Floorplan.Items.Remove(i);
@@ -867,6 +963,10 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             OnPropertyChanged(nameof(SelectedZoneGoalDisplay));
             OnPropertyChanged(nameof(SelectedSourceWorkloadDisplay));
             OnPropertyChanged(nameof(HasFloorplanContent));
+            RebuildWallSourceChoices();
+            OnPropertyChanged(nameof(ShowWallSourceChoices));
+            OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
+            OnPropertyChanged(nameof(HasSeveralSources));
         }
         finally
         {
@@ -918,7 +1018,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         foreach (var orphan in Barriers.Where(r => r.WallId is not null && !wallIds.Contains(r.WallId)).ToList())
             Barriers.Remove(orphan);
 
-        if (Floorplan.Source is { } src)
+        // One source: its workload is the design's (as before the source list). Several: each keeps its own.
+        if (Floorplan.Sources.Count == 1 && Floorplan.Sources[0] is { } src)
         {
             if (src.PatientsPerWeek > 0) PatientsPerWeekText = Format(src.PatientsPerWeek);
             if (src.WorkloadPerPatient > 0) WorkloadPerPatientText = Format(src.WorkloadPerPatient);

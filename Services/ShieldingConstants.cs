@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Olympus_2.Data;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services;
 
@@ -247,7 +248,8 @@ public readonly record struct BarrierInputs(
     double? CustomPreshielding,
     int? Kvp = null,
     double? TubeOutput = null,
-    string? SecondaryComponent = null);
+    string? SecondaryComponent = null,
+    IReadOnlyList<SourceContribution>? Sources = null);
 
 /// <summary>Result of a barrier calculation; <see cref="Problem"/> explains why no thickness could be given.</summary>
 public sealed record BarrierResult(
@@ -319,8 +321,26 @@ public static class ArcherCalculator
         return null;
     }
 
+    /// <summary>
+    /// Barrier calculation. With two or more <see cref="BarrierInputs.Sources"/>, the unshielded kerma of every
+    /// source is summed at the occupied point, K(0) = Σ K¹ᵢ·U·Nᵢ/dᵢ², before the transmission is worked out;
+    /// one source is the same as giving its distance and workload directly.
+    /// </summary>
     public static BarrierResult Calculate(BarrierInputs i)
     {
+        if (i.Sources is { Count: 1 } one)
+        {
+            var s = one[0];
+            i = i with
+            {
+                Sources = null, Distance = s.Distance, PatientsPerWeek = s.PatientsPerWeek,
+                WorkloadPerPatient = s.WorkloadPerPatient ?? i.WorkloadPerPatient
+            };
+        }
+
+        if (i.Sources is { Count: > 1 } sources)
+            return CalculateCombined(i, sources);
+
         var steps = new List<string>();
         BarrierResult Fail(string problem) => new(null, null, null, null, 0, problem, problem);
 
@@ -428,22 +448,57 @@ public static class ArcherCalculator
             }
         }
 
-        // ---- Transmission fit
-        var fit = GetFit(i, i.Material, out var fitProblem);
-        if (fit is null)
-            return Fail(fitProblem!);
-
-        string? warning = null;
-        if (i.Kvp is { } kv && !i.IsPrimary)
-            warning = "Table A.1 fits are for primary beams; applied here to a secondary barrier.";
-        if (i.Kvp is { } kv2 && NcrpTableA1.IsMolybdenumAnode(kv2))
-            warning = (warning is null ? "" : warning + " ") + "25–35 kVp fits are for molybdenum-anode tubes.";
-
         var d = i.Distance.Value;
         var k0 = k1Used * u * i.PatientsPerWeek.Value / (d * d);
         steps.Add($"K(0) = K¹·U·N/d² = {k1Used:G4}·{u:0.###}·{i.PatientsPerWeek:0.#}/{d:0.##}² = {k0:G4} mGy/wk");
 
-        var b = i.DesignGoal.Value / (i.Occupancy.Value * k0);
+        return FromKerma(i, k0, steps, mammoNote);
+    }
+
+    /// <summary>Sums the unshielded kerma of every source, then solves the barrier as for one source.</summary>
+    private static BarrierResult CalculateCombined(BarrierInputs i, IReadOnlyList<SourceContribution> sources)
+    {
+        BarrierResult Fail(string problem) => new(null, null, null, null, 0, problem, problem);
+
+        var steps = new List<string> { $"{sources.Count} sources combined: K(0) = Σ K¹ᵢ·U·Nᵢ/dᵢ²" };
+        double k0 = 0;
+        string? mammoNote = null;
+        foreach (var s in sources)
+        {
+            var part = Calculate(i with
+            {
+                Sources = null, Distance = s.Distance, PatientsPerWeek = s.PatientsPerWeek,
+                WorkloadPerPatient = s.WorkloadPerPatient ?? i.WorkloadPerPatient
+            });
+            if (!part.Ok || part.UnshieldedKerma is not { } ki)
+                return Fail($"{s.Label}: {part.Problem}");
+            k0 += ki;
+            steps.Add($"  {s.Label}: d = {s.Distance:0.##} m, N = {s.PatientsPerWeek:0.#}/wk → K(0) = {ki:G4} mGy/wk");
+            if (i.WorkloadDistribution == "Mammography Room" && !i.IsPrimary)
+                mammoNote = "NCRP 147 notes 3.6 × 10⁻² mGy/patient is a conservatively safe K_sec¹ for all mammography barriers (Section 5.5).";
+        }
+
+        steps.Add($"K(0) total = {k0:G4} mGy/wk");
+        return FromKerma(i, k0, steps, mammoNote);
+    }
+
+    /// <summary>Required transmission, thickness and lead equivalent for a total unshielded kerma K(0).</summary>
+    private static BarrierResult FromKerma(BarrierInputs i, double k0, List<string> steps, string? mammoNote)
+    {
+        BarrierResult Fail(string problem) => new(null, null, null, null, 0, problem, problem);
+
+        // ---- Transmission fit
+        var fit = GetFit(i, i.Material!, out var fitProblem);
+        if (fit is null)
+            return Fail(fitProblem!);
+
+        string? warning = null;
+        if (i.Kvp is { } && !i.IsPrimary)
+            warning = "Table A.1 fits are for primary beams; applied here to a secondary barrier.";
+        if (i.Kvp is { } kv2 && NcrpTableA1.IsMolybdenumAnode(kv2))
+            warning = (warning is null ? "" : warning + " ") + "25–35 kVp fits are for molybdenum-anode tubes.";
+
+        var b = i.DesignGoal!.Value / (i.Occupancy!.Value * k0);
         steps.Add($"B = P/(T·K(0)) = {i.DesignGoal:0.###}/({i.Occupancy:0.###}·{k0:G4}) = {b:0.###E+0}");
 
         var x = Thickness(b, fit.Value.Alpha, fit.Value.Beta, fit.Value.Gamma);
