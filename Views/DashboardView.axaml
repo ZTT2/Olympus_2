@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:sys="clr-namespace:System;assembly=netstandard"
@@ -10,7 +11,7 @@
              mc:Ignorable="d" d:DesignWidth="2540" d:DesignHeight="1400"
              x:Class="Olympus_2.Views.DashboardView"
              x:DataType="viewmodel:DashboardViewModel">
-    <Border>
+    <Grid>
         <Grid RowDefinitions="4*, 9*" ColumnDefinitions="*, *, *, *, *" ColumnSpacing="6" RowSpacing="6" Margin="6">
             <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" Height="300" Width="350">
                 <shadUi:Card.Header>
@@ -139,6 +140,7 @@
             </shadUi:Card>
 
             <Calendar Grid.Column="4" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
                       CornerRadius="{DynamicResource XLCornerRadius}"
                       Background="{DynamicResource CardBackgroundColor}">
 
@@ -174,20 +176,130 @@
                     </TabControl.Items>
                 </TabControl>
             </Border>
-            <Grid Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" RowDefinitions="*,*,*" ColumnSpacing="6"
-                  RowSpacing="6">
-                <Border Grid.Row="0" Background="{DynamicResource CardBackgroundColor}"
-                        CornerRadius="{DynamicResource XLCornerRadius}" />
-                <Border Grid.Row="1" Background="{DynamicResource CardBackgroundColor}"
-                        CornerRadius="{DynamicResource XLCornerRadius}" />
-                <Border Grid.Row="2" Background="{DynamicResource CardBackgroundColor}"
-                        CornerRadius="{DynamicResource XLCornerRadius}" />
+            <!-- Calendar task panel: tasks for the selected day, with details and actions for the selected task -->
+            <Border Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2"
+                    Background="{DynamicResource CardBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                    CornerRadius="{DynamicResource XLCornerRadius}"
+                    Padding="16">
+                <Grid RowDefinitions="Auto, *, Auto" RowSpacing="10">
 
-            </Grid>
+                    <!-- Header: selected day and add button -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding SelectedDateTitle}"
+                                       Foreground="{DynamicResource ForegroundColor}"
+                                       FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding TaskSummary}"
+                                       Foreground="{DynamicResource ForegroundLeadColor}"
+                                       FontStyle="Italic" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Command="{Binding AddTaskCommand}"
+                                IsVisible="{Binding IsAdmin}"
+                                Background="{DynamicResource ButtonBackground}"
+                                Foreground="{DynamicResource ForegroundColor}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <LucideIcon Kind="Plus" />
+                                <Label Content="Add Task" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- Tasks on the selected day -->
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding TasksForSelectedDate}"
+                             SelectedItem="{Binding SelectedTask, Mode=TwoWay}"
+                             Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:CalendarTask">
+                                <StackPanel Spacing="2" Margin="0 4">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ForegroundColor}" />
+                                    <TextBlock Text="{Binding TimeRangeText}" FontSize="12"
+                                               Foreground="{DynamicResource ForegroundLeadColor}" />
+                                    <TextBlock Text="{Binding AssignedUserName}" FontSize="12"
+                                               Foreground="{DynamicResource ForegroundLeadColor}" />
+                                    <TextBlock Text="{Binding StatusText}" FontSize="12" FontStyle="Italic"
+                                               Foreground="{DynamicResource ForegroundLeadColor}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Details and actions for the selected task -->
+                    <ScrollViewer Grid.Row="2" MaxHeight="340" IsVisible="{Binding HasSelectedTask}">
+                        <StackPanel Spacing="8">
+                            <Separator />
+                            <TextBlock Text="{Binding SelectedTask.Name}" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ForegroundColor}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SelectedTask.Description}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ForegroundColor}" />
+                            <TextBlock Text="{Binding SelectedTask.Notes}" TextWrapping="Wrap"
+                                       FontStyle="Italic" Foreground="{DynamicResource ForegroundLeadColor}" />
+
+                            <TextBlock Text="{Binding SelectedTask.StatusText}" FontSize="12"
+                                       Foreground="{DynamicResource ForegroundLeadColor}" />
+
+                            <!-- Attachments -->
+                            <ItemsControl ItemsSource="{Binding SelectedTaskAttachments}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:TaskAttachment">
+                                        <StackPanel Spacing="4" Margin="0 0 8 8" Width="150">
+                                            <Image Source="{Binding Thumbnail}" Width="150" Height="110"
+                                                   Stretch="UniformToFill" />
+                                            <TextBlock Text="{Binding FileName}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource ForegroundLeadColor}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Actions -->
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Command="{Binding EditSelectedTaskCommand}"
+                                        IsVisible="{Binding CanEditSelectedTask}"
+                                        Background="{DynamicResource ButtonBackground}"
+                                        Foreground="{DynamicResource ForegroundColor}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <LucideIcon Kind="Pencil" />
+                                        <Label Content="Edit" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding MarkSelectedCompleteCommand}"
+                                        IsVisible="{Binding CanCompleteSelectedTask}"
+                                        Background="{DynamicResource ButtonBackground}"
+                                        Foreground="{DynamicResource ForegroundColor}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <LucideIcon Kind="Check" />
+                                        <Label Content="Mark Complete" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding ApproveSelectedCommand}"
+                                        IsVisible="{Binding CanApproveSelectedTask}"
+                                        Background="{DynamicResource ButtonBackground}"
+                                        Foreground="{DynamicResource ForegroundColor}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <LucideIcon Kind="ShieldCheck" />
+                                        <Label Content="Approve" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
 
         </Grid>
 
 
-    </Border>
+        <!-- Overlay hosts for the add/edit task dialog and its toasts -->
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Manager="{Binding Toast}" />
+    </Grid>
 
 </UserControl>

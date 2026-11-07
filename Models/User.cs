@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualBasic;
 
 namespace Olympus_2.Models;
@@ -24,6 +25,18 @@ public class User
     public int? AccessLevel { get; set; }
     public DateAndTime LastLogin { get; set; }
 
-   
-    
+    /// <summary>The seeded "Admin" account is the only one created with AccessLevel 0.</summary>
+    public const int AdminAccessLevel = 0;
+
+    public bool IsAdmin => AccessLevel == AdminAccessLevel;
+
+    public string DisplayName
+    {
+        get
+        {
+            var name = string.Join(" ", new[] { FirstName, LastName }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            return name.Length > 0 ? name : Username ?? string.Empty;
+        }
+    }
 }

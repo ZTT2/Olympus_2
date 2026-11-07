@@ -53,6 +53,9 @@ public partial class App : Application
             new EquipmentManager().createTables();
         }
 
+        // Runs every launch so databases created before tasks existed gain the new tables.
+        CalendarTaskRepository.EnsureTables();
+
         if (!Directory.Exists(GlobalConfig.assetPath_Personnel))
         {
             Directory.CreateDirectory(GlobalConfig.assetPath_Personnel);

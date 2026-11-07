@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.TaskEditorView"
+             x:DataType="viewmodel:TaskEditorViewModel">
+    <Border Background="{DynamicResource WindowBackgroundColor}">
+        <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" Width="580">
+            <shadUi:Card.Header>
+                <StackPanel>
+                    <shadUi:CardTitle Content="{Binding Title}" />
+                    <shadUi:CardDescription>
+                        Set the time window, assignee, notes, and images for this task
+                    </shadUi:CardDescription>
+                </StackPanel>
+            </shadUi:Card.Header>
+
+            <ScrollViewer MaxHeight="600">
+                <StackPanel Spacing="14">
+
+                    <TextBox PlaceholderText="Task name"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Name}"
+                             shadUi:ControlAssist.Label="Name" />
+
+                    <TextBox PlaceholderText="What needs to be done?"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Description}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                             shadUi:ControlAssist.Label="Description" />
+
+                    <!-- Start and end -->
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="12" RowDefinitions="Auto, Auto" RowSpacing="6">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Starts"
+                                   Foreground="{DynamicResource ForegroundLeadColor}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Ends"
+                                   Foreground="{DynamicResource ForegroundLeadColor}" />
+                        <DatePicker Grid.Row="1" Grid.Column="0"
+                                    SelectedDate="{Binding StartDate, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <DatePicker Grid.Row="1" Grid.Column="1"
+                                    SelectedDate="{Binding EndDate, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TimePicker Grid.Row="2" Grid.Column="0" Margin="0 6 0 0"
+                                    SelectedTime="{Binding StartTime, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TimePicker Grid.Row="2" Grid.Column="1" Margin="0 6 0 0"
+                                    SelectedTime="{Binding EndTime, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </Grid>
+
+                    <ComboBox ItemsSource="{Binding Users}"
+                              SelectedItem="{Binding AssignedUser, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Choose a user"
+                              shadUi:ControlAssist.Label="Assigned To">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:User">
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBox PlaceholderText="Notes"
+                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
+                             Foreground="{DynamicResource ForegroundColor}"
+                             Text="{Binding Notes}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                             shadUi:ControlAssist.Label="Notes" />
+
+                    <!-- Images -->
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBlock Text="Images" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ForegroundLeadColor}" />
+                            <Button Grid.Column="1"
+                                    Command="{Binding AddImageCommand}"
+                                    CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Background="{DynamicResource ButtonBackground}"
+                                    Foreground="{DynamicResource ForegroundColor}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <LucideIcon Kind="Image" />
+                                    <Label Content="Add Images" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding Attachments}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:TaskAttachment">
+                                    <StackPanel Spacing="4" Width="150" Margin="0 0 8 8">
+                                        <Grid>
+                                            <Border CornerRadius="8" ClipToBounds="True"
+                                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
+                                                <Image Source="{Binding Thumbnail}" Width="150" Height="110"
+                                                       Stretch="UniformToFill" />
+                                            </Border>
+                                            <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
+                                                    Padding="4"
+                                                    ToolTip.Tip="Remove image"
+                                                    Background="{DynamicResource DestructiveColor}"
+                                                    Foreground="{DynamicResource ForegroundColor}"
+                                                    Command="{Binding $parent[ItemsControl].((viewmodel:TaskEditorViewModel)DataContext).RemoveAttachmentCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <LucideIcon Kind="X" />
+                                            </Button>
+                                        </Grid>
+                                        <TextBlock Text="{Binding FileName}" FontSize="11"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource ForegroundLeadColor}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource DestructiveColor}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <shadUi:Card.Footer>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Background="{DynamicResource DestructiveColor}"
+                            Foreground="{DynamicResource ForegroundColor}"
+                            Command="{Binding CancelCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <LucideIcon Kind="X" />
+                            <Label Content="Cancel" />
+                        </StackPanel>
+                    </Button>
+                    <Button Background="{DynamicResource ButtonBackground}"
+                            Foreground="{DynamicResource ForegroundColor}"
+                            Command="{Binding SaveCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <LucideIcon Kind="Save" />
+                            <Label Content="Save Task" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </shadUi:Card.Footer>
+        </shadUi:Card>
+    </Border>
+</UserControl>
