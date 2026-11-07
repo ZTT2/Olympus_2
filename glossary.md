@@ -101,7 +101,7 @@ use the **canonical term**.
 | Signed test session | A test session with a signature. It is locked: changing it needs an amendment, and it can't be deleted. | Signed | `SignedDate IS NOT NULL` |
 | Amendment | A recorded change to a signed test session, with a reason, that increases its version. | | `TestSession.AmendmentReason`, `TestSessions.Version` |
 | Retest | A test session that re-runs only the failed tests of an earlier one and links back to it. | Retest Failed | `TestSessions.RetestOfSessionID` |
-| Follow-up | A failed test result tracked until it is resolved: severity, who's responsible, date the site was told, resolution. *Avoid:* issue (code name only), ticket. | Follow-ups page | `TestIssue`, `TestIssues`; table `TestIssues` |
+| Follow-up | A failed test result, or a failed barrier of a completed shielding verification, tracked until it is resolved: severity, who's responsible, date the site was told, resolution. *Avoid:* issue (code name only), ticket. | Follow-ups page; "Shielding verification · {barrier}" | `TestIssue`, `TestIssues`, `OpenForVerification`; table `TestIssues` (`VerificationID`) |
 | Severity | How serious a follow-up is: Minor, Major or Critical. | Severity | `TestIssues.Severity` |
 | Site summary | Dialog comparing the units of one unit modality at a site. | chart button in the Units panel | `SiteSummaryViewModel` |
 | Reference comparison | A unit's average results compared with its fleet, as z-scores; unusual at \|z\| ≥ 2. | Reference Comparisons tab; Unusual for this model | `UnitTestingViewModel`, `ComparisonRow`, `TestStatistics.ZScore` |
@@ -211,6 +211,12 @@ use the **canonical term**.
 | Design goals panel | The Shielding page's quick reference, following the selected design's calculation method: NCRP 147 (mGy/wk), AAPM TG-108 (mSv/wk) or the outside designer's. | Design Goals | `DesignGoalSummary.For`; `ShieldingViewModel.DesignGoals` |
 | Verification result | Pass, Fail, Inconclusive (below detection, bound short of the specification), Incomplete (something missing), Not tested (barrier with no points); worst-of from point to barrier to verification. *Avoid:* status for these (status is Draft/Complete/Signed). | Result | `VerificationResults`, `Result`, `ResultReason` |
 | Reading unit | The unit a survey meter reads in: µSv/h, µGy/h, mR/h, µR/h, cpm, or integrated µSv, µGy, mR, µR. | Reading unit | `ShieldingVerification.ReadingUnit`, `ReadingUnits`, `DetectionMode`, `DetectionModes` |
+| Verification editor | The dialog where a shielding verification is set up, measured and signed: Setup (with the survey planner), Measurements, Results. *Avoid:* survey form. | Shielding Verification; New / Amend Signed Shielding Verification | `ShieldingVerificationEditorViewModel`, `ShieldingVerificationEditorView` |
+| Verifications list | The selected design's shielding verifications on the Shielding page (date, method, status, result). | Verifications | `ShieldingViewModel.VerificationList`, `VerificationListRow` |
+| Point marker | A numbered dot on the floorplan for a measurement point, coloured by its verification result: green Pass, red Fail, amber Inconclusive or Incomplete, grey no readings. *Avoid:* pin, survey point. | | `FloorplanMarker`, `FloorplanMarkerState`, `FloorplanMarkerRenderer`; `FloorplanCanvas.Markers` |
+| Place Points | The Measurements-tab mode in which clicking a wall on the floorplan adds a measurement point there. Floors, ceilings and other listed barriers get points from Add Point. | Place Points; Add Point | `ShieldingVerificationEditorViewModel.IsPlacingPoints`, `PickCommand`, `AddPointTo`; `FloorplanPick` |
+| Listed barrier | A verification barrier that isn't a floorplan wall (a floor, a ceiling or a hand-entered row); its points have no position. | Listed (floor, ceiling…) | `VerificationBarrierViewModel.IsOnFloorplan` = false |
+| Signed verification / verification amendment | A signed shielding verification is locked; changing it needs a reason and saves a new version, as for test sessions. | Sign; Amend; Save Amendment | `ShieldingVerificationManager.Sign`, `ShieldingVerification.AmendmentReason`, `Version` |
 
 ## DICOM and images
 
