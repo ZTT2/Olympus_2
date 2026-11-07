@@ -101,9 +101,13 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<TestSessionEditorView, TestSessionEditorViewModel>();
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
+        Dialog.Register<SignTestView, SignTestViewModel>();
+        Dialog.Register<SiteContactsView, SiteContactsViewModel>();
+        Dialog.Register<SiteVisitView, SiteVisitViewModel>();
         Toast = new ToastManager();
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly, Notify);
         Testing.Changed += RefreshSelectedUnitStatus;
+        Testing.Changed += ContinueVisit;
         ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
             .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -395,6 +399,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 $"{site.City}, {site.State} {site.ZIP}".Trim(' ', ',')
             }.Where(l => !string.IsNullOrWhiteSpace(l)));
         SitePhoto = ImageService.TryLoad(site?.PhotoPath);
+        LoadContacts(site);
 
         SourceUnit.RowSelection?.Clear();
         ApplyUnitFilter();
@@ -420,6 +425,160 @@ public partial class EquipmentManagerViewModel : PageViewModel
         MammoMonitorCount = Count(Modalities.MammoMonitor);
         NMGammaCameraCount = Count(Modalities.NMGammaCamera);
         NMPETCount = Count(Modalities.NMPET);
+        OnSiteSelected(site);
+    }
+
+    /// <summary>Called after the selected site changes (the Client Report Viewer loads the site's dosimetry reports).</summary>
+    protected virtual void OnSiteSelected(Sites? site)
+    {
+    }
+
+    // ------------------------------------------------------------- points of contact
+
+    /// <summary>The selected site's contacts, primary first.</summary>
+    public ObservableCollection<SiteContact> Contacts { get; } = new();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasContact), nameof(HasNoContact))]
+    private SiteContact? _primaryContact;
+
+    public bool HasContact => PrimaryContact is not null;
+    public bool HasNoContact => FacilitySelected && PrimaryContact is null;
+
+    [ObservableProperty] private string? _otherContactsText;
+
+    private void LoadContacts(Sites? site)
+    {
+        Contacts.Clear();
+        try
+        {
+            if (site?.SiteID is { } id)
+                foreach (var c in SiteContacts.ForSite(id)) Contacts.Add(c);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load the site's contacts: {e.Message}");
+        }
+
+        PrimaryContact = Contacts.FirstOrDefault(c => c.IsPrimary) ?? Contacts.FirstOrDefault();
+        OtherContactsText = Contacts.Count > 1 ? $"+{Contacts.Count - 1} more" : null;
+        OnPropertyChanged(nameof(HasNoContact));
+    }
+
+    /// <summary>Shows the site's contacts (editable on the Equipment Manager, read-only for clients).</summary>
+    [RelayCommand]
+    private void ManageContacts()
+    {
+        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        var contacts = new SiteContactsViewModel(Dialog, site, IsReadOnly);
+        Dialog.CreateDialog(contacts)
+            .WithSuccessCallback(_ => LoadContacts(site))
+            .Dismissible()
+            .Show();
+    }
+
+    // ------------------------------------------------------------- exports
+
+    /// <summary>The selected site's units as a spreadsheet (CSV opens in Excel).</summary>
+    [RelayCommand]
+    private async Task ExportUnitsCsv(Control? anchor)
+    {
+        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
+        await ExportCsv(anchor, "Export units", $"{GlobalConfig.SafeFileName(site.Name, "Site")}_units.csv",
+            () => CsvWriter.UnitList(units));
+    }
+
+    /// <summary>Every completed result for the selected site's units (or the selected unit), one row per result.</summary>
+    [RelayCommand]
+    private async Task ExportResultsCsv(Control? anchor)
+    {
+        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        var unit = SelectedUnitItem;
+        var ids = unit?.id is { } one ? new List<int> { one } : UnitList.Where(u => u.SiteID == site.SiteID && u.id is not null).Select(u => u.id!.Value).ToList();
+        var name = unit is null ? GlobalConfig.SafeFileName(site.Name, "Site") : GlobalConfig.SafeFileName(ExportService.UnitLabel(unit), "Unit");
+        await ExportCsv(anchor, "Export test results", $"{name}_results.csv", () => CsvWriter.Results(ids));
+    }
+
+    private async Task ExportCsv(Control? anchor, string title, string fileName, Func<string> build)
+    {
+        try
+        {
+            // A byte-order mark lets Excel read accented names and units (µGy, °) correctly.
+            var saved = await ExportService.SaveAsync(anchor, title, fileName, ExportService.CsvFile,
+                () => Task.Run(() => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(build())).ToArray()));
+            if (saved is not null) Notify("Export", $"Saved {saved}");
+        }
+        catch (Exception e)
+        {
+            Notify("Export", $"Could not export: {e.Message}", false);
+        }
+    }
+
+    // ------------------------------------------------------------- site visits
+
+    /// <summary>The site whose visit plan comes back after each test (null when no visit is under way).</summary>
+    private int? _visitSiteId;
+
+    /// <summary>Opens today's visit plan for the selected site.</summary>
+    [RelayCommand]
+    private void PlanSiteVisit()
+    {
+        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site) return;
+        _visitSiteId = site.SiteID;
+        ShowVisit(site);
+    }
+
+    private void ShowVisit(Sites site)
+    {
+        var visit = new SiteVisitViewModel(Dialog, site, unit =>
+        {
+            Reveal(unit.SiteID, unit.id, 1);
+            if (Testing.NewTestCommand.CanExecute(null)) Testing.NewTestCommand.Execute(null);
+        });
+        Dialog.CreateDialog(visit).WithCancelCallback(() => { }).Dismissible().Show();
+    }
+
+    /// <summary>After a test during a visit, the plan comes back with what is left (or ends when nothing is).</summary>
+    private void ContinueVisit()
+    {
+        if (_visitSiteId is not { } siteId || SiteList.FirstOrDefault(s => s.SiteID == siteId) is not { } site) return;
+        if (SiteVisit.Plan(siteId, DateTime.Today).Count == 0)
+        {
+            _visitSiteId = null;
+            Notify("Site visit", $"Every unit due at {site.Name} has been tested. Export the visit report from Plan Visit.");
+            return;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowVisit(site), Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    // ------------------------------------------------------------- jumping to a site or unit
+
+    /// <summary>
+    /// Selects a site and, optionally, one of its units and a unit tab (search results use this). Filters are cleared
+    /// so the rows are visible.
+    /// </summary>
+    public void Reveal(int? siteId, int? unitId = null, int? unitTab = null)
+    {
+        if (siteId is null) return;
+        if (!string.IsNullOrEmpty(_siteFilterString)) SiteFilterString = string.Empty;
+        for (var i = 0; i < Source.Rows.Count; i++)
+        {
+            if (Source.Rows[i].Model is not Sites { } s || s.SiteID != siteId) continue;
+            Source.RowSelection!.SelectedIndex = new IndexPath(i);
+            break;
+        }
+
+        if (unitId is null) return;
+        if (!string.IsNullOrEmpty(_unitFilterString)) UnitFilterString = string.Empty;
+        for (var i = 0; i < SourceUnit.Rows.Count; i++)
+        {
+            if (SourceUnit.Rows[i].Model is not Units { } u || u.id != unitId) continue;
+            SourceUnit.RowSelection!.SelectedIndex = new IndexPath(i);
+            break;
+        }
+
+        if (unitTab is { } tab) SelectedUnitTabIndex = tab;
     }
 
     // ------------------------------------------------------------- testing

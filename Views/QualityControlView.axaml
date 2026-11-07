@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:qc="clr-namespace:Olympus_2.Models.Qc"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:QualityControlViewModel"
+             x:Class="Olympus_2.Views.QualityControlView">
+    <Grid>
+        <Grid ColumnDefinitions="2*,4*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+
+            <!-- Units at the site -->
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose a site"
+                                  ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:Sites">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Border>
+                    <TextBlock Grid.Row="1" Classes="Hint" Margin="16,10" TextWrapping="Wrap" Text="{Binding SiteSummary}" />
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QcUnitRow">
+                                <StackPanel Spacing="2" Margin="0,4">
+                                    <TextBlock Classes="FieldValue" Text="{Binding Label}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Detail}" />
+                                    <TextBlock Classes="Hint" IsVisible="{Binding !NeedsAttention}" Text="{Binding StatusText}" />
+                                    <TextBlock Foreground="{DynamicResource ErrorColor}" FontSize="{DynamicResource FontSizeSmall}"
+                                               IsVisible="{Binding NeedsAttention}" Text="{Binding StatusText}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- The unit's checklist -->
+            <Border Grid.Column="1" Classes="Panel">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="QC Checklist" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding UnitSummary}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Add a check" IsEnabled="{Binding HasUnit}"
+                                        IsVisible="{Binding CanEdit}" Command="{Binding AddCheckCommand}">
+                                    <LucideIcon Kind="Plus" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected check" IsEnabled="{Binding HasCheck}"
+                                        IsVisible="{Binding CanEdit}" Command="{Binding EditCheckCommand}">
+                                    <LucideIcon Kind="Pencil" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Take the selected check off the checklist (its history is kept)"
+                                        IsEnabled="{Binding HasCheck}" IsVisible="{Binding CanEdit}" Command="{Binding RetireCheckCommand}">
+                                    <LucideIcon Kind="Archive" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding LoadUnitsCommand}">
+                                    <LucideIcon Kind="RefreshCw" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="16,10" Spacing="8" IsVisible="{Binding HasNoChecks}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="This unit has no QC checklist yet. Add checks one by one, or start from the standard checks for its modality." />
+                        <Button Classes="Primary" HorizontalAlignment="Left" IsVisible="{Binding CanAddStandard}"
+                                Command="{Binding AddStandardChecksCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Text="Add Standard Checks" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Checks}" SelectedItem="{Binding SelectedCheck}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QcCheckRow">
+                                <Grid ColumnDefinitions="*,Auto,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,6">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
+                                        <TextBlock Classes="Hint">
+                                            <Run Text="{Binding FrequencyText}" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding LimitText}" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding LastText}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <Panel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Foreground="{DynamicResource SuccessColor}" IsVisible="{Binding IsDone}" Text="{Binding StateText}" />
+                                        <TextBlock Foreground="{DynamicResource ErrorColor}" IsVisible="{Binding IsMissed}" Text="{Binding StateText}" />
+                                        <TextBlock Classes="Secondary" IsVisible="{Binding IsDue}" Text="{Binding StateText}" />
+                                    </Panel>
+                                    <TextBox Grid.Column="2" PlaceholderText="Value" VerticalAlignment="Center"
+                                             IsVisible="{Binding $parent[UserControl].((vm:QualityControlViewModel)DataContext).CanEdit}"
+                                             ToolTip.Tip="Type the value and press Enter to record it" Text="{Binding Value}">
+                                        <TextBox.KeyBindings>
+                                            <KeyBinding Gesture="Enter" Command="{Binding RecordCommand}" />
+                                        </TextBox.KeyBindings>
+                                    </TextBox>
+                                    <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
+                                            IsVisible="{Binding $parent[UserControl].((vm:QualityControlViewModel)DataContext).CanEdit}"
+                                            Command="{Binding RecordCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Check" />
+                                            <TextBlock Text="Record" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- History of the selected check -->
+            <Border Grid.Column="2" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" Text="History" />
+                    </Border>
+                    <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding !HasCheck}" Text="Select a check" />
+                    <ListBox Grid.Row="1" ItemsSource="{Binding History}" IsVisible="{Binding HasCheck}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="qc:QcRecord">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
+                                    <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Value, TargetNullValue='—'}" />
+                                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Status}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

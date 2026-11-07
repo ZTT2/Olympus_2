@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace Olympus_2.Models.Dosimetry;
+
+/// <summary>One value the physicist enters for a calculation.</summary>
+public sealed record DoseField(string Key, string Label, string Unit, string? Hint = null, bool Optional = false);
+
+/// <summary>The outcome of a worksheet: results (by name, with units in the name), the working shown step by step, and any problem.</summary>
+public sealed record DoseCalculation(IReadOnlyDictionary<string, double?> Results, IReadOnlyList<string> Steps, string? Problem)
+{
+    public bool IsComplete => Problem is null && Results.Count > 0;
+}
+
+/// <summary>
+/// The worksheets for each exam type: which values to enter, and how they become a dose. The same worksheet drives the
+/// editor (live), the stored report and its PDF, so what the client reads is exactly what was calculated.
+/// </summary>
+public static class DoseWorksheet
+{
+    // Methods
+    public const string RadiographOutput = "Tube output × mAs";
+    public const string FluoroRateTime = "Air kerma rate × screening time";
+    public const string FluoroReferenceKerma = "From the unit's reference air kerma (Ka,r)";
+    public const string CtDlp = "CTDIvol × scan length";
+    public const string FetalCtInRange = "CT, fetus within the scanned range";
+    public const string FetalFromEntrance = "Entrance dose × depth-dose fraction";
+    public const string FetalEntered = "Estimated by another method (entered)";
+
+    // Result names
+    public const string EsdPerExposure = "Entrance surface dose per exposure (mGy)";
+    public const string EsdTotal = "Entrance surface dose, all exposures (mGy)";
+    public const string SkinDose = "Estimated skin dose (mGy)";
+    public const string Dlp = "Dose-length product (mGy·cm)";
+    public const string EffectiveDose = "Effective dose (mSv)";
+    public const string Ssde = "Size-specific dose estimate (mGy)";
+    public const string FetalDose = "Fetal dose (mGy)";
+
+    public static IReadOnlyList<string> MethodsFor(string examType) => examType switch
+    {
+        DoseReport.Radiography => new[] { RadiographOutput },
+        DoseReport.Fluoroscopy => new[] { FluoroRateTime, FluoroReferenceKerma },
+        DoseReport.Ct => new[] { CtDlp },
+        DoseReport.Fetal => new[] { FetalCtInRange, FetalFromEntrance, FetalEntered },
+        _ => Array.Empty<string>()
+    };
+
+    public static IReadOnlyList<DoseField> FieldsFor(string examType, string? method)
+    {
+        method ??= MethodsFor(examType).FirstOrDefault();
+        var fields = method switch
+        {
+            RadiographOutput => new List<DoseField>
+            {
+                new("kvp", "Tube voltage", "kV", "Recorded for the report; the output must be measured at this kV", Optional: true),
+                new("output", "Tube output at the reference distance", "mGy/mAs", "Measured air kerma per mAs"),
+                new("refDistance", "Reference distance", "cm", "Where the output was measured, from the focus"),
+                new("mas", "Exposure", "mAs"),
+                new("fsd", "Focus-to-skin distance", "cm"),
+                new("bsf", "Backscatter factor", "", "Typically 1.3–1.4 for diagnostic beams"),
+                new("exposures", "Number of exposures", "", "Leave empty for one", Optional: true),
+            },
+            FluoroRateTime => new List<DoseField>
+            {
+                new("rate", "Air kerma rate at the reference distance", "mGy/min"),
+                new("refDistance", "Reference distance", "cm", "From the focus"),
+                new("minutes", "Screening time", "min"),
+                new("fsd", "Focus-to-skin distance", "cm"),
+                new("bsf", "Backscatter factor", ""),
+            },
+            FluoroReferenceKerma => new List<DoseField>
+            {
+                new("kar", "Reference air kerma (Ka,r)", "mGy", "As displayed or recorded by the unit"),
+                new("kap", "Kerma-area product", "Gy·cm²", "Recorded for the report", Optional: true),
+                new("firp", "Focus to interventional reference point", "cm", "Source-to-isocentre distance minus 15 cm"),
+                new("fsd", "Focus-to-skin distance", "cm"),
+                new("bsf", "Backscatter factor", ""),
+                new("table", "Table and pad transmission", "", "Fraction 0–1; 1 when the beam doesn't pass the table"),
+            },
+            CtDlp => new List<DoseField>
+            {
+                new("ctdi", "CTDIvol", "mGy"),
+                new("length", "Scan length", "cm"),
+                new("region", "Body region", "", "Head, Neck, Chest, Abdomen or Pelvis (for effective dose)", Optional: true),
+                new("phantom", "CTDI phantom", "cm", "16 or 32 (for SSDE)", Optional: true),
+                new("ap", "AP dimension", "cm", "For SSDE", Optional: true),
+                new("lat", "Lateral dimension", "cm", "For SSDE", Optional: true),
+            },
+            FetalCtInRange => new List<DoseField>
+            {
+                new("ga", "Gestational age", "weeks", Optional: true),
+                new("ctdi", "CTDIvol of the series covering the uterus", "mGy", "Add the series together when several cover it"),
+            },
+            FetalFromEntrance => new List<DoseField>
+            {
+                new("ga", "Gestational age", "weeks", Optional: true),
+                new("esd", "Entrance surface dose", "mGy", "From a radiography or fluoroscopy worksheet"),
+                new("fraction", "Depth-dose fraction at the fetal depth", "", "From depth-dose data for the beam quality (0–1)"),
+            },
+            FetalEntered => new List<DoseField>
+            {
+                new("ga", "Gestational age", "weeks", Optional: true),
+                new("fetal", "Fetal dose", "mGy", "Describe the method in the notes"),
+            },
+            _ => new List<DoseField>()
+        };
+        return fields;
+    }
+
+    public static DoseCalculation Calculate(string examType, string? method, IReadOnlyDictionary<string, string?> inputs)
+    {
+        method ??= MethodsFor(examType).FirstOrDefault();
+        var results = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
+        var steps = new List<string>();
+        var fields = FieldsFor(examType, method);
+        var values = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var field in fields)
+        {
+            if (field.Key == "region") continue;
+            var text = inputs.TryGetValue(field.Key, out var t) ? t?.Trim() : null;
+            if (string.IsNullOrEmpty(text))
+            {
+                if (field.Optional) continue;
+                return new DoseCalculation(results, steps, $"Enter the {field.Label.ToLowerInvariant()}.");
+            }
+
+            if (!TryNumber(text, out var v))
+                return new DoseCalculation(results, steps, $"{field.Label}: '{text}' is not a number.");
+            values[field.Key] = v;
+        }
+
+        try
+        {
+            switch (method)
+            {
+                case RadiographOutput:
+                {
+                    var esd = DoseCalculator.RadiographEntranceSurfaceDoseMgy(values["output"], values["mas"], values["refDistance"], values["fsd"], values["bsf"]);
+                    var n = values.TryGetValue("exposures", out var e) ? e : 1;
+                    if (n < 1 || Math.Abs(n - Math.Round(n)) > 1e-9) return new DoseCalculation(results, steps, "The number of exposures is a whole number, at least 1.");
+                    steps.Add($"ESD = {F(values["output"])} mGy/mAs × {F(values["mas"])} mAs × ({F(values["refDistance"])} ÷ {F(values["fsd"])})² × {F(values["bsf"])} = {F(esd)} mGy");
+                    results[EsdPerExposure] = esd;
+                    if (n > 1)
+                    {
+                        steps.Add($"Total = {F(esd)} mGy × {n:0} exposures = {F(esd * n)} mGy");
+                        results[EsdTotal] = esd * n;
+                    }
+                    break;
+                }
+                case FluoroRateTime:
+                {
+                    var d = DoseCalculator.FluoroscopyEntranceSurfaceDoseMgy(values["rate"], values["minutes"], values["refDistance"], values["fsd"], values["bsf"]);
+                    steps.Add($"D = {F(values["rate"])} mGy/min × {F(values["minutes"])} min × ({F(values["refDistance"])} ÷ {F(values["fsd"])})² × {F(values["bsf"])} = {F(d)} mGy");
+                    steps.Add("This assumes one beam position; a moving beam spreads the dose, so this is an upper estimate of peak skin dose.");
+                    results[SkinDose] = d;
+                    break;
+                }
+                case FluoroReferenceKerma:
+                {
+                    var d = DoseCalculator.SkinDoseFromReferenceAirKermaMgy(values["kar"], values["firp"], values["fsd"], values["bsf"], values["table"]);
+                    steps.Add($"D = {F(values["kar"])} mGy × ({F(values["firp"])} ÷ {F(values["fsd"])})² × {F(values["bsf"])} × {F(values["table"])} = {F(d)} mGy");
+                    steps.Add("Ka,r is cumulative over all beam angles, so this is an upper estimate of peak skin dose.");
+                    results[SkinDose] = d;
+                    break;
+                }
+                case CtDlp:
+                {
+                    var dlp = DoseCalculator.DoseLengthProductMgyCm(values["ctdi"], values["length"]);
+                    steps.Add($"DLP = {F(values["ctdi"])} mGy × {F(values["length"])} cm = {F(dlp)} mGy·cm");
+                    results[Dlp] = dlp;
+                    var region = inputs.TryGetValue("region", out var r) ? r?.Trim() : null;
+                    if (!string.IsNullOrEmpty(region))
+                    {
+                        var key = DoseCalculator.CtConversionFactors.Keys.FirstOrDefault(k => string.Equals(k, region, StringComparison.OrdinalIgnoreCase));
+                        if (key is null) return new DoseCalculation(results, steps, $"Body region '{region}' has no conversion factor (use Head, Neck, Chest, Abdomen or Pelvis).");
+                        var e = DoseCalculator.CtEffectiveDoseMsv(dlp, key)!.Value;
+                        steps.Add($"E = {DoseCalculator.CtConversionFactors[key].ToString("0.####", CultureInfo.CurrentCulture)} mSv/(mGy·cm) × {F(dlp)} mGy·cm = {F(e)} mSv ({key}, adult)");
+                        results[EffectiveDose] = e;
+                    }
+
+                    if (values.TryGetValue("ap", out var ap) && values.TryGetValue("lat", out var lat))
+                    {
+                        if (!values.TryGetValue("phantom", out var ph)) return new DoseCalculation(results, steps, "Enter the CTDI phantom (16 or 32 cm) for the SSDE.");
+                        var deff = DoseCalculator.EffectiveDiameterCm(ap, lat);
+                        var ssde = DoseCalculator.SizeSpecificDoseEstimateMgy(values["ctdi"], deff, (int)Math.Round(ph));
+                        steps.Add($"D_eff = √({F(ap)} × {F(lat)}) = {F(deff)} cm; SSDE = f(D_eff, {ph:0} cm phantom) × CTDIvol = {F(ssde)} mGy (AAPM Report 204)");
+                        results[Ssde] = ssde;
+                    }
+                    break;
+                }
+                case FetalCtInRange:
+                {
+                    var d = DoseCalculator.FetalDoseFromCtMgy(values["ctdi"]);
+                    steps.Add($"Fetal dose ≈ CTDIvol = {F(d)} mGy (a conservative estimate for a fetus inside the scanned range)");
+                    results[FetalDose] = d;
+                    break;
+                }
+                case FetalFromEntrance:
+                {
+                    var d = DoseCalculator.FetalDoseFromEntranceMgy(values["esd"], values["fraction"]);
+                    steps.Add($"Fetal dose = {F(values["esd"])} mGy × {F(values["fraction"])} = {F(d)} mGy");
+                    results[FetalDose] = d;
+                    break;
+                }
+                case FetalEntered:
+                {
+                    if (values["fetal"] < 0) return new DoseCalculation(results, steps, "The fetal dose can't be negative.");
+                    steps.Add($"Fetal dose entered by the physicist: {F(values["fetal"])} mGy");
+                    results[FetalDose] = values["fetal"];
+                    break;
+                }
+                default:
+                    return new DoseCalculation(results, steps, "Choose a method.");
+            }
+        }
+        catch (ArgumentOutOfRangeException e)
+        {
+            var field = fields.FirstOrDefault(f => e.ParamName is { } p && p.Contains(f.Key, StringComparison.OrdinalIgnoreCase));
+            return new DoseCalculation(new Dictionary<string, double?>(), steps, field is null ? FirstLine(e.Message) : $"{field.Label}: {FirstLine(e.Message)}");
+        }
+
+        if (examType == DoseReport.Fetal && results.TryGetValue(FetalDose, out var fetal) && fetal is { } fd)
+            steps.Add(FetalContext(fd));
+        return new DoseCalculation(results, steps, null);
+    }
+
+    /// <summary>Context for a fetal dose, from published guidance. It is information for the physicist's report, not advice.</summary>
+    public static string FetalContext(double fetalDoseMgy) => fetalDoseMgy < 50
+        ? "For context: below 50 mGy, no increase in malformations or growth effects has been seen (ACR–SPR practice parameter; ICRP Publication 84)."
+        : "For context: at or above 50 mGy, effects depend on gestational age and dose; the physicist should provide a risk assessment (ICRP Publication 84).";
+
+    private static string FirstLine(string message) => message.Split('\n')[0].Split(" (Parameter")[0];
+
+    public static bool TryNumber(string text, out double value) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    /// <summary>Three significant figures, which is as many as these estimates support.</summary>
+    public static string F(double v) => v == 0 ? "0" : Math.Abs(v) >= 1 ? v.ToString(Math.Abs(v) >= 100 ? "0" : Math.Abs(v) >= 10 ? "0.0" : "0.00", CultureInfo.CurrentCulture) : v.ToString("G3", CultureInfo.CurrentCulture);
+}

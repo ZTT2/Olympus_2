@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+
+namespace Olympus_2.Services;
+
+/// <summary>
+/// Writes CSV that Excel, LibreOffice and statistics packages all open. Fields are quoted when needed, and text
+/// that a spreadsheet could read as a formula (a leading =, +, - or @) is prefixed with an apostrophe so it stays text.
+/// </summary>
+public static class CsvWriter
+{
+    public static string Build(IEnumerable<string> headers, IEnumerable<IEnumerable<string?>> rows)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine(string.Join(",", headers.Select(Field)));
+        foreach (var row in rows)
+            builder.AppendLine(string.Join(",", row.Select(Field)));
+        return builder.ToString();
+    }
+
+    public static string Field(string? value)
+    {
+        var text = value ?? string.Empty;
+        // Negative numbers (a value of -2.1) are left alone so they stay numeric in a spreadsheet.
+        var isNumber = double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+        if (!isNumber && text.Length > 0 && "=+-@\t\r".Contains(text[0], StringComparison.Ordinal))
+            text = "'" + text;
+        var needsQuotes = text.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0;
+        return needsQuotes ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : text;
+    }
+
+    public static string Number(double? value, int decimals = 4) =>
+        value is { } v ? v.ToString("F" + decimals, CultureInfo.InvariantCulture) : string.Empty;
+
+    /// <summary>Units, one row each (pass only the units the reader may see).</summary>
+    public static string UnitList(IEnumerable<Units> units) => Build(
+        new[] { "Site ID", "Unit ID", "Modality", "Make", "Model", "Serial number", "Room", "Local ID", "Last tested", "Status", "Next due interval (months)" },
+        units.Select(u => new string?[]
+        {
+            u.SiteID?.ToString(CultureInfo.InvariantCulture), u.id?.ToString(CultureInfo.InvariantCulture), u.Modality, u.Make,
+            u.Model, u.SerialNumber, u.Room, u.LocalID,
+            u.LastTested?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), u.CurrentStatus,
+            u.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)
+        }));
+
+    /// <summary>Completed results, one row per result, for the given units (or all when null).</summary>
+    public static string Results(IReadOnlyCollection<int>? unitIds) => Build(
+        new[] { "Unit ID", "Session ID", "Test date", "Test ID", "Test name", "Section", "Method", "Value", "Unit", "Status", "Limit min", "Limit max" },
+        TestManager.GetResults(unitIds).Select(p => new string?[]
+        {
+            p.UnitId.ToString(CultureInfo.InvariantCulture), p.SessionId.ToString(CultureInfo.InvariantCulture),
+            p.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), p.TestId, p.TestName, p.Section, p.Method,
+            Number(p.Value, p.Decimals), p.Unit, p.Status, Number(p.LimitMin, p.Decimals), Number(p.LimitMax, p.Decimals)
+        }));
+}

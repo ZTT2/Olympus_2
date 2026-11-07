@@ -1,3 +1,6 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -78,6 +81,100 @@ public partial class HomeViewModel : PageViewModel
         if (!CanOpenPhysicistApplications) return;
         ViewTitleName = "Test Equipment";
         CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.TestEquipment);
+    }
+
+    [RelayCommand]
+    private void GoToQualityControl()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        ViewTitleName = "Daily QC";
+        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.QualityControl);
+    }
+
+    [RelayCommand]
+    private void GoToDosimetry()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        ViewTitleName = "Dosimetry";
+        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Dosimetry);
+    }
+
+    [RelayCommand]
+    private void GoToFollowUps()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        ViewTitleName = "Follow-ups";
+        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.FollowUps);
+    }
+
+    // ------------------------------------------------------------------ search (Ctrl+K)
+
+    private SearchIndex? _searchIndex;
+
+    /// <summary>What has been typed in the search box at the top of every page.</summary>
+    [ObservableProperty] private string? _searchText;
+
+    public ObservableCollection<SearchHit> SearchResults { get; } = new();
+
+    [ObservableProperty] private SearchHit? _selectedHit;
+
+    [ObservableProperty] private bool _isSearchOpen;
+
+    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0;
+
+    /// <summary>Re-reads what can be searched (called when the box gets focus, so new units and tests are found).</summary>
+    public void RefreshSearchIndex()
+    {
+        try
+        {
+            _searchIndex = GlobalSearch.BuildIndex();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not prepare the search: {e.Message}");
+            _searchIndex = new SearchIndex();
+        }
+    }
+
+    partial void OnSearchTextChanged(string? value)
+    {
+        SearchResults.Clear();
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            if (_searchIndex is null) RefreshSearchIndex();
+            foreach (var hit in GlobalSearch.Find(_searchIndex!, value, 12)) SearchResults.Add(hit);
+        }
+
+        SelectedHit = SearchResults.FirstOrDefault();
+        IsSearchOpen = !string.IsNullOrWhiteSpace(value);
+        OnPropertyChanged(nameof(HasNoSearchResults));
+    }
+
+    /// <summary>Moves the highlighted result (arrow keys).</summary>
+    public void MoveSearchSelection(int step)
+    {
+        if (SearchResults.Count == 0) return;
+        var index = SelectedHit is null ? -1 : SearchResults.IndexOf(SelectedHit);
+        SelectedHit = SearchResults[Math.Clamp(index + step, 0, SearchResults.Count - 1)];
+    }
+
+    /// <summary>Opens a result: its site (and unit) on the Equipment Manager, or on the Client Report Viewer for clients.</summary>
+    [RelayCommand]
+    public void OpenSearchHit(SearchHit? hit)
+    {
+        hit ??= SelectedHit;
+        if (hit is null) return;
+        if (CanOpenPhysicistApplications) GoToEquipmentManager();
+        else GoToClientReportViewer();
+        if (CurrentView is EquipmentManagerViewModel page)
+            page.Reveal(hit.SiteId, hit.UnitId, hit.Kind == SearchHit.Test ? 1 : null);
+        CloseSearch();
+    }
+
+    public void CloseSearch()
+    {
+        IsSearchOpen = false;
+        SearchText = string.Empty;
     }
 
     [RelayCommand]

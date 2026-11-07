@@ -1,7 +1,11 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -13,6 +17,8 @@ public partial class TestSessionEditorView : UserControl
     public TestSessionEditorView()
     {
         InitializeComponent();
+        // Tunnel, so Enter is seen before a TextBox or ComboBox acts on it.
+        TestsList.AddHandler(KeyDownEvent, OnReadingKeyDown, RoutingStrategies.Tunnel);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -21,6 +27,52 @@ public partial class TestSessionEditorView : UserControl
         if (_viewModel is not null) _viewModel.ScrollRequested -= OnScrollRequested;
         _viewModel = DataContext as TestSessionEditorViewModel;
         if (_viewModel is not null) _viewModel.ScrollRequested += OnScrollRequested;
+    }
+
+    /// <summary>The cursor starts in the first reading still to enter, so testing can begin without the mouse.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_viewModel is { CanEdit: true } vm && vm.FirstEmptyInput() is { } first) Focus(first);
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Enter in a reading moves to the next reading (skipping tests marked Not performed), scrolling it into view.
+    /// A checklist's drop-down, when open, takes Enter itself to pick the highlighted item.
+    /// </summary>
+    private void OnReadingKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || _viewModel is null) return;
+        if (e.Source is not Control source) return;
+        var field = FindReading(source);
+        if (field is null) return;
+        if (field is ComboBox { IsDropDownOpen: true }) return;
+        if (field.DataContext is not TestInputViewModel input) return;
+
+        e.Handled = true;
+        if (_viewModel.NextInput(input) is { } next) Focus(next);
+    }
+
+    /// <summary>The reading control the key came from (the event's source may be a part inside it).</summary>
+    private static Control? FindReading(Control source)
+    {
+        for (Visual? v = source; v is not null; v = v.GetVisualParent())
+            if (v is Control control && control.Classes.Contains("Reading")) return control;
+        return null;
+    }
+
+    /// <summary>Focuses the visible field of a reading (its text box, or its drop-down for checklist items).</summary>
+    private void Focus(TestInputViewModel input)
+    {
+        var target = TestsList.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(c => c.Classes.Contains("Reading") && c.IsVisible && ReferenceEquals(c.DataContext, input));
+        if (target is null) return;
+        target.Focus(NavigationMethod.Tab);
+        target.BringIntoView();
+        if (target is TextBox box) box.SelectAll();
     }
 
     /// <summary>

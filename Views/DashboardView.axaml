@@ -280,6 +280,7 @@
                         <StackPanel Spacing="2">
                             <TextBlock Classes="PanelTitle" Text="Due for Testing" />
                             <TextBlock Classes="Hint" Text="{Binding DueSummary}" />
+                            <TextBlock Classes="Hint" Text="{Binding QcSummary}" />
                         </StackPanel>
                     </Border>
 

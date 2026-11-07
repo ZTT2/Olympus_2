@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using System.Globalization;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models;
 
@@ -131,14 +133,31 @@ public class EquipmentManager
     {
         if (unit == null) return;
         ClientAccess.EnsureCanEdit();
-        Db.Execute("""
-                   UPDATE Units
-                   SET SiteID = $SiteID, Modality = $Modality, Make = $Make, Model = $Model, SerialNumber = $SerialNumber,
-                       ModelNumber = $ModelNumber, LocalID = $LocalID, Department = $Department, Photopath = $Photopath,
-                       Room = $Room, Notes = $Notes, Owner = $Owner, ReferenceModelID = $ReferenceModelID,
-                       TestIntervalMonths = $TestIntervalMonths
-                   WHERE ID = $ID
-                   """, UnitParameters(unit));
+        var before = unit.id is { } id ? GetUnit(id) : null;
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, """
+                                UPDATE Units
+                                SET SiteID = $SiteID, Modality = $Modality, Make = $Make, Model = $Model, SerialNumber = $SerialNumber,
+                                    ModelNumber = $ModelNumber, LocalID = $LocalID, Department = $Department, Photopath = $Photopath,
+                                    Room = $Room, Notes = $Notes, Owner = $Owner, ReferenceModelID = $ReferenceModelID,
+                                    TestIntervalMonths = $TestIntervalMonths
+                                WHERE ID = $ID
+                                """, UnitParameters(unit));
+        if (before is not null)
+            AuditTrail.RecordChanges(transaction, "Unit", (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            {
+                ("SiteID", before.SiteID?.ToString(CultureInfo.InvariantCulture), unit.SiteID?.ToString(CultureInfo.InvariantCulture)),
+                ("Modality", before.Modality, unit.Modality),
+                ("Make", before.Make, unit.Make),
+                ("Model", before.Model, unit.Model),
+                ("SerialNumber", before.SerialNumber, unit.SerialNumber),
+                ("Room", before.Room, unit.Room),
+                ("Owner", before.Owner, unit.Owner),
+                ("ReferenceModelID", before.ReferenceModelID?.ToString(CultureInfo.InvariantCulture), unit.ReferenceModelID?.ToString(CultureInfo.InvariantCulture)),
+                ("TestIntervalMonths", before.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture), unit.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)),
+            });
+        transaction.Commit();
     }
 
     /// <summary>Deletes the unit with its reports, test sessions and results.</summary>
@@ -153,6 +172,7 @@ public class EquipmentManager
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", unitId));
+        AuditTrail.Record(transaction, "Unit", unitId.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
         transaction.Commit();
     }
 

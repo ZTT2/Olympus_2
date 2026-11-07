@@ -1,14 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models.Testing;
 
 /// <summary>
 /// SQLite storage for test sessions and their results. Each result keeps the test's name, unit and
 /// limits as they were when it was tested, so history doesn't change when a protocol file is edited.
+///
+/// A completed test can be signed off by a physicist. A signed test is locked: changing it needs a
+/// reason, which is recorded with a new version number. Every change is written to the audit trail.
 /// </summary>
 public static class TestManager
 {
@@ -49,6 +54,19 @@ public static class TestManager
                                    InputData  TEXT,
                                    SortOrder  INTEGER NOT NULL DEFAULT 0);
                                """);
+
+        // Added with signing, versions and retests. Older databases get the columns on first start.
+        if (!Db.HasColumn(connection, "TestSessions", "Version"))
+            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN Version INTEGER NOT NULL DEFAULT 1");
+        if (!Db.HasColumn(connection, "TestSessions", "SignedBy"))
+            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN SignedBy TEXT");
+        if (!Db.HasColumn(connection, "TestSessions", "SignedCredentials"))
+            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN SignedCredentials TEXT");
+        if (!Db.HasColumn(connection, "TestSessions", "SignedDate"))
+            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN SignedDate TEXT");
+        if (!Db.HasColumn(connection, "TestSessions", "RetestOfSessionID"))
+            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN RetestOfSessionID INTEGER");
+
         Db.Execute(connection, """
                                CREATE INDEX IF NOT EXISTS IX_TestSessions_Unit ON TestSessions(UnitID, TestDate);
                                CREATE INDEX IF NOT EXISTS IX_TestResults_Session ON TestResults(SessionID);
@@ -56,14 +74,27 @@ public static class TestManager
     }
 
     private const string SessionColumns =
-        "ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status, OverallResult, Notes, CreatedDate, ModifiedDate";
+        "ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status, OverallResult, Notes, CreatedDate, ModifiedDate, " +
+        "Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID";
 
     private static TestSession ReadSession(SqliteDataReader r) => new()
     {
         Id = r.Int(0), UnitId = r.Int(1) ?? 0, UnitType = r.Str(2) ?? string.Empty, ProtocolName = r.Str(3),
         ProtocolVersion = r.Int(4) ?? 1, TestDate = r.Date(5) ?? DateTime.Today, TestType = r.Str(6) ?? "Other",
         Physicist = r.Str(7), Status = r.Str(8) ?? TestSession.Draft, OverallResult = r.Str(9), Notes = r.Str(10),
-        CreatedDate = r.Date(11), ModifiedDate = r.Date(12)
+        CreatedDate = r.Date(11), ModifiedDate = r.Date(12), Version = r.Int(13) ?? 1, SignedBy = r.Str(14),
+        SignedCredentials = r.Str(15), SignedDate = r.Date(16), RetestOfSessionId = r.Int(17)
+    };
+
+    private const string ResultColumns =
+        "ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData, SortOrder";
+
+    private static TestResult ReadResult(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
+        Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
+        Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
+        Inputs = TestResult.InputsFromJson(r.Str(13)), SortOrder = r.Int(14) ?? 0
     };
 
     /// <summary>A unit's sessions, newest first (without their results).</summary>
@@ -71,31 +102,52 @@ public static class TestManager
         Db.Query($"SELECT {SessionColumns} FROM TestSessions WHERE UnitID = $u ORDER BY TestDate DESC, ID DESC",
             ReadSession, ("$u", unitId));
 
+    /// <summary>The unit's newest completed session with its results, or null when it has none.</summary>
+    public static TestSession? GetLatestCompleted(int unitId)
+    {
+        var id = Db.Query("SELECT ID FROM TestSessions WHERE UnitID = $u AND Status = 'Complete' ORDER BY TestDate DESC, ID DESC LIMIT 1",
+            r => r.Int(0), ("$u", unitId)).FirstOrDefault();
+        return id is { } sessionId ? GetSession(sessionId) : null;
+    }
+
+    /// <summary>
+    /// The unit's newest completed test on or before the given day, other than the one being edited, with its results.
+    /// This is what a new or edited test is compared with ("Previous").
+    /// </summary>
+    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore)
+    {
+        var id = Db.Query("""
+                          SELECT ID FROM TestSessions
+                          WHERE UnitID = $u AND Status = 'Complete' AND ID IS NOT $x AND TestDate <= $d
+                          ORDER BY TestDate DESC, ID DESC LIMIT 1
+                          """,
+            r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", onOrBefore.Date.AddDays(1).AddTicks(-1))).FirstOrDefault();
+        return id is { } sessionId ? GetSession(sessionId) : null;
+    }
+
     /// <summary>A session with its results, or null.</summary>
     public static TestSession? GetSession(int sessionId)
     {
         using var connection = Db.Open();
+        return GetSession(connection, sessionId);
+    }
+
+    private static TestSession? GetSession(SqliteConnection connection, int sessionId)
+    {
         var session = Db.Query(connection, $"SELECT {SessionColumns} FROM TestSessions WHERE ID = $id", ReadSession,
             ("$id", sessionId)).FirstOrDefault();
         if (session is null) return null;
-        session.Results = Db.Query(connection, """
-                                               SELECT ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals,
-                                                      Status, LimitMin, LimitMax, Notes, InputData, SortOrder
-                                               FROM TestResults WHERE SessionID = $id ORDER BY SortOrder, ID
-                                               """, r => new TestResult
-        {
-            Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
-            Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
-            Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
-            Inputs = TestResult.InputsFromJson(r.Str(13)), SortOrder = r.Int(14) ?? 0
-        }, ("$id", sessionId));
+        session.Results = Db.Query(connection, $"SELECT {ResultColumns} FROM TestResults WHERE SessionID = $id ORDER BY SortOrder, ID",
+            ReadResult, ("$id", sessionId));
         session.Instruments = InstrumentManager.GetSessionInstruments(connection, sessionId);
         return session;
     }
 
     /// <summary>
     /// Saves a session and replaces its results (one transaction), then updates the unit's last-tested
-    /// date and status. Sets the session's id when it is new.
+    /// date and status. Sets the session's id when it is new. Changes are written to the audit trail.
+    /// A signed session can only be changed with <see cref="TestSession.AmendmentReason"/>; the save then
+    /// increases its version.
     /// </summary>
     public static void SaveSession(TestSession session)
     {
@@ -109,21 +161,43 @@ public static class TestManager
         session.ModifiedDate = now;
 
         using var connection = Db.Open();
+        var stored = session.Id is { } existingId ? GetSession(connection, existingId) : null;
+        if (stored is not null && stored.IsLocked)
+        {
+            if (string.IsNullOrWhiteSpace(session.AmendmentReason))
+                throw new InvalidOperationException("This test is signed and locked. Enter a reason to save an amendment.");
+            session.Version = stored.Version + 1;
+            session.SignedBy = stored.SignedBy;
+            session.SignedCredentials = stored.SignedCredentials;
+            session.SignedDate = stored.SignedDate;
+        }
+        else
+        {
+            session.Version = stored?.Version ?? 1;
+            session.SignedBy = null;
+            session.SignedCredentials = null;
+            session.SignedDate = null;
+        }
+
         using var transaction = connection.BeginTransaction();
         (string, object?)[] p =
         [
             ("$id", session.Id), ("$unit", session.UnitId), ("$type", session.UnitType), ("$pname", session.ProtocolName),
             ("$pver", session.ProtocolVersion), ("$date", session.TestDate.Date), ("$ttype", session.TestType),
             ("$phys", session.Physicist), ("$status", session.Status), ("$result", session.OverallResult),
-            ("$notes", session.Notes), ("$created", session.CreatedDate), ("$modified", session.ModifiedDate)
+            ("$notes", session.Notes), ("$created", session.CreatedDate), ("$modified", session.ModifiedDate),
+            ("$version", session.Version), ("$sby", session.SignedBy), ("$scred", session.SignedCredentials),
+            ("$sdate", session.SignedDate), ("$retest", session.RetestOfSessionId)
         ];
 
         if (session.Id is null)
         {
             Db.Execute(transaction, """
                                     INSERT INTO TestSessions (UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist,
-                                                              Status, OverallResult, Notes, CreatedDate, ModifiedDate)
-                                    VALUES ($unit, $type, $pname, $pver, $date, $ttype, $phys, $status, $result, $notes, $created, $modified)
+                                                              Status, OverallResult, Notes, CreatedDate, ModifiedDate,
+                                                              Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID)
+                                    VALUES ($unit, $type, $pname, $pver, $date, $ttype, $phys, $status, $result, $notes, $created, $modified,
+                                            $version, $sby, $scred, $sdate, $retest)
                                     """, p);
             session.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
@@ -132,7 +206,8 @@ public static class TestManager
             Db.Execute(transaction, """
                                     UPDATE TestSessions SET UnitID = $unit, UnitType = $type, ProtocolName = $pname, ProtocolVersion = $pver,
                                         TestDate = $date, TestType = $ttype, Physicist = $phys, Status = $status, OverallResult = $result,
-                                        Notes = $notes, ModifiedDate = $modified
+                                        Notes = $notes, ModifiedDate = $modified, Version = $version,
+                                        SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, RetestOfSessionID = $retest
                                     WHERE ID = $id
                                     """, p);
             Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", session.Id));
@@ -155,6 +230,105 @@ public static class TestManager
 
         InstrumentManager.SaveSessionInstruments(transaction, session.Id!.Value, session.Instruments);
         UpdateUnitStatus(transaction, session.UnitId);
+        WriteAudit(transaction, session, stored, now);
+        transaction.Commit();
+
+        // Every failed result of a completed test is followed up until it is resolved.
+        if (session.IsComplete) TestIssues.OpenForFailures(session, now);
+    }
+
+    /// <summary>Writes the audit entries for a save: a new test, or the changes to an existing one.</summary>
+    private static void WriteAudit(SqliteTransaction transaction, TestSession session, TestSession? before, DateTime at)
+    {
+        var sessionId = session.Id!.Value.ToString(CultureInfo.InvariantCulture);
+        if (before is null)
+        {
+            AuditTrail.Record(transaction, "TestSession", sessionId, AuditTrail.Created, null, null,
+                $"Unit {session.UnitId}, {session.TestType}, {session.TestDateDisplay}", at);
+            return;
+        }
+
+        AuditTrail.RecordChanges(transaction, "TestSession", sessionId, new (string, string?, string?)[]
+        {
+            ("TestDate", before.TestDateDisplay, session.TestDateDisplay),
+            ("TestType", before.TestType, session.TestType),
+            ("Physicist", before.Physicist, session.Physicist),
+            ("ProtocolName", before.ProtocolName, session.ProtocolName),
+            ("ProtocolVersion", before.ProtocolVersion.ToString(CultureInfo.InvariantCulture), session.ProtocolVersion.ToString(CultureInfo.InvariantCulture)),
+            ("Status", before.Status, session.Status),
+            ("OverallResult", before.OverallResult, session.OverallResult),
+            ("Notes", before.Notes, session.Notes),
+            ("Instruments", InstrumentIds(before), InstrumentIds(session)),
+        }, at);
+
+        RecordResultChanges(transaction, session.Id!.Value, before.Results, session.Results, at);
+
+        if (before.IsLocked)
+        {
+            AuditTrail.Record(transaction, "TestSession", sessionId, AuditTrail.Amended, "Version",
+                before.Version.ToString(CultureInfo.InvariantCulture), session.Version.ToString(CultureInfo.InvariantCulture),
+                at);
+            AuditTrail.Record(transaction, "TestSession", sessionId, AuditTrail.Amended, "Reason", null,
+                session.AmendmentReason, at);
+        }
+    }
+
+    private static string InstrumentIds(TestSession session) =>
+        string.Join(", ", session.Instruments.Select(i => i.InstrumentId).OrderBy(i => i));
+
+    private static void RecordResultChanges(SqliteTransaction transaction, int sessionId,
+        IReadOnlyList<TestResult> before, IReadOnlyList<TestResult> after, DateTime at)
+    {
+        string Text(double? v) => v?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
+        var previous = before.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var result in after)
+        {
+            var entity = $"{sessionId}/{result.TestId}";
+            seen.Add(result.TestId);
+            if (!previous.TryGetValue(result.TestId, out var old))
+            {
+                AuditTrail.Record(transaction, "TestResult", entity, AuditTrail.Created, "TestName", null, result.TestName, at);
+                continue;
+            }
+
+            AuditTrail.RecordChanges(transaction, "TestResult", entity, new (string, string?, string?)[]
+            {
+                ("ResultValue", Text(old.ResultValue), Text(result.ResultValue)),
+                ("Status", old.Status, result.Status),
+                ("LimitMin", Text(old.LimitMin), Text(result.LimitMin)),
+                ("LimitMax", Text(old.LimitMax), Text(result.LimitMax)),
+                ("Notes", old.Notes, result.Notes),
+                ("Inputs", old.InputsJson(), result.InputsJson()),
+            }, at);
+        }
+
+        foreach (var old in before.Where(r => !seen.Contains(r.TestId)))
+            AuditTrail.Record(transaction, "TestResult", $"{sessionId}/{old.TestId}", AuditTrail.Deleted, "TestName", old.TestName, null, at);
+    }
+
+    /// <summary>
+    /// Signs off a completed test. The signature records the physicist's name, credentials and the date; from then
+    /// on the test is locked and can only be changed through an amendment.
+    /// </summary>
+    public static void Sign(int sessionId, string signedBy, string credentials, DateTime? at = null)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("Enter the name of the physicist signing the test.", nameof(signedBy));
+        if (string.IsNullOrWhiteSpace(credentials)) throw new ArgumentException("Enter the physicist's credentials.", nameof(credentials));
+
+        using var connection = Db.Open();
+        var session = GetSession(connection, sessionId) ?? throw new InvalidOperationException("That test no longer exists.");
+        if (!session.IsComplete) throw new InvalidOperationException("Only a completed test can be signed. Complete it first.");
+        if (session.IsSigned) throw new InvalidOperationException("This test is already signed.");
+
+        var when = at ?? DateTime.UtcNow;
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, "UPDATE TestSessions SET SignedBy = $by, SignedCredentials = $cred, SignedDate = $date WHERE ID = $id",
+            ("$by", signedBy.Trim()), ("$cred", credentials.Trim()), ("$date", when), ("$id", sessionId));
+        AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed,
+            null, null, $"{signedBy.Trim()}, {credentials.Trim()}", when);
         transaction.Commit();
     }
 
@@ -162,11 +336,17 @@ public static class TestManager
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
+        var existing = GetSession(connection, sessionId);
+        if (existing is not null && existing.IsLocked)
+            throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
         var unitId = Db.ScalarLong(connection, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
+        if (existing is not null)
+            AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+                null, $"Unit {existing.UnitId}, {existing.TestType}, {existing.TestDateDisplay}", null);
         if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
         transaction.Commit();
     }

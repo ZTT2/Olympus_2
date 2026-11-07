@@ -137,20 +137,37 @@
 
                 <Rectangle Grid.Column="4" Classes="VDivider" />
 
-                <!-- Point of contact (not yet stored in the database) -->
+                <!-- Point of contact: the site's primary contact (all contacts in the dialog) -->
                 <StackPanel Grid.Column="5" Spacing="{DynamicResource SpaceMd}">
-                    <TextBlock Classes="GroupLabel" Text="POINT OF CONTACT" />
-                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="POINT OF CONTACT" />
+                        <Button Grid.Column="1" Classes="Ghost" IsEnabled="{Binding FacilitySelected}"
+                                ToolTip.Tip="Add, edit or delete the site's contacts" Command="{Binding ManageContactsCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Contact" />
+                                <TextBlock Text="Edit" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoContact}"
+                               Text="No contact recorded for this site." />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" IsVisible="{Binding HasContact}"
                           ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
-                        <LucideIcon Grid.Row="0" Grid.Column="0" Kind="MapPin" Size="16"
+                        <LucideIcon Grid.Row="0" Grid.Column="0" Kind="User" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="Secondary" Text="POC name" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="1">
+                            <TextBlock Classes="FieldValue" Text="{Binding PrimaryContact.Name}" />
+                            <TextBlock Classes="Hint" Text="{Binding PrimaryContact.Role}" />
+                        </StackPanel>
                         <LucideIcon Grid.Row="1" Grid.Column="0" Kind="Mail" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="Secondary" Text="Email" />
+                        <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="Secondary"
+                                             Text="{Binding PrimaryContact.Email, TargetNullValue='—'}" />
                         <LucideIcon Grid.Row="2" Grid.Column="0" Kind="Phone" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="Secondary" Text="Phone" />
+                        <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="Secondary"
+                                             Text="{Binding PrimaryContact.Phone, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="Hint" Text="{Binding OtherContactsText}" />
                     </Grid>
                 </StackPanel>
             </Grid>
@@ -191,6 +208,12 @@
                                         Command="{Binding DeleteSelectedSiteCommand}">
                                     <LucideIcon Kind="Trash" />
                                 </Button>
+                                <Button Classes="Outline IconButton"
+                                        ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
+                                        IsEnabled="{Binding FacilitySelected}"
+                                        Command="{Binding PlanSiteVisitCommand}">
+                                    <LucideIcon Kind="CalendarCheck" />
+                                </Button>
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Reload from database"
                                         Command="{Binding LoadSourceCommand}">
                                     <LucideIcon Kind="RefreshCw" />
@@ -224,6 +247,18 @@
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Export to a spreadsheet (CSV)"
+                                        IsEnabled="{Binding FacilitySelected}">
+                                    <LucideIcon Kind="Sheet" />
+                                    <Button.Flyout>
+                                        <MenuFlyout>
+                                            <MenuItem Header="Units at this site"
+                                                      Command="{Binding ExportUnitsCsvCommand}" />
+                                            <MenuItem Header="Test results (selected unit, or the whole site)"
+                                                      Command="{Binding ExportResultsCsvCommand}" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
                                 <Button Classes="Outline IconButton"
                                         ToolTip.Tip="Summarise and compare the test results of the site's units, by modality"
                                         IsEnabled="{Binding FacilitySelected}"

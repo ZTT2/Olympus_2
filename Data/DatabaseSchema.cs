@@ -1,7 +1,11 @@
 using System;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Qc;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 
 namespace Olympus_2.Data;
 
@@ -82,6 +86,8 @@ public static class DatabaseSchema
     {
         using (var connection = Db.Open())
         {
+            EnableWriteAheadLog(connection);
+            CheckIntegrity(connection);
             Db.Execute(connection, SitesSql);
             Db.Execute(connection, UnitsSql);
             Db.Execute(connection, UsersSql);
@@ -97,6 +103,11 @@ public static class DatabaseSchema
         // Databases from earlier builds stored passwords as entered: hash them (a no-op once done).
         new UserManager().UpgradeStoredPasswords();
 
+        AuditTrail.CreateTables();
+        TestIssues.CreateTables();
+        SiteContacts.CreateTables();
+        QualityControl.CreateTables();
+        DoseReports.CreateTables();
         new ShieldingManager().CreateTables();
         new ReferenceDataManager().CreateTables();
         new ClientAccess().CreateTables();
@@ -145,6 +156,33 @@ public static class DatabaseSchema
                                """,
             ("$u", EquipmentManager.DefaultAdminUsername),
             ("$p", PasswordHasher.Hash(EquipmentManager.DefaultAdminPassword)));
+    }
+
+    /// <summary>
+    /// Write-ahead logging lets a backup or report read the database while the app writes to it, and
+    /// survives a crash better than the default journal. It is a persistent setting, so this runs once.
+    /// </summary>
+    private static void EnableWriteAheadLog(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode = WAL";
+        var mode = Convert.ToString(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+        if (!string.Equals(mode, "wal", StringComparison.OrdinalIgnoreCase))
+            LogService.Warn($"Could not switch the database to write-ahead logging (mode is '{mode}').");
+    }
+
+    /// <summary>
+    /// A quick structural check at start-up. A damaged file is logged so it is found before a backup is
+    /// needed; the app still opens so the user can restore from a backup.
+    /// </summary>
+    private static void CheckIntegrity(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA quick_check";
+        using var reader = command.ExecuteReader();
+        var first = reader.Read() ? reader.GetString(0) : "no result";
+        if (!string.Equals(first, "ok", StringComparison.OrdinalIgnoreCase))
+            LogService.Error($"Database integrity check failed at start-up: {first}. Restore from a backup if the data looks wrong.");
     }
 
     /// <summary>True when the error is SQLite's "no such table" (an older database being cleaned up).</summary>

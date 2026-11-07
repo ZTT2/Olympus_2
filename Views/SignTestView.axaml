@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="380"
+             x:Class="Olympus_2.Views.SignTestView"
+             x:DataType="viewmodel:SignTestViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SignCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="620" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="Sign Test" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Once signed, the results are locked and the report prints the signature. Later changes need a reason and are saved as a new version." />
+                </shadUi:CardDescription>
+                <TextBlock Classes="Secondary" Text="{Binding Summary}" />
+            </StackPanel>
+        </shadUi:Card.Header>
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+            <TextBox shadUi:ControlAssist.Label="Physicist *" Text="{Binding SignedBy}" />
+            <TextBox shadUi:ControlAssist.Label="Credentials *" PlaceholderText="e.g. MS, DABR" Text="{Binding Credentials}" />
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SignCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Signature" />
+                        <TextBlock Text="Sign and Lock" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

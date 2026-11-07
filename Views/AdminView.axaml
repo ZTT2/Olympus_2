@@ -104,6 +104,13 @@
                                         <TextBlock Text="Open Data Folder" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="Outline" Command="{Binding ShowAuditTrailCommand}"
+                                        ToolTip.Tip="Who changed what and when">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ScrollText" />
+                                        <TextBlock Text="Audit Trail" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="Outline" Command="{Binding OpenLogFolderCommand}"
                                         CommandParameter="{Binding $self}"
                                         ToolTip.Tip="Daily log files, including the details of any errors">

@@ -172,6 +172,27 @@ public partial class DashboardViewModel : PageViewModel
 
         OnPropertyChanged(nameof(HasDueUnits));
         OnPropertyChanged(nameof(DueSummary));
+        LoadQcAndFollowUps();
+    }
+
+    /// <summary>Daily QC and open follow-ups, one line under the due list.</summary>
+    [ObservableProperty] private string? _qcSummary;
+
+    private void LoadQcAndFollowUps()
+    {
+        try
+        {
+            var (due, missed, failed) = Olympus_2.Models.Qc.QualityControl.Summary(DateTime.Today);
+            var issues = Olympus_2.Models.Testing.TestIssues.Get();
+            var critical = issues.Count(i => i.Severity == Olympus_2.Models.Testing.TestIssues.Critical);
+            QcSummary = $"Daily QC: {due} due · {missed} missed · {failed} out of limit this week   |   Follow-ups: {issues.Count} open" +
+                        (critical > 0 ? $" ({critical} critical)" : "");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not summarise QC: {e.Message}");
+            QcSummary = null;
+        }
     }
 
     public DashboardViewModel()

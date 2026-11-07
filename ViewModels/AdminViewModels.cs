@@ -35,6 +35,7 @@ public partial class AdminViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<UserEditorView, UserEditorViewModel>();
         Dialog.Register<SetPasswordView, SetPasswordViewModel>();
+        Dialog.Register<AuditLogView, AuditLogViewModel>();
         Toast = new ToastManager();
 
         UserSource = new FlatTreeDataGridSource<User>(Users)
@@ -482,6 +483,10 @@ public partial class AdminViewModel : PageViewModel
         if (!await LauncherService.OpenFolderAsync(anchor, BackupFolder))
             Notify("Backups", "The backup folder could not be opened.", success: false);
     }
+
+    /// <summary>Shows the audit trail: every recorded change to units, tests, results, contacts, QC and accounts.</summary>
+    [RelayCommand]
+    private void ShowAuditTrail() => Dialog.CreateDialog(new AuditLogViewModel(Dialog)).Dismissible().Show();
 
     [RelayCommand]
     private async Task OpenLogFolder(Control? anchor)

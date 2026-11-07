@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:sys="using:System"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="820"
+             x:Class="Olympus_2.Views.DoseReportEditorView"
+             x:DataType="vm:DoseReportEditorViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="1180" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding DialogTitle}" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="The dose is worked out as you type, and the working is saved with the report. Fields marked * are required." />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <ScrollViewer Height="560" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="0,0,14,0">
+                <!-- Patient, exam and units -->
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
+                    <TextBlock Classes="GroupLabel" Text="PATIENT" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto"
+                          RowSpacing="{DynamicResource SpaceLg}">
+                        <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="MRN *" Text="{Binding PatientMrn}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Date of birth" PlaceholderText="yyyy-mm-dd"
+                                 Text="{Binding PatientDobText}" />
+                        <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Name"
+                                 Text="{Binding PatientName}" />
+                    </Grid>
+                    <TextBlock Classes="GroupLabel" Text="EXAM" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto,Auto"
+                          RowSpacing="{DynamicResource SpaceLg}">
+                        <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Exam type *"
+                                  ItemsSource="{Binding ExamTypes}" SelectedItem="{Binding ExamType}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Exam date *" PlaceholderText="yyyy-mm-dd"
+                                 Text="{Binding ExamDateText}" />
+                        <ComboBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Stretch"
+                                  shadUi:ControlAssist.Label="Method *" ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" />
+                        <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Physicist"
+                                 Text="{Binding Physicist}" />
+                    </Grid>
+                    <TextBlock Classes="GroupLabel" Text="UNITS USED" />
+                    <TextBlock Classes="Hint" IsVisible="{Binding HasNoUnits}" Text="This site has no units recorded." />
+                    <ItemsControl ItemsSource="{Binding Units}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DoseUnitChoice">
+                                <CheckBox Margin="0,2" IsChecked="{Binding IsSelected}">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Classes="Body" Text="{Binding Label}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"
+                             PlaceholderText="Clinical question, assumptions, recommendations" Text="{Binding Notes}" />
+                </StackPanel>
+
+                <!-- Worksheet -->
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="GroupLabel" Text="WORKSHEET" />
+                    <ItemsControl ItemsSource="{Binding Fields}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DoseFieldViewModel">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,4">
+                                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="{Binding Label}"
+                                             shadUi:ControlAssist.Hint="{Binding Hint}" Text="{Binding Value}" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" MinWidth="70" VerticalAlignment="Center" Margin="0,18,0,0"
+                                               Text="{Binding Unit}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Classes="Panel Padded">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="GroupLabel" Text="RESULT" />
+                            <TextBlock Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" IsVisible="{Binding HasProblem}"
+                                       Text="{Binding Problem}" />
+                            <ItemsControl ItemsSource="{Binding ResultLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="sys:String">
+                                        <TextBlock Classes="FieldValue" Margin="0,2" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding Steps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="sys:String">
+                                        <TextBlock Classes="Hint" Margin="0,2" TextWrapping="Wrap" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="Save (Ctrl+S)" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save Report" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

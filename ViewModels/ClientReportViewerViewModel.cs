@@ -1,7 +1,15 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Services;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -30,6 +38,57 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
         (true, var n) => $"Showing the {n} sites assigned to your account.",
         _ => "You're seeing every site. Client accounts see only the sites assigned to them on the Admin page."
     };
+
+    // ------------------------------------------------------------- units or dosimetry
+
+    public const string UnitsMode = "Units";
+    public const string DosimetryMode = "Dosimetry reports";
+    public IReadOnlyList<string> ViewModes { get; } = new[] { UnitsMode, DosimetryMode };
+
+    /// <summary>What the page shows for the selected site: its units, or its patients' dosimetry reports.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowUnits), nameof(ShowDosimetry))]
+    private string _viewMode = UnitsMode;
+
+    public bool ShowUnits => ViewMode != DosimetryMode;
+    public bool ShowDosimetry => ViewMode == DosimetryMode;
+
+    public ObservableCollection<DoseReportDisplay> DoseReports { get; } = new();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelectedDoseReport))]
+    private DoseReportDisplay? _selectedDoseReport;
+
+    public bool HasSelectedDoseReport => SelectedDoseReport is not null;
+    public bool HasNoDoseReports => FacilitySelected && DoseReports.Count == 0;
+
+    protected override void OnSiteSelected(Sites? site)
+    {
+        DoseReports.Clear();
+        SelectedDoseReport = null;
+        // Only sites this account may see are ever selectable, so the reports follow the same rule.
+        if (site?.SiteID is { } siteId)
+        {
+            try
+            {
+                var units = UnitList.Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
+                foreach (var r in Olympus_2.Models.Dosimetry.DoseReports.ForSites(new[] { siteId }))
+                    DoseReports.Add(new DoseReportDisplay(r, site.Name, r.UnitIds.Where(units.ContainsKey).Select(id => units[id]).ToList()));
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[Olympus] Could not load dosimetry reports: {e.Message}");
+            }
+        }
+
+        SelectedDoseReport = DoseReports.FirstOrDefault();
+        OnPropertyChanged(nameof(HasNoDoseReports));
+    }
+
+    [RelayCommand]
+    private async Task ExportDoseReport(Control? anchor)
+    {
+        if (SelectedDoseReport is not { } d) return;
+        await DosimetryViewModel.ExportDoseReport(anchor, d, m => Toast.CreateToast("Dosimetry").WithContent(m).DismissOnClick().Show());
+    }
 
     /// <summary>Reloads (the toolbar's refresh button) and updates the scope text.</summary>
     [RelayCommand]

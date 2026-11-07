@@ -11,5 +11,8 @@ public enum ApplicationPageNames
     Admin,
     Settings,
     ClientReportViewer,
-    TestEquipment
+    TestEquipment,
+    QualityControl,
+    Dosimetry,
+    FollowUps
 }

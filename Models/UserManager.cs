@@ -162,7 +162,10 @@ public class UserManager
         if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId))
             throw new InvalidOperationException("This is the only administrator account. Make another account an administrator first.");
 
+        var before = GetUser(user.UserId);
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
                                   Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone
@@ -171,6 +174,19 @@ public class UserManager
         Bind(command, user);
         command.Parameters.AddWithValue("$id", user.UserId);
         command.ExecuteNonQuery();
+        if (before is not null)
+            Olympus_2.Models.Audit.AuditTrail.RecordChanges(transaction, "User", user.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                new (string, string?, string?)[]
+                {
+                    ("Username", before.Username, user.Username),
+                    ("AccessLevel", before.AccessLevelName, user.AccessLevelName),
+                    ("FirstName", before.FirstName, user.FirstName),
+                    ("LastName", before.LastName, user.LastName),
+                    ("Role", before.Role, user.Role),
+                    ("Email", before.EMail, user.EMail),
+                    ("Phone", before.PhoneNumber, user.PhoneNumber),
+                });
+        transaction.Commit();
     }
 
     /// <summary>Sets a new password. <paramref name="requireChange"/> makes the user choose another before their next sign-in completes.</summary>

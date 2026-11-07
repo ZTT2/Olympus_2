@@ -12,10 +12,17 @@ namespace Olympus_2.Data;
 public static class Db
 {
     /// <summary>An open connection to the current database (dispose it).</summary>
+    /// <summary>How long a write waits for another connection to finish before failing (milliseconds).</summary>
+    public const int BusyTimeoutMs = 5000;
+
     public static SqliteConnection Open()
     {
         var connection = new SqliteConnection(GlobalConfig.ConnectionString);
         connection.Open();
+        // Wait for a short lock held by another connection (e.g. a backup) instead of failing at once.
+        using var busy = connection.CreateCommand();
+        busy.CommandText = $"PRAGMA busy_timeout = {BusyTimeoutMs}";
+        busy.ExecuteNonQuery();
         return connection;
     }
 

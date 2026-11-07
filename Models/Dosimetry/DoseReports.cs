@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models.Audit;
+
+namespace Olympus_2.Models.Dosimetry;
+
+/// <summary>
+/// A dosimetry report for one patient at one site: the exam, the units it was performed on, the inputs and the results.
+/// Filed by site; the units are references only, so a unit can be moved or retired without losing the report.
+/// </summary>
+public sealed class DoseReport
+{
+    public const string Radiography = "Radiography";
+    public const string Fluoroscopy = "Fluoroscopy";
+    public const string Ct = "CT";
+    public const string Fetal = "Fetal dose";
+    public static readonly IReadOnlyList<string> ExamTypes = new[] { Radiography, Fluoroscopy, Ct, Fetal };
+
+    public int? Id { get; set; }
+    public int SiteId { get; set; }
+    public string PatientMrn { get; set; } = string.Empty;
+    public string? PatientName { get; set; }
+    public DateTime? PatientDob { get; set; }
+    public string ExamType { get; set; } = Radiography;
+    public DateTime ExamDate { get; set; } = DateTime.Today;
+    public string? Physicist { get; set; }
+
+    /// <summary>What was used: the measured values and settings (for example output, mAs, distances, region).</summary>
+    public Dictionary<string, string?> Inputs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The results in mGy or mSv (for example "Entrance surface dose (mGy)").</summary>
+    public Dictionary<string, double?> Results { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>How a result was obtained, when it was supplied rather than calculated (for example the fetal dose method).</summary>
+    public string? Method { get; set; }
+    public string? Notes { get; set; }
+    public List<int> UnitIds { get; set; } = new();
+}
+
+public static class DoseReports
+{
+    private const string Entity = "DoseReport";
+
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS DoseReports (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   SiteID  INTEGER NOT NULL,
+                                   PatientMRN  TEXT NOT NULL,
+                                   PatientName  TEXT,
+                                   ExamType  TEXT NOT NULL,
+                                   ExamDate  TEXT NOT NULL,
+                                   Physicist  TEXT,
+                                   InputsJson  TEXT,
+                                   ResultsJson  TEXT,
+                                   Method  TEXT,
+                                   Notes  TEXT,
+                                   CreatedDate  TEXT NOT NULL,
+                                   ModifiedDate  TEXT NOT NULL);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS DoseReportUnits (
+                                   ReportID  INTEGER NOT NULL,
+                                   UnitID  INTEGER NOT NULL,
+                                   PRIMARY KEY (ReportID, UnitID));
+                               """);
+        if (!Db.HasColumn(connection, "DoseReports", "PatientDOB"))
+            Db.Execute(connection, "ALTER TABLE DoseReports ADD COLUMN PatientDOB TEXT");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_DoseReports_Site ON DoseReports(SiteID, ExamDate)");
+    }
+
+    /// <summary>Why a report can't be saved, or null when it is valid.</summary>
+    public static string? Problem(DoseReport report)
+    {
+        if (report.SiteId <= 0) return "Choose the site the exam was performed at.";
+        if (string.IsNullOrWhiteSpace(report.PatientMrn)) return "Enter the patient's MRN.";
+        if (report.PatientMrn.Trim().Length > 32) return "The MRN is too long (32 characters at most).";
+        if (!DoseReport.ExamTypes.Contains(report.ExamType)) return "Choose an exam type.";
+        if (report.ExamDate > DateTime.Today.AddDays(1)) return "The exam date is in the future.";
+        if (report.PatientDob is { } dob && dob > report.ExamDate) return "The date of birth is after the exam date.";
+        return null;
+    }
+
+    /// <summary>Saves a report and its units. Each unit must belong to the report's site.</summary>
+    public static int Save(DoseReport report)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (Problem(report) is { } problem) throw new ArgumentException(problem, nameof(report));
+        using var connection = Db.Open();
+        var offSite = report.UnitIds.Count == 0 ? 0 : Db.ScalarLong(connection,
+            $"SELECT COUNT(*) FROM Units WHERE ID IN ({string.Join(",", report.UnitIds.Distinct())}) AND SiteID IS NOT $s",
+            ("$s", report.SiteId));
+        if (offSite > 0) throw new ArgumentException("A unit on this report belongs to a different site.", nameof(report));
+
+        var now = DateTime.UtcNow;
+        var inputsJson = JsonSerializer.Serialize(report.Inputs);
+        var resultsJson = JsonSerializer.Serialize(report.Results);
+        using var transaction = connection.BeginTransaction();
+        if (report.Id is null)
+        {
+            Db.Execute(transaction, """
+                                    INSERT INTO DoseReports (SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson,
+                                                             ResultsJson, Method, Notes, CreatedDate, ModifiedDate)
+                                    VALUES ($site, $mrn, $name, $dob, $type, $date, $phys, $inputs, $results, $method, $notes, $now, $now)
+                                    """, Values(report, inputsJson, resultsJson));
+            report.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            AuditTrail.Record(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+                "ExamType", null, report.ExamType, now);
+        }
+        else
+        {
+            var rows = Db.Query(connection, "SELECT ExamType, ExamDate, ResultsJson FROM DoseReports WHERE ID = $id",
+                r => (Type: r.Str(0), Date: r.Str(1), Results: r.Str(2)), ("$id", report.Id));
+            var before = rows.Count > 0 ? rows[0] : default;
+            Db.Execute(transaction, """
+                                    UPDATE DoseReports SET SiteID = $site, PatientMRN = $mrn, PatientName = $name, PatientDOB = $dob, ExamType = $type,
+                                        ExamDate = $date, Physicist = $phys, InputsJson = $inputs, ResultsJson = $results,
+                                        Method = $method, Notes = $notes, ModifiedDate = $now
+                                    WHERE ID = $id
+                                    """, Values(report, inputsJson, resultsJson).Append(("$id", report.Id)).ToArray());
+            Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", report.Id));
+            // Only the exam facts are audited: names and MRNs are not written to the audit trail.
+            AuditTrail.RecordChanges(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            {
+                ("ExamType", before.Type, report.ExamType),
+                ("ExamDate", before.Date, report.ExamDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("Results", before.Results, resultsJson),
+            }, now);
+        }
+
+        foreach (var unitId in report.UnitIds.Distinct())
+            Db.Execute(transaction, "INSERT INTO DoseReportUnits (ReportID, UnitID) VALUES ($r, $u)",
+                ("$r", report.Id), ("$u", unitId));
+        transaction.Commit();
+        return report.Id.Value;
+    }
+
+    private static (string Name, object? Value)[] Values(DoseReport report, string inputsJson, string resultsJson) =>
+    [
+        ("$site", report.SiteId), ("$mrn", report.PatientMrn.Trim()), ("$name", Trim(report.PatientName)),
+        ("$dob", report.PatientDob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+        ("$type", report.ExamType), ("$date", report.ExamDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+        ("$phys", Trim(report.Physicist)), ("$inputs", inputsJson), ("$results", resultsJson),
+        ("$method", Trim(report.Method)), ("$notes", Trim(report.Notes)), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture))
+    ];
+
+    /// <summary>The reports for the given sites, newest exam first. Null means every site.</summary>
+    public static List<DoseReport> ForSites(IReadOnlyCollection<int>? siteIds)
+    {
+        if (siteIds is { Count: 0 }) return new List<DoseReport>();
+        var filter = siteIds is null ? "" : $" WHERE SiteID IN ({string.Join(",", siteIds.Distinct())})";
+        using var connection = Db.Open();
+        var reports = Db.Query(connection, $"SELECT {Columns} FROM DoseReports{filter} ORDER BY ExamDate DESC, ID DESC", Read);
+        foreach (var report in reports)
+            report.UnitIds = Db.Query(connection, "SELECT UnitID FROM DoseReportUnits WHERE ReportID = $r ORDER BY UnitID",
+                r => r.Int(0) ?? 0, ("$r", report.Id));
+        return reports;
+    }
+
+    /// <summary>One report, or null.</summary>
+    public static DoseReport? Get(int reportId)
+    {
+        using var connection = Db.Open();
+        var report = Db.Query(connection, $"SELECT {Columns} FROM DoseReports WHERE ID = $id", Read, ("$id", reportId)).FirstOrDefault();
+        if (report is not null)
+            report.UnitIds = Db.Query(connection, "SELECT UnitID FROM DoseReportUnits WHERE ReportID = $r ORDER BY UnitID",
+                r => r.Int(0) ?? 0, ("$r", reportId));
+        return report;
+    }
+
+    private const string Columns =
+        "ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, PatientDOB";
+
+    private static DoseReport Read(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), SiteId = r.Int(1) ?? 0, PatientMrn = r.Str(2) ?? string.Empty, PatientName = r.Str(3),
+        ExamType = r.Str(4) ?? DoseReport.Radiography, ExamDate = r.Date(5) ?? DateTime.Today, Physicist = r.Str(6),
+        Inputs = ParseInputs(r.Str(7)), Results = ParseResults(r.Str(8)), Method = r.Str(9), Notes = r.Str(10), PatientDob = r.Date(11)
+    };
+
+    private static Dictionary<string, string?> ParseInputs(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? new(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, string?>(JsonSerializer.Deserialize<Dictionary<string, string?>>(json) ?? new(), StringComparer.OrdinalIgnoreCase);
+
+    private static Dictionary<string, double?> ParseResults(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? new(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, double?>(JsonSerializer.Deserialize<Dictionary<string, double?>>(json) ?? new(), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Deletes a report. Its removal is recorded in the audit trail (by id and exam type only).</summary>
+    public static void Delete(int reportId)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        var type = Db.Query(connection, "SELECT ExamType FROM DoseReports WHERE ID = $id", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
+        Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", reportId));
+        Db.Execute(transaction, "DELETE FROM DoseReports WHERE ID = $id", ("$id", reportId));
+        if (type is not null)
+            AuditTrail.Record(transaction, Entity, reportId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "ExamType", type, null);
+        transaction.Commit();
+    }
+
+    private static string? Trim(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+}

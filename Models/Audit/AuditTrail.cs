@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+
+namespace Olympus_2.Models.Audit;
+
+/// <summary>One recorded change: who changed which field of which record, when, and the old and new values.</summary>
+public sealed record AuditEntry(
+    long Id,
+    DateTime At,
+    string UserName,
+    string Entity,
+    string EntityId,
+    string Action,
+    string? Field,
+    string? OldValue,
+    string? NewValue)
+{
+    public string Summary => Field is null
+        ? Action
+        : $"{Field}: {OldValue ?? "(blank)"} → {NewValue ?? "(blank)"}";
+}
+
+/// <summary>
+/// An append-only record of changes to units, sessions, results, limits and users. Rows are written in the
+/// same transaction as the change they describe, so a change can't be saved without its audit entry.
+/// Nothing in the app edits or deletes audit rows.
+/// </summary>
+public static class AuditTrail
+{
+    public const string Created = "Created";
+    public const string Changed = "Changed";
+    public const string Deleted = "Deleted";
+    public const string Signed = "Signed";
+    public const string Amended = "Amended";
+
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS AuditLog (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   At  TEXT NOT NULL,
+                                   UserName  TEXT NOT NULL,
+                                   Entity  TEXT NOT NULL,
+                                   EntityID  TEXT NOT NULL,
+                                   Action  TEXT NOT NULL,
+                                   Field  TEXT,
+                                   OldValue  TEXT,
+                                   NewValue  TEXT);
+                               """);
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_AuditLog_Entity ON AuditLog(Entity, EntityID)");
+    }
+
+    /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>
+    public static string CurrentUserName => GlobalConfig.currentUser?.Username ?? "(not signed in)";
+
+    /// <summary>Writes one entry inside the caller's transaction.</summary>
+    public static void Record(SqliteTransaction transaction, string entity, string entityId, string action,
+        string? field = null, string? oldValue = null, string? newValue = null, DateTime? at = null, string? user = null)
+    {
+        Db.Execute(transaction, """
+                                INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue)
+                                VALUES ($at, $user, $entity, $id, $action, $field, $old, $new)
+                                """,
+            ("$at", (at ?? DateTime.UtcNow).ToString("O")), ("$user", user ?? CurrentUserName),
+            ("$entity", entity), ("$id", entityId), ("$action", action), ("$field", field),
+            ("$old", oldValue), ("$new", newValue));
+    }
+
+    /// <summary>
+    /// Writes one entry per field whose value differs. Blank and null count as the same value, so a
+    /// field cleared from "" to null isn't logged as a change.
+    /// </summary>
+    public static int RecordChanges(SqliteTransaction transaction, string entity, string entityId,
+        IEnumerable<(string Field, string? Before, string? After)> fields, DateTime? at = null, string? user = null)
+    {
+        var written = 0;
+        foreach (var (field, before, after) in fields)
+        {
+            if (string.IsNullOrEmpty(before) && string.IsNullOrEmpty(after)) continue;
+            if (string.Equals(before, after, StringComparison.Ordinal)) continue;
+            Record(transaction, entity, entityId, Changed, field, before, after, at, user);
+            written++;
+        }
+
+        return written;
+    }
+
+    /// <summary>Every entry for one record, newest first.</summary>
+    public static List<AuditEntry> For(string entity, string entityId) =>
+        Db.Query("""
+                 SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
+                 FROM AuditLog WHERE Entity = $e AND EntityID = $id ORDER BY ID DESC
+                 """, Read, ("$e", entity), ("$id", entityId));
+
+    /// <summary>The newest entries across the whole database (for the admin view), newest first.</summary>
+    public static List<AuditEntry> Recent(int limit = 500) =>
+        Db.Query("""
+                 SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
+                 FROM AuditLog ORDER BY ID DESC LIMIT $n
+                 """, Read, ("$n", limit));
+
+    private static AuditEntry Read(SqliteDataReader r) => new(
+        r.Int(0) ?? 0, r.Date(1) ?? DateTime.MinValue, r.Str(2) ?? string.Empty, r.Str(3) ?? string.Empty,
+        r.Str(4) ?? string.Empty, r.Str(5) ?? string.Empty, r.Str(6), r.Str(7), r.Str(8));
+}

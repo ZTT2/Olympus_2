@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
@@ -70,6 +71,30 @@
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="ShieldCheck" Foreground="{DynamicResource ForegroundColor}" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
+                    <shadUi:SidebarItem Content="Daily QC" Command="{Binding GoToQualityControlCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ListChecks" Foreground="{DynamicResource ForegroundColor}" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
+                    <shadUi:SidebarItem Content="Follow-ups" Command="{Binding GoToFollowUpsCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Wrench" Foreground="{DynamicResource ForegroundColor}" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
+                    <shadUi:SidebarItem Content="Dosimetry" Command="{Binding GoToDosimetryCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Radiation" Foreground="{DynamicResource ForegroundColor}" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
@@ -149,7 +174,7 @@
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="0,0,0,1"
                     Padding="16,12">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
                                   Width="32"
@@ -171,7 +196,44 @@
                                Classes="SectionTitle"
                                VerticalAlignment="Center"
                                Text="{Binding ViewTitleName}" />
-                    <TextBlock Grid.Column="3"
+                    <!-- Search everything (Ctrl+K): sites, units and tests -->
+                    <Panel Grid.Column="3" Width="440" VerticalAlignment="Center">
+                        <TextBox Name="SearchBox"
+                                 PlaceholderText="Search sites, units, serial numbers, tests…  (Ctrl+K)"
+                                 Text="{Binding SearchText}"
+                                 GotFocus="OnSearchGotFocus"
+                                 KeyDown="OnSearchKeyDown">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Size="14" Margin="10,0,0,0" Foreground="{DynamicResource MutedColor}" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                        <Popup PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
+                               IsOpen="{Binding IsSearchOpen}" IsLightDismissEnabled="True"
+                               Width="560" MaxHeight="520">
+                            <Border Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="6">
+                                <Grid RowDefinitions="Auto,*">
+                                    <TextBlock Grid.Row="0" Classes="Hint" Margin="8" IsVisible="{Binding HasNoSearchResults}"
+                                               Text="Nothing matches. Try a serial number, room, make or site name." />
+                                    <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}"
+                                             SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="m:SearchHit">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                    <TextBlock Grid.Column="0" Classes="Hint" Width="34" VerticalAlignment="Center" Text="{Binding Kind}" />
+                                                    <StackPanel Grid.Column="1" Spacing="1">
+                                                        <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
+                        </Popup>
+                    </Panel>
+                    <TextBlock Grid.Column="4"
                                Classes="Secondary"
                                VerticalAlignment="Center"
                                Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />

@@ -1,0 +1,353 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Audit;
+
+namespace Olympus_2.Models.Qc;
+
+/// <summary>A routine check a technologist runs on a unit: the frequency, what is measured, and its acceptable range.</summary>
+public sealed class QcCheck
+{
+    public const string Daily = "Daily";
+    public const string Weekly = "Weekly";
+    public static readonly IReadOnlyList<string> Frequencies = new[] { Daily, Weekly };
+
+    public int? Id { get; set; }
+    public int UnitId { get; set; }
+    public string Frequency { get; set; } = Daily;
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The acceptable range. Leave both blank for a check that is recorded but not judged (pass/fail is then "Recorded").</summary>
+    public double? LowLimit { get; set; }
+    public double? HighLimit { get; set; }
+    public string? Units { get; set; }
+    public DateTime CreatedDate { get; set; } = DateTime.Today;
+    public bool Active { get; set; } = true;
+
+    public bool HasLimits => LowLimit is not null || HighLimit is not null;
+    public string LimitText => (LowLimit, HighLimit) switch
+    {
+        (not null, not null) => $"{LowLimit} to {HighLimit} {Units}".Trim(),
+        (not null, null) => $"at least {LowLimit} {Units}".Trim(),
+        (null, not null) => $"at most {HighLimit} {Units}".Trim(),
+        _ => "not judged"
+    };
+}
+
+/// <summary>One performed check: when, by whom, the value, and whether it was within limits.</summary>
+public sealed record QcRecord(int Id, int CheckId, int UnitId, DateTime Performed, string? PerformedBy, double? Value, string Status, string? Notes);
+
+public enum QcDueState { Due, Done, Missed }
+
+/// <summary>A check's standing today: due, done, or missed (its last period passed without a record).</summary>
+public sealed record QcDueItem(QcCheck Check, QcDueState State, DateTime? LastPerformed);
+
+/// <summary>
+/// Daily and weekly QC checklists for each unit. Daily checks are due each day and weekly checks each Monday-to-Sunday
+/// week. A check whose period passed with no record is shown as missed until a record is made. Values outside their
+/// limits are marked Fail. Records are kept (never edited away) and every change is in the audit trail.
+/// </summary>
+public static class QualityControl
+{
+    public const string Pass = "Pass";
+    public const string Fail = "Fail";
+    public const string Recorded = "Recorded";
+
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS QcChecks (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   UnitID  INTEGER NOT NULL,
+                                   Frequency  TEXT NOT NULL,
+                                   Name  TEXT NOT NULL,
+                                   LowLimit  REAL,
+                                   HighLimit  REAL,
+                                   Units  TEXT,
+                                   CreatedDate  TEXT NOT NULL,
+                                   Active  INTEGER NOT NULL DEFAULT 1);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS QcRecords (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   CheckID  INTEGER NOT NULL,
+                                   UnitID  INTEGER NOT NULL,
+                                   PerformedDate  TEXT NOT NULL,
+                                   PerformedBy  TEXT,
+                                   ResultValue  REAL,
+                                   Status  TEXT NOT NULL,
+                                   Notes  TEXT);
+                               """);
+        Db.Execute(connection, """
+                               CREATE INDEX IF NOT EXISTS IX_QcChecks_Unit ON QcChecks(UnitID);
+                               CREATE INDEX IF NOT EXISTS IX_QcRecords_Check ON QcRecords(CheckID, PerformedDate);
+                               """);
+    }
+
+    private const string CheckColumns = "ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active";
+
+    private static QcCheck ReadCheck(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), UnitId = r.Int(1) ?? 0, Frequency = r.Str(2) ?? QcCheck.Daily, Name = r.Str(3) ?? string.Empty,
+        LowLimit = r.Real(4), HighLimit = r.Real(5), Units = r.Str(6), CreatedDate = r.Date(7) ?? DateTime.Today,
+        Active = r.Bool(8) ?? true
+    };
+
+    private static QcRecord ReadRecord(SqliteDataReader r) => new(
+        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2) ?? 0, r.Date(3) ?? DateTime.MinValue, r.Str(4), r.Real(5), r.Str(6) ?? Recorded, r.Str(7));
+
+    /// <summary>
+    /// A starting checklist for a modality, from the ACR QC manuals. Limits are the ACR's where it sets one; checks whose
+    /// limit is a baseline or a vendor figure are recorded unjudged until the physicist sets the limit.
+    /// </summary>
+    public static IReadOnlyList<QcCheck> StandardChecks(string? modality)
+    {
+        QcCheck C(string frequency, string name, double? low, double? high, string? units) =>
+            new() { Frequency = frequency, Name = name, LowLimit = low, HighLimit = high, Units = units };
+
+        if (Modalities.Is(modality, Modalities.CT))
+            return new[]
+            {
+                C(QcCheck.Daily, "Water phantom: mean CT number", -7, 7, "HU"),
+                C(QcCheck.Daily, "Water phantom: noise (SD)", null, null, "HU"),
+                C(QcCheck.Daily, "Artifacts seen (0 = none, 1 = yes)", null, 0, null),
+            };
+        if (Modalities.Is(modality, Modalities.MammoRoom) || Modalities.Is(modality, Modalities.MammoStereotactic))
+            return new[]
+            {
+                C(QcCheck.Weekly, "ACR phantom: fibers", 2, null, "score"),
+                C(QcCheck.Weekly, "ACR phantom: speck groups", 3, null, "score"),
+                C(QcCheck.Weekly, "ACR phantom: masses", 2, null, "score"),
+            };
+        if (Modalities.Is(modality, Modalities.MRI))
+            return new[]
+            {
+                C(QcCheck.Weekly, "Centre frequency", null, null, "Hz"),
+                C(QcCheck.Weekly, "Transmitter gain or attenuation", null, null, null),
+                C(QcCheck.Weekly, "ACR phantom: diameter (190 mm)", 188, 192, "mm"),
+            };
+        if (Modalities.Is(modality, Modalities.NMGammaCamera))
+            return new[]
+            {
+                C(QcCheck.Daily, "Flood uniformity: integral (CFOV)", null, null, "%"),
+                C(QcCheck.Daily, "Energy peak within window (1 = yes)", 1, null, null),
+            };
+        if (Modalities.Is(modality, Modalities.NMPET))
+            return new[] { C(QcCheck.Daily, "Daily QC scan passed (1 = yes)", 1, null, null) };
+        return Array.Empty<QcCheck>();
+    }
+
+    /// <summary>Why a check can't be saved, or null when it is valid.</summary>
+    public static string? Problem(QcCheck check)
+    {
+        if (string.IsNullOrWhiteSpace(check.Name)) return "Name the check, for example \"CT water phantom: CT number\".";
+        if (!QcCheck.Frequencies.Contains(check.Frequency)) return "Choose Daily or Weekly.";
+        if (check.LowLimit is { } low && check.HighLimit is { } high && low > high) return "The lower limit is above the upper limit.";
+        return null;
+    }
+
+    /// <summary>Adds a check to a unit's checklist.</summary>
+    public static int AddCheck(QcCheck check)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(check));
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, """
+                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active)
+                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1)
+                                """,
+            ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+            ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$created", check.CreatedDate.Date));
+        check.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        AuditTrail.Record(transaction, "QcCheck", check.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+            "Name", null, check.Name.Trim());
+        transaction.Commit();
+        return check.Id.Value;
+    }
+
+    /// <summary>Changes a check's name, frequency or limits. Its history is kept as recorded.</summary>
+    public static void UpdateCheck(QcCheck check)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (check.Id is not { } id) throw new ArgumentException("That check hasn't been saved yet.", nameof(check));
+        if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(check));
+        using var connection = Db.Open();
+        var before = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", id)).FirstOrDefault()
+                     ?? throw new InvalidOperationException("That check no longer exists.");
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, """
+                                UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units WHERE ID = $id
+                                """,
+            ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+            ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$id", id));
+        AuditTrail.RecordChanges(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+        {
+            ("Name", before.Name, check.Name.Trim()),
+            ("Frequency", before.Frequency, check.Frequency),
+            ("LowLimit", before.LowLimit?.ToString("R", CultureInfo.InvariantCulture), check.LowLimit?.ToString("R", CultureInfo.InvariantCulture)),
+            ("HighLimit", before.HighLimit?.ToString("R", CultureInfo.InvariantCulture), check.HighLimit?.ToString("R", CultureInfo.InvariantCulture)),
+        });
+        transaction.Commit();
+    }
+
+    /// <summary>Takes a check off the checklist. Its records stay, so past performance is still shown.</summary>
+    public static void Retire(int checkId)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, "UPDATE QcChecks SET Active = 0 WHERE ID = $id", ("$id", checkId));
+        AuditTrail.Record(transaction, "QcCheck", checkId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+            "Active", "Yes", "No");
+        transaction.Commit();
+    }
+
+    /// <summary>The unit's checks (active ones unless <paramref name="includeRetired"/> is set), daily first.</summary>
+    public static List<QcCheck> ChecksFor(int unitId, bool includeRetired = false)
+    {
+        var active = includeRetired ? "" : " AND Active = 1";
+        return Db.Query($"SELECT {CheckColumns} FROM QcChecks WHERE UnitID = $u{active} ORDER BY Frequency DESC, Name COLLATE NOCASE",
+            ReadCheck, ("$u", unitId));
+    }
+
+    /// <summary>Pass or Fail against the check's limits. A check without limits is "Recorded".</summary>
+    public static string Evaluate(QcCheck check, double? value)
+    {
+        if (!check.HasLimits || value is not { } v) return Recorded;
+        var within = (check.LowLimit is not { } low || v >= low) && (check.HighLimit is not { } high || v <= high);
+        return within ? Pass : Fail;
+    }
+
+    /// <summary>Records a performed check. The status is worked out from the value and the check's limits.</summary>
+    public static QcRecord Record(int checkId, DateTime performed, double? value, string? performedBy, string? notes = null)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        var check = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", checkId)).FirstOrDefault()
+                    ?? throw new InvalidOperationException("That check no longer exists.");
+        var status = Evaluate(check, value);
+        var by = string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim();
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, """
+                                INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes)
+                                VALUES ($c, $u, $d, $by, $v, $s, $n)
+                                """,
+            ("$c", checkId), ("$u", check.UnitId), ("$d", performed.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("$by", by), ("$v", value), ("$s", status), ("$n", string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()));
+        var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        AuditTrail.Record(transaction, "QcRecord", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+            "Value", null, value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)");
+        transaction.Commit();
+        return new QcRecord(id, checkId, check.UnitId, performed.Date, by, value, status, notes);
+    }
+
+    /// <summary>The Monday that starts the week containing the date.</summary>
+    public static DateTime StartOfWeek(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+    /// <summary>
+    /// Each active check's standing on the given day. A daily check is missed when yesterday had no record (from the day
+    /// the check was added). A weekly check is missed when last week had no record.
+    /// </summary>
+    public static List<QcDueItem> DueFor(int unitId, DateTime today)
+    {
+        var day = today.Date;
+        var result = new List<QcDueItem>();
+        foreach (var check in ChecksFor(unitId))
+        {
+            var id = check.Id ?? 0;
+            DateTime? last = LastPerformed(id);
+            bool done, missed;
+            if (check.Frequency == QcCheck.Weekly)
+            {
+                var weekStart = StartOfWeek(day);
+                done = RecordCount(id, weekStart, weekStart.AddDays(7)) > 0;
+                var previousStart = weekStart.AddDays(-7);
+                missed = previousStart >= StartOfWeek(check.CreatedDate)
+                         && RecordCount(id, previousStart, weekStart) == 0;
+            }
+            else
+            {
+                done = RecordCount(id, day, day.AddDays(1)) > 0;
+                var yesterday = day.AddDays(-1);
+                missed = yesterday >= check.CreatedDate.Date && RecordCount(id, yesterday, day) == 0;
+            }
+
+            var state = missed ? QcDueState.Missed : done ? QcDueState.Done : QcDueState.Due;
+            result.Add(new QcDueItem(check, state, last));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Counts across every active check (for the dashboard), read in two queries: checks due today or this week and not
+    /// yet done, checks missed in their last period, and results out of limit this week.
+    /// </summary>
+    public static (int Due, int Missed, int OutOfLimit) Summary(DateTime today)
+    {
+        var day = today.Date;
+        var weekStart = StartOfWeek(day);
+        var since = weekStart.AddDays(-7);
+        using var connection = Db.Open();
+        var checks = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE Active = 1", ReadCheck);
+        var records = Db.Query(connection, "SELECT CheckID, PerformedDate, Status FROM QcRecords WHERE PerformedDate >= $s",
+            r => (CheckId: r.Int(0) ?? 0, Date: r.Date(1) ?? DateTime.MinValue, Status: r.Str(2)),
+            ("$s", since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        var byCheck = records.ToLookup(r => r.CheckId);
+        int due = 0, missed = 0;
+        foreach (var check in checks)
+        {
+            var mine = byCheck[check.Id ?? 0].Select(r => r.Date.Date).ToList();
+            bool done, wasMissed;
+            if (check.Frequency == QcCheck.Weekly)
+            {
+                done = mine.Any(d => d >= weekStart && d < weekStart.AddDays(7));
+                wasMissed = since >= StartOfWeek(check.CreatedDate) && !mine.Any(d => d >= since && d < weekStart);
+            }
+            else
+            {
+                done = mine.Contains(day);
+                wasMissed = day.AddDays(-1) >= check.CreatedDate.Date && !mine.Contains(day.AddDays(-1));
+            }
+
+            if (wasMissed) missed++;
+            else if (!done) due++;
+        }
+
+        var outOfLimit = records.Count(r => r.Status == Fail && r.Date.Date >= weekStart);
+        return (due, missed, outOfLimit);
+    }
+
+    /// <summary>Every record of a check, oldest first (used for trends).</summary>
+    public static List<QcRecord> History(int checkId) =>
+        Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE CheckID = $c ORDER BY PerformedDate, ID",
+            ReadRecord, ("$c", checkId));
+
+    /// <summary>Records marked Fail for a unit since the given day, newest first (for the dashboard).</summary>
+    public static List<QcRecord> OutOfLimit(int unitId, DateTime since) =>
+        Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE UnitID = $u AND Status = 'Fail' AND PerformedDate >= $s ORDER BY PerformedDate DESC, ID DESC",
+            ReadRecord, ("$u", unitId), ("$s", since.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+
+    private static DateTime? LastPerformed(int checkId)
+    {
+        var text = Db.Query("SELECT MAX(PerformedDate) FROM QcRecords WHERE CheckID = $c", r => r.Str(0), ("$c", checkId)).FirstOrDefault();
+        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+    }
+
+    private static long RecordCount(int checkId, DateTime fromInclusive, DateTime toExclusive)
+    {
+        using var connection = Db.Open();
+        return Db.ScalarLong(connection, """
+                                         SELECT COUNT(*) FROM QcRecords
+                                         WHERE CheckID = $c AND PerformedDate >= $from AND PerformedDate < $to
+                                         """,
+            ("$c", checkId), ("$from", fromInclusive.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("$to", toExclusive.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+    }
+}

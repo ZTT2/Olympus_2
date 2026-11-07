@@ -38,6 +38,28 @@ public sealed class TestSession
     public DateTime? CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
 
+    /// <summary>Increases by one for each amendment made after the test was signed (starts at 1).</summary>
+    public int Version { get; set; } = 1;
+
+    /// <summary>The physicist who signed the completed test, and their credentials as entered.</summary>
+    public string? SignedBy { get; set; }
+    public string? SignedCredentials { get; set; }
+    public DateTime? SignedDate { get; set; }
+
+    /// <summary>The original session this one re-tests (set on retests of failed items).</summary>
+    public int? RetestOfSessionId { get; set; }
+
+    /// <summary>
+    /// Why a signed test is being changed. Not stored on the session itself: it is written to the audit trail
+    /// with the amendment. Required to save any change to a signed test.
+    /// </summary>
+    public string? AmendmentReason { get; set; }
+
+    public bool IsSigned => SignedDate is not null;
+
+    /// <summary>A signed test is read-only except through a recorded amendment.</summary>
+    public bool IsLocked => IsSigned;
+
     public List<TestResult> Results { get; set; } = new();
 
     /// <summary>The test equipment used, as it was then (see <see cref="InstrumentManager"/>).</summary>
@@ -68,6 +90,12 @@ public sealed class TestResult
     public Dictionary<string, string?> Inputs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public int SortOrder { get; set; }
+
+    /// <summary>
+    /// The value this test was last measured at, shown beside the new value so drift is visible. Not stored
+    /// with the result: it is filled in when a session starts from the previous one.
+    /// </summary>
+    public double? PreviousValue { get; set; }
 
     public string ResultDisplay => TestFormat.Number(ResultValue, Decimals);
     public string LimitDisplay => TestFormat.Limits(LimitMin, LimitMax, Decimals, ResultUnit, TestMethods.Is(Method, TestMethods.Checklist));

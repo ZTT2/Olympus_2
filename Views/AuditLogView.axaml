@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:a="clr-namespace:Olympus_2.Models.Audit"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
+             x:Class="Olympus_2.Views.AuditLogView"
+             x:DataType="vm:AuditLogViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="1180" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="Audit Trail" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Who changed what and when, with the old and new values. Entries are written with each change and can't be edited. Patient names and MRNs are never recorded here." />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0" Height="500">
+            <TextBox Grid.Row="0" PlaceholderText="Filter by user, record, field or value" Text="{Binding FilterText}" />
+            <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding CountText}" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding Entries}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="a:AuditEntry">
+                        <Grid ColumnDefinitions="170,150,200,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding At, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding UserName}" />
+                            <TextBlock Grid.Column="2" Classes="Body" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding Entity}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding EntityId}" />
+                            </TextBlock>
+                            <TextBlock Grid.Column="3" Classes="Body" TextWrapping="Wrap">
+                                <Run FontWeight="SemiBold" Text="{Binding Action}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding Summary}" />
+                            </TextBlock>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" Text="{Binding Message}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CloseCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Close" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

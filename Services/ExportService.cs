@@ -30,6 +30,13 @@ public static class ExportService
         MimeTypes = new[] { "application/pdf" }
     };
 
+    public static readonly FilePickerFileType CsvFile = new("CSV spreadsheet")
+    {
+        Patterns = new[] { "*.csv" },
+        AppleUniformTypeIdentifiers = new[] { "public.comma-separated-values-text" },
+        MimeTypes = new[] { "text/csv" }
+    };
+
     /// <summary>Short unit label for file names: "Make Model", falling back to the modality.</summary>
     public static string UnitLabel(Units unit)
     {
@@ -63,7 +70,10 @@ public static class ExportService
     public static async Task<string?> SaveAsync(Control? anchor, string title, string suggestedName,
         FilePickerFileType type, Func<Task<byte[]>> produce)
     {
-        var topLevel = anchor is null ? null : TopLevel.GetTopLevel(anchor);
+        // Menus open in their own popup, so a command from one may have no anchor: use the main window then.
+        var topLevel = (anchor is null ? null : TopLevel.GetTopLevel(anchor))
+                       ?? (Avalonia.Application.Current?.ApplicationLifetime as
+                           Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (topLevel is null)
             throw new InvalidOperationException("No window is available for the save dialog.");
 

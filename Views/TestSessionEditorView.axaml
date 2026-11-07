@@ -52,6 +52,13 @@
         </Style>
     </UserControl.Styles>
 
+    <!-- Keyboard-first entry: Enter moves to the next reading (handled in code-behind),
+         Ctrl+S saves a draft and Ctrl+Enter completes the test. -->
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDraftCommand}" />
+        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding CompleteCommand}" />
+    </UserControl.KeyBindings>
+
     <shadUi:Card Width="1280" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
@@ -72,7 +79,7 @@
             </Grid>
         </shadUi:Card.Header>
 
-        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
 
             <!-- Session details -->
             <Grid Grid.Row="0" ColumnDefinitions="1*,1.4*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -85,7 +92,36 @@
                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding Physicist}" />
             </Grid>
 
-            <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
+            <!-- Retest / signed notices and the time-savers: copy the previous readings, import a meter file -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSigned}">
+                        <LucideIcon Kind="Signature" Size="14" Foreground="{DynamicResource SuccessColor}" />
+                        <TextBlock Classes="Secondary" Text="{Binding SignedText}" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanFillFromPrevious}"
+                        ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used"
+                        Command="{Binding FillFromPreviousCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CopyPlus" />
+                        <TextBlock Text="Copy Previous Readings" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanEdit}"
+                        ToolTip.Tip="Fill readings from a CSV exported by your meter's software (columns: Name, Value, Unit)"
+                        Command="{Binding ImportMeterFileCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileUp" />
+                        <TextBlock Text="Import Meter File" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
@@ -129,7 +165,7 @@
                                                 <ItemsControl ItemsSource="{Binding Inputs}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:TestInputViewModel">
-                                                            <Grid ColumnDefinitions="3*,1.2*,1.4*,0.8*" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                            <Grid ColumnDefinitions="2.6*,1.1*,1.3*,0.7*,2.2*" ColumnSpacing="{DynamicResource SpaceMd}"
                                                                   Margin="0,3">
                                                                 <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center"
                                                                            TextWrapping="Wrap" Text="{Binding Label}" />
@@ -142,21 +178,44 @@
                                                                                    Text="Target" />
                                                                     </TextBox.InnerLeftContent>
                                                                 </TextBox>
-                                                                <TextBox Grid.Column="2" IsVisible="{Binding IsNumeric}"
+                                                                <TextBox Grid.Column="2" Classes="Reading" IsVisible="{Binding IsNumeric}"
                                                                          PlaceholderText="{Binding ValuePlaceholder}"
+                                                                         ToolTip.Tip="Type the reading, then Enter for the next one"
                                                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
-                                                                <ComboBox Grid.Column="2" IsVisible="{Binding IsChecklist}" HorizontalAlignment="Stretch"
+                                                                <ComboBox Grid.Column="2" Classes="Reading" IsVisible="{Binding IsChecklist}" HorizontalAlignment="Stretch"
                                                                           PlaceholderText="Pass / Fail / N/A" IsEnabled="{Binding CanEdit}"
+                                                                          ToolTip.Tip="Type P, F or N to choose, then Enter for the next item"
                                                                           ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
                                                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
                                                                     <TextBlock Classes="Hint" Text="{Binding Unit}" />
                                                                     <TextBlock IsVisible="{Binding IsInvalid}" FontSize="{DynamicResource FontSizeSmall}"
                                                                                Foreground="{DynamicResource ErrorColor}" Text="Not a number" />
                                                                 </StackPanel>
+                                                                <!-- Live result and the limits, beside where the readings are typed -->
+                                                                <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="1"
+                                                                            IsVisible="{Binding IsFirst}">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                        <TextBlock Classes="FieldValue" Text="{Binding Entry.ResultText}" />
+                                                                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}"
+                                                                                   IsVisible="{Binding Entry.IsPass}" Text="✓ Pass" />
+                                                                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource ErrorColor}"
+                                                                                   IsVisible="{Binding Entry.IsFail}" Text="✗ Fail" />
+                                                                    </StackPanel>
+                                                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis"
+                                                                               Text="{Binding Entry.LimitText, StringFormat='Limits: {0}'}" />
+                                                                    <TextBlock Classes="Hint" IsVisible="{Binding Entry.HasPrevious}"
+                                                                               Text="{Binding Entry.PreviousText}" />
+                                                                </StackPanel>
                                                             </Grid>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSharpChange}">
+                                                    <LucideIcon Kind="TriangleAlert" Size="14" Foreground="{DynamicResource WarningColor}" />
+                                                    <TextBlock Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
+                                                               Text="{Binding ChangeText}" />
+                                                </StackPanel>
 
                                                 <Rectangle Classes="HDivider" />
 
@@ -327,24 +386,30 @@
                             </UniformGrid>
 
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1*" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="#" />
                                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Test" />
                                     <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Result" />
-                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Limits" />
-                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Status" />
+                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Previous" />
+                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Limits" />
+                                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Status" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Tests}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TestEntryViewModel">
                                             <StackPanel>
                                                 <Rectangle Classes="HDivider" Opacity="0.6" />
-                                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1*" ColumnSpacing="12" Margin="0,7">
+                                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="12" Margin="0,7">
                                                     <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Number}" />
                                                     <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
-                                                    <TextBlock Grid.Column="2" Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
-                                                    <TextBlock Grid.Column="3" Classes="Body" Text="{Binding LimitText}" />
-                                                    <Panel Grid.Column="4" HorizontalAlignment="Left">
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                                        <LucideIcon Kind="TriangleAlert" Size="12" Foreground="{DynamicResource WarningColor}"
+                                                                    IsVisible="{Binding IsSharpChange}" ToolTip.Tip="{Binding ChangeText}" />
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="3" Classes="Hint" Text="{Binding PreviousText}" />
+                                                    <TextBlock Grid.Column="4" Classes="Body" Text="{Binding LimitText}" />
+                                                    <Panel Grid.Column="5" HorizontalAlignment="Left">
                                                         <Border Classes="Badge Pass" IsVisible="{Binding IsPass}">
                                                             <TextBlock Text="{Binding Status}" />
                                                         </Border>
@@ -412,36 +477,44 @@
         </Grid>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ErrorColor}"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                  RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" IsVisible="{Binding NeedsAmendmentReason}"
+                         shadUi:ControlAssist.Label="Reason for amendment *"
+                         PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
+                         Text="{Binding AmendmentReason}" />
+                <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ErrorColor}"
+                               IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                    <TextBlock Classes="Hint" IsVisible="{Binding CanEdit}"
+                               Text="Enter: next reading · Ctrl+S: save draft · Ctrl+Enter: complete" />
+                </StackPanel>
+                <Button Grid.Row="1" Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Outline" Command="{Binding CancelCommand}">
+                <Button Grid.Row="1" Grid.Column="2" Classes="Outline" Command="{Binding CancelCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="X" />
                         <TextBlock Text="Close" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanEdit}"
-                        ToolTip.Tip="Save and come back to it later" Command="{Binding SaveDraftCommand}">
+                <Button Grid.Row="1" Grid.Column="3" Classes="Outline" IsVisible="{Binding CanSaveDraft}"
+                        ToolTip.Tip="Save and come back to it later (Ctrl+S)" Command="{Binding SaveDraftCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Save" />
                         <TextBlock Text="Save Draft" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="4" Classes="Primary" IsVisible="{Binding CanEdit}"
-                        ToolTip.Tip="Save as complete: the results count towards averages and comparisons"
+                <Button Grid.Row="1" Grid.Column="4" Classes="Primary" IsVisible="{Binding CanEdit}"
+                        ToolTip.Tip="Save as complete: the results count towards averages and comparisons (Ctrl+Enter)"
                         Command="{Binding CompleteCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="CircleCheck" />
-                        <TextBlock Text="Complete" />
+                        <TextBlock Text="{Binding CompleteText}" />
                     </StackPanel>
                 </Button>
             </Grid>

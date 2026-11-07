@@ -42,7 +42,10 @@ public partial class UnitTestingViewModel : ViewModelBase
             .WithTextColumn("Type", s => s.TestType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Physicist", s => s.Physicist, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Status", s => s.Status, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Result", s => s.OverallResult, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Result", s => s.OverallResult, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Signed", s => s.IsSigned ? $"{s.SignedBy}{(s.Version > 1 ? $" (v{s.Version})" : "")}" : "—",
+                o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; });
         SessionSource.RowSelection!.SelectionChanged += (_, _) => SelectedSession = SessionSource.RowSelection?.SelectedItem;
     }
 
@@ -119,16 +122,25 @@ public partial class UnitTestingViewModel : ViewModelBase
     public FlatTreeDataGridSource<TestSession> SessionSource { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
+        nameof(CanRetest))]
     private TestSession? _selectedSession;
+
+    /// <summary>A completed test that nobody has signed yet.</summary>
+    public bool CanSign => CanEdit && SelectedSession is { IsComplete: true, IsSigned: false };
+
+    /// <summary>A completed test with failed items can be retested (only those items).</summary>
+    public bool CanRetest => CanEdit && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoSessions))]
     private int _sessionCount;
 
     public bool HasSelectedSession => SelectedSession is not null;
-    public bool CanDeleteSession => HasSelectedSession && CanEdit;
+    /// <summary>Signed tests are the record of what was measured, so they can't be deleted.</summary>
+    public bool CanDeleteSession => HasSelectedSession && CanEdit && SelectedSession?.IsSigned != true;
     public bool ShowNoSessions => HasUnit && SessionCount == 0;
-    public string OpenText => CanEdit && SelectedSession is { IsComplete: false } ? "Continue" : "Open";
+    public string OpenText => CanEdit && SelectedSession is { IsComplete: false } ? "Continue"
+        : CanEdit && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
 
     public string NoSessionsText => CanEdit
         ? "No tests yet. Use New Test to start one."
@@ -176,16 +188,43 @@ public partial class UnitTestingViewModel : ViewModelBase
         OpenEditor(session);
     }
 
-    private void OpenEditor(TestSession? session)
+    /// <summary>Opens a new test of only the selected test's failed items, linked back to it.</summary>
+    [RelayCommand]
+    private void Retest()
     {
-        var protocol = TestProtocolService.For(session?.UnitType ?? _unit!.Modality) ?? Protocol;
+        if (!CanRetest || SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
+        var original = TestManager.GetSession(id);
+        if (original is null) return;
+        OpenEditor(null, original);
+    }
+
+    /// <summary>Signs the selected completed test (name, credentials, date). It is then locked; changes become amendments.</summary>
+    [RelayCommand]
+    private void Sign()
+    {
+        if (!CanSign || SelectedSession is not { Id: { } id } session) return;
+        var signer = new SignTestViewModel(_dialog, session);
+        _dialog.CreateDialog(signer)
+            .WithSuccessCallback(_ =>
+            {
+                Refresh();
+                _notify("Testing", $"Test signed by {signer.SignedBy}", true);
+            })
+            .Dismissible()
+            .Show();
+    }
+
+    /// <summary>Opens the testing dialog: an existing test, a new one, or a retest of an earlier test's failures.</summary>
+    public void OpenEditor(TestSession? session, TestSession? retestOf = null)
+    {
+        var protocol = TestProtocolService.For(session?.UnitType ?? retestOf?.UnitType ?? _unit!.Modality) ?? Protocol;
         if (protocol is null)
         {
             _notify("Testing", "No test protocol is defined for this unit's modality.", false);
             return;
         }
 
-        var editor = new TestSessionEditorViewModel(_dialog, _site!, _unit!, protocol, session, IsReadOnly)
+        var editor = new TestSessionEditorViewModel(_dialog, _site!, _unit!, protocol, session, IsReadOnly, retestOf)
         {
             ProtocolProblem = TestProtocolService.ProblemFor(protocol.UnitType)
         };
@@ -193,7 +232,14 @@ public partial class UnitTestingViewModel : ViewModelBase
             .WithSuccessCallback(_ =>
             {
                 Refresh();
-                _notify("Testing", editor.Result?.IsComplete == true ? "Test completed" : "Test saved as a draft", true);
+                var failed = editor.Result?.Results.Count(r => r.Status == TestStatus.Fail) ?? 0;
+                _notify("Testing", editor.Result switch
+                {
+                    { IsSigned: true } => "Amendment saved",
+                    { IsComplete: true } when failed > 0 => $"Test completed: {failed} failed item{(failed == 1 ? "" : "s")} added to Follow-ups",
+                    { IsComplete: true } => "Test completed",
+                    _ => "Test saved as a draft"
+                }, true);
             })
             .Show();
     }
@@ -565,4 +611,62 @@ public sealed record ComparisonRow(TestAverage Unit, TestAverage Fleet)
     public bool IsUnusual => ZScore is { } z && Math.Abs(z) >= 2;
 
     public string Flag => IsUnusual ? "Unusual" : "";
+}
+
+/// <summary>Signs a completed test. The physicist's name and credentials are filled in from their account and can be changed.</summary>
+public partial class SignTestViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly TestSession _session;
+
+    public SignTestViewModel(DialogManager dialog, TestSession session)
+    {
+        _dialog = dialog;
+        _session = session;
+        _signedBy = Olympus_2.Data.GlobalConfig.currentUser?.DisplayName ?? session.Physicist;
+        _credentials = Olympus_2.Data.GlobalConfig.currentUser?.Title;
+    }
+
+    public string Summary => $"{_session.TestType} of {_session.TestDateDisplay} · {_session.OverallResult}";
+
+    [ObservableProperty] private string? _signedBy;
+    [ObservableProperty] private string? _credentials;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    private string? _validationMessage;
+
+    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
+    [RelayCommand]
+    private void Sign()
+    {
+        ValidationMessage = null;
+        if (string.IsNullOrWhiteSpace(SignedBy))
+        {
+            ValidationMessage = "Enter the name of the physicist signing the test.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Credentials))
+        {
+            ValidationMessage = "Enter the physicist's credentials (for example DABR, MS).";
+            return;
+        }
+
+        try
+        {
+            TestManager.Sign(_session.Id!.Value, SignedBy, Credentials);
+        }
+        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException or InvalidOperationException
+                                       or ArgumentException)
+        {
+            ValidationMessage = e.Message;
+            return;
+        }
+
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel() => _dialog.Close(this);
 }

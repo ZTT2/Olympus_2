@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="420"
+             x:Class="Olympus_2.Views.QcCheckEditorView"
+             x:DataType="vm:QcCheckEditorViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding DialogTitle}" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Leave both limits empty for a check that is recorded but not judged. Changing a limit doesn't change past results." />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
+              RowSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+            <TextBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Check *"
+                     PlaceholderText="e.g. Water phantom: mean CT number" Text="{Binding Name}" />
+            <ComboBox Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Frequency"
+                      ItemsSource="{Binding Frequencies}" SelectedItem="{Binding Frequency}" />
+            <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Lower limit" Text="{Binding LowText}" />
+            <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Upper limit" Text="{Binding HighText}" />
+            <TextBox Grid.Row="1" Grid.Column="2" shadUi:ControlAssist.Label="Units" PlaceholderText="e.g. HU" Text="{Binding Units}" />
+        </Grid>
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

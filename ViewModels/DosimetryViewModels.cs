@@ -1,0 +1,407 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Services;
+using Olympus_2.Views;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// Dosimetry (physicist applications): patient dose estimates for radiography, fluoroscopy, CT and fetal dose,
+/// filed by site. Each report names the patient (MRN) and the unit(s) used; the site is the main filter.
+/// </summary>
+public partial class DosimetryViewModel : PageViewModel
+{
+    [ObservableProperty] private DialogManager _dialog;
+    [ObservableProperty] private ToastManager _toast;
+
+    private Dictionary<int, Units> _units = new();
+
+    public DosimetryViewModel()
+    {
+        Dialog = new DialogManager();
+        Dialog.Register<DoseReportEditorView, DoseReportEditorViewModel>();
+        Toast = new ToastManager();
+        Source = new FlatTreeDataGridSource<DoseReportDisplay>(Items)
+            .WithTextColumn("Exam date", r => r.ExamDateText,
+                o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Exam", r => r.Report.ExamType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("MRN", r => r.Report.PatientMrn, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Patient", r => r.Report.PatientName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Result", r => r.ResultSummary, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Physicist", r => r.Report.Physicist, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+
+        try
+        {
+            foreach (var site in new EquipmentManager().GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load sites: {e.Message}");
+        }
+
+        SelectedSite = Sites.FirstOrDefault();
+    }
+
+    public ObservableCollection<Sites> Sites { get; } = new();
+    public ObservableCollection<DoseReportDisplay> Items { get; } = new();
+    public FlatTreeDataGridSource<DoseReportDisplay> Source { get; }
+
+    public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite))]
+    private Sites? _selectedSite;
+
+    public bool HasSite => SelectedSite is not null;
+
+    partial void OnSelectedSiteChanged(Sites? value) => Refresh();
+
+    /// <summary>Narrows the site's reports by MRN, patient name or exam type.</summary>
+    [ObservableProperty] private string? _filterText;
+
+    partial void OnFilterTextChanged(string? value) => ApplyFilter();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelected))]
+    private DoseReportDisplay? _selected;
+
+    public bool HasSelected => Selected is not null;
+
+    [ObservableProperty] private string _summary = string.Empty;
+
+    [RelayCommand]
+    public void Refresh()
+    {
+        var keep = Selected?.Report.Id;
+        Items.Clear();
+        if (SelectedSite?.SiteID is not { } siteId)
+        {
+            Summary = "Choose a site";
+            return;
+        }
+
+        try
+        {
+            _units = new EquipmentManager().GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
+            foreach (var r in DoseReports.ForSites(new[] { siteId }))
+                Items.Add(new DoseReportDisplay(r, SelectedSite.Name, r.UnitIds.Where(_units.ContainsKey).Select(id => _units[id]).ToList()));
+        }
+        catch (Exception e)
+        {
+            Notify($"Could not load the reports: {e.Message}", false);
+        }
+
+        Summary = Items.Count switch { 0 => "No dosimetry reports for this site yet", 1 => "1 report", var n => $"{n} reports" };
+        ApplyFilter();
+        Select(Items.FirstOrDefault(i => i.Report.Id == keep));
+    }
+
+    private void ApplyFilter()
+    {
+        var f = FilterText?.Trim();
+        if (string.IsNullOrEmpty(f)) Source.Filter(null);
+        else
+            Source.Filter(r => r.Report.PatientMrn.Contains(f, StringComparison.OrdinalIgnoreCase) ||
+                               (r.Report.PatientName?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                               r.Report.ExamType.Contains(f, StringComparison.OrdinalIgnoreCase));
+        Source.RefreshFilter();
+    }
+
+    private void Select(DoseReportDisplay? item)
+    {
+        Selected = item;
+        if (item is null) return;
+        for (var i = 0; i < Source.Rows.Count; i++)
+        {
+            if (!ReferenceEquals(Source.Rows[i].Model, item)) continue;
+            Source.RowSelection!.SelectedIndex = new IndexPath(i);
+            return;
+        }
+    }
+
+    [RelayCommand]
+    private void New()
+    {
+        if (!CanEdit || SelectedSite is null) return;
+        Open(null);
+    }
+
+    [RelayCommand]
+    private void Edit()
+    {
+        if (CanEdit && Selected is { } s) Open(s.Report);
+    }
+
+    private void Open(DoseReport? existing)
+    {
+        var editor = new DoseReportEditorViewModel(Dialog, SelectedSite!, _units.Values.ToList(), existing);
+        Dialog.CreateDialog(editor)
+            .WithSuccessCallback(_ =>
+            {
+                Refresh();
+                Select(Items.FirstOrDefault(i => i.Report.Id == editor.SavedId));
+                Notify(existing is null ? "Report added" : "Report saved");
+            })
+            .Show();
+    }
+
+    [RelayCommand]
+    private void Delete()
+    {
+        if (!CanEdit || Selected?.Report.Id is not { } id) return;
+        Dialog.CreateDialog("Delete this dosimetry report?", $"{Selected.Title} for {Selected.PatientText}. This can't be undone.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    Dialog.Close(true);
+                    try
+                    {
+                        DoseReports.Delete(id);
+                        Refresh();
+                        Notify("Report deleted");
+                    }
+                    catch (Exception e)
+                    {
+                        Notify(e.Message, false);
+                    }
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    [RelayCommand]
+    private async Task ExportPdf(Control? anchor)
+    {
+        if (Selected is not { } d) return;
+        await ExportDoseReport(anchor, d, m => Notify(m, !m.StartsWith("Could", StringComparison.Ordinal)));
+    }
+
+    internal static async Task ExportDoseReport(Control? anchor, DoseReportDisplay d, Action<string> notify)
+    {
+        try
+        {
+            var saved = await ExportService.SaveAsync(anchor, "Export dosimetry report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
+                () => Task.Run(() => DoseReportService.GeneratePdf(d)));
+            if (saved is not null) notify($"Report saved to {saved}");
+        }
+        catch (Exception e)
+        {
+            notify($"Could not export the report: {e.Message}");
+        }
+    }
+
+    private void Notify(string message, bool success = true)
+    {
+        var toast = Toast.CreateToast("Dosimetry").WithContent(message).DismissOnClick();
+        if (success) toast.ShowSuccess();
+        else toast.Show();
+    }
+}
+
+/// <summary>One value of a dose worksheet in the editor.</summary>
+public partial class DoseFieldViewModel : ObservableObject
+{
+    private readonly Action _changed;
+
+    public DoseFieldViewModel(DoseField field, string? value, Action changed)
+    {
+        Field = field;
+        _value = value;
+        _changed = changed;
+    }
+
+    public DoseField Field { get; }
+    public string Label => Field.Optional ? Field.Label : Field.Label + " *";
+    public string Unit => Field.Unit;
+    public string? Hint => Field.Hint;
+    public bool HasHint => !string.IsNullOrWhiteSpace(Field.Hint);
+
+    [ObservableProperty] private string? _value;
+
+    partial void OnValueChanged(string? value) => _changed();
+}
+
+/// <summary>A unit at the site that can be ticked as used for the exam.</summary>
+public partial class DoseUnitChoice : ObservableObject
+{
+    public DoseUnitChoice(Units unit, bool selected)
+    {
+        Unit = unit;
+        _isSelected = selected;
+    }
+
+    public Units Unit { get; }
+    public string Label => $"{ExportService.UnitLabel(Unit)} · {Unit.Modality}";
+    public string Detail => string.Join(" · ", new[] { Unit.SerialNumber is { Length: > 0 } sn ? $"S/N {sn}" : null, Unit.Room is { Length: > 0 } r ? $"Room {r}" : null }
+        .Where(x => x is not null));
+
+    [ObservableProperty] private bool _isSelected;
+}
+
+/// <summary>
+/// Adds or edits a dosimetry report: the patient, the exam, the units used, and a worksheet that calculates the dose
+/// as values are typed. Changing the exam type or method keeps any value whose field is still on the worksheet.
+/// </summary>
+public partial class DoseReportEditorViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly DoseReport? _existing;
+    private readonly Dictionary<string, string?> _values = new(StringComparer.OrdinalIgnoreCase);
+
+    public DoseReportEditorViewModel(DialogManager dialog, Sites site, IReadOnlyList<Units> siteUnits, DoseReport? existing)
+    {
+        _dialog = dialog;
+        _existing = existing;
+        Site = site;
+        _patientMrn = existing?.PatientMrn;
+        _patientName = existing?.PatientName;
+        _patientDobText = existing?.PatientDob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        _examDateText = (existing?.ExamDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        _physicist = existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
+        _notes = existing?.Notes;
+        if (existing is not null)
+            foreach (var (k, v) in existing.Inputs) _values[k] = v;
+        foreach (var u in siteUnits.OrderBy(u => u.Modality).ThenBy(u => u.Room))
+            Units.Add(new DoseUnitChoice(u, existing?.UnitIds.Contains(u.id ?? -1) == true));
+        _examType = existing?.ExamType ?? DoseReport.Radiography;
+        _method = existing?.Method ?? DoseWorksheet.MethodsFor(_examType).FirstOrDefault();
+        BuildFields();
+    }
+
+    public Sites Site { get; }
+    public string DialogTitle => _existing is null ? $"New Dosimetry Report · {Site.Name}" : $"Edit Dosimetry Report · {Site.Name}";
+    public IReadOnlyList<string> ExamTypes => DoseReport.ExamTypes;
+    public ObservableCollection<DoseUnitChoice> Units { get; } = new();
+    public bool HasNoUnits => Units.Count == 0;
+
+    [ObservableProperty] private string? _patientMrn;
+    [ObservableProperty] private string? _patientName;
+    [ObservableProperty] private string? _patientDobText;
+    [ObservableProperty] private string? _examDateText;
+    [ObservableProperty] private string? _physicist;
+    [ObservableProperty] private string? _notes;
+
+    [ObservableProperty] private string _examType;
+
+    partial void OnExamTypeChanged(string value)
+    {
+        Methods = DoseWorksheet.MethodsFor(value);
+        Method = Methods.FirstOrDefault();
+    }
+
+    [ObservableProperty] private IReadOnlyList<string> _methods = Array.Empty<string>();
+    [ObservableProperty] private string? _method;
+
+    partial void OnMethodChanged(string? value) => BuildFields();
+
+    public ObservableCollection<DoseFieldViewModel> Fields { get; } = new();
+
+    [ObservableProperty] private IReadOnlyList<string> _steps = Array.Empty<string>();
+    [ObservableProperty] private IReadOnlyList<string> _resultLines = Array.Empty<string>();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasProblem))]
+    private string? _problem;
+
+    public bool HasProblem => !string.IsNullOrWhiteSpace(Problem);
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    private string? _validationMessage;
+
+    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
+    public int? SavedId { get; private set; }
+
+    /// <summary>The last calculation (kept up to date as values change).</summary>
+    public DoseCalculation Calculation { get; private set; } = new(new Dictionary<string, double?>(), Array.Empty<string>(), "Enter the values.");
+
+    private void BuildFields()
+    {
+        if (Methods.Count == 0) Methods = DoseWorksheet.MethodsFor(ExamType);
+        foreach (var f in Fields) _values[f.Field.Key] = f.Value;
+        Fields.Clear();
+        foreach (var field in DoseWorksheet.FieldsFor(ExamType, Method))
+            Fields.Add(new DoseFieldViewModel(field, _values.TryGetValue(field.Key, out var v) ? v : null, Recalculate));
+        Recalculate();
+    }
+
+    private Dictionary<string, string?> CurrentInputs()
+    {
+        var inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in Fields)
+            if (!string.IsNullOrWhiteSpace(f.Value)) inputs[f.Field.Key] = f.Value!.Trim();
+        return inputs;
+    }
+
+    private void Recalculate()
+    {
+        Calculation = DoseWorksheet.Calculate(ExamType, Method, CurrentInputs());
+        Steps = Calculation.Steps;
+        ResultLines = Calculation.Results.Where(r => r.Value is not null).Select(r => $"{r.Key}: {DoseWorksheet.F(r.Value!.Value)}").ToList();
+        Problem = Calculation.Problem;
+    }
+
+    [RelayCommand]
+    private void Save()
+    {
+        ValidationMessage = null;
+        if (!InstrumentEditorViewModel.ParseDate(ExamDateText, out var examDate) || examDate is null)
+        {
+            ValidationMessage = "Enter the exam date as yyyy-mm-dd.";
+            return;
+        }
+
+        if (!InstrumentEditorViewModel.ParseDate(PatientDobText, out var dob))
+        {
+            ValidationMessage = "Enter the date of birth as yyyy-mm-dd (or leave it empty).";
+            return;
+        }
+
+        Recalculate();
+        if (!Calculation.IsComplete)
+        {
+            ValidationMessage = Calculation.Problem ?? "The calculation isn't complete.";
+            return;
+        }
+
+        var report = new DoseReport
+        {
+            Id = _existing?.Id, SiteId = Site.SiteID ?? 0, PatientMrn = PatientMrn?.Trim() ?? string.Empty, PatientName = PatientName,
+            PatientDob = dob, ExamType = ExamType, ExamDate = examDate.Value, Physicist = Physicist, Method = Method, Notes = Notes,
+            Inputs = CurrentInputs(),
+            Results = Calculation.Results.ToDictionary(r => r.Key, r => r.Value, StringComparer.OrdinalIgnoreCase),
+            UnitIds = Units.Where(u => u.IsSelected && u.Unit.id is not null).Select(u => u.Unit.id!.Value).ToList()
+        };
+        if (DoseReports.Problem(report) is { } problem)
+        {
+            ValidationMessage = problem;
+            return;
+        }
+
+        try
+        {
+            SavedId = DoseReports.Save(report);
+        }
+        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
+        {
+            ValidationMessage = $"Could not save the report: {e.Message}";
+            return;
+        }
+
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel() => _dialog.Close(this);
+}

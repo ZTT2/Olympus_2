@@ -195,6 +195,12 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `TestIntervals` | `TestSchedule` | Modality (primary key), IntervalMonths | Standard test interval per modality (0 = not scheduled). |
 | `TestInstruments` | `InstrumentManager` | ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, Retired, Created/ModifiedDate | Test equipment. |
 | `TestSessionInstruments` | `InstrumentManager` | (SessionID, InstrumentID) primary key, Name, MakeModel, SerialNumber, CalibrationDue | What each session used, as it was then. |
+| `TestSessions` (added columns) | `TestManager` | Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID | Sign-off, amendment version and retest link. |
+| `AuditLog` | `AuditTrail` | ID, At (UTC), UserName, Entity, EntityID, Action, Field, OldValue, NewValue | Append-only change history, written in the same transaction as the change. No patient names or MRNs. |
+| `TestIssues` | `TestIssues` | ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID | A failed result followed to a fix (Follow-ups page). |
+| `SiteContacts` | `SiteContacts` | ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary | Points of contact; at most one primary per site. |
+| `QcChecks`, `QcRecords` | `QualityControl` | checks: UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active · records: CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes | Daily and weekly QC. |
+| `DoseReports`, `DoseReportUnits` | `DoseReports` | SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes · (ReportID, UnitID) | Patient dosimetry, filed by site. |
 | `TestResults` | `TestManager` | ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData (JSON), SortOrder | Index on SessionID. Keeps the name, unit and limits used at the time. |
 
 ```mermaid
@@ -545,6 +551,41 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * UI: the **Test Equipment** page (`TestEquipmentViewModel`, physicists and administrators: add, edit, retire, delete) with `InstrumentEditorViewModel` (the due date defaults to one year after the calibration date); the testing dialog's **Test Equipment** tab (`InstrumentChoiceViewModel`: an instrument expired at the test date can't be ticked; a completed session keeps the calibration it recorded, a draft picks up a newer one).
 
 ---
+
+### 8.11 Signing, amendments and the audit trail (`Models/Audit/AuditTrail.cs`)
+
+* `TestManager.Sign` records name, credentials and date on a completed test. A signed test is locked: `SaveSession` refuses a change without `TestSession.AmendmentReason`, bumps `Version`, keeps the signature, and writes the reason to the audit trail. Signed tests can't be deleted.
+* `AuditTrail.Record` / `RecordChanges` write inside the caller's transaction. Units, users, sessions, results, contacts, QC, issues and dose reports are audited. Admin › Audit Trail lists the latest 2000 entries.
+* Start-up: WAL journal, `busy_timeout` 5 s on every connection (`Db.Open`), `PRAGMA quick_check` logged if it fails.
+
+### 8.12 Follow-ups and retests (`Models/Testing/TestIssues.cs`, `TestSessionFactory.cs`)
+
+* Completing a test opens one issue per failed result. The Follow-ups page sets severity, responsible and date told, and resolves with a description.
+* Retest Failed (unit Test Results tab) opens the testing dialog with only the failed tests; completing it sets `RetestOfSessionID` and links the original's issues.
+
+### 8.13 Testing dialog time-savers and keyboard entry
+
+* Previous values: the newest other completed test (`TestManager.GetPreviousCompleted`) is shown beside each test and in the Summary; a change over 10 % (`TestSessionFactory.IsSharpChange`) is flagged.
+* Copy Previous Readings fills only empty fields and ticks the instruments used last time that are still in calibration. Readings are deliberately not pre-filled on open, so a test can't be completed with last year's numbers by accident.
+* Import Meter File reads a Name/Value/Unit CSV (`Services/MeterImport.cs`) and fills fields by label, or by test name for single-reading tests.
+* Keyboard: the cursor starts in the first empty reading; Enter moves to the next reading (`NextInput`, skipping Not performed); the live result, limits and previous value sit beside the first reading of each test; Ctrl+S saves a draft, Ctrl+Enter completes.
+
+### 8.14 Daily and weekly QC (`Models/Qc/QualityControl.cs`)
+
+* Checks per unit (daily, or weekly Monday to Sunday) with optional limits; records are Pass/Fail/Recorded. `DueFor` gives Due, Done or Missed; `Summary` gives dashboard counts in two queries. `StandardChecks` offers ACR starting checklists for CT, mammography, MRI and nuclear medicine.
+
+### 8.15 Dosimetry (`Models/Dosimetry/`)
+
+* `DoseCalculator`: radiograph and fluoroscopy entrance dose (inverse square, backscatter), skin dose from Ka,r, DLP, effective dose (ICRP 102 k-factors, adult), SSDE (AAPM 204 fit), fetal dose (CT in range ≈ CTDIvol; entrance dose × depth-dose fraction; or entered).
+* `DoseWorksheet` defines each method's fields and returns results plus the working, used live by the editor and again by the report and its PDF (`Services/DoseReportService.cs`).
+* Reports are filed by site and reference units at that site (checked on save). The Client Report Viewer's drop-down switches a site between units and dosimetry reports.
+
+### 8.16 Other
+
+* Site contacts (`Models/SitePointsOfContact.cs`): edited from the Equipment Manager's Point of Contact panel; read-only for clients.
+* Search (`Models/GlobalSearch.cs`): Ctrl+K box in the header. The index is read when the box gets focus, filtered in memory per keystroke, and limited to the account's visible sites.
+* CSV (`Services/CsvWriter.cs`): units and results from the Equipment Manager; formula-like text is prefixed with an apostrophe.
+* Site visits (`Models/SiteVisit.cs`): Plan Visit lists units due within 30 days; after each test the plan reappears with what is left; Visit Report combines the day's tests into one PDF (`TestReportService.GenerateCombinedPdf`).
 
 ## 9. Shielding design
 

@@ -36,8 +36,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>Stored results for tests no longer in the protocol: kept unchanged when saving.</summary>
     private readonly List<TestResult> _archived = new();
 
+    /// <param name="retestOf">
+    /// A completed test with failures: the new test holds only its failed items and is linked back to it, so its
+    /// follow-up issues show the retest.
+    /// </param>
     public TestSessionEditorViewModel(DialogManager dialog, Sites site, Units unit, TestProtocol protocol,
-        TestSession? existing = null, bool readOnly = false)
+        TestSession? existing = null, bool readOnly = false, TestSession? retestOf = null)
     {
         _dialog = dialog;
         _existing = existing;
@@ -45,20 +49,36 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         Unit = unit;
         Protocol = protocol;
         IsReadOnly = readOnly || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        _retestOfSessionId = existing?.RetestOfSessionId ?? retestOf?.Id;
 
         _testDateText = (existing?.TestDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        _testType = existing?.TestType ?? TestSession.TestTypes[0];
+        _testType = existing?.TestType ?? (retestOf is null ? TestSession.TestTypes[0] : "Post-repair");
         _physicist = existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _sessionNotes = existing?.Notes;
+
+        // A retest shows only the items that failed (or, reopened, the items it holds).
+        HashSet<string>? only = null;
+        if (retestOf is not null)
+            only = retestOf.Results.Where(r => r.Status == TestStatus.Fail).Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        else if (existing?.RetestOfSessionId is not null)
+            only = existing.Results.Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        _previous = LoadPrevious(unit, existing);
+        var previousResults = _previous?.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase)
+                              ?? new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
 
         var stored = existing?.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase)
                      ?? new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
         string? previousSection = null;
-        foreach (var (definition, index) in protocol.Tests.Select((t, i) => (t, i)))
+        var number = 0;
+        foreach (var definition in protocol.Tests)
         {
+            if (only is not null && !only.Contains(definition.Id)) continue;
             stored.Remove(definition.Id, out var result);
-            var entry = new TestEntryViewModel(this, definition, index, result,
-                isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase));
+            previousResults.TryGetValue(definition.Id, out var previous);
+            var entry = new TestEntryViewModel(this, definition, number++, result,
+                isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase),
+                previous: previous);
             previousSection = definition.Section;
             Tests.Add(entry);
             Walkthrough.Add(new WalkthroughEntryViewModel(this, entry, unit));
@@ -80,7 +100,172 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public bool CanEdit => !IsReadOnly;
     public bool IsNew => _existing is null;
 
-    public string Title => IsReadOnly ? "Test Results" : IsNew ? "New Test" : "Edit Test";
+    public string Title => IsReadOnly ? "Test Results"
+        : IsRetest ? (IsNew ? "Retest of Failed Items" : "Edit Retest")
+        : IsSigned ? "Amend Signed Test"
+        : IsNew ? "New Test" : "Edit Test";
+
+    // ------------------------------------------------------------------ signing, amendments and retests
+
+    private readonly int? _retestOfSessionId;
+
+    /// <summary>True when this test re-measures only the failed items of an earlier one.</summary>
+    public bool IsRetest => _retestOfSessionId is not null;
+
+    public string RetestText => "Retest: only the items that failed are listed. Completing it links the result to the original test's follow-ups.";
+
+    /// <summary>True when the stored test has been signed: changes are saved as an amendment with a reason.</summary>
+    public bool IsSigned => _existing?.IsSigned == true;
+
+    public bool CanSaveDraft => CanEdit && !IsSigned;
+    public bool NeedsAmendmentReason => CanEdit && IsSigned;
+    public string CompleteText => IsSigned ? "Save Amendment" : "Complete";
+
+    public string SignedText => _existing is { IsSigned: true } s
+        ? $"Signed by {s.SignedBy}, {s.SignedCredentials} on {s.SignedDate!.Value.ToLocalTime():d} · version {s.Version}"
+        : string.Empty;
+
+    /// <summary>Why a signed test is being changed (required to save; recorded in the audit trail).</summary>
+    [ObservableProperty] private string? _amendmentReason;
+
+    // ------------------------------------------------------------------ the previous test
+
+    private readonly TestSession? _previous;
+
+    private static TestSession? LoadPrevious(Units unit, TestSession? existing)
+    {
+        if (unit.id is not { } unitId) return null;
+        try
+        {
+            return TestManager.GetPreviousCompleted(unitId, existing?.Id, existing?.TestDate ?? DateTime.Today);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not read the previous test: {e.Message}");
+            return null;
+        }
+    }
+
+    public bool HasPrevious => _previous is not null;
+    public string PreviousText => _previous is { } p ? $"Previous test: {p.TestType}, {p.TestDateDisplay}" : string.Empty;
+
+    /// <summary>Copying is offered while nothing is locked; readings already typed are never overwritten.</summary>
+    public bool CanFillFromPrevious => CanEdit && !IsSigned && HasPrevious;
+
+    /// <summary>
+    /// Copies the previous test's readings into every empty field, and ticks the instruments it used that are still
+    /// in calibration. Each copied value is still checked against the limits, and changed fields are easy to spot
+    /// because the Previous value is shown beside each test.
+    /// </summary>
+    [RelayCommand]
+    private void FillFromPrevious()
+    {
+        if (!CanFillFromPrevious || _previous is null) return;
+        var filled = 0;
+        var byId = _previous.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Tests)
+        {
+            if (!byId.TryGetValue(entry.Definition.Id, out var last)) continue;
+            filled += entry.FillFrom(last);
+        }
+
+        var used = _previous.Instruments.Select(i => i.InstrumentId).ToHashSet();
+        foreach (var instrument in Instruments.Where(i => !i.IsSelected && !i.IsExpired && used.Contains(i.InstrumentId)))
+            instrument.IsSelected = true;
+
+        InfoMessage = filled == 0
+            ? "Every field already has a value: nothing was copied."
+            : $"Copied {filled} reading{(filled == 1 ? "" : "s")} from the {_previous.TestDateDisplay} test. Check each one before completing.";
+    }
+
+    /// <summary>A neutral message (not an error): what an import or copy did.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasInfoMessage))]
+    private string? _infoMessage;
+
+    public bool HasInfoMessage => !string.IsNullOrWhiteSpace(InfoMessage);
+
+    // ------------------------------------------------------------------ meter files
+
+    /// <summary>Reads a CSV exported by the dosimeter's software and fills the matching readings.</summary>
+    [RelayCommand]
+    private async Task ImportMeterFile(Control? anchor)
+    {
+        if (!CanEdit || TopLevel.GetTopLevel(anchor) is not { } top) return;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = "Import meter readings (CSV)",
+            AllowMultiple = false,
+            FileTypeFilter = new[] { ExportService.CsvFile }
+        });
+        if (files.Count == 0) return;
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new System.IO.StreamReader(stream);
+            var text = await reader.ReadToEndAsync();
+            var parsed = MeterImport.Parse(text);
+            var (filled, unmatched) = ApplyReadings(parsed.Readings);
+            var notes = parsed.Warnings.Concat(unmatched.Count == 0 ? Array.Empty<string>() : new[] { "Not matched: " + string.Join(", ", unmatched) });
+            InfoMessage = $"Filled {filled} reading{(filled == 1 ? "" : "s")} from {files[0].Name}." +
+                          (notes.Any() ? " " + string.Join(" ", notes) : "");
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            ValidationMessage = $"Could not read the file: {e.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Puts meter readings into the matching fields: a reading whose name matches a field's label fills that field;
+    /// otherwise one that matches a test's name fills the test when it has a single reading. Returns how many fields
+    /// were filled and the names that matched nothing.
+    /// </summary>
+    public (int Filled, IReadOnlyList<string> Unmatched) ApplyReadings(IEnumerable<MeterReading> readings)
+    {
+        var filled = 0;
+        var unmatched = new List<string>();
+        foreach (var reading in readings)
+        {
+            if (reading.Value is not { } value)
+            {
+                unmatched.Add(reading.Name);
+                continue;
+            }
+
+            var input = Tests.SelectMany(t => t.Inputs).FirstOrDefault(i => i.IsNumeric &&
+                            string.Equals(i.Label, reading.Name, StringComparison.OrdinalIgnoreCase))
+                        ?? Tests.Where(t => string.Equals(t.Name, reading.Name, StringComparison.OrdinalIgnoreCase))
+                            .Select(t => t.Inputs.Count(i => i.IsNumeric) == 1 ? t.Inputs.First(i => i.IsNumeric) : null)
+                            .FirstOrDefault(i => i is not null);
+            if (input is null)
+            {
+                unmatched.Add(reading.Name);
+                continue;
+            }
+
+            input.Value = value.ToString(CultureInfo.CurrentCulture);
+            filled++;
+        }
+
+        return (filled, unmatched);
+    }
+
+    // ------------------------------------------------------------------ keyboard entry
+
+    /// <summary>
+    /// The reading after this one, in the order they are shown, skipping tests marked Not performed. Null after the
+    /// last reading. Enter in a reading moves here.
+    /// </summary>
+    public TestInputViewModel? NextInput(TestInputViewModel current)
+    {
+        var all = Tests.Where(t => !t.NotPerformed).SelectMany(t => t.Inputs).ToList();
+        var index = all.IndexOf(current);
+        return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
+    }
+
+    /// <summary>The first reading still to enter (where the cursor starts), or null when every reading has a value.</summary>
+    public TestInputViewModel? FirstEmptyInput() =>
+        Tests.Where(t => !t.NotPerformed).SelectMany(t => t.Inputs).FirstOrDefault(i => string.IsNullOrWhiteSpace(i.Value));
 
     public string Subtitle =>
         $"{Site.Name} · {Unit.Modality} · {ExportService.UnitLabel(Unit)}" +
@@ -227,6 +412,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         var session = new TestSession
         {
             Id = _sessionId,
+            RetestOfSessionId = _retestOfSessionId,
+            AmendmentReason = string.IsNullOrWhiteSpace(AmendmentReason) ? null : AmendmentReason.Trim(),
             UnitId = Unit.id ?? 0,
             UnitType = Protocol.UnitType,
             ProtocolName = Protocol.Name,
@@ -257,6 +444,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private void Save(string status)
     {
         if (IsReadOnly) return;
+        ValidationMessage = null;   // a message from an earlier attempt must not outlive the problem it described
         if (Unit.id is null)
         {
             ValidationMessage = "The unit has not been saved.";
@@ -269,11 +457,19 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             return;
         }
 
+        if (IsSigned && string.IsNullOrWhiteSpace(AmendmentReason))
+        {
+            ValidationMessage = "This test is signed. Enter the reason for the change to save it as an amendment.";
+            return;
+        }
+
         try
         {
-            var session = BuildSession(status);
+            var session = BuildSession(IsSigned ? TestSession.Complete : status);
             TestManager.SaveSession(session);
             _sessionId = session.Id;
+            if (session.RetestOfSessionId is { } original && session.IsComplete)
+                TestIssues.LinkRetest(original, session.Id!.Value);
             Result = session;
         }
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or InvalidOperationException)
@@ -292,7 +488,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// </summary>
     internal string? SaveDraftAfterError()
     {
-        if (IsReadOnly || Unit.id is null || _existing is { IsComplete: true }) return null;
+        if (IsReadOnly || Unit.id is null || _existing is { IsComplete: true } || IsSigned) return null;
         var session = BuildSession(TestSession.Draft);
         TestManager.SaveSession(session);
         _sessionId = session.Id;
@@ -331,7 +527,7 @@ public partial class TestEntryViewModel : ObservableObject
     private readonly TestSessionEditorViewModel _owner;
 
     public TestEntryViewModel(TestSessionEditorViewModel owner, TestDefinition definition, int index, TestResult? stored,
-        bool isFirstInSection)
+        bool isFirstInSection, TestResult? previous = null)
     {
         _owner = owner;
         Definition = definition;
@@ -339,11 +535,54 @@ public partial class TestEntryViewModel : ObservableObject
         IsFirstInSection = isFirstInSection;
         _notes = stored?.Notes;
         _notPerformed = stored?.Status == TestStatus.NotPerformed;
+        PreviousValue = previous?.ResultValue;
+        PreviousStatus = previous?.Status;
 
         var values = stored?.Inputs ?? new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        var first = true;
         foreach (var input in definition.Inputs)
-            Inputs.Add(new TestInputViewModel(this, definition, input, values));
+        {
+            Inputs.Add(new TestInputViewModel(this, definition, input, values, first));
+            first = false;
+        }
+
         Evaluate();
+    }
+
+    /// <summary>This test's result at the previous completed test (null when there was none or it had no value).</summary>
+    public double? PreviousValue { get; }
+
+    public string? PreviousStatus { get; }
+
+    public bool HasPrevious => PreviousValue is not null || PreviousStatus is not null;
+
+    public string PreviousText => PreviousValue is { } v
+        ? $"Previous: {Definition.FormatResult(v)} {Definition.ResultUnit}".Trim()
+        : PreviousStatus is { } st ? $"Previous: {st}" : string.Empty;
+
+    /// <summary>
+    /// The result moved more than 10 % from the previous test. Still judged against the limits: this only asks for a
+    /// second look, because a large change within limits is often drift, a set-up difference or a typo.
+    /// </summary>
+    public bool IsSharpChange => !IsChecklist && TestSessionFactory.IsSharpChange(PreviousValue, Evaluation.Value);
+
+    public string ChangeText => IsSharpChange && PreviousValue is { } p && Evaluation.Value is { } v && Math.Abs(p) > double.Epsilon
+        ? $"Changed {(v - p) / Math.Abs(p):+0%;-0%} since the previous test: check the set-up and the reading"
+        : string.Empty;
+
+    /// <summary>Copies the stored readings of an earlier result into the fields that are still empty. Returns how many were filled.</summary>
+    internal int FillFrom(TestResult earlier)
+    {
+        var filled = 0;
+        foreach (var input in Inputs)
+        {
+            if (!string.IsNullOrWhiteSpace(input.Value)) continue;
+            if (!earlier.Inputs.TryGetValue(input.Input.Id, out var value) || string.IsNullOrWhiteSpace(value)) continue;
+            input.Value = value;
+            filled++;
+        }
+
+        return filled;
     }
 
     public TestDefinition Definition { get; }
@@ -371,7 +610,7 @@ public partial class TestEntryViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
-        nameof(IsFail), nameof(IsPending))]
+        nameof(IsFail), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText))]
     private TestEvaluation _evaluation = new(null, TestStatus.Incomplete, string.Empty);
 
     public string Status => Evaluation.Status;
@@ -429,9 +668,10 @@ public partial class TestInputViewModel : ObservableObject
     private readonly TestEntryViewModel _entry;
 
     public TestInputViewModel(TestEntryViewModel entry, TestDefinition test, TestInput input,
-        IReadOnlyDictionary<string, string?> stored)
+        IReadOnlyDictionary<string, string?> stored, bool isFirst = false)
     {
         _entry = entry;
+        IsFirst = isFirst;
         Input = input;
         IsChecklist = test.IsChecklist;
         HasTarget = test.HasTargets;
@@ -442,6 +682,13 @@ public partial class TestInputViewModel : ObservableObject
     }
 
     public TestInput Input { get; }
+
+    /// <summary>The test this reading belongs to (its live result and limits are shown beside the first reading).</summary>
+    public TestEntryViewModel Entry => _entry;
+
+    /// <summary>The first reading of its test: the result, limits and previous value are shown on this row.</summary>
+    public bool IsFirst { get; }
+
     public string Label => Input.Label;
     public string? Unit => Input.Unit;
     public bool IsChecklist { get; }
@@ -550,6 +797,7 @@ public sealed partial class InstrumentChoiceViewModel : ObservableObject
     private SessionInstrument Snapshot =>
         _recorded is not null && _keepRecorded ? _recorded : _instrument?.ToSessionInstrument() ?? _recorded!;
 
+    public int InstrumentId => Snapshot.InstrumentId;
     public string Name => Snapshot.Name;
     public string Detail => string.Join(" · ", new[]
     {

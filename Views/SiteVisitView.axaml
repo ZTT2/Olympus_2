@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:sys="using:System"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.SiteVisitView"
+             x:DataType="vm:SiteVisitViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="1040" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding Title}" />
+                </shadUi:CardTitle>
+                <TextBlock Classes="Secondary" Text="{Binding DayText}" />
+                <TextBlock Classes="Hint" Text="{Binding Summary}" />
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <ScrollViewer Height="440" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
+                <TextBlock Classes="Hint" IsVisible="{Binding HasNoItems}" Text="Nothing is due at this site in the next 30 days." />
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:VisitItem">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Classes="FieldValue" Text="{Binding Due.UnitLabel}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Due.Detail}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                        <TextBlock Classes="Body" HorizontalAlignment="Right" Text="{Binding Due.StateText}" />
+                                        <TextBlock Classes="Hint" HorizontalAlignment="Right"
+                                                   Text="{Binding Due.NextDueDisplay, StringFormat='Due {0}'}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Center"
+                                            ToolTip.Tip="Start this unit's test; the plan comes back when you complete it"
+                                            Command="{Binding $parent[UserControl].((vm:SiteVisitViewModel)DataContext).StartTestCommand}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Play" />
+                                            <TextBlock Text="Test" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <Rectangle Classes="HDivider" Opacity="0.6" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Spacing="4" IsVisible="{Binding HasDoneToday}">
+                    <TextBlock Classes="GroupLabel" Margin="0,8,0,0" Text="COMPLETED TODAY" />
+                    <ItemsControl ItemsSource="{Binding DoneToday}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="sys:String">
+                                <TextBlock Classes="Body" Text="{Binding StringFormat='✓ {0}'}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                           IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
+                <Button Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the plan as a spreadsheet (CSV)"
+                        Command="{Binding ExportPlanCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Sheet" />
+                        <TextBlock Text="Export Plan" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
+                        Command="{Binding ExportVisitReportCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileDown" />
+                        <TextBlock Text="Visit Report" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="Outline" Command="{Binding CloseCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Close" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

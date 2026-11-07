@@ -35,6 +35,9 @@ public partial class App : Application
         collection.AddTransient<SettingsViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
+        collection.AddTransient<QualityControlViewModel>();
+        collection.AddTransient<DosimetryViewModel>();
+        collection.AddTransient<FollowUpsViewModel>();
 
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
@@ -48,6 +51,9 @@ public partial class App : Application
             ApplicationPageNames.Settings => x.GetRequiredService<SettingsViewModel>(),
             ApplicationPageNames.ClientReportViewer => x.GetRequiredService<ClientReportViewerViewModel>(),
             ApplicationPageNames.TestEquipment => x.GetRequiredService<TestEquipmentViewModel>(),
+            ApplicationPageNames.QualityControl => x.GetRequiredService<QualityControlViewModel>(),
+            ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
+            ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
            
             _ => throw new InvalidOperationException()
             

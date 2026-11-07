@@ -27,6 +27,22 @@
                         <TextBlock Text="{Binding OpenText}" />
                     </StackPanel>
                 </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSign}"
+                        ToolTip.Tip="Sign the selected completed test. It is then locked: later changes need a reason and are recorded as amendments."
+                        Command="{Binding SignCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Signature" />
+                        <TextBlock Text="Sign" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}"
+                        ToolTip.Tip="Start a retest of only the items that failed, linked to this test's follow-ups"
+                        Command="{Binding RetestCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="RotateCcw" />
+                        <TextBlock Text="Retest Failed" />
+                    </StackPanel>
+                </Button>
                 <Button Classes="Outline IconButton" IsEnabled="{Binding HasSelectedSession}"
                         ToolTip.Tip="View the selected test's report" Command="{Binding ViewReportCommand}">
                     <LucideIcon Kind="Eye" />
@@ -37,7 +53,7 @@
                     <LucideIcon Kind="FileDown" />
                 </Button>
                 <Button Classes="Destructive IconButton" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDeleteSession}"
-                        ToolTip.Tip="Delete the selected test" Command="{Binding DeleteSessionCommand}">
+                        ToolTip.Tip="Delete the selected test (signed tests can't be deleted)" Command="{Binding DeleteSessionCommand}">
                     <LucideIcon Kind="Trash" />
                 </Button>
             </StackPanel>

@@ -30,7 +30,7 @@ public static class TestReportService
     private static CultureInfo C => CultureInfo.CurrentCulture;
     private static bool _configured;
 
-    private static void Configure()
+    internal static void Configure()
     {
         if (_configured) return;
         // Community licence: see ShieldingReportService.
@@ -54,31 +54,7 @@ public static class TestReportService
     public static void Generate(TestReportData data, Stream output)
     {
         Configure();
-        Document.Create(doc =>
-            {
-                doc.Page(page =>
-                {
-                    page.Size(PageSizes.Letter);
-                    page.Margin(0.6f, Unit.Inch);
-                    page.PageColor(Colors.White);
-                    page.DefaultTextStyle(s => s.FontSize(9).FontColor(Ink).FontFamily("Lato"));
-                    page.Header().Element(h => Header(h, data));
-                    page.Content().PaddingVertical(10).Column(col =>
-                    {
-                        col.Spacing(14);
-                        col.Item().Element(c => TitleBlock(c, data));
-                        col.Item().Element(c => InfoPanels(c, data));
-                        if (data.Session.Instruments.Count > 0)
-                            col.Item().Element(c => InstrumentsTable(c, data));
-                        col.Item().Element(c => ResultsTable(c, data));
-                        col.Item().Element(c => Readings(c, data));
-                        if (!string.IsNullOrWhiteSpace(data.Session.Notes))
-                            col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Session.Notes!)));
-                        col.Item().Element(c => SignOff(c, data));
-                    });
-                    page.Footer().Element(f => Footer(f, data));
-                });
-            })
+        Document.Create(doc => ComposePage(doc, data))
             .WithMetadata(new DocumentMetadata
             {
                 Title = $"{data.Session.TestType} – {ExportService.UnitLabel(data.Unit)}",
@@ -88,6 +64,54 @@ public static class TestReportService
                 Producer = "Olympus (QuestPDF)"
             })
             .GeneratePdf(output);
+    }
+
+    /// <summary>
+    /// One PDF holding several tests (a site visit): each test starts on a new page, laid out exactly as its own report,
+    /// so the combined file can be split or read one unit at a time.
+    /// </summary>
+    public static byte[] GenerateCombinedPdf(IReadOnlyList<TestReportData> reports, string title)
+    {
+        if (reports.Count == 0) throw new ArgumentException("There are no tests to put in the report.", nameof(reports));
+        Configure();
+        using var ms = new MemoryStream();
+        Document.Create(doc =>
+            {
+                foreach (var data in reports) ComposePage(doc, data);
+            })
+            .WithMetadata(new DocumentMetadata
+            {
+                Title = title, Author = reports[0].Session.Physicist ?? "Olympus", Subject = reports[0].Site.Name ?? "Site visit",
+                Creator = "Olympus", Producer = "Olympus (QuestPDF)"
+            })
+            .GeneratePdf(ms);
+        return ms.ToArray();
+    }
+
+    private static void ComposePage(IDocumentContainer doc, TestReportData data)
+    {
+        doc.Page(page =>
+        {
+            page.Size(PageSizes.Letter);
+            page.Margin(0.6f, Unit.Inch);
+            page.PageColor(Colors.White);
+            page.DefaultTextStyle(s => s.FontSize(9).FontColor(Ink).FontFamily("Lato"));
+            page.Header().Element(h => Header(h, data));
+            page.Content().PaddingVertical(10).Column(col =>
+            {
+                col.Spacing(14);
+                col.Item().Element(c => TitleBlock(c, data));
+                col.Item().Element(c => InfoPanels(c, data));
+                if (data.Session.Instruments.Count > 0)
+                    col.Item().Element(c => InstrumentsTable(c, data));
+                col.Item().Element(c => ResultsTable(c, data));
+                col.Item().Element(c => Readings(c, data));
+                if (!string.IsNullOrWhiteSpace(data.Session.Notes))
+                    col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Session.Notes!)));
+                col.Item().Element(c => SignOff(c, data));
+            });
+            page.Footer().Element(f => Footer(f, data));
+        });
     }
 
     private static void Header(IContainer c, TestReportData data)
@@ -305,15 +329,33 @@ public static class TestReportService
         return rows;
     }
 
+    /// <summary>
+    /// A signed test prints the signature (name, credentials, date and version). An unsigned test leaves lines to sign by hand.
+    /// </summary>
     private static void SignOff(IContainer c, TestReportData data)
     {
+        var s = data.Session;
+        if (s.IsSigned)
+        {
+            c.PaddingTop(10).Border(0.75f).BorderColor(Rule).Padding(8).Column(col =>
+            {
+                col.Item().Text("ELECTRONICALLY SIGNED").FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
+                col.Item().Text($"{s.SignedBy}, {s.SignedCredentials}").FontSize(10).SemiBold();
+                col.Item().Text($"Signed {s.SignedDate!.Value.ToLocalTime().ToString("f", C)}").FontSize(8).FontColor(Muted);
+                if (s.Version > 1)
+                    col.Item().Text($"Amended after signing: version {s.Version}. The audit trail records each change and its reason.")
+                        .FontSize(8).FontColor(Muted);
+            });
+            return;
+        }
+
         c.PaddingTop(10).Row(row =>
         {
             row.Spacing(24);
             row.RelativeItem().Column(col =>
             {
                 col.Item().PaddingTop(18).BorderBottom(0.75f).BorderColor(Ink).Text(" ");
-                col.Item().Text($"Medical physicist{(string.IsNullOrWhiteSpace(data.Session.Physicist) ? "" : $": {data.Session.Physicist}")}")
+                col.Item().Text($"Medical physicist{(string.IsNullOrWhiteSpace(s.Physicist) ? "" : $": {s.Physicist}")}")
                     .FontSize(8).FontColor(Muted);
             });
             row.ConstantItem(150).Column(col =>
