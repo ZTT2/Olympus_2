@@ -140,10 +140,18 @@
             </shadUi:Card>
 
             <Calendar Grid.Column="4" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      x:Name="TaskCalendar"
                       SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
                       CornerRadius="{DynamicResource XLCornerRadius}"
                       Background="{DynamicResource CardBackgroundColor}">
-
+                <Calendar.Styles>
+                    <!-- Applied in code-behind to days that have tasks (see DashboardView.axaml.cs) -->
+                    <Style Selector="CalendarDayButton.hasTasks">
+                        <Setter Property="FontWeight" Value="Bold" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
+                        <Setter Property="BorderThickness" Value="2" />
+                    </Style>
+                </Calendar.Styles>
             </Calendar>
             <Border Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" >
                 <TabControl Padding="6">
@@ -195,7 +203,6 @@
                                        FontStyle="Italic" FontSize="12" />
                         </StackPanel>
                         <Button Grid.Column="1" Command="{Binding AddTaskCommand}"
-                                IsVisible="{Binding IsAdmin}"
                                 Background="{DynamicResource ButtonBackground}"
                                 Foreground="{DynamicResource ForegroundColor}">
                             <StackPanel Orientation="Horizontal" Spacing="6">

@@ -53,6 +53,7 @@
 
                     <ComboBox ItemsSource="{Binding Users}"
                               SelectedItem="{Binding AssignedUser, Mode=TwoWay}"
+                              IsEnabled="{Binding CanChangeAssignee}"
                               HorizontalAlignment="Stretch"
                               PlaceholderText="Choose a user"
                               shadUi:ControlAssist.Label="Assigned To">

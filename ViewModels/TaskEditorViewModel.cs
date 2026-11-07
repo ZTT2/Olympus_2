@@ -40,6 +40,9 @@ public partial class TaskEditorViewModel : PageViewModel
     public bool IsNew { get; }
     public string Title => IsNew ? "New Task" : "Edit Task";
 
+    /// <summary>Only admins can assign a task to someone else; everyone else can only assign to themselves.</summary>
+    public bool CanChangeAssignee { get; }
+
     public ObservableCollection<User> Users { get; }
     public ObservableCollection<TaskAttachment> Attachments { get; }
 
@@ -48,15 +51,20 @@ public partial class TaskEditorViewModel : PageViewModel
         _dialogManager = dialogManager;
         IsNew = task is null;
 
+        var currentUser = GlobalConfig.currentUser;
+        CanChangeAssignee = currentUser.IsAdmin;
+
         var baseDay = defaultDay.Date;
         _task = task ?? new CalendarTask
         {
             StartAt = baseDay.AddHours(9),
             EndAt = baseDay.AddHours(10),
-            AssignedUserId = GlobalConfig.currentUser.UserId ?? 0,
+            AssignedUserId = currentUser.UserId ?? 0,
         };
 
-        Users = new ObservableCollection<User>(CalendarTaskRepository.GetUsers());
+        Users = new ObservableCollection<User>(CanChangeAssignee
+            ? CalendarTaskRepository.GetUsers()
+            : new[] { currentUser });
         Attachments = new ObservableCollection<TaskAttachment>(
             IsNew ? Enumerable.Empty<TaskAttachment>() : CalendarTaskRepository.GetAttachments(_task.Id));
 
@@ -162,12 +170,16 @@ public partial class TaskEditorViewModel : PageViewModel
         var addedAttachments = Attachments.Where(a => a.Id == 0).ToList();
         try
         {
-            CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds,
-                GlobalConfig.currentUser.UserId ?? 0);
+            CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, GlobalConfig.currentUser);
         }
         catch (SqliteException ex)
         {
             ErrorMessage = $"Could not save the task: {ex.Message}";
+            return;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            ErrorMessage = ex.Message;
             return;
         }
 

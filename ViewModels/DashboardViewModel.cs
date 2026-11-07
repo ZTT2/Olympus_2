@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia.Media;
@@ -46,6 +47,10 @@ public partial class DashboardViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(CanApproveSelectedTask))]
     private CalendarTask? _selectedTask;
 
+    private HashSet<DateTime> _markedDays = new();
+    private DateTime? _markedRangeFirst;
+    private DateTime? _markedRangeLast;
+
     public ObservableCollection<CalendarTask> TasksForSelectedDate { get; } = new();
     public ObservableCollection<TaskAttachment> SelectedTaskAttachments { get; } = new();
 
@@ -84,6 +89,9 @@ public partial class DashboardViewModel : PageViewModel
         var day = (SelectedDate ?? DateTime.Today).Date;
         var previouslySelectedId = SelectedTask?.Id;
 
+        // Task data is changing, so the marked-date cache must be rebuilt on the next layout.
+        _markedRangeFirst = null;
+
         var tasks = CalendarTaskRepository.GetTasksForDay(day, GlobalConfig.currentUser);
 
         TasksForSelectedDate.Clear();
@@ -104,6 +112,21 @@ public partial class DashboardViewModel : PageViewModel
             : null;
     }
 
+    /// <summary>
+    /// Loads the set of days with tasks for the range the calendar grid is showing.
+    /// Cached until the tasks change, because the view calls this on every layout pass.
+    /// </summary>
+    public void EnsureMarkedDays(DateTime firstDay, DateTime lastDay)
+    {
+        if (_markedRangeFirst == firstDay.Date && _markedRangeLast == lastDay.Date) return;
+
+        _markedDays = CalendarTaskRepository.GetTaskDays(firstDay, lastDay, GlobalConfig.currentUser);
+        _markedRangeFirst = firstDay.Date;
+        _markedRangeLast = lastDay.Date;
+    }
+
+    public bool HasTasksOn(DateTime day) => _markedDays.Contains(day.Date);
+
     private void LoadSelectedTaskAttachments()
     {
         SelectedTaskAttachments.Clear();
@@ -118,8 +141,7 @@ public partial class DashboardViewModel : PageViewModel
     [RelayCommand]
     private void AddTask()
     {
-        if (!IsAdmin) return;
-
+        // Everyone can add tasks; the editor limits non-admins to assigning them to themselves.
         var editor = new TaskEditorViewModel(null, SelectedDate ?? DateTime.Today, Dialog);
         Dialog.CreateDialog(editor)
             .Dismissible()

@@ -103,9 +103,7 @@ public static class CalendarTaskRepository
             """;
         command.Parameters.AddWithValue("$dayStart", dayStart.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$dayEnd", dayEnd.ToString(IsoFormat, CultureInfo.InvariantCulture));
-        // Admins pass NULL, which disables the per-user filter in the SQL above.
-        object viewerId = viewer.IsAdmin ? DBNull.Value : (viewer.UserId ?? -1);
-        command.Parameters.AddWithValue("$viewerId", viewerId);
+        command.Parameters.AddWithValue("$viewerId", ViewerFilter(viewer));
 
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -113,6 +111,42 @@ public static class CalendarTaskRepository
             tasks.Add(ReadTask(reader));
         }
         return tasks;
+    }
+
+    /// <summary>
+    /// Every day in [firstDay, lastDay] that has at least one task visible to the viewer.
+    /// Used to mark dates on the calendar grid. A task ending exactly at midnight does not
+    /// mark the following day, matching GetTasksForDay.
+    /// </summary>
+    public static HashSet<DateTime> GetTaskDays(DateTime firstDay, DateTime lastDay, User viewer)
+    {
+        var rangeStart = firstDay.Date;
+        var rangeEnd = lastDay.Date.AddDays(1);
+        var days = new HashSet<DateTime>();
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            {SelectTaskColumns}
+            WHERE t.StartAt < $rangeEnd
+              AND t.EndAt > $rangeStart
+              AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)
+            """;
+        command.Parameters.AddWithValue("$rangeStart", rangeStart.ToString(IsoFormat, CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$rangeEnd", rangeEnd.ToString(IsoFormat, CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$viewerId", ViewerFilter(viewer));
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var task = ReadTask(reader);
+            var first = task.StartAt.Date > rangeStart ? task.StartAt.Date : rangeStart;
+            for (var day = first; day < rangeEnd && day < task.EndAt; day = day.AddDays(1))
+            {
+                days.Add(day);
+            }
+        }
+        return days;
     }
 
     public static CalendarTask? GetTask(int taskId)
@@ -158,10 +192,17 @@ public static class CalendarTaskRepository
     /// <summary>
     /// Inserts or updates a task together with its attachment changes, in one transaction.
     /// Completion and approval flags are never touched here; they have their own methods.
+    /// Non-admins may only create tasks assigned to themselves; editing is admin-only.
     /// </summary>
     public static int SaveTask(CalendarTask task, IEnumerable<TaskAttachment> addedAttachments,
-        IEnumerable<int> removedAttachmentIds, int actingUserId)
+        IEnumerable<int> removedAttachmentIds, User actor)
     {
+        if (!actor.IsAdmin && (task.Id != 0 || task.AssignedUserId != actor.UserId))
+        {
+            throw new UnauthorizedAccessException("Only admins can edit tasks or assign them to other users.");
+        }
+
+        var actingUserId = actor.UserId ?? 0;
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
 
@@ -350,6 +391,10 @@ public static class CalendarTaskRepository
         command.Parameters.AddWithValue("$notes", (object?)task.Notes ?? DBNull.Value);
         command.Parameters.AddWithValue("$assignedUserId", task.AssignedUserId);
     }
+
+    /// <summary>Admins pass NULL, which disables the per-user filter in the SQL.</summary>
+    private static object ViewerFilter(User viewer) =>
+        viewer.IsAdmin ? DBNull.Value : (viewer.UserId ?? -1);
 
     private static DateTime ParseDate(string text) =>
         DateTime.ParseExact(text, IsoFormat, CultureInfo.InvariantCulture);
