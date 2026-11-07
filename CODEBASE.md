@@ -22,6 +22,7 @@ Current as of 6 November 2026 (402 tests, 0 build warnings).
 12. [How the pieces interact](#12-how-the-pieces-interact)
 13. [Test suite](#13-test-suite)
 14. [Conventions and extension points](#14-conventions-and-extension-points)
+15. [Change history](#15-change-history)
 
 ---
 
@@ -981,3 +982,28 @@ Test kinds:
 | Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
 | Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel`. |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
+
+### 14.3 Known pitfalls
+
+Each of these caused a real build failure or crash.
+
+* **Don't use Avalonia `TimePicker`** (and avoid `DatePicker`). With Olympus's brush-based theme resources, `TimePicker` throws `InvalidCastException: ImmutableSolidColorBrush → Color` on any theme-variant refresh. Use `CalendarDatePicker` plus a `ComboBox` of times.
+* **TreeDataGrid column lambdas are expression trees.** No `is` patterns (use `== null`), and no method calls on a value type (`r => r.DaysOpen.ToString(...)`, `r => r.Date.ToString(...)`): these compile but throw `ArgumentException: Expression of type 'System.Int32' cannot be used for return type 'System.Object'` when the page opens. Bind to a plain property instead (`r => r.DaysOpen`, a `…Text` property).
+* **A binding on the element that sets `DataContext="{Binding X}"` resolves against X's type** (AVLN2000). Put `IsVisible` and similar page-level bindings on a wrapping `Panel`.
+* **Register dialogs before opening them**: ShadUI throws if a view model has no registered view.
+* **ShadUI buttons have a fixed height**: card-style buttons need `Height="NaN"`.
+* **Tests:** `[InlineData]` for a `double?` parameter needs `100.0`, not `100`; `Assert.Contains(expected, actual)` takes the expected value first; pages for physicists need a signed-in user; view models that show a validation message should clear it at the start of `Save`.
+* **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
+
+---
+
+## 15. Change history
+
+| Date | Change | Tests passing |
+|---|---|---|
+| 2026-11-05 | Cross-platform support, resolution-based UI scaling, dark grayscale layout. Shielding design: colours, editable thickness on drawn barriers, PNG export, grid toggle, QuestPDF report. | — |
+| 2026-11-06 | Password hashing (PBKDF2) with a forced first change. Resources: tabbed reference-model dialog, performance averages, CT ACR protocols, document viewer. Client Report Viewer with client-to-site links. Database layer refactor; units linked to reference models. Per-modality testing with JSON protocols and PDF reports; Performance tab; Resources General tab; demonstration data. JSON themes with Nord light and dark. | 387 → 402 |
+| 2026-11-06 | Dashboard Schedule panel rebuilt (fixed the add-task crash caused by `TimePicker`). | 426 |
+| 2026-11-07 | Automatic backups, logging and crash handling; test due dates per modality and unit; test equipment tracking. | 450 |
+| 2026-11-07 | Remaining roadmap items: audit trail, SQLite hardening, signed and amended reports, follow-ups and retests, previous values and drift flags, meter CSV import, daily QC, Ctrl+K search, CSV export, site visits, site contacts, dosimetry, keyboard entry. Fixed 5 C# and 2 XAML compile errors, 8 test failures, and the Follow-ups and Dosimetry crashes on opening (TreeDataGrid lambdas). | 516 → 528 |
+| 2026-11-07 | Work committed to git; `.gitattributes` added (LF in the repository, CRLF on Windows); old worktrees removed. | 528 |
