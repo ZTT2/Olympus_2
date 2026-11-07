@@ -33,6 +33,30 @@ public sealed class Radionuclide
     /// <summary>True when any value came from radionuclide-data.json rather than the built-in table.</summary>
     public bool HasUserEnteredValues { get; init; }
 
+    /// <summary>A tabulated effective dose rate constant, µSv·m²/(MBq·h) (TG-108 for F-18, or the data file).</summary>
+    public double? TabulatedDoseRateConstant { get; init; }
+
+    /// <summary>Where <see cref="TabulatedDoseRateConstant"/> comes from.</summary>
+    public string? DoseRateConstantSource { get; init; }
+
+    /// <summary>Positron emitter: 511 keV annihilation photons.</summary>
+    public bool IsPositronEmitter { get; init; }
+
+    /// <summary>
+    /// Dose rate constant for nuclear medicine shielding, µSv·m²/(MBq·h): the tabulated value, or else the
+    /// air-kerma rate constant taken as dose (1 µGy ≈ 1 µSv). Null when neither is known.
+    /// </summary>
+    public double? DoseRateConstant => TabulatedDoseRateConstant ?? AirKermaRateConstant;
+
+    /// <summary>True when <see cref="DoseRateConstant"/> falls back to the air-kerma rate constant.</summary>
+    public bool DoseRateFromAirKerma => TabulatedDoseRateConstant is null;
+
+    /// <summary>
+    /// Default fraction of the dose rate that leaves a patient's body: 0.64 for positron emitters (TG-108:
+    /// 0.092 / 0.143 µSv·m²/(MBq·h) for F-18), 1 (no body attenuation) for everything else.
+    /// </summary>
+    public double DefaultBodyTransmission => IsPositronEmitter ? 0.092 / 0.143 : 1.0;
+
     /// <summary>Air-kerma rate constant in µGy·m²/(MBq·h), from Γ.</summary>
     public double? AirKermaRateConstant =>
         ExposureRateConstant is { } g ? g * RoentgenToMilligray * 1000 * 1e-4 / 37.0 : null;
@@ -122,6 +146,10 @@ public sealed class RadionuclideOverride
     public string? Name { get; set; }
     public double? HalfLifeHours { get; set; }
     public double? ExposureRateConstant { get; set; }
+
+    /// <summary>Effective dose rate constant, µSv·m²/(MBq·h), for nuclear medicine shielding.</summary>
+    public double? DoseRateConstant { get; set; }
+
     public RadionuclideTable.LeadLayers? Lead { get; set; }
     public Dictionary<string, RadionuclideFitOverride> Fits { get; set; } = new();
     public string? Note { get; set; }
@@ -186,7 +214,8 @@ public static class RadionuclideDataService
                 kv => kv.Key,
                 kv => new NuclideFit(kv.Value.Alpha, kv.Value.Beta, kv.Value.Gamma, kv.Value.Source),
                 StringComparer.OrdinalIgnoreCase);
-            var userEntered = o is not null && (o.HalfLifeHours is not null || o.ExposureRateConstant is not null || o.Lead is not null);
+            var userEntered = o is not null && (o.HalfLifeHours is not null || o.ExposureRateConstant is not null || o.Lead is not null
+                                                || o.DoseRateConstant is not null);
             if (o is not null) userEntered |= MergeFits(fits, o.Fits);
 
             result.Add(new Radionuclide
@@ -197,7 +226,11 @@ public static class RadionuclideDataService
                 Lead = o?.Lead ?? e.Lead,
                 Fits = fits,
                 Note = o?.Note ?? e.Note,
-                HasUserEnteredValues = userEntered
+                HasUserEnteredValues = userEntered,
+                TabulatedDoseRateConstant = o?.DoseRateConstant is > 0 ? o.DoseRateConstant : e.DoseRateConstant,
+                DoseRateConstantSource = o?.DoseRateConstant is > 0 ? $"{FileName} (user-entered)"
+                    : e.DoseRateConstant is not null ? RadionuclideTable.Tg108DoseRate : null,
+                IsPositronEmitter = RadionuclideTable.IsAnnihilation(e)
             });
         }
 
@@ -221,7 +254,9 @@ public static class RadionuclideDataService
                 Lead = o.Lead,
                 Fits = fits,
                 Note = o.Note,
-                HasUserEnteredValues = true
+                HasUserEnteredValues = true,
+                TabulatedDoseRateConstant = o.DoseRateConstant is > 0 ? o.DoseRateConstant : null,
+                DoseRateConstantSource = o.DoseRateConstant is > 0 ? $"{FileName} (user-entered)" : null
             });
         }
 
@@ -253,7 +288,8 @@ public static class RadionuclideDataService
             {
                 Notes = "Overrides and additions to Olympus's built-in radionuclide data. Each entry in Nuclides is matched " +
                         "to a built-in nuclide by Name; fields left out keep the built-in value. HalfLifeHours is in hours, " +
-                        "ExposureRateConstant (gamma) in R·cm²/(mCi·h), Lead layers (Hvl, Qvl, Tvl, Cvl, Mvl) in mm of lead. " +
+                        "ExposureRateConstant (gamma) in R·cm²/(mCi·h), DoseRateConstant (effective dose, for nuclear medicine " +
+                        "shielding) in µSv·m²/(MBq·h), Lead layers (Hvl, Qvl, Tvl, Cvl, Mvl) in mm of lead. " +
                         "Fits are keyed by barrier material (Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass, Wood) and give " +
                         "Archer alpha and beta per mm, gamma, and Source (the reference). A new nuclide needs at least Name and " +
                         "HalfLifeHours. Restart Olympus after editing."

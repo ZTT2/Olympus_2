@@ -252,6 +252,14 @@ public partial class FloorplanModel : ObservableObject
         return IncludedSources(wall).Select(s => new SourceShare(SourceLabel(s), DistanceFor(wall, s), fraction)).ToList();
     }
 
+    /// <summary>Nuclear medicine designs: the wall's included source locations with their distances; null without a wall or source.</summary>
+    public System.Collections.Generic.List<NmSourceInput>? NmSourcesFor(FloorplanWall? wall)
+    {
+        if (wall is null || Sources.Count == 0) return null;
+        return IncludedSources(wall).Select(s => new NmSourceInput(SourceLabel(s), s.Nuclide, s.ActivityMBq, s.PatientsPerWeek,
+            s.DelayHours, s.HoursAtLocation, s.IsVial, s.BodyTransmission, s.VoidsBeforeArriving, DistanceFor(wall, s))).ToList();
+    }
+
     /// <summary>Removes a source and drops it from every wall that singled it out.</summary>
     public void RemoveSource(FloorplanSource source)
     {
@@ -509,6 +517,11 @@ public partial class FloorplanZone : ObservableObject
 /// </summary>
 public sealed record SourceContribution(string Label, double Distance, double PatientsPerWeek, double? WorkloadPerPatient = null);
 
+/// <summary>One nuclear medicine source location as a barrier calculation sees it (distance in m to the occupied point).</summary>
+public sealed record NmSourceInput(
+    string Label, string? Nuclide, double ActivityMBq, double PatientsPerWeek, double DelayHours, double HoursAtLocation,
+    bool IsVial, double? BodyTransmission, bool VoidsBeforeArriving, double Distance);
+
 /// <summary>One isocentre's share of a CT design's workload and its distance (m) to a barrier's occupied point.</summary>
 public sealed record SourceShare(string Label, double Distance, double Fraction);
 
@@ -540,6 +553,30 @@ public partial class FloorplanSource : ObservableObject
 
     /// <summary>The floorplan item this source sits on and moves with ("Use as source location"); null = free.</summary>
     [ObservableProperty] private string? _linkedItemId;
+
+    // ---- Nuclear medicine source location (TG-108 method). PatientsPerWeek is the number of patients
+    // (or vials) at this location a week.
+
+    /// <summary>Radionuclide name (see RadionuclideDataService), e.g. "F-18".</summary>
+    [ObservableProperty] private string? _nuclide;
+
+    /// <summary>Activity administered per patient (or in the vial), MBq, at administration.</summary>
+    [ObservableProperty] private double _activityMBq;
+
+    /// <summary>Hours from administration to arriving at this location (decay before arrival).</summary>
+    [ObservableProperty] private double _delayHours;
+
+    /// <summary>Hours each patient spends at this location.</summary>
+    [ObservableProperty] private double _hoursAtLocation;
+
+    /// <summary>A vial or syringe rather than a patient: no body attenuation.</summary>
+    [ObservableProperty] private bool _isVial;
+
+    /// <summary>Fraction of the dose rate leaving the patient's body; null = the nuclide's default (0.64 for positron emitters).</summary>
+    [ObservableProperty] private double? _bodyTransmission;
+
+    /// <summary>The patient voids before arriving here (TG-108: activity × 0.85).</summary>
+    [ObservableProperty] private bool _voidsBeforeArriving;
     /// <summary>Patients per week (0 = not set).</summary>
     [ObservableProperty] private double _patientsPerWeek;
 

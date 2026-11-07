@@ -45,13 +45,23 @@ public static class RadionuclideTable
     /// <param name="Lead">Smith &amp; Stabin lead layers.</param>
     /// <param name="Fits">Archer fits by material.</param>
     /// <param name="Note">How a value was derived, when it isn't read directly from a table.</param>
+    /// <param name="DoseRateConstant">Effective dose rate constant in µSv·m²/(MBq·h) where a shielding report
+    /// tabulates one (TG-108 for F-18); null = use the air-kerma rate constant.</param>
     public sealed record Entry(
         string Name,
         double HalfLifeHours,
         double ExposureRateConstant,
         LeadLayers Lead,
         IReadOnlyDictionary<string, Fit> Fits,
-        string? Note = null);
+        string? Note = null,
+        double? DoseRateConstant = null);
+
+    /// <summary>TG-108 F-18 dose rate constant, µSv·m²/(MBq·h), and its source.</summary>
+    public const double F18DoseRateConstant = 0.143;
+    public const string Tg108DoseRate = "AAPM TG-108 (Madsen et al. 2006), F-18 dose rate constant";
+
+    /// <summary>True for positron emitters (511 keV annihilation photons, TG-108 fits).</summary>
+    public static bool IsAnnihilation(Entry e) => ReferenceEquals(e.Fits, Annihilation);
 
     private const double Year = 365.25 * 24;
     private const double Day = 24;
@@ -73,7 +83,7 @@ public static class RadionuclideTable
     public static readonly IReadOnlyList<Entry> Entries = new[]
     {
         // Positron emitters (TG-108 fits)
-        new Entry("F-18", 109.77 * Minute, 5.68, new(4.95, 9.46, 15.1, 28.9, 42.5), Annihilation),
+        new Entry("F-18", 109.77 * Minute, 5.68, new(4.95, 9.46, 15.1, 28.9, 42.5), Annihilation, DoseRateConstant: F18DoseRateConstant),
         new Entry("Ga-68", 67.71 * Minute, 5.43, new(5.12, 9.84, 16.0, 33.8, 61.7), Annihilation,
             AnnihilationNote + " Ga-68 also emits a 1077 keV gamma (about 3 %) that they do not include."),
         new Entry("Ge-68", 270.95 * Day, 5.43, new(5.12, 9.84, 16.0, 33.8, 61.7), Annihilation,
