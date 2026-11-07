@@ -62,7 +62,9 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         PageName = ApplicationPageNames.DicomViewer;
         var first = new ViewerPaneViewModel { IsActive = true };
         Panes.Add(first);
+        Attach(first);
         _activePane = first;
+        _selectedToolOption = ToolOptions[0];
     }
 
     public ObservableCollection<ImportedSeriesItem> Series { get; } = new();
@@ -89,6 +91,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     {
         if (oldValue is not null) oldValue.IsActive = false;
         newValue.IsActive = true;
+        OnActivePaneSwitched();
     }
 
     /// <summary>Imports files, folders, DICOMDIRs or ZIPs. A running import is cancelled first.</summary>
@@ -255,7 +258,11 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         _importCts?.Cancel();
-        foreach (var p in Panes) p.Dispose();
+        foreach (var p in Panes)
+        {
+            Detach(p);
+            p.Dispose();
+        }
         foreach (var folder in _tempFolders)
         {
             try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }

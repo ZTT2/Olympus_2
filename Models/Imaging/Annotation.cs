@@ -38,6 +38,11 @@ public sealed partial class Annotation : ObservableObject
     /// <summary>The annotation this one mirrors in another pane, if any.</summary>
     public Guid? MirrorOf { get; set; }
 
+    partial void OnLabelChanged(string value)
+    {
+        if (Kind == AnnotationKind.Text) ValueText = Suffix is null ? value : value + Suffix;
+    }
+
     public void Measure(ImageFrame f)
     {
         Stats = null; Profile = null; Fwhm = null;

@@ -6,6 +6,7 @@
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Views.DicomViewerView"
@@ -81,6 +82,20 @@
         <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
             <Border Grid.Row="0" Classes="Panel Padded">
                 <WrapPanel x:Name="Toolbar" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                    <ListBox x:Name="ToolList" ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedToolOption}"
+                             Background="Transparent" Padding="0">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="2" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ToolOption">
+                                <TextBlock Classes="Body" Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" Padding="6,2" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
                     <ItemsControl ItemsSource="{Binding ActivePane.Presets}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -104,13 +119,29 @@
                     <Button Classes="Outline IconButton" ToolTip.Tip="Play or stop cine (Space)" Command="{Binding ToggleCineCommand}">
                         <LucideIcon Kind="Play" />
                     </Button>
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
+                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Panes" />
+                    <Button Classes="Outline" Content="1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
+                    <Button Classes="Outline" Content="2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
+                    <Button Classes="Outline" Content="4" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
+                    <CheckBox VerticalAlignment="Center" Content="Sync slices" IsChecked="{Binding SyncSlices}"
+                              ToolTip.Tip="Panes follow each other by slice position; new ROIs are copied to the other panes with the difference" />
+                    <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
+                    <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
+                    <Button Classes="Outline" ToolTip.Tip="Save the active pane's image with its measurements as PNG" Command="{Binding ExportPngCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ImageDown" />
+                            <TextBlock Text="Export PNG" />
+                        </StackPanel>
+                    </Button>
                 </WrapPanel>
             </Border>
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Panes}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="1" />
+                        <UniformGrid Columns="{Binding $parent[ItemsControl].((vm:DicomViewerViewModel)DataContext).PaneColumns}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -126,8 +157,48 @@
         <Border Grid.Column="2" Classes="Panel">
             <TabControl x:Name="SideTabs">
                 <TabItem Header="Measurements">
-                    <TextBlock Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
-                               Text="Choose a tool on the toolbar and draw on the image." />
+                    <Grid RowDefinitions="*,Auto">
+                        <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="img:Annotation">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                        <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding Label}" PlaceholderText="{Binding Kind}" />
+                                        <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this measurement"
+                                                Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).DeleteAnnotationCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="Trash" />
+                                        </Button>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Grid.Row="1" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
+                                   Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one." />
+                    </Grid>
+                </TabItem>
+                <TabItem Header="Profile">
+                    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
+                        <lvc:CartesianChart Grid.Row="1" MinHeight="240" Series="{Binding ProfileSeries}"
+                                            XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
+                    </Grid>
+                </TabItem>
+                <TabItem Header="Header">
+                    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
+                        <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
+                        <ListBox Grid.Row="1" ItemsSource="{Binding HeaderRows}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="dicom:DicomTagRow">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Classes="Hint" Text="{Binding Tag}" />
+                                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" />
+                                        <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Value}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
                 </TabItem>
             </TabControl>
         </Border>

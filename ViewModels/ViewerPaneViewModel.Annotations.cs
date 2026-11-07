@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Models.Imaging;
+
+namespace Olympus_2.ViewModels;
+
+// Measurements drawn on a pane: each slice keeps its own annotations.
+public sealed partial class ViewerPaneViewModel
+{
+    private readonly Dictionary<int, ObservableCollection<Annotation>> _bySlice = new();
+    private Annotation? _drawing;
+    private Annotation? _pendingAngle;
+
+    [ObservableProperty] private ObservableCollection<Annotation> _annotations = new();
+    [ObservableProperty] private Annotation? _selected;
+
+    /// <summary>Raised when an annotation is added, moved, removed or re-measured, so the canvas redraws.</summary>
+    public event EventHandler? AnnotationsChanged;
+
+    /// <summary>Raised when the user finishes drawing an annotation (not for mirrored ones).</summary>
+    public event EventHandler<Annotation>? AnnotationCompleted;
+
+    /// <summary>Raised when the user moves an annotation.</summary>
+    public event EventHandler<Annotation>? AnnotationMoved;
+
+    /// <summary>Raised when an annotation is removed.</summary>
+    public event EventHandler<Annotation>? AnnotationRemoved;
+
+    public ProfileData? SelectedProfile => Selected?.Profile;
+
+    public double? SelectedFwhm => Selected?.Fwhm;
+
+    /// <summary>The annotations of slice <paramref name="index"/>.</summary>
+    public ObservableCollection<Annotation> AnnotationsOf(int index)
+    {
+        if (!_bySlice.TryGetValue(index, out var list)) _bySlice[index] = list = new ObservableCollection<Annotation>();
+        return list;
+    }
+
+    private void ShowAnnotationsOf(int index)
+    {
+        _pendingAngle = null;
+        _drawing = null;
+        Annotations = AnnotationsOf(index);
+        if (Selected is not null && !Annotations.Contains(Selected)) Selected = null;
+    }
+
+    private void ClearAnnotations()
+    {
+        _bySlice.Clear();
+        _pendingAngle = null;
+        _drawing = null;
+        Selected = null;
+    }
+
+    partial void OnSelectedChanged(Annotation? oldValue, Annotation? newValue)
+    {
+        if (oldValue is not null) oldValue.IsSelected = false;
+        if (newValue is not null) newValue.IsSelected = true;
+        RaiseSelectedMeasures();
+        AnnotationsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RaiseSelectedMeasures()
+    {
+        OnPropertyChanged(nameof(SelectedProfile));
+        OnPropertyChanged(nameof(SelectedFwhm));
+    }
+
+    private static AnnotationKind? KindFor(ViewerTool tool) => tool switch
+    {
+        ViewerTool.Distance => AnnotationKind.Distance,
+        ViewerTool.Angle => AnnotationKind.Angle,
+        ViewerTool.Ellipse => AnnotationKind.Ellipse,
+        ViewerTool.Rectangle => AnnotationKind.Rectangle,
+        ViewerTool.Freehand => AnnotationKind.Freehand,
+        ViewerTool.Profile => AnnotationKind.Profile,
+        ViewerTool.Probe => AnnotationKind.Probe,
+        ViewerTool.Text => AnnotationKind.Text,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Starts drawing with a measurement tool at image position <paramref name="p"/>. An angle takes two
+    /// strokes: the first draws one arm to the vertex, the next click places the end of the other arm.
+    /// </summary>
+    public Annotation? BeginShape(ViewerTool tool, PixelPoint p)
+    {
+        if (Frame is null || KindFor(tool) is not { } kind) return null;
+        if (kind == AnnotationKind.Angle && _pendingAngle is { Points.Count: 2 } pending && Annotations.Contains(pending))
+        {
+            pending.Points.Add(p);
+            _drawing = pending;
+            Remeasure(pending);
+            return pending;
+        }
+
+        var a = new Annotation(kind);
+        a.Points.Add(p);
+        if (kind is not (AnnotationKind.Probe or AnnotationKind.Text or AnnotationKind.Freehand)) a.Points.Add(p);
+        if (kind == AnnotationKind.Text) a.Label = "Note";
+        Annotations.Add(a);
+        _drawing = a;
+        Selected = a;
+        Remeasure(a);
+        return a;
+    }
+
+    /// <summary>Follows the mouse while drawing.</summary>
+    public void UpdateShape(PixelPoint p)
+    {
+        if (_drawing is not { } a) return;
+        switch (a.Kind)
+        {
+            case AnnotationKind.Freehand:
+                if (ImageGeometry.DistancePixels(a.Points[^1], p) >= 1) a.Points.Add(p);
+                break;
+            case AnnotationKind.Probe or AnnotationKind.Text:
+                a.Points[0] = p;
+                break;
+            default:
+                a.Points[^1] = p;
+                break;
+        }
+        Remeasure(a);
+    }
+
+    /// <summary>Finishes the stroke. Shapes too small to measure are removed.</summary>
+    public void EndShape(PixelPoint p)
+    {
+        if (_drawing is not { } a) return;
+        UpdateShape(p);
+        _drawing = null;
+
+        if (a.Kind == AnnotationKind.Angle)
+        {
+            if (a.Points.Count == 2)
+            {
+                if (ImageGeometry.DistancePixels(a.Points[0], a.Points[1]) < 1) { Remove(a); return; }
+                _pendingAngle = a;
+                return;
+            }
+            _pendingAngle = null;
+        }
+        else if (TooSmall(a))
+        {
+            Remove(a);
+            return;
+        }
+        Remeasure(a);
+        AnnotationCompleted?.Invoke(this, a);
+    }
+
+    private static bool TooSmall(Annotation a) => a.Kind switch
+    {
+        AnnotationKind.Distance or AnnotationKind.Profile => ImageGeometry.DistancePixels(a.Points[0], a.Points[1]) < 1,
+        AnnotationKind.Ellipse or AnnotationKind.Rectangle =>
+            Math.Abs(a.Points[0].X - a.Points[1].X) < 1 || Math.Abs(a.Points[0].Y - a.Points[1].Y) < 1,
+        AnnotationKind.Freehand => a.Points.Count < 3,
+        _ => false,
+    };
+
+    /// <summary>The topmost annotation within <paramref name="tolerance"/> image pixels of <paramref name="p"/>.</summary>
+    public Annotation? HitTest(PixelPoint p, double tolerance)
+    {
+        for (var i = Annotations.Count - 1; i >= 0; i--)
+        {
+            var a = Annotations[i];
+            if (Hits(a, p, tolerance)) return a;
+        }
+        return null;
+    }
+
+    private static bool Hits(Annotation a, PixelPoint p, double tol)
+    {
+        var pts = a.Points;
+        if (pts.Count == 0) return false;
+        switch (a.Kind)
+        {
+            case AnnotationKind.Distance or AnnotationKind.Profile or AnnotationKind.Angle:
+                for (var i = 1; i < pts.Count; i++)
+                    if (SegmentDistance(p, pts[i - 1], pts[i]) <= tol) return true;
+                return false;
+            case AnnotationKind.Probe or AnnotationKind.Text:
+                return ImageGeometry.DistancePixels(p, pts[0]) <= tol * 3;
+            default:
+                return p.X >= pts.Min(q => q.X) - tol && p.X <= pts.Max(q => q.X) + tol
+                       && p.Y >= pts.Min(q => q.Y) - tol && p.Y <= pts.Max(q => q.Y) + tol;
+        }
+    }
+
+    private static double SegmentDistance(PixelPoint p, PixelPoint a, PixelPoint b)
+    {
+        var dx = b.X - a.X; var dy = b.Y - a.Y;
+        var len2 = dx * dx + dy * dy;
+        var t = len2 == 0 ? 0 : Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1);
+        return ImageGeometry.DistancePixels(p, new PixelPoint(a.X + t * dx, a.Y + t * dy));
+    }
+
+    /// <summary>Moves an annotation by (dx, dy) image pixels and measures it again.</summary>
+    public void MoveAnnotation(Annotation a, double dx, double dy)
+    {
+        a.Offset(dx, dy);
+        Remeasure(a);
+        AnnotationMoved?.Invoke(this, a);
+    }
+
+    public void DeleteSelected()
+    {
+        if (Selected is { } a) Remove(a);
+    }
+
+    public void Remove(Annotation a)
+    {
+        foreach (var list in _bySlice.Values) list.Remove(a);
+        if (ReferenceEquals(Selected, a)) Selected = null;
+        if (ReferenceEquals(_pendingAngle, a)) _pendingAngle = null;
+        AnnotationsChanged?.Invoke(this, EventArgs.Empty);
+        AnnotationRemoved?.Invoke(this, a);
+    }
+
+    /// <summary>Measures <paramref name="a"/> against the frame shown and redraws.</summary>
+    public void Remeasure(Annotation a)
+    {
+        if (Frame is { } f) a.Measure(f);
+        if (ReferenceEquals(a, Selected)) RaiseSelectedMeasures();
+        AnnotationsChanged?.Invoke(this, EventArgs.Empty);
+    }
+}

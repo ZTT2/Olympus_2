@@ -201,6 +201,11 @@ use the **canonical term**.
 | DICOM header | The values read from one DICOM file without its pixel data: identity, device, technique, geometry, dose quantities. Patient fields are held only in memory. | Header tab | `DicomHeader`, `DicomImageInfo`, `DicomFileReader` (`Services/Dicom/`) |
 | Quantity (DICOM) | A canonical value Olympus reads from DICOM (kVp, mAs, CTDIvol, KAP …), converted to Olympus units. | | `DicomTagMap.Quantities` |
 | Window/level | The grey-scale mapping of an image: window width and centre (level), DICOM linear function. *Avoid:* contrast/brightness. | W / L | `WindowLevel` |
+| Window/level preset | A named window for a modality (CT: soft tissue, lung, bone, brain, ACR phantom, ACR low contrast). Keys 1–5. | toolbar buttons | `WindowPresets` |
+| Imported series | A series read by the DICOM Viewer from files the user picked; not saved anywhere. Not an image series (saved, next sub-project). | Series list | `ImportedSeries`, `ImportedSeriesItem` |
+| Pane | One image view in the DICOM Viewer; 1, 2 or 4 per page, optionally synchronised by slice position, window/level and zoom. *Avoid:* viewport, window (for a pane). | Panes 1 / 2 / 4 | `ViewerPaneViewModel`, `DicomImageCanvas` |
+| Annotation | A measurement or note drawn on one slice: distance, angle, ellipse/rectangle/freehand ROI, profile, probe, text. | Measurements tab | `Annotation`, `AnnotationKind` |
+| Mirrored ROI | A copy of an ROI placed in the other panes at the same patient position while slices are synchronised, showing Δ mean from the original. | Δ in the value | `Annotation.MirrorOf` |
 
 ## Accounts and access
 
@@ -267,6 +272,8 @@ Words that mean several things. Always qualify them.
 | method | test method (how readings become a result) · calculation method (shielding design) |
 | source | floorplan source (radiation source on a shielding floorplan) · check source (Phase 6, test equipment) · data source / citation (`DataSource`, reference values) |
 | session | test session; time signed in is a "sign-in" |
+| window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
+| series | imported series (DICOM Viewer, not saved) · image series (saved to a unit); never a test session |
 
 ---
 

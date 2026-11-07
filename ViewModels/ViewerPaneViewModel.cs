@@ -46,6 +46,30 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
 
     public int CineFps { get; set; } = 10;
 
+    private double?[] _slicePositions = Array.Empty<double?>();
+
+    /// <summary>The slice shown before the last change (for synchronising panes without positions).</summary>
+    public int PreviousSliceIndex { get; private set; }
+
+    /// <summary>True when every slice has a position along the slice normal.</summary>
+    public bool HasSlicePositions => _slicePositions.Length > 0 && _slicePositions.All(p => p.HasValue);
+
+    /// <summary>Position (mm) of slice <paramref name="index"/> along the normal, from its header.</summary>
+    public double? SlicePositionOf(int index) => index >= 0 && index < _slicePositions.Length ? _slicePositions[index] : null;
+
+    /// <summary>The slice whose position is closest to <paramref name="positionMm"/>.</summary>
+    public int NearestSliceTo(double positionMm)
+    {
+        var best = 0; var bestDistance = double.MaxValue;
+        for (var i = 0; i < _slicePositions.Length; i++)
+        {
+            if (_slicePositions[i] is not { } z) continue;
+            var d = Math.Abs(z - positionMm);
+            if (d < bestDistance) { best = i; bestDistance = d; }
+        }
+        return best;
+    }
+
     /// <summary>The load started by the last slice change; tests and callers can await it.</summary>
     public Task LoadTask { get; private set; } = Task.CompletedTask;
 
@@ -75,11 +99,17 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         };
         _cache = new FrameCache(series.FrameCount, loader);
         _windowChosen = false;
-        Series = series;
         SliceCount = series.FrameCount;
+        _slicePositions = Enumerable.Range(0, series.FrameCount).Select(i =>
+        {
+            var h = series.FrameAt(i).Header;
+            return h.FrameCount > 1 ? null : ImageGeometry.SlicePosition(h.Image?.Position, h.Image?.Orientation);
+        }).ToArray();
+        Series = series;
         Zoom = 1; PanX = 0; PanY = 0; Invert = false;
         Frame = null;
         FrameError = null;
+        ClearAnnotations();
         OnPropertyChanged(nameof(Presets));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(HasSeries));
@@ -99,8 +129,10 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         if (Series is null || _cache is null) return;
         index = Math.Clamp(index, 0, SliceCount - 1);
         var changed = index != SliceIndex;
+        PreviousSliceIndex = SliceIndex;
         SliceIndex = index;
         SliceText = $"{index + 1} / {SliceCount}";
+        ShowAnnotationsOf(index);
         var header = Series.FrameAt(index).Header;
         TechniqueText = header.Image is { } img ? string.Join(" · ", img.Technique.Select(kv => $"{kv.Key} {kv.Value}")) : string.Empty;
         LoadTask = ShowAsync(index);

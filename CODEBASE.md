@@ -597,6 +597,32 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * CSV (`Services/CsvWriter.cs`): units and results from the Equipment Manager; formula-like text is prefixed with an apostrophe.
 * Site visits (`Models/SiteVisit.cs`): Plan Visit lists units due within 30 days; after each test the plan reappears with what is left; Visit Report combines the day's tests into one PDF (`TestReportService.GenerateCombinedPdf`).
 
+### 8.17 DICOM Viewer (`Services/Dicom/`, `Models/Imaging/`)
+
+A sidebar page (Administrator, Physicist) for looking at and measuring on DICOM image series. Nothing is
+saved yet: imported files stay where they are (saving series to units is the next sub-project, see
+`docs/superpowers/specs/2026-11-07-dicom-viewer-image-series-design.md`).
+
+| Piece | Role |
+|---|---|
+| `DicomSetup` | One-time fo-dicom set-up with the native transcoder (fo-dicom.Codecs); `CodecsAvailable`. |
+| `DicomFileReader` | Header without pixel data → `DicomHeader` (+ `DicomImageInfo` geometry and technique), or a skip reason; `ReadTags` for the Header tab. Shared with the DICOM import plan. |
+| `DicomTagMap` | Canonical quantities (kVp, mAs, CTDIvol, KAP …) and unit conversions. |
+| `DicomSeriesLoader` | Files, folders (recursive), a DICOMDIR's folder or ZIPs (extracted to `%TEMP%/Olympus/ViewerImport/<guid>`, deleted when the page closes) → `ImportedSeries` grouped by Series Instance UID and sorted along the slice normal (instance number when positions are missing, with a warning). |
+| `DicomPixelLoader` | One frame → `ImageFrame` in modality units (rescale slope/intercept; HU on CT). Compressed files are transcoded first; a missing codec gives "Codec not available for …". MONOCHROME1 keeps its values and sets `InvertDisplay`; colour frames keep RGB and use luminance for measurements. |
+| `WindowLevel`, `WindowPresets` | DICOM linear window function; header window or 1st–99th percentile by default; CT presets (soft tissue, lung, bone, brain, ACR phantom, ACR low contrast). |
+| `ImageGeometry`, `RoiStatistics`, `LineProfile` | Pixel ↔ patient mm, distances and angles with anisotropic spacing; ROI mean/SD (sample)/min/max/area with the pixel-centre rule; bilinear profiles and FWHM. |
+| `Annotation`, `OverlayLayout` | Measurements per slice and the shapes that draw them, shared by the canvas (Avalonia) and `ImageRenderer` (SkiaSharp PNG). |
+| `FrameCache`, `LatestOnly<T>` | Decoding off the UI thread, two at a time, 40 MB per pane, evicting the frames farthest from the one shown; stale loads are dropped. |
+| `DicomViewerViewModel` (+ `.Panels`, `.Sync`) | Import, series list with thumbnails, skipped files, tools, Measurements/Profile/Header tabs, 1/2/4 panes, slice/W-L/zoom sync, mirrored ROIs with Δ mean, PNG export. |
+| `ViewerPaneViewModel` (+ `.Annotations`) | One pane: slice, window, zoom/pan, cine, annotations; `NearestSliceTo` for sync by position. |
+| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). |
+
+Leaving the page disposes it (`HomeViewModel.OnCurrentViewChanged` disposes any `IDisposable` page), which
+frees decoded frames and deletes ZIP temporary folders. `Models.Imaging.PixelPoint` clashes with
+`Avalonia.PixelPoint`: alias it in files that use both. Synthetic DICOM for tests comes from
+`Services/Imaging/SyntheticDicom` (fake patient TEST^PHANTOM; never real patient files).
+
 ## 9. Shielding design
 
 ### 9.1 Models
@@ -1073,3 +1099,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Shielding verification, phase 2: floorplan source list (older single-source designs load); every barrier combines all included sources, with a per-barrier Sources checklist (architecture.md D20); source kinds; 17 CT, fluoroscopy and nuclear medicine symbols and a Symbols menu built from the catalogue; Use as source location; Import PDF (200 dpi, 6000 px cap, page stepper); Set Scale (drawing and traced geometry together). | 573 → 622 |
 | 2026-11-07 | Shielding verification, phase 3: NCRP 147 CT designs (DLP method) — CT workload on the Design tab, CT-scatter fits at 120/140 kVp, isocentres sharing the workload, CT report panels and method (architecture.md D21). | 622 → 650 |
 | 2026-11-07 | Shielding verification, phase 4: nuclear medicine designs (AAPM TG-108, any nuclide, per-location workload, mixed nuclides solved numerically, 0.02 mSv-in-any-hour check; architecture.md D23); outside designs (recorded, not calculated); "Shielded modalities" filter adds gamma camera and PET. | 650 → 771 (with the DICOM work) |
+| 2026-11-07 | DICOM Viewer (sub-project A of the image series spec): shared fo-dicom reader, series import (files, folders, DICOMDIR, ZIP), slices, window/level, header, measurements (distance, angle, ellipse/rectangle/freehand ROI, profile + FWHM, probe, text), 1/2/4 synchronised panes with mirrored ROIs, PNG export. | 779 |

@@ -123,7 +123,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
-| Imaging (viewer) | `Services/Dicom/*` (`DicomSetup`, `DicomFileReader`, `DicomHeader`, `DicomTagMap`), `Models/Imaging/*` | — (nothing stored yet) | `DicomViewerViewModel`, `ViewerPaneViewModel` | `SyntheticDicom`, `ImageRenderer`; `Controls/DicomImageCanvas` |
+| Imaging (viewer) | `Models/Imaging/*` (`ImageFrame`, `WindowLevel`, `ImageGeometry`, `RoiStatistics`, `LineProfile`, `Annotation`, `FrameCache`) | — (nothing stored yet) | `DicomViewerViewModel`, `ViewerPaneViewModel` | `Services/Dicom/*` (`DicomSetup`, `DicomFileReader`, `DicomTagMap`, `DicomSeriesLoader`, `DicomPixelLoader`), `ImageRenderer`, `SyntheticDicom`; `Controls/DicomImageCanvas` |
 | Appearance | — | — | `SettingsViewModel` | `ThemeService`, `UiScaleService`, `ChartStyle`, `ColorParser` |
 
 ---
@@ -303,6 +303,11 @@ deferred scrolling, crash handling, some loading). Avalonia objects (bitmaps, ch
 rendering) must be created on the UI thread; `ShieldingReportService.CreateData` renders the
 floorplan there before PDF generation.
 
+The DICOM Viewer is the first feature built off the UI thread from the start: file scanning
+(`DicomSeriesLoader.ScanAsync`), decoding (`FrameCache`, at most two loads at once), thumbnails and header
+reads run on the thread pool; results are applied on the UI thread, and a superseded load is ignored
+(`LatestOnly<T>`). Use the same pattern for other heavy reads.
+
 ---
 
 ## 7. Test session lifecycle
@@ -420,6 +425,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | A dialog | `XViewModel` + `XView`, registered by the page that opens it | Result via `Result` property. |
 | A PDF/CSV/export | `Services/` with a plain data record as input | Save through `ExportService`. |
 | A calculation | Pure static class in `Models/` or `Services/` with unit tests | No UI or database dependency. |
+| Image maths or DICOM reading | Pure code in `Models/Imaging/`; fo-dicom calls only in `Services/Dicom/` | Test with `SyntheticDicom` datasets, never real patient files; heavy work off the UI thread. |
 | A test method | `TestMethods` + `TestEvaluator` | Evaluator tests. |
 | Real tests for a unit modality | `TestProtocols/<file>.json`, raise `version` | Keep test `id`s stable. |
 | Anything that changes this file's rules | This file + a decision record row | Say so in the plan. |

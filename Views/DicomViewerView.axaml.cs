@@ -42,6 +42,7 @@ public partial class DicomViewerView : UserControl
             case Key.PageDown: pane.Step(10); break;
             case Key.Space: pane.ToggleCine(); break;
             case Key.Escape: vm.Tool = ViewerTool.Pointer; break;
+            case Key.Delete or Key.Back: pane.DeleteSelected(); break;
             case >= Key.D1 and <= Key.D5: pane.ApplyPreset(e.Key - Key.D0); break;
             case >= Key.NumPad1 and <= Key.NumPad5: pane.ApplyPreset(e.Key - Key.NumPad0); break;
             default: return;

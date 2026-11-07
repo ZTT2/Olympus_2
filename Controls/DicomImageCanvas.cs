@@ -61,6 +61,7 @@ public partial class DicomImageCanvas : Control
         {
             if (change.OldValue is ViewerPaneViewModel old) old.PropertyChanged -= OnPanePropertyChanged;
             if (change.NewValue is ViewerPaneViewModel pane) pane.PropertyChanged += OnPanePropertyChanged;
+            WatchAnnotations(change.NewValue as ViewerPaneViewModel);
             _bitmapStale = true;
             InvalidateVisual();
         }
@@ -75,7 +76,8 @@ public partial class DicomImageCanvas : Control
                 InvalidateVisual();
                 break;
             case nameof(ViewerPaneViewModel.Zoom) or nameof(ViewerPaneViewModel.PanX) or nameof(ViewerPaneViewModel.PanY)
-                or nameof(ViewerPaneViewModel.FrameError) or nameof(ViewerPaneViewModel.SliceText) or nameof(ViewerPaneViewModel.IsActive):
+                or nameof(ViewerPaneViewModel.FrameError) or nameof(ViewerPaneViewModel.SliceText) or nameof(ViewerPaneViewModel.IsActive)
+                or nameof(ViewerPaneViewModel.Annotations):
                 InvalidateVisual();
                 break;
         }

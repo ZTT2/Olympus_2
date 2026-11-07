@@ -2,6 +2,10 @@ using System.IO.Compression;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Services.Imaging;
 using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Threading;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -92,5 +96,25 @@ public class DicomViewerViewModelTests
         Assert.True(Directory.Exists(temp));
         vm.Dispose();
         Assert.False(Directory.Exists(temp));
+    }
+
+    [AvaloniaFact]
+    public async Task Viewer_page_renders_with_two_panes_and_measurements()
+    {
+        using var t = TwoSeriesAndJunk();
+        using var vm = new DicomViewerViewModel();
+        var window = new Window { Width = 1600, Height = 900, Content = new DicomViewerView { DataContext = vm } };
+        window.Show();
+        await vm.ImportPathsAsync(new[] { t.Path });
+        await vm.ActivePane.LoadTask;
+        vm.Layout = 2;
+        vm.OpenInPane(vm.Series[1], vm.Panes[1]);
+        await vm.Panes[1].LoadTask;
+        vm.ActivePane.BeginShape(ViewerTool.Ellipse, new Olympus_2.Models.Imaging.PixelPoint(28, 28));
+        vm.ActivePane.EndShape(new Olympus_2.Models.Imaging.PixelPoint(36, 36));
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(window.CaptureRenderedFrame());
+        Assert.Equal(2, vm.Panes.Count);
+        window.Close();
     }
 }

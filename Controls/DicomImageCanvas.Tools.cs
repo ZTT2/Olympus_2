@@ -1,20 +1,126 @@
+using System;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Input;
-
+using Avalonia.Media;
+using Olympus_2.Models.Imaging;
+using Olympus_2.ViewModels;
 using PixelPoint = Olympus_2.Models.Imaging.PixelPoint;
 
 namespace Olympus_2.Controls;
 
-// Measurement tools (left button) for the DICOM image canvas.
+// Measurement tools (left button) and annotation drawing for the DICOM image canvas.
 public partial class DicomImageCanvas
 {
-    private partial bool OnToolPressed(PointerPressedEventArgs e, Point at) => false;
+    private static readonly IPen OverlayPen = new Pen(new SolidColorBrush(Color.FromRgb(0xFF, 0xD4, 0x00)), 1.5);
+    private static readonly IPen HighlightPen = new Pen(new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)), 2);
+    private static readonly IBrush LabelBackground = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0));
+
+    private Annotation? _moving;
+    private PixelPoint _lastImagePoint;
+    private bool _drawingShape;
+    private Point? _zoomDrag;
+    private ViewerPaneViewModel? _annotationSource;
+
+    private void WatchAnnotations(ViewerPaneViewModel? pane)
+    {
+        if (_annotationSource is not null) _annotationSource.AnnotationsChanged -= OnAnnotationsChanged;
+        if (pane is not null) pane.AnnotationsChanged += OnAnnotationsChanged;
+        _annotationSource = pane;
+    }
+
+    private void OnAnnotationsChanged(object? sender, EventArgs e) => InvalidateVisual();
+
+    private partial bool OnToolPressed(PointerPressedEventArgs e, Point at)
+    {
+        var pane = Pane;
+        if (pane?.Frame is null) return false;
+        var image = ScreenToImage(at);
+        switch (Tool)
+        {
+            case ViewerTool.Pointer:
+                var hit = pane.HitTest(image, 6 / Scale);
+                pane.Selected = hit;
+                if (hit is null) return false;
+                _moving = hit;
+                _lastImagePoint = image;
+                e.Pointer.Capture(this);
+                return true;
+            case ViewerTool.Zoom:
+                _zoomDrag = at;
+                e.Pointer.Capture(this);
+                return true;
+            default:
+                if (pane.BeginShape(Tool, image) is null) return false;
+                _drawingShape = true;
+                e.Pointer.Capture(this);
+                return true;
+        }
+    }
 
     private partial void OnToolMoved(PointerEventArgs e, Point at)
     {
+        var pane = Pane;
+        if (pane is null) return;
+        if (_moving is { } a)
+        {
+            var image = ScreenToImage(at);
+            pane.MoveAnnotation(a, image.X - _lastImagePoint.X, image.Y - _lastImagePoint.Y);
+            _lastImagePoint = image;
+        }
+        else if (_zoomDrag is { } z)
+        {
+            pane.SetZoom(pane.Zoom * Math.Exp(-(at.Y - z.Y) / 200), notify: true);
+            _zoomDrag = at;
+        }
+        else if (_drawingShape)
+        {
+            pane.UpdateShape(ScreenToImage(at));
+        }
     }
 
     private partial void OnToolReleased(PointerReleasedEventArgs e, Point at)
     {
+        var pane = Pane;
+        if (_drawingShape && pane is not null) pane.EndShape(ScreenToImage(at));
+        _drawingShape = false;
+        _moving = null;
+        _zoomDrag = null;
+        e.Pointer.Capture(null);
+    }
+
+    partial void DrawAnnotationsCore(DrawingContext context, ViewerPaneViewModel pane)
+    {
+        if (!ReferenceEquals(_annotationSource, pane)) WatchAnnotations(pane);
+        foreach (var a in pane.Annotations)
+        foreach (var primitive in OverlayLayout.Build(a))
+        {
+            var pen = primitive.Highlighted ? HighlightPen : OverlayPen;
+            switch (primitive)
+            {
+                case OverlayLine l:
+                    context.DrawLine(pen, ImageToScreen(l.A), ImageToScreen(l.B));
+                    break;
+                case OverlayEllipse el:
+                    context.DrawEllipse(null, pen, new Rect(ImageToScreen(el.TopLeft), ImageToScreen(el.BottomRight)));
+                    break;
+                case OverlayPolygon poly when poly.Points.Count > 1:
+                    var geometry = new StreamGeometry();
+                    using (var g = geometry.Open())
+                    {
+                        g.BeginFigure(ImageToScreen(poly.Points[0]), false);
+                        for (var i = 1; i < poly.Points.Count; i++) g.LineTo(ImageToScreen(poly.Points[i]));
+                        g.EndFigure(poly.Closed);
+                    }
+                    context.DrawGeometry(null, pen, geometry);
+                    break;
+                case OverlayText t:
+                    var text = new FormattedText(t.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 12, pen.Brush);
+                    var at = ImageToScreen(t.Anchor) + new Point(4, 0);
+                    context.FillRectangle(LabelBackground, new Rect(at.X - 2, at.Y - 1, text.Width + 4, text.Height + 2), 3);
+                    context.DrawText(text, at);
+                    break;
+            }
+        }
     }
 }
