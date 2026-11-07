@@ -45,6 +45,9 @@ public sealed partial class DicomViewerViewModel
 
     [ObservableProperty] private string _headerFilter = string.Empty;
 
+    /// <summary>Reads a file's header rows (replaceable, e.g. to count reads).</summary>
+    public Func<string, IReadOnlyList<DicomTagRow>> HeaderReader { get; set; } = DicomFileReader.ReadTags;
+
     /// <summary>The header read for the active pane's current slice.</summary>
     public Task HeaderTask { get; private set; } = Task.CompletedTask;
 
@@ -68,6 +71,7 @@ public sealed partial class DicomViewerViewModel
     private void Attach(ViewerPaneViewModel pane)
     {
         pane.PropertyChanged += OnPanePropertyChanged;
+        pane.FrameChanged += OnPaneFrameChanged;
         pane.ViewChanged += OnPaneViewChanged;
         pane.AnnotationCompleted += OnAnnotationCompleted;
         pane.AnnotationMoved += OnAnnotationMoved;
@@ -77,6 +81,7 @@ public sealed partial class DicomViewerViewModel
     private void Detach(ViewerPaneViewModel pane)
     {
         pane.PropertyChanged -= OnPanePropertyChanged;
+        pane.FrameChanged -= OnPaneFrameChanged;
         pane.ViewChanged -= OnPaneViewChanged;
         pane.AnnotationCompleted -= OnAnnotationCompleted;
         pane.AnnotationMoved -= OnAnnotationMoved;
@@ -114,6 +119,9 @@ public sealed partial class DicomViewerViewModel
 
     // ------------------------------------------------------------------ header
 
+    private System.Threading.CancellationTokenSource? _headerDelay;
+
+    /// <summary>Header reads wait until scrolling pauses (150 ms), so fast scrolling reads one file, not hundreds.</summary>
     private void RefreshHeader()
     {
         var pane = ActivePane;
@@ -121,7 +129,23 @@ public sealed partial class DicomViewerViewModel
         if (pane.Series is { } s && pane.SliceCount > 0) path = s.FrameAt(Math.Clamp(pane.SliceIndex, 0, pane.SliceCount - 1)).Header.FilePath;
         if (path == _headerPath) return;
         _headerPath = path;
-        HeaderTask = LoadHeaderAsync(path);
+        _headerDelay?.Cancel();
+        var cts = new System.Threading.CancellationTokenSource();
+        _headerDelay = cts;
+        HeaderTask = DelayedHeaderAsync(path, cts.Token);
+    }
+
+    private async Task DelayedHeaderAsync(string? path, System.Threading.CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(150, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        await LoadHeaderAsync(path);
     }
 
     private async Task LoadHeaderAsync(string? path)
@@ -132,7 +156,8 @@ public sealed partial class DicomViewerViewModel
         {
             try
             {
-                rows = await Task.Run(() => DicomFileReader.ReadTags(path).ToList());
+                var reader = HeaderReader;
+                rows = await Task.Run(() => reader(path).ToList());
             }
             catch (Exception e) when (e is FellowOakDicom.DicomException or System.IO.IOException or UnauthorizedAccessException)
             {

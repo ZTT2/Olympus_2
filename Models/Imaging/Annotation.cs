@@ -89,6 +89,13 @@ public sealed partial class Annotation : ObservableObject
         ValueText = Suffix is null ? text : text + Suffix;
     }
 
+    /// <summary>Forgets the value (while an ROI is being drawn or before its slice is decoded).</summary>
+    public void ClearMeasurement()
+    {
+        Stats = null; Profile = null; Fwhm = null;
+        ValueText = string.Empty;
+    }
+
     /// <summary>Moves every point by (dx, dy) pixels.</summary>
     public void Offset(double dx, double dy)
     {

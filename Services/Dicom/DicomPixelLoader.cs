@@ -16,6 +16,24 @@ public sealed class DicomPixelException(string message, Exception? inner = null)
 /// </summary>
 public static class DicomPixelLoader
 {
+    /// <summary>An uncompressed one-frame copy of <paramref name="source"/> holding the decoded frame bytes.</summary>
+    private static DicomDataset SingleFrame(DicomDataset source, FellowOakDicom.IO.Buffer.IByteBuffer frame)
+    {
+        var single = new DicomDataset(DicomTransferSyntax.ExplicitVRLittleEndian);
+        foreach (var item in source)
+            if (item.Tag != DicomTag.PixelData) single.Add(item);
+        single.AddOrUpdate(DicomTag.NumberOfFrames, "1");
+        if (single.GetSingleValueOrDefault(DicomTag.SamplesPerPixel, (ushort)1) == 3)
+        {
+            single.AddOrUpdate(DicomTag.PlanarConfiguration, (ushort)0);
+            if (single.GetSingleValueOrDefault(DicomTag.PhotometricInterpretation, "RGB").StartsWith("YBR", StringComparison.Ordinal))
+                single.AddOrUpdate(DicomTag.PhotometricInterpretation, "RGB");
+        }
+        var pd = DicomPixelData.Create(single, true);
+        pd.AddFrame(frame);
+        return single;
+    }
+
     public static ImageFrame Load(DicomHeader header, int frameIndex)
     {
         DicomSetup.EnsureInitialised();
@@ -23,7 +41,7 @@ public static class DicomPixelLoader
         DicomFile file;
         try
         {
-            file = DicomFile.Open(header.FilePath, FileReadOption.ReadAll);
+            file = DicomFile.Open(header.FilePath, FileReadOption.ReadLargeOnDemand);
         }
         catch (Exception e) when (e is DicomException or System.IO.IOException or UnauthorizedAccessException)
         {
@@ -32,11 +50,15 @@ public static class DicomPixelLoader
 
         var syntax = file.Dataset.InternalTransferSyntax;
         var dataset = file.Dataset;
+        var frameInData = frameIndex;
         if (syntax.IsEncapsulated)
         {
             try
             {
-                dataset = new DicomTranscoder(syntax, DicomTransferSyntax.ExplicitVRLittleEndian).Transcode(file).Dataset;
+                // Decode only the frame asked for, so scrolling a compressed multi-frame object stays fast.
+                var bytes = new DicomTranscoder(syntax, DicomTransferSyntax.ExplicitVRLittleEndian).DecodeFrame(file.Dataset, frameIndex);
+                dataset = SingleFrame(file.Dataset, bytes);
+                frameInData = 0;
             }
             catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or TypeInitializationException)
             {
@@ -53,8 +75,8 @@ public static class DicomPixelLoader
         try
         {
             var pd = DicomPixelData.Create(dataset);
-            if (frameIndex < 0 || frameIndex >= pd.NumberOfFrames) throw new DicomPixelException($"Frame {frameIndex + 1} does not exist.");
-            pixels = PixelDataFactory.Create(pd, frameIndex);
+            if (frameInData < 0 || frameInData >= pd.NumberOfFrames) throw new DicomPixelException($"Frame {frameIndex + 1} does not exist.");
+            pixels = PixelDataFactory.Create(pd, frameInData);
         }
         catch (DicomPixelException) { throw; }
         catch (Exception e)

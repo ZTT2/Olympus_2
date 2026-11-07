@@ -81,6 +81,15 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
 
     public bool HasSeries => Series is not null;
 
+    /// <summary>The slice <see cref="Frame"/> belongs to (−1 before the first frame arrives).</summary>
+    public int FrameIndex { get; private set; } = -1;
+
+    /// <summary>
+    /// True when <see cref="Frame"/> is the decoded image of <see cref="SliceIndex"/>. While a new slice decodes
+    /// the previous image stays on screen dimmed, without annotations, and nothing can be measured on it.
+    /// </summary>
+    public bool IsFrameCurrent => Frame is not null && FrameIndex == SliceIndex;
+
     /// <summary>Raised when the frame shown changes (new slice decoded).</summary>
     public event EventHandler? FrameChanged;
 
@@ -108,6 +117,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         Series = series;
         Zoom = 1; PanX = 0; PanY = 0; Invert = false;
         Frame = null;
+        FrameIndex = -1;
         FrameError = null;
         ClearAnnotations();
         OnPropertyChanged(nameof(Presets));
@@ -135,7 +145,17 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         ShowAnnotationsOf(index);
         var header = Series.FrameAt(index).Header;
         TechniqueText = header.Image is { } img ? string.Join(" · ", img.Technique.Select(kv => $"{kv.Key} {kv.Value}")) : string.Empty;
-        LoadTask = ShowAsync(index);
+        if (_cache.TryGetCached(index, out var cached))
+        {
+            ApplyFrame(index, cached, null);
+            LoadTask = Task.CompletedTask;
+            _cache.Prefetch(index);
+        }
+        else
+        {
+            OnPropertyChanged(nameof(IsFrameCurrent));
+            LoadTask = ShowAsync(index);
+        }
         if (notify && changed) ViewChanged?.Invoke(this, ViewChangeKind.Slice);
     }
 
@@ -143,9 +163,17 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     {
         var cache = _cache!;
         var (isCurrent, frame) = await _latest.Run(ct => cache.GetAsync(index, ct));
-        if (!isCurrent || !ReferenceEquals(cache, _cache)) return;
+        if (!isCurrent || !ReferenceEquals(cache, _cache) || index != SliceIndex) return;
+        ApplyFrame(index, frame, frame is null ? cache.Failures.GetValueOrDefault(index, "This slice could not be shown.") : null);
+        cache.Prefetch(index);
+    }
+
+    /// <summary>Shows the decoded frame of slice <paramref name="index"/> and measures that slice's annotations on it.</summary>
+    private void ApplyFrame(int index, ImageFrame? frame, string? error)
+    {
+        FrameIndex = index;
         Frame = frame;
-        FrameError = frame is null ? cache.Failures.GetValueOrDefault(index, "This slice could not be shown.") : null;
+        FrameError = error;
         if (frame is not null)
         {
             if (!_windowChosen)
@@ -156,8 +184,11 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
             PositionText = ImageGeometry.SlicePosition(frame) is { } z ? $"z = {z.ToString("0.0", CultureInfo.CurrentCulture)} mm" : string.Empty;
         }
         else PositionText = string.Empty;
+        OnPropertyChanged(nameof(IsFrameCurrent));
+        if (frame is not null)
+            foreach (var a in AnnotationsOf(index)) a.Measure(frame);
+        RaiseSelectedMeasures();
         FrameChanged?.Invoke(this, EventArgs.Empty);
-        cache.Prefetch(index);
     }
 
     /// <summary>Applies the 1-based preset; ignored when there is no such preset.</summary>

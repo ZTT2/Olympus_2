@@ -56,6 +56,18 @@ public sealed class FrameCache : IDisposable
         return Start(index).WaitAsync(ct);
     }
 
+    /// <summary>The frame at <paramref name="index"/> if it is already decoded, without loading it.</summary>
+    public bool TryGetCached(int index, out ImageFrame frame)
+    {
+        lock (_gate)
+        {
+            _current = index;
+            if (_frames.TryGetValue(index, out var f)) { frame = f; return true; }
+        }
+        frame = null!;
+        return false;
+    }
+
     /// <summary>Starts loading the frames on either side of <paramref name="around"/>.</summary>
     public void Prefetch(int around)
     {
@@ -90,6 +102,9 @@ public sealed class FrameCache : IDisposable
             await _slots.WaitAsync(token).ConfigureAwait(false);
             try
             {
+                // The user has scrolled on: a frame far from the one shown is no longer worth decoding.
+                lock (_gate)
+                    if (Math.Abs(index - _current) > _prefetch) return null;
                 var frame = await Task.Run(() => _load(index, token), token).ConfigureAwait(false);
                 lock (_gate)
                 {

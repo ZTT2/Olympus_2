@@ -60,13 +60,20 @@ public static class DicomFileReader
         {
             return new DicomReadResult(null, "Could not open: " + e.Message);
         }
+        catch (Exception e)
+        {
+            // fo-dicom can throw other exception types on arbitrary bytes; a bad file must never stop an import.
+            LogService.Warn($"[Olympus] Could not read {Path.GetFileName(path)} as DICOM.", e);
+            return new DicomReadResult(null, "Could not read: " + e.Message);
+        }
 
         try
         {
             return new DicomReadResult(BuildHeader(path, file), null);
         }
-        catch (Exception e) when (e is DicomException or FormatException or InvalidCastException or ArgumentException)
+        catch (Exception e)
         {
+            LogService.Warn($"[Olympus] Could not read the header of {Path.GetFileName(path)}.", e);
             return new DicomReadResult(null, Truncated);
         }
     }

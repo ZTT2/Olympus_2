@@ -102,6 +102,28 @@ public sealed partial class DicomViewerViewModel
         }
     }
 
+    /// <summary>A pane's slice arrived: refresh the Δ of mirrors in it and of mirrors of its ROIs elsewhere.</summary>
+    private void OnPaneFrameChanged(object? sender, EventArgs e)
+    {
+        if (sender is not ViewerPaneViewModel pane) return;
+        foreach (var a in pane.Annotations.ToList())
+        {
+            if (a.MirrorOf is { } sourceId)
+            {
+                foreach (var other in Panes)
+                    if (other.Annotations.FirstOrDefault(x => x.Id == sourceId) is { } original) UpdateMirror(original, pane, a);
+            }
+            else if (a.IsRoi)
+            {
+                foreach (var other in Panes)
+                {
+                    if (ReferenceEquals(other, pane)) continue;
+                    foreach (var mirror in other.Annotations.Where(m => m.MirrorOf == a.Id).ToList()) UpdateMirror(a, other, mirror);
+                }
+            }
+        }
+    }
+
     private void OnAnnotationMoved(object? sender, Annotation a)
     {
         if (sender is not ViewerPaneViewModel source) return;

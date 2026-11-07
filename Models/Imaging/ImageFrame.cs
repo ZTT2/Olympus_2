@@ -53,4 +53,26 @@ public sealed class ImageFrame
     public long SizeBytes => (long)Values.Length * sizeof(float) + (Rgb?.LongLength ?? 0) * sizeof(uint);
 
     public float ValueAt(int x, int y) => Values[y * Width + x];
+
+    /// <summary>A copy no larger than <paramref name="maxSize"/> on its longest side (nearest pixel), for thumbnails.</summary>
+    public ImageFrame Downsample(int maxSize)
+    {
+        var scale = Math.Max(Width, Height) / (double)maxSize;
+        if (scale <= 1) return this;
+        var w = Math.Max(1, (int)(Width / scale)); var h = Math.Max(1, (int)(Height / scale));
+        var values = new float[w * h];
+        var rgb = Rgb is null ? null : new uint[w * h];
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+        {
+            var src = Math.Min(Height - 1, (int)(y * scale)) * Width + Math.Min(Width - 1, (int)(x * scale));
+            values[y * w + x] = Values[src];
+            if (rgb is not null) rgb[y * w + x] = Rgb![src];
+        }
+        return new ImageFrame(w, h, values)
+        {
+            Rgb = rgb, Units = Units, InvertDisplay = InvertDisplay,
+            HeaderWindowCentre = HeaderWindowCentre, HeaderWindowWidth = HeaderWindowWidth,
+        };
+    }
 }

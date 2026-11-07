@@ -136,10 +136,11 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         {
             // A newer import replaced this one.
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e)
         {
+            // Never let an unexpected file bring the app down: report it and keep what was imported before.
             StatusText = "Could not read the files: " + e.Message;
-            LogService.Warn("[Olympus] DICOM import failed.", e);
+            LogService.Error("[Olympus] DICOM import failed.", e);
         }
         finally
         {
@@ -157,7 +158,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
                 try
                 {
                     var (header, frame) = s.FrameAt(s.FrameCount / 2);
-                    var f = DicomPixelLoader.Load(header, frame);
+                    var f = DicomPixelLoader.Load(header, frame).Downsample(ThumbnailSize);
                     return (Width: f.Width, Height: f.Height, Pixels: ImageRenderer.ToBgra(f, WindowLevel.Default(f), false));
                 }
                 catch (Exception e) when (e is DicomPixelException or IOException or InvalidOperationException or ArgumentException)

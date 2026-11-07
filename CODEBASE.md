@@ -618,6 +618,8 @@ saved yet: imported files stay where they are (saving series to units is the nex
 | `ViewerPaneViewModel` (+ `.Annotations`) | One pane: slice, window, zoom/pan, cine, annotations; `NearestSliceTo` for sync by position. |
 | `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). |
 
+While a slice decodes, the pane keeps the previous image dimmed with "Loading slice…", hides the measurements and refuses new ones (`ViewerPaneViewModel.IsFrameCurrent`); when the frame arrives every annotation of that slice is measured on it and mirrors' Δ are refreshed. Loads far from the slice shown are skipped (`FrameCache`), compressed multi-frame objects decode only the frame asked for, ROI statistics are computed when drawing or moving ends, and the Header tab reads the file 150 ms after scrolling stops.
+
 Leaving the page disposes it (`HomeViewModel.OnCurrentViewChanged` disposes any `IDisposable` page), which
 frees decoded frames and deletes ZIP temporary folders. `Models.Imaging.PixelPoint` clashes with
 `Avalonia.PixelPoint`: alias it in files that use both. Synthetic DICOM for tests comes from

@@ -65,7 +65,7 @@ public partial class DicomImageCanvas
         if (_moving is { } a)
         {
             var image = ScreenToImage(at);
-            pane.MoveAnnotation(a, image.X - _lastImagePoint.X, image.Y - _lastImagePoint.Y);
+            pane.MoveAnnotation(a, image.X - _lastImagePoint.X, image.Y - _lastImagePoint.Y, final: false);
             _lastImagePoint = image;
         }
         else if (_zoomDrag is { } z)
@@ -83,6 +83,7 @@ public partial class DicomImageCanvas
     {
         var pane = Pane;
         if (_drawingShape && pane is not null) pane.EndShape(ScreenToImage(at));
+        if (_moving is { } moved && pane is not null) pane.FinishMove(moved);
         _drawingShape = false;
         _moving = null;
         _zoomDrag = null;

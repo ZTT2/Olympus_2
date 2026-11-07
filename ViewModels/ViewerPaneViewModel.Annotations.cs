@@ -89,7 +89,7 @@ public sealed partial class ViewerPaneViewModel
     /// </summary>
     public Annotation? BeginShape(ViewerTool tool, PixelPoint p)
     {
-        if (Frame is null || KindFor(tool) is not { } kind) return null;
+        if (!IsFrameCurrent || KindFor(tool) is not { } kind) return null;
         if (kind == AnnotationKind.Angle && _pendingAngle is { Points.Count: 2 } pending && Annotations.Contains(pending))
         {
             pending.Points.Add(p);
@@ -105,7 +105,7 @@ public sealed partial class ViewerPaneViewModel
         Annotations.Add(a);
         _drawing = a;
         Selected = a;
-        Remeasure(a);
+        Remeasure(a, whileDrawing: true);
         return a;
     }
 
@@ -125,7 +125,7 @@ public sealed partial class ViewerPaneViewModel
                 a.Points[^1] = p;
                 break;
         }
-        Remeasure(a);
+        Remeasure(a, whileDrawing: true);
     }
 
     /// <summary>Finishes the stroke. Shapes too small to measure are removed.</summary>
@@ -200,10 +200,21 @@ public sealed partial class ViewerPaneViewModel
         return ImageGeometry.DistancePixels(p, new PixelPoint(a.X + t * dx, a.Y + t * dy));
     }
 
-    /// <summary>Moves an annotation by (dx, dy) image pixels and measures it again.</summary>
-    public void MoveAnnotation(Annotation a, double dx, double dy)
+    /// <summary>
+    /// Moves an annotation by (dx, dy) image pixels and measures it again. While dragging, pass
+    /// <paramref name="final"/> = false and call <see cref="FinishMove"/> on release, so ROI statistics are
+    /// computed once instead of on every mouse move.
+    /// </summary>
+    public void MoveAnnotation(Annotation a, double dx, double dy, bool final = true)
     {
         a.Offset(dx, dy);
+        if (final) FinishMove(a);
+        else Remeasure(a, whileDrawing: true);
+    }
+
+    /// <summary>Measures a moved annotation and updates its mirrors.</summary>
+    public void FinishMove(Annotation a)
+    {
         Remeasure(a);
         AnnotationMoved?.Invoke(this, a);
     }
@@ -222,10 +233,14 @@ public sealed partial class ViewerPaneViewModel
         AnnotationRemoved?.Invoke(this, a);
     }
 
-    /// <summary>Measures <paramref name="a"/> against the frame shown and redraws.</summary>
-    public void Remeasure(Annotation a)
+    /// <summary>
+    /// Measures <paramref name="a"/> against the frame shown and redraws. ROI statistics wait until drawing
+    /// ends (<paramref name="whileDrawing"/>), and nothing is measured until the slice's own frame has arrived.
+    /// </summary>
+    public void Remeasure(Annotation a, bool whileDrawing = false)
     {
-        if (Frame is { } f) a.Measure(f);
+        if (!IsFrameCurrent || (whileDrawing && a.IsRoi)) a.ClearMeasurement();
+        else a.Measure(Frame!);
         if (ReferenceEquals(a, Selected)) RaiseSelectedMeasures();
         AnnotationsChanged?.Invoke(this, EventArgs.Empty);
     }

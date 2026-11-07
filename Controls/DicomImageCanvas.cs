@@ -29,6 +29,7 @@ public partial class DicomImageCanvas : Control
 
     private static readonly IBrush Background = Brushes.Black;
     private static readonly IBrush CornerBrush = Brushes.White;
+    private static readonly IBrush Dimmer = new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0));
     private static readonly Typeface Face = new(FontFamily.Default);
 
     private WriteableBitmap? _bitmap;
@@ -77,7 +78,7 @@ public partial class DicomImageCanvas : Control
                 break;
             case nameof(ViewerPaneViewModel.Zoom) or nameof(ViewerPaneViewModel.PanX) or nameof(ViewerPaneViewModel.PanY)
                 or nameof(ViewerPaneViewModel.FrameError) or nameof(ViewerPaneViewModel.SliceText) or nameof(ViewerPaneViewModel.IsActive)
-                or nameof(ViewerPaneViewModel.Annotations):
+                or nameof(ViewerPaneViewModel.Annotations) or nameof(ViewerPaneViewModel.IsFrameCurrent):
                 InvalidateVisual();
                 break;
         }
@@ -134,7 +135,16 @@ public partial class DicomImageCanvas : Control
             var dest = new Rect(o.X, o.Y, frame.Width * s, frame.Height * s);
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
                 context.DrawImage(_bitmap!, new Rect(0, 0, frame.Width, frame.Height), dest);
-            DrawAnnotations(context, pane);
+            if (pane.IsFrameCurrent)
+            {
+                DrawAnnotations(context, pane);
+            }
+            else
+            {
+                // The new slice is still decoding: dim the previous image and hide measurements so nothing on screen is mislabelled.
+                context.FillRectangle(Dimmer, dest);
+                DrawText(context, "Loading slice…", new Point(12, Bounds.Height / 2), Brushes.White, 13);
+            }
         }
         else if (pane.FrameError is { } error)
         {
