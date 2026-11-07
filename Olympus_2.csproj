@@ -43,6 +43,8 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.1.0-dev-798" />
         <PackageReference Include="Docnet.Core" Version="2.6.0" />
+        <PackageReference Include="fo-dicom" Version="5.2.6" />
+        <PackageReference Include="fo-dicom.Codecs" Version="5.16.7" />
         <PackageReference Include="Lucide.Avalonia" Version="0.2.23" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />

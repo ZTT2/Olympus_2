@@ -100,3 +100,14 @@ literal sizes/colours:
 
 Lay pages out with star-sized `Grid` rows/columns, not fixed widths, so they adapt to non-16:9
 displays.
+
+## DICOM codecs
+
+The DICOM Viewer decodes compressed images (JPEG, JPEG-LS, JPEG 2000, RLE) with the native libraries
+shipped in the `fo-dicom.Codecs` package (Windows x64/arm64, Linux x64/arm64, macOS x64/arm64).
+
+* **Windows** needs the Visual C++ v14 runtime (already present on most machines;
+  https://aka.ms/vs/17/release/vc_redist.x64.exe).
+* **Linux** needs glibc 2.27 or later and GLIBCXX 3.4.
+* If the native library can't load, Olympus logs a warning and shows compressed slices as skipped
+  ("Codec not available"); uncompressed images still work.

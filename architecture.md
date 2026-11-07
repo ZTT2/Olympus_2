@@ -123,6 +123,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
+| Imaging (viewer) | `Services/Dicom/*` (`DicomSetup`, `DicomFileReader`, `DicomHeader`, `DicomTagMap`), `Models/Imaging/*` | — (nothing stored yet) | `DicomViewerViewModel`, `ViewerPaneViewModel` | `SyntheticDicom`, `ImageRenderer`; `Controls/DicomImageCanvas` |
 | Appearance | — | — | `SettingsViewModel` | `ThemeService`, `UiScaleService`, `ChartStyle`, `ColorParser` |
 
 ---
@@ -386,6 +387,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D19 | Published reference data (radionuclide half-lives, Γ, transmission fits) built in with a citation per value, overridable per value from a data-folder JSON; missing data is reported, not guessed | Correct defaults ship with the app, a qualified expert can still correct or extend them without a build, and every number in a report can be traced to its source. | 2026-11-07 |
 | D20 | A floorplan holds a list of sources, and every barrier sums the unshielded kerma of all its included sources (each at its own distance and workload) before solving for thickness; a barrier can single out sources. One source behaves exactly as before. The editor and the PDF report build the per-source inputs through the same `FloorplanModel.CombinedSourcesFor`. | The user's choice: several sources add (essential in nuclear medicine), none is assumed to dominate. One shared input builder keeps the editor and report from disagreeing. Selections live in the floorplan JSON, so no schema change. | 2026-11-07 |
 | D21 | CT designs use a separate calculator (`CtShieldingCalculator`) returning the same `BarrierResult`; workload is per design (head/body procedures, DLP, contrast %), not per source, and isocentres share it equally. Lead and concrete use the NCRP 147 CT-scatter fits; other materials fall back to Table A.1 with a warning. | The DLP method has different inputs and fits from NCRP 147 radiographic; one result type keeps the barrier table, the report and the Additional column unchanged. Missing CT fits are flagged rather than hidden. | 2026-11-07 |
+| D22 | DICOM is read with **fo-dicom** (MS-PL) and compressed pixel data decoded with **fo-dicom.Codecs** (native libraries for Windows, Linux and macOS). If the codecs can't load, compressed images are reported as skipped and everything else works. | A mature parser for the hard parts (Part 10, sequences, transfer syntaxes, anonymisation); writing our own reader would not decode compressed files. Shared by the DICOM import plan and the DICOM Viewer. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

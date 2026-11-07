@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+namespace Olympus_2.Services.Dicom;
+
+/// <summary>
+/// The values Olympus reads from one DICOM file's header (no pixel data). Shared by the DICOM import plan
+/// (dose and technique values) and the DICOM Viewer (<see cref="Image"/>). Patient fields are only ever held
+/// in memory; they are never stored.
+/// </summary>
+public sealed record DicomHeader
+{
+    /// <summary>"Image", "Rdsr" or "Other".</summary>
+    public string Kind { get; init; } = "Other";
+    public string FilePath { get; init; } = string.Empty;
+    public string SopClassUid { get; init; } = string.Empty;
+    public string TransferSyntaxUid { get; init; } = string.Empty;
+    public string StudyUid { get; init; } = string.Empty;
+    public string SeriesUid { get; init; } = string.Empty;
+    public string SopUid { get; init; } = string.Empty;
+    public string Modality { get; init; } = string.Empty;
+    public string? Manufacturer { get; init; }
+    public string? Model { get; init; }
+    public string? StationName { get; init; }
+    public string? DeviceSerial { get; init; }
+    public string? SeriesDescription { get; init; }
+    public string? StudyDescription { get; init; }
+    public DateTime? StudyDate { get; init; }
+    public int? SeriesNumber { get; init; }
+    public int? InstanceNumber { get; init; }
+    public string? PatientName { get; init; }
+    public string? PatientId { get; init; }
+    public int FrameCount { get; init; }
+
+    public double? Kvp { get; init; }
+    public double? Mas { get; init; }
+    public double? ExposureTimeMs { get; init; }
+    public double? Ctdivol { get; init; }
+    public double? Dlp { get; init; }
+    public double? Kap { get; init; }
+    public double? Kar { get; init; }
+    public double? OrganDose { get; init; }
+    public double? EntranceDose { get; init; }
+    public double? CompressionForce { get; init; }
+    public double? BodyPartThickness { get; init; }
+    public string? Radionuclide { get; init; }
+    public double? AdministeredActivity { get; init; }
+
+    /// <summary>Geometry and display values; null for files without an image.</summary>
+    public DicomImageInfo? Image { get; init; }
+}
+
+/// <summary>Geometry, pixel format and technique of an image.</summary>
+public sealed record DicomImageInfo(
+    int Rows,
+    int Columns,
+    double? RowSpacingMm,
+    double? ColumnSpacingMm,
+    double[]? Position,
+    double[]? Orientation,
+    double? SliceThicknessMm,
+    double? SliceLocation,
+    string Photometric,
+    int BitsStored,
+    bool Signed,
+    double RescaleSlope,
+    double RescaleIntercept,
+    string? RescaleType,
+    double? WindowCentre,
+    double? WindowWidth,
+    string? BurnedInAnnotation,
+    IReadOnlyDictionary<string, string> Technique);

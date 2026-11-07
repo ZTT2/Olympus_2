@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using FellowOakDicom;
+
+namespace Olympus_2.Services.Dicom;
+
+/// <summary>The header of one file, or the reason it was skipped. Exactly one is set.</summary>
+public sealed record DicomReadResult(DicomHeader? Header, string? SkipReason);
+
+/// <summary>One row of the header tab: tag "(gggg,eeee)", dictionary name, VR and value as text.</summary>
+public sealed record DicomTagRow(string Tag, string Name, string Vr, string Value);
+
+/// <summary>
+/// Reads DICOM headers without pixel data. Never throws for a bad file: the file is skipped with a reason
+/// the user can read.
+/// </summary>
+public static class DicomFileReader
+{
+    public const string NotDicom = "Not a DICOM file";
+    public const string Truncated = "File is truncated or unreadable";
+    public const string DicomDirIndex = "DICOMDIR index (its folder is scanned instead)";
+
+    private const string RdsrSopClass = "1.2.840.10008.5.1.4.1.1.88.67";
+    private static readonly HashSet<string> GeneralSrSopClasses = new()
+    {
+        "1.2.840.10008.5.1.4.1.1.88.22", "1.2.840.10008.5.1.4.1.1.88.33",
+    };
+
+    public static DicomReadResult Read(string path)
+    {
+        if (string.Equals(Path.GetFileName(path), "DICOMDIR", StringComparison.OrdinalIgnoreCase))
+            return new DicomReadResult(null, DicomDirIndex);
+
+        DicomSetup.EnsureInitialised();
+        DicomFile file;
+        try
+        {
+            file = DicomFile.Open(path, FileReadOption.SkipLargeTags);
+        }
+        catch (DicomFileException e) when (IsNotDicom(e))
+        {
+            return new DicomReadResult(null, NotDicom);
+        }
+        catch (DicomException)
+        {
+            return new DicomReadResult(null, Truncated);
+        }
+        catch (EndOfStreamException)
+        {
+            return new DicomReadResult(null, Truncated);
+        }
+        catch (IOException e)
+        {
+            return new DicomReadResult(null, "Could not open: " + e.Message);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            return new DicomReadResult(null, "Could not open: " + e.Message);
+        }
+
+        try
+        {
+            return new DicomReadResult(BuildHeader(path, file), null);
+        }
+        catch (Exception e) when (e is DicomException or FormatException or InvalidCastException or ArgumentException)
+        {
+            return new DicomReadResult(null, Truncated);
+        }
+    }
+
+    private static bool IsNotDicom(DicomFileException e) =>
+        e.Message.Contains("preamble", StringComparison.OrdinalIgnoreCase)
+        || e.Message.Contains("not a valid DICOM", StringComparison.OrdinalIgnoreCase)
+        || e.Message.Contains("DICM", StringComparison.Ordinal);
+
+    private static DicomHeader BuildHeader(string path, DicomFile file)
+    {
+        var ds = file.Dataset;
+        var sop = Text(ds, DicomTag.SOPClassUID) ?? Text(file.FileMetaInfo, DicomTag.MediaStorageSOPClassUID) ?? string.Empty;
+        var hasImage = ds.Contains(DicomTag.PixelData) || ds.Contains(DicomTag.Rows);
+        var kind = IsRdsr(ds, sop) ? "Rdsr" : hasImage ? "Image" : "Other";
+
+        return new DicomHeader
+        {
+            Kind = kind,
+            FilePath = path,
+            SopClassUid = sop,
+            TransferSyntaxUid = file.FileMetaInfo.TransferSyntax?.UID.UID ?? ds.InternalTransferSyntax.UID.UID,
+            StudyUid = Text(ds, DicomTag.StudyInstanceUID) ?? string.Empty,
+            SeriesUid = Text(ds, DicomTag.SeriesInstanceUID) ?? string.Empty,
+            SopUid = Text(ds, DicomTag.SOPInstanceUID) ?? string.Empty,
+            Modality = Text(ds, DicomTag.Modality) ?? string.Empty,
+            Manufacturer = Text(ds, DicomTag.Manufacturer),
+            Model = Text(ds, DicomTag.ManufacturerModelName),
+            StationName = Text(ds, DicomTag.StationName),
+            DeviceSerial = Text(ds, DicomTag.DeviceSerialNumber),
+            SeriesDescription = Text(ds, DicomTag.SeriesDescription),
+            StudyDescription = Text(ds, DicomTag.StudyDescription),
+            StudyDate = Date(ds, DicomTag.StudyDate),
+            SeriesNumber = Int(ds, DicomTag.SeriesNumber),
+            InstanceNumber = Int(ds, DicomTag.InstanceNumber),
+            PatientName = Text(ds, DicomTag.PatientName),
+            PatientId = Text(ds, DicomTag.PatientID),
+            FrameCount = hasImage ? Math.Max(1, Int(ds, DicomTag.NumberOfFrames) ?? 1) : 0,
+            Kvp = DicomTagMap.Read(ds, "kVp"),
+            Mas = DicomTagMap.Read(ds, "mAs"),
+            ExposureTimeMs = DicomTagMap.Read(ds, "Exposure time"),
+            Ctdivol = DicomTagMap.Read(ds, "CTDIvol"),
+            Kap = DicomTagMap.Read(ds, "KAP"),
+            OrganDose = DicomTagMap.Read(ds, "Organ dose"),
+            EntranceDose = DicomTagMap.Read(ds, "Entrance dose"),
+            CompressionForce = DicomTagMap.Number(ds, DicomTag.CompressionForce),
+            BodyPartThickness = DicomTagMap.Number(ds, DicomTag.BodyPartThickness),
+            Radionuclide = Radionuclide(ds),
+            AdministeredActivity = DicomTagMap.Read(ds, "Administered activity"),
+            Image = hasImage ? ImageInfo(ds) : null,
+        };
+    }
+
+    private static bool IsRdsr(DicomDataset ds, string sop)
+    {
+        if (sop == RdsrSopClass) return true;
+        if (!GeneralSrSopClasses.Contains(sop)) return false;
+        return ds.TryGetSequence(DicomTag.ConceptNameCodeSequence, out var seq) && seq.Items.Count > 0
+               && Text(seq.Items[0], DicomTag.CodeValue) == "113701";
+    }
+
+    private static DicomImageInfo ImageInfo(DicomDataset ds)
+    {
+        var spacing = Doubles(ds, DicomTag.PixelSpacing) ?? Doubles(ds, DicomTag.ImagerPixelSpacing);
+        return new DicomImageInfo(
+            Rows: Int(ds, DicomTag.Rows) ?? 0,
+            Columns: Int(ds, DicomTag.Columns) ?? 0,
+            RowSpacingMm: spacing is { Length: >= 2 } ? spacing[0] : null,
+            ColumnSpacingMm: spacing is { Length: >= 2 } ? spacing[1] : null,
+            Position: Doubles(ds, DicomTag.ImagePositionPatient) is { Length: 3 } p ? p : null,
+            Orientation: Doubles(ds, DicomTag.ImageOrientationPatient) is { Length: 6 } o ? o : null,
+            SliceThicknessMm: DicomTagMap.Number(ds, DicomTag.SliceThickness),
+            SliceLocation: DicomTagMap.Number(ds, DicomTag.SliceLocation),
+            Photometric: Text(ds, DicomTag.PhotometricInterpretation) ?? "MONOCHROME2",
+            BitsStored: Int(ds, DicomTag.BitsStored) ?? 16,
+            Signed: (Int(ds, DicomTag.PixelRepresentation) ?? 0) == 1,
+            RescaleSlope: DicomTagMap.Number(ds, DicomTag.RescaleSlope) ?? 1,
+            RescaleIntercept: DicomTagMap.Number(ds, DicomTag.RescaleIntercept) ?? 0,
+            RescaleType: Text(ds, DicomTag.RescaleType),
+            WindowCentre: DicomTagMap.Number(ds, DicomTag.WindowCenter),
+            WindowWidth: DicomTagMap.Number(ds, DicomTag.WindowWidth),
+            BurnedInAnnotation: Text(ds, DicomTag.BurnedInAnnotation),
+            Technique: Technique(ds));
+    }
+
+    private static readonly (string Name, DicomTag Tag)[] TechniqueTags =
+    {
+        ("kVp", DicomTag.KVP),
+        ("mA", DicomTag.XRayTubeCurrent),
+        ("Exposure (mAs)", DicomTag.Exposure),
+        ("CTDIvol", DicomTag.CTDIvol),
+        ("Kernel", DicomTag.ConvolutionKernel),
+        ("Slice thickness", DicomTag.SliceThickness),
+        ("Pitch", DicomTag.SpiralPitchFactor),
+        ("FOV", DicomTag.ReconstructionDiameter),
+        ("TR", DicomTag.RepetitionTime),
+        ("TE", DicomTag.EchoTime),
+        ("TI", DicomTag.InversionTime),
+        ("Flip angle", DicomTag.FlipAngle),
+        ("Sequence", DicomTag.SequenceName),
+        ("Coil", DicomTag.ReceiveCoilName),
+        ("Field strength", DicomTag.MagneticFieldStrength),
+    };
+
+    private static IReadOnlyDictionary<string, string> Technique(DicomDataset ds)
+    {
+        var d = new Dictionary<string, string>();
+        foreach (var (name, tag) in TechniqueTags)
+            if (Text(ds, tag) is { Length: > 0 } v) d[name] = v;
+        return d;
+    }
+
+    private static string? Radionuclide(DicomDataset ds)
+    {
+        if (!ds.TryGetSequence(DicomTag.RadiopharmaceuticalInformationSequence, out var seq) || seq.Items.Count == 0) return null;
+        var item = seq.Items[0];
+        if (item.TryGetSequence(DicomTag.RadionuclideCodeSequence, out var code) && code.Items.Count > 0)
+            return Text(code.Items[0], DicomTag.CodeMeaning);
+        return Text(item, DicomTag.Radiopharmaceutical);
+    }
+
+    /// <summary>Every element of the file (pixel data shown by size), sequences flattened with "> " per level.</summary>
+    public static IReadOnlyList<DicomTagRow> ReadTags(string path)
+    {
+        DicomSetup.EnsureInitialised();
+        var file = DicomFile.Open(path, FileReadOption.SkipLargeTags);
+        var rows = new List<DicomTagRow>();
+        AddRows(rows, file.FileMetaInfo, 0);
+        AddRows(rows, file.Dataset, 0);
+        return rows;
+    }
+
+    private static void AddRows(List<DicomTagRow> rows, DicomDataset ds, int depth)
+    {
+        var prefix = string.Concat(Enumerable.Repeat("> ", depth));
+        foreach (var item in ds)
+        {
+            var tag = item.Tag;
+            var tagText = $"{prefix}({tag.Group:X4},{tag.Element:X4})";
+            var name = tag.DictionaryEntry?.Name ?? "Private tag";
+            var vr = item.ValueRepresentation.Code;
+            if (item is DicomSequence seq)
+            {
+                rows.Add(new DicomTagRow(tagText, name, vr, $"{seq.Items.Count} item(s)"));
+                foreach (var child in seq.Items) AddRows(rows, child, depth + 1);
+                continue;
+            }
+            rows.Add(new DicomTagRow(tagText, name, vr, ValueText(ds, item)));
+        }
+    }
+
+    private static string ValueText(DicomDataset ds, DicomItem item)
+    {
+        if (item is DicomFragmentSequence fragments) return $"<{fragments.Fragments.Sum(f => (long)f.Size)} bytes>";
+        if (item is not DicomElement element) return string.Empty;
+        var vr = element.ValueRepresentation;
+        if (vr == DicomVR.OB || vr == DicomVR.OW || vr == DicomVR.OF || vr == DicomVR.OD || vr == DicomVR.OL || vr == DicomVR.UN || vr == DicomVR.OV)
+            return $"<{element.Buffer.Size} bytes>";
+        try
+        {
+            if (vr.IsString) return ds.GetString(element.Tag);
+            var count = element.Count;
+            var parts = new string[count];
+            for (var i = 0; i < count; i++) parts[i] = System.Convert.ToString(element.Get<object>(i), CultureInfo.InvariantCulture) ?? string.Empty;
+            return string.Join("\\", parts);
+        }
+        catch (Exception e) when (e is DicomDataException or InvalidCastException or FormatException or ArgumentException)
+        {
+            return $"<{element.Buffer.Size} bytes>";
+        }
+    }
+
+    // ------------------------------------------------------------------ value helpers
+
+    internal static string? Text(DicomDataset ds, DicomTag tag)
+    {
+        if (!ds.Contains(tag)) return null;
+        try
+        {
+            var s = ds.GetString(tag)?.Trim();
+            return string.IsNullOrEmpty(s) ? null : s;
+        }
+        catch (DicomDataException)
+        {
+            return null;
+        }
+    }
+
+    internal static int? Int(DicomDataset ds, DicomTag tag) =>
+        DicomTagMap.Number(ds, tag) is { } v ? (int)Math.Round(v) : null;
+
+    internal static double[]? Doubles(DicomDataset ds, DicomTag tag)
+    {
+        if (Text(ds, tag) is not { } text) return null;
+        var parts = text.Split('\\');
+        var values = new double[parts.Length];
+        for (var i = 0; i < parts.Length; i++)
+            if (!double.TryParse(parts[i].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out values[i])) return null;
+        return values;
+    }
+
+    private static DateTime? Date(DicomDataset ds, DicomTag tag) =>
+        Text(ds, tag) is { } s && DateTime.TryParseExact(s, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+}

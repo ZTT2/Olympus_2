@@ -184,6 +184,14 @@ use the **canonical term**.
 | Exposure-rate constant (Γ) | Exposure rate at 1 cm per unit activity, R·cm²/(mCi·h); converted to the air-kerma rate constant in µGy·m²/(MBq·h). *Avoid:* gamma constant, specific gamma-ray constant. | | `ExposureRateConstant`, `AirKermaRateConstant` |
 | Lead layers | Lead thicknesses giving transmission 1/2, 1/4, 1/10, 1/100 and 1/1000 for a nuclide (HVL, QVL, TVL, CVL, MVL). | | `RadionuclideTable.LeadLayers` |
 
+## DICOM and images
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| DICOM header | The values read from one DICOM file without its pixel data: identity, device, technique, geometry, dose quantities. Patient fields are held only in memory. | Header tab | `DicomHeader`, `DicomImageInfo`, `DicomFileReader` (`Services/Dicom/`) |
+| Quantity (DICOM) | A canonical value Olympus reads from DICOM (kVp, mAs, CTDIvol, KAP …), converted to Olympus units. | | `DicomTagMap.Quantities` |
+| Window/level | The grey-scale mapping of an image: window width and centre (level), DICOM linear function. *Avoid:* contrast/brightness. | W / L | `WindowLevel` |
+
 ## Accounts and access
 
 | Term | Definition | On screen | Code / database |
