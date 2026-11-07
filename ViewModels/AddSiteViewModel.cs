@@ -1,91 +1,82 @@
 using System;
-using System.ComponentModel.DataAnnotations;
-using System.IO;
-using System.Linq;
-using Avalonia.Media;
+using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
+using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
-using QuestPDF.Infrastructure;
+using Olympus_2.Services;
 using ShadUI;
-using System.Drawing.Imaging;
-using System.Drawing;
-using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Platform.Storage;
-using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
 public partial class AddSiteViewModel(DialogManager dialogManager) : PageViewModel
 {
-    [ObservableProperty] private string _name = null;
-    [ObservableProperty] private string _al1 = null;
-    [ObservableProperty] private string _al2 = null;
-    [ObservableProperty] private string _city = null;
-    [ObservableProperty] private string _state = null;
-    [ObservableProperty] private string _zip = null;
-
-    [ObservableProperty] 
-    [NotifyPropertyChangedFor(nameof(isPhoto))]
-    private string _photoPath; 
-    
-    
-    [ObservableProperty] private string _testStatus = null;
-    [ObservableProperty] private string _shortcode = null;
-    [ObservableProperty] private string _facilityName = null;
-    [ObservableProperty] private string _owner = null;
-
-
+    [ObservableProperty] private string? _name;
+    [ObservableProperty] private string? _al1;
+    [ObservableProperty] private string? _al2;
+    [ObservableProperty] private string? _city;
+    [ObservableProperty] private string? _state;
+    [ObservableProperty] private string? _zip;
+    [ObservableProperty] private string? _photoPath;
+    [ObservableProperty] private string? _testStatus;
+    [ObservableProperty] private string? _shortcode;
+    [ObservableProperty] private string? _facilityName;
+    [ObservableProperty] private string? _owner;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(isPhoto))]
-    private Bitmap _photo;
-    
-    public bool isPhoto => String.IsNullOrWhiteSpace(PhotoPath) ?  false : true;
-    
+    private Bitmap? _photo;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    private string? _validationMessage;
+
+    public string[] StateOptions => UsStates.All;
+
+    public bool isPhoto => Photo != null;
+    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
     public Action? RequestClose { get; set; }
 
     [RelayCommand]
     public void AddFacility()
     {
-        Sites _site = new Sites();
-        _site.Name = Name;
-        _site.FacilityName = _facilityName;
-        _site.AddressLine1 = _al1;
-        _site.AddressLine2 = _al2;
-        _site.City = _city;
-        _site.State = _state;
-        _site.ZIP = _zip;
-        
-        _site.Shortcode = _shortcode;
-        _site.Owner = _owner;
-        
-        string fileName =
-            $"{Name}_{State}.png";
-        string filepath = Path.Combine(GlobalConfig.assetPath_Sites, fileName);
-        
-        if (Photo != null)
+        var missing = SiteValidation.MissingFields(FacilityName, Name, Al1, City, State, Zip, Shortcode);
+        if (missing is not null)
         {
-            _site.PhotoPath = filepath;
-
+            ValidationMessage = missing;
+            return;
         }
-        new EquipmentManager().AddSite(_site);
+
+        var site = new Sites
+        {
+            Name = Name?.Trim(),
+            FacilityName = FacilityName?.Trim(),
+            AddressLine1 = Al1?.Trim(),
+            AddressLine2 = string.IsNullOrWhiteSpace(Al2) ? null : Al2.Trim(),
+            City = City?.Trim(),
+            State = State,
+            ZIP = Zip?.Trim(),
+            Shortcode = Shortcode?.Trim(),
+            Owner = Owner?.Trim()
+        };
 
         if (Photo != null)
+            site.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Sites, $"{site.Name}_{site.State}");
+
+        try
         {
-            Photo.Save(filepath,  new PngBitmapEncoderOptions
-            {
-                CompressionLevel = System.IO.Compression.CompressionLevel.Optimal
-            });
+            new EquipmentManager().AddSite(site);
         }
-        
+        catch (SqliteException e)
+        {
+            ValidationMessage = $"Could not save the site: {e.Message}";
+            return;
+        }
+
         dialogManager.Close(this, new CloseDialogOptions { Success = true });
     }
 
@@ -93,23 +84,34 @@ public partial class AddSiteViewModel(DialogManager dialogManager) : PageViewMod
     public void Cancel()
     {
         dialogManager.Close(this);
-        
     }
+
     [RelayCommand]
-    public async Task LoadImage(Window window)
+    public async Task LoadImage(Control? anchor)
     {
-        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Select Site Image",
-            FileTypeFilter = new[] { FilePickerFileTypes.ImageAll },
-            AllowMultiple = false
-        });
-    
-        if (files.Count > 0)
-        {
-            PhotoPath = files.First().Path.AbsolutePath;
-            Photo = new Bitmap(files.First().Path.AbsolutePath);
-        }
+        var bitmap = await ImageService.PickImageAsync(anchor, "Select Site Image");
+        if (bitmap is null)
+            return;
+
+        Photo = bitmap;
+        PhotoPath = "selected";
     }
 }
-    
+
+/// <summary>Required-field checks matching the NOT NULL columns of the Sites table.</summary>
+internal static class SiteValidation
+{
+    public static string? MissingFields(string? facility, string? name, string? address1, string? city,
+        string? state, string? zip, string? shortcode)
+    {
+        var missing = new System.Collections.Generic.List<string>();
+        if (string.IsNullOrWhiteSpace(facility)) missing.Add("Parent Facility");
+        if (string.IsNullOrWhiteSpace(name)) missing.Add("Site Name");
+        if (string.IsNullOrWhiteSpace(address1)) missing.Add("Address Line 1");
+        if (string.IsNullOrWhiteSpace(city)) missing.Add("City");
+        if (string.IsNullOrWhiteSpace(state)) missing.Add("State");
+        if (string.IsNullOrWhiteSpace(zip)) missing.Add("ZIP");
+        if (string.IsNullOrWhiteSpace(shortcode)) missing.Add("Shortcode");
+        return missing.Count == 0 ? null : "Required: " + string.Join(", ", missing);
+    }
+}

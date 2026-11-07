@@ -1,23 +1,31 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
 using System.Linq;
-using System.Reactive;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>
+/// Sites, their units and the selected unit's details. The Equipment Manager page edits everything;
+/// <see cref="ClientReportViewerViewModel"/> reuses this read-only, limited to a client's sites.
+/// </summary>
 public partial class EquipmentManagerViewModel : PageViewModel
 {
     [ObservableProperty] private int _cTCount;
 
     [ObservableProperty] private DialogManager _dialog;
-    [ObservableProperty] private DialogManager _dialogFacilityAdd;
     [ObservableProperty] private bool _facilitySelected;
     [ObservableProperty] private int _fluoroCArmCount;
     [ObservableProperty] private int _fluoroCathLabCount;
@@ -31,44 +39,47 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [ObservableProperty] private int _mammoStereotacticCount;
     [ObservableProperty] private int _nMGammaCameraCount;
     [ObservableProperty] private int _nMPETCount;
-    [ObservableProperty] private string _parentFacility;
-    
-    [ObservableProperty] private string _selectedUnitCurrentTestStatus;
-    [ObservableProperty] private string _selectedUnitDepartment;
-    [ObservableProperty] private string _selectedUnitLastTestDate;
-    [ObservableProperty] private string _selectedUnitLocalID;
-    [ObservableProperty] private string _selectedUnitMake;
+    [ObservableProperty] private string? _parentFacility;
 
-    [ObservableProperty] private string _selectedUnitModality;
-    [ObservableProperty] private string _selectedUnitModel;
-    [ObservableProperty] private string _selectedUnitModelNumber;
-    [ObservableProperty] private string _selectedUnitNotes;
-    [ObservableProperty] private string _selectedUnitRoomNumber;
-    [ObservableProperty] private string _selectedUnitSerialNumber;
-    [ObservableProperty] 
-    [NotifyPropertyChangedFor(nameof(UnitPhoto))]
+    [ObservableProperty] private string? _selectedUnitCurrentTestStatus;
+    [ObservableProperty] private string? _selectedUnitDepartment;
+    [ObservableProperty] private string? _selectedUnitLastTestDate;
+    [ObservableProperty] private string? _selectedUnitLocalID;
+    [ObservableProperty] private string? _selectedUnitMake;
+
+    [ObservableProperty] private string? _selectedUnitModality;
+    [ObservableProperty] private string? _selectedUnitModel;
+    [ObservableProperty] private string? _selectedUnitModelNumber;
+    [ObservableProperty] private string? _selectedUnitNotes;
+    [ObservableProperty] private string? _selectedUnitRoomNumber;
+    [ObservableProperty] private string? _selectedUnitSerialNumber;
+    [ObservableProperty] private string? _selectedUnitOwner;
+
+    [ObservableProperty]
+    private string? _selectedUnitPhotopath;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UnitImageExists))]
-    private string _selectedUnitPhotopath;
-    [ObservableProperty] private string _shortcode;
-    [ObservableProperty] private string _siteAddress;
+    private Bitmap? _unitPhoto;
+
+    [ObservableProperty] private string? _shortcode;
+    [ObservableProperty] private string? _siteAddress;
+    [ObservableProperty] private string? _siteOwner;
     private string _siteFilterString = string.Empty;
-    [ObservableProperty] private string _siteName = "Site";
+    [ObservableProperty] private string? _siteName = "No site selected";
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(SiteImageExists))]
-    private Bitmap _sitePhoto;
+    private Bitmap? _sitePhoto;
 
+    // Source and SourceUnit are built by LoadSource() in the constructor.
+    [ObservableProperty] private FlatTreeDataGridSource<Sites> _source = null!;
 
-    [ObservableProperty] private FlatTreeDataGridSource<Sites> _source;
-
-    [ObservableProperty] private FlatTreeDataGridSource<Units> _sourceUnit;
-    [ObservableProperty] private string _testStatus;
+    [ObservableProperty] private FlatTreeDataGridSource<Units> _sourceUnit = null!;
+    [ObservableProperty] private string? _testStatus;
     [ObservableProperty] private ToastManager _toast;
     [ObservableProperty] private int _totalUnitCount;
     [ObservableProperty] private int _ultrasoundCount;
     private string _unitFilterString = string.Empty;
-
-    
-    public Bitmap UnitPhoto => string.IsNullOrWhiteSpace(SelectedUnitPhotopath) ? null : new Bitmap(SelectedUnitPhotopath);
 
     [ObservableProperty] private bool _unitSelected;
     [ObservableProperty] private int _xRayPortableCount;
@@ -77,27 +88,57 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
     public EquipmentManagerViewModel()
     {
-        LoadSource();
         Dialog = new DialogManager();
         Dialog.Register<AddSiteView, AddSiteViewModel>();
         Dialog.Register<EditSiteView, EditSiteViewModel>();
-        Dialog.Register<AddUnitView, AddUnitViewModel>();
-        Dialog.Register<EditUnitView, EditUnitViewModel>();
+        Dialog.Register<UnitEditorView, UnitEditorViewModel>();
+        Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
+        Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Dialog.Register<TestSessionEditorView, TestSessionEditorViewModel>();
+        Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
         Toast = new ToastManager();
-       
+        Testing = new UnitTestingViewModel(Dialog, IsReadOnly, Notify);
+        Testing.Changed += RefreshSelectedUnitStatus;
+        ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
+            .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", r => r.ReportType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        ReportSource.RowSelection!.SelectionChanged += (_, _) => SelectedReport = ReportSource.RowSelection?.SelectedItem;
+        DesignSource = new FlatTreeDataGridSource<ShieldingDesign>(Designs)
+            .WithTextColumn("Design", d => d.Name, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Revision", d => d.RevisionDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", d => d.DesignType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Status", d => d.Status, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Updated", d => d.ModifiedDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        DesignSource.RowSelection!.SelectionChanged += (_, _) => SelectedDesign = DesignSource.RowSelection?.SelectedItem;
+        LoadSource();
     }
-    /* Fields*/
+
+    /// <summary>
+    /// True on the Client Report Viewer: nothing can be added, changed or deleted. (The data classes
+    /// also refuse changes from client accounts.)
+    /// </summary>
+    public virtual bool IsReadOnly => false;
+
+    public bool CanEdit => !IsReadOnly;
+
+    /// <summary>The sites this page may show; null for every site.</summary>
+    protected virtual IReadOnlySet<int>? VisibleSiteIds() => null;
+
+    private IReadOnlySet<int>? _visibleSiteIds;
+
+    private bool IsVisible(int? siteId) => _visibleSiteIds is null || (siteId is { } id && _visibleSiteIds.Contains(id));
 
     /* Site Subinfo */
-    public ObservableCollection<Sites> SiteList { get; set; } = new(new EquipmentManager().GetSites());
-
+    public ObservableCollection<Sites> SiteList { get; set; } = new();
 
     public string SiteFilterString
     {
         get => _siteFilterString;
         set
         {
-            _siteFilterString = value;
+            _siteFilterString = value ?? string.Empty;
             if (string.IsNullOrWhiteSpace(value))
             {
                 Source.Filter(null);
@@ -105,58 +146,65 @@ public partial class EquipmentManagerViewModel : PageViewModel
             }
             else
             {
-                Source.Filter(x =>
-                    x.Name.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                    x.Shortcode.Contains(value, StringComparison.OrdinalIgnoreCase));
+                Source.Filter(x => Matches(x.Name, value) || Matches(x.Shortcode, value) ||
+                                   Matches(x.FacilityName, value) || Matches(x.State, value));
                 IsFiltering = true;
             }
 
             Source.RefreshFilter();
+            OnPropertyChanged();
         }
     }
 
-
     /* Unit Subinfo */
-    public ObservableCollection<Units> UnitList { get; set; } = new(new EquipmentManager().GetUnits());
+    public ObservableCollection<Units> UnitList { get; set; } = new();
 
     public string UnitFilterString
     {
         get => _unitFilterString;
         set
         {
-            _unitFilterString = value;
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                if (Source.RowSelection?.SelectedItem == null)
-                    SourceUnit.Filter(x => x.SubfacilityName == "000010101010");
-                else
-                    SourceUnit.Filter(x => x.SubfacilityName.Contains(Source.RowSelection?.SelectedItem?.Name,
-                        StringComparison.OrdinalIgnoreCase));
-                IsFiltering = false;
-            }
-            else
-            {
-                SourceUnit.Filter(x =>
-                    (x.Modality.Contains(value, StringComparison.OrdinalIgnoreCase) &&
-                     x.SubfacilityName == Source.RowSelection?.SelectedItem?.Name) ||
-                    (x.Make.Contains(value, StringComparison.OrdinalIgnoreCase) &&
-                     x.SubfacilityName == Source.RowSelection?.SelectedItem?.Name) ||
-                    (x.Model.Contains(value, StringComparison.OrdinalIgnoreCase) &&
-                     x.SubfacilityName == Source.RowSelection?.SelectedItem?.Name) ||
-                    (x.SerialNumber.Contains(value, StringComparison.OrdinalIgnoreCase) &&
-                     x.SubfacilityName == Source.RowSelection?.SelectedItem?.Name));
-                IsUnitFiltering = true;
-            }
-
-            SourceUnit.RefreshFilter();
+            _unitFilterString = value ?? string.Empty;
+            ApplyUnitFilter();
+            OnPropertyChanged();
         }
     }
 
+    public bool SiteImageExists => SitePhoto != null;
+    public bool UnitImageExists => UnitPhoto != null;
 
-    /*Methods*/
+    private int? SelectedSiteId => Source?.RowSelection?.SelectedItem?.SiteID;
 
-    public bool SiteImageExists => SitePhoto == null ? false : true;
-    public bool UnitImageExists => UnitPhoto == null ? false : true;
+    private static bool Matches(string? field, string filter) =>
+        field?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Shows only the selected site's units, optionally narrowed by the unit filter text.</summary>
+    private void ApplyUnitFilter()
+    {
+        var siteId = SelectedSiteId;
+        var filter = _unitFilterString;
+
+        if (siteId is null)
+        {
+            SourceUnit.Filter(_ => false);
+            IsUnitFiltering = false;
+        }
+        else if (string.IsNullOrWhiteSpace(filter))
+        {
+            SourceUnit.Filter(x => x.SiteID == siteId);
+            IsUnitFiltering = false;
+        }
+        else
+        {
+            SourceUnit.Filter(x => x.SiteID == siteId &&
+                                   (Matches(x.Modality, filter) || Matches(x.Make, filter) ||
+                                    Matches(x.Model, filter) || Matches(x.SerialNumber, filter) ||
+                                    Matches(x.LocalID, filter) || Matches(x.Room, filter)));
+            IsUnitFiltering = true;
+        }
+
+        SourceUnit.RefreshFilter();
+    }
 
     [RelayCommand]
     private void ClearFilter()
@@ -164,21 +212,24 @@ public partial class EquipmentManagerViewModel : PageViewModel
         SiteFilterString = "";
     }
 
-
     [RelayCommand]
     private void AddNewSite()
     {
+        if (IsReadOnly) return;
         AddSiteViewModel addSiteVm = new(Dialog);
         Dialog.CreateDialog(addSiteVm)
             .Dismissible()
             .WithSuccessCallback(vm =>
+            {
+                RefreshSites();
                 Toast.CreateToast("Site Manager")
-                    .WithContent("Site Added Successfully!")
+                    .WithContent("Site added successfully")
                     .DismissOnClick()
-                    .Show())
+                    .Show();
+            })
             .WithCancelCallback(() =>
                 Toast.CreateToast("Site Manager")
-                    .WithContent("Site Addition Canceled")
+                    .WithContent("Site addition canceled")
                     .DismissOnClick()
                     .Show())
             .Show();
@@ -187,17 +238,24 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [RelayCommand]
     private void EditSelectedSite()
     {
-        EditSiteViewModel editSiteVm = new(Source.RowSelection.SelectedItem, Dialog);
+        if (IsReadOnly) return;
+        var site = Source.RowSelection?.SelectedItem;
+        if (site is null) return;
+
+        EditSiteViewModel editSiteVm = new(site, Dialog);
         Dialog.CreateDialog(editSiteVm)
             .Dismissible()
             .WithSuccessCallback(vm =>
+            {
+                RefreshSites();
                 Toast.CreateToast("Site Manager")
-                    .WithContent("Site Edited Successfully!")
+                    .WithContent("Site edited successfully")
                     .DismissOnClick()
-                    .Show())
+                    .Show();
+            })
             .WithCancelCallback(() =>
                 Toast.CreateToast("Site Manager")
-                    .WithContent("Site Edit Canceled")
+                    .WithContent("Site edit canceled")
                     .DismissOnClick()
                     .Show())
             .Show();
@@ -206,20 +264,22 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [RelayCommand]
     private void DeleteSelectedSite()
     {
+        if (IsReadOnly) return;
+        var site = Source.RowSelection?.SelectedItem;
+        if (site is null) return;
+
         Dialog.CreateDialog("Delete the selected site?", "WARNING: This action cannot be undone")
             .WithPrimaryButton("Delete", () =>
                 {
-                    new EquipmentManager().DeleteSite(Source.RowSelection?.SelectedItem?.SiteID);
+                    new EquipmentManager().DeleteSite(site.SiteID);
 
-                    Toast.CreateToast("Delete Account")
+                    Toast.CreateToast("Site Manager")
                         .WithContent("Site deleted successfully")
                         .DismissOnClick()
                         .ShowSuccess();
 
-
-                    SiteList.Remove(SiteList
-                        .Where(i => i.SiteID == Source.RowSelection.SelectedItem.SiteID).Single());
-
+                    SiteList.Remove(site);
+                    Source.RowSelection?.Clear();
                     Dialog.Close(true);
                 },
                 DialogButtonStyle.Destructive)
@@ -229,12 +289,23 @@ public partial class EquipmentManagerViewModel : PageViewModel
             .Show();
     }
 
-    
-
     [RelayCommand]
     public void LoadSource()
     {
-        SiteList = new ObservableCollection<Sites>(new EquipmentManager().GetSites());
+        var manager = new EquipmentManager();
+        try
+        {
+            _visibleSiteIds = VisibleSiteIds();
+            SiteList = new ObservableCollection<Sites>(manager.GetSites().Where(s => IsVisible(s.SiteID)));
+            UnitList = new ObservableCollection<Units>(manager.GetUnits().Where(u => IsVisible(u.SiteID)));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load equipment: {e.Message}");
+            SiteList = new ObservableCollection<Sites>();
+            UnitList = new ObservableCollection<Units>();
+        }
+
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
             .WithTextColumn("State", s => s.State, o =>
             {
@@ -260,7 +331,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
-        UnitList =  new ObservableCollection<Units>(new EquipmentManager().GetUnits());
+
         SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
             .WithTextColumn("Modality", u => u.Modality, o =>
             {
@@ -274,141 +345,399 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
-            .WithTextColumn("Modality", u => u.Model, o =>
+            .WithTextColumn("Model", u => u.Model, o =>
             {
                 o.CanUserResize = false;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
-            }).WithTextColumn("Serial Number", u => u.SerialNumber, o =>
+            })
+            .WithTextColumn("Serial Number", u => u.SerialNumber, o =>
             {
                 o.CanUserResize = false;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
+
         Source.RowSelection?.Clear();
         SourceUnit.RowSelection?.Clear();
-        if (Source.RowSelection.SelectedItem == null)
+        _unitFilterString = string.Empty;
+        OnPropertyChanged(nameof(UnitFilterString));
+        if (!string.IsNullOrWhiteSpace(_siteFilterString))
+            SiteFilterString = _siteFilterString;
+
+        UpdateSelectedSite();
+        UpdateSelectedUnit();
+
+        Source.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedSite();
+        SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
+    }
+
+    private void UpdateSelectedSite()
+    {
+        var site = Source.RowSelection?.SelectedItem;
+        FacilitySelected = site != null;
+        Shortcode = site?.Shortcode;
+        TestStatus = site?.CurrentTestStatus;
+        SiteName = site?.Name ?? "No site selected";
+        ParentFacility = site?.FacilityName;
+        SiteOwner = site?.Owner;
+        SiteAddress = site is null
+            ? "Select a site from the list below to see its details."
+            : string.Join(Environment.NewLine, new[]
+            {
+                site.AddressLine1,
+                site.AddressLine2,
+                $"{site.City}, {site.State} {site.ZIP}".Trim(' ', ',')
+            }.Where(l => !string.IsNullOrWhiteSpace(l)));
+        SitePhoto = ImageService.TryLoad(site?.PhotoPath);
+
+        SourceUnit.RowSelection?.Clear();
+        ApplyUnitFilter();
+
+        var units = site is null
+            ? Array.Empty<Units>()
+            : UnitList.Where(u => u.SiteID == site.SiteID).ToArray();
+
+        int Count(string modality) => units.Count(u => Modalities.Is(u.Modality, modality));
+
+        TotalUnitCount = units.Length;
+        XRayRoomCount = Count(Modalities.XRayRoom);
+        XRayPortableCount = Count(Modalities.XRayPortable);
+        FluoroRoomCount = Count(Modalities.FluoroRoom);
+        FluoroCArmCount = Count(Modalities.FluoroCArm);
+        FluoroMiniCArmCount = Count(Modalities.FluoroMiniCArm);
+        FluoroCathLabCount = Count(Modalities.FluoroCathLab);
+        CTCount = Count(Modalities.CT);
+        MRICount = Count(Modalities.MRI);
+        UltrasoundCount = Count(Modalities.Ultrasound);
+        MammoRoomCount = Count(Modalities.MammoRoom);
+        MammoStereotacticCount = Count(Modalities.MammoStereotactic);
+        MammoMonitorCount = Count(Modalities.MammoMonitor);
+        NMGammaCameraCount = Count(Modalities.NMGammaCamera);
+        NMPETCount = Count(Modalities.NMPET);
+    }
+
+    // ------------------------------------------------------------- testing
+
+    /// <summary>The selected unit's Testing, Performance and Reference Comparisons tabs.</summary>
+    public UnitTestingViewModel Testing { get; }
+
+    /// <summary>The selected unit tab (Details, Testing, Performance, Reference Comparisons, Reports).</summary>
+    [ObservableProperty] private int _selectedUnitTabIndex;
+
+    partial void OnSelectedUnitTabIndexChanged(int value) => Testing.ActiveTab = value;
+
+    /// <summary>After a test is saved: shows the unit's new last-tested date and status without reloading the list.</summary>
+    private void RefreshSelectedUnitStatus()
+    {
+        if (SelectedUnitItem is not { id: { } id } unit) return;
+        try
         {
-            SourceUnit.Filter(x => x.SiteID == 1010101010);
+            if (new EquipmentManager().GetUnit(id) is not { } fresh) return;
+            unit.LastTested = fresh.LastTested;
+            unit.CurrentStatus = fresh.CurrentStatus;
+            SelectedUnitLastTestDate = unit.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
+            SelectedUnitCurrentTestStatus = unit.CurrentStatus;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not refresh the unit: {e.Message}");
+        }
+    }
+
+    /// <summary>Opens the summary of every unit of a modality at the selected site.</summary>
+    [RelayCommand]
+    private void ShowSiteSummary()
+    {
+        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
+        var summary = new SiteSummaryViewModel(Dialog, site, units, SelectedUnitItem?.Modality);
+        Dialog.CreateDialog(summary).Dismissible().Show();
+    }
+
+    private void UpdateSelectedUnit()
+    {
+        var unit = SourceUnit.RowSelection?.SelectedItem;
+        UnitSelected = unit != null;
+        SelectedUnitModality = unit?.Modality;
+        SelectedUnitModel = unit?.Model;
+        SelectedUnitMake = unit?.Make;
+        SelectedUnitSerialNumber = unit?.SerialNumber;
+        SelectedUnitModelNumber = unit?.ModelNumber;
+        SelectedUnitLocalID = unit?.LocalID;
+        SelectedUnitDepartment = unit?.Department;
+        SelectedUnitLastTestDate = unit?.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
+        SelectedUnitCurrentTestStatus = unit?.CurrentStatus;
+        SelectedUnitNotes = unit?.Notes;
+        SelectedUnitRoomNumber = unit?.Room;
+        SelectedUnitOwner = unit?.Owner;
+        SelectedUnitPhotopath = unit?.PhotoPath;
+        UnitPhoto = ImageService.TryLoad(unit?.PhotoPath);
+        LoadReportsAndDesigns(unit);
+        Testing.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
+    }
+
+    // ------------------------------------------------------------- reports and shielding designs
+
+    /// <summary>Report files attached to the selected unit (surveys, acceptance tests …).</summary>
+    public ObservableCollection<UnitReport> Reports { get; } = new();
+    public FlatTreeDataGridSource<UnitReport> ReportSource { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedReport), nameof(CanDeleteReport))]
+    private UnitReport? _selectedReport;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoReports))] private int _reportCount;
+
+    public bool HasSelectedReport => SelectedReport is not null;
+    public bool CanDeleteReport => HasSelectedReport && CanEdit;
+    public bool ShowNoReports => UnitSelected && ReportCount == 0;
+
+    /// <summary>The selected unit's shielding designs.</summary>
+    public ObservableCollection<ShieldingDesign> Designs { get; } = new();
+    public FlatTreeDataGridSource<ShieldingDesign> DesignSource { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedDesign), nameof(SelectedDesignSummary))]
+    private ShieldingDesign? _selectedDesign;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoDesigns))] private int _designCount;
+
+    public bool HasSelectedDesign => SelectedDesign is not null;
+    public bool ShowNoDesigns => UnitSelected && DesignCount == 0;
+
+    public string SelectedDesignSummary => SelectedDesign is not { } d
+        ? string.Empty
+        : string.Join(" · ", new[]
+        {
+            d.DesignType, d.Status, d.Designer is { Length: > 0 } who ? $"Designed by {who}" : null,
+            d.PatientsPerWeek is { } n ? $"{n.ToString("0.#", CultureInfo.CurrentCulture)} patients/week" : null
+        }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    partial void OnUnitSelectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowNoReports));
+        OnPropertyChanged(nameof(ShowNoDesigns));
+    }
+
+    private void LoadReportsAndDesigns(Units? unit)
+    {
+        Reports.Clear();
+        Designs.Clear();
+        if (unit?.id is { } unitId && IsVisible(unit.SiteID))
+        {
+            try
+            {
+                foreach (var r in new UnitReportManager().GetReports(unitId)) Reports.Add(r);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[Olympus] Could not load reports: {e.Message}");
+            }
+
+            try
+            {
+                foreach (var d in new ShieldingManager().GetDesignsForUnit(unitId)) Designs.Add(d);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[Olympus] Could not load shielding designs: {e.Message}");
+            }
         }
 
-        Source.RowSelection!.SelectionChanged += (s, e) =>
-        {
-            FacilitySelected = Source.RowSelection?.SelectedItem == null ? false : true;
-            Shortcode = Source.RowSelection?.SelectedItem?.Shortcode;
-            TestStatus = Source.RowSelection?.SelectedItem?.CurrentTestStatus;
-            SiteName = Source.RowSelection?.SelectedItem?.Name;
-            ParentFacility = Source.RowSelection?.SelectedItem?.FacilityName;
-            SiteAddress = string.IsNullOrWhiteSpace(Source.RowSelection?.SelectedItem?.AddressLine2)
-                ? $"{Source.RowSelection?.SelectedItem?.AddressLine1}\n{Source.RowSelection?.SelectedItem?.City}, {Source.RowSelection?.SelectedItem?.State} {Source.RowSelection?.SelectedItem?.ZIP}"
-                : $"{Source.RowSelection?.SelectedItem?.AddressLine1}\n{Source.RowSelection?.SelectedItem?.AddressLine2}\n{Source.RowSelection?.SelectedItem?.City}, {Source.RowSelection?.SelectedItem?.State} {Source.RowSelection?.SelectedItem?.ZIP}";
-            SitePhoto = Source.RowSelection?.SelectedItem?.PhotoPath == null
-                ? null
-                : new Bitmap(Source.RowSelection?.SelectedItem?.PhotoPath);
-            Source.Items = SiteList;
-            SourceUnit.Filter(x =>
-                x.SiteID == Source.RowSelection?.SelectedItem?.SiteID);
-            TotalUnitCount = UnitList.Count(x => x.SubfacilityName == SiteName);
-            XRayRoomCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "X-Ray (Room)");
-            XRayPortableCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "X-Ray (Portable)");
-            FluoroCArmCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Fluoroscopy (C-Arm)");
-            FluoroMiniCArmCount =
-                UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Fluoroscopy (Mini C-Arm)");
-            FluoroCathLabCount =
-                UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Fluoroscopy (Cath Lab)");
-            FluoroRoomCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Fluoroscopy (Room)");
-            CTCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "CT");
-            MRICount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "MRI");
-            UltrasoundCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Ultrasound");
-            MammoRoomCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Mammography");
-            MammoStereotacticCount = UnitList.Count(x =>
-                x.SubfacilityName == SiteName && x.Modality == "Mammography (Stereotactic)");
-            MammoMonitorCount =
-                UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Mammography Monitor");
-            NMGammaCameraCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "Gamma Camera");
-            NMPETCount = UnitList.Count(x => x.SubfacilityName == SiteName && x.Modality == "PET");
-        };
-
-        SourceUnit.RowSelection!.SelectionChanged += (s, e) =>
-        {
-            UnitSelected = SourceUnit.RowSelection?.SelectedItem == null ? false : true;
-            SelectedUnitModality = SourceUnit.RowSelection?.SelectedItem?.Modality;
-            SelectedUnitModel = SourceUnit.RowSelection?.SelectedItem?.Model;
-            SelectedUnitMake = SourceUnit.RowSelection?.SelectedItem?.Make;
-            SelectedUnitSerialNumber = SourceUnit.RowSelection?.SelectedItem?.SerialNumber;
-            SelectedUnitModelNumber = SourceUnit.RowSelection?.SelectedItem?.ModelNumber;
-            SelectedUnitLocalID = SourceUnit.RowSelection?.SelectedItem?.LocalID;
-            SelectedUnitDepartment = SourceUnit.RowSelection?.SelectedItem?.Department;
-            SelectedUnitLastTestDate = SourceUnit.RowSelection?.SelectedItem?.LastTested.ToString();
-            SelectedUnitCurrentTestStatus = SourceUnit.RowSelection?.SelectedItem?.CurrentStatus;
-            SelectedUnitNotes = SourceUnit.RowSelection?.SelectedItem?.Notes;
-            SelectedUnitRoomNumber = SourceUnit.RowSelection?.SelectedItem?.Room;
-            SelectedUnitPhotopath = SourceUnit.RowSelection?.SelectedItem?.PhotoPath;
-
-            
-        };
+        ReportCount = Reports.Count;
+        DesignCount = Designs.Count;
+        SelectedReport = null;
+        SelectedDesign = null;
     }
-    
+
+    private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem;
+
+    /// <summary>Opens the selected report's file in the document viewer.</summary>
+    [RelayCommand]
+    private void ViewReport()
+    {
+        if (SelectedReport is not { } report) return;
+        if (report.ResolvedFile is not { } file)
+        {
+            Notify("Reports", "The report file could not be found.", success: false);
+            return;
+        }
+
+        ShowDocument(report.Title ?? "Report", file);
+    }
+
+    [RelayCommand]
+    private void AddReport()
+    {
+        if (IsReadOnly || SelectedUnitItem is not { id: not null } unit) return;
+        var editor = new UnitReportEditorViewModel(Dialog, unit);
+        Dialog.CreateDialog(editor)
+            .Dismissible()
+            .WithSuccessCallback(_ =>
+            {
+                LoadReportsAndDesigns(unit);
+                Notify("Reports", "Report added");
+            })
+            .Show();
+    }
+
+    [RelayCommand]
+    private void DeleteReport()
+    {
+        if (IsReadOnly || SelectedReport is not { } report || SelectedUnitItem is not { } unit) return;
+        Dialog.CreateDialog($"Delete \"{report.Title}\"?", "The report and its file in Olympus will be permanently removed.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    try
+                    {
+                        new UnitReportManager().DeleteReport(report);
+                        Notify("Reports", "Report deleted");
+                    }
+                    catch (Exception e)
+                    {
+                        Notify("Reports", $"Could not delete the report: {e.Message}", success: false);
+                    }
+
+                    Dialog.Close(true);
+                    LoadReportsAndDesigns(unit);
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    /// <summary>Creates the selected shielding design's PDF report and shows it in the document viewer.</summary>
+    [RelayCommand]
+    private async Task ViewDesignReport()
+    {
+        if (SelectedDesign?.DesignID is not { } designId || SelectedUnitItem is not { } unit ||
+            Source.RowSelection?.SelectedItem is not { } site || !IsVisible(site.SiteID))
+            return;
+
+        try
+        {
+            var design = new ShieldingManager().GetDesign(designId)
+                         ?? throw new InvalidOperationException("The design no longer exists.");
+            var data = ShieldingReportService.CreateData(site, unit, design);
+            var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports",
+                ExportService.DefaultFileName(site, unit, "Shielding Design", design.Revision, ".pdf"));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var pdf = await Task.Run(() => ShieldingReportService.GeneratePdf(data));
+            await File.WriteAllBytesAsync(file, pdf);
+            ShowDocument($"{design.Name} ({design.RevisionDisplay})", file);
+        }
+        catch (Exception e)
+        {
+            Notify("Shielding designs", $"Could not create the design report: {e.Message}", success: false);
+        }
+    }
+
+    private void ShowDocument(string title, string file)
+    {
+        var viewer = new DocumentViewerViewModel(Dialog, title, file);
+        Dialog.CreateDialog(viewer).Dismissible().Show();
+        _ = viewer.LoadAsync();
+    }
+
+    private void Notify(string title, string message, bool success = true)
+    {
+        var toast = Toast.CreateToast(title).WithContent(message).DismissOnClick();
+        if (success) toast.ShowSuccess();
+        else toast.Show();
+    }
+
     [RelayCommand]
     private void AddNewUnit()
     {
-        AddUnitViewModel _addUnitVM = new(Source.RowSelection.SelectedItem,Dialog);
-        Dialog.CreateDialog(_addUnitVM)
-            .Dismissible()
-            .WithSuccessCallback(vm =>
-                Toast.CreateToast("Unit Manager")
-                    .WithContent("Unit Added Successfully!")
-                    .DismissOnClick()
-                    .Show())
-            .WithCancelCallback(() =>
-                Toast.CreateToast("Unit Manager")
-                    .WithContent("Unit Addition Canceled")
-                    .DismissOnClick()
-                    .Show())
-            .Show();
+        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site) return;
+        OpenUnitEditor(site, null);
     }
 
     [RelayCommand]
     private void EditSelectedUnit()
     {
-        EditUnitViewModel _editUnitVM = new(SourceUnit.RowSelection.SelectedItem, Dialog);
-        Dialog.CreateDialog(_editUnitVM)
+        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site ||
+            SourceUnit.RowSelection?.SelectedItem is not { } unit) return;
+        OpenUnitEditor(site, unit);
+    }
+
+    private void OpenUnitEditor(Sites site, Units? unit)
+    {
+        var editor = new UnitEditorViewModel(Dialog, site, unit);
+        Dialog.CreateDialog(editor)
             .Dismissible()
-            .WithSuccessCallback(vm =>
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site Edited Successfully!")
-                    .DismissOnClick()
-                    .Show())
-            .WithCancelCallback(() =>
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site Edit Canceled")
-                    .DismissOnClick()
-                    .Show())
+            .WithSuccessCallback(_ =>
+            {
+                RefreshUnits();
+                Notify("Unit Manager", unit is null ? "Unit added" : "Unit saved");
+            })
             .Show();
     }
+
     [RelayCommand]
     private void DeleteSelectedUnit()
     {
+        if (IsReadOnly) return;
+        var unit = SourceUnit.RowSelection?.SelectedItem;
+        if (unit is null) return;
+
         Dialog.CreateDialog("Delete the selected unit?", "WARNING: This action cannot be undone")
             .WithPrimaryButton("Delete", () =>
                 {
-                    new EquipmentManager().DeleteSite(SourceUnit.RowSelection?.SelectedItem?.id);
+                    // Previously this called DeleteSite(unit.id), which deleted the *site*
+                    // whose ID happened to match the unit's ID.
+                    new EquipmentManager().DeleteUnit(unit.id);
 
                     Toast.CreateToast("Unit Manager")
                         .WithContent("Unit deleted successfully")
                         .DismissOnClick()
                         .ShowSuccess();
 
-
-                    UnitList.Remove(UnitList
-                        .Where(i => i.id == SourceUnit.RowSelection.SelectedItem.id).Single());
-
                     Dialog.Close(true);
+                    RefreshUnits();
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () =>
                 Dialog.Close(false))
             .Dismissible()
             .Show();
+    }
+
+    /// <summary>Re-reads sites into the existing collection (the grid updates in place).</summary>
+    private void RefreshSites()
+    {
+        try
+        {
+            var sites = new EquipmentManager().GetSites();
+            SiteList.Clear();
+            foreach (var site in sites.Where(s => IsVisible(s.SiteID)))
+                SiteList.Add(site);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not reload sites: {e.Message}");
+        }
+
+        UpdateSelectedSite();
+    }
+
+    /// <summary>Re-reads units in place so the selected site stays selected, then refreshes counts.</summary>
+    private void RefreshUnits()
+    {
+        try
+        {
+            var units = new EquipmentManager().GetUnits();
+            UnitList.Clear();
+            foreach (var unit in units.Where(u => IsVisible(u.SiteID)))
+                UnitList.Add(unit);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not reload units: {e.Message}");
+        }
+
+        UpdateSelectedSite();
     }
 }

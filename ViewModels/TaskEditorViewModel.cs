@@ -20,6 +20,9 @@ public partial class TaskEditorViewModel : PageViewModel
 {
     private const long MaxAttachmentBytes = 10 * 1024 * 1024;
 
+    /// <summary>Null only after sign-out; treated as a non-admin with no id.</summary>
+    private static User CurrentUser => GlobalConfig.currentUser ?? new User();
+
     private readonly CalendarTask _task;
     private readonly DialogManager _dialogManager;
     private readonly List<int> _removedAttachmentIds = new();
@@ -51,8 +54,8 @@ public partial class TaskEditorViewModel : PageViewModel
         _dialogManager = dialogManager;
         IsNew = task is null;
 
-        var currentUser = GlobalConfig.currentUser;
-        CanChangeAssignee = currentUser.IsAdmin;
+        var currentUser = CurrentUser;
+        CanChangeAssignee = currentUser.IsAdministrator;
 
         var baseDay = defaultDay.Date;
         _task = task ?? new CalendarTask
@@ -170,7 +173,7 @@ public partial class TaskEditorViewModel : PageViewModel
         var addedAttachments = Attachments.Where(a => a.Id == 0).ToList();
         try
         {
-            CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, GlobalConfig.currentUser);
+            CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, CurrentUser);
         }
         catch (SqliteException ex)
         {

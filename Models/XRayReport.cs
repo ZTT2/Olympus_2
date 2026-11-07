@@ -10,20 +10,20 @@ public class XRayReport
         public int UnitID;
         public DateTime ReportDate;
         public DateTime MeasurementDate;
-        public int[] NominalKvpList;
-        public int[] NominalmAList;
-        public int[] NominalmAsList ;
-        public int[] NominalmsList;
-        public double[] MeasuredKvpList;
-        public double[] MeasuredOutput;
-        public double[] MeasuredOutputRate;
-        public double[] MeasuredHVL;
+        public int[] NominalKvpList = Array.Empty<int>();
+        public int[] NominalmAList = Array.Empty<int>();
+        public int[] NominalmAsList = Array.Empty<int>();
+        public int[] NominalmsList = Array.Empty<int>();
+        public double[] MeasuredKvpList = Array.Empty<double>();
+        public double[] MeasuredOutput = Array.Empty<double>();
+        public double[] MeasuredOutputRate = Array.Empty<double>();
+        public double[] MeasuredHVL = Array.Empty<double>();
         public double nominalSID;
         public double measuredSID;
-        public double[] NominalAPCollimation;
-        public double[] MeasuredCollimation;
-        public double[] CollimationError; //AP -> LAT -> Total 
-        public double[] LightfieldIntensity;
+        public double[] NominalAPCollimation = Array.Empty<double>();
+        public double[] MeasuredCollimation = Array.Empty<double>();
+        public double[] CollimationError = Array.Empty<double>(); //AP -> LAT -> Total 
+        public double[] LightfieldIntensity = Array.Empty<double>();
     }
     public  class Room{}
 }

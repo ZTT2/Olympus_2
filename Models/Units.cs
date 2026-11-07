@@ -19,4 +19,7 @@ public class Units
     public string? FacilityName { get; set; }
     public string? Owner { get; set; }
     public string? Room { get; set; }
+
+    /// <summary>The reference model (Resources page) this unit is an instance of; null for older unlinked units.</summary>
+    public int? ReferenceModelID { get; set; }
 }

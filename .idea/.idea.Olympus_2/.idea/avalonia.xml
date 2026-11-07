@@ -4,6 +4,8 @@
     <option name="projectPerEditor">
       <map>
         <entry key="App.axaml" value="Olympus_2.csproj" />
+        <entry key="Styles/Controls.axaml" value="Olympus_2.csproj" />
+        <entry key="Styles/Theme.axaml" value="Olympus_2.csproj" />
         <entry key="Views/AddFacilityView.axaml" value="Olympus_2.csproj" />
         <entry key="Views/AddSiteView.axaml" value="Olympus_2.csproj" />
         <entry key="Views/AddUnitView.axaml" value="Olympus_2.csproj" />
@@ -17,6 +19,8 @@
         <entry key="Views/MainWindow.axaml" value="Olympus_2.csproj" />
         <entry key="Views/ResourceView.axaml" value="Olympus_2.csproj" />
         <entry key="Views/Resources/ResourceView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/ShieldingDesignEditorView.axaml" value="Olympus_2.csproj" />
+        <entry key="Views/ShieldingView.axaml" value="Olympus_2.csproj" />
       </map>
     </option>
   </component>

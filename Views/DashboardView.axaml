@@ -6,248 +6,179 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
-             xmlns:sys="clr-namespace:System;assembly=netstandard"
-             xmlns:scg="clr-namespace:System.Collections.Generic;assembly=netstandard"
-             mc:Ignorable="d" d:DesignWidth="2540" d:DesignHeight="1400"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:Class="Olympus_2.Views.DashboardView"
              x:DataType="viewmodel:DashboardViewModel">
-    <Grid>
-        <Grid RowDefinitions="4*, 9*" ColumnDefinitions="*, *, *, *, *" ColumnSpacing="6" RowSpacing="6" Margin="6">
-            <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" Height="300" Width="350">
-                <shadUi:Card.Header>
-                    <StackPanel>
-                        <shadUi:CardTitle>
-                            Total Facility Count
-                        </shadUi:CardTitle>
-                        <shadUi:CardDescription FontStyle="Italic" FontSize="">
-                            Active and Archived in Database
-                        </shadUi:CardDescription>
+
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+
+        <!-- ============ Summary row ============ -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+
+            <Border Grid.Column="0" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0" Spacing="2">
+                        <TextBlock Classes="PanelTitle" Text="Total Facility Count" />
+                        <TextBlock Classes="Hint" Text="Active and archived in database" />
                     </StackPanel>
-                </shadUi:Card.Header>
-                <TextBlock Foreground="{DynamicResource ForegroundColor}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           FontSize="64"
-                           FontWeight="DemiBold" Margin="-14"
-                           Text="{Binding SubfacilityCount}"/>
-                <shadUi:Card.Footer>
-                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
-                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
-                        Last updated 26 September 2026 7:18:00 PM
-                    </Label>
-                </shadUi:Card.Footer>
-            </shadUi:Card>
-
-            <shadUi:Card Grid.Row="0" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         Height="300" Width="350">
-                <shadUi:Card.Header>
-                    <StackPanel>
-                        <shadUi:CardTitle>
-                            Facility Count
-                        </shadUi:CardTitle>
-                        <shadUi:CardDescription FontStyle="Italic" FontSize="">
-                            Tested by Current User
-                        </shadUi:CardDescription>
-                    </StackPanel>
-                </shadUi:Card.Header>
-                <TextBlock Foreground="{DynamicResource ForegroundColor}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           FontSize="64"
-                           FontWeight="DemiBold" Margin="-14">
-                    7
-                </TextBlock>
-                <shadUi:Card.Footer>
-                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
-                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
-                        Last updated 26 September 2026 7:18:00 PM
-                    </Label>
-                </shadUi:Card.Footer>
-            </shadUi:Card>
-
-            <shadUi:Card Grid.Column="2" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         Height="300" Width="350">
-                <shadUi:Card.Header>
-                    <StackPanel>
-                        <shadUi:CardTitle>
-                            Total Unit Count
-                        </shadUi:CardTitle>
-                        <shadUi:CardDescription FontStyle="Italic">
-                            Current User is Responsible For
-                        </shadUi:CardDescription>
-                    </StackPanel>
-                </shadUi:Card.Header>
-                <TextBlock Foreground="{DynamicResource ForegroundColor}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           FontSize="64"
-                           FontWeight="DemiBold" Margin="-14">
-                    108
-                </TextBlock>
-                <shadUi:Card.Footer>
-                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
-                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
-                        Last updated 26 September 2026 7:18:00 PM
-                    </Label>
-                </shadUi:Card.Footer>
-            </shadUi:Card>
-
-            <shadUi:Card Grid.Column="3" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         Height="300" Width="350">
-                <shadUi:Card.Header>
-                    <StackPanel>
-                        <shadUi:CardTitle>
-                            Unit Status
-                        </shadUi:CardTitle>
-                        <shadUi:CardDescription FontStyle="Italic" FontSize="">
-                            Due | Reporting | Completed
-                        </shadUi:CardDescription>
-                    </StackPanel>
-                </shadUi:Card.Header>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="14">
-                    <TextBlock Foreground="{DynamicResource ForegroundColor}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontSize="64"
-                               FontWeight="DemiBold">
-                        17
-                    </TextBlock>
-                    <Separator Width="1" Height="16" Foreground="{DynamicResource ForegroundLeadColor}" />
-                    <TextBlock Foreground="{DynamicResource ForegroundColor}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontSize="64"
-                               FontWeight="DemiBold">
-                        16
-                    </TextBlock>
-                    <Separator Width="1" Height="16" Foreground="{DynamicResource ForegroundLeadColor}" />
-                    <TextBlock Foreground="{DynamicResource ForegroundColor}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontSize="64"
-                               FontWeight="DemiBold">
-                        75
-                    </TextBlock>
-
-                </StackPanel>
-
-                <shadUi:Card.Footer>
-                    <Label Foreground="{DynamicResource ForegroundLeadColor}" FontSize="8" HorizontalAlignment="Center"
-                           VerticalAlignment="Bottom" Margin="0 0 0 -14" FontStyle="Italic">
-                        Last updated 26 September 2026 7:18:00 PM
-                    </Label>
-                </shadUi:Card.Footer>
-            </shadUi:Card>
-
-            <Calendar Grid.Column="4" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
-                      x:Name="TaskCalendar"
-                      SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
-                      CornerRadius="{DynamicResource XLCornerRadius}"
-                      Background="{DynamicResource CardBackgroundColor}">
-                <Calendar.Styles>
-                    <!-- Applied in code-behind to days that have tasks (see DashboardView.axaml.cs) -->
-                    <Style Selector="CalendarDayButton.hasTasks">
-                        <Setter Property="FontWeight" Value="Bold" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-                        <Setter Property="BorderThickness" Value="2" />
-                    </Style>
-                </Calendar.Styles>
-            </Calendar>
-            <Border Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" >
-                <TabControl Padding="6">
-                    <TabControl.Items>
-                        <TabItem Header="Preview">
-                            <Border Background="{DynamicResource CardBackgroundColor}" 
-                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" 
-                                    CornerRadius="{DynamicResource XLCornerRadius}">
-                                <lvc:PieChart Height="750" Width="750"
-                                              Series="{Binding Series}"
-                                              Foreground="{DynamicResource ForegroundColor}"
-                                              Margin="16">
-                                    <lvc:PieChart.Title>
-                                        <lvc:XamlDrawnLabelVisual Text="My chart title"
-                                            Paint="{lvc:SolidColorPaint Color='#EEEEEE'}"
-                                            TextSize="25"
-                                            Padding="{lvc:Padding '15'}" />
-                                    </lvc:PieChart.Title>
-                                </lvc:PieChart>
-                            </Border>
-                        </TabItem>
-                        <TabItem Header="Code">
-                            <shadUi:Card HasShadow="True" Padding="48">
-                                <TextBlock
-                                    Classes="h2"
-                                    Text="Tab 2"
-                                    TextWrapping="Wrap" />
-                            </shadUi:Card>
-                        </TabItem>
-                    </TabControl.Items>
-                </TabControl>
+                    <TextBlock Grid.Row="1" Classes="StatValue" VerticalAlignment="Center"
+                               Text="{Binding SubfacilityCount}" />
+                    <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
+                </Grid>
             </Border>
-            <!-- Calendar task panel: tasks for the selected day, with details and actions for the selected task -->
-            <Border Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2"
-                    Background="{DynamicResource CardBackgroundColor}"
-                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                    CornerRadius="{DynamicResource XLCornerRadius}"
-                    Padding="16">
-                <Grid RowDefinitions="Auto, *, Auto" RowSpacing="10">
 
-                    <!-- Header: selected day and add button -->
-                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{Binding SelectedDateTitle}"
-                                       Foreground="{DynamicResource ForegroundColor}"
-                                       FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding TaskSummary}"
-                                       Foreground="{DynamicResource ForegroundLeadColor}"
-                                       FontStyle="Italic" FontSize="12" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Command="{Binding AddTaskCommand}"
-                                Background="{DynamicResource ButtonBackground}"
-                                Foreground="{DynamicResource ForegroundColor}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <LucideIcon Kind="Plus" />
-                                <Label Content="Add Task" />
-                            </StackPanel>
-                        </Button>
+            <Border Grid.Column="1" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0" Spacing="2">
+                        <TextBlock Classes="PanelTitle" Text="Facility Count" />
+                        <TextBlock Classes="Hint" Text="Tested by current user" />
+                    </StackPanel>
+                    <!-- Placeholder value until per-user test records exist -->
+                    <TextBlock Grid.Row="1" Classes="StatValue" VerticalAlignment="Center" Text="7" />
+                    <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0" Spacing="2">
+                        <TextBlock Classes="PanelTitle" Text="Total Unit Count" />
+                        <TextBlock Classes="Hint" Text="All units in database" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Classes="StatValue" VerticalAlignment="Center"
+                               Text="{Binding UnitCount}" />
+                    <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="3" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0" Spacing="2">
+                        <TextBlock Classes="PanelTitle" Text="Unit Status" />
+                        <TextBlock Classes="Hint" Text="Due  |  Reporting  |  Completed" />
+                    </StackPanel>
+                    <!-- Placeholder values until test scheduling exists -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                Spacing="{DynamicResource SpaceXl}">
+                        <TextBlock Classes="StatValue" Text="17" />
+                        <Rectangle Classes="VDivider" Height="40" VerticalAlignment="Center" />
+                        <TextBlock Classes="StatValue" Text="16" />
+                        <Rectangle Classes="VDivider" Height="40" VerticalAlignment="Center" />
+                        <TextBlock Classes="StatValue" Text="75" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="4" Classes="Panel" Padding="8" VerticalAlignment="Stretch">
+                <Calendar x:Name="TaskCalendar"
+                          SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          VerticalAlignment="Center">
+                    <Calendar.Styles>
+                        <!-- Days with tasks; the class is toggled in DashboardView.axaml.cs -->
+                        <Style Selector="CalendarDayButton.hasTasks">
+                            <Setter Property="FontWeight" Value="Bold" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+                            <Setter Property="BorderThickness" Value="2" />
+                        </Style>
+                    </Calendar.Styles>
+                </Calendar>
+            </Border>
+        </Grid>
+
+        <!-- ============ Detail row ============ -->
+        <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+
+            <!-- Modality breakdown -->
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" Text="Equipment by Modality" />
+                    </Border>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}"
+                          Margin="{DynamicResource PanelPadding}"
+                          IsVisible="{Binding HasUnits}">
+                        <lvc:PieChart Grid.Column="0" Series="{Binding Series}" MaxWidth="560" MaxHeight="560" />
+
+                        <ItemsControl Grid.Column="1"
+                                      VerticalAlignment="Center"
+                                      MinWidth="280"
+                                      ItemsSource="{Binding ModalityBreakdown}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodel:ModalitySlice">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,6">
+                                        <Border Grid.Column="0" Width="12" Height="12" CornerRadius="3"
+                                                Background="{Binding Brush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="Secondary" Text="{Binding Name}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding Count}"
+                                                   Margin="24,0,0,0" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Grid>
 
-                    <!-- Tasks on the selected day -->
-                    <ListBox Grid.Row="1"
+                    <StackPanel Grid.Row="1" Spacing="12"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                IsVisible="{Binding !HasUnits}">
+                        <LucideIcon Kind="ClipboardList" Size="40"
+                                    Foreground="{DynamicResource MutedColor}" HorizontalAlignment="Center" />
+                        <TextBlock Classes="Secondary" HorizontalAlignment="Center"
+                                   Text="No units recorded yet" />
+                        <TextBlock Classes="Hint" HorizontalAlignment="Center"
+                                   Text="Add units in the Equipment Manager to see the breakdown." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Calendar tasks for the selected day -->
+            <Border Grid.Column="1" Classes="Panel">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="PanelTitle" Text="{Binding SelectedDateTitle}" />
+                                <TextBlock Classes="Hint" Text="{Binding TaskSummary}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Command="{Binding AddTaskCommand}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Task" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <ListBox Grid.Row="1" Margin="{DynamicResource PanelPadding}" Background="Transparent"
                              ItemsSource="{Binding TasksForSelectedDate}"
-                             SelectedItem="{Binding SelectedTask, Mode=TwoWay}"
-                             Background="Transparent">
+                             SelectedItem="{Binding SelectedTask, Mode=TwoWay}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:CalendarTask">
-                                <StackPanel Spacing="2" Margin="0 4">
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource ForegroundColor}" />
-                                    <TextBlock Text="{Binding TimeRangeText}" FontSize="12"
-                                               Foreground="{DynamicResource ForegroundLeadColor}" />
-                                    <TextBlock Text="{Binding AssignedUserName}" FontSize="12"
-                                               Foreground="{DynamicResource ForegroundLeadColor}" />
-                                    <TextBlock Text="{Binding StatusText}" FontSize="12" FontStyle="Italic"
-                                               Foreground="{DynamicResource ForegroundLeadColor}" />
+                                <StackPanel Spacing="2" Margin="0,4">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Classes="Secondary" Text="{Binding TimeRangeText}" />
+                                    <TextBlock Classes="Hint" Text="{Binding AssignedUserName}" />
+                                    <TextBlock Classes="Hint" Text="{Binding StatusText}" FontStyle="Italic" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <!-- Details and actions for the selected task -->
-                    <ScrollViewer Grid.Row="2" MaxHeight="340" IsVisible="{Binding HasSelectedTask}">
+                    <ScrollViewer Grid.Row="2" MaxHeight="340" Margin="{DynamicResource PanelPadding}"
+                                  IsVisible="{Binding HasSelectedTask}">
                         <StackPanel Spacing="8">
                             <Separator />
                             <TextBlock Text="{Binding SelectedTask.Name}" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ForegroundColor}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding SelectedTask.Description}" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource ForegroundColor}" />
-                            <TextBlock Text="{Binding SelectedTask.Notes}" TextWrapping="Wrap"
-                                       FontStyle="Italic" Foreground="{DynamicResource ForegroundLeadColor}" />
+                                       TextWrapping="Wrap" />
+                            <TextBlock Classes="Secondary" Text="{Binding SelectedTask.Description}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Hint" Text="{Binding SelectedTask.Notes}" TextWrapping="Wrap"
+                                       FontStyle="Italic" />
+                            <TextBlock Classes="Hint" Text="{Binding SelectedTask.StatusText}" />
 
-                            <TextBlock Text="{Binding SelectedTask.StatusText}" FontSize="12"
-                                       Foreground="{DynamicResource ForegroundLeadColor}" />
-
-                            <!-- Attachments -->
                             <ItemsControl ItemsSource="{Binding SelectedTaskAttachments}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -256,43 +187,36 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:TaskAttachment">
-                                        <StackPanel Spacing="4" Margin="0 0 8 8" Width="150">
+                                        <StackPanel Spacing="4" Width="150" Margin="0,0,8,8">
                                             <Image Source="{Binding Thumbnail}" Width="150" Height="110"
                                                    Stretch="UniformToFill" />
-                                            <TextBlock Text="{Binding FileName}" FontSize="11" TextTrimming="CharacterEllipsis"
-                                                       Foreground="{DynamicResource ForegroundLeadColor}" />
+                                            <TextBlock Classes="Hint" Text="{Binding FileName}"
+                                                       TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Actions -->
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Command="{Binding EditSelectedTaskCommand}"
-                                        IsVisible="{Binding CanEditSelectedTask}"
-                                        Background="{DynamicResource ButtonBackground}"
-                                        Foreground="{DynamicResource ForegroundColor}">
+                                        IsVisible="{Binding CanEditSelectedTask}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <LucideIcon Kind="Pencil" />
-                                        <Label Content="Edit" />
+                                        <TextBlock Text="Edit" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Command="{Binding MarkSelectedCompleteCommand}"
-                                        IsVisible="{Binding CanCompleteSelectedTask}"
-                                        Background="{DynamicResource ButtonBackground}"
-                                        Foreground="{DynamicResource ForegroundColor}">
+                                        IsVisible="{Binding CanCompleteSelectedTask}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <LucideIcon Kind="Check" />
-                                        <Label Content="Mark Complete" />
+                                        <TextBlock Text="Mark Complete" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Command="{Binding ApproveSelectedCommand}"
-                                        IsVisible="{Binding CanApproveSelectedTask}"
-                                        Background="{DynamicResource ButtonBackground}"
-                                        Foreground="{DynamicResource ForegroundColor}">
+                                        IsVisible="{Binding CanApproveSelectedTask}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <LucideIcon Kind="ShieldCheck" />
-                                        <Label Content="Approve" />
+                                        <TextBlock Text="Approve" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -300,13 +224,9 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
-
         </Grid>
-
-
-        <!-- Overlay hosts for the add/edit task dialog and its toasts -->
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <!-- Overlay hosts for the task editor dialog and toasts -->
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Manager="{Binding Toast}" />
     </Grid>
-
 </UserControl>

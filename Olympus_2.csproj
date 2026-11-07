@@ -4,10 +4,31 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <Product>Olympus</Product>
+        <AssemblyTitle>Olympus</AssemblyTitle>
+        <Version>2.0.0</Version>
+        <!-- The ViewLocator and EF Core use reflection, so never trim. -->
+        <PublishTrimmed>false</PublishTrimmed>
+        <!-- The test project lives in Tests/; keep its sources and build output out of the app. -->
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
+        <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
+             are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
     </PropertyGroup>
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Default test protocols, written to the data folder's TestProtocols folder when missing. -->
+        <EmbeddedResource Include="TestProtocols\*.json" LogicalName="TestProtocols.%(Filename)%(Extension)" />
+        <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->
+        <EmbeddedResource Include="Themes\*.json" LogicalName="Themes.%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Lets the test project use internal helpers (e.g. number parsing in the editor). -->
+        <InternalsVisibleTo Include="Olympus_2.Tests" />
     </ItemGroup>
 
     <ItemGroup>
@@ -21,6 +42,7 @@
         </PackageReference>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.1.0-dev-798" />
+        <PackageReference Include="Docnet.Core" Version="2.6.0" />
         <PackageReference Include="Lucide.Avalonia" Version="0.2.23" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
@@ -41,15 +63,7 @@
         <SubType>Code</SubType>
       </Compile>
       <Compile Update="Views\EditSiteView.axaml.cs">
-        <DependentUpon>EditFacilityView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\AddUnitView.axaml.cs">
-        <DependentUpon>AddUnitView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\EditUnitView.axaml.cs">
-        <DependentUpon>EditUnitView.axaml</DependentUpon>
+        <DependentUpon>EditSiteView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
     </ItemGroup>

@@ -197,7 +197,7 @@ public static class CalendarTaskRepository
     public static int SaveTask(CalendarTask task, IEnumerable<TaskAttachment> addedAttachments,
         IEnumerable<int> removedAttachmentIds, User actor)
     {
-        if (!actor.IsAdmin && (task.Id != 0 || task.AssignedUserId != actor.UserId))
+        if (!actor.IsAdministrator && (task.Id != 0 || task.AssignedUserId != actor.UserId))
         {
             throw new UnauthorizedAccessException("Only admins can edit tasks or assign them to other users.");
         }
@@ -394,7 +394,7 @@ public static class CalendarTaskRepository
 
     /// <summary>Admins pass NULL, which disables the per-user filter in the SQL.</summary>
     private static object ViewerFilter(User viewer) =>
-        viewer.IsAdmin ? DBNull.Value : (viewer.UserId ?? -1);
+        viewer.IsAdministrator ? DBNull.Value : (viewer.UserId ?? -1);
 
     private static DateTime ParseDate(string text) =>
         DateTime.ParseExact(text, IsoFormat, CultureInfo.InvariantCulture);

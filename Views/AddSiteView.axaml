@@ -1,176 +1,122 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-        xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="Olympus_2.Views.AddSiteView"
-        x:DataType="viewmodel:AddSiteViewModel">
-    <Border Background="{DynamicResource WindowBackgroundColor}">
-        <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.AddSiteView"
+             x:DataType="viewmodel:AddSiteViewModel">
+    <shadUi:Card Width="1000" HorizontalAlignment="Center" VerticalAlignment="Center">
 
-            <shadUi:Card.Header>
-                <StackPanel>
-                    <shadUi:CardTitle>
-                        Add New Site
-                    </shadUi:CardTitle>
-                    <shadUi:CardDescription>
-                        Enter Site Details Below
-                    </shadUi:CardDescription>
-                </StackPanel>
-            </shadUi:Card.Header>
-
-            <StackPanel Orientation="Horizontal">
-
-
-                <StackPanel Spacing="16">
-                    <TextBox PlaceholderText="Parent Facility"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding FacilityName}"
-                             shadUi:ControlAssist.Label="Parent Facility" />
-                    <TextBox PlaceholderText="Site Name"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Name}"
-                             shadUi:ControlAssist.Label="Site Name" />
-                    <TextBox PlaceholderText="Address Line 1"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Al1}"
-                             shadUi:ControlAssist.Label="Address Line 1" />
-                    <TextBox PlaceholderText="Address Line 2"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Al2}"
-                             shadUi:ControlAssist.Label="Address Line 2" />
-                    <TextBox PlaceholderText="City"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding City}"
-                             shadUi:ControlAssist.Label="City" />
-                    <ComboBox PlaceholderText="State"
-                              PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                              Foreground="{DynamicResource ForegroundColor}"
-                              Text="{Binding State}"
-                              shadUi:ControlAssist.Label="State">
-                        <ComboBoxItem>Alabama</ComboBoxItem>
-                        <ComboBoxItem>Alaska</ComboBoxItem>
-                        <ComboBoxItem>Arizona</ComboBoxItem>
-                        <ComboBoxItem>Arkansas</ComboBoxItem>
-                        <ComboBoxItem>California</ComboBoxItem>
-                        <ComboBoxItem>Colorado</ComboBoxItem>
-                        <ComboBoxItem>Connecticut</ComboBoxItem>
-                        <ComboBoxItem>Deleware</ComboBoxItem>
-                        <ComboBoxItem>Florida</ComboBoxItem>
-                        <ComboBoxItem>Georgia</ComboBoxItem>
-                        <ComboBoxItem>Hawaii</ComboBoxItem>
-                        <ComboBoxItem>Idaho</ComboBoxItem>
-                        <ComboBoxItem>Illinois</ComboBoxItem>
-                        <ComboBoxItem>Indiana</ComboBoxItem>
-                        <ComboBoxItem>Iowa</ComboBoxItem>
-                        <ComboBoxItem>Kansas</ComboBoxItem>
-                        <ComboBoxItem>Kentucky</ComboBoxItem>
-                        <ComboBoxItem>Louisiana</ComboBoxItem>
-                        <ComboBoxItem>Maine</ComboBoxItem>
-                        <ComboBoxItem>Maryland</ComboBoxItem>
-                        <ComboBoxItem>Massachusetts</ComboBoxItem>
-                        <ComboBoxItem>Michigan</ComboBoxItem>
-                        <ComboBoxItem>Minnesota</ComboBoxItem>
-                        <ComboBoxItem>Mississippi</ComboBoxItem>
-                        <ComboBoxItem>Missouri</ComboBoxItem>
-                        <ComboBoxItem>Montana</ComboBoxItem>
-                        <ComboBoxItem>Nebraska</ComboBoxItem>
-                        <ComboBoxItem>Nevada</ComboBoxItem>
-                        <ComboBoxItem>New Hampshire</ComboBoxItem>
-                        <ComboBoxItem>New Jersey</ComboBoxItem>
-                        <ComboBoxItem>New Mexico</ComboBoxItem>
-                        <ComboBoxItem>New York</ComboBoxItem>
-                        <ComboBoxItem>North Carolina</ComboBoxItem>
-                        <ComboBoxItem>North Dakota</ComboBoxItem>
-                        <ComboBoxItem>Ohio</ComboBoxItem>
-                        <ComboBoxItem>Oklahoma</ComboBoxItem>
-                        <ComboBoxItem>Oregon</ComboBoxItem>
-                        <ComboBoxItem>Pennsylvania</ComboBoxItem>
-                        <ComboBoxItem>Rhode Island</ComboBoxItem>
-                        <ComboBoxItem>South Carolina</ComboBoxItem>
-                        <ComboBoxItem>South Dakota</ComboBoxItem>
-                        <ComboBoxItem>Tennessee</ComboBoxItem>
-                        <ComboBoxItem>Texas</ComboBoxItem>
-                        <ComboBoxItem>Utah</ComboBoxItem>
-                        <ComboBoxItem>Vermont</ComboBoxItem>
-                        <ComboBoxItem>Virginia</ComboBoxItem>
-                        <ComboBoxItem>Washington</ComboBoxItem>
-                        <ComboBoxItem>West Virginia</ComboBoxItem>
-                        <ComboBoxItem>Wisconsin</ComboBoxItem>
-                        <ComboBoxItem>Wyoming</ComboBoxItem>
-                    </ComboBox>
-                    <TextBox PlaceholderText="ZIP Code"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Zip}"
-                             shadUi:ControlAssist.Label="ZIP" />
-                    <TextBox PlaceholderText="Shortcode"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Shortcode}"
-                             shadUi:ControlAssist.Label="Shortcode Abbreviation" />
-                    <TextBox PlaceholderText="Owner"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Owner}"
-                             shadUi:ControlAssist.Label="Primary Physicist" />
-                </StackPanel>
-                <Border Grid.Row="0" Grid.Column="0" IsVisible="True"
-                        BorderBrush="{DynamicResource BorderColor}" BorderThickness="2" Margin="20"
-                        Background="{DynamicResource CardBackgroundColor}"
-                        CornerRadius="{DynamicResource 3XLCornerRadius}"
-                        ClipToBounds="True"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center"
-                        Height="320"
-                        Width="320" Padding="2">
-                    <Grid Background="{DynamicResource CardBackgroundColor}">
-                        <Button Background="Transparent" Command="{Binding LoadImageCommand}"
-                                CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                Width="32"
-                                Height="32"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center">
-                        <LucideIcon Kind="Camera" Height="256" Width="256"
-                                    Foreground="{DynamicResource ForegroundLeadColor}"
-                                    IsVisible="{Binding !isPhoto}"/>
-                        </Button>
-                        <Image Source="{Binding Photo}" 
-                               IsVisible="{Binding isPhoto}"
-                               ClipToBounds="True"
-                               Width="320"
-                               Height="320"/>
-                    </Grid>
-                </Border>
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>Add New Site</shadUi:CardTitle>
+                <shadUi:CardDescription>Enter the site details below. Fields marked * are required.</shadUi:CardDescription>
             </StackPanel>
+        </shadUi:Card.Header>
 
-            <shadUi:Card.Footer>
-                <StackPanel Orientation="Horizontal">
-                    <Button Background="{DynamicResource DestructiveColor}"
-                            Foreground="{DynamicResource ForegroundColor}"
-                            Command="{Binding CancelCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <LucideIcon Kind="X" />
-                            <Label Content="Cancel" />
-                        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}" Margin="0,16,0,0">
+            <!-- Fields -->
+            <Grid Grid.Column="0"
+                  ColumnDefinitions="*,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="{DynamicResource SpaceLg}"
+                  RowSpacing="{DynamicResource SpaceLg}">
+                <TextBox Grid.Row="0" Grid.Column="0"
+                         PlaceholderText="Parent Facility"
+                         shadUi:ControlAssist.Label="Parent Facility *"
+                         Text="{Binding FacilityName}" />
+                <TextBox Grid.Row="0" Grid.Column="1"
+                         PlaceholderText="Site Name"
+                         shadUi:ControlAssist.Label="Site Name *"
+                         Text="{Binding Name}" />
+                <TextBox Grid.Row="1" Grid.Column="0"
+                         PlaceholderText="Address Line 1"
+                         shadUi:ControlAssist.Label="Address Line 1 *"
+                         Text="{Binding Al1}" />
+                <TextBox Grid.Row="1" Grid.Column="1"
+                         PlaceholderText="Address Line 2"
+                         shadUi:ControlAssist.Label="Address Line 2"
+                         Text="{Binding Al2}" />
+                <TextBox Grid.Row="2" Grid.Column="0"
+                         PlaceholderText="City"
+                         shadUi:ControlAssist.Label="City *"
+                         Text="{Binding City}" />
+                <ComboBox Grid.Row="2" Grid.Column="1"
+                          HorizontalAlignment="Stretch"
+                          PlaceholderText="Select a state"
+                          shadUi:ControlAssist.Label="State *"
+                          ItemsSource="{Binding StateOptions}"
+                          SelectedItem="{Binding State}" />
+                <TextBox Grid.Row="3" Grid.Column="0"
+                         PlaceholderText="ZIP code"
+                         shadUi:ControlAssist.Label="ZIP *"
+                         Text="{Binding Zip}" />
+                <TextBox Grid.Row="3" Grid.Column="1"
+                         PlaceholderText="Short abbreviation"
+                         shadUi:ControlAssist.Label="Shortcode *"
+                         Text="{Binding Shortcode}" />
+                <TextBox Grid.Row="4" Grid.Column="0"
+                         PlaceholderText="Physicist responsible for this site"
+                         shadUi:ControlAssist.Label="Primary Physicist"
+                         Text="{Binding Owner}" />
+            </Grid>
+
+            <!-- Photo -->
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="SITE PHOTO" />
+                <Border Classes="PhotoFrame"
+                        Width="{DynamicResource PhotoSize}"
+                        Height="{DynamicResource PhotoSize}">
+                    <Button Classes="PhotoPicker"
+                            ToolTip.Tip="Choose a photo"
+                            Command="{Binding LoadImageCommand}"
+                            CommandParameter="{Binding $self}">
+                        <Grid>
+                            <Image Source="{Binding Photo}"
+                                   Stretch="UniformToFill"
+                                   IsVisible="{Binding isPhoto}" />
+                            <StackPanel Spacing="8"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        IsVisible="{Binding !isPhoto}">
+                                <LucideIcon Kind="ImagePlus" Size="48"
+                                            HorizontalAlignment="Center"
+                                            Foreground="{DynamicResource MutedColor}" />
+                                <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="Click to choose a photo" />
+                            </StackPanel>
+                        </Grid>
                     </Button>
-                    <Button Background="{DynamicResource ButtonBackground}"
-                            Foreground="{DynamicResource ForegroundColor}"
-                            Command="{Binding AddFacilityCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <LucideIcon Kind="Plus" />
-                            <Label Content="Add New Site" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </shadUi:Card.Footer>
-        </shadUi:Card>
-    </Border>
+                </Border>
+                <TextBlock Classes="Hint" HorizontalAlignment="Center"
+                           IsVisible="{Binding isPhoto}"
+                           Text="Click the photo to replace it" />
+            </StackPanel>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}"
+                           Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}"
+                           Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding AddFacilityCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add Site" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

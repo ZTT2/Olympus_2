@@ -1,4 +1,6 @@
 using System;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -10,11 +12,13 @@ namespace Olympus_2.ViewModels;
 
 public partial class MainViewModel : PageViewModel
 {
-    [ObservableProperty] private PageViewModel _currentPage;
+    // Assigned by GoToLogin() in the constructor.
+    [ObservableProperty] private PageViewModel _currentPage = null!;
 
+    /// <summary>The signed-in account; null on the login screen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsersName))]
-    private User _currentUser;
+    [NotifyPropertyChangedFor(nameof(UsersName), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(IsSignedIn))]
+    private User? _currentUser;
 
 
     [ObservableProperty] private DialogManager _dialog;
@@ -30,12 +34,42 @@ public partial class MainViewModel : PageViewModel
         _pageFactory = pageFactory;
         _dialog = new DialogManager();
         _toastManager = new ToastManager();
+        UserAuthentication.CurrentUserUpdated += (_, _) => RefreshCurrentUser();
         GoToLogin();
     }
 
 
-    public string UsersName => String.IsNullOrWhiteSpace(CurrentUser.Title) ? string.Concat(CurrentUser.FirstName, " ", CurrentUser.LastName):
-        string.Concat(CurrentUser.FirstName, " ", CurrentUser.LastName, ", ", CurrentUser.Title);
+    public string UsersName => CurrentUser is null
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(CurrentUser.Title)
+            ? CurrentUser.DisplayName
+            : string.Concat(CurrentUser.DisplayName, ", ", CurrentUser.Title);
+
+    public bool IsSignedIn => CurrentUser is not null;
+
+    /// <summary>Access level 0: shows the Admin page button.</summary>
+    public bool IsAdministrator => CurrentUser?.IsAdministrator == true;
+
+    /// <summary>Administrators and physicists: shows the Physicist Applications group in the sidebar.</summary>
+    public bool CanUsePhysicistApplications => CurrentUser?.CanUsePhysicistApplications == true;
+
+    /// <summary>Re-reads the signed-in account (after editing your own profile in Settings).</summary>
+    public void RefreshCurrentUser()
+    {
+        if (CurrentUser?.UserId is not { } id) return;
+        try
+        {
+            if (new UserManager().GetUser(id) is { } fresh)
+            {
+                GlobalConfig.currentUser = fresh;
+                CurrentUser = fresh;
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not reload the signed-in account: {e.Message}");
+        }
+    }
 
     [RelayCommand]
     private void GoToLogin()
@@ -47,51 +81,109 @@ public partial class MainViewModel : PageViewModel
     [RelayCommand]
     private void GoToHome()
     {
-        CurrentPage = _pageFactory.GetPageViewModel(ApplicationPageNames.Home);
+        var home = _pageFactory.GetPageViewModel(ApplicationPageNames.Home);
+        // Every sign-in starts on its start page (the home page is kept between sign-ins).
+        if (home is HomeViewModel h) h.ShowStartPage();
+        CurrentPage = home;
     }
+
+    /// <summary>Signs out: clears the current user and returns to the login screen.</summary>
+    [RelayCommand]
+    private void Logout()
+    {
+        UserAuthentication.Logout();
+        CurrentUser = null;
+        GoToLogin();
+    }
+
+    /// <summary>Closes Olympus completely (from the sidebar menu, which is already a deliberate choice).</summary>
+    [RelayCommand]
+    private void Exit() => ExitApplication();
     
     [RelayCommand]
     private void ExitApplicationDialog()
     {
-        _dialog.CreateDialog(
+        Dialog.CreateDialog(
             "Exiting Application", "Are you sure you want to exit the application?").WithPrimaryButton(
-            "Exit Application", () => Environment.Exit(0),
+            "Exit Application", ExitApplication,
             DialogButtonStyle.Destructive).WithCancelButton("Cancel").Show();
     }
 
-    [RelayCommand]
-    private void Login(object? Parameters)
+    /// <summary>
+    /// Shuts down through the Avalonia lifetime so windows close cleanly on every OS
+    /// (Environment.Exit skips that, which on macOS can leave the dock icon in a bad state).
+    /// </summary>
+    private static void ExitApplication()
     {
-        var parameters = Parameters == null ? new[] { "", "" } : Parameters as string[];
-        
-        var username = parameters[0];
-        var password = parameters[1];
-        
-        if (username == "" || username == null)
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            ToastManager.CreateToast("Login failed")
-                .WithContent("Username cannot be blank")
-                .WithDelay(1.5)
-                .OnBottomRight()
-                .Show();
-        }
-
-        else if (password == "" || password == null)
-        {
-            ToastManager.CreateToast("Login failed")
-                .WithContent("Password cannot be blank")
-                .WithDelay(1.5)
-                .OnBottomRight()
-                .Show();
+            if (!desktop.TryShutdown())
+                Environment.Exit(0);
         }
         else
         {
-            if (UserAuthentication.TryLogin(username, password, GlobalConfig.appState))
+            Environment.Exit(0);
+        }
+    }
+
+    /// <summary>
+    /// Sign In (button or Enter). For an account that must change its password, the login screen moves to
+    /// a "choose a new password" step and the same command then saves it and opens the app.
+    /// </summary>
+    [RelayCommand]
+    private void Login(object? Parameters)
+    {
+        if (CurrentPage is LoginViewModel { IsPasswordChangeRequired: true } changing)
+        {
+            if (changing.TryCompletePasswordChange() is { } changed)
             {
+                CurrentUser = changed;
+                GoToHome();
+                ToastManager.CreateToast("Password changed")
+                    .WithContent("Your new password is saved.")
+                    .WithDelay(2)
+                    .OnBottomRight()
+                    .ShowSuccess();
+            }
+
+            return;
+        }
+
+        var parameters = Parameters as string[] ?? new[] { "", "" };
+        var username = parameters.Length > 0 ? parameters[0] : null;
+        var password = parameters.Length > 1 ? parameters[1] : null;
+
+        if (string.IsNullOrEmpty(username))
+        {
+            LoginFailed("Username cannot be blank", 1.5);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(password))
+        {
+            LoginFailed("Password cannot be blank", 1.5);
+            return;
+        }
+
+        switch (UserAuthentication.SignIn(username, password, out var account))
+        {
+            case SignInResult.Succeeded:
                 CurrentUser = GlobalConfig.currentUser;
                 GoToHome();
-            }
+                break;
+            case SignInResult.PasswordChangeRequired when CurrentPage is LoginViewModel login:
+                login.BeginPasswordChange(account!);
+                break;
+            default:
+                LoginFailed("Incorrect username or password", 2);
+                break;
         }
-        
     }
+
+    private void LoginFailed(string message, double seconds) =>
+        ToastManager.CreateToast("Login failed")
+            .WithContent(message)
+            .WithDelay(seconds)
+            .OnBottomRight()
+            .Show();
 }

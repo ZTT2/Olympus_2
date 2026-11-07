@@ -7,64 +7,119 @@
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.LoginView"
              x:DataType="viewmodel:LoginViewModel">
-    
+
     <UserControl.KeyBindings>
-        <KeyBinding Gesture="Return" 
-                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}" 
-                    CommandParameter="{Binding LoginParameters}"/>
-        <KeyBinding Gesture="Escape" 
+        <KeyBinding Gesture="Return"
+                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
+                    CommandParameter="{Binding LoginParameters}" />
+        <KeyBinding Gesture="Escape"
                     Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}" />
     </UserControl.KeyBindings>
-    
-    
-    <Border Background="{DynamicResource WindowBackgroundColor}">
-        <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" >
+
+    <Grid Background="{DynamicResource WindowBackgroundColor}" RowDefinitions="*,Auto">
+        <shadUi:Card Grid.Row="0"
+                     Width="480"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center">
             <shadUi:Card.Header>
-                <StackPanel>
-                    <Image Source="../Assets/Logos/Olympus Logo.png" Width="600" Margin="0 0 0 32"/>
-                    <shadUi:CardTitle>Welcome to Olympus!</shadUi:CardTitle>
-                    <shadUi:CardDescription>Please Enter Your Login Credentials Below:</shadUi:CardDescription>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <!-- Light artwork on the dark theme, dark artwork on the light theme -->
+                    <Panel Width="360" HorizontalAlignment="Center" Margin="0,8,0,24">
+                        <Image Name="LogoForDark" Source="../Assets/Logos/Olympus Logo.png"
+                               IsVisible="{DynamicResource IsDarkTheme}" />
+                        <Image Source="../Assets/Logos/Olympus Logo Dark.png"
+                               IsVisible="{Binding !#LogoForDark.IsVisible}" />
+                    </Panel>
+                    <shadUi:CardTitle Content="{Binding Title}" />
+                    <shadUi:CardDescription>
+                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                    </shadUi:CardDescription>
                 </StackPanel>
             </shadUi:Card.Header>
-            <StackPanel Spacing="16">
-                <TextBox PlaceholderText="Username" shadUi:ControlAssist.Label="Name" 
-                         Text="{Binding UsernameText}"/>
-                <TextBox PlaceholderText="Password" shadUi:ControlAssist.Label="Password"
-                         Text="{Binding PasswordText}"/>
-                
-            </StackPanel>
+
+            <Panel Margin="0,8,0,0">
+                <!-- Step 1: sign in -->
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSigningIn}">
+                    <TextBox PlaceholderText="Username"
+                             shadUi:ControlAssist.Label="Username"
+                             Text="{Binding UsernameText}" />
+                    <TextBox PlaceholderText="Password"
+                             shadUi:ControlAssist.Label="Password"
+                             PasswordChar="•"
+                             Text="{Binding PasswordText}" />
+                </StackPanel>
+
+                <!-- Step 2: the account must choose a new password before the app opens -->
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsPasswordChangeRequired}">
+                    <TextBox shadUi:ControlAssist.Label="Username"
+                             Text="{Binding UsernameText}"
+                             IsReadOnly="True"
+                             Focusable="False" />
+                    <TextBox Name="NewPasswordBox"
+                             PlaceholderText="New password"
+                             shadUi:ControlAssist.Label="New password"
+                             PasswordChar="•"
+                             Text="{Binding NewPassword}" />
+                    <TextBox PlaceholderText="Confirm new password"
+                             shadUi:ControlAssist.Label="Confirm new password"
+                             PasswordChar="•"
+                             Text="{Binding ConfirmNewPassword}" />
+                    <TextBlock Classes="Hint" Text="{Binding PasswordRules}" TextWrapping="Wrap" />
+                    <TextBlock Foreground="{DynamicResource ErrorColor}"
+                               Text="{Binding PasswordChangeMessage}"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding HasPasswordChangeMessage}" />
+                </StackPanel>
+            </Panel>
+
             <shadUi:Card.Footer>
-                <DockPanel>
-                    <Button
-                        Classes="Outline"
-                        HorizontalAlignment="Left"
-                        Margin="0,20,0,0"
-                        FontWeight="Bold"
-                        Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <LucideIcon Kind="LogOut"/>
-                            <Label>
-                                Exit
-                            </Label>
-                        </StackPanel>
-                        
-                    </Button>
-                    <Button
-                        Classes="Primary"
-                        HorizontalAlignment="Right"
-                        Margin="0,20,0,0"
-                        FontWeight="Bold"
-                        Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
-                        CommandParameter="{Binding LoginParameters}">
-                        <StackPanel Orientation="Horizontal">
-                            <LucideIcon Kind="LogIn"/>
-                            <Label>
-                                Login
-                            </Label>
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
+                    <Button Grid.Column="0"
+                            Classes="Outline"
+                            IsVisible="{Binding IsSigningIn}"
+                            Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LogOut" />
+                            <TextBlock Text="Exit" />
                         </StackPanel>
                     </Button>
-                </DockPanel>
+                    <Button Grid.Column="0"
+                            Classes="Outline"
+                            IsVisible="{Binding IsPasswordChangeRequired}"
+                            Command="{Binding CancelPasswordChangeCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2"
+                            Classes="Primary"
+                            IsVisible="{Binding IsSigningIn}"
+                            Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
+                            CommandParameter="{Binding LoginParameters}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LogIn" />
+                            <TextBlock Text="Sign In" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2"
+                            Classes="Primary"
+                            IsVisible="{Binding IsPasswordChangeRequired}"
+                            Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
+                            CommandParameter="{Binding LoginParameters}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="KeyRound" />
+                            <TextBlock Text="Save and Sign In" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </shadUi:Card.Footer>
         </shadUi:Card>
-    </Border>
+
+        <TextBlock Grid.Row="1"
+                   Classes="Hint"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,24"
+                   Text="Press Enter to sign in  ·  Esc to exit" />
+    </Grid>
 </UserControl>

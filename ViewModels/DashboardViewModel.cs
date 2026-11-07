@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
+using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,21 +17,32 @@ using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>One slice of the modality breakdown (drives both the pie chart and its legend).</summary>
+public sealed record ModalitySlice(string Name, int Count, string Color)
+{
+    public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
+}
+
 public partial class DashboardViewModel : PageViewModel
 {
-    public ISeries[] Series { get; set; }
-        = new ISeries[]
-        {
-            new PieSeries<double> { Values = new double[] { 2 } },
-            new PieSeries<double> { Values = new double[] { 4 } },
-            new PieSeries<double> { Values = new double[] { 1 } },
-            new PieSeries<double> { Values = new double[] { 4 } },
-            new PieSeries<double> { Values = new double[] { 3 } }
-        };
+    // Grayscale ramp for chart slices, lightest first, to stay within the dark grayscale theme.
+    private static readonly string[] SliceColors =
+        { "#E8E8E8", "#C6C6CA", "#A6A6AB", "#88888D", "#6C6C71", "#545458", "#404044" };
+
+    public ISeries[] Series { get; set; } = Array.Empty<ISeries>();
+
+    /// <summary>Gap colour between pie slices: the card background of the current theme.</summary>
+    private static string SliceSeparatorColor =>
+        Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? "#FFFFFF" : "#151516";
+
+    public IReadOnlyList<ModalitySlice> ModalityBreakdown { get; private set; } = Array.Empty<ModalitySlice>();
 
     [ObservableProperty] private EquipmentManager _equipmentManager = new();
     [ObservableProperty] private int _subfacilityCount;
+    [ObservableProperty] private int _unitCount;
+    [ObservableProperty] private string _lastUpdated = string.Empty;
 
+    /* Calendar tasks (merged from the calendar feature) */
     [ObservableProperty] private DialogManager _dialog = new();
     [ObservableProperty] private ToastManager _toast = new();
 
@@ -54,15 +66,18 @@ public partial class DashboardViewModel : PageViewModel
     public ObservableCollection<CalendarTask> TasksForSelectedDate { get; } = new();
     public ObservableCollection<TaskAttachment> SelectedTaskAttachments { get; } = new();
 
+
+    public bool HasUnits => UnitCount > 0;
+
     public DashboardViewModel()
     {
-        Dialog.Register<TaskEditorView, TaskEditorViewModel>();
-        RefreshTasks();
+        Refresh();
     }
 
-    /* Calendar tasks */
+    private static User CurrentUser => GlobalConfig.currentUser ?? new User();
 
-    public bool IsAdmin => GlobalConfig.currentUser.IsAdmin;
+
+    public bool IsAdmin => CurrentUser.IsAdministrator;
     public string SelectedDateTitle => (SelectedDate ?? DateTime.Today).ToString("dddd, MMMM d, yyyy");
     public bool HasSelectedTask => SelectedTask is not null;
     public bool CanEditSelectedTask => IsAdmin && SelectedTask is not null;
@@ -75,7 +90,7 @@ public partial class DashboardViewModel : PageViewModel
     public bool CanApproveSelectedTask =>
         IsAdmin && SelectedTask is { IsCompleted: true, IsApproved: false };
 
-    private static int CurrentUserId => GlobalConfig.currentUser.UserId ?? -1;
+    private static int CurrentUserId => CurrentUser.UserId ?? -1;
 
     partial void OnSelectedDateChanged(DateTime? value) => RefreshTasks();
 
@@ -92,7 +107,7 @@ public partial class DashboardViewModel : PageViewModel
         // Task data is changing, so the marked-date cache must be rebuilt on the next layout.
         _markedRangeFirst = null;
 
-        var tasks = CalendarTaskRepository.GetTasksForDay(day, GlobalConfig.currentUser);
+        var tasks = CalendarTaskRepository.GetTasksForDay(day, CurrentUser);
 
         TasksForSelectedDate.Clear();
         foreach (var task in tasks)
@@ -120,7 +135,7 @@ public partial class DashboardViewModel : PageViewModel
     {
         if (_markedRangeFirst == firstDay.Date && _markedRangeLast == lastDay.Date) return;
 
-        _markedDays = CalendarTaskRepository.GetTaskDays(firstDay, lastDay, GlobalConfig.currentUser);
+        _markedDays = CalendarTaskRepository.GetTaskDays(firstDay, lastDay, CurrentUser);
         _markedRangeFirst = firstDay.Date;
         _markedRangeLast = lastDay.Date;
     }
@@ -201,5 +216,54 @@ public partial class DashboardViewModel : PageViewModel
             .WithContent(message)
             .DismissOnClick()
             .Show();
+    }
+
+    private void Refresh()
+    {
+        try
+        {
+            var sites = EquipmentManager.GetSites();
+            var units = EquipmentManager.GetUnits();
+            SubfacilityCount = sites.Count;
+            UnitCount = units.Count;
+
+            var groups = units
+                .GroupBy(u => Modalities.Normalize(u.Modality) ?? "Unspecified")
+                .Select(g => (Name: g.Key, Count: g.Count()))
+                .OrderByDescending(g => g.Count)
+                .ToList();
+
+            // Keep the chart readable: show the largest groups and fold the rest into "Other".
+            if (groups.Count > SliceColors.Length)
+            {
+                var head = groups.Take(SliceColors.Length - 1).ToList();
+                head.Add(("Other", groups.Skip(SliceColors.Length - 1).Sum(g => g.Count)));
+                groups = head;
+            }
+
+            ModalityBreakdown = groups
+                .Select((g, i) => new ModalitySlice(g.Name, g.Count, SliceColors[i]))
+                .ToList();
+
+            // The dark outline separates slices; with a single slice it would only draw a stray
+            // line from the centre to the edge, so leave it off.
+            var separate = ModalityBreakdown.Count > 1;
+            Series = ModalityBreakdown
+                .Select(s => (ISeries)new PieSeries<int>
+                {
+                    Values = new[] { s.Count },
+                    Name = s.Name,
+                    Fill = new SolidColorPaint(SKColor.Parse(s.Color)),
+                    Stroke = separate ? new SolidColorPaint(SKColor.Parse(SliceSeparatorColor)) { StrokeThickness = 2 } : null
+                })
+                .ToArray();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load dashboard data: {e.Message}");
+        }
+
+        LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
+        OnPropertyChanged(nameof(HasUnits));
     }
 }

@@ -1,5 +1,5 @@
 using System;
-using System.IO;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -30,6 +30,10 @@ public partial class App : Application
         collection.AddTransient<DashboardViewModel>();
         collection.AddSingleton<DialogManager>();
         collection.AddSingleton<ResourceViewModel>();
+        collection.AddTransient<ShieldingViewModel>();
+        collection.AddTransient<AdminViewModel>();
+        collection.AddTransient<SettingsViewModel>();
+        collection.AddTransient<ClientReportViewerViewModel>();
 
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
@@ -38,6 +42,10 @@ public partial class App : Application
             ApplicationPageNames.Dashboard => x.GetRequiredService<DashboardViewModel>(),
             ApplicationPageNames.EquipmentManager => x.GetRequiredService<EquipmentManagerViewModel>(),
             ApplicationPageNames.Resource => x.GetRequiredService<ResourceViewModel>(),
+            ApplicationPageNames.Shielding => x.GetRequiredService<ShieldingViewModel>(),
+            ApplicationPageNames.Admin => x.GetRequiredService<AdminViewModel>(),
+            ApplicationPageNames.Settings => x.GetRequiredService<SettingsViewModel>(),
+            ApplicationPageNames.ClientReportViewer => x.GetRequiredService<ClientReportViewerViewModel>(),
            
             _ => throw new InvalidOperationException()
             
@@ -47,36 +55,46 @@ public partial class App : Application
         
         var serviceProvider = collection.BuildServiceProvider();
 
-        Console.WriteLine(GlobalConfig.currentDBPath);
-        if (!File.Exists(GlobalConfig.currentDBPath))
+        Console.WriteLine($"[Olympus] OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
+        Console.WriteLine($"[Olympus] Data folder: {GlobalConfig.appFolder}");
+        Console.WriteLine($"[Olympus] Database: {GlobalConfig.currentDBPath}");
+
+        try
         {
-            new EquipmentManager().createTables();
+            // The data folder must exist before SQLite can create the database file
+            // (it does not exist yet on a fresh macOS/Linux install).
+            GlobalConfig.EnsureFolders();
+
+            // Creates missing tables and upgrades older databases; safe to run every time, and also
+            // repairs an empty/zero-byte file.
+            DatabaseSchema.EnsureCreated();
+
+            // Calendar task tables (CalendarTasks, CalendarTaskAttachments).
+            CalendarTaskRepository.EnsureTables();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not initialise local storage: {e}");
         }
 
-        // Runs every launch so databases created before tasks existed gain the new tables.
-        CalendarTaskRepository.EnsureTables();
-
-        if (!Directory.Exists(GlobalConfig.assetPath_Personnel))
+        try
         {
-            Directory.CreateDirectory(GlobalConfig.assetPath_Personnel);
+            // Writes the default test protocol files (TestProtocols/*.json) that are missing or outdated.
+            Models.Testing.TestProtocolService.EnsureFiles();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not prepare the test protocols: {e.Message}");
         }
 
-        if (!Directory.Exists(GlobalConfig.assetPath_Units))
-        {
-            Directory.CreateDirectory(GlobalConfig.assetPath_Units);
-        }
+        // Saved colour theme (Settings › Appearance); the XAML default is dark.
+        Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme);
 
-        if (!Directory.Exists(GlobalConfig.assetPath_Sites))
-        {
-            Directory.CreateDirectory(GlobalConfig.assetPath_Sites);
-        }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            
             desktop.MainWindow = new MainWindow
             {
                 DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
-                
             };
         }
 

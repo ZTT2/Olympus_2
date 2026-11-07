@@ -6,5 +6,9 @@ public enum ApplicationPageNames
     Dashboard,
     EquipmentManager,
     Home,
-    Resource
+    Resource,
+    Shielding,
+    Admin,
+    Settings,
+    ClientReportViewer
 }

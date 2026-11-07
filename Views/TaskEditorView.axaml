@@ -79,7 +79,7 @@
                             <Button Grid.Column="1"
                                     Command="{Binding AddImageCommand}"
                                     CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                    Background="{DynamicResource ButtonBackground}"
+                                    
                                     Foreground="{DynamicResource ForegroundColor}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <LucideIcon Kind="Image" />
@@ -137,7 +137,7 @@
                             <Label Content="Cancel" />
                         </StackPanel>
                     </Button>
-                    <Button Background="{DynamicResource ButtonBackground}"
+                    <Button 
                             Foreground="{DynamicResource ForegroundColor}"
                             Command="{Binding SaveCommand}">
                         <StackPanel Orientation="Horizontal">

@@ -1,25 +1,507 @@
 using System;
-using Avalonia.Media;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
 using Olympus_2.Models;
+using Olympus_2.Services;
+using Olympus_2.Views;
 using ShadUI;
-using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>
+/// Resources page: one tab per major modality. Each tab has a selector on the left (reference unit
+/// models or resources, chosen from a drop-down) and the selected entry's details on the right.
+/// </summary>
 public partial class ResourceViewModel : PageViewModel
 {
+    public const string ModelsView = "Reference Unit Models";
+    public const string ResourcesView = "Resources";
+
+    [ObservableProperty] private DialogManager _dialog;
+    [ObservableProperty] private ToastManager _toast;
+    [ObservableProperty] private ModalityResourcesViewModel? _selectedTab;
+
+    public ObservableCollection<ModalityResourcesViewModel> Tabs { get; } = new();
+
     public ResourceViewModel()
     {
-        
+        Dialog = new DialogManager();
+        Dialog.Register<ReferenceModelEditorView, ReferenceModelEditorViewModel>();
+        Dialog.Register<ResourceEditorView, ResourceEditorViewModel>();
+        Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Toast = new ToastManager();
+
+        foreach (var group in ModalityGroup.ResourceTabs)
+            Tabs.Add(new ModalityResourcesViewModel(group, this));
+        SelectedTab = Tabs.FirstOrDefault();
+        Reload();
     }
-    
-    
-};
 
+    /// <summary>Reloads every tab from the database.</summary>
+    [RelayCommand]
+    public void Reload()
+    {
+        List<ReferenceModel> models;
+        List<ResourceItem> resources;
+        try
+        {
+            var manager = new ReferenceDataManager();
+            models = manager.GetReferenceModels();
+            resources = manager.GetResources();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load reference data: {e.Message}");
+            models = new List<ReferenceModel>();
+            resources = new List<ResourceItem>();
+        }
 
-    
+        foreach (var tab in Tabs)
+            tab.Load(models.Where(m => string.Equals(m.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
+                resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    internal void Notify(string title, string message, bool success = true)
+    {
+        var toast = Toast.CreateToast(title).WithContent(message).DismissOnClick();
+        if (success) toast.ShowSuccess();
+        else toast.Show();
+    }
+}
+
+/// <summary>A label and value in the details panel.</summary>
+public sealed record DetailRow(string Label, string Value, bool IsEmpty = false);
+
+/// <summary>A titled group of rows in the details panel.</summary>
+public sealed record DetailSection(string Name, IReadOnlyList<DetailRow> Rows)
+{
+    public string Header => Name.ToUpperInvariant();
+}
+
+/// <summary>One modality tab of the Resources page.</summary>
+public partial class ModalityResourcesViewModel : ViewModelBase
+{
+    private readonly ResourceViewModel _page;
+    private string _filterText = string.Empty;
+
+    public ModalityResourcesViewModel(ModalityGroup group, ResourceViewModel page)
+    {
+        Group = group;
+        _page = page;
+        ViewOptions = group.IsGeneral
+            ? new[] { ResourceViewModel.ResourcesView }
+            : new[] { ResourceViewModel.ModelsView, ResourceViewModel.ResourcesView };
+        _selectedView = ViewOptions[0];
+        SubTypeFilterOptions = new[] { AllTypes }.Concat(ResourceSubTypes.For(group.Name)).ToArray();
+        ModelSource = BuildModelSource();
+        ResourceSource = BuildResourceSource();
+        ModelSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedModel();
+        ResourceSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedResource();
+    }
+
+    public ModalityGroup Group { get; }
+    public string Name => Group.Name;
+    public string ModelHeader => $"{Name.ToUpperInvariant()} REFERENCE MODEL";
+    public string ResourceHeader => $"{Name.ToUpperInvariant()} RESOURCE";
+
+    /// <summary>The General tab only has resources (reference models belong to a modality).</summary>
+    public bool IsGeneral => Group.IsGeneral;
+
+    /// <summary>Show the models / resources selector (not on the General tab, which has only resources).</summary>
+    public bool HasViewChoice => ViewOptions.Length > 1;
+
+    public string[] ViewOptions { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(ListTitle), nameof(CreateTip),
+        nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(EmptyListText), nameof(ShowEmptyList),
+        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText))]
+    private string _selectedView = ResourceViewModel.ModelsView;
+
+    public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView;
+    public bool IsResourcesView => !IsModelsView;
+
+    public string ListTitle => IsModelsView ? $"{Name} reference models" : $"{Name} resources";
+    public string CreateTip => IsModelsView ? "Create a reference model" : "Add a resource";
+    public string EditTip => IsModelsView ? "Edit the selected reference model" : "Edit the selected resource";
+    public string DeleteTip => IsModelsView ? "Delete the selected reference model" : "Delete the selected resource";
+    public string CreateText => IsModelsView ? "Create Reference Model" : "Add Resource";
+
+    // ------------------------------------------------------------- lists
+
+    public ObservableCollection<ReferenceModel> Models { get; } = new();
+    public ObservableCollection<ResourceItem> Resources { get; } = new();
+
+    public FlatTreeDataGridSource<ReferenceModel> ModelSource { get; }
+    public FlatTreeDataGridSource<ResourceItem> ResourceSource { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText))]
+    private int _modelCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText))]
+    private int _resourceCount;
+
+    public bool ShowEmptyList => IsModelsView ? ModelCount == 0 : ResourceCount == 0;
+
+    public string EmptyListText => IsModelsView
+        ? $"No {Name} reference models yet"
+        : $"No {Name} resources yet";
+
+    /// <summary>Resource types for the type filter: "All types" first.</summary>
+    public IReadOnlyList<string> SubTypeFilterOptions { get; }
+
+    public const string AllTypes = "All types";
+
+    [ObservableProperty] private string _subTypeFilter = AllTypes;
+
+    partial void OnSubTypeFilterChanged(string value) => ApplyFilters();
+
+    public string FilterText
+    {
+        get => _filterText;
+        set
+        {
+            if (!SetProperty(ref _filterText, value ?? string.Empty)) return;
+            ApplyFilters();
+        }
+    }
+
+    internal void Load(IEnumerable<ReferenceModel> models, IEnumerable<ResourceItem> resources)
+    {
+        Models.Clear();
+        foreach (var m in models) Models.Add(m);
+        Resources.Clear();
+        foreach (var r in resources) Resources.Add(r);
+        ModelCount = Models.Count;
+        ResourceCount = Resources.Count;
+        ApplyFilters();
+        UpdateSelectedModel();
+        UpdateSelectedResource();
+    }
+
+    private void ApplyFilters()
+    {
+        var text = _filterText.Trim();
+        if (text.Length == 0)
+            ModelSource.Filter(null);
+        else
+            ModelSource.Filter(m => Matches(m.Make, text) || Matches(m.Model, text) || Matches(m.UnitType, text) ||
+                                    m.Values.Values.Any(v => Matches(v, text)));
+        ModelSource.RefreshFilter();
+
+        var type = SubTypeFilter;
+        var allTypes = string.IsNullOrEmpty(type) || type == AllTypes;
+        if (text.Length == 0 && allTypes)
+            ResourceSource.Filter(null);
+        else
+            ResourceSource.Filter(r => (allTypes || string.Equals(r.SubType, type, StringComparison.OrdinalIgnoreCase)) &&
+                                       (text.Length == 0 || Matches(r.Title, text) || Matches(r.Publisher, text) ||
+                                        Matches(r.Description, text) || Matches(r.Year, text) || Matches(r.SubType, text)));
+        ResourceSource.RefreshFilter();
+    }
+
+    private static bool Matches(string? field, string filter) =>
+        field?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
+
+    private FlatTreeDataGridSource<ReferenceModel> BuildModelSource() =>
+        new FlatTreeDataGridSource<ReferenceModel>(Models)
+            .WithTextColumn("Make", m => m.Make, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Model", m => m.Model, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", m => m.UnitType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Filled", m => m.Completeness, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+
+    private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
+        new FlatTreeDataGridSource<ResourceItem>(Resources)
+            .WithTextColumn("Title", r => r.Title, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", r => r.SubType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Year", r => r.Year, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+
+    // ------------------------------------------------------------- selection and details
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedModel), nameof(CanEdit), nameof(ShowNoSelection))]
+    private ReferenceModel? _selectedModel;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedResource), nameof(CanEdit), nameof(ShowNoSelection),
+        nameof(CanOpenFile), nameof(CanView), nameof(CanOpenUrl), nameof(FileStatus))]
+    private ResourceItem? _selectedResource;
+
+    [ObservableProperty] private IReadOnlyList<DetailSection> _modelSections = Array.Empty<DetailSection>();
+
+    public bool HasSelectedModel => SelectedModel is not null;
+    public bool HasSelectedResource => SelectedResource is not null;
+    public bool CanEdit => IsModelsView ? HasSelectedModel : HasSelectedResource;
+
+    /// <summary>Show the "pick something" placeholder on the right while nothing is selected.</summary>
+    public bool ShowNoSelection => !CanEdit;
+
+    /// <summary>What deleting a resource does to its file, for the confirmation message.</summary>
+    public static string DeleteMessage(ResourceItem item) => item switch
+    {
+        { HasFile: false } => "The resource will be permanently removed.",
+        _ when ReferenceDataManager.IsInResourceLibrary(item.FilePath) =>
+            "The resource and its copy in the Olympus resources folder will be permanently removed.",
+        _ => "The resource will be removed from Olympus. The linked file itself is not deleted."
+    };
+
+    public string NoSelectionText => (IsModelsView, ShowEmptyList) switch
+    {
+        (true, true) => "A reference model's details appear here once you create one",
+        (true, false) => "Select a reference model to see its details",
+        (false, true) => "A resource's details appear here once you add one",
+        _ => "Select a resource to see its details"
+    };
+
+    public bool CanOpenFile => SelectedResource?.ResolvedFile is not null;
+
+    /// <summary>The file can be shown in the viewer dialog (unsupported types offer to open it elsewhere).</summary>
+    public bool CanView => CanOpenFile;
+
+    // ------------------------------------------------------------- reference model details tabs
+
+    public const int BasicDetailsTab = 0;
+    public const int PerformanceTab = 1;
+
+    public bool IsCt => string.Equals(Name, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase);
+
+    [ObservableProperty] private int _detailsTabIndex = BasicDetailsTab;
+
+    /// <summary>Read-only averages for the selected model, worked out when its tab is opened.</summary>
+    [ObservableProperty] private PerformanceAveragesViewModel? _selectedModelPerformance;
+
+    /// <summary>The selected CT model's default protocols, read-only.</summary>
+    [ObservableProperty] private CtProtocolsViewModel? _selectedModelProtocols;
+
+    partial void OnDetailsTabIndexChanged(int value)
+    {
+        if (value == PerformanceTab) EnsurePerformance();
+    }
+
+    private void EnsurePerformance()
+    {
+        if (SelectedModel is { } m && SelectedModelPerformance is null)
+            SelectedModelPerformance = PerformanceAveragesViewModel.For(m.Modality, m.Make, m.Model, m.Id);
+    }
+    public bool CanOpenUrl => SelectedResource?.HasUrl == true;
+
+    public string FileStatus => SelectedResource switch
+    {
+        null => string.Empty,
+        { HasFile: false } => "No file — web link only",
+        { FileMissing: true } r => $"File not found: {r.FilePath}",
+        { } r when ReferenceDataManager.IsInResourceLibrary(r.FilePath) => "Stored in the Olympus resources folder",
+        _ => "Linked from its original location"
+    };
+
+    private void UpdateSelectedModel()
+    {
+        SelectedModel = ModelSource.RowSelection?.SelectedItem;
+        ModelSections = SelectedModel is null ? Array.Empty<DetailSection>() : BuildSections(SelectedModel);
+        SelectedModelProtocols = IsCt && SelectedModel is { } model ? new CtProtocolsViewModel(model, editable: false) : null;
+        SelectedModelPerformance = null;
+        if (DetailsTabIndex == PerformanceTab) EnsurePerformance();
+    }
+
+    private void UpdateSelectedResource() => SelectedResource = ResourceSource.RowSelection?.SelectedItem;
+
+    /// <summary>Details of a model grouped by schema section; values for fields no longer in the schema go under "Other".</summary>
+    public static IReadOnlyList<DetailSection> BuildSections(ReferenceModel model)
+    {
+        var fields = ReferenceModelSchema.FieldsFor(model.Modality);
+        var sections = new List<DetailSection>
+        {
+            new("Unit", new[]
+            {
+                Row("Make", model.Make), Row("Model", model.Model), Row("Unit type", model.UnitType),
+                Row("Last modified", model.ModifiedDisplay == "—" ? null : model.ModifiedDisplay)
+            })
+        };
+
+        foreach (var section in ReferenceModelSchema.SectionsFor(model.Modality))
+            sections.Add(new DetailSection(section, fields.Where(f => f.Section == section)
+                .Select(f => Row(f.DisplayLabel, model[f.Key])).ToList()));
+
+        var known = fields.Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var other = model.Values.Where(kv => !known.Contains(kv.Key) && !CtProtocols.IsProtocolKey(kv.Key))
+            .Select(kv => Row(kv.Key, kv.Value)).ToList();
+        if (other.Count > 0) sections.Add(new DetailSection("Other", other));
+        return sections;
+    }
+
+    private static DetailRow Row(string label, string? value) =>
+        string.IsNullOrWhiteSpace(value) ? new DetailRow(label, "—", true) : new DetailRow(label, value.Trim());
+
+    // ------------------------------------------------------------- commands
+
+    [RelayCommand]
+    private void Create()
+    {
+        if (IsModelsView)
+            OpenModelEditor(null);
+        else
+            OpenResourceEditor(null);
+    }
+
+    [RelayCommand]
+    private void Edit()
+    {
+        if (IsModelsView && SelectedModel is { } m)
+            OpenModelEditor(m);
+        else if (IsResourcesView && SelectedResource is { } r)
+            OpenResourceEditor(r);
+    }
+
+    [RelayCommand]
+    private void Delete()
+    {
+        if (IsModelsView && SelectedModel is { } model)
+            Confirm($"Delete {model.DisplayName}?",
+                "The reference model and all of its recorded information will be permanently removed.",
+                () =>
+                {
+                    new ReferenceDataManager().DeleteReferenceModel(model.Id);
+                    Models.Remove(model);
+                    ModelCount = Models.Count;
+                    return "Reference model deleted";
+                });
+        else if (IsResourcesView && SelectedResource is { } item)
+            Confirm($"Delete \"{item.Title}\"?",
+                DeleteMessage(item),
+                () =>
+                {
+                    new ReferenceDataManager().DeleteResource(item);
+                    Resources.Remove(item);
+                    ResourceCount = Resources.Count;
+                    return "Resource deleted";
+                });
+    }
+
+    [RelayCommand]
+    private async Task OpenFile(Control? anchor)
+    {
+        if (SelectedResource?.ResolvedFile is not { } file || !await LauncherService.OpenFileAsync(anchor, file))
+            _page.Notify("Resources", "The file could not be opened.", success: false);
+    }
+
+    /// <summary>Shows the selected resource's file in the viewer dialog.</summary>
+    [RelayCommand]
+    private void View()
+    {
+        if (SelectedResource is not { ResolvedFile: { } file } item)
+        {
+            _page.Notify("Resources", "The file could not be found.", success: false);
+            return;
+        }
+
+        var viewer = new DocumentViewerViewModel(_page.Dialog, string.IsNullOrWhiteSpace(item.Title) ? item.FileName : item.Title, file);
+        _page.Dialog.CreateDialog(viewer).Dismissible().Show();
+        _ = viewer.LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenFolder(Control? anchor)
+    {
+        if (SelectedResource?.ResolvedFile is not { } file || !await LauncherService.OpenFolderAsync(anchor, file))
+            _page.Notify("Resources", "The folder could not be opened.", success: false);
+    }
+
+    [RelayCommand]
+    private async Task OpenUrl(Control? anchor)
+    {
+        if (!await LauncherService.OpenUrlAsync(anchor, SelectedResource?.Url))
+            _page.Notify("Resources", "The web address could not be opened.", success: false);
+    }
+
+    private void Confirm(string title, string message, Func<string> action)
+    {
+        var dialog = _page.Dialog;
+        dialog.CreateDialog(title, message)
+            .WithPrimaryButton("Delete", () =>
+                {
+                    try
+                    {
+                        _page.Notify("Resources", action());
+                    }
+                    catch (Exception e)
+                    {
+                        _page.Notify("Resources", $"Could not delete: {e.Message}", success: false);
+                    }
+
+                    dialog.Close(true);
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    private void OpenModelEditor(ReferenceModel? existing)
+    {
+        var editor = new ReferenceModelEditorViewModel(_page.Dialog, Name, existing);
+        _page.Dialog.CreateDialog(editor)
+            .Dismissible()
+            .WithSuccessCallback(_ =>
+            {
+                if (editor.Result is not { } saved) return;
+                ReplaceOrAdd(Models, existing, saved);
+                ModelCount = Models.Count;
+                Select(ModelSource, saved);
+                UpdateSelectedModel();
+                _page.Notify("Resources", existing is null ? "Reference model created" : "Reference model saved");
+            })
+            .Show();
+    }
+
+    private void OpenResourceEditor(ResourceItem? existing)
+    {
+        var editor = new ResourceEditorViewModel(_page.Dialog, Name, existing);
+        _page.Dialog.CreateDialog(editor)
+            .Dismissible()
+            .WithSuccessCallback(_ =>
+            {
+                if (editor.Result is not { } saved) return;
+                ReplaceOrAdd(Resources, existing, saved);
+                ResourceCount = Resources.Count;
+                Select(ResourceSource, saved);
+                UpdateSelectedResource();
+                _page.Notify("Resources", existing is null ? "Resource added" : "Resource saved");
+            })
+            .Show();
+    }
+
+    /// <summary>Puts a saved item in the list: replaces the edited one (so its row refreshes) or appends a new one.</summary>
+    internal static void ReplaceOrAdd<T>(ObservableCollection<T> list, T? existing, T saved) where T : class
+    {
+        var index = existing is null ? -1 : list.IndexOf(existing);
+        if (index >= 0) list[index] = saved;
+        else list.Add(saved);
+    }
+
+    private static void Select<T>(FlatTreeDataGridSource<T> source, T item) where T : class
+    {
+        try
+        {
+            for (var i = 0; i < source.Rows.Count; i++)
+            {
+                if (!ReferenceEquals(source.Rows[i].Model, item)) continue;
+                source.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(i);
+                return;
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not select the saved entry: {e.Message}");
+        }
+    }
+
+    partial void OnSelectedViewChanged(string value) => ApplyFilters();
+}

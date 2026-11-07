@@ -1,5 +1,6 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using Microsoft.VisualBasic;
 
 namespace Olympus_2.Models;
 
@@ -21,22 +22,73 @@ public class User
     public string? AvatarPath { get; set; }
     public string? Title { get; set; }
     public string? Role { get; set; }
-    
+
+    /// <summary>0 = administrator; see <see cref="AccessLevels"/>.</summary>
     public int? AccessLevel { get; set; }
-    public DateAndTime LastLogin { get; set; }
 
-    /// <summary>The seeded "Admin" account is the only one created with AccessLevel 0.</summary>
-    public const int AdminAccessLevel = 0;
+    public DateTime? LastLogin { get; set; }
 
-    public bool IsAdmin => AccessLevel == AdminAccessLevel;
+    /// <summary>The user must choose a new password (set for new accounts and password resets).</summary>
+    public bool PasswordResetRequired { get; set; }
 
+    public bool IsAdministrator => AccessLevel == AccessLevels.Administrator;
+
+    /// <summary>Administrators and physicists; clients only see the client applications.</summary>
+    public bool CanUsePhysicistApplications => AccessLevels.CanUsePhysicistApplications(AccessLevel);
+
+    /// <summary>"First Last", falling back to the username.</summary>
     public string DisplayName
     {
         get
         {
-            var name = string.Join(" ", new[] { FirstName, LastName }
-                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            var name = string.Join(" ", new[] { FirstName, LastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
             return name.Length > 0 ? name : Username ?? string.Empty;
         }
     }
+
+    public string AccessLevelName => AccessLevels.Name(AccessLevel);
+
+    public string LastLoginDisplay =>
+        LastLogin?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture) ?? "Never";
+
+    public User Clone() => (User)MemberwiseClone();
+}
+
+/// <summary>
+/// User access levels. Lower numbers have more rights:
+/// <list type="bullet">
+/// <item>0 Administrator: everything, including the Admin page.</item>
+/// <item>1 Physicist: the physicist and client applications.</item>
+/// <item>2 Client: the client applications only.</item>
+/// </list>
+/// Everyone can use the Settings page for their own account.
+/// </summary>
+public static class AccessLevels
+{
+    public const int Administrator = 0;
+    public const int Physicist = 1;
+    public const int Client = 2;
+
+    /// <summary>New accounts start here unless the administrator chooses otherwise.</summary>
+    public const int Default = Physicist;
+
+    public static readonly IReadOnlyList<KeyValuePair<int, string>> All = new[]
+    {
+        new KeyValuePair<int, string>(Administrator, "Administrator"),
+        new KeyValuePair<int, string>(Physicist, "Physicist"),
+        new KeyValuePair<int, string>(Client, "Client")
+    };
+
+    public static string Name(int? level) =>
+        level is { } l && All.FirstOrDefault(a => a.Key == l) is { Value: { } name } ? name : $"Level {level?.ToString() ?? "—"}";
+
+    public static IReadOnlyList<string> Names => All.Select(a => a.Value).ToArray();
+
+    public static int FromName(string? name) =>
+        All.FirstOrDefault(a => string.Equals(a.Value, name, StringComparison.OrdinalIgnoreCase)) is { Value: not null } m
+            ? m.Key
+            : Default;
+
+    /// <summary>Equipment Manager, Shielding, Resources and the Dashboard. Unknown levels get the least access.</summary>
+    public static bool CanUsePhysicistApplications(int? level) => level is Administrator or Physicist;
 }

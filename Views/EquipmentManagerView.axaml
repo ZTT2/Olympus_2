@@ -3,660 +3,403 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="2540" d:DesignHeight="1440"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:EquipmentManagerViewModel"
              x:Class="Olympus_2.Views.EquipmentManagerView"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
 
-    <Border>
-        <!-- Facilities Manager-->
-        <Grid RowDefinitions="*, *">
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
 
-            <!-- Top Panel-->
-            <StackPanel Grid.Row="0">
-                <Grid RowDefinitions="*" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto, *" Height="350">
-                    <!-- Facility Image -->
-                    <Border Grid.Row="0" Grid.Column="0" IsVisible="True"
-                            BorderBrush="{DynamicResource BorderColor}" BorderThickness="2" Margin="20"
-                            Background="{DynamicResource CardBackgroundColor}"
-                            CornerRadius="{DynamicResource 3XLCornerRadius}"
-                            ClipToBounds="True"
-                            Height="320"
-                            Width="320" Padding="2">
-                        <Grid>
-                            <Image Source="{Binding SitePhoto}"
-                                   ClipToBounds="True"
-                                   Height="320"
-                                   Width="320"
-                                   IsVisible="{Binding SiteImageExists}" />
-                            <LucideIcon Kind="Camera" Height="256" Width="256"
-                                        Foreground="{DynamicResource ForegroundLeadColor}"
-                                        IsVisible="{Binding !SiteImageExists}" />
-                        </Grid>
-                    </Border>
+        <!-- ================= Selected site summary ================= -->
+        <Border Grid.Row="0" Classes="Panel Padded">
+            <Grid ColumnDefinitions="Auto,2*,Auto,3*,Auto,1.4*" ColumnSpacing="{DynamicResource SpaceXl}">
 
-                    <!-- Basic Site Data -->
-                    <StackPanel Grid.Column="1" Grid.Row="0" Margin="20">
-                        <Label Foreground="{DynamicResource ForegroundColor}"
-                               FontSize="22"
-                               VerticalAlignment="Center"
-                               FontWeight="DemiBold"
-                               Content="{Binding SiteName}" />
-                        <Label Content="{Binding SiteAddress}"
-                               Foreground="{DynamicResource ForegroundLeadColor}"
-                               FontSize="18"
-                               Margin="20 -6 0 0" />
+                <!-- Site photo -->
+                <Border Grid.Column="0" Classes="PhotoFrame"
+                        Width="{DynamicResource PhotoSize}" Height="{DynamicResource PhotoSize}">
+                    <Grid>
+                        <Image Source="{Binding SitePhoto}" Stretch="UniformToFill"
+                               IsVisible="{Binding SiteImageExists}" />
+                        <LucideIcon Kind="Hospital" Size="72"
+                                    Foreground="{DynamicResource MutedColor}"
+                                    IsVisible="{Binding !SiteImageExists}" />
+                    </Grid>
+                </Border>
 
-                        <StackPanel Orientation="Horizontal">
-                            <Label Content="Parent Facility:" FontSize="22" FontWeight="DemiBold"
-                                   Foreground="{DynamicResource ForegroundColor}"
-                                   VerticalAlignment="Bottom" />
-                            <Label Content="{Binding ParentFacility}"
-                                   Foreground="{DynamicResource ForegroundLeadColor}"
-                                   FontSize="22"
-                                   Margin="4 0 0 0"
-                                   VerticalAlignment="Bottom" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal">
-                            <Label Content="Shortcode:" FontSize="22" FontWeight="DemiBold"
-                                   Foreground="{DynamicResource ForegroundColor}"
-                                   VerticalAlignment="Bottom" />
-                            <Label Content="{Binding Shortcode}"
-                                   Foreground="{DynamicResource ForegroundLeadColor}"
-                                   FontSize="22"
-                                   Margin="4 0 0 0"
-                                   VerticalAlignment="Bottom" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <Label Content="Test Status:" FontSize="22" FontWeight="DemiBold"
-                                   Foreground="{DynamicResource ForegroundColor}"
-                                   VerticalAlignment="Bottom" />
-                            <Label Content="{Binding TestStatus}"
-                                   Foreground="{DynamicResource ForegroundLeadColor}"
-                                   FontSize="22"
-                                   Margin="4 0 0 0"
-                                   VerticalAlignment="Bottom" />
-                        </StackPanel>
+                <!-- Basic site data -->
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Top">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="GroupLabel" Text="SITE" />
+                        <TextBlock Classes="Title" Text="{Binding SiteName}" />
+                        <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SiteAddress}" />
                     </StackPanel>
-                    <Separator Grid.Column="2"
-                               Height="250"
-                               Width="2"
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                          RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding FacilitySelected}">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Parent Facility" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
+                                   Text="{Binding ParentFacility, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Shortcode" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
+                                   Text="{Binding Shortcode, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Test Status" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
+                                   Text="{Binding TestStatus, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Primary Physicist" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
+                                   Text="{Binding SiteOwner, TargetNullValue='—'}" />
+                    </Grid>
+                </StackPanel>
 
-                               Foreground="{DynamicResource ForegroundLeadColor}"
-                               CornerRadius="{DynamicResource 4XLCornerRadius}" />
-                    <Separator Grid.Column="4"
-                               Height="250"
-                               Width="2"
-                               Foreground="{DynamicResource ForegroundLeadColor}"
-                               CornerRadius="{DynamicResource 4XLCornerRadius}" />
-                    <!-- Detailed Site Data -->
-                    <StackPanel Grid.Column="3" HorizontalAlignment="Left" Margin="32 20">
-                        <StackPanel Orientation="Horizontal">
-                            <Label Content="Units at Site:" FontSize="22" FontWeight="DemiBold"
-                                   Foreground="{DynamicResource ForegroundColor}"
-                                   VerticalAlignment="Bottom" />
-                            <Label Content="{Binding TotalUnitCount}"
-                                   Foreground="{DynamicResource ForegroundLeadColor}"
-                                   FontSize="22"
-                                   Margin="4 0 0 0"
-                                   VerticalAlignment="Bottom" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <!-- First Unit Count Column-->
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="XRay:" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Room:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding XRayRoomCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Portable:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding XRayPortableCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="Fluoroscopy:" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="R/F Rooms:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding FluoroRoomCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="C-Arms:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding FluoroCArmCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Mini C-Arms:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding FluoroMiniCArmCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Cath Labs:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding FluoroCathLabCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                            </StackPanel>
+                <Rectangle Grid.Column="2" Classes="VDivider" />
 
-                            <!-- Second Unit Count Column-->
-
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="CT:" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding CTCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="16"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="MRI:" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding MRICount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="16"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="Ultrasound:" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding UltrasoundCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="16"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="Mammography:" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Mammography:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding MammoRoomCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Stereotactic:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding MammoStereotacticCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Monitors:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding MammoMonitorCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                            </StackPanel>
-
-                            <!--Third Unit Count Column-->
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="8 0 0 0">
-                                    <Label Content="Nuclear Medicine" FontSize="16" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="Gamma Cameras:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding NMGammaCameraCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="22 0 0 0">
-                                    <Label Content="PET Scanners:" FontSize="14" FontWeight="DemiBold"
-                                           Foreground="{DynamicResource ForegroundColor}"
-                                           VerticalAlignment="Bottom" />
-                                    <Label Content="{Binding NMPETCount}"
-                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                           FontSize="14"
-                                           Margin="4 0 0 0"
-                                           VerticalAlignment="Bottom" />
-                                </StackPanel>
-                            </StackPanel>
-                        </StackPanel>
+                <!-- Unit counts by modality -->
+                <Grid Grid.Column="3" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Row="0" Spacing="4">
+                        <TextBlock Classes="GroupLabel" Text="UNITS AT SITE" />
+                        <TextBlock Classes="Title" Text="{Binding TotalUnitCount}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="5" Margin="20">
-                        <StackPanel Orientation="Horizontal">
-                            <Label Content="POC Info:" FontSize="22" FontWeight="DemiBold"
-                                   Foreground="{DynamicResource ForegroundColor}"
-                                   VerticalAlignment="Bottom" />
-                            <Label Content=" POC Name"
-                                   Foreground="{DynamicResource ForegroundLeadColor}"
-                                   FontSize="22"
-                                   Margin="4 0 0 0"
-                                   VerticalAlignment="Bottom" />
-                        </StackPanel>
-                        <Label Content="EMail" FontSize="14" FontWeight="DemiBold"
-                               Foreground="{DynamicResource ForegroundLeadColor}"
-                               VerticalAlignment="Bottom"
-                               Margin="8 0 0 0" />
-                        <Label Content="Phone" FontSize="14" FontWeight="DemiBold"
-                               Foreground="{DynamicResource ForegroundLeadColor}"
-                               VerticalAlignment="Bottom"
-                               Margin="8 0 0 0" />
 
-                    </StackPanel>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource Space2Xl}">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Classes="GroupLabel" Text="X-RAY" />
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Rooms" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayRoomCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Portables" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayPortableCount}" />
+                            </Grid>
+
+                            <TextBlock Classes="GroupLabel" Margin="0,12,0,4" Text="FLUOROSCOPY" />
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="R/F Rooms" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroRoomCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="C-Arms" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCArmCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Mini C-Arms" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroMiniCArmCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Cath Labs" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCathLabCount}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="GroupLabel" Text="CT · MRI · ULTRASOUND" />
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="CT" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding CTCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="MRI" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MRICount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Ultrasound" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding UltrasoundCount}" />
+                            </Grid>
+
+                            <TextBlock Classes="GroupLabel" Margin="0,12,0,4" Text="MAMMOGRAPHY" />
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Rooms" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoRoomCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Stereotactic" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoStereotacticCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Monitors" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoMonitorCount}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE" />
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Gamma Cameras" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMGammaCameraCount}" />
+                            </Grid>
+                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="PET Scanners" />
+                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMPETCount}" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
 
-                <Separator Foreground="{DynamicResource ForegroundLeadColor}" Height="4" Width="2222"
-                           CornerRadius="{DynamicResource FullCornerRadius}" />
-            </StackPanel>
+                <Rectangle Grid.Column="4" Classes="VDivider" />
 
-            <Border Grid.Row="1" Margin="20">
-                <Grid RowDefinitions="Auto, *" ColumnDefinitions="700,700,*">
-                    <!-- Site Data Grid Top Command Panel-->
-                    <Border Grid.Row="0" Grid.Column="0" BorderThickness="2 2 2 0"
-                            BorderBrush="{DynamicResource BorderColor}" CornerRadius="14 0 0 0">
-                        <StackPanel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Center" Spacing="5"
-                                    Orientation="Horizontal" Margin="0 5">
-                            <!-- Site Filter -->
-                            <TextBox HorizontalAlignment="Left"
+                <!-- Point of contact (not yet stored in the database) -->
+                <StackPanel Grid.Column="5" Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="GroupLabel" Text="POINT OF CONTACT" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                        <LucideIcon Grid.Row="0" Grid.Column="0" Kind="MapPin" Size="16"
+                                    Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="Secondary" Text="POC name" />
+                        <LucideIcon Grid.Row="1" Grid.Column="0" Kind="Mail" Size="16"
+                                    Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="Secondary" Text="Email" />
+                        <LucideIcon Grid.Row="2" Grid.Column="0" Kind="Phone" Size="16"
+                                    Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="Secondary" Text="Phone" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= Sites | Units | Unit details ================= -->
+        <Grid Grid.Row="1" ColumnDefinitions="7*,7*,10*" ColumnSpacing="{DynamicResource SpaceLg}">
+
+            <!-- Sites -->
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Sites" />
+                            <TextBox Grid.Column="1"
+                                     MinWidth="{DynamicResource FilterBoxMinWidth}"
                                      VerticalContentAlignment="Center"
-                                     Text="{Binding SiteFilterString, Mode = TwoWay}"
-                                     PlaceholderText="Filter Sites"
-                                     Width="500"
-                                     CornerRadius="{DynamicResource XLCornerRadius}"
-                                     BorderBrush="{DynamicResource BorderColor}"
-                                     BorderThickness="2">
+                                     Text="{Binding SiteFilterString, Mode=TwoWay}"
+                                     PlaceholderText="Filter by name, shortcode, facility or state">
                                 <TextBox.InnerRightContent>
                                     <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                              Opacity="0.75"
-                                              Width="32"
+                                              Opacity="0.6" Width="14" Margin="0,0,10,0"
                                               IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
-
-                            <!-- Add Site Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource CardBackgroundColor}"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Add New Site"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Command="{Binding AddNewSiteCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <LucideIcon Kind="Plus" Foreground="{DynamicResource ForegroundColor}" />
-                                </StackPanel>
-                            </Button>
-
-                            <!-- Edit Site Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource CardBackgroundColor}"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Edit Selected Site Details"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Command="{Binding EditSelectedSiteCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <LucideIcon Kind="Pencil" Foreground="{DynamicResource ForegroundColor}" />
-
-                                </StackPanel>
-                            </Button>
-
-                            <!-- Delete Site Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource DestructiveColor}"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Delete Selected Site"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Foreground="{DynamicResource ForegroundColor}"
-                                    Command="{Binding DeleteSelectedSiteCommand}">
-
-                                <LucideIcon Kind="Trash" />
-                            </Button>
-                            <!-- Refresh Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource ButtonBackground}"
-                                    IsEnabled="True"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Refresh the view"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Foreground="{DynamicResource ForegroundColor}"
-                                    Command="{Binding LoadSourceCommand}">
-
-                                <LucideIcon Kind="RefreshCw" />
-                            </Button>
-                        </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Add new site"
+                                        Command="{Binding AddNewSiteCommand}">
+                                    <LucideIcon Kind="Plus" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit selected site"
+                                        IsEnabled="{Binding FacilitySelected}"
+                                        Command="{Binding EditSelectedSiteCommand}">
+                                    <LucideIcon Kind="Pencil" />
+                                </Button>
+                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete selected site"
+                                        IsEnabled="{Binding FacilitySelected}"
+                                        Command="{Binding DeleteSelectedSiteCommand}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload from database"
+                                        Command="{Binding LoadSourceCommand}">
+                                    <LucideIcon Kind="RefreshCw" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
                     </Border>
-
-                    <!-- Site Data Grid Panel-->
-                    <Border Grid.Row="1" Grid.Column="0"
-                            BorderBrush="{DynamicResource BorderColor}"
-                            BorderThickness="2"
-                            CornerRadius="0 0 0 14"
-                            Height="875">
-                        <StackPanel Orientation="Horizontal">
-                            <!-- Site Treedatagrid -->
-                            <TreeDataGrid Source="{Binding Source}"
-                                          SelectionMode="Row"
-                                          Name="SiteDataGrid"
-                                          Width="700" />
-                        </StackPanel>
-
-
-                    </Border>
-
-                    <!-- Unit Data Grid Top Command Panel-->
-
-                    <Border Grid.Row="0" Grid.Column="1" BorderThickness="2 2 2 0"
-                            BorderBrush="{DynamicResource BorderColor}" CornerRadius="0 0 0 0">
-                        <StackPanel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Center" Spacing="5"
-                                    Orientation="Horizontal" Margin="0 5">
-                            <!-- Unit Filter -->
-                            <TextBox HorizontalAlignment="Left"
-                                     VerticalContentAlignment="Center"
-                                     Text="{Binding UnitFilterString, Mode = TwoWay}"
-                                     PlaceholderText="Filter Units"
-                                     Width="500"
-                                     CornerRadius="{DynamicResource XLCornerRadius}"
-                                     BorderBrush="{DynamicResource BorderColor}"
-                                     BorderThickness="2"
-                                     IsEnabled="{Binding FacilitySelected}">
-                                <TextBox.InnerRightContent>
-                                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                              Opacity="0.75"
-                                              Width="32"
-                                              IsVisible="{Binding !IsUnitFiltering}" />
-                                </TextBox.InnerRightContent>
-                            </TextBox>
-
-                            <!-- Add Unit Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource CardBackgroundColor}"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Add Unit to the Selected Site"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Command="{Binding AddNewUnitCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <LucideIcon Kind="Plus" Foreground="{DynamicResource ForegroundColor}" />
-                                </StackPanel>
-                            </Button>
-                            <!-- Edit Unit Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource CardBackgroundColor}"
-                                    IsEnabled="{Binding UnitSelected}"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Edit the Selected Unit"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Command="{Binding EditSelectedUnitCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <LucideIcon Kind="Pencil" Foreground="{DynamicResource ForegroundColor}" />
-                                </StackPanel>
-                            </Button>
-                            <!-- Delete Unit Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource DestructiveColor}"
-                                    IsEnabled="{Binding UnitSelected}"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Delete the Selected Unit"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Command="{Binding DeleteSelectedUnitCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <LucideIcon Kind="Trash" Foreground="{DynamicResource ForegroundColor}" />
-
-                                </StackPanel>
-                            </Button>
-                            <!-- Refresh Button-->
-                            <Button CornerRadius="{DynamicResource XLCornerRadius}"
-                                    Background="{DynamicResource ButtonBackground}"
-                                    IsEnabled="True"
-                                    ToolTip.Placement="Top"
-                                    ToolTip.Tip="Refresh the view"
-                                    ToolTip.ShowDelay="75"
-                                    ToolTip.VerticalOffset="-5"
-                                    Foreground="{DynamicResource ForegroundColor}"
-                                    Command="{Binding LoadSourceCommand}">
-
-                                <LucideIcon Kind="RefreshCw" />
-                            </Button>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Unit Data Grid Panel-->
-                    <Border Grid.Row="1" Grid.Column="1"
-                            BorderBrush="{DynamicResource BorderColor}"
-                            BorderThickness="2"
-                            CornerRadius="0 0 0 0"
-                            Height="875">
-                        <StackPanel Orientation="Horizontal">
-                            <!-- Site Treedatagrid -->
-                            <TreeDataGrid Source="{Binding SourceUnit}"
-                                          SelectionMode="Row"
-                                          Width="700" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Selected Unit Details -->
-                    <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
-                            BorderBrush="{DynamicResource BorderColor}"
-                            BorderThickness="2"
-                            CornerRadius="0 14 14 0">
-                        <TabControl>
-
-                            <TabItem Header="Details">
-                                <Border IsVisible="{Binding UnitSelected}" Margin="20 10 20 20">
-                                    <StackPanel>
-                                        <Border Grid.Row="0" Grid.Column="0" IsVisible="True"
-                                                BorderBrush="{DynamicResource BorderColor}" BorderThickness="2"
-                                                Margin="20"
-                                                Background="{DynamicResource CardBackgroundColor}"
-                                                CornerRadius="{DynamicResource 3XLCornerRadius}"
-                                                ClipToBounds="True"
-                                                Height="320"
-                                                Width="320">
-                                            <Grid>
-                                                <Image Source="{Binding UnitPhoto}"
-                                                       ClipToBounds="True"
-                                                       Height="320"
-                                                       Width="320"
-                                                       IsVisible="{Binding UnitImageExists}" />
-                                                <LucideIcon Kind="Camera" Height="256" Width="256"
-                                                            Foreground="{DynamicResource ForegroundLeadColor}"
-                                                            IsVisible="{Binding !UnitImageExists}" />
-                                            </Grid>
-                                        </Border>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Label FontSize="24"
-                                                   FontWeight="DemiBold"
-                                                   Foreground="{DynamicResource ForegroundColor}"
-                                                   Content="{Binding SelectedUnitMake}" />
-                                            <Label FontSize="24"
-                                                   FontWeight="DemiBold"
-                                                   Foreground="{DynamicResource ForegroundColor}"
-                                                   Content="{Binding SelectedUnitModel}" />
-                                        </StackPanel>
-                                        <Separator Width="{Binding $parent[Grid].Width}" Height="2"
-                                                   Foreground="{DynamicResource ForegroundLeadColor}" />
-                                        <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                            <Label FontSize="20" FontWeight="DemiBold"
-                                                   Foreground="{DynamicResource ForegroundColor}"
-                                                   Content="{Binding SelectedUnitModality}" />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="32">
-                                            <StackPanel>
-
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Serial No.:"
-                                                           VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitSerialNumber}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Model No."
-                                                           VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitModelNumber}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Local ID:"
-                                                           VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitLocalID}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Department:"
-                                                           VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitDepartment}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                            <StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Room:"
-                                                           VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitRoomNumber}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Last Tested:" VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitLastTestDate}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="5 0 0 0">
-                                                    <Label FontSize="14" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundColor}"
-                                                           Content="Current Status:" VerticalContentAlignment="Bottom" />
-                                                    <Label FontSize="12" FontWeight="DemiBold"
-                                                           Foreground="{DynamicResource ForegroundLeadColor}"
-                                                           Content="{Binding SelectedUnitCurrentTestStatus}"
-                                                           VerticalContentAlignment="Bottom" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </StackPanel>
-                                        <Border Margin="12 24 12 12"
-                                                Background="{DynamicResource CardBackgroundColor}"
-                                                BorderBrush="{DynamicResource BorderColor}"
-                                                BorderThickness="2"
-                                                CornerRadius="{DynamicResource XLCornerRadius}">
-                                            <TextBlock Height="200" Foreground="{DynamicResource ForegroundColor}"
-                                                       Background="Transparent"
-                                                       Margin="10"
-                                                       TextWrapping="Wrap">
-                                                Notes go here
-                                            </TextBlock>
-                                        </Border>
-
-                                    </StackPanel>
-                                </Border>
-                            </TabItem>
-                            <TabItem Header="Reference Comparisons">
-                                <Border IsVisible="{Binding UnitSelected}" Margin="20 10 20 20">
-
-                                </Border>
-                            </TabItem>
-                            <TabItem Header="Reports">
-                                <Border IsVisible="{Binding UnitSelected}" Margin="20 10 20 20">
-
-                                </Border>
-                            </TabItem>
-                        </TabControl>
-                    </Border>
+                    <TreeDataGrid Grid.Row="1"
+                                  Name="SiteDataGrid"
+                                  Source="{Binding Source}"
+                                  SelectionMode="Row" />
                 </Grid>
             </Border>
 
-            <shadUi:DialogHost Manager="{Binding Dialog}" Grid.Row="0" Grid.RowSpan="2" />
-            <shadUi:ToastHost Manager="{Binding Toast}" />
+            <!-- Units -->
+            <Border Grid.Column="1" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Units" />
+                            <TextBox Grid.Column="1"
+                                     MinWidth="{DynamicResource FilterBoxMinWidth}"
+                                     VerticalContentAlignment="Center"
+                                     Text="{Binding UnitFilterString, Mode=TwoWay}"
+                                     PlaceholderText="Filter by modality, make, model or serial"
+                                     IsEnabled="{Binding FacilitySelected}">
+                                <TextBox.InnerRightContent>
+                                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
+                                              Opacity="0.6" Width="14" Margin="0,0,10,0"
+                                              IsVisible="{Binding !IsUnitFiltering}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton"
+                                        ToolTip.Tip="Summarise and compare the test results of the site's units, by modality"
+                                        IsEnabled="{Binding FacilitySelected}"
+                                        Command="{Binding ShowSiteSummaryCommand}">
+                                    <LucideIcon Kind="ChartColumn" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Add unit to the selected site"
+                                        IsEnabled="{Binding FacilitySelected}"
+                                        Command="{Binding AddNewUnitCommand}">
+                                    <LucideIcon Kind="Plus" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit selected unit"
+                                        IsEnabled="{Binding UnitSelected}"
+                                        Command="{Binding EditSelectedUnitCommand}">
+                                    <LucideIcon Kind="Pencil" />
+                                </Button>
+                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete selected unit"
+                                        IsEnabled="{Binding UnitSelected}"
+                                        Command="{Binding DeleteSelectedUnitCommand}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <TreeDataGrid Grid.Row="1"
+                                  Source="{Binding SourceUnit}"
+                                  SelectionMode="Row" />
+                    <TextBlock Grid.Row="1" Classes="Hint"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding !FacilitySelected}"
+                               Text="Select a site to list its units" />
+                </Grid>
+            </Border>
 
+            <!-- Selected unit details -->
+            <Border Grid.Column="2" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" Text="Unit Details" />
+                    </Border>
+
+                    <TabControl Grid.Row="1" Margin="12" SelectedIndex="{Binding SelectedUnitTabIndex}">
+                        <TabItem Header="Details">
+                            <Grid>
+                                <TextBlock Classes="Hint"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding !UnitSelected}"
+                                           Text="Select a unit to see its details" />
+
+                                <ScrollViewer IsVisible="{Binding UnitSelected}"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,4,4">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}">
+                                            <Border Grid.Column="0" Classes="PhotoFrame"
+                                                    Width="{DynamicResource PhotoSize}"
+                                                    Height="{DynamicResource PhotoSize}"
+                                                    VerticalAlignment="Top">
+                                                <Grid>
+                                                    <Image Source="{Binding UnitPhoto}" Stretch="UniformToFill"
+                                                           IsVisible="{Binding UnitImageExists}" />
+                                                    <LucideIcon Kind="Monitor" Size="72"
+                                                                Foreground="{DynamicResource MutedColor}"
+                                                                IsVisible="{Binding !UnitImageExists}" />
+                                                </Grid>
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
+                                                <StackPanel Spacing="4">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Classes="Title" Text="{Binding SelectedUnitMake}" />
+                                                        <TextBlock Classes="Title" Text="{Binding SelectedUnitModel}" />
+                                                    </StackPanel>
+                                                    <TextBlock Classes="Secondary" Text="{Binding SelectedUnitModality}" />
+                                                </StackPanel>
+
+                                                <Rectangle Classes="HDivider" />
+
+                                                <Grid ColumnDefinitions="Auto,*,Auto,*"
+                                                      RowDefinitions="Auto,Auto,Auto,Auto"
+                                                      ColumnSpacing="{DynamicResource SpaceSm}"
+                                                      RowSpacing="{DynamicResource SpaceMd}">
+                                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Serial No." />
+                                                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitSerialNumber, TargetNullValue='—'}" />
+                                                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="FieldLabel" Text="Room" />
+                                                    <TextBlock Grid.Row="0" Grid.Column="3" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitRoomNumber, TargetNullValue='—'}" />
+
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Model No." />
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitModelNumber, TargetNullValue='—'}" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="FieldLabel" Text="Last Tested" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="3" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitLastTestDate, TargetNullValue='—'}" />
+
+                                                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Local ID" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitLocalID, TargetNullValue='—'}" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="2" Classes="FieldLabel" Text="Status" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="3" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitCurrentTestStatus, TargetNullValue='—'}" />
+
+                                                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Department" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitDepartment, TargetNullValue='—'}" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="2" Classes="FieldLabel" Text="Physicist" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="3" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitOwner, TargetNullValue='—'}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                            <Border Classes="PhotoFrame" Padding="16" MinHeight="120">
+                                                <TextBlock Classes="Body"
+                                                           Text="{Binding SelectedUnitNotes, TargetNullValue='No notes recorded.'}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="Testing">
+                            <views:UnitTestingPanel DataContext="{Binding Testing}" />
+                        </TabItem>
+
+                        <TabItem Header="Performance">
+                            <views:UnitPerformancePanel DataContext="{Binding Testing}" />
+                        </TabItem>
+
+                        <TabItem Header="Reference Comparisons">
+                            <views:UnitComparisonPanel DataContext="{Binding Testing}" />
+                        </TabItem>
+
+                        <TabItem Header="Reports">
+                            <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+                                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                      IsVisible="{Binding UnitSelected}">
+                                    <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="Reports added here can be viewed by client accounts assigned to this site." />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Attach a report file to this unit"
+                                                Command="{Binding AddReportCommand}">
+                                            <LucideIcon Kind="Plus" />
+                                        </Button>
+                                        <Button Classes="Outline" IsEnabled="{Binding HasSelectedReport}"
+                                                ToolTip.Tip="Open the report in the viewer"
+                                                Command="{Binding ViewReportCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Eye" />
+                                                <TextBlock Text="View" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report"
+                                                IsEnabled="{Binding CanDeleteReport}"
+                                                Command="{Binding DeleteReportCommand}">
+                                            <LucideIcon Kind="Trash" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <TreeDataGrid Grid.Row="1" Source="{Binding ReportSource}" SelectionMode="Row"
+                                              IsVisible="{Binding UnitSelected}" />
+                                <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding !UnitSelected}" Text="Select a unit to see its reports" />
+                                <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding ShowNoReports}" Text="No reports yet. Use + to attach one." />
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
         </Grid>
 
-    </Border>
-
-
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />
+    </Grid>
 </UserControl>
