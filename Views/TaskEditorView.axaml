@@ -5,148 +5,166 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
-             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="900"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TaskEditorView"
              x:DataType="viewmodel:TaskEditorViewModel">
-    <Border Background="{DynamicResource WindowBackgroundColor}">
-        <shadUi:Card HorizontalAlignment="Center" VerticalAlignment="Center" Width="580">
-            <shadUi:Card.Header>
-                <StackPanel>
-                    <shadUi:CardTitle Content="{Binding Title}" />
-                    <shadUi:CardDescription>
-                        Set the time window, assignee, notes, and images for this task
-                    </shadUi:CardDescription>
-                </StackPanel>
-            </shadUi:Card.Header>
+    <UserControl.Styles>
+        <Style Selector="TextBlock.RowLabel">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="CalendarDatePicker">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="SelectedDateFormat" Value="Custom" />
+            <Setter Property="CustomDateFormatString" Value="ddd, MMM d, yyyy" />
+        </Style>
+    </UserControl.Styles>
 
-            <ScrollViewer MaxHeight="600">
-                <StackPanel Spacing="14">
+    <shadUi:Card Width="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding Title}" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
 
-                    <TextBox PlaceholderText="Task name"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Name}"
-                             shadUi:ControlAssist.Label="Name" />
+        <ScrollViewer MaxHeight="640" Margin="0,16,0,0" Padding="0,0,4,0">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
 
-                    <TextBox PlaceholderText="What needs to be done?"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Description}"
-                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
-                             shadUi:ControlAssist.Label="Description" />
+                <TextBox PlaceholderText="e.g. Annual survey – CT room 2"
+                         Text="{Binding Name}"
+                         shadUi:ControlAssist.Label="Task *" />
 
-                    <!-- Start and end -->
-                    <Grid ColumnDefinitions="*, *" ColumnSpacing="12" RowDefinitions="Auto, Auto" RowSpacing="6">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Starts"
-                                   Foreground="{DynamicResource ForegroundLeadColor}" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Ends"
-                                   Foreground="{DynamicResource ForegroundLeadColor}" />
-                        <DatePicker Grid.Row="1" Grid.Column="0"
-                                    SelectedDate="{Binding StartDate, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                        <DatePicker Grid.Row="1" Grid.Column="1"
-                                    SelectedDate="{Binding EndDate, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                        <TimePicker Grid.Row="2" Grid.Column="0" Margin="0 6 0 0"
-                                    SelectedTime="{Binding StartTime, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                        <TimePicker Grid.Row="2" Grid.Column="1" Margin="0 6 0 0"
-                                    SelectedTime="{Binding EndTime, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                <TextBox PlaceholderText="What needs to be done?"
+                         Text="{Binding Description}"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                         shadUi:ControlAssist.Label="Description" />
+
+                <!-- When -->
+                <Border Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="14,12">
+                    <Grid ColumnDefinitions="64,*,150" RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+                            <LucideIcon Kind="CalendarClock" Size="16" VerticalAlignment="Center"
+                                        Foreground="{DynamicResource ForegroundColor}" />
+                            <TextBlock Text="When" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ForegroundColor}" />
+                        </StackPanel>
+                        <CheckBox Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right"
+                                  Content="All day" IsChecked="{Binding IsAllDay}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="RowLabel" Text="Starts" />
+                        <CalendarDatePicker Grid.Row="1" Grid.Column="1" SelectedDate="{Binding StartDate}" />
+                        <ComboBox Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
+                                  IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
+                                  ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding StartTimeOption}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="RowLabel" Text="Ends" />
+                        <CalendarDatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding EndDate}" />
+                        <ComboBox Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch"
+                                  IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
+                                  ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding EndTimeOption}" />
                     </Grid>
+                </Border>
 
+                <StackPanel Spacing="4">
                     <ComboBox ItemsSource="{Binding Users}"
-                              SelectedItem="{Binding AssignedUser, Mode=TwoWay}"
+                              SelectedItem="{Binding AssignedUser}"
                               IsEnabled="{Binding CanChangeAssignee}"
                               HorizontalAlignment="Stretch"
-                              PlaceholderText="Choose a user"
-                              shadUi:ControlAssist.Label="Assigned To">
+                              PlaceholderText="Choose a person"
+                              shadUi:ControlAssist.Label="Assigned to *">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="models:User">
                                 <TextBlock Text="{Binding DisplayName}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <TextBlock Classes="Hint" Text="{Binding AssigneeHint}" IsVisible="{Binding !CanChangeAssignee}" />
+                </StackPanel>
 
-                    <TextBox PlaceholderText="Notes"
-                             PlaceholderForeground="{DynamicResource ForegroundLeadColor}"
-                             Foreground="{DynamicResource ForegroundColor}"
-                             Text="{Binding Notes}"
-                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
-                             shadUi:ControlAssist.Label="Notes" />
+                <TextBox PlaceholderText="Access instructions, contacts, equipment to bring…"
+                         Text="{Binding Notes}"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"
+                         shadUi:ControlAssist.Label="Notes" />
 
-                    <!-- Images -->
-                    <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBlock Text="Images" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource ForegroundLeadColor}" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding AddImageCommand}"
-                                    CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                    
-                                    Foreground="{DynamicResource ForegroundColor}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <LucideIcon Kind="Image" />
-                                    <Label Content="Add Images" />
+                <!-- Images -->
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Images" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ForegroundColor}" />
+                        <Button Grid.Column="1" Classes="Outline"
+                                Command="{Binding AddImageCommand}"
+                                CommandParameter="{Binding $parent[TopLevel]}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ImagePlus" />
+                                <TextBlock Text="Add images" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Classes="Hint" Text="No images attached. PNG, JPEG, GIF, BMP or WebP up to 10 MB."
+                               IsVisible="{Binding !HasAttachments}" />
+
+                    <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:TaskAttachment">
+                                <StackPanel Spacing="4" Width="128" Margin="0,0,10,10">
+                                    <Grid>
+                                        <Border CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True"
+                                                Background="{DynamicResource SurfaceInsetColor}"
+                                                BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
+                                            <Image Source="{Binding Thumbnail}" Width="128" Height="92" Stretch="UniformToFill" />
+                                        </Border>
+                                        <Button Classes="Outline IconButton" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                Margin="4" ToolTip.Tip="Remove image"
+                                                Background="{DynamicResource CardBackgroundColor}"
+                                                Command="{Binding $parent[ItemsControl].((viewmodel:TaskEditorViewModel)DataContext).RemoveAttachmentCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="X" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                            </Button>
-                        </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
 
-                        <ItemsControl ItemsSource="{Binding Attachments}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:TaskAttachment">
-                                    <StackPanel Spacing="4" Width="150" Margin="0 0 8 8">
-                                        <Grid>
-                                            <Border CornerRadius="8" ClipToBounds="True"
-                                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
-                                                <Image Source="{Binding Thumbnail}" Width="150" Height="110"
-                                                       Stretch="UniformToFill" />
-                                            </Border>
-                                            <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
-                                                    Padding="4"
-                                                    ToolTip.Tip="Remove image"
-                                                    Background="{DynamicResource DestructiveColor}"
-                                                    Foreground="{DynamicResource ForegroundColor}"
-                                                    Command="{Binding $parent[ItemsControl].((viewmodel:TaskEditorViewModel)DataContext).RemoveAttachmentCommand}"
-                                                    CommandParameter="{Binding}">
-                                                <LucideIcon Kind="X" />
-                                            </Button>
-                                        </Grid>
-                                        <TextBlock Text="{Binding FileName}" FontSize="11"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource ForegroundLeadColor}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}"
+                           Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasErrorMessage}"
+                           Text="{Binding ErrorMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
                     </StackPanel>
-
-                    <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource DestructiveColor}" />
-                </StackPanel>
-            </ScrollViewer>
-
-            <shadUi:Card.Footer>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Background="{DynamicResource DestructiveColor}"
-                            Foreground="{DynamicResource ForegroundColor}"
-                            Command="{Binding CancelCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <LucideIcon Kind="X" />
-                            <Label Content="Cancel" />
-                        </StackPanel>
-                    </Button>
-                    <Button 
-                            Foreground="{DynamicResource ForegroundColor}"
-                            Command="{Binding SaveCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <LucideIcon Kind="Save" />
-                            <Label Content="Save Task" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </shadUi:Card.Footer>
-        </shadUi:Card>
-    </Border>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}" IsDefault="True">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" IsVisible="{Binding IsNew}" />
+                        <LucideIcon Kind="Save" IsVisible="{Binding !IsNew}" />
+                        <TextBlock Text="{Binding SaveText}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

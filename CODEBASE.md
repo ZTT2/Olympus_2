@@ -183,7 +183,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | Table | Owner | Key columns | Notes |
 |---|---|---|---|
 | `Sites` | `EquipmentManager` | ID, FacilityName, SiteName, AddressLine1/2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner | FacilityName, SiteName, AddressLine1, City, State, ZIP, Shortcode are NOT NULL. Site names are unique (enforced in code). |
-| `Units` | `EquipmentManager` | ID, SiteID (TEXT), Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, **ReferenceModelID** | Serial numbers are unique (enforced in code). LastTested/CurrentStatus are maintained by `TestManager`. |
+| `Units` | `EquipmentManager` | ID, SiteID (TEXT), Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, **ReferenceModelID**, **TestIntervalMonths** | Serial numbers are unique (enforced in code). LastTested/CurrentStatus are maintained by `TestManager`. |
 | `Users` | `UserManager` | ID, FirstName, LastName, Username, Password (PBKDF2 hash), PasswordResetFlag, AccessLevel, Title, Role, Photopath, address fields, Email, Phone, LastLoggedIn | |
 | `ClientSites` | `ClientAccess` | (UserID, SiteID) primary key | Sites a client account may view. |
 | `UnitReports` | `UnitReportManager` | ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate | Files live under `Assets/Reports/<unit>/`. |
@@ -192,6 +192,9 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `ReferenceUnitModels` | `ReferenceDataManager` | ID, Modality (group), Make, Model, UnitType, Data (JSON of field values), Notes, Created/ModifiedDate | Unique make + model per modality group. |
 | `Resources` | `ReferenceDataManager` | ID, Modality (group or "General"), SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate | |
 | `TestSessions` | `TestManager` | ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status (Draft/Complete), OverallResult, Notes, Created/ModifiedDate | Index on (UnitID, TestDate). |
+| `TestIntervals` | `TestSchedule` | Modality (primary key), IntervalMonths | Standard test interval per modality (0 = not scheduled). |
+| `TestInstruments` | `InstrumentManager` | ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, Retired, Created/ModifiedDate | Test equipment. |
+| `TestSessionInstruments` | `InstrumentManager` | (SessionID, InstrumentID) primary key, Name, MakeModel, SerialNumber, CalibrationDue | What each session used, as it was then. |
 | `TestResults` | `TestManager` | ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData (JSON), SortOrder | Index on SessionID. Keeps the name, unit and limits used at the time. |
 
 ```mermaid
@@ -524,7 +527,22 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 ### 8.8 `Services/TestReportService.cs`
 
-`TestReportData(Site, Unit, Session, Protocol?)` → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, summary table, readings per test (labels, targets and criteria from the protocol), notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+`TestReportData(Site, Unit, Session, Protocol?)` → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+
+### 8.9 Due dates (`Models/Testing/TestSchedule.cs`)
+
+* Each modality has a standard interval in months (table `TestIntervals`, Admin › Test Intervals; `DefaultIntervalMonths` = 12 when none is stored). A unit can override it with `Units.TestIntervalMonths` (unit editor › Test interval): null = the standard interval, 0 = not scheduled.
+* A unit is due its interval after `Units.LastTested` (its latest completed session). `StateOf(lastTested, months, today)` → `DueState` NotScheduled, NeverTested, Overdue, DueSoon (within `DueSoonDays` = 30) or UpToDate. `Evaluate(unit, intervals, today)` → `DueItem` (next due date, state text, interval text, calendar `TaskName`). `GetSchedule(units, sites, today)` lists every unit, most urgent first.
+* `IntervalChoice` (months + label, equal by months) feeds the combo boxes: `ModalityChoices(current)` for the Admin page, `UnitChoices(standard, current)` for the unit editor.
+* Shown on: the Dashboard (Testing Status counts; Due for Testing list, whose calendar button adds an all-day "Test due" task for you on the due date, once: `HasOpenTask`), the unit's Details tab (Next Due, Interval) and the site summary's Next due tile.
+
+### 8.10 Test equipment (`Models/Testing/TestInstrument.cs`, `InstrumentManager.cs`)
+
+* `TestInstrument`: name, category (`Categories`), make, model, serial number, calibration date and due date, laboratory, certificate number, notes, `IsRetired`. `StateOf(due, day)` → `CalibrationState` NotRecorded, Expired, DueSoon (30 days) or Current.
+* Table `TestInstruments`; table `TestSessionInstruments` (SessionID, InstrumentID, and a copy of the name, make/model, serial number and calibration due date) so a session's record doesn't change when an instrument is recalibrated. `TestSession.Instruments` (`SessionInstrument` records) is loaded by `TestManager.GetSession` and replaced by `SaveSession`; deleting a session or unit removes its rows.
+* `TestManager.SaveSession` refuses to save a **Complete** session that used an instrument whose calibration had expired by the test date (`InstrumentManager.CalibrationProblem`); drafts may.
+* `InstrumentManager`: `GetInstruments(includeRetired)`, `GetInstrument`, `Save` (validates name and dates), `Delete` (only if never used; otherwise retire), `UsageCount`, `GetCalibrationsDue(today)` (Dashboard).
+* UI: the **Test Equipment** page (`TestEquipmentViewModel`, physicists and administrators: add, edit, retire, delete) with `InstrumentEditorViewModel` (the due date defaults to one year after the calibration date); the testing dialog's **Test Equipment** tab (`InstrumentChoiceViewModel`: an instrument expired at the test date can't be ticked; a completed session keeps the calibration it recorded, a draft picks up a newer one).
 
 ---
 
@@ -574,6 +592,9 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 | `ThemeService` | Dark / Light / System themes (`Apply`, `Normalize`, `ToVariant`). |
 | `DemoDataService` | `Add(today, seed)` creates reference models, 17 `DEMO-` units at "Prov Test" and "Providence Imaging Center" and several years of completed tests generated from each protocol's `sample` settings; `Remove()` deletes exactly those (units by serial prefix, models by the "[Demonstration data]" note); `IsInstalled()`. |
 | `TestReportService` / `ShieldingReportService` | PDF reports (see §8.8, §9.4). |
+| `LogService` | Daily log files in the data folder's `Logs` folder (`olympus-yyyy-MM-dd.log`, `DaysToKeep` = 14). `Start()` (desktop app only) copies everything written to the console into the log; `Info` / `Warn` / `Error(message, exception)`; `Prune`, `Files`. |
+| `CrashHandler` | Installed at start-up in the desktop app: logs unhandled errors (UI thread, background tasks, the process), saves the open test as a draft (the testing dialog registers itself with `RegisterDraftSaver`; a completed test is never turned back into a draft) and shows a message instead of closing. More than five UI errors in ten seconds lets the app close. |
+| `BackupService` / `BackupSettings` | Copies of the database in the data folder's `Backups` folder (SQLite online backup). `RunScheduledBackup` at start-up when the last automatic backup is older than `IntervalHours`; `RunExitBackup` on exit when the database changed since; `Prune` keeps the newest `KeepCount` automatic backups (manual ones are never pruned). `Validate(path)` (integrity check + core tables) and `Restore(path)` (safety copy of the current database first, schema upgrade after, raises `DatabaseRestored`, which signs everyone out). Settings in `backup-settings.json`; Admin › Backups. |
 
 ---
 

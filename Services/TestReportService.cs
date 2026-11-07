@@ -68,6 +68,8 @@ public static class TestReportService
                         col.Spacing(14);
                         col.Item().Element(c => TitleBlock(c, data));
                         col.Item().Element(c => InfoPanels(c, data));
+                        if (data.Session.Instruments.Count > 0)
+                            col.Item().Element(c => InstrumentsTable(c, data));
                         col.Item().Element(c => ResultsTable(c, data));
                         col.Item().Element(c => Readings(c, data));
                         if (!string.IsNullOrWhiteSpace(data.Session.Notes))
@@ -162,6 +164,36 @@ public static class TestReportService
                             $"{results.Count(r => r.Status is TestStatus.Incomplete or TestStatus.NotPerformed)} not done")
             }));
         });
+    }
+
+    /// <summary>The test equipment used, with the calibration recorded for it when the test was saved.</summary>
+    private static void InstrumentsTable(IContainer c, TestReportData data)
+    {
+        Section(c, "Test equipment", body => body.Table(t =>
+        {
+            t.ColumnsDefinition(cols =>
+            {
+                cols.RelativeColumn(2.2f);
+                cols.RelativeColumn(2f);
+                cols.RelativeColumn(1.4f);
+                cols.RelativeColumn(1.3f);
+            });
+            t.Header(h =>
+            {
+                foreach (var title in new[] { "Instrument", "Make / model", "Serial number", "Calibration due" })
+                    h.Cell().Element(HeaderCell).Text(title).SemiBold().FontSize(8);
+            });
+
+            var i = 0;
+            foreach (var instrument in data.Session.Instruments)
+            {
+                var shade = ++i % 2 == 0;
+                Cell(t, shade).Text(instrument.Name).SemiBold();
+                Cell(t, shade).Text(instrument.MakeModel ?? "—");
+                Cell(t, shade).Text(instrument.SerialNumber ?? "—");
+                Cell(t, shade).Text(instrument.CalibrationDue?.ToString("d", C) ?? "Not recorded");
+            }
+        }));
     }
 
     private static void ResultsTable(IContainer c, TestReportData data)

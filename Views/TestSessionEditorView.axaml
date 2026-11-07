@@ -368,6 +368,46 @@
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
+
+                <!-- ================= Test equipment ================= -->
+                <TabItem Header="Test Equipment">
+                    <ScrollViewer Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
+                            <Border Classes="Callout">
+                                <TextBlock Classes="Body" TextWrapping="Wrap"
+                                           Text="Tick the instruments used for this test. They are printed on the report with their calibration. An instrument whose calibration had expired by the test date can't be used to complete a test." />
+                            </Border>
+                            <TextBlock Classes="FieldLabel" Text="{Binding InstrumentsSummary}" />
+                            <TextBlock Classes="Hint" IsVisible="{Binding !HasInstruments}" TextWrapping="Wrap"
+                                       Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />
+                            <ItemsControl ItemsSource="{Binding Instruments}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:InstrumentChoiceViewModel">
+                                        <StackPanel>
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                                <CheckBox Grid.Column="0" VerticalAlignment="Center" IsEnabled="{Binding CanSelect}"
+                                                          IsChecked="{Binding IsSelected}" />
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                                <Panel Grid.Column="2" VerticalAlignment="Center">
+                                                    <Border Classes="Badge Fail" IsVisible="{Binding IsExpired}">
+                                                        <TextBlock Text="{Binding StatusText}" />
+                                                    </Border>
+                                                    <Border Classes="Badge Pending" IsVisible="{Binding !IsExpired}">
+                                                        <TextBlock Text="{Binding StatusText}" />
+                                                    </Border>
+                                                </Panel>
+                                            </Grid>
+                                            <Rectangle Classes="HDivider" Opacity="0.6" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
         </Grid>
 

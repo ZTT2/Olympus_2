@@ -10,5 +10,6 @@ public enum ApplicationPageNames
     Shielding,
     Admin,
     Settings,
-    ClientReportViewer
+    ClientReportViewer,
+    TestEquipment
 }

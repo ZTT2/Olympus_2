@@ -45,7 +45,8 @@ public static class DatabaseSchema
                                         CurrentStatus TEXT,
                                         Notes TEXT,
                                         Owner  TEXT,
-                                        ReferenceModelID INTEGER);
+                                        ReferenceModelID INTEGER,
+                                        TestIntervalMonths INTEGER);
                                     """;
 
     private const string UsersSql = """
@@ -101,6 +102,8 @@ public static class DatabaseSchema
         new ClientAccess().CreateTables();
         new UnitReportManager().CreateTables();
         TestManager.CreateTables();
+        TestSchedule.CreateTables();
+        InstrumentManager.CreateTables();
 
         LinkUnitsToReferenceModels();
     }

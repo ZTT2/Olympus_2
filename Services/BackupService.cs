@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+
+namespace Olympus_2.Services;
+
+/// <summary>Automatic backup settings, stored as backup-settings.json in the data folder.</summary>
+public sealed class BackupSettings
+{
+    /// <summary>Back up at start-up when the last automatic backup is older than <see cref="IntervalHours"/>.</summary>
+    public bool AutomaticBackups { get; set; } = true;
+
+    /// <summary>Also back up when Olympus closes, if the database changed since the last automatic backup.</summary>
+    public bool BackupOnExit { get; set; } = true;
+
+    public int IntervalHours { get; set; } = 24;
+
+    /// <summary>How many automatic backups to keep (older ones are deleted).</summary>
+    public int KeepCount { get; set; } = 10;
+}
+
+/// <summary>A backup file in the Backups folder.</summary>
+public sealed record BackupInfo(string Path, DateTime Created, long Size)
+{
+    public string FileName => System.IO.Path.GetFileName(Path);
+    public bool IsAutomatic => FileName.StartsWith(BackupService.AutomaticPrefix, StringComparison.OrdinalIgnoreCase);
+    public bool IsBeforeRestore => FileName.StartsWith(BackupService.BeforeRestorePrefix, StringComparison.OrdinalIgnoreCase);
+    public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : "Manual";
+    public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture);
+    public string SizeDisplay => BackupService.FormatSize(Size);
+}
+
+/// <summary>The result of checking a backup file before restoring it.</summary>
+public sealed record BackupCheck(bool IsValid, string Message);
+
+/// <summary>
+/// Copies of the database in the data folder's Backups folder: automatic ones (at start-up when due and on exit
+/// when the database changed, the newest <see cref="BackupSettings.KeepCount"/> kept), manual ones, and the
+/// safety copy made before a restore. Copies use SQLite's online backup, so they are consistent while the
+/// database is in use. A restore checks the file first and makes a safety copy of the current database.
+/// </summary>
+public static class BackupService
+{
+    public const string AutomaticPrefix = "Olympus auto ";
+    public const string ManualPrefix = "Olympus backup ";
+    public const string BeforeRestorePrefix = "Olympus before restore ";
+
+    /// <summary>Safety copies made before a restore that are kept.</summary>
+    public const int BeforeRestoreKeepCount = 5;
+
+    private const string SettingsFileName = "backup-settings.json";
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    /// <summary>Tables every Olympus database has; a file without them isn't an Olympus database.</summary>
+    private static readonly string[] RequiredTables = { "Sites", "Units", "Users" };
+
+    public static string Folder => Path.Combine(GlobalConfig.appFolder, "Backups");
+    private static string SettingsPath => Path.Combine(GlobalConfig.appFolder, SettingsFileName);
+
+    public static BackupSettings Settings { get; private set; } = LoadSettings();
+
+    /// <summary>Raised after a restore so the app can sign out (the accounts may have changed).</summary>
+    public static event EventHandler? DatabaseRestored;
+
+    // ------------------------------------------------------------------ settings
+
+    public static BackupSettings LoadSettings()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath) &&
+                JsonSerializer.Deserialize<BackupSettings>(File.ReadAllText(SettingsPath)) is { } loaded)
+                return Sanitize(loaded);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Using default backup settings ({SettingsFileName} unreadable: {e.Message})");
+        }
+
+        return new BackupSettings();
+    }
+
+    /// <summary>Re-reads backup-settings.json (used by tests and after editing the file by hand).</summary>
+    public static void ReloadSettings() => Settings = LoadSettings();
+
+    public static bool SaveSettings()
+    {
+        Sanitize(Settings);
+        try
+        {
+            Directory.CreateDirectory(GlobalConfig.appFolder);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, JsonOptions));
+            return true;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not save {SettingsPath}: {e.Message}");
+            return false;
+        }
+    }
+
+    private static BackupSettings Sanitize(BackupSettings s)
+    {
+        s.KeepCount = Math.Clamp(s.KeepCount, 1, 365);
+        s.IntervalHours = Math.Clamp(s.IntervalHours, 1, 24 * 31);
+        return s;
+    }
+
+    // ------------------------------------------------------------------ making backups
+
+    /// <summary>Writes a consistent copy of the current database to <paramref name="path"/> (replacing it).</summary>
+    public static void BackupTo(string path)
+    {
+        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { } folder) Directory.CreateDirectory(folder);
+        if (File.Exists(path)) File.Delete(path);
+        using var source = new SqliteConnection(GlobalConfig.ConnectionString);
+        using var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        source.Open();
+        target.Open();
+        source.BackupDatabase(target);
+    }
+
+    /// <summary>A new backup in the Backups folder named with the prefix and time; returns it.</summary>
+    public static BackupInfo CreateBackup(string prefix, DateTime now)
+    {
+        Directory.CreateDirectory(Folder);
+        var stem = prefix + now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture);
+        var path = Path.Combine(Folder, stem + ".db");
+        for (var i = 2; File.Exists(path); i++) path = Path.Combine(Folder, $"{stem} ({i}).db");
+        BackupTo(path);
+        File.SetLastWriteTime(path, now);
+        var info = new FileInfo(path);
+        LogService.Info($"Database backed up to {info.Name} ({FormatSize(info.Length)})");
+        return new BackupInfo(path, now, info.Length);
+    }
+
+    /// <summary>Every backup in the Backups folder, newest first.</summary>
+    public static List<BackupInfo> GetBackups()
+    {
+        if (!Directory.Exists(Folder)) return new List<BackupInfo>();
+        return Directory.GetFiles(Folder, "*.db")
+            .Select(f => new FileInfo(f))
+            .Select(f => new BackupInfo(f.FullName, f.LastWriteTime, f.Length))
+            .OrderByDescending(b => b.Created)
+            .ToList();
+    }
+
+    public static BackupInfo? LatestAutomatic() => GetBackups().FirstOrDefault(b => b.IsAutomatic);
+
+    /// <summary>True when automatic backups are on and the last one is older than the interval (or there is none).</summary>
+    public static bool IsDue(DateTime now) =>
+        Settings.AutomaticBackups &&
+        (LatestAutomatic() is not { } last || now - last.Created >= TimeSpan.FromHours(Settings.IntervalHours));
+
+    /// <summary>At start-up: makes an automatic backup when one is due. Never throws.</summary>
+    public static BackupInfo? RunScheduledBackup(DateTime now)
+    {
+        try
+        {
+            if (!HasDatabase() || !IsDue(now)) return null;
+            var backup = CreateBackup(AutomaticPrefix, now);
+            Prune();
+            return backup;
+        }
+        catch (Exception e)
+        {
+            LogService.Error("Automatic backup failed", e);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// When Olympus closes: makes an automatic backup if the database changed since the last one, so a day's
+    /// work is never only in the live file. Never throws.
+    /// </summary>
+    public static BackupInfo? RunExitBackup(DateTime now)
+    {
+        try
+        {
+            if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
+            var changed = File.GetLastWriteTime(GlobalConfig.currentDBPath);
+            if (LatestAutomatic() is { } last && changed <= last.Created) return null;
+            var backup = CreateBackup(AutomaticPrefix, now);
+            Prune();
+            return backup;
+        }
+        catch (Exception e)
+        {
+            LogService.Error("Backup on exit failed", e);
+            return null;
+        }
+    }
+
+    private static bool HasDatabase()
+    {
+        var file = new FileInfo(GlobalConfig.currentDBPath);
+        return file.Exists && file.Length > 0;
+    }
+
+    /// <summary>Deletes automatic backups beyond the keep count and old safety copies; returns how many were removed.</summary>
+    public static int Prune()
+    {
+        var backups = GetBackups();
+        var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
+            .Concat(backups.Where(b => b.IsBeforeRestore).Skip(BeforeRestoreKeepCount))
+            .ToList();
+        var removed = 0;
+        foreach (var backup in remove)
+        {
+            try
+            {
+                File.Delete(backup.Path);
+                removed++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogService.Warn($"Could not delete old backup {backup.FileName}: {e.Message}");
+            }
+        }
+
+        return removed;
+    }
+
+    // ------------------------------------------------------------------ checking and restoring
+
+    /// <summary>
+    /// Checks that a file is a readable, undamaged Olympus database: SQLite's integrity check passes and the
+    /// core tables are there. The message says what it holds (or what is wrong).
+    /// </summary>
+    public static BackupCheck Validate(string path)
+    {
+        if (!File.Exists(path)) return new BackupCheck(false, "The file doesn't exist.");
+        if (new FileInfo(path).Length == 0) return new BackupCheck(false, "The file is empty.");
+        try
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
+            }.ToString());
+            connection.Open();
+
+            var integrity = Db.Query(connection, "PRAGMA integrity_check", r => r.Str(0) ?? string.Empty);
+            if (integrity is not ["ok"])
+                return new BackupCheck(false, "The database is damaged: " + string.Join("; ", integrity.Take(3)));
+
+            var tables = Db.Query(connection, "SELECT name FROM sqlite_master WHERE type = 'table'", r => r.Str(0) ?? string.Empty)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var missing = RequiredTables.Where(t => !tables.Contains(t)).ToList();
+            if (missing.Count > 0)
+                return new BackupCheck(false, $"This isn't an Olympus database (no {string.Join(", ", missing)} table).");
+
+            long Count(string table) => tables.Contains(table) ? Db.ScalarLong(connection, $"SELECT COUNT(*) FROM {table}") : 0;
+            var c = CultureInfo.CurrentCulture;
+            return new BackupCheck(true,
+                $"{Count("Sites").ToString(c)} sites, {Count("Units").ToString(c)} units, " +
+                $"{Count("TestSessions").ToString(c)} test sessions, {Count("Users").ToString(c)} accounts");
+        }
+        catch (SqliteException e)
+        {
+            return new BackupCheck(false, $"This isn't a readable database: {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Replaces the current database with the backup: checks it, saves a safety copy of the current database
+    /// (returned), copies the backup in, then upgrades it to this version's schema. Raises
+    /// <see cref="DatabaseRestored"/>.
+    /// </summary>
+    public static BackupInfo Restore(string path, DateTime now)
+    {
+        ClientAccess.EnsureCanEdit();
+        var check = Validate(path);
+        if (!check.IsValid) throw new InvalidOperationException(check.Message);
+        if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("That is the database Olympus is using now.");
+
+        var safety = CreateBackup(BeforeRestorePrefix, now);
+
+        // Pooled connections would keep the old pages cached; close them before and after the copy.
+        SqliteConnection.ClearAllPools();
+        using (var source = new SqliteConnection(new SqliteConnectionStringBuilder
+               {
+                   DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false
+               }.ToString()))
+        using (var target = new SqliteConnection(new SqliteConnectionStringBuilder
+               {
+                   DataSource = GlobalConfig.currentDBPath, Pooling = false
+               }.ToString()))
+        {
+            source.Open();
+            target.Open();
+            source.BackupDatabase(target);
+        }
+
+        SqliteConnection.ClearAllPools();
+
+        // An older backup may be missing tables and columns added since: bring it up to date.
+        DatabaseSchema.EnsureCreated();
+        CalendarTaskRepository.EnsureTables();
+        Prune();
+
+        LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
+        DatabaseRestored?.Invoke(null, EventArgs.Empty);
+        return safety;
+    }
+
+    public static string FormatSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => (bytes / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " KB",
+        _ => (bytes / (1024.0 * 1024)).ToString("0.#", CultureInfo.CurrentCulture) + " MB"
+    };
+}

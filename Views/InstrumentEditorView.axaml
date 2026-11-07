@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.InstrumentEditorView"
+             x:DataType="viewmodel:InstrumentEditorViewModel">
+    <shadUi:Card Width="860" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding DialogTitle}" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Record the instrument and its latest calibration. When it is recalibrated, edit it and enter the new dates. Fields marked * are required." />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+              ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+            <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Name *"
+                     PlaceholderText="e.g. RaySafe X2 R/F sensor" Text="{Binding Name}" />
+            <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Type"
+                      PlaceholderText="Select a type" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" />
+            <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Manufacturer"
+                     PlaceholderText="Manufacturer" Text="{Binding Make}" />
+            <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Model"
+                     PlaceholderText="Model" Text="{Binding Model}" />
+            <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Serial Number"
+                     PlaceholderText="Serial number" Text="{Binding SerialNumber}" />
+            <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Calibration Certificate"
+                     PlaceholderText="Certificate or report number" Text="{Binding CertificateNumber}" />
+            <TextBox Grid.Row="3" Grid.Column="0" shadUi:ControlAssist.Label="Calibration Date"
+                     PlaceholderText="yyyy-mm-dd" Text="{Binding CalibrationDateText}" />
+            <TextBox Grid.Row="3" Grid.Column="1" shadUi:ControlAssist.Label="Calibration Due"
+                     PlaceholderText="yyyy-mm-dd (filled in one year on if left empty)" Text="{Binding CalibrationDueText}" />
+            <TextBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Calibrated By"
+                     PlaceholderText="Calibration laboratory" Text="{Binding CalibratedBy}" />
+            <TextBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
+                     PlaceholderText="Correction factors, accessories, anything worth knowing"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" Text="{Binding Notes}" />
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="{Binding SaveText}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

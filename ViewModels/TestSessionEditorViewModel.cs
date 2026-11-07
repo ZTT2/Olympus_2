@@ -30,6 +30,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private readonly DialogManager _dialog;
     private readonly TestSession? _existing;
 
+    /// <summary>The stored session's id: the existing one, or the draft saved after an error.</summary>
+    private int? _sessionId;
+
     /// <summary>Stored results for tests no longer in the protocol: kept unchanged when saving.</summary>
     private readonly List<TestResult> _archived = new();
 
@@ -62,7 +65,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         }
 
         _archived.AddRange(stored.Values);
+        _sessionId = existing?.Id;
+        LoadInstruments(existing);
         UpdateSummary();
+
+        // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
+        if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
     }
 
     public Sites Site { get; }
@@ -112,6 +120,56 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     /// <summary>The walkthrough for each test, in the same order.</summary>
     public ObservableCollection<WalkthroughEntryViewModel> Walkthrough { get; } = new();
+
+    // ------------------------------------------------------------------ test equipment
+
+    /// <summary>Active instruments to choose from, plus any this session recorded (as they were then).</summary>
+    public ObservableCollection<InstrumentChoiceViewModel> Instruments { get; } = new();
+
+    public bool HasInstruments => Instruments.Count > 0;
+    public string InstrumentsSummary => Instruments.Count(i => i.IsSelected) switch
+    {
+        0 => "No test equipment recorded for this test",
+        1 => "1 instrument used",
+        var n => $"{n} instruments used"
+    };
+
+    private void LoadInstruments(TestSession? existing)
+    {
+        var used = existing?.Instruments ?? new List<SessionInstrument>();
+        List<TestInstrument> active;
+        try
+        {
+            active = InstrumentManager.GetInstruments();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load the test equipment: {e.Message}");
+            active = new List<TestInstrument>();
+        }
+
+        var day = TestDate ?? DateTime.Today;
+        // A completed test keeps the calibration it was tested with; a draft picks up a recalibration made since.
+        var keepRecorded = existing?.IsComplete == true;
+        foreach (var instrument in active)
+        {
+            var record = used.FirstOrDefault(u => u.InstrumentId == instrument.Id);
+            if (IsReadOnly && record is null) continue;   // viewing: only what was used
+            Instruments.Add(new InstrumentChoiceViewModel(this, instrument, record, day, keepRecorded));
+        }
+
+        // Instruments used then but since retired or deleted: shown as recorded.
+        foreach (var record in used.Where(u => active.All(a => a.Id != u.InstrumentId)))
+            Instruments.Add(new InstrumentChoiceViewModel(this, null, record, day, keepRecorded: true));
+    }
+
+    partial void OnTestDateTextChanged(string? value)
+    {
+        var day = TestDate ?? DateTime.Today;
+        foreach (var instrument in Instruments) instrument.Evaluate(day);
+    }
+
+    internal void InstrumentsChanged() => OnPropertyChanged(nameof(InstrumentsSummary));
 
     public string? ProtocolDescription => Protocol.Description;
     public IReadOnlyList<string> Equipment => Protocol.Equipment;
@@ -168,7 +226,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         var session = new TestSession
         {
-            Id = _existing?.Id,
+            Id = _sessionId,
             UnitId = Unit.id ?? 0,
             UnitType = Protocol.UnitType,
             ProtocolName = Protocol.Name,
@@ -182,6 +240,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         };
         session.Results.AddRange(Tests.Select(t => t.ToResult()));
         session.Results.AddRange(_archived);
+        session.Instruments = Instruments.Where(i => i.IsSelected).Select(i => i.ToSessionInstrument()).ToList();
         session.OverallResult = TestStatus.Overall(session.Results.Select(r => r.Status));
         return session;
     }
@@ -214,6 +273,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         {
             var session = BuildSession(status);
             TestManager.SaveSession(session);
+            _sessionId = session.Id;
             Result = session;
         }
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or InvalidOperationException)
@@ -222,7 +282,21 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             return;
         }
 
+        CrashHandler.UnregisterDraftSaver(this);
         _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    /// <summary>
+    /// Called by <see cref="CrashHandler"/> after an unexpected error: saves what has been entered as a draft
+    /// (a completed test is never turned back into a draft). Returns a description, or null when nothing was saved.
+    /// </summary>
+    internal string? SaveDraftAfterError()
+    {
+        if (IsReadOnly || Unit.id is null || _existing is { IsComplete: true }) return null;
+        var session = BuildSession(TestSession.Draft);
+        TestManager.SaveSession(session);
+        _sessionId = session.Id;
+        return $"{ExportService.UnitLabel(Unit)}, {session.TestDateDisplay}";
     }
 
     [RelayCommand]
@@ -244,7 +318,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel()
+    {
+        CrashHandler.UnregisterDraftSaver(this);
+        _dialog.Close(this);
+    }
 }
 
 /// <summary>One test in the testing dialog: its inputs, live result and notes.</summary>
@@ -443,4 +521,64 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
 
     [RelayCommand]
     private void BackToTest() => _owner.ShowTest(Test.Index);
+}
+
+/// <summary>An instrument in the testing dialog's Test Equipment tab (ticked when it was used).</summary>
+public sealed partial class InstrumentChoiceViewModel : ObservableObject
+{
+    private readonly TestSessionEditorViewModel _owner;
+
+    /// <summary>The current instrument (null when it has since been deleted).</summary>
+    private readonly TestInstrument? _instrument;
+
+    /// <summary>What this session recorded when it was saved (kept so later recalibrations don't change it).</summary>
+    private readonly SessionInstrument? _recorded;
+
+    private readonly bool _keepRecorded;
+
+    public InstrumentChoiceViewModel(TestSessionEditorViewModel owner, TestInstrument? instrument, SessionInstrument? recorded,
+        DateTime testDate, bool keepRecorded)
+    {
+        _owner = owner;
+        _instrument = instrument;
+        _recorded = recorded;
+        _keepRecorded = keepRecorded || instrument is null;
+        _isSelected = recorded is not null;
+        Evaluate(testDate);
+    }
+
+    private SessionInstrument Snapshot =>
+        _recorded is not null && _keepRecorded ? _recorded : _instrument?.ToSessionInstrument() ?? _recorded!;
+
+    public string Name => Snapshot.Name;
+    public string Detail => string.Join(" · ", new[]
+    {
+        _instrument?.Category, Snapshot.MakeModel,
+        string.IsNullOrWhiteSpace(Snapshot.SerialNumber) ? null : $"S/N {Snapshot.SerialNumber}",
+        _instrument is null ? "no longer in the equipment list" : _instrument.IsRetired ? "retired" : null
+    }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelect))]
+    private bool _isSelected;
+
+    partial void OnIsSelectedChanged(bool value) => _owner.InstrumentsChanged();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelect))]
+    private bool _isExpired;
+
+    [ObservableProperty] private string _statusText = string.Empty;
+
+    /// <summary>An instrument whose calibration had run out by the test date can't be chosen (it can be unticked).</summary>
+    public bool CanSelect => _owner.CanEdit && (IsSelected || !IsExpired);
+
+    /// <summary>Re-checks the calibration against the test date.</summary>
+    internal void Evaluate(DateTime testDate)
+    {
+        var due = Snapshot.CalibrationDue;
+        var state = TestInstrument.StateOf(due, testDate);
+        IsExpired = state == CalibrationState.Expired;
+        StatusText = TestInstrument.StateText(state, due, testDate) + (IsExpired ? " (before the test date)" : "");
+    }
+
+    public SessionInstrument ToSessionInstrument() => Snapshot;
 }

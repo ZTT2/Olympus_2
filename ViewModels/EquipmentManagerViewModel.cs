@@ -44,6 +44,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [ObservableProperty] private string? _selectedUnitCurrentTestStatus;
     [ObservableProperty] private string? _selectedUnitDepartment;
     [ObservableProperty] private string? _selectedUnitLastTestDate;
+
+    /// <summary>When the selected unit is next due for testing, and how far away that is.</summary>
+    [ObservableProperty] private string? _selectedUnitNextDue;
+
+    [ObservableProperty] private string? _selectedUnitTestInterval;
     [ObservableProperty] private string? _selectedUnitLocalID;
     [ObservableProperty] private string? _selectedUnitMake;
 
@@ -438,10 +443,39 @@ public partial class EquipmentManagerViewModel : PageViewModel
             unit.CurrentStatus = fresh.CurrentStatus;
             SelectedUnitLastTestDate = unit.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
             SelectedUnitCurrentTestStatus = unit.CurrentStatus;
+            UpdateSelectedUnitDue(unit);
         }
         catch (Exception e)
         {
             Console.WriteLine($"[Olympus] Could not refresh the unit: {e.Message}");
+        }
+    }
+
+    private void UpdateSelectedUnitDue(Units? unit)
+    {
+        if (unit is null)
+        {
+            SelectedUnitNextDue = null;
+            SelectedUnitTestInterval = null;
+            return;
+        }
+
+        try
+        {
+            var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(unit, Olympus_2.Models.Testing.TestSchedule.GetIntervals(), DateTime.Today);
+            SelectedUnitTestInterval = due.IntervalText;
+            SelectedUnitNextDue = due.State switch
+            {
+                Olympus_2.Models.Testing.DueState.NotScheduled => "Not scheduled",
+                Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
+                _ => $"{due.NextDueDisplay} · {due.StateText}"
+            };
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not work out the unit's due date: {e.Message}");
+            SelectedUnitNextDue = null;
+            SelectedUnitTestInterval = null;
         }
     }
 
@@ -468,6 +502,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         SelectedUnitDepartment = unit?.Department;
         SelectedUnitLastTestDate = unit?.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
         SelectedUnitCurrentTestStatus = unit?.CurrentStatus;
+        UpdateSelectedUnitDue(unit);
         SelectedUnitNotes = unit?.Notes;
         SelectedUnitRoomNumber = unit?.Room;
         SelectedUnitOwner = unit?.Owner;

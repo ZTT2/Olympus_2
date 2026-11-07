@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:AdminViewModel"
              x:Class="Olympus_2.Views.AdminView">
@@ -62,7 +63,8 @@
             </Border>
 
             <!-- ================= System ================= -->
-            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,0,10,0">
                 <Border Classes="Panel">
                     <Grid RowDefinitions="Auto,Auto">
                         <Border Grid.Row="0" Classes="PanelHeader">
@@ -102,7 +104,113 @@
                                         <TextBlock Text="Open Data Folder" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="Outline" Command="{Binding OpenLogFolderCommand}"
+                                        CommandParameter="{Binding $self}"
+                                        ToolTip.Tip="Daily log files, including the details of any errors">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FileText" />
+                                        <TextBlock Text="Open Log Folder" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ================= Backups ================= -->
+                <Border Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Backups" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Open the Backups folder"
+                                        Command="{Binding OpenBackupFolderCommand}" CommandParameter="{Binding $self}">
+                                    <LucideIcon Kind="FolderOpen" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BackupSummary}" />
+                            <CheckBox Content="Back up automatically when Olympus starts" IsChecked="{Binding AutomaticBackups}" />
+                            <CheckBox Content="Also back up when Olympus closes, if anything changed"
+                                      IsEnabled="{Binding AutomaticBackups}" IsChecked="{Binding BackupOnExit}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="At most every (hours)"
+                                          IsEnabled="{Binding AutomaticBackups}"
+                                          ItemsSource="{Binding IntervalOptions}" SelectedItem="{Binding IntervalHours}" />
+                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Automatic backups to keep"
+                                          IsEnabled="{Binding AutomaticBackups}"
+                                          ItemsSource="{Binding KeepCountOptions}" SelectedItem="{Binding KeepCount}" />
+                            </Grid>
+
+                            <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
+                                     MaxHeight="240" IsVisible="{Binding HasBackups}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="services:BackupInfo">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Classes="FieldValue" Text="{Binding CreatedDisplay}" />
+                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="2" HorizontalAlignment="Right">
+                                                <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding Kind}" />
+                                                <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding SizeDisplay}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Classes="Hint" IsVisible="{Binding !HasBackups}" Text="No backups in the Backups folder yet." />
+
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Classes="Outline" Margin="0,0,8,8" Command="{Binding BackupNowCommand}"
+                                        ToolTip.Tip="Save a copy in the Backups folder now (kept until you delete it)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="DatabaseBackup" />
+                                        <TextBlock Text="Back Up Now" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Destructive" Margin="0,0,8,8" IsEnabled="{Binding HasSelectedBackup}"
+                                        Command="{Binding RestoreSelectedBackupCommand}"
+                                        ToolTip.Tip="Replace the current database with the selected backup">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ArchiveRestore" />
+                                        <TextBlock Text="Restore Selected" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Outline" Margin="0,0,8,8" Command="{Binding RestoreFromFileCommand}"
+                                        CommandParameter="{Binding $self}"
+                                        ToolTip.Tip="Restore from a backup file somewhere else (it is checked first)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Restore From File…" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ================= Test intervals ================= -->
+                <Border Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <TextBlock Classes="PanelTitle" Text="Test Intervals" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="How often each modality is due for testing, counted from its latest completed test. A unit can have its own interval instead (Edit unit › Test interval). Units due within 30 days or overdue are listed on the Dashboard." />
+                            <ItemsControl ItemsSource="{Binding Intervals}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ModalityIntervalRow">
+                                        <Grid ColumnDefinitions="*,220" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,3">
+                                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Modality}" />
+                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -160,6 +268,7 @@
                     </Grid>
                 </Border>
             </StackPanel>
+            </ScrollViewer>
         </Grid>
 
         <shadUi:DialogHost Manager="{Binding Dialog}" />

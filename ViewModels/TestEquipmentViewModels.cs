@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Models.Testing;
+using Olympus_2.Views;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// Test Equipment (physicist applications): the meters, chambers and phantoms used for testing, with their
+/// calibration. The testing dialog records which were used; one whose calibration has expired can't be used
+/// to complete a test, and the Dashboard lists calibrations that are due.
+/// </summary>
+public partial class TestEquipmentViewModel : PageViewModel
+{
+    [ObservableProperty] private DialogManager _dialog;
+    [ObservableProperty] private ToastManager _toast;
+
+    public TestEquipmentViewModel()
+    {
+        Dialog = new DialogManager();
+        Dialog.Register<InstrumentEditorView, InstrumentEditorViewModel>();
+        Toast = new ToastManager();
+
+        Source = new FlatTreeDataGridSource<TestInstrument>(Items)
+            .WithTextColumn("Instrument", i => i.Name, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", i => i.Category, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Make / model", i => i.MakeModel, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Serial number", i => i.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Calibrated", i => i.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Calibration due", i => i.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Status", i => i.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+
+        CanEdit = HomeViewModel.CanOpenPhysicistApplications;
+        Refresh();
+    }
+
+    public ObservableCollection<TestInstrument> Items { get; } = new();
+    public FlatTreeDataGridSource<TestInstrument> Source { get; }
+
+    public bool CanEdit { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedIsRetired), nameof(RetireText))]
+    private TestInstrument? _selected;
+
+    public bool HasSelected => Selected is not null;
+    public bool SelectedIsRetired => Selected?.IsRetired == true;
+    public string RetireText => SelectedIsRetired ? "Return to Use" : "Retire";
+
+    /// <summary>Also list instruments no longer in use.</summary>
+    [ObservableProperty] private bool _showRetired;
+
+    partial void OnShowRetiredChanged(bool value) => Refresh();
+
+    [ObservableProperty] private string _summary = string.Empty;
+
+    [RelayCommand]
+    public void Refresh()
+    {
+        var selectedId = Selected?.Id;
+        Items.Clear();
+        try
+        {
+            foreach (var i in InstrumentManager.GetInstruments(ShowRetired)) Items.Add(i);
+        }
+        catch (Exception e)
+        {
+            Notify($"Could not load the test equipment: {e.Message}", success: false);
+        }
+
+        var today = DateTime.Today;
+        var active = Items.Where(i => !i.IsRetired).ToList();
+        var expired = active.Count(i => i.StateOn(today) == CalibrationState.Expired);
+        var soon = active.Count(i => i.StateOn(today) == CalibrationState.DueSoon);
+        Summary = $"{active.Count} in use · {expired} calibration expired · {soon} due within {TestInstrument.DueSoonDays} days";
+        Select(Items.FirstOrDefault(i => i.Id == selectedId));
+    }
+
+    private void Select(TestInstrument? instrument)
+    {
+        Selected = instrument;
+        if (instrument is null) return;
+        for (var i = 0; i < Source.Rows.Count; i++)
+        {
+            if (!ReferenceEquals(Source.Rows[i].Model, instrument)) continue;
+            Source.RowSelection!.SelectedIndex = new IndexPath(i);
+            return;
+        }
+    }
+
+    [RelayCommand]
+    private void Add() => OpenEditor(null);
+
+    [RelayCommand]
+    private void Edit()
+    {
+        if (Selected is { } i) OpenEditor(i);
+    }
+
+    private void OpenEditor(TestInstrument? existing)
+    {
+        if (!CanEdit) return;
+        var editor = new InstrumentEditorViewModel(Dialog, existing);
+        Dialog.CreateDialog(editor)
+            .WithSuccessCallback(_ =>
+            {
+                Refresh();
+                Select(Items.FirstOrDefault(i => i.Id == editor.Result?.Id));
+                Notify(existing is null ? "Instrument added" : "Instrument saved");
+            })
+            .Show();
+    }
+
+    /// <summary>Retires the selected instrument (or returns a retired one to use).</summary>
+    [RelayCommand]
+    private void ToggleRetired()
+    {
+        if (!CanEdit || Selected is not { } instrument) return;
+        try
+        {
+            instrument.IsRetired = !instrument.IsRetired;
+            InstrumentManager.Save(instrument);
+            Notify(instrument.IsRetired ? $"{instrument.Name} retired" : $"{instrument.Name} is back in use");
+            Refresh();
+        }
+        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
+        {
+            instrument.IsRetired = !instrument.IsRetired;
+            Notify($"Could not change the instrument: {e.Message}", success: false);
+        }
+    }
+
+    [RelayCommand]
+    private void Delete()
+    {
+        if (!CanEdit || Selected is not { Id: { } id } instrument) return;
+        int uses;
+        try
+        {
+            uses = InstrumentManager.UsageCount(id);
+        }
+        catch (SqliteException e)
+        {
+            Notify($"Could not check the instrument: {e.Message}", success: false);
+            return;
+        }
+
+        if (uses > 0)
+        {
+            Notify($"{instrument.Name} was used in {uses} recorded test{(uses == 1 ? "" : "s")}, so it can't be deleted. Retire it instead.",
+                success: false);
+            return;
+        }
+
+        Dialog.CreateDialog($"Delete \"{instrument.Name}\"?", "It hasn't been used in any recorded test. This can't be undone.")
+            .WithPrimaryButton("Delete", () =>
+                {
+                    Dialog.Close(true);
+                    try
+                    {
+                        InstrumentManager.Delete(id);
+                        Selected = null;
+                        Refresh();
+                        Notify("Instrument deleted");
+                    }
+                    catch (Exception e)
+                    {
+                        Notify(e.Message, success: false);
+                    }
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    private void Notify(string message, bool success = true)
+    {
+        var toast = Toast.CreateToast("Test equipment").WithContent(message).DismissOnClick();
+        if (success) toast.ShowSuccess();
+        else toast.Show();
+    }
+}
+
+/// <summary>Adds or edits a test instrument and its calibration.</summary>
+public partial class InstrumentEditorViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly TestInstrument? _existing;
+
+    public InstrumentEditorViewModel(DialogManager dialog, TestInstrument? existing)
+    {
+        _dialog = dialog;
+        _existing = existing;
+        if (existing is null)
+        {
+            _calibrationDateText = string.Empty;
+            _calibrationDueText = string.Empty;
+            return;
+        }
+
+        _name = existing.Name;
+        _category = existing.Category;
+        _make = existing.Make;
+        _model = existing.Model;
+        _serialNumber = existing.SerialNumber;
+        _calibrationDateText = DateText(existing.CalibrationDate);
+        _calibrationDueText = DateText(existing.CalibrationDue);
+        _calibratedBy = existing.CalibratedBy;
+        _certificateNumber = existing.CertificateNumber;
+        _notes = existing.Notes;
+    }
+
+    public bool IsNew => _existing is null;
+    public string DialogTitle => IsNew ? "Add Test Equipment" : "Edit Test Equipment";
+    public string SaveText => IsNew ? "Add Instrument" : "Save Changes";
+    public IReadOnlyList<string> Categories => TestInstrument.Categories;
+
+    [ObservableProperty] private string? _name;
+    [ObservableProperty] private string? _category;
+    [ObservableProperty] private string? _make;
+    [ObservableProperty] private string? _model;
+    [ObservableProperty] private string? _serialNumber;
+    [ObservableProperty] private string _calibrationDateText;
+    [ObservableProperty] private string _calibrationDueText;
+    [ObservableProperty] private string? _calibratedBy;
+    [ObservableProperty] private string? _certificateNumber;
+    [ObservableProperty] private string? _notes;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    private string? _validationMessage;
+
+    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
+    /// <summary>Fills the due date one year after the calibration date (the usual cycle) when it is empty.</summary>
+    partial void OnCalibrationDateTextChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(CalibrationDueText) && ParseDate(value, out var done) && done is { } d)
+            CalibrationDueText = DateText(d.AddYears(1));
+    }
+
+    public TestInstrument? Result { get; private set; }
+
+    [RelayCommand]
+    private void Save()
+    {
+        ValidationMessage = null;   // a message from an earlier attempt no longer applies
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            ValidationMessage = "Required: Name";
+            return;
+        }
+
+        if (!ParseDate(CalibrationDateText, out var calibrated))
+        {
+            ValidationMessage = "Enter the calibration date as yyyy-mm-dd (or leave it empty).";
+            return;
+        }
+
+        if (!ParseDate(CalibrationDueText, out var due))
+        {
+            ValidationMessage = "Enter the calibration due date as yyyy-mm-dd (or leave it empty).";
+            return;
+        }
+
+        var instrument = _existing ?? new TestInstrument();
+        instrument.Name = Name.Trim();
+        instrument.Category = Clean(Category);
+        instrument.Make = Clean(Make);
+        instrument.Model = Clean(Model);
+        instrument.SerialNumber = Clean(SerialNumber);
+        instrument.CalibrationDate = calibrated;
+        instrument.CalibrationDue = due;
+        instrument.CalibratedBy = Clean(CalibratedBy);
+        instrument.CertificateNumber = Clean(CertificateNumber);
+        instrument.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes;
+
+        try
+        {
+            InstrumentManager.Save(instrument);
+        }
+        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
+        {
+            ValidationMessage = $"Could not save the instrument: {e.Message}";
+            return;
+        }
+
+        Result = instrument;
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel() => _dialog.Close(this);
+
+    private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static string DateText(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    /// <summary>Empty is fine (no date); otherwise yyyy-mm-dd or a date in the current culture.</summary>
+    internal static bool ParseDate(string? text, out DateTime? date)
+    {
+        date = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (DateTime.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ||
+            DateTime.TryParse(text.Trim(), CultureInfo.CurrentCulture, DateTimeStyles.None, out d))
+        {
+            date = d.Date;
+            return true;
+        }
+
+        return false;
+    }
+}

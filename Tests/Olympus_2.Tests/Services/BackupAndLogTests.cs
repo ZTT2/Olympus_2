@@ -1,0 +1,266 @@
+using Avalonia.Headless.XUnit;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using ShadUI;
+
+namespace Olympus_2.Tests.Services;
+
+/// <summary>Automatic backups, restoring, the rolling log and the crash handler's draft saving.</summary>
+public class BackupAndLogTests
+{
+    /// <summary>Every test starts with an empty Backups folder and default settings (the folder is shared by the run).</summary>
+    private static void ResetBackups(int keep = 10, int intervalHours = 24)
+    {
+        SqliteConnection.ClearAllPools();
+        if (Directory.Exists(BackupService.Folder))
+            foreach (var file in Directory.GetFiles(BackupService.Folder)) File.Delete(file);
+        BackupService.Settings.AutomaticBackups = true;
+        BackupService.Settings.BackupOnExit = true;
+        BackupService.Settings.KeepCount = keep;
+        BackupService.Settings.IntervalHours = intervalHours;
+    }
+
+    private static Sites AddSite(string name)
+    {
+        var equipment = new EquipmentManager();
+        equipment.AddSite(new Sites
+        {
+            Name = name, FacilityName = "F", AddressLine1 = "1 Main St", City = "Anchorage", State = "Alaska", ZIP = "99501",
+            Shortcode = "S"
+        });
+        return equipment.GetSites().Single(s => s.Name == name);
+    }
+
+    [Fact]
+    public void An_automatic_backup_is_made_when_due_and_old_ones_are_pruned()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups(keep: 3);
+        var start = new DateTime(2026, 3, 1, 9, 0, 0);
+
+        Assert.True(BackupService.IsDue(start));                                       // none yet
+        Assert.NotNull(BackupService.RunScheduledBackup(start));
+        Assert.Null(BackupService.RunScheduledBackup(start.AddHours(2)));              // not due again yet
+        Assert.NotNull(BackupService.RunScheduledBackup(start.AddHours(25)));
+
+        for (var i = 2; i <= 5; i++) BackupService.CreateBackup(BackupService.AutomaticPrefix, start.AddDays(i));
+        BackupService.CreateBackup(BackupService.ManualPrefix, start);
+        BackupService.Prune();
+
+        var backups = BackupService.GetBackups();
+        Assert.Equal(3, backups.Count(b => b.IsAutomatic));                            // the newest three
+        Assert.Equal(start.AddDays(5), backups.First(b => b.IsAutomatic).Created);
+        Assert.Single(backups, b => b.Kind == "Manual");                               // manual backups are never pruned
+
+        BackupService.Settings.AutomaticBackups = false;
+        Assert.False(BackupService.IsDue(start.AddYears(1)));
+        ResetBackups();
+    }
+
+    [Fact]
+    public void The_exit_backup_is_only_made_when_the_database_changed()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(5));
+        Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(6)));         // nothing changed since
+
+        ResetBackups();
+        BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(-5));
+        AddSite("Changed Site");
+        Assert.NotNull(BackupService.RunExitBackup(DateTime.Now));
+
+        BackupService.Settings.BackupOnExit = false;
+        AddSite("Changed Again");
+        Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(1)));
+        ResetBackups();
+    }
+
+    [Fact]
+    public void Backups_are_checked_before_they_are_restored()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        db.AddSiteAndUnit();
+        var good = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now);
+        var check = BackupService.Validate(good.Path);
+        Assert.True(check.IsValid, check.Message);
+        Assert.Contains("1 sites, 1 units", check.Message);
+
+        var garbage = Path.Combine(TestEnvironment.Root, $"not-a-db {Guid.NewGuid():N}.db");
+        File.WriteAllText(garbage, "this is not a database");
+        Assert.False(BackupService.Validate(garbage).IsValid);
+
+        var empty = Path.Combine(TestEnvironment.Root, $"empty {Guid.NewGuid():N}.db");
+        File.WriteAllBytes(empty, Array.Empty<byte>());
+        Assert.Contains("empty", BackupService.Validate(empty).Message);
+
+        var other = Path.Combine(TestEnvironment.Root, $"other {Guid.NewGuid():N}.db");
+        using (var c = new SqliteConnection($"Data Source={other};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "CREATE TABLE Something (ID INTEGER)";
+            cmd.ExecuteNonQuery();
+        }
+
+        Assert.Contains("isn't an Olympus database", BackupService.Validate(other).Message);
+        Assert.False(BackupService.Validate(Path.Combine(TestEnvironment.Root, "missing.db")).IsValid);
+        Assert.Throws<InvalidOperationException>(() => BackupService.Restore(garbage, DateTime.Now));
+        ResetBackups();
+    }
+
+    // On the UI thread: a restore signs out every open MainViewModel, which updates bound views.
+    [AvaloniaFact]
+    public void Restoring_replaces_the_database_and_keeps_a_copy_of_the_old_one()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        AddSite("Before Backup");
+        var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+        AddSite("After Backup");
+
+        var raised = false;
+        EventHandler handler = (_, _) => raised = true;
+        BackupService.DatabaseRestored += handler;
+        try
+        {
+            var safety = BackupService.Restore(backup.Path, DateTime.Now);
+
+            var names = new EquipmentManager().GetSites().Select(s => s.Name).ToList();
+            Assert.Contains("Before Backup", names);
+            Assert.DoesNotContain("After Backup", names);
+            Assert.True(raised);
+            Assert.True(safety.IsBeforeRestore);
+            Assert.Contains("2 sites", BackupService.Validate(safety.Path).Message);   // the replaced database, kept
+
+            // The restored database is upgraded to the current schema.
+            using var connection = db.Open();
+            Assert.True(Db.HasColumn(connection, "Units", "TestIntervalMonths"));
+        }
+        finally
+        {
+            BackupService.DatabaseRestored -= handler;
+            ResetBackups();
+        }
+    }
+
+    [Fact]
+    public void Backup_settings_are_saved_and_kept_within_limits()
+    {
+        ResetBackups();
+        BackupService.Settings.KeepCount = 0;
+        BackupService.Settings.IntervalHours = 5000;
+        Assert.True(BackupService.SaveSettings());
+        BackupService.ReloadSettings();
+        Assert.Equal(1, BackupService.Settings.KeepCount);
+        Assert.Equal(24 * 31, BackupService.Settings.IntervalHours);
+        BackupService.Settings.KeepCount = 10;
+        BackupService.Settings.IntervalHours = 24;
+        BackupService.SaveSettings();
+        Assert.Equal("1.5 KB", BackupService.FormatSize(1536));
+    }
+
+    [AvaloniaFact]
+    public void The_admin_page_lists_backups_and_makes_one_on_request()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        ResetBackups();
+        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var admin = new AdminViewModel();
+            Assert.False(admin.HasBackups);
+            Assert.Contains("No automatic backup yet", admin.BackupSummary);
+
+            admin.BackupNowCommand.Execute(null);
+            Assert.True(admin.HasBackups);
+            Assert.Equal("Manual", admin.SelectedBackup?.Kind);
+
+            admin.KeepCount = 20;
+            BackupService.ReloadSettings();
+            Assert.Equal(20, BackupService.Settings.KeepCount);
+            Assert.Equal(Modalities.All.Length, admin.Intervals.Count);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+            ResetBackups();
+            BackupService.SaveSettings();
+        }
+    }
+
+    [Fact]
+    public void The_log_writes_daily_files_and_removes_old_ones()
+    {
+        Directory.CreateDirectory(LogService.Folder);
+        var old = Path.Combine(LogService.Folder, LogService.FileNameFor(DateTime.Today.AddDays(-LogService.DaysToKeep - 3)));
+        var recent = Path.Combine(LogService.Folder, LogService.FileNameFor(DateTime.Today.AddDays(-2)));
+        File.WriteAllText(old, "old");
+        File.WriteAllText(recent, "recent");
+
+        Assert.True(LogService.Prune(DateTime.Now) >= 1);
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(recent));
+
+        var marker = $"marker {Guid.NewGuid():N}";
+        LogService.Error(marker, new InvalidOperationException("boom"));
+        using var stream = new FileStream(LogService.CurrentFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var text = new StreamReader(stream).ReadToEnd();
+        Assert.Contains($"[ERROR] {marker}", text);
+        Assert.Contains("InvalidOperationException: boom", text);
+        Assert.Contains(LogService.CurrentFile, LogService.Files());
+    }
+
+    [Fact]
+    public void The_crash_handler_saves_the_registered_draft()
+    {
+        var owner = new object();
+        var calls = 0;
+        CrashHandler.RegisterDraftSaver(owner, () => { calls++; return "the open test"; });
+        CrashHandler.UnregisterDraftSaver(new object());                 // someone else's: ignored
+        Assert.Equal("the open test", CrashHandler.TrySaveDraft());
+        Assert.Contains("saved as a draft (the open test)", CrashHandler.MessageFor(new Exception("x"), "the open test"));
+
+        CrashHandler.RegisterDraftSaver(owner, () => throw new InvalidOperationException("can't"));
+        Assert.Null(CrashHandler.TrySaveDraft());                           // a failing save is logged, not thrown
+
+        CrashHandler.UnregisterDraftSaver(owner);
+        Assert.False(CrashHandler.HasDraftSaver);
+        Assert.Null(CrashHandler.TrySaveDraft());
+        Assert.Equal(1, calls);
+    }
+
+    [AvaloniaFact]
+    public void An_open_test_is_saved_as_a_draft_after_an_error_but_a_completed_one_is_left_alone()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var protocol = TestProtocolService.For(unit.Modality)!;
+        var dialog = new DialogManager();
+
+        var editor = new TestSessionEditorViewModel(dialog, site, unit, protocol);
+        editor.Tests.Single(t => t.Definition.Id == "hvl").Inputs[0].Value = "3.1";
+        Assert.NotNull(CrashHandler.TrySaveDraft());
+        Assert.NotNull(editor.SaveDraftAfterError());                     // a second save updates the same draft
+        var sessions = TestManager.GetSessions(unit.id!.Value);
+        var draft = Assert.Single(sessions);
+        Assert.Equal(TestSession.Draft, draft.Status);
+
+        editor.CompleteCommand.Execute(null);                              // completes that draft, no duplicate
+        Assert.Equal(TestSession.Complete, Assert.Single(TestManager.GetSessions(unit.id!.Value)).Status);
+        Assert.False(CrashHandler.HasDraftSaver);                          // unregistered once saved
+
+        var completed = TestManager.GetSession(draft.Id!.Value)!;
+        var reopened = new TestSessionEditorViewModel(dialog, site, unit, protocol, completed);
+        Assert.Null(reopened.SaveDraftAfterError());
+        Assert.Equal(TestSession.Complete, TestManager.GetSession(draft.Id!.Value)!.Status);
+        reopened.CancelCommand.Execute(null);
+    }
+}

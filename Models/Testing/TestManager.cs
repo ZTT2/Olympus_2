@@ -89,6 +89,7 @@ public static class TestManager
             Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
             Inputs = TestResult.InputsFromJson(r.Str(13)), SortOrder = r.Int(14) ?? 0
         }, ("$id", sessionId));
+        session.Instruments = InstrumentManager.GetSessionInstruments(connection, sessionId);
         return session;
     }
 
@@ -99,6 +100,9 @@ public static class TestManager
     public static void SaveSession(TestSession session)
     {
         ClientAccess.EnsureCanEdit();
+        // A completed test must not rely on equipment whose calibration had run out (drafts may, to be fixed later).
+        if (session.IsComplete && InstrumentManager.CalibrationProblem(session.Instruments, session.TestDate) is { } problem)
+            throw new InvalidOperationException(problem);
         session.OverallResult = TestStatus.Overall(session.Results.Select(r => r.Status));
         var now = DateTime.UtcNow;
         session.CreatedDate ??= now;
@@ -149,6 +153,7 @@ public static class TestManager
                 ("$min", r.LimitMin), ("$max", r.LimitMax), ("$notes", r.Notes), ("$inputs", r.InputsJson()), ("$order", r.SortOrder));
         }
 
+        InstrumentManager.SaveSessionInstruments(transaction, session.Id!.Value, session.Instruments);
         UpdateUnitStatus(transaction, session.UnitId);
         transaction.Commit();
     }
@@ -160,6 +165,7 @@ public static class TestManager
         var unitId = Db.ScalarLong(connection, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", sessionId));
+        Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
         transaction.Commit();

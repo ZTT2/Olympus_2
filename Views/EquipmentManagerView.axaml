@@ -302,7 +302,7 @@
                                                 <Rectangle Classes="HDivider" />
 
                                                 <Grid ColumnDefinitions="Auto,*,Auto,*"
-                                                      RowDefinitions="Auto,Auto,Auto,Auto"
+                                                      RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                                                       ColumnSpacing="{DynamicResource SpaceSm}"
                                                       RowSpacing="{DynamicResource SpaceMd}">
                                                     <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Serial No." />
@@ -332,6 +332,13 @@
                                                     <TextBlock Grid.Row="3" Grid.Column="2" Classes="FieldLabel" Text="Physicist" />
                                                     <TextBlock Grid.Row="3" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitOwner, TargetNullValue='—'}" />
+
+                                                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Next Due" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitNextDue, TargetNullValue='—'}" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="2" Classes="FieldLabel" Text="Interval" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="3" Classes="FieldValue"
+                                                               Text="{Binding SelectedUnitTestInterval, TargetNullValue='—'}" />
                                                 </Grid>
                                             </StackPanel>
                                         </Grid>

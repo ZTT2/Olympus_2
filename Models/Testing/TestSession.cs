@@ -40,6 +40,9 @@ public sealed class TestSession
 
     public List<TestResult> Results { get; set; } = new();
 
+    /// <summary>The test equipment used, as it was then (see <see cref="InstrumentManager"/>).</summary>
+    public List<SessionInstrument> Instruments { get; set; } = new();
+
     public bool IsComplete => Status == Complete;
     public string TestDateDisplay => TestDate.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture);
 }

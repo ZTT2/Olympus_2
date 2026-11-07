@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:TestEquipmentViewModel"
+             x:Class="Olympus_2.Views.TestEquipmentView">
+
+    <Grid>
+        <Border Classes="Panel">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Test Equipment" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Summary}" />
+                        <CheckBox Grid.Column="2" VerticalAlignment="Center" Content="Show retired"
+                                  IsChecked="{Binding ShowRetired}" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Outline IconButton" ToolTip.Tip="Add an instrument"
+                                    IsEnabled="{Binding CanEdit}" Command="{Binding AddCommand}">
+                                <LucideIcon Kind="Plus" />
+                            </Button>
+                            <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected instrument (or record a new calibration)"
+                                    IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
+                                <LucideIcon Kind="Pencil" />
+                            </Button>
+                            <Button Classes="Outline" IsEnabled="{Binding HasSelected}" Command="{Binding ToggleRetiredCommand}"
+                                    ToolTip.Tip="A retired instrument is no longer offered for new tests; past tests keep it">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Archive" />
+                                    <TextBlock Text="{Binding RetireText}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected instrument (only if it was never used)"
+                                    IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
+                                <LucideIcon Kind="Trash" />
+                            </Button>
+                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshCommand}">
+                                <LucideIcon Kind="RefreshCw" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <TextBlock Grid.Row="1" Classes="Hint" Margin="20,12" TextWrapping="Wrap"
+                           Text="Meters, chambers, phantoms and other equipment used for testing. Tick the ones used in the testing dialog's Test Equipment tab: they are printed on the report with their calibration, and one whose calibration had expired by the test date can't be used to complete a test. Calibrations due within 30 days are listed on the Dashboard." />
+
+                <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" />
+            </Grid>
+        </Border>
+
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

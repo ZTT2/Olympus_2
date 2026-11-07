@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using ShadUI;
 
@@ -37,6 +38,8 @@ public partial class UnitEditorViewModel : ViewModelBase
         _site = site;
         _existing = existing;
         _referenceModels = referenceModels ?? LoadReferenceModels();
+        _standardIntervals = LoadIntervals();
+        RefreshIntervalChoices(existing?.TestIntervalMonths);
 
         if (existing is null) return;
 
@@ -53,6 +56,40 @@ public partial class UnitEditorViewModel : ViewModelBase
         Notes = existing.Notes;
         Owner = existing.Owner;
         Photo = ImageService.TryLoad(existing.PhotoPath);
+        RefreshIntervalChoices(existing.TestIntervalMonths);
+    }
+
+    private static IReadOnlyDictionary<string, int> LoadIntervals()
+    {
+        try
+        {
+            return TestSchedule.GetIntervals();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not load the test intervals: {e.Message}");
+            return new Dictionary<string, int>();
+        }
+    }
+
+    // ------------------------------------------------------------------ test interval
+
+    private readonly IReadOnlyDictionary<string, int> _standardIntervals;
+
+    /// <summary>The modality's standard interval first, then intervals for this unit only.</summary>
+    [ObservableProperty] private IReadOnlyList<IntervalChoice> _intervalOptions = Array.Empty<IntervalChoice>();
+
+    [ObservableProperty] private IntervalChoice? _selectedInterval;
+
+    private int? StandardInterval =>
+        _standardIntervals.TryGetValue(Modalities.Normalize(Modality) ?? string.Empty, out var m) ? m : TestSchedule.DefaultIntervalMonths;
+
+    /// <summary>Rebuilds the choices (the standard one names the modality's interval) and keeps the selection.</summary>
+    private void RefreshIntervalChoices(int? months)
+    {
+        var options = TestSchedule.UnitChoices(StandardInterval, months);
+        IntervalOptions = options;
+        SelectedInterval = options.FirstOrDefault(o => o.Months == months) ?? options[0];
     }
 
     private static IReadOnlyList<ReferenceModel> LoadReferenceModels()
@@ -157,6 +194,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     partial void OnModalityChanged(string? value)
     {
+        RefreshIntervalChoices(SelectedInterval?.Months);
         RefreshMakes();
         if (Make is not null && !MakeOptions.Contains(Make, StringComparer.OrdinalIgnoreCase)) Make = null;
         else RefreshModels();
@@ -221,6 +259,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.Room = Room?.Trim();
         unit.Notes = Notes;
         unit.Owner = Owner?.Trim();
+        unit.TestIntervalMonths = SelectedInterval?.Months;
 
         if (Photo != null && (IsNew || _photoChanged))
             unit.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units, $"{unit.SiteID}_{unit.SerialNumber}")

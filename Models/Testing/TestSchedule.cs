@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Services;
+
+namespace Olympus_2.Models.Testing;
+
+/// <summary>Where a unit stands against its test interval.</summary>
+public enum DueState
+{
+    /// <summary>The unit's interval is "not scheduled".</summary>
+    NotScheduled,
+
+    /// <summary>No completed test yet: due now.</summary>
+    NeverTested,
+    Overdue,
+
+    /// <summary>Due within <see cref="TestSchedule.DueSoonDays"/> days.</summary>
+    DueSoon,
+    UpToDate
+}
+
+/// <summary>A unit's next test: when it was last tested, the interval that applies and when it is due.</summary>
+public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, bool IsOverride, DateTime? LastTested,
+    DateTime? NextDue, DueState State, DateTime Today)
+{
+    private static CultureInfo C => CultureInfo.CurrentCulture;
+
+    public string UnitLabel => ExportService.UnitLabel(Unit);
+
+    public string Detail => string.Join(" · ", new[]
+    {
+        SiteName, Modalities.Normalize(Unit.Modality),
+        string.IsNullOrWhiteSpace(Unit.Room) ? null : $"Room {Unit.Room}",
+        string.IsNullOrWhiteSpace(Unit.SerialNumber) ? null : $"S/N {Unit.SerialNumber}"
+    }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    public string NextDueDisplay => NextDue?.ToString("d", C) ?? (State == DueState.NeverTested ? "Now" : "—");
+
+    public int? DaysUntilDue => NextDue is { } d ? (int)(d.Date - Today.Date).TotalDays : null;
+
+    public string StateText => State switch
+    {
+        DueState.NotScheduled => "Not scheduled",
+        DueState.NeverTested => "Never tested",
+        DueState.Overdue => DaysUntilDue is { } d ? $"{Plural(-d, "day")} overdue" : "Overdue",
+        DueState.DueSoon => DaysUntilDue switch { 0 => "Due today", { } d => $"Due in {Plural(d, "day")}", _ => "Due soon" },
+        _ => "Up to date"
+    };
+
+    public string IntervalText => TestSchedule.IntervalText(IntervalMonths) + (IsOverride ? " (this unit)" : "");
+
+    public bool IsOverdue => State is DueState.Overdue or DueState.NeverTested;
+    public bool IsDueSoon => State == DueState.DueSoon;
+    public bool NeedsAttention => State is DueState.Overdue or DueState.NeverTested or DueState.DueSoon;
+
+    /// <summary>The calendar task name used when the test is added to the schedule.</summary>
+    public string TaskName => $"Test due: {UnitLabel}" + (string.IsNullOrWhiteSpace(Unit.SerialNumber) ? "" : $" (S/N {Unit.SerialNumber})");
+
+    private static string Plural(int n, string word) => n == 1 ? $"1 {word}" : $"{n.ToString(C)} {word}s";
+}
+
+/// <summary>
+/// An interval in a combo box (months; 0 = not scheduled; null = the modality's standard interval, units only).
+/// Choices are equal when their months are, so a rebuilt list keeps the selection.
+/// </summary>
+public sealed record IntervalChoice(int? Months, string Label)
+{
+    public bool Equals(IntervalChoice? other) => other is not null && other.Months == Months;
+    public override int GetHashCode() => Months.GetHashCode();
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// Test intervals and due dates. Each modality has a standard interval (Admin › Test Intervals, 12 months unless
+/// changed) and any unit can override it with its own (unit editor › Test interval; 0 = not scheduled). A unit is
+/// due its interval after its latest completed test; a unit never tested is due now.
+/// </summary>
+public static class TestSchedule
+{
+    public const int DefaultIntervalMonths = 12;
+
+    /// <summary>"Due soon" means due within this many days.</summary>
+    public const int DueSoonDays = 30;
+
+    /// <summary>Interval choices offered in the editors (months; 0 = not scheduled).</summary>
+    public static readonly IReadOnlyList<int> StandardIntervals = new[] { 1, 3, 6, 12, 24, 36, 0 };
+
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS TestIntervals (
+                                   Modality  TEXT NOT NULL PRIMARY KEY COLLATE NOCASE,
+                                   IntervalMonths  INTEGER NOT NULL);
+                               """);
+        // Added with due dates: a unit's own interval (null = its modality's standard interval).
+        if (!Db.HasColumn(connection, "Units", "TestIntervalMonths"))
+            Db.Execute(connection, "ALTER TABLE Units ADD COLUMN TestIntervalMonths INTEGER");
+    }
+
+    public static string IntervalText(int? months) => months switch
+    {
+        null or 0 => "Not scheduled",
+        1 => "Every month",
+        12 => "Every 12 months",
+        { } m => $"Every {m.ToString(CultureInfo.CurrentCulture)} months"
+    };
+
+    /// <summary>Choices for a modality's standard interval.</summary>
+    public static List<IntervalChoice> ModalityChoices(int current)
+    {
+        var months = StandardIntervals.Contains(current) ? StandardIntervals : StandardIntervals.Append(current);
+        return months.Distinct().OrderBy(m => m == 0 ? int.MaxValue : m)
+            .Select(m => new IntervalChoice(m, IntervalText(m))).ToList();
+    }
+
+    /// <summary>Choices for a unit: its modality's standard interval first, then the overrides.</summary>
+    public static List<IntervalChoice> UnitChoices(int? standardMonths, int? current)
+    {
+        var choices = new List<IntervalChoice>
+        {
+            new(null, $"Standard for the modality ({IntervalText(standardMonths).ToLower(CultureInfo.CurrentCulture)})")
+        };
+        var months = current is { } c && !StandardIntervals.Contains(c) ? StandardIntervals.Append(c) : StandardIntervals;
+        choices.AddRange(months.Distinct().OrderBy(m => m == 0 ? int.MaxValue : m)
+            .Select(m => new IntervalChoice(m, m == 0 ? "Not scheduled (this unit)" : IntervalText(m) + " (this unit)")));
+        return choices;
+    }
+
+    /// <summary>The standard interval of one modality.</summary>
+    public static int StandardFor(string? modality)
+    {
+        var key = Modalities.Normalize(modality) ?? string.Empty;
+        return GetIntervals().TryGetValue(key, out var m) ? m : DefaultIntervalMonths;
+    }
+
+    /// <summary>The standard interval of every modality (stored, or <see cref="DefaultIntervalMonths"/>).</summary>
+    public static Dictionary<string, int> GetIntervals()
+    {
+        var result = Modalities.All.ToDictionary(m => m, _ => DefaultIntervalMonths, StringComparer.OrdinalIgnoreCase);
+        foreach (var (modality, months) in Db.Query("SELECT Modality, IntervalMonths FROM TestIntervals",
+                     r => (r.Str(0) ?? string.Empty, r.Int(1) ?? DefaultIntervalMonths)))
+        {
+            var key = Modalities.Normalize(modality) ?? modality;
+            if (key.Length > 0) result[key] = Math.Max(0, months);
+        }
+
+        return result;
+    }
+
+    /// <summary>Sets a modality's standard interval (months; 0 = not scheduled).</summary>
+    public static void SetInterval(string modality, int months)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (months < 0) throw new ArgumentOutOfRangeException(nameof(months), "The interval can't be negative.");
+        Db.Execute("""
+                   INSERT INTO TestIntervals (Modality, IntervalMonths) VALUES ($m, $i)
+                   ON CONFLICT(Modality) DO UPDATE SET IntervalMonths = excluded.IntervalMonths
+                   """, ("$m", Modalities.Normalize(modality) ?? modality), ("$i", months));
+    }
+
+    /// <summary>The interval that applies to the unit (null = not scheduled) and whether it is the unit's own.</summary>
+    public static (int? Months, bool IsOverride) IntervalFor(Units unit, IReadOnlyDictionary<string, int> intervals)
+    {
+        if (unit.TestIntervalMonths is { } own) return (own > 0 ? own : null, true);
+        var key = Modalities.Normalize(unit.Modality) ?? string.Empty;
+        var standard = intervals.TryGetValue(key, out var m) ? m : DefaultIntervalMonths;
+        return (standard > 0 ? standard : null, false);
+    }
+
+    public static DateTime? NextDue(DateTime? lastTested, int? months) =>
+        lastTested is { } last && months is > 0 ? last.Date.AddMonths(months.Value) : null;
+
+    public static DueState StateOf(DateTime? lastTested, int? months, DateTime today)
+    {
+        if (months is not > 0) return DueState.NotScheduled;
+        if (lastTested is null) return DueState.NeverTested;
+        var due = NextDue(lastTested, months)!.Value;
+        if (due < today.Date) return DueState.Overdue;
+        return due <= today.Date.AddDays(DueSoonDays) ? DueState.DueSoon : DueState.UpToDate;
+    }
+
+    public static DueItem Evaluate(Units unit, IReadOnlyDictionary<string, int> intervals, DateTime today, string? siteName = null)
+    {
+        var (months, isOverride) = IntervalFor(unit, intervals);
+        return new DueItem(unit, siteName, months, isOverride, unit.LastTested, NextDue(unit.LastTested, months),
+            StateOf(unit.LastTested, months, today), today.Date);
+    }
+
+    /// <summary>Every unit's due item, most urgent first (never tested, overdue, then by due date).</summary>
+    public static List<DueItem> GetSchedule(IEnumerable<Units> units, IEnumerable<Sites> sites, DateTime today)
+    {
+        var names = sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value)
+            .ToDictionary(g => g.Key, g => g.First().Name);
+        var intervals = GetIntervals();
+        return units
+            .Select(u => Evaluate(u, intervals, today, u.SiteID is { } id && names.TryGetValue(id, out var n) ? n : null))
+            .OrderBy(i => i.State switch
+            {
+                DueState.NeverTested => 0, DueState.Overdue => 1, DueState.DueSoon => 2, DueState.UpToDate => 3, _ => 4
+            })
+            .ThenBy(i => i.NextDue ?? DateTime.MaxValue)
+            .ThenBy(i => i.UnitLabel, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>True when the calendar already has an open (not completed) task with this name.</summary>
+    public static bool HasOpenTask(string taskName)
+    {
+        try
+        {
+            using var connection = Db.Open();
+            return Db.ScalarLong(connection, "SELECT COUNT(*) FROM CalendarTasks WHERE Name = $n AND IsCompleted = 0",
+                ("$n", taskName)) > 0;
+        }
+        catch (SqliteException)
+        {
+            return false;   // no calendar tables in this database yet
+        }
+    }
+}

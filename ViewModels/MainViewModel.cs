@@ -35,6 +35,8 @@ public partial class MainViewModel : PageViewModel
         _dialog = new DialogManager();
         _toastManager = new ToastManager();
         UserAuthentication.CurrentUserUpdated += (_, _) => RefreshCurrentUser();
+        // A restored database may have different accounts: everyone signs in again.
+        Services.BackupService.DatabaseRestored += (_, _) => Logout();
         GoToLogin();
     }
 

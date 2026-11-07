@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,10 +16,18 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>Create/edit form for a calendar task. Only admins open this dialog.</summary>
+/// <summary>A selectable time of day in the task editor ("9:00 AM").</summary>
+public sealed record TimeOption(TimeSpan Value)
+{
+    public string Label => DateTime.Today.Add(Value).ToString("h:mm tt", CultureInfo.CurrentCulture);
+    public override string ToString() => Label;
+}
+
+/// <summary>Create/edit form for a calendar task.</summary>
 public partial class TaskEditorViewModel : PageViewModel
 {
     private const long MaxAttachmentBytes = 10 * 1024 * 1024;
+    private static readonly TimeSpan DefaultDuration = TimeSpan.FromHours(1);
 
     /// <summary>Null only after sign-out; treated as a non-admin with no id.</summary>
     private static User CurrentUser => GlobalConfig.currentUser ?? new User();
@@ -26,28 +35,61 @@ public partial class TaskEditorViewModel : PageViewModel
     private readonly CalendarTask _task;
     private readonly DialogManager _dialogManager;
     private readonly List<int> _removedAttachmentIds = new();
+    private bool _adjustingEnd;
 
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string? _description;
     [ObservableProperty] private string? _notes;
-    [ObservableProperty] private DateTimeOffset? _startDate;
-    [ObservableProperty] private TimeSpan? _startTime;
-    [ObservableProperty] private DateTimeOffset? _endDate;
-    [ObservableProperty] private TimeSpan? _endTime;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowTimes))]
+    private bool _isAllDay;
+
+    [ObservableProperty] private DateTime? _startDate;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StartTimeOption))] private TimeSpan? _startTime;
+    [ObservableProperty] private DateTime? _endDate;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(EndTimeOption))] private TimeSpan? _endTime;
     [ObservableProperty] private User? _assignedUser;
-    [ObservableProperty] private string? _errorMessage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasErrorMessage))]
+    private string? _errorMessage;
 
     /// <summary>Start of the saved task, so the dashboard can jump to its day after saving.</summary>
     public DateTime? SavedStartAt { get; private set; }
 
+    /// <summary>Id of the saved task, so the dashboard can select it after saving.</summary>
+    public int? SavedTaskId { get; private set; }
+
     public bool IsNew { get; }
-    public string Title => IsNew ? "New Task" : "Edit Task";
+    public string Title => IsNew ? "New task" : "Edit task";
+    public string Subtitle => IsNew ? "Schedule work for yourself or the team." : "Change the details, time or assignee.";
+    public string SaveText => IsNew ? "Add task" : "Save changes";
+    public bool ShowTimes => !IsAllDay;
+    public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
+    public bool HasAttachments => Attachments.Count > 0;
 
     /// <summary>Only admins can assign a task to someone else; everyone else can only assign to themselves.</summary>
     public bool CanChangeAssignee { get; }
+    public string AssigneeHint => CanChangeAssignee ? string.Empty : "Tasks you add are assigned to you.";
 
     public ObservableCollection<User> Users { get; }
     public ObservableCollection<TaskAttachment> Attachments { get; }
+
+    /// <summary>Times of day in 15-minute steps (plus the task's own time if it is off that grid).</summary>
+    public ObservableCollection<TimeOption> TimeOptions { get; }
+
+    public TimeOption? StartTimeOption
+    {
+        get => StartTime is { } t ? TimeOptions.FirstOrDefault(o => o.Value == t) : null;
+        set => StartTime = value?.Value;
+    }
+
+    public TimeOption? EndTimeOption
+    {
+        get => EndTime is { } t ? TimeOptions.FirstOrDefault(o => o.Value == t) : null;
+        set => EndTime = value?.Value;
+    }
 
     public TaskEditorViewModel(CalendarTask? task, DateTime defaultDay, DialogManager dialogManager)
     {
@@ -65,28 +107,86 @@ public partial class TaskEditorViewModel : PageViewModel
             AssignedUserId = currentUser.UserId ?? 0,
         };
 
-        Users = new ObservableCollection<User>(CanChangeAssignee
-            ? CalendarTaskRepository.GetUsers()
-            : new[] { currentUser });
+        var users = CanChangeAssignee ? CalendarTaskRepository.GetUsers() : new List<User> { currentUser };
+        if (users.All(u => u.UserId != _task.AssignedUserId) && !IsNew)
+        {
+            // Keep the current assignee selectable even if their account no longer qualifies.
+            users.Add(new User { UserId = _task.AssignedUserId, FirstName = _task.AssignedUserName });
+        }
+        Users = new ObservableCollection<User>(users);
         Attachments = new ObservableCollection<TaskAttachment>(
             IsNew ? Enumerable.Empty<TaskAttachment>() : CalendarTaskRepository.GetAttachments(_task.Id));
+        Attachments.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasAttachments));
+
+        TimeOptions = new ObservableCollection<TimeOption>(
+            Enumerable.Range(0, 96).Select(i => new TimeOption(TimeSpan.FromMinutes(15 * i))));
+        AddTimeOption(_task.StartAt.TimeOfDay);
+        AddTimeOption(_task.EndAt.TimeOfDay);
 
         Name = _task.Name;
         Description = _task.Description;
         Notes = _task.Notes;
+
+        var allDay = !IsNew && _task.StartAt.TimeOfDay == TimeSpan.Zero && _task.EndAt.TimeOfDay == TimeSpan.Zero
+                     && _task.EndAt > _task.StartAt;
+        _adjustingEnd = true;
+        IsAllDay = allDay;
         StartDate = _task.StartAt.Date;
         StartTime = _task.StartAt.TimeOfDay;
-        EndDate = _task.EndAt.Date;
-        EndTime = _task.EndAt.TimeOfDay;
+        EndDate = allDay ? _task.EndAt.Date.AddDays(-1) : _task.EndAt.Date;
+        EndTime = allDay ? TimeSpan.FromHours(10) : _task.EndAt.TimeOfDay;
+        _adjustingEnd = false;
+
         AssignedUser = Users.FirstOrDefault(u => u.UserId == _task.AssignedUserId);
     }
 
-    [RelayCommand]
-    private async Task AddImage(Avalonia.Controls.Window window)
+    private void AddTimeOption(TimeSpan time)
     {
-        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        if (TimeOptions.Any(o => o.Value == time)) return;
+        var index = TimeOptions.TakeWhile(o => o.Value < time).Count();
+        TimeOptions.Insert(index, new TimeOption(time));
+    }
+
+    // Moving the start keeps the task's length, so the end never ends up before the start.
+    partial void OnStartDateChanging(DateTime? oldValue, DateTime? newValue) => ShiftEnd(oldValue, StartTime, newValue, StartTime);
+    partial void OnStartTimeChanging(TimeSpan? oldValue, TimeSpan? newValue) => ShiftEnd(StartDate, oldValue, StartDate, newValue);
+
+    private void ShiftEnd(DateTime? oldDate, TimeSpan? oldTime, DateTime? newDate, TimeSpan? newTime)
+    {
+        if (_adjustingEnd || oldDate is null || newDate is null || EndDate is null) return;
+
+        _adjustingEnd = true;
+        try
         {
-            Title = "Attach Images",
+            if (IsAllDay || oldTime is null || newTime is null || EndTime is null)
+            {
+                var days = (EndDate.Value.Date - oldDate.Value.Date).Days;
+                EndDate = newDate.Value.Date.AddDays(Math.Max(0, days));
+                return;
+            }
+
+            var oldStart = oldDate.Value.Date + oldTime.Value;
+            var oldEnd = EndDate.Value.Date + EndTime.Value;
+            var length = oldEnd > oldStart ? oldEnd - oldStart : DefaultDuration;
+            var newEnd = newDate.Value.Date + newTime.Value + length;
+            AddTimeOption(newEnd.TimeOfDay);
+            EndDate = newEnd.Date;
+            EndTime = newEnd.TimeOfDay;
+        }
+        finally
+        {
+            _adjustingEnd = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddImage(TopLevel? topLevel)
+    {
+        if (topLevel is null) return;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Attach images",
             FileTypeFilter = new[] { FilePickerFileTypes.ImageAll },
             AllowMultiple = true
         });
@@ -94,30 +194,33 @@ public partial class TaskEditorViewModel : PageViewModel
         var skipped = new List<string>();
         foreach (var file in files)
         {
-            var path = file.Path.LocalPath;
-            var info = new FileInfo(path);
-
-            if (info.Length > MaxAttachmentBytes)
+            try
             {
-                skipped.Add($"{info.Name} (over 10 MB)");
-                continue;
+                var path = file.Path.LocalPath;
+                var info = new FileInfo(path);
+                if (info.Length > MaxAttachmentBytes)
+                {
+                    skipped.Add($"{info.Name} (over 10 MB)");
+                    continue;
+                }
+
+                var attachment = new TaskAttachment
+                {
+                    FileName = info.Name,
+                    ContentType = ContentTypeFor(info.Extension),
+                    Data = await File.ReadAllBytesAsync(path),
+                    AddedAt = DateTime.Now,
+                };
+                attachment.LoadThumbnail();
+                Attachments.Add(attachment);
             }
-
-            var attachment = new TaskAttachment
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                FileName = info.Name,
-                ContentType = ContentTypeFor(info.Extension),
-                Data = await File.ReadAllBytesAsync(path),
-                AddedAt = DateTime.Now,
-            };
-            attachment.LoadThumbnail();
-            Attachments.Add(attachment);
+                skipped.Add($"{file.Name} ({e.Message})");
+            }
         }
 
-        if (skipped.Count > 0)
-        {
-            ErrorMessage = $"Skipped: {string.Join(", ", skipped)}";
-        }
+        ErrorMessage = skipped.Count > 0 ? $"Skipped: {string.Join(", ", skipped)}" : null;
     }
 
     [RelayCommand]
@@ -149,18 +252,32 @@ public partial class TaskEditorViewModel : PageViewModel
             return;
         }
 
-        if (StartDate is null || StartTime is null || EndDate is null || EndTime is null)
+        if (StartDate is null || EndDate is null || (!IsAllDay && (StartTime is null || EndTime is null)))
         {
-            ErrorMessage = "Enter both a start and an end date and time.";
+            ErrorMessage = IsAllDay ? "Choose the first and last day." : "Enter both a start and an end date and time.";
             return;
         }
 
-        var start = StartDate.Value.Date + StartTime.Value;
-        var end = EndDate.Value.Date + EndTime.Value;
-        if (end <= start)
+        DateTime start, end;
+        if (IsAllDay)
         {
-            ErrorMessage = "The end must be after the start.";
-            return;
+            start = StartDate.Value.Date;
+            end = EndDate.Value.Date.AddDays(1);
+            if (end <= start)
+            {
+                ErrorMessage = "The last day can't be before the first day.";
+                return;
+            }
+        }
+        else
+        {
+            start = StartDate.Value.Date + StartTime!.Value;
+            end = EndDate.Value.Date + EndTime!.Value;
+            if (end <= start)
+            {
+                ErrorMessage = "The end must be after the start.";
+                return;
+            }
         }
 
         _task.Name = Name.Trim();
@@ -173,7 +290,7 @@ public partial class TaskEditorViewModel : PageViewModel
         var addedAttachments = Attachments.Where(a => a.Id == 0).ToList();
         try
         {
-            CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, CurrentUser);
+            SavedTaskId = CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, CurrentUser);
         }
         catch (SqliteException ex)
         {

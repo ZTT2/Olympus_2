@@ -22,4 +22,10 @@ public class Units
 
     /// <summary>The reference model (Resources page) this unit is an instance of; null for older unlinked units.</summary>
     public int? ReferenceModelID { get; set; }
+
+    /// <summary>
+    /// This unit's own test interval in months, overriding its modality's standard interval (Admin › Test
+    /// Intervals). Null = use the standard interval; 0 = not scheduled.
+    /// </summary>
+    public int? TestIntervalMonths { get; set; }
 }

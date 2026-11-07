@@ -34,6 +34,7 @@ public partial class App : Application
         collection.AddTransient<AdminViewModel>();
         collection.AddTransient<SettingsViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
+        collection.AddTransient<TestEquipmentViewModel>();
 
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
@@ -46,6 +47,7 @@ public partial class App : Application
             ApplicationPageNames.Admin => x.GetRequiredService<AdminViewModel>(),
             ApplicationPageNames.Settings => x.GetRequiredService<SettingsViewModel>(),
             ApplicationPageNames.ClientReportViewer => x.GetRequiredService<ClientReportViewerViewModel>(),
+            ApplicationPageNames.TestEquipment => x.GetRequiredService<TestEquipmentViewModel>(),
            
             _ => throw new InvalidOperationException()
             
@@ -54,6 +56,15 @@ public partial class App : Application
 
         
         var serviceProvider = collection.BuildServiceProvider();
+
+        // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
+        // test runner has no desktop lifetime, so tests keep their own console and see errors directly).
+        var desktopLifetime = ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        if (desktopLifetime is not null)
+        {
+            Services.LogService.Start();
+            Services.CrashHandler.Install();
+        }
 
         Console.WriteLine($"[Olympus] OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
         Console.WriteLine($"[Olympus] Data folder: {GlobalConfig.appFolder}");
@@ -75,6 +86,15 @@ public partial class App : Application
         catch (Exception e)
         {
             Console.WriteLine($"[Olympus] Could not initialise local storage: {e}");
+        }
+
+        if (desktopLifetime is not null)
+        {
+            // Automatic backup when the last one is older than the interval (Admin › Backups), and another on
+            // exit if the database changed since.
+            if (Services.BackupService.RunScheduledBackup(DateTime.Now) is { } backup)
+                Console.WriteLine($"[Olympus] Automatic backup: {backup.FileName}");
+            desktopLifetime.Exit += (_, _) => Services.BackupService.RunExitBackup(DateTime.Now);
         }
 
         try

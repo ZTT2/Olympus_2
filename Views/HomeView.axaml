@@ -74,6 +74,14 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
+                    <shadUi:SidebarItem Content="Test Equipment" Command="{Binding GoToTestEquipmentCommand}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Gauge" Foreground="{DynamicResource ForegroundColor}" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
                     <shadUi:SidebarItem Content="Resources" Command="{Binding GoToResourcesCommand}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>

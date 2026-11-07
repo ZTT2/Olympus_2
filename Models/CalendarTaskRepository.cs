@@ -57,6 +57,7 @@ public static class CalendarTaskRepository
         command.ExecuteNonQuery();
     }
 
+    /// <summary>Accounts a task can be assigned to: administrators and physicists (client accounts are excluded).</summary>
     public static List<User> GetUsers()
     {
         var users = new List<User>();
@@ -65,7 +66,8 @@ public static class CalendarTaskRepository
         command.CommandText = """
             SELECT ID, FirstName, LastName, Username, Title
             FROM Users
-            ORDER BY LastName, FirstName
+            WHERE AccessLevel IS NULL OR AccessLevel < 2
+            ORDER BY LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE
             """;
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -115,19 +117,26 @@ public static class CalendarTaskRepository
 
     /// <summary>
     /// Every day in [firstDay, lastDay] that has at least one task visible to the viewer.
-    /// Used to mark dates on the calendar grid. A task ending exactly at midnight does not
-    /// mark the following day, matching GetTasksForDay.
+    /// A task ending exactly at midnight does not mark the following day, matching GetTasksForDay.
     /// </summary>
-    public static HashSet<DateTime> GetTaskDays(DateTime firstDay, DateTime lastDay, User viewer)
+    public static HashSet<DateTime> GetTaskDays(DateTime firstDay, DateTime lastDay, User viewer) =>
+        new(GetTaskCountsByDay(firstDay, lastDay, viewer).Keys);
+
+    /// <summary>
+    /// Number of tasks visible to the viewer on each day in [firstDay, lastDay] (days without tasks are absent).
+    /// A multi-day task counts on every day it overlaps. Used by the dashboard's month grid.
+    /// </summary>
+    public static Dictionary<DateTime, int> GetTaskCountsByDay(DateTime firstDay, DateTime lastDay, User viewer)
     {
         var rangeStart = firstDay.Date;
         var rangeEnd = lastDay.Date.AddDays(1);
-        var days = new HashSet<DateTime>();
+        var counts = new Dictionary<DateTime, int>();
 
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = $"""
-            {SelectTaskColumns}
+        command.CommandText = """
+            SELECT t.StartAt, t.EndAt
+            FROM CalendarTasks t
             WHERE t.StartAt < $rangeEnd
               AND t.EndAt > $rangeStart
               AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)
@@ -139,14 +148,15 @@ public static class CalendarTaskRepository
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            var task = ReadTask(reader);
-            var first = task.StartAt.Date > rangeStart ? task.StartAt.Date : rangeStart;
-            for (var day = first; day < rangeEnd && day < task.EndAt; day = day.AddDays(1))
+            var start = ParseDate(reader.GetString(0));
+            var end = ParseDate(reader.GetString(1));
+            var first = start.Date > rangeStart ? start.Date : rangeStart;
+            for (var day = first; day < rangeEnd && day < end; day = day.AddDays(1))
             {
-                days.Add(day);
+                counts[day] = counts.TryGetValue(day, out var n) ? n + 1 : 1;
             }
         }
-        return days;
+        return counts;
     }
 
     public static CalendarTask? GetTask(int taskId)
@@ -269,6 +279,31 @@ public static class CalendarTaskRepository
 
         transaction.Commit();
         return task.Id;
+    }
+
+    /// <summary>Deletes a task and its attachments. Administrators only.</summary>
+    public static void DeleteTask(int taskId, User actor)
+    {
+        if (!actor.IsAdministrator)
+        {
+            throw new UnauthorizedAccessException("Only admins can delete tasks.");
+        }
+
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        foreach (var sql in new[]
+                 {
+                     "DELETE FROM CalendarTaskAttachments WHERE TaskID = $id",
+                     "DELETE FROM CalendarTasks WHERE ID = $id",
+                 })
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = sql;
+            command.Parameters.AddWithValue("$id", taskId);
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
     /// <summary>

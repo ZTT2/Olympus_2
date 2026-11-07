@@ -99,13 +99,34 @@ public partial class SiteSummaryViewModel : ViewModelBase
             new StatTile("Units", _modalityUnits.Count.ToString(c), $"{tested} with completed tests"),
             new StatTile("Test sessions", _results.Select(r => r.SessionId).Distinct().Count().ToString(c), "Completed, all years"),
             new StatTile("Within limits", Percent(TestStatistics.PassRate(_results)), "All units, all tests"),
-            new StatTile("Last tested", last?.ToString("d", c) ?? "—", "Most recent test at this site")
+            new StatTile("Last tested", last?.ToString("d", c) ?? "—", "Most recent test at this site"),
+            DueTile(c)
         };
 
         BuildTable();
         ChartTests = _siteTests.Where(t => t.IsNumeric).ToList();
         SelectedChartTest = ChartTests.FirstOrDefault();
         BuildPassRates();
+    }
+
+    /// <summary>The next due date among this modality's units, with how many are overdue or due soon.</summary>
+    private StatTile DueTile(CultureInfo c)
+    {
+        try
+        {
+            var schedule = TestSchedule.GetSchedule(_modalityUnits, new[] { Site }, DateTime.Today);
+            var overdue = schedule.Count(i => i.IsOverdue);
+            var soon = schedule.Count(i => i.IsDueSoon);
+            var next = schedule.Where(i => i.NextDue is not null).Select(i => i.NextDue!.Value).DefaultIfEmpty().Min();
+            var value = schedule.Any(i => i.State == DueState.NeverTested) ? "Now"
+                : next == default ? "—" : next.ToString("d", c);
+            return new StatTile("Next due", value, $"{overdue} overdue · {soon} due in {TestSchedule.DueSoonDays} days");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not work out due dates: {e.Message}");
+            return new StatTile("Next due", "—", "Due dates unavailable");
+        }
     }
 
     /// <summary>One row per test: limits, the site average, then each unit's average (or latest) result.</summary>

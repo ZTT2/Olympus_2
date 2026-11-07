@@ -73,6 +73,14 @@ public partial class HomeViewModel : PageViewModel
     }
 
     [RelayCommand]
+    private void GoToTestEquipment()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        ViewTitleName = "Test Equipment";
+        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.TestEquipment);
+    }
+
+    [RelayCommand]
     private void GoToResources()
     {
         if (!CanOpenPhysicistApplications) return;
