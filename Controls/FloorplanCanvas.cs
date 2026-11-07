@@ -26,7 +26,12 @@ public enum FloorplanTool
     Source,
     Pan,
     /// <summary>Click to place <see cref="FloorplanCanvas.InsertKind"/> (a symbol, text box or image).</summary>
-    Insert
+    Insert,
+    /// <summary>
+    /// Click two points a known distance apart; the canvas reports the drawn distance in
+    /// <see cref="FloorplanCanvas.MeasuredLength"/> so the editor can rescale the drawing.
+    /// </summary>
+    SetScale
 }
 
 /// <summary>
@@ -67,6 +72,19 @@ public class FloorplanCanvas : Control
     /// <summary>What the Insert tool places (a <see cref="FloorplanSymbols"/> kind).</summary>
     public static readonly StyledProperty<string?> InsertKindProperty =
         AvaloniaProperty.Register<FloorplanCanvas, string?>(nameof(InsertKind));
+
+    /// <summary>
+    /// Set Scale tool: the distance (in current drawing metres) between the two points clicked, or null until
+    /// both are placed. Set it to null to clear the points.
+    /// </summary>
+    public static readonly StyledProperty<double?> MeasuredLengthProperty =
+        AvaloniaProperty.Register<FloorplanCanvas, double?>(nameof(MeasuredLength), defaultBindingMode: BindingMode.TwoWay);
+
+    public double? MeasuredLength
+    {
+        get => GetValue(MeasuredLengthProperty);
+        set => SetValue(MeasuredLengthProperty, value);
+    }
 
     /// <summary>The kind of source the Source tool adds (a <see cref="FloorplanSourceKinds"/> value).</summary>
     public static readonly StyledProperty<string> NewSourceKindProperty =
@@ -133,6 +151,8 @@ public class FloorplanCanvas : Control
     private Vector _panStartOffset;
     private FloorplanWall? _dragWall;
     private FloorplanSource? _dragSource;
+    private Point? _scaleA;
+    private Point? _scaleB;
     private FloorplanZone? _dragZone;
     private FloorplanItem? _dragItem;
     private Point _itemAnchor; // opposite corner while resizing
@@ -291,6 +311,16 @@ public class FloorplanCanvas : Control
             _viewInitialised = true;
             ZoomToFit();
         }
+        else if ((change.Property == ToolProperty && Tool != FloorplanTool.SetScale)
+                 || (change.Property == MeasuredLengthProperty && MeasuredLength is null))
+        {
+            if (_scaleA is not null || _scaleB is not null)
+            {
+                _scaleA = _scaleB = null;
+                MeasuredLength = null;
+                InvalidateVisual();
+            }
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -323,9 +353,12 @@ public class FloorplanCanvas : Control
         FloorplanRenderer.Render(context, Model, view, palette, Underlay,
             SelectedItem, ShowDistances, IsReadOnly, ShowGrid);
 
+        if (Tool == FloorplanTool.SetScale && _scaleA is { } a)
+            DrawScaleLine(context, palette, a, _scaleB ?? _hoverWorld ?? a);
+
         // Live crosshair for drawing tools
         if (!IsReadOnly && _hoverWorld is { } hw
-                        && Tool is FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.Source or FloorplanTool.Insert
+                        && Tool is FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.Source or FloorplanTool.Insert or FloorplanTool.SetScale
                         && _drag == DragMode.None)
         {
             var s = ToScreen(hw);
@@ -427,6 +460,24 @@ public class FloorplanCanvas : Control
                 BeginDrag(DragMode.MoveSource, e);
                 break;
             }
+            case FloorplanTool.SetScale:
+                // First click (or a click after a finished measurement) starts again; the second ends the line.
+                if (_scaleA is null || _scaleB is not null)
+                {
+                    _scaleA = world;
+                    _scaleB = null;
+                    MeasuredLength = null;
+                }
+                else
+                {
+                    _scaleB = world;
+                    var length = Geometry2D.Distance(_scaleA.Value, world);
+                    MeasuredLength = length > 1e-6 ? length : null;
+                    if (MeasuredLength is null) _scaleA = _scaleB = null;
+                }
+
+                InvalidateVisual();
+                break;
             case FloorplanTool.Insert:
                 PlaceItem(world, e);
                 break;
@@ -596,7 +647,8 @@ public class FloorplanCanvas : Control
         var screen = e.GetPosition(this);
         var world = ToWorld(screen);
         var shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        _hoverWorld = Snap(world, null);
+        _hoverWorld = Tool == FloorplanTool.SetScale ? world : Snap(world, null);
+        if (Tool == FloorplanTool.SetScale && _scaleA is not null && _scaleB is null) InvalidateVisual();
         // More decimals once zoomed in far enough to place things to the millimetre.
         var fmt = _scale >= 400 ? "x {0:0.000} m   y {1:0.000} m   ·   {2:0} px/m" : "x {0:0.00} m   y {1:0.00} m   ·   {2:0} px/m";
         CursorText = string.Format(CultureInfo.CurrentCulture, fmt, world.X, world.Y, _scale);
@@ -920,10 +972,28 @@ public class FloorplanCanvas : Control
         Cursor = Tool switch
         {
             FloorplanTool.Pan => new Cursor(StandardCursorType.Hand),
-            FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.Source or FloorplanTool.Insert when !IsReadOnly
+            FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.Source or FloorplanTool.Insert or FloorplanTool.SetScale when !IsReadOnly
                 => new Cursor(StandardCursorType.Cross),
             _ => HitTest(screen) is null ? Cursor.Default : new Cursor(StandardCursorType.Hand)
         };
+    }
+
+    /// <summary>The Set Scale measuring line with its end marks and current length.</summary>
+    private void DrawScaleLine(DrawingContext ctx, FloorplanPalette pal, Point a, Point b)
+    {
+        var sa = ToScreen(a);
+        var sb = ToScreen(b);
+        var pen = new Pen(pal.Accent, 2);
+        ctx.DrawLine(pen, sa, sb);
+        foreach (var p in new[] { sa, sb })
+        {
+            ctx.DrawLine(pen, new Point(p.X - 6, p.Y - 6), new Point(p.X + 6, p.Y + 6));
+            ctx.DrawLine(pen, new Point(p.X - 6, p.Y + 6), new Point(p.X + 6, p.Y - 6));
+        }
+
+        var text = new FormattedText(string.Format(CultureInfo.CurrentCulture, "{0:0.00} m on the drawing", Geometry2D.Distance(a, b)),
+            CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 12, pal.Accent);
+        ctx.DrawText(text, new Point((sa.X + sb.X) / 2 + 8, (sa.Y + sb.Y) / 2 - 18));
     }
 
     /// <summary>Snaps to nearby wall ends / zone corners first, then to the grid.</summary>

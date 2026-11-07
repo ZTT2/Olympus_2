@@ -186,6 +186,43 @@ public class FloorplanCanvasInteractionTests
     }
 
     [AvaloniaFact]
+    public void Set_scale_reports_the_length_between_two_clicks()
+    {
+        var h = Open();
+        h.Vm.SetToolCommand.Execute("SetScale");
+        h.Click(new Point(100, 200));
+        Assert.Null(h.Vm.MeasuredScaleLength);
+        h.Click(new Point(400, 200));
+        var measured = h.Vm.MeasuredScaleLength!.Value;
+        Assert.True(measured > 0);
+        Assert.Equal(300 / h.Canvas.Scale, measured, 3);
+
+        h.Click(new Point(150, 250));                 // a third click starts a new line
+        Assert.Null(h.Vm.MeasuredScaleLength);
+        h.Vm.SetToolCommand.Execute("Select");
+        Assert.Null(h.Vm.MeasuredScaleLength);
+        h.Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_source_tool_adds_sources_and_picks_up_existing_ones()
+    {
+        var h = Open();
+        h.Vm.SetToolCommand.Execute("Source");
+        h.Click(new Point(200, 200));
+        h.Click(new Point(500, 300));
+        Assert.Equal(2, h.Vm.Floorplan.Sources.Count);
+        Assert.Equal("X-ray tube 2", h.Vm.Floorplan.Sources[1].Label);
+
+        var first = h.Vm.Floorplan.Sources[0];
+        var x = first.X;
+        h.Drag(new Point(200, 200), new Point(260, 200));   // dragging an existing source moves it
+        Assert.Equal(2, h.Vm.Floorplan.Sources.Count);
+        Assert.True(first.X > x);
+        h.Window.Close();
+    }
+
+    [AvaloniaFact]
     public void Drawing_a_wall_creates_a_barrier_row()
     {
         var h = Open();

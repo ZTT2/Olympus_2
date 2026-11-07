@@ -154,6 +154,46 @@ public partial class FloorplanModel : ObservableObject
         return list.Count == 0 ? null : list;
     }
 
+    /// <summary>
+    /// Set Scale: multiplies the imported drawing's width and every traced position by <paramref name="factor"/>,
+    /// about the drawing's origin, so the drawing and what was traced over it stay aligned. Wall end points and
+    /// zone sizes scale; symbols, text boxes and images move but keep their real-world size.
+    /// </summary>
+    public void Rescale(double factor)
+    {
+        if (!(factor > 0) || double.IsInfinity(factor))
+            throw new ArgumentOutOfRangeException(nameof(factor), "The scale factor must be a positive number.");
+
+        UnderlayWidth *= factor;
+        foreach (var w in Walls)
+        {
+            w.X1 *= factor;
+            w.Y1 *= factor;
+            w.X2 *= factor;
+            w.Y2 *= factor;
+        }
+
+        foreach (var z in Zones)
+        {
+            z.X *= factor;
+            z.Y *= factor;
+            z.Width *= factor;
+            z.Height *= factor;
+        }
+
+        foreach (var s in Sources)
+        {
+            s.X *= factor;
+            s.Y *= factor;
+        }
+
+        foreach (var i in Items)
+        {
+            i.X *= factor;
+            i.Y *= factor;
+        }
+    }
+
     /// <summary>The source linked to an item ("Use as source location"), if any.</summary>
     public FloorplanSource? LinkedSourceFor(FloorplanItem item) =>
         Sources.FirstOrDefault(s => s.LinkedItemId == item.Id);

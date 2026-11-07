@@ -68,6 +68,38 @@ public static class ImageService
         }
     }
 
+    /// <summary>Lets the user pick a PDF and returns its bytes (PDFium reads them directly), or null.</summary>
+    public static async Task<byte[]?> PickPdfAsync(Control? anchor, string title)
+    {
+        var topLevel = anchor is null ? null : TopLevel.GetTopLevel(anchor);
+        if (topLevel is null)
+            return null;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            FileTypeFilter = new[] { FilePickerFileTypes.Pdf },
+            AllowMultiple = false
+        });
+
+        var file = files.FirstOrDefault();
+        if (file is null)
+            return null;
+
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            using var copy = new MemoryStream();
+            await stream.CopyToAsync(copy);
+            return copy.ToArray();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Olympus] Could not open selected PDF: {e.Message}");
+            return null;
+        }
+    }
+
     /// <summary>
     /// Saves a bitmap as PNG into one of the asset folders and returns the portable path to
     /// store in the database (e.g. "Sites/Providence Imaging Center_Alaska.png").

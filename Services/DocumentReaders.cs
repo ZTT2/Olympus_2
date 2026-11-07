@@ -74,7 +74,7 @@ public sealed record RenderedPage(byte[] Bgra, int Width, int Height);
 public sealed class PdfRenderer : IDisposable
 {
     // PDFium is not thread-safe; every call goes through this lock.
-    private static readonly object Gate = new();
+    internal static readonly object Gate = new();
 
     // Fits a page inside 1700 × 2200 px (US Letter at 200 dpi): sharp up to about 200 % zoom.
     private const int ShortSide = 1700;
@@ -129,6 +129,60 @@ public sealed class PdfRenderer : IDisposable
     public void Dispose()
     {
         lock (Gate) _reader.Dispose();
+    }
+}
+
+/// <summary>
+/// Renders one page of a PDF drawing (an architect's floorplan) as the shielding design's imported drawing:
+/// at <see cref="DrawingDpi"/>, but never more than <see cref="MaxLongSide"/> pixels on the long side, so a
+/// large sheet (24 × 36 in and up) stays a manageable bitmap.
+/// </summary>
+public static class PdfDrawingImporter
+{
+    public const double DrawingDpi = 200;
+    public const int MaxLongSide = 6000;
+
+    public static int PageCount(byte[] pdf)
+    {
+        lock (PdfRenderer.Gate)
+        {
+            using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(1.0));
+            return reader.GetPageCount();
+        }
+    }
+
+    /// <summary>Pixels per PDF point for a page of the given size in points (1/72 in).</summary>
+    public static double ScaleFor(double widthPoints, double heightPoints, double dpi = DrawingDpi, int maxLongSide = MaxLongSide)
+    {
+        var longSide = Math.Max(widthPoints, heightPoints);
+        var scale = dpi / 72.0;
+        return longSide > 0 ? Math.Min(scale, maxLongSide / longSide) : scale;
+    }
+
+    /// <summary>Renders a page (0-based) onto white.</summary>
+    public static RenderedPage RenderPage(byte[] pdf, int index, double dpi = DrawingDpi, int maxLongSide = MaxLongSide)
+    {
+        byte[] pixels;
+        int width, height;
+        lock (PdfRenderer.Gate)
+        {
+            double scale;
+            using (var probe = DocLib.Instance.GetDocReader(pdf, new PageDimensions(1.0)))
+            {
+                if (index < 0 || index >= probe.GetPageCount()) throw new ArgumentOutOfRangeException(nameof(index));
+                using var page = probe.GetPageReader(index);
+                scale = ScaleFor(page.GetPageWidth(), page.GetPageHeight(), dpi, maxLongSide);
+            }
+
+            using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(scale));
+            using var pr = reader.GetPageReader(index);
+            pixels = pr.GetImage();
+            width = pr.GetPageWidth();
+            height = pr.GetPageHeight();
+        }
+
+        PdfRenderer.FlattenOntoWhite(pixels);
+        return new RenderedPage(pixels, width, height);
     }
 }
 

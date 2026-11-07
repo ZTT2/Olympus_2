@@ -179,6 +179,16 @@
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="Outline"
+                                            IsVisible="{Binding IsEditable}"
+                                            ToolTip.Tip="Import a page of a PDF drawing (rendered at 200 dpi) to trace over"
+                                            Command="{Binding ImportFloorplanPdfCommand}"
+                                            CommandParameter="{Binding $self}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FileText" />
+                                            <TextBlock Text="Import PDF" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline"
                                             IsVisible="{Binding CanRemoveFloorplanImage}"
                                             Command="{Binding RemoveFloorplanImageCommand}">
                                         <StackPanel Classes="ButtonContent">
@@ -405,6 +415,12 @@
                                     Command="{Binding SetToolCommand}" CommandParameter="Pan">
                                 <StackPanel Classes="ButtonContent"><LucideIcon Kind="Hand" /><TextBlock Text="Pan" /></StackPanel>
                             </Button>
+                            <Button Classes="Ghost Tool" Classes.Active="{Binding IsSetScaleTool}"
+                                    ToolTip.Tip="Set the drawing's scale from two points a known distance apart"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Command="{Binding SetToolCommand}" CommandParameter="SetScale">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Ruler" /><TextBlock Text="Set Scale" /></StackPanel>
+                            </Button>
                             <Rectangle Classes="VDivider" Height="18" Margin="4,0" />
                             <Button Name="InsertButton" Classes="Ghost Tool" Classes.Active="{Binding IsInsertTool}"
                                     ToolTip.Tip="Insert a door, window, equipment, furniture or a person"
@@ -548,6 +564,7 @@
                                              ShowGrid="{Binding ShowGrid}"
                                              InsertKind="{Binding InsertKind}"
                                              NewSourceKind="{Binding NewSourceKind}"
+                                             MeasuredLength="{Binding MeasuredScaleLength}"
                                              InsertImagePath="{Binding InsertImagePath}"
                                              Underlay="{Binding UnderlayImage}"
                                              CursorText="{Binding CursorText}" />
@@ -579,6 +596,29 @@
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="16" Spacing="{DynamicResource SpaceXl}">
 
+                                <!-- Set Scale -->
+                                <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsSetScaleTool}">
+                                    <TextBlock Classes="PropHeading" Text="Set Scale" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Click two points a known distance apart. The imported drawing and everything traced on it are resized together; symbols keep their real size." />
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Measured" />
+                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding MeasuredScaleDisplay}" />
+                                    </Grid>
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsScaleMeasured}">
+                                        <TextBox Name="ScaleDistanceBox" shadUi:ControlAssist.Label="Real distance"
+                                                 PlaceholderText="e.g. 3.5 m, 350 cm, 12' 6&quot;"
+                                                 Text="{Binding ScaleRealDistanceText}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ScalePreviewDisplay}" />
+                                        <TextBlock Classes="Hint" Foreground="{DynamicResource ErrorColor}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding HasScaleMessage}" Text="{Binding ScaleMessage}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <Button Content="Apply" Command="{Binding ApplyScaleCommand}" IsDefault="True" />
+                                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelScaleCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+
                                 <!-- Nothing selected: drawing settings -->
                                 <StackPanel Classes="Props" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNothingSelected}"
                                             IsEnabled="{Binding IsEditable}">
@@ -590,6 +630,24 @@
                                              ToolTip.Tip="NCRP 147 assumes 0.3 m beyond the barrier" />
                                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnderlay}">
                                         <TextBlock Classes="GroupLabel" Text="IMPORTED DRAWING" />
+                                        <Panel IsVisible="{Binding HasPdfPages}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <Button Grid.Column="0" Classes="Ghost IconButton" ToolTip.Tip="Previous page"
+                                                        Command="{Binding PreviousPdfPageCommand}">
+                                                    <LucideIcon Kind="ChevronLeft" />
+                                                </Button>
+                                                <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Text="{Binding PdfPageDisplay}" />
+                                                <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Next page"
+                                                        Command="{Binding NextPdfPageCommand}">
+                                                    <LucideIcon Kind="ChevronRight" />
+                                                </Button>
+                                            </Grid>
+                                        </Panel>
+                                        <Button Classes="Outline" HorizontalAlignment="Stretch"
+                                                Command="{Binding SetToolCommand}" CommandParameter="SetScale">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Ruler" /><TextBlock Text="Set Scale…" /></StackPanel>
+                                        </Button>
                                         <TextBox shadUi:ControlAssist.Label="Real width of the drawing (m)"
                                                  Text="{Binding Floorplan.UnderlayWidth}" />
                                         <TextBox shadUi:ControlAssist.Label="Opacity (0–1)"
