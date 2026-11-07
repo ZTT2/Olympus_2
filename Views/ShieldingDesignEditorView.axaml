@@ -416,72 +416,35 @@
                                 </StackPanel>
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <StackPanel Spacing="4" Width="300" Margin="2">
-                                            <TextBlock Classes="InsertGroup" Text="ARCHITECTURE" />
-                                            <UniformGrid Columns="2">
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Door">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorOpen" /><TextBlock Text="Door" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="DoubleDoor">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorOpen" /><TextBlock Text="Double door" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="SlidingDoor">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="DoorClosed" /><TextBlock Text="Sliding door" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Window">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="AppWindow" /><TextBlock Text="Window" /></StackPanel>
-                                                </Button>
-                                            </UniformGrid>
-                                            <TextBlock Classes="InsertGroup" Text="IMAGING EQUIPMENT" />
-                                            <UniformGrid Columns="2">
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="XrayTable">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Bed" /><TextBlock Text="X-ray table" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="XrayTube">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Radiation" /><TextBlock Text="X-ray tube" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="WallBucky">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="PanelTop" /><TextBlock Text="Wall bucky" /></StackPanel>
-                                                </Button>
-                                            </UniformGrid>
-                                            <TextBlock Classes="InsertGroup" Text="FURNITURE &amp; IT" />
-                                            <UniformGrid Columns="2">
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Desk">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Table2" /><TextBlock Text="Desk" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Chair">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Armchair" /><TextBlock Text="Chair" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Cabinet">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Cabinet" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Monitor">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Monitor" /><TextBlock Text="Monitor" /></StackPanel>
-                                                </Button>
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Keyboard">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Keyboard" /><TextBlock Text="Keyboard" /></StackPanel>
-                                                </Button>
-                                            </UniformGrid>
-                                            <TextBlock Classes="InsertGroup" Text="PEOPLE" />
-                                            <UniformGrid Columns="2">
-                                                <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}" CommandParameter="Person">
-                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="User" /><TextBlock Text="Person" /></StackPanel>
-                                                </Button>
-                                            </UniformGrid>
-                                        </StackPanel>
+                                        <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl Width="340" Margin="2"
+                                                          ItemsSource="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SymbolGroups}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:SymbolMenuGroup">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Classes="InsertGroup" Text="{Binding Title}" />
+                                                            <ItemsControl ItemsSource="{Binding Items}">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:SymbolMenuItem">
+                                                                        <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                                                Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}"
+                                                                                CommandParameter="{Binding Kind}">
+                                                                            <StackPanel Classes="ButtonContent">
+                                                                                <LucideIcon Kind="{Binding Icon}" />
+                                                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                            </StackPanel>
+                                                                        </Button>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
@@ -795,6 +758,13 @@
                                         <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kind"
                                                   ItemsSource="{Binding SourceKindNames}"
                                                   SelectedItem="{Binding SelectedSourceKindName}" />
+                                        <Panel IsVisible="{Binding IsSelectedSourceLinked}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                           Text="{Binding SelectedSourceLinkDisplay}" />
+                                                <Button Grid.Column="1" Classes="Ghost" Content="Unlink" Command="{Binding UnlinkSourceCommand}" />
+                                            </Grid>
+                                        </Panel>
                                         <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x (m)" Text="{Binding SelectedSource.X}" />
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y (m)" Text="{Binding SelectedSource.Y}" />
@@ -849,6 +819,20 @@
                                                 <ctl:ColorPickerButton Color="{Binding SelectedElement.Color}" MinWidth="110" />
                                             </StackPanel>
                                         </Grid>
+
+                                        <!-- Source location on equipment (CT gantry, gamma camera, uptake chair…) -->
+                                        <Button Classes="Outline" HorizontalAlignment="Stretch" IsVisible="{Binding CanUseAsSourceLocation}"
+                                                ToolTip.Tip="Adds a source at the centre of this symbol that moves with it"
+                                                Command="{Binding UseAsSourceLocationCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Radiation" /><TextBlock Text="Use as source location" /></StackPanel>
+                                        </Button>
+                                        <Panel IsVisible="{Binding IsSourceLocation}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                           Text="This symbol is a source location; its source moves with it." />
+                                                <Button Grid.Column="1" Classes="Ghost" Content="Unlink" Command="{Binding UnlinkSourceCommand}" />
+                                            </Grid>
+                                        </Panel>
 
                                         <!-- Image -->
                                         <TextBox shadUi:ControlAssist.Label="Opacity (0–1)" IsVisible="{Binding IsImageSelected}"

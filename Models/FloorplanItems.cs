@@ -197,7 +197,10 @@ public static class FloorplanSymbols
     /// <param name="Width">Default width (m).</param>
     /// <param name="Height">Default depth (m).</param>
     /// <param name="Icon">Lucide icon name for the menu.</param>
-    public sealed record Symbol(string Kind, string Name, string Group, double Width, double Height, string Icon);
+    /// <param name="SourceKind">When set, the symbol offers "Use as source location" with this
+    /// <see cref="FloorplanSourceKinds"/> value.</param>
+    public sealed record Symbol(string Kind, string Name, string Group, double Width, double Height, string Icon,
+        string? SourceKind = null);
 
     public static readonly IReadOnlyList<Symbol> All = new Symbol[]
     {
@@ -206,9 +209,9 @@ public static class FloorplanSymbols
         new(SlidingDoor, "Sliding door", "Architecture", 1.0, 0.12, "DoorClosed"),
         new(Window, "Window", "Architecture", 1.2, 0.15, "AppWindow"),
         new(XrayTable, "X-ray table", "X-ray", 2.2, 0.8, "Bed"),
-        new(XrayTube, "X-ray tube", "X-ray", 0.7, 0.45, "Radiation"),
+        new(XrayTube, "X-ray tube", "X-ray", 0.7, 0.45, "Radiation", FloorplanSourceKinds.XrayTube),
         new(WallBucky, "Wall bucky", "X-ray", 0.75, 0.45, "PanelTop"),
-        new(CtGantry, "CT gantry", "CT", 2.1, 0.95, "ScanLine"),
+        new(CtGantry, "CT gantry", "CT", 2.1, 0.95, "ScanLine", FloorplanSourceKinds.CtIsocentre),
         new(CtCouch, "CT couch", "CT", 2.6, 0.6, "BedSingle"),
         new(RfTable, "R&F table", "Fluoroscopy", 2.4, 0.95, "BedSingle"),
         new(MobileCArm, "Mobile C-arm", "Fluoroscopy", 1.9, 0.85, "Orbit"),
@@ -216,11 +219,11 @@ public static class FloorplanSymbols
         new(FixedCArm, "Fixed C-arm", "Fluoroscopy", 1.2, 1.2, "Orbit"),
         new(RollingShield, "Rolling lead shield", "Fluoroscopy", 0.9, 0.25, "ShieldHalf"),
         new(CeilingShield, "Ceiling shield", "Fluoroscopy", 0.6, 0.08, "ShieldHalf"),
-        new(SpectCamera, "SPECT gamma camera", "Nuclear medicine", 2.2, 1.6, "Donut"),
-        new(PetCtGantry, "PET/CT gantry", "Nuclear medicine", 2.3, 1.9, "Donut"),
-        new(ImagingTable, "Imaging table", "Nuclear medicine", 2.4, 0.55, "BedSingle"),
-        new(UptakeChair, "Uptake chair", "Nuclear medicine", 0.85, 1.0, "Armchair"),
-        new(DoseCalibrator, "Dose calibrator", "Nuclear medicine", 0.45, 0.45, "Cylinder"),
+        new(SpectCamera, "SPECT gamma camera", "Nuclear medicine", 2.2, 1.6, "Donut", FloorplanSourceKinds.NmSourceLocation),
+        new(PetCtGantry, "PET/CT gantry", "Nuclear medicine", 2.3, 1.9, "Donut", FloorplanSourceKinds.NmSourceLocation),
+        new(ImagingTable, "Imaging table", "Nuclear medicine", 2.4, 0.55, "BedSingle", FloorplanSourceKinds.NmSourceLocation),
+        new(UptakeChair, "Uptake chair", "Nuclear medicine", 0.85, 1.0, "Armchair", FloorplanSourceKinds.NmSourceLocation),
+        new(DoseCalibrator, "Dose calibrator", "Nuclear medicine", 0.45, 0.45, "Cylinder", FloorplanSourceKinds.NmSourceLocation),
         new(LBlock, "L-block", "Nuclear medicine", 0.6, 0.45, "RectangleHorizontal"),
         new(FumeHood, "Fume hood / hot cell", "Nuclear medicine", 1.2, 0.8, "FlaskConical"),
         new(ShieldedWaste, "Shielded waste", "Nuclear medicine", 0.5, 0.5, "Cylinder"),

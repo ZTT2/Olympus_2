@@ -154,6 +154,52 @@ public partial class FloorplanModel : ObservableObject
         return list.Count == 0 ? null : list;
     }
 
+    /// <summary>The source linked to an item ("Use as source location"), if any.</summary>
+    public FloorplanSource? LinkedSourceFor(FloorplanItem item) =>
+        Sources.FirstOrDefault(s => s.LinkedItemId == item.Id);
+
+    /// <summary>
+    /// Adds a source at the centre of a symbol that can be a source location (CT gantry, gamma camera,
+    /// uptake chair…) and links it so it moves with the symbol. Returns the existing link if there is one,
+    /// or null for a symbol that can't be a source location.
+    /// </summary>
+    public FloorplanSource? LinkSource(FloorplanItem item)
+    {
+        if (LinkedSourceFor(item) is { } existing) return existing;
+        if (FloorplanSymbols.Get(item.Kind) is not { SourceKind: { } kind } symbol) return null;
+        var source = new FloorplanSource
+        {
+            Kind = kind, X = item.X, Y = item.Y, LinkedItemId = item.Id,
+            Label = string.IsNullOrWhiteSpace(item.Label) ? symbol.Name : item.Label
+        };
+        Sources.Add(source);
+        return source;
+    }
+
+    /// <summary>
+    /// Keeps linked sources on their symbols: each follows its symbol's centre, and a source whose symbol
+    /// was deleted is removed with it. Returns true when anything changed.
+    /// </summary>
+    public bool SyncLinkedSources()
+    {
+        var changed = false;
+        foreach (var s in Sources.Where(s => s.LinkedItemId is not null).ToList())
+        {
+            var item = Items.FirstOrDefault(i => i.Id == s.LinkedItemId);
+            if (item is null)
+            {
+                RemoveSource(s);
+                changed = true;
+                continue;
+            }
+
+            if (Math.Abs(s.X - item.X) > 1e-9) { s.X = item.X; changed = true; }
+            if (Math.Abs(s.Y - item.Y) > 1e-9) { s.Y = item.Y; changed = true; }
+        }
+
+        return changed;
+    }
+
     /// <summary>Removes a source and drops it from every wall that singled it out.</summary>
     public void RemoveSource(FloorplanSource source)
     {

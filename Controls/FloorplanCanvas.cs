@@ -723,6 +723,13 @@ public class FloorplanCanvas : Control
                 var p = Snap(new Point(_o1, _o2) + (world - _dragStartWorld), null);
                 src.X = p.X;
                 src.Y = p.Y;
+                // A source location linked to a symbol carries the symbol with it.
+                if (src.LinkedItemId is { } id && Model?.Items.FirstOrDefault(i => i.Id == id) is { } linked)
+                {
+                    linked.X = p.X;
+                    linked.Y = p.Y;
+                }
+
                 break;
             }
         }

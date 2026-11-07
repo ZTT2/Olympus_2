@@ -137,6 +137,18 @@ public class RenderingTests
     }
 
     [AvaloniaFact]
+    public void Every_symbol_draws_something_in_its_own_colour()
+    {
+        foreach (var s in FloorplanSymbols.All.Where(s => s.Kind is not (FloorplanSymbols.Text or FloorplanSymbols.Image)))
+        {
+            var m = new FloorplanModel();
+            m.Items.Add(new FloorplanItem { Kind = s.Kind, X = 2, Y = 1.5, Width = s.Width, Height = s.Height, Color = "#30A46C" });
+            using var bmp = FloorplanRenderer.RenderToBitmap(m, null, 800, 600, showGrid: false)!;
+            Assert.True(HasPixelNear(Pixels(bmp), 0x30, 0xA4, 0x6C), $"{s.Name} drew nothing");
+        }
+    }
+
+    [AvaloniaFact]
     public void Item_handles_follow_rotation()
     {
         var view = new FloorplanView(100, new Vector(0, 0), new Size(1000, 1000));

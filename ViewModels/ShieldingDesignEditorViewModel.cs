@@ -29,6 +29,12 @@ public enum ShieldingEditorMode
 /// <summary>An entry in the "adjacent area" drop-down of a wall (Id null = detect automatically).</summary>
 public sealed record ZoneChoice(string? Id, string Name);
 
+/// <summary>A symbol in the Symbols menu.</summary>
+public sealed record SymbolMenuItem(string Kind, string Name, Lucide.Avalonia.LucideIconKind Icon);
+
+/// <summary>A section of the Symbols menu (X-ray, CT, Fluoroscopy, Nuclear medicine…).</summary>
+public sealed record SymbolMenuGroup(string Title, IReadOnlyList<SymbolMenuItem> Items);
+
 /// <summary>One source in the selected barrier's "Sources" checklist.</summary>
 public sealed partial class SourceChoice : ObservableObject
 {
@@ -390,14 +396,64 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     public bool IsPanTool => Tool == FloorplanTool.Pan;
     public bool IsInsertTool => Tool == FloorplanTool.Insert;
 
-    /// <summary>Insert menu: symbols grouped by section.</summary>
-    public IReadOnlyList<SymbolGroup> SymbolGroups { get; } = FloorplanSymbols.All
-        .Where(s => s.Kind is not (FloorplanSymbols.Text or FloorplanSymbols.Image))
+    public string InsertDisplay => FloorplanSymbols.Get(InsertKind)?.Name ?? "Insert";
+
+    /// <summary>
+    /// The Symbols menu, built from the <see cref="FloorplanSymbols"/> catalogue so every symbol appears.
+    /// Text boxes and images have their own toolbar buttons.
+    /// </summary>
+    public static IReadOnlyList<SymbolMenuGroup> SymbolGroups { get; } = FloorplanSymbols.All
+        .Where(s => s.Group != "Annotation")
         .GroupBy(s => s.Group)
-        .Select(g => new SymbolGroup(g.Key, g.ToList()))
+        .Select(g => new SymbolMenuGroup(g.Key.ToUpperInvariant(), g
+            .Select(s => new SymbolMenuItem(s.Kind, s.Name,
+                Enum.TryParse<Lucide.Avalonia.LucideIconKind>(s.Icon, out var icon) ? icon : Lucide.Avalonia.LucideIconKind.Shapes))
+            .ToList()))
         .ToList();
 
-    public string InsertDisplay => FloorplanSymbols.Get(InsertKind)?.Name ?? "Insert";
+    /// <summary>The selected symbol can be a source location and isn't one yet.</summary>
+    public bool CanUseAsSourceLocation => !IsReadOnly && SelectedElement is { } e
+        && FloorplanSymbols.Get(e.Kind)?.SourceKind is not null && Floorplan.LinkedSourceFor(e) is null;
+
+    /// <summary>The selected symbol already carries a source location.</summary>
+    public bool IsSourceLocation => SelectedElement is { } e && Floorplan.LinkedSourceFor(e) is not null;
+
+    /// <summary>The selected source sits on a symbol and moves with it.</summary>
+    public string? SelectedSourceLinkDisplay => SelectedSource is { LinkedItemId: { } id }
+        ? Floorplan.Items.FirstOrDefault(i => i.Id == id) is { } item
+            ? $"Moves with the {(string.IsNullOrWhiteSpace(item.Label) ? item.DisplayName : item.Label)}"
+            : null
+        : null;
+
+    public bool IsSelectedSourceLinked => SelectedSourceLinkDisplay is not null;
+
+    /// <summary>Adds a source at the selected symbol's centre that follows the symbol.</summary>
+    [RelayCommand]
+    private void UseAsSourceLocation()
+    {
+        if (IsReadOnly || SelectedElement is not { } item) return;
+        Floorplan.LinkSource(item);
+        NotifyLinkState();
+    }
+
+    /// <summary>Stops the selected source (or the selected symbol's source) following its symbol.</summary>
+    [RelayCommand]
+    private void UnlinkSource()
+    {
+        if (IsReadOnly) return;
+        var source = SelectedSource ?? (SelectedElement is { } e ? Floorplan.LinkedSourceFor(e) : null);
+        if (source is null) return;
+        source.LinkedItemId = null;
+        NotifyLinkState();
+    }
+
+    private void NotifyLinkState()
+    {
+        OnPropertyChanged(nameof(CanUseAsSourceLocation));
+        OnPropertyChanged(nameof(IsSourceLocation));
+        OnPropertyChanged(nameof(SelectedSourceLinkDisplay));
+        OnPropertyChanged(nameof(IsSelectedSourceLinked));
+    }
 
     public FloorplanItem? SelectedElement => SelectedFloorplanItem as FloorplanItem;
 
@@ -411,6 +467,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         OnPropertyChanged(nameof(ShowWallSourceChoices));
         OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
         OnPropertyChanged(nameof(SelectedSourceKindName));
+        NotifyLinkState();
     }
     public bool IsElementSelected => SelectedElement is not null;
     public bool IsSymbolSelected => SelectedElement is { IsSymbol: true };
@@ -955,6 +1012,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         _suppressSync = true;
         try
         {
+            if (!IsReadOnly) Floorplan.SyncLinkedSources();
             RebuildZoneChoices();
             SyncBarriersFromFloorplan();
             OnPropertyChanged(nameof(SelectedWallDistanceDisplay));
@@ -967,6 +1025,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             OnPropertyChanged(nameof(ShowWallSourceChoices));
             OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
             OnPropertyChanged(nameof(HasSeveralSources));
+            NotifyLinkState();
         }
         finally
         {
@@ -1398,6 +1457,3 @@ public partial class BarrierRowViewModel : ObservableObject
         return ShieldingDesignEditorViewModel.ParseNumber(text) is { } v && v >= min && v <= max;
     }
 }
-
-/// <summary>A section of the Insert menu.</summary>
-public sealed record SymbolGroup(string Name, IReadOnlyList<FloorplanSymbols.Symbol> Symbols);

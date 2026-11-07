@@ -118,4 +118,50 @@ public class ShieldingSourcesEditorTests
         vm.SelectedSourceKindName = "CT isocentre";
         Assert.Equal(FloorplanSourceKinds.CtIsocentre, vm.Floorplan.Sources[0].Kind);
     }
+
+    [AvaloniaFact]
+    public void Use_as_source_location_links_a_source_that_moves_with_the_symbol()
+    {
+        var (vm, _, row) = Room();
+        var gantry = new FloorplanItem { Kind = FloorplanSymbols.CtGantry, X = 3, Y = 2, Width = 2.1, Height = 0.95 };
+        vm.Floorplan.Items.Add(gantry);
+        vm.SelectedFloorplanItem = gantry;
+        Assert.True(vm.CanUseAsSourceLocation);
+
+        vm.UseAsSourceLocationCommand.Execute(null);
+        Assert.False(vm.CanUseAsSourceLocation);
+        Assert.True(vm.IsSourceLocation);
+        var source = vm.Floorplan.LinkedSourceFor(gantry)!;
+        Assert.Equal(FloorplanSourceKinds.CtIsocentre, source.Kind);
+
+        gantry.Y = 4;                                  // moving the symbol moves the source
+        Assert.Equal(4, source.Y);
+
+        vm.SelectedFloorplanItem = source;
+        Assert.True(vm.IsSelectedSourceLinked);
+        Assert.Equal("Moves with the CT gantry", vm.SelectedSourceLinkDisplay);
+        vm.UnlinkSourceCommand.Execute(null);
+        Assert.Null(source.LinkedItemId);
+        gantry.Y = 1;
+        Assert.Equal(4, source.Y);
+
+        vm.Floorplan.Items.Remove(gantry);             // unlinked: the source stays
+        Assert.Contains(source, vm.Floorplan.Sources);
+        Assert.Equal(2, vm.Floorplan.Sources.Count);
+        _ = row;
+    }
+
+    [AvaloniaFact]
+    public void Deleting_a_source_location_symbol_removes_its_source()
+    {
+        var (vm, _, _) = Room();
+        var chair = new FloorplanItem { Kind = FloorplanSymbols.UptakeChair, X = 2, Y = 3 };
+        vm.Floorplan.Items.Add(chair);
+        vm.SelectedFloorplanItem = chair;
+        vm.UseAsSourceLocationCommand.Execute(null);
+        Assert.Equal(2, vm.Floorplan.Sources.Count);
+
+        vm.DeleteSelectedItemCommand.Execute(null);
+        Assert.Single(vm.Floorplan.Sources);
+    }
 }
