@@ -80,6 +80,9 @@ public class ShieldingManager
         EnsureColumn(connection, "ShieldingBarriers", "SecondaryKerma", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "RequiredThickness", "REAL");
         EnsureColumn(connection, "ShieldingBarriers", "RequiredLeadEquivalent", "REAL");
+
+        // Verifications belong to designs: their tables are created with them.
+        Shielding.ShieldingVerificationManager.CreateTables();
     }
 
     private static void EnsureColumn(SqliteConnection connection, string table, string column, string type)
@@ -300,7 +303,17 @@ public class ShieldingManager
             command.ExecuteNonQuery();
         }
 
+        Shielding.ShieldingVerificationManager.DeleteForDesign(transaction, designId.Value);
         transaction.Commit();
+    }
+
+    /// <summary>Deletes every shielding design of a unit (with barriers, verifications and image files).</summary>
+    public void DeleteDesignsForUnit(int? unitId)
+    {
+        if (unitId is null) return;
+        ClientAccess.EnsureCanEdit();
+        foreach (var design in GetDesignsForUnit(unitId))
+            DeleteDesign(design.DesignID);
     }
 
     // ---------------------------------------------------------------- helpers

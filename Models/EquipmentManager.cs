@@ -160,14 +160,16 @@ public class EquipmentManager
         transaction.Commit();
     }
 
-    /// <summary>Deletes the unit with its reports, test sessions and results.</summary>
+    /// <summary>Deletes the unit with its reports, test sessions and results, shielding designs and verifications.</summary>
     public void DeleteUnit(int? unitId)
     {
         if (unitId == null) return;
         ClientAccess.EnsureCanEdit();
         new UnitReportManager().DeleteReportsForUnit(unitId);
+        new ShieldingManager().DeleteDesignsForUnit(unitId);
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, unitId.Value);
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", unitId));

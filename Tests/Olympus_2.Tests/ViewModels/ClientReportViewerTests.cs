@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Shielding;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -119,6 +120,10 @@ public class ClientReportViewerTests
             Assert.Throws<UnauthorizedAccessException>(() => equipment.DeleteUnit(unit.id));
             Assert.Throws<UnauthorizedAccessException>(() =>
                 new ShieldingManager().AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "D" }));
+            Assert.Throws<UnauthorizedAccessException>(() => ShieldingVerificationManager.Save(
+                new ShieldingVerification { DesignId = 1, UnitId = unit.id ?? 0 }));
+            Assert.Throws<UnauthorizedAccessException>(() => ShieldingVerificationManager.Sign(1, "Client", null, DateTime.Today));
+            Assert.Throws<UnauthorizedAccessException>(() => ShieldingVerificationManager.Delete(1));
             Assert.Throws<UnauthorizedAccessException>(() =>
                 new UnitReportManager().AddReport(new UnitReport { UnitID = unit.id, Title = "R" }, report));
             Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south }));

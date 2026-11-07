@@ -1,0 +1,412 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models.Audit;
+
+namespace Olympus_2.Models.Shielding;
+
+/// <summary>
+/// Storage for shielding verifications, their per-barrier records and measurement points. Static and
+/// stateless; every write checks <see cref="ClientAccess.EnsureCanEdit"/> and is audited in the same
+/// transaction. A signed verification can only be saved with an <see cref="ShieldingVerification.AmendmentReason"/>.
+/// </summary>
+public static class ShieldingVerificationManager
+{
+    public const string Entity = "ShieldingVerification";
+
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS ShieldingVerifications (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   DesignID  INTEGER NOT NULL,
+                                   UnitID  INTEGER NOT NULL,
+                                   Date  TEXT NOT NULL,
+                                   Surveyor  TEXT,
+                                   Method  TEXT NOT NULL,
+                                   Status  TEXT NOT NULL DEFAULT 'Draft',
+                                   Result  TEXT,
+                                   ResultReason  TEXT,
+                                   Notes  TEXT,
+                                   SourceInstrumentID  INTEGER,
+                                   SourceName  TEXT,
+                                   SourceNuclide  TEXT,
+                                   SourceActivity  REAL,
+                                   SourceActivityUnit  TEXT,
+                                   SourceReferenceDate  TEXT,
+                                   MeterInstrumentID  INTEGER,
+                                   MeterName  TEXT,
+                                   MeterSerialNumber  TEXT,
+                                   MeterCalibrationDue  TEXT,
+                                   MeterMaxReading  REAL,
+                                   ReadingUnit  TEXT NOT NULL,
+                                   DetectionMode  TEXT NOT NULL,
+                                   Background  REAL,
+                                   ReferenceTolerancePercent  REAL NOT NULL DEFAULT 20,
+                                   PassFraction  REAL NOT NULL DEFAULT 0.9,
+                                   XrayKvp  INTEGER,
+                                   XrayMas  REAL,
+                                   XrayFiltration  TEXT,
+                                   Version  INTEGER NOT NULL DEFAULT 1,
+                                   SignedBy  TEXT,
+                                   SignedCredentials  TEXT,
+                                   SignedDate  TEXT,
+                                   CreatedDate  TEXT,
+                                   ModifiedDate  TEXT);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS ShieldingVerificationBarriers (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   VerificationID  INTEGER NOT NULL,
+                                   BarrierKey  TEXT NOT NULL,
+                                   BarrierName  TEXT,
+                                   Material  TEXT,
+                                   SpecifiedThickness  TEXT,
+                                   RequiredLeadEquivalent  REAL,
+                                   Result  TEXT,
+                                   ResultReason  TEXT,
+                                   Notes  TEXT);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS ShieldingVerificationPoints (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   VerificationID  INTEGER NOT NULL,
+                                   BarrierKey  TEXT NOT NULL,
+                                   Label  TEXT,
+                                   X  REAL,
+                                   Y  REAL,
+                                   SourceDistance  REAL,
+                                   DetectorDistance  REAL,
+                                   OpenDistance  REAL,
+                                   OpenReading  REAL,
+                                   ShieldedReading  REAL,
+                                   PointBackground  REAL,
+                                   CountTimeSeconds  REAL,
+                                   Notes  TEXT,
+                                   SortOrder  INTEGER NOT NULL DEFAULT 0,
+                                   Transmission  REAL,
+                                   InferredLeadEquivalent  REAL,
+                                   SpecifiedLeadEquivalent  REAL,
+                                   BelowDetection  INTEGER NOT NULL DEFAULT 0,
+                                   MeetsRequired  INTEGER,
+                                   Result  TEXT,
+                                   ResultReason  TEXT);
+                               """);
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerifications_DesignID ON ShieldingVerifications(DesignID)");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerifications_UnitID ON ShieldingVerifications(UnitID)");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationBarriers_VerificationID ON ShieldingVerificationBarriers(VerificationID)");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationPoints_VerificationID ON ShieldingVerificationPoints(VerificationID)");
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    private const string Columns =
+        "ID, DesignID, UnitID, Date, Surveyor, Method, Status, Result, ResultReason, Notes, " +
+        "SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate, " +
+        "MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading, " +
+        "ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration, " +
+        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate";
+
+    private static ShieldingVerification Read(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), DesignId = r.Int(1) ?? 0, UnitId = r.Int(2) ?? 0, Date = r.Date(3) ?? DateTime.Today,
+        Surveyor = r.Str(4), Method = r.Str(5) ?? VerificationMethods.CheckSource, Status = r.Str(6) ?? VerificationStatuses.Draft,
+        Result = r.Str(7), ResultReason = r.Str(8), Notes = r.Str(9),
+        SourceInstrumentId = r.Int(10), SourceName = r.Str(11), SourceNuclide = r.Str(12), SourceActivity = r.Real(13),
+        SourceActivityUnit = r.Str(14), SourceReferenceDate = r.Date(15),
+        MeterInstrumentId = r.Int(16), MeterName = r.Str(17), MeterSerialNumber = r.Str(18), MeterCalibrationDue = r.Date(19),
+        MeterMaxReading = r.Real(20),
+        ReadingUnit = r.Str(21) ?? ReadingUnits.MicroSievertPerHour, DetectionMode = r.Str(22) ?? DetectionModes.Rate,
+        Background = r.Real(23), ReferenceTolerancePercent = r.Real(24) ?? 20, PassFraction = r.Real(25) ?? 0.9,
+        XrayKvp = r.Int(26), XrayMas = r.Real(27), XrayFiltration = r.Str(28),
+        Version = r.Int(29) ?? 1, SignedBy = r.Str(30), SignedCredentials = r.Str(31), SignedDate = r.Date(32),
+        CreatedDate = r.Date(33), ModifiedDate = r.Date(34)
+    };
+
+    private const string BarrierColumns =
+        "ID, VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness, RequiredLeadEquivalent, Result, ResultReason, Notes";
+
+    private static ShieldingVerificationBarrier ReadBarrier(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), VerificationId = r.Int(1) ?? 0, BarrierKey = r.Str(2) ?? string.Empty, BarrierName = r.Str(3),
+        Material = r.Str(4), SpecifiedThickness = r.Str(5), RequiredLeadEquivalent = r.Real(6), Result = r.Str(7),
+        ResultReason = r.Str(8), Notes = r.Str(9)
+    };
+
+    private const string PointColumns =
+        "ID, VerificationID, BarrierKey, Label, X, Y, SourceDistance, DetectorDistance, OpenDistance, OpenReading, ShieldedReading, " +
+        "PointBackground, CountTimeSeconds, Notes, SortOrder, Transmission, InferredLeadEquivalent, SpecifiedLeadEquivalent, " +
+        "BelowDetection, MeetsRequired, Result, ResultReason";
+
+    private static ShieldingVerificationPoint ReadPoint(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), VerificationId = r.Int(1) ?? 0, BarrierKey = r.Str(2) ?? string.Empty, Label = r.Str(3),
+        X = r.Real(4), Y = r.Real(5), SourceDistance = r.Real(6), DetectorDistance = r.Real(7), OpenDistance = r.Real(8),
+        OpenReading = r.Real(9), ShieldedReading = r.Real(10), PointBackground = r.Real(11), CountTimeSeconds = r.Real(12),
+        Notes = r.Str(13), SortOrder = r.Int(14) ?? 0, Transmission = r.Real(15), InferredLeadEquivalent = r.Real(16),
+        SpecifiedLeadEquivalent = r.Real(17), BelowDetection = r.Bool(18) ?? false, MeetsRequired = r.Bool(19),
+        Result = r.Str(20), ResultReason = r.Str(21)
+    };
+
+    /// <summary>Every verification of a design (without barriers and points), newest survey first.</summary>
+    public static List<ShieldingVerification> GetForDesign(int designId) =>
+        Db.Query($"SELECT {Columns} FROM ShieldingVerifications WHERE DesignID = $d ORDER BY Date DESC, ID DESC", Read, ("$d", designId));
+
+    /// <summary>Every verification of a unit's designs (without children), newest survey first.</summary>
+    public static List<ShieldingVerification> GetForUnit(int unitId) =>
+        Db.Query($"SELECT {Columns} FROM ShieldingVerifications WHERE UnitID = $u ORDER BY Date DESC, ID DESC", Read, ("$u", unitId));
+
+    /// <summary>The newest verification of a design, or null.</summary>
+    public static ShieldingVerification? LatestForDesign(int designId) => GetForDesign(designId).FirstOrDefault();
+
+    /// <summary>One verification with its barriers and points, or null.</summary>
+    public static ShieldingVerification? Get(int id)
+    {
+        using var connection = Db.Open();
+        var v = Db.Query(connection, $"SELECT {Columns} FROM ShieldingVerifications WHERE ID = $id", Read, ("$id", id)).FirstOrDefault();
+        if (v is null) return null;
+        v.Barriers = Db.Query(connection, $"SELECT {BarrierColumns} FROM ShieldingVerificationBarriers WHERE VerificationID = $id ORDER BY ID",
+            ReadBarrier, ("$id", id));
+        v.Points = Db.Query(connection, $"SELECT {PointColumns} FROM ShieldingVerificationPoints WHERE VerificationID = $id ORDER BY SortOrder, ID",
+            ReadPoint, ("$id", id));
+        return v;
+    }
+
+    /// <summary>Verification barriers seeded from a design's barriers (one per design barrier, keyed by wall id or name).</summary>
+    public static List<ShieldingVerificationBarrier> BarriersFromDesign(ShieldingDesign design) =>
+        design.Barriers
+            .Select(ShieldingVerificationBarrier.From)
+            .Where(b => b.BarrierKey.Length > 0)
+            .GroupBy(b => b.BarrierKey).Select(g => g.First())
+            .ToList();
+
+    // ------------------------------------------------------------------ writing
+
+    /// <summary>
+    /// Inserts or updates a verification and replaces its barriers and points. A signed verification needs
+    /// <see cref="ShieldingVerification.AmendmentReason"/>; the version is then bumped and the signature kept.
+    /// </summary>
+    public static void Save(ShieldingVerification v)
+    {
+        ClientAccess.EnsureCanEdit();
+        Validate(v);
+
+        var now = DateTime.UtcNow;
+        var stored = v.Id is { } existingId ? Get(existingId) : null;
+        if (stored is { IsSigned: true })
+        {
+            if (string.IsNullOrWhiteSpace(v.AmendmentReason))
+                throw new InvalidOperationException("This verification is signed. Give a reason for the amendment to change it.");
+            v.Version = stored.Version + 1;
+            v.SignedBy = stored.SignedBy;
+            v.SignedCredentials = stored.SignedCredentials;
+            v.SignedDate = stored.SignedDate;
+            v.Status = VerificationStatuses.Signed;
+        }
+        else
+        {
+            v.Version = stored?.Version ?? 1;
+            v.SignedBy = null;
+            v.SignedCredentials = null;
+            v.SignedDate = null;
+            if (v.Status == VerificationStatuses.Signed) v.Status = VerificationStatuses.Complete;
+        }
+
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+
+        var parameters = new (string, object?)[]
+        {
+            ("$design", v.DesignId), ("$unit", v.UnitId), ("$date", v.Date.Date), ("$surveyor", v.Surveyor), ("$method", v.Method),
+            ("$status", v.Status), ("$result", v.Result), ("$reason", v.ResultReason), ("$notes", v.Notes),
+            ("$sid", v.SourceInstrumentId), ("$sname", v.SourceName), ("$snuc", v.SourceNuclide), ("$sact", v.SourceActivity),
+            ("$sunit", v.SourceActivityUnit), ("$sref", v.SourceReferenceDate),
+            ("$mid", v.MeterInstrumentId), ("$mname", v.MeterName), ("$mserial", v.MeterSerialNumber), ("$mdue", v.MeterCalibrationDue),
+            ("$mmax", v.MeterMaxReading), ("$runit", v.ReadingUnit), ("$mode", v.DetectionMode), ("$bkg", v.Background),
+            ("$tol", v.ReferenceTolerancePercent), ("$pass", v.PassFraction), ("$kvp", v.XrayKvp), ("$mas", v.XrayMas), ("$filt", v.XrayFiltration),
+            ("$version", v.Version), ("$sby", v.SignedBy), ("$scred", v.SignedCredentials), ("$sdate", v.SignedDate), ("$modified", now)
+        };
+
+        if (stored is null)
+        {
+            v.CreatedDate = now;
+            Db.Execute(transaction, """
+                                    INSERT INTO ShieldingVerifications (DesignID, UnitID, Date, Surveyor, Method, Status, Result, ResultReason, Notes,
+                                        SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate,
+                                        MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading,
+                                        ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration,
+                                        Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate)
+                                    VALUES ($design, $unit, $date, $surveyor, $method, $status, $result, $reason, $notes,
+                                        $sid, $sname, $snuc, $sact, $sunit, $sref,
+                                        $mid, $mname, $mserial, $mdue, $mmax,
+                                        $runit, $mode, $bkg, $tol, $pass, $kvp, $mas, $filt,
+                                        $version, $sby, $scred, $sdate, $modified, $modified)
+                                    """, parameters);
+            v.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        }
+        else
+        {
+            v.CreatedDate = stored.CreatedDate;
+            Db.Execute(transaction, """
+                                    UPDATE ShieldingVerifications SET DesignID = $design, UnitID = $unit, Date = $date, Surveyor = $surveyor,
+                                        Method = $method, Status = $status, Result = $result, ResultReason = $reason, Notes = $notes,
+                                        SourceInstrumentID = $sid, SourceName = $sname, SourceNuclide = $snuc, SourceActivity = $sact,
+                                        SourceActivityUnit = $sunit, SourceReferenceDate = $sref,
+                                        MeterInstrumentID = $mid, MeterName = $mname, MeterSerialNumber = $mserial, MeterCalibrationDue = $mdue,
+                                        MeterMaxReading = $mmax, ReadingUnit = $runit, DetectionMode = $mode, Background = $bkg,
+                                        ReferenceTolerancePercent = $tol, PassFraction = $pass, XrayKvp = $kvp, XrayMas = $mas, XrayFiltration = $filt,
+                                        Version = $version, SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, ModifiedDate = $modified
+                                    WHERE ID = $id
+                                    """, parameters.Append(("$id", (object?)v.Id)).ToArray());
+            Db.Execute(transaction, "DELETE FROM ShieldingVerificationBarriers WHERE VerificationID = $id", ("$id", v.Id));
+            Db.Execute(transaction, "DELETE FROM ShieldingVerificationPoints WHERE VerificationID = $id", ("$id", v.Id));
+        }
+
+        v.ModifiedDate = now;
+        var id = v.Id!.Value;
+        foreach (var b in v.Barriers)
+        {
+            b.VerificationId = id;
+            Db.Execute(transaction, """
+                                    INSERT INTO ShieldingVerificationBarriers (VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness,
+                                        RequiredLeadEquivalent, Result, ResultReason, Notes)
+                                    VALUES ($v, $key, $name, $mat, $spec, $req, $result, $reason, $notes)
+                                    """,
+                ("$v", id), ("$key", b.BarrierKey), ("$name", b.BarrierName), ("$mat", b.Material), ("$spec", b.SpecifiedThickness),
+                ("$req", b.RequiredLeadEquivalent), ("$result", b.Result), ("$reason", b.ResultReason), ("$notes", b.Notes));
+            b.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        }
+
+        var order = 0;
+        foreach (var p in v.Points)
+        {
+            p.VerificationId = id;
+            p.SortOrder = order++;
+            Db.Execute(transaction, """
+                                    INSERT INTO ShieldingVerificationPoints (VerificationID, BarrierKey, Label, X, Y, SourceDistance, DetectorDistance,
+                                        OpenDistance, OpenReading, ShieldedReading, PointBackground, CountTimeSeconds, Notes, SortOrder, Transmission,
+                                        InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, Result, ResultReason)
+                                    VALUES ($v, $key, $label, $x, $y, $sd, $dd, $od, $open, $shielded, $bkg, $count, $notes, $order, $b,
+                                        $inferred, $spec, $below, $meets, $result, $reason)
+                                    """,
+                ("$v", id), ("$key", p.BarrierKey), ("$label", p.Label), ("$x", p.X), ("$y", p.Y), ("$sd", p.SourceDistance),
+                ("$dd", p.DetectorDistance), ("$od", p.OpenDistance), ("$open", p.OpenReading), ("$shielded", p.ShieldedReading),
+                ("$bkg", p.PointBackground), ("$count", p.CountTimeSeconds), ("$notes", p.Notes), ("$order", p.SortOrder),
+                ("$b", p.Transmission), ("$inferred", p.InferredLeadEquivalent), ("$spec", p.SpecifiedLeadEquivalent),
+                ("$below", p.BelowDetection), ("$meets", p.MeetsRequired), ("$result", p.Result), ("$reason", p.ResultReason));
+            p.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        }
+
+        var entityId = id.ToString(CultureInfo.InvariantCulture);
+        if (stored is null)
+        {
+            AuditTrail.Record(transaction, Entity, entityId, AuditTrail.Created, "Design", null, v.DesignId.ToString(CultureInfo.InvariantCulture), now);
+        }
+        else
+        {
+            AuditTrail.RecordChanges(transaction, Entity, entityId, new (string, string?, string?)[]
+            {
+                ("Date", stored.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), v.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("Surveyor", stored.Surveyor, v.Surveyor),
+                ("Method", stored.Method, v.Method),
+                ("Status", stored.Status, v.Status),
+                ("Result", stored.Result, v.Result),
+                ("SourceNuclide", stored.SourceNuclide, v.SourceNuclide),
+                ("SourceActivity", Num(stored.SourceActivity), Num(v.SourceActivity)),
+                ("MeterName", stored.MeterName, v.MeterName),
+                ("ReadingUnit", stored.ReadingUnit, v.ReadingUnit),
+                ("Background", Num(stored.Background), Num(v.Background)),
+                ("XrayKvp", Num(stored.XrayKvp), Num(v.XrayKvp)),
+                ("Points", Num(stored.Points.Count), Num(v.Points.Count)),
+                ("Notes", stored.Notes, v.Notes)
+            }, now);
+            if (stored.IsSigned)
+            {
+                AuditTrail.Record(transaction, Entity, entityId, AuditTrail.Amended, "Version",
+                    Num(stored.Version), Num(v.Version), now);
+                AuditTrail.Record(transaction, Entity, entityId, AuditTrail.Amended, "Reason", null, v.AmendmentReason, now);
+            }
+        }
+
+        transaction.Commit();
+        v.AmendmentReason = null;
+    }
+
+    private static void Validate(ShieldingVerification v)
+    {
+        if (v.DesignId <= 0) throw new ArgumentException("A verification belongs to a shielding design.");
+        if (v.UnitId <= 0) throw new ArgumentException("A verification belongs to a unit.");
+        if (!VerificationMethods.All.Contains(v.Method)) throw new ArgumentException($"Unknown verification method '{v.Method}'.");
+        if (!VerificationStatuses.All.Contains(v.Status)) throw new ArgumentException($"Unknown status '{v.Status}'.");
+        if (!ReadingUnits.All.Contains(v.ReadingUnit)) throw new ArgumentException($"Unknown reading unit '{v.ReadingUnit}'.");
+        if (!DetectionModes.All.Contains(v.DetectionMode)) throw new ArgumentException($"Unknown detection mode '{v.DetectionMode}'.");
+        if (v.PassFraction is <= 0 or > 1) throw new ArgumentException("The pass fraction must be between 0 and 1.");
+        if (v.ReferenceTolerancePercent < 0) throw new ArgumentException("The reference tolerance can't be negative.");
+        foreach (var p in v.Points)
+            if (string.IsNullOrWhiteSpace(p.BarrierKey)) throw new ArgumentException("Every point belongs to a barrier.");
+    }
+
+    private static string? Num(double? d) => d?.ToString("0.####", CultureInfo.InvariantCulture);
+    private static string? Num(int? i) => i?.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Signs a completed verification; it is locked from then on.</summary>
+    public static void Sign(int id, string signedBy, string? credentials, DateTime signedDate)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("A signature needs a name.");
+        var v = Get(id) ?? throw new InvalidOperationException("The verification no longer exists.");
+        if (v.IsSigned) throw new InvalidOperationException("This verification is already signed.");
+        if (!v.IsComplete) throw new InvalidOperationException("Only a completed verification can be signed.");
+
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, """
+                                UPDATE ShieldingVerifications SET Status = $status, SignedBy = $by, SignedCredentials = $cred, SignedDate = $date,
+                                    ModifiedDate = $modified WHERE ID = $id
+                                """,
+            ("$status", VerificationStatuses.Signed), ("$by", signedBy.Trim()), ("$cred", credentials), ("$date", signedDate),
+            ("$modified", DateTime.UtcNow), ("$id", id));
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed, "SignedBy", null, signedBy.Trim());
+        transaction.Commit();
+    }
+
+    /// <summary>Deletes a verification with its barriers and points; a signed one can't be deleted.</summary>
+    public static void Delete(int id)
+    {
+        ClientAccess.EnsureCanEdit();
+        var v = Get(id);
+        if (v is null) return;
+        if (v.IsSigned) throw new InvalidOperationException("A signed verification can't be deleted.");
+
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        DeleteRows(transaction, "VerificationID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM ShieldingVerifications WHERE ID = $id", ("$id", id));
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
+        transaction.Commit();
+    }
+
+    /// <summary>Removes every verification of a design (when the design is deleted), inside the caller's transaction.</summary>
+    public static void DeleteForDesign(SqliteTransaction transaction, int designId) =>
+        DeleteWhere(transaction, "DesignID = $d", ("$d", designId));
+
+    /// <summary>Removes every verification of a unit (when the unit is deleted), inside the caller's transaction.</summary>
+    public static void DeleteForUnit(SqliteTransaction transaction, int unitId) =>
+        DeleteWhere(transaction, "UnitID = $u", ("$u", unitId));
+
+    private static void DeleteWhere(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
+    {
+        DeleteRows(transaction, $"VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
+        Db.Execute(transaction, $"DELETE FROM ShieldingVerifications WHERE {where}", parameter);
+    }
+
+    private static void DeleteRows(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
+    {
+        Db.Execute(transaction, $"DELETE FROM ShieldingVerificationBarriers WHERE {where}", parameter);
+        Db.Execute(transaction, $"DELETE FROM ShieldingVerificationPoints WHERE {where}", parameter);
+    }
+}
