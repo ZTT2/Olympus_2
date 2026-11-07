@@ -62,8 +62,7 @@ public class ClientAccess
     public void SetSites(int? userId, IEnumerable<int> siteIds)
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
-        if (GlobalConfig.currentUser is { IsAdministrator: false })
-            throw new UnauthorizedAccessException("Only an administrator can assign sites to client accounts.");
+        EnsureAdministrator("Only an administrator can assign sites to client accounts.");
 
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
@@ -120,6 +119,16 @@ public class ClientAccess
     {
         if (GlobalConfig.currentUser is { } user && !CanEdit(user))
             throw new UnauthorizedAccessException("Client accounts can view sites and units but can't change them.");
+    }
+
+    /// <summary>
+    /// Stops anyone but an administrator from managing accounts. Nobody being signed in means start-up,
+    /// the test suite or a forced password change before sign-in completes, which may write.
+    /// </summary>
+    public static void EnsureAdministrator(string message)
+    {
+        if (GlobalConfig.currentUser is { IsAdministrator: false })
+            throw new UnauthorizedAccessException(message);
     }
 
     // ------------------------------------------------------------------ clean-up

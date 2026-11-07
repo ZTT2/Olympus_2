@@ -62,6 +62,69 @@ public class UserManagerTests
         new() { Username = username, FirstName = "Test", LastName = username, AccessLevel = level, Role = "Physicist" };
 
     [Fact]
+    public void Only_administrators_manage_accounts_and_others_edit_only_their_own_profile()
+    {
+        using var db = TestDatabase.Create();
+        var users = new UserManager();
+        var physicistId = users.AddUser(Person("phys"), "first-pass");
+        var clientId = users.AddUser(Person("client", AccessLevels.Client), "first-pass");
+
+        foreach (var (id, otherId) in new[] { (physicistId, clientId), (clientId, physicistId) })
+        {
+            GlobalConfig.currentUser = users.GetUser(id);
+            try
+            {
+                Assert.Throws<UnauthorizedAccessException>(() => users.AddUser(Person("newbie"), "first-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => users.DeleteUser(otherId, signedInUserId: id));
+                Assert.Throws<UnauthorizedAccessException>(() => users.SetPassword(otherId, "temp-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => users.SetPassword(id, "temp-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(users.GetUser(otherId)!));
+                Assert.Throws<UnauthorizedAccessException>(() => users.ChangePassword(otherId, "first-pass", "other-pass"));
+
+                var promoted = users.GetUser(id)!;
+                promoted.AccessLevel = AccessLevels.Administrator;
+                Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(promoted));
+                var renamed = users.GetUser(id)!;
+                renamed.Username += "x";
+                Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(renamed));
+
+                var profile = users.GetUser(id)!;                          // own profile and password: allowed
+                profile.FirstName = "Edited";
+                users.UpdateUser(profile);
+                users.ChangePassword(id, "first-pass", "own-pass");
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+
+        Assert.Equal("Edited", users.GetUser(physicistId)!.FirstName);
+        Assert.Equal(AccessLevels.Client, users.GetUser(clientId)!.AccessLevel);
+        Assert.Equal("phys", users.GetUser(physicistId)!.Username);
+        Assert.DoesNotContain(users.GetUsers(), u => u.Username == "newbie");
+
+        GlobalConfig.currentUser = users.GetUsers().First(u => u.IsAdministrator);   // administrators still can
+        try
+        {
+            users.AddUser(Person("byadmin"), "first-pass");
+            users.SetPassword(clientId, "temp-pass", requireChange: true);
+            var promoted = users.GetUser(physicistId)!;
+            promoted.AccessLevel = AccessLevels.Administrator;
+            users.UpdateUser(promoted);
+            users.DeleteUser(clientId, signedInUserId: GlobalConfig.currentUser.UserId);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+
+        Assert.Contains(users.GetUsers(), u => u.Username == "byadmin");
+        Assert.Equal(AccessLevels.Administrator, users.GetUser(physicistId)!.AccessLevel);
+        Assert.Null(users.GetUser(clientId));
+    }
+
+    [Fact]
     public void Accounts_are_added_listed_updated_and_deleted()
     {
         using var db = TestDatabase.Create();

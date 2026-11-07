@@ -3,6 +3,7 @@
 This guide describes the Olympus desktop application (`Olympus_2`): what it does, how the code is organised, the main classes, functions and variables in each area, how they work together, and the automated test suite.
 
 Terms follow [glossary.md](glossary.md): use the canonical term defined there.
+Structure, layering rules and design decisions are in [architecture.md](architecture.md).
 
 Current as of 6 November 2026 (402 tests, 0 build warnings).
 
@@ -294,6 +295,8 @@ PBKDF2-HMAC-SHA256 with a random salt, stored as `pbkdf2-sha256$<iterations>$<sa
 
 CRUD for the `Users` table: `GetUsers`, `GetUser`, `Authenticate`, `RecordSignIn`, `AddUser(user, password)`, `UpdateUser`, `SetPassword(id, password, requireChange)`, `ChangePassword`, `DeleteUser(id, signedInId)` (refuses the last administrator and yourself), `CountAdministrators`, `UpgradeStoredPasswords`, `PasswordProblem(password)` (minimum rules).
 
+Access: `AddUser`, `SetPassword` and `DeleteUser` are administrator-only (`ClientAccess.EnsureAdministrator`). `UpdateUser` lets a non-administrator change only their own profile, not its username or access level (Settings › Save Profile). `ChangePassword` works only on your own account. Nobody signed in is allowed (start-up, tests, a forced password change).
+
 ### 5.4 `Models/UserAuthentication.cs`
 
 * `SignIn(username, password, out account)` returns a `SignInResult`: `Failed`, `Succeeded` (sets `GlobalConfig.currentUser`) or `PasswordChangeRequired` (the account must choose a new password first).
@@ -308,6 +311,7 @@ CRUD for the `Users` table: `GetUsers`, `GetUser`, `Authenticate`, `RecordSignIn
 | `VisibleSiteIds(user)` | null (every site) for administrators and physicists; the assigned set for clients. |
 | `CanEdit(user)` | True for administrators and physicists. |
 | `EnsureCanEdit()` | Throws `UnauthorizedAccessException` when a client is signed in. Called by every write method in every manager. Nobody signed in (start-up, tests) is allowed. |
+| `EnsureAdministrator(message)` | Throws `UnauthorizedAccessException` when a non-administrator is signed in. Used for account management and `SetSites`. |
 | `ForgetSite`, `ForgetUser` | Clean-up when a site or account is deleted. |
 
 The same file holds unit report files: `UnitReport` (Id, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate, `ResolvedFile`, `FileMissing`), `UnitReportTypes.All`, and `UnitReportManager` (`GetReports(unitId)`, `CountReportsByUnit`, `AddReport(report, sourceFile)` which copies the file into `Assets/Reports/<unit>/`, `DeleteReport`, `DeleteReportsForUnit`).
@@ -368,6 +372,8 @@ Every unit is meant to be an instance of a reference model on the Resources page
 | `CountLinkedUnits(id)`, `DeleteReferenceModel(id)` | Delete refused while units are linked. |
 | `GetResources(tab?)`, `AddResource`, `UpdateResource`, `DeleteResource` | Resource CRUD; deleting removes a library copy only when no other resource uses it, never a linked file. |
 | `IsInResourceLibrary(path)`, `CopyIntoLibrary(source, tab)` | Library helpers (adds " (2)" etc. to avoid overwriting). |
+
+Every write (add, update, delete, `CopyIntoLibrary`) calls `ClientAccess.EnsureCanEdit()` first.
 
 ### 7.4 CT default protocols (`Models/CtProtocols.cs`)
 
@@ -1009,3 +1015,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Automatic backups, logging and crash handling; test due dates per modality and unit; test equipment tracking. | 450 |
 | 2026-11-07 | Remaining roadmap items: audit trail, SQLite hardening, signed and amended reports, follow-ups and retests, previous values and drift flags, meter CSV import, daily QC, Ctrl+K search, CSV export, site visits, site contacts, dosimetry, keyboard entry. Fixed 5 C# and 2 XAML compile errors, 8 test failures, and the Follow-ups and Dosimetry crashes on opening (TreeDataGrid lambdas). | 516 → 528 |
 | 2026-11-07 | Work committed to git; `.gitattributes` added (LF in the repository, CRLF on Windows); old worktrees removed. | 528 |
+| 2026-11-07 | Access guards: `ReferenceDataManager` writes call `EnsureCanEdit`; account management is administrator-only at model level (`ClientAccess.EnsureAdministrator`), with own-profile and own-password exceptions. | 529 |

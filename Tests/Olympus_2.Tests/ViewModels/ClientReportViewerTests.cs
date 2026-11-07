@@ -42,11 +42,24 @@ public class ClientReportViewerTests
         ZIP = "99501", Shortcode = name[..2].ToUpperInvariant()
     };
 
+    private static ReferenceModel XRayModel(string make, string model) =>
+        new() { Modality = ModalityGroup.XRay, Make = make, Model = model, UnitType = Modalities.XRayRoom };
+
+    // Test set-up: accounts are created with nobody signed in (only administrators may add accounts).
     private static User AddAccount(string username, int level)
     {
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
-        return users.GetUser(id)!;
+        var signedIn = GlobalConfig.currentUser;
+        GlobalConfig.currentUser = null;
+        try
+        {
+            var users = new UserManager();
+            var id = users.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
+            return users.GetUser(id)!;
+        }
+        finally
+        {
+            GlobalConfig.currentUser = signedIn;
+        }
     }
 
     private static string TempFile(string extension, string text = "%PDF-1.4 sample")
@@ -109,6 +122,15 @@ public class ClientReportViewerTests
             Assert.Throws<UnauthorizedAccessException>(() =>
                 new UnitReportManager().AddReport(new UnitReport { UnitID = unit.id, Title = "R" }, report));
             Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south }));
+
+            var reference = new ReferenceDataManager();                   // reference models and resources
+            Assert.Throws<UnauthorizedAccessException>(() => reference.AddReferenceModel(XRayModel("Client", "Model")));
+            Assert.Throws<UnauthorizedAccessException>(() => reference.UpdateReferenceModel(new ReferenceModel { Id = 1 }));
+            Assert.Throws<UnauthorizedAccessException>(() => reference.DeleteReferenceModel(1));
+            Assert.Throws<UnauthorizedAccessException>(() => reference.AddResource(new ResourceItem { Title = "R" }));
+            Assert.Throws<UnauthorizedAccessException>(() => reference.UpdateResource(new ResourceItem { Id = 1, Title = "R" }));
+            Assert.Throws<UnauthorizedAccessException>(() => reference.DeleteResource(new ResourceItem { Id = 1 }));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.CopyIntoLibrary(report, ModalityGroup.XRay));
             Assert.False(ClientAccess.CanEdit(client));
         }
         finally
@@ -125,6 +147,9 @@ public class ClientReportViewerTests
             Assert.True(ClientAccess.CanEdit(GlobalConfig.currentUser));
             equipment.AddSite(NewSite("Physicist site"));                // physicists still can
             Assert.Equal(4, equipment.GetSites().Count);
+            new ReferenceDataManager().AddReferenceModel(XRayModel("Physicist", "Model"));
+            Assert.Single(new ReferenceDataManager().GetReferenceModels(), m => m.Make == "Physicist");
+            Assert.DoesNotContain(new ReferenceDataManager().GetReferenceModels(), m => m.Make == "Client");
             Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south })); // admins only
         }
         finally

@@ -94,6 +94,7 @@ public class ReferenceDataManager
     /// <summary>Adds a model; returns its new ID. Throws when the make and model already exist for that modality.</summary>
     public int AddReferenceModel(ReferenceModel model)
     {
+        ClientAccess.EnsureCanEdit();
         Validate(model);
         using var connection = Open();
         EnsureUniqueModel(connection, model);
@@ -115,6 +116,7 @@ public class ReferenceDataManager
 
     public void UpdateReferenceModel(ReferenceModel model)
     {
+        ClientAccess.EnsureCanEdit();
         if (model.Id is null) throw new ArgumentException("The reference model has not been saved yet.");
         Validate(model);
         using var connection = Open();
@@ -155,6 +157,7 @@ public class ReferenceDataManager
     /// <summary>Deletes a model. Refused while units in the Equipment Manager are instances of it.</summary>
     public void DeleteReferenceModel(int? id)
     {
+        ClientAccess.EnsureCanEdit();
         if (id is null) return;
         var linked = CountLinkedUnits(id);
         if (linked > 0)
@@ -238,6 +241,7 @@ public class ReferenceDataManager
 
     public int AddResource(ResourceItem item)
     {
+        ClientAccess.EnsureCanEdit();
         Validate(item);
         var now = DateTime.UtcNow;
         using var connection = Open();
@@ -257,6 +261,7 @@ public class ReferenceDataManager
 
     public void UpdateResource(ResourceItem item)
     {
+        ClientAccess.EnsureCanEdit();
         if (item.Id is null) throw new ArgumentException("The resource has not been saved yet.");
         Validate(item);
         using var connection = Open();
@@ -277,6 +282,7 @@ public class ReferenceDataManager
     /// </summary>
     public void DeleteResource(ResourceItem item)
     {
+        ClientAccess.EnsureCanEdit();
         if (item.Id is null) return;
         using (var connection = Open())
         using (var command = connection.CreateCommand())
@@ -311,6 +317,7 @@ public class ReferenceDataManager
     /// </summary>
     public static string CopyIntoLibrary(string sourceFile, string modality)
     {
+        ClientAccess.EnsureCanEdit();
         var folder = Path.Combine(GlobalConfig.assetPath_Resources, GlobalConfig.SafeFileName(modality, "Other"));
         Directory.CreateDirectory(folder);
 

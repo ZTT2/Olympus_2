@@ -133,6 +133,7 @@ public class UserManager
     /// <summary>Creates an account; returns its ID. With <see cref="User.PasswordResetRequired"/> set, they must choose a new password when they first sign in.</summary>
     public int AddUser(User user, string password)
     {
+        ClientAccess.EnsureAdministrator("Only an administrator can add accounts.");
         ValidateProfile(user);
         ValidatePassword(password);
         using var connection = Open();
@@ -156,6 +157,7 @@ public class UserManager
     public void UpdateUser(User user)
     {
         if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
+        EnsureCanUpdate(user);
         ValidateProfile(user);
         using var connection = Open();
         EnsureUniqueUsername(connection, user.Username!, user.UserId);
@@ -189,8 +191,17 @@ public class UserManager
         transaction.Commit();
     }
 
-    /// <summary>Sets a new password. <paramref name="requireChange"/> makes the user choose another before their next sign-in completes.</summary>
+    /// <summary>
+    /// Sets a new password (administrators only). <paramref name="requireChange"/> makes the user choose
+    /// another before their next sign-in completes.
+    /// </summary>
     public void SetPassword(int? userId, string newPassword, bool requireChange = false)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can reset another account's password.");
+        WriteNewPassword(userId, newPassword, requireChange);
+    }
+
+    private void WriteNewPassword(int? userId, string newPassword, bool requireChange)
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         ValidatePassword(newPassword);
@@ -208,6 +219,8 @@ public class UserManager
     public void ChangePassword(int? userId, string currentPassword, string newPassword)
     {
         if (userId is null) throw new ArgumentException("No account is signed in.");
+        if (GlobalConfig.currentUser is { IsAdministrator: false } signedIn && signedIn.UserId != userId)
+            throw new UnauthorizedAccessException("You can only change your own password.");
         using (var connection = Open())
         using (var command = connection.CreateCommand())
         {
@@ -219,12 +232,13 @@ public class UserManager
 
         if (newPassword == currentPassword)
             throw new ArgumentException("Choose a password different from the current one.");
-        SetPassword(userId, newPassword);
+        WriteNewPassword(userId, newPassword, requireChange: false);
     }
 
     /// <summary>Deletes an account. The last administrator and the signed-in account cannot be deleted.</summary>
     public void DeleteUser(int? userId, int? signedInUserId)
     {
+        ClientAccess.EnsureAdministrator("Only an administrator can delete accounts.");
         if (userId is null) return;
         if (userId == signedInUserId)
             throw new InvalidOperationException("You can't delete the account you're signed in with.");
@@ -236,6 +250,21 @@ public class UserManager
         command.Parameters.AddWithValue("$id", userId);
         command.ExecuteNonQuery();
         ClientAccess.ForgetUser(connection, userId);
+    }
+
+    /// <summary>
+    /// Administrators may update any account. Anyone else may update only their own profile, and not its
+    /// username or access level. Nobody signed in (start-up, tests) is allowed.
+    /// </summary>
+    private void EnsureCanUpdate(User user)
+    {
+        if (GlobalConfig.currentUser is not { IsAdministrator: false } signedIn) return;
+        if (signedIn.UserId != user.UserId)
+            throw new UnauthorizedAccessException("Only an administrator can change other accounts.");
+        var stored = GetUser(user.UserId);
+        if (stored is not null &&
+            (!string.Equals(stored.Username, user.Username, StringComparison.Ordinal) || stored.AccessLevel != user.AccessLevel))
+            throw new UnauthorizedAccessException("Only an administrator can change a username or access level.");
     }
 
     public int CountAdministrators()
