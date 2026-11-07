@@ -161,10 +161,15 @@ use the **canonical term**.
 | Occupancy factor (T) / use factor (U) / design goal (P) | NCRP 147 barrier inputs. | Occupancy factor T, Use factor U, design goal P | `OccupancyFactor`, `UseFactor`, `DesignGoal` |
 | Preshielding | Attenuation already provided by the image receptor and table (NCRP 147 Table 4.6). | Preshielding | `Preshielding`, `PreshieldingCustom` |
 | Required thickness / lead equivalent | The calculated barrier thickness needed, in the chosen material and in lead. | | `RequiredThickness`, `RequiredLeadEquivalent` |
-| Floorplan | The 2D room drawing of a shielding design: walls, zones, items, one source, optional underlay. | Floorplan tab | `FloorplanModel`; `ShieldingDesigns.FloorplanData` |
+| Floorplan | The 2D room drawing of a shielding design: walls, zones, items, sources, optional imported drawing. | Floorplan tab | `FloorplanModel`; `ShieldingDesigns.FloorplanData` |
 | Zone | A floorplan area with an occupancy and a controlled/uncontrolled flag (sets the design goal). | Area | `FloorplanZone` |
-| Source | The x-ray source position on a floorplan. | Source | `FloorplanSource` |
+| Source | A radiation source position on a floorplan; a design can have several. *Avoid:* "source" alone once check sources exist; say floorplan source or check source. | Source | `FloorplanSource`; `FloorplanModel.Sources` (older JSON `Source` is read into the list) |
+| Source kind | What a source stands for: X-ray tube, CT isocentre or NM source location. | Kind | `FloorplanSource.Kind`, `FloorplanSourceKinds` |
+| Included sources | The sources a barrier is calculated for: all of them unless the barrier singles some out. Their unshielded kerma is summed. | Sources: All (n) / k of n sources | `FloorplanWall.SourceIds` (null = all), `FloorplanModel.IncludedSources`, `ContributionsFor`, `CombinedSourcesFor`; `BarrierInputs.Sources`, `SourceContribution` |
+| Source location | A source linked to a symbol (CT gantry, gamma camera, uptake chair…) that moves with it and is removed with it. | Use as source location | `FloorplanSource.LinkedItemId`, `FloorplanSymbols.Symbol.SourceKind`, `FloorplanModel.LinkSource`, `SyncLinkedSources` |
 | Floorplan item | A symbol, text box or image placed on a floorplan. | Symbols | `FloorplanItem`, `FloorplanSymbols` |
+| Imported drawing | An architect's drawing (image or one page of a PDF) shown under the floorplan to trace over. *Avoid:* background, underlay (code only). | Imported drawing, Import Image, Import PDF | `FloorplanModel.UnderlayPath`, `UnderlayWidth`, `UnderlayOpacity`; `PdfDrawingImporter` |
+| Set Scale | Tool that resizes the imported drawing and everything traced on it so two clicked points are a typed real distance apart; symbols keep their size. | Set Scale | `FloorplanTool.SetScale`, `FloorplanCanvas.MeasuredLength`, `FloorplanModel.Rescale`, `LengthParser` |
 | Shielding report | The PDF of a shielding design. | View Design Report | `ShieldingReportService` |
 | Shielding constants | The data-folder JSON of workload-distribution constants, Archer parameters and preshielding values. | | `shielding-constants.json`; `ShieldingConstants` |
 | Calculation method | How a shielding design works out required thicknesses: NCRP 147 Radiographic, NCRP 147 CT, Nuclear Medicine (TG-108 method) or Outside design (no calculation). Null in older designs means radiographic. *Avoid:* method (alone). | Calculation Method | `ShieldingDesign.CalculationMethod`, `EffectiveCalculationMethod`; `ShieldingOptions.CalculationMethods`, `AvailableCalculationMethods` |
@@ -235,6 +240,7 @@ Words that mean several things. Always qualify them.
 | issue | follow-up (UI and docs); `TestIssue` in code |
 | design | shielding design; UI design work is "layout" |
 | method | test method (how readings become a result) · calculation method (shielding design) |
+| source | floorplan source (radiation source on a shielding floorplan) · check source (Phase 6, test equipment) · data source / citation (`DataSource`, reference values) |
 | session | test session; time signed in is a "sign-in" |
 
 ---

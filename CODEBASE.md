@@ -612,22 +612,31 @@ Loading rules: a missing file is written from the default. An unreadable or inva
   * `Transmission(x, α, β, γ)` = [(1 + β/α)e^(αγx) − β/α]^(−1/γ).
   * `Thickness(B, α, β, γ)` is its inverse.
   * `Calculate(BarrierInputs)` → `BarrierResult` (required thickness, lead equivalent, warnings, or a message explaining why no thickness could be given). Primary kerma comes from tube output, Table 4.5 or the constants file; secondary kerma from Table 4.7; Table A.1 fits are used when a beam kVp is set.
+  * Several sources (`BarrierInputs.Sources`, a list of `SourceContribution`: label, distance, patients per week, workload per patient): K(0) = Σ K¹ᵢ·U·Nᵢ/dᵢ² is summed before B = P/(T·K(0)) is solved (architecture.md D20). A one-item list is the same as giving its distance and workload directly; a source that can't be calculated is named in the problem.
 * `ThicknessParser`: reads free-text thickness ("1/16 in Pb", "0.8 mm Pb", "6 in") and `AdditionalNeeded(existing, required, requiredLead, material)`.
 * Calculation method (`ShieldingDesign.CalculationMethod`, `ShieldingOptions.CalculationMethods`): NCRP 147 Radiographic, NCRP 147 CT, Nuclear Medicine (TG-108 method), Outside design. A null value (older designs) means radiographic (`EffectiveCalculationMethod`). `AvailableCalculationMethods` lists the ones the editor can calculate; `DefaultCalculationMethodFor(modality)` only returns one of those. The editor's picker is hidden while only one is available.
 * Radionuclide data (`Services/RadionuclideData.cs`): `RadionuclideDataService` merges `RadionuclideTable` with `radionuclide-data.json` in the data folder (overrides by nuclide name, extra materials and nuclides; a template is written when missing; unreadable files fall back to the built-in table). `Radionuclide`: `AirKermaRateConstant` (µGy·m²/(MBq·h), from Γ at 8.76 mGy/R), `DecayFactor`, `ActivityAt`, `AirKermaRate(MBq, m)`, `Transmission(material, mm)`, `Thickness(material, B)`, `LeadEquivalent(B)`, `LeadEquivalentOf(material, mm)`, `HasData`, `DataSource` (citation, marked "user-entered" for file values). Lead without an Archer fit uses the lead layers (log-linear between HVL, QVL, TVL, CVL, MVL). Materials without data return null rather than a guess.
 
 ### 9.3 Floorplan
 
-* `Models/Floorplan.cs`: `FloorplanModel` (walls, zones, items, one source, grid settings, underlay image; `ToJson` / `FromJson`, `DistanceFor(wall)`, `AdjacentZoneFor(wall)`), `FloorplanWall` (end points, kind Wall/Door/Window, barrier spec, label offset and rotation), `FloorplanZone` (rectangle, occupancy, controlled/uncontrolled → design goal), `FloorplanSource` (x-ray source position and workload), `FloorplanChangeTracker` (one `Changed` event for any edit), `WallKinds`, `Geometry2D`.
-* `Models/FloorplanItems.cs`: `FloorplanItem` (symbols, text boxes, images; rotation, mirroring, local/world transforms, hit testing, `FitText`) and the `FloorplanSymbols` catalogue (doors, windows, bucky, table, tube, furniture, person, text, image).
-* `Controls/FloorplanCanvas.cs`: a CAD-style control. Styled properties `Model`, `Tool` (`FloorplanTool`: Select, Wall, Door, Window, Zone, Source, Pan, Insert), `SelectedItem`, `IsReadOnly`, `SnapToGrid`, `ShowDistances`, `ShowGrid`, `InsertKind`, `Underlay`, `CursorText`, zoom (`Scale` pixels per metre, `ZoomPercent`, `ZoomBy`, `ZoomToFit`). Pointer and keyboard handlers draw and edit. Also contains `FloorplanView` (world ↔ screen mapping), `FloorplanPalette` (`Screen` and `Print`), and `FloorplanRenderer` (shared by the canvas and PNG export: walls with mitred joins via `WallOutline`, zones, distances, labels).
+* `Models/Floorplan.cs`: `FloorplanModel` (walls, zones, items, `Sources`, grid settings, imported drawing; `ToJson` / `FromJson` — older JSON with a single `"Source"` is read into the list through `LegacySource`, which is never written), `FloorplanWall` (end points, kind Wall/Door/Window, barrier spec, `SourceIds` = sources singled out, null = all, label offset and rotation), `FloorplanZone` (rectangle, occupancy, controlled/uncontrolled → design goal), `FloorplanSource` (`Id`, `Kind` from `FloorplanSourceKinds` — X-ray tube, CT isocentre, NM source location — position, label, own workload, `LinkedItemId`), `SourceContribution`, `FloorplanChangeTracker` (one `Changed` event for any edit, sources included), `WallKinds`, `Geometry2D`.
+  * Sources per barrier: `IncludedSources(wall)`, `NearestSource(wall)`, `DistanceFor(wall)` (nearest included source) and `DistanceFor(wall, source)`, `AdjacentZoneFor(wall)` (beyond the nearest included source).
+  * Workload shares: `ContributionsFor(wall, N, W)` — with one source, the design's workload; with several, a source with its own patients per week uses it (and its own W when set), and the rest share the design's N equally (counted over all sources, so singling one out keeps its share). `CombinedSourcesFor` returns null when the barrier is calculated from its own distance (no wall, fewer than two sources, nothing to share); the editor and the report both call it.
+  * `RemoveSource` (also drops it from walls' `SourceIds`), `SourceLabel` ("Source n" when unlabelled), `LinkSource(item)` / `LinkedSourceFor(item)` / `SyncLinkedSources()` (source locations follow their symbol's centre and go when it is deleted), `Rescale(factor)` (Set Scale: imported drawing width, wall ends, zones, source and item positions; item sizes unchanged).
+* `Models/FloorplanItems.cs`: `FloorplanItem` (symbols, text boxes, images; rotation, mirroring, local/world transforms, hit testing, `FitText`) and the `FloorplanSymbols` catalogue, grouped Architecture, X-ray (table, tube, bucky), CT (gantry, couch), Fluoroscopy (R&F table, mobile/mini/fixed C-arm, rolling and ceiling shields), Nuclear medicine (SPECT camera, PET/CT gantry, imaging table, uptake chair, dose calibrator, L-block, fume hood/hot cell, shielded waste, source safe), Furniture & IT, People, Annotation. `Symbol.SourceKind` marks symbols that offer "Use as source location".
+* `Controls/FloorplanCanvas.cs`: a CAD-style control. Styled properties `Model`, `Tool` (`FloorplanTool`: Select, Wall, Door, Window, Zone, Source, Pan, Insert, SetScale), `SelectedItem`, `IsReadOnly`, `SnapToGrid`, `ShowDistances`, `ShowGrid`, `InsertKind`, `NewSourceKind`, `MeasuredLength` (Set Scale: the distance between the two clicked points, two-way), `Underlay`, `CursorText`, zoom (`Scale` pixels per metre, `ZoomPercent`, `ZoomBy`, `ZoomToFit`). The Source tool adds a source per click (clicking an existing one picks it up); dragging a linked source carries its symbol. Distance lines run from the selected source, or else from each wall's nearest included source. Also contains `FloorplanView` (world ↔ screen mapping), `FloorplanPalette` (`Screen` and `Print`), and `FloorplanRenderer` (shared by the canvas and PNG export: walls with mitred joins via `WallOutline`, zones, distances, labels).
 * `Controls/FloorplanItemRenderer.cs`: draws symbols, text and images and their selection handles.
 
 ### 9.4 Editor, page and report
 
 * `ShieldingViewModel` (Shielding page): site → unit → design lists, design summary, `NewDesign`, `ViewDesign`, `EditDesign`, `DeleteDesign`, `GenerateReport`.
-* `ShieldingDesignEditorViewModel` (dialog, mode `ShieldingEditorMode` Create/Edit/View): design fields, `Barriers` (`BarrierRowViewModel` rows recalculated whenever an input changes; rows generated from floorplan walls stay linked to them), floorplan tools and selection (`SetTool`, `InsertSymbol`, `InsertImage`, rotate, mirror, duplicate, arrange, wall-label commands), `ExportFloorplanPng`, `GenerateReport`, `Save`.
-* `ShieldingReportService`: `CreateData(site, unit, design)` (renders the floorplan on the UI thread) and `GeneratePdf` (US Letter landscape): info panels, barrier requirements, floorplan, zones, calculation details, method.
+* `ShieldingDesignEditorViewModel` (dialog, mode `ShieldingEditorMode` Create/Edit/View): design fields, `Barriers` (`BarrierRowViewModel` rows recalculated whenever an input changes; rows generated from floorplan walls stay linked to them and combine their included sources), floorplan tools and selection (`SetTool`, `InsertSymbol`, `InsertImage`, rotate, mirror, duplicate, arrange, wall-label commands), `ExportFloorplanPng`, `GenerateReport`, `Save`.
+  * Sources: `NewSourceKind` (from the calculation method), `SourceKindNames` / `SelectedSourceKindName`, the barrier's Sources checklist (`SelectedWallSourceChoices` of `SourceChoice`, `ShowWallSourceChoices` when there are two or more sources, at least one stays ticked, all ticked = null), `HasSeveralSources` (one source still fills in the Design tab's workload). `UseAsSourceLocation`, `UnlinkSource`, `CanUseAsSourceLocation`, `IsSourceLocation`, `SelectedSourceLinkDisplay`; linked sources are synced on every floorplan change.
+  * `SymbolGroups` (static): the Symbols menu built from the catalogue (`SymbolMenuGroup` / `SymbolMenuItem` with the Lucide icon), Annotation excluded.
+  * Imported drawing: `ImportFloorplanImage`, `ImportFloorplanPdf` (→ `LoadPdfDrawingAsync(bytes)`, page 1, then the Set Scale tool), `NextPdfPage` / `PreviousPdfPage`, `HasPdfPages`, `PdfPageDisplay`; the PDF is kept only while the editor is open, and the chosen page is saved as the PNG underlay.
+  * Set Scale: `MeasuredScaleLength` (from the canvas), `ScaleRealDistanceText` (read by `LengthParser`: m, cm, mm, ft, in, 12' 6"), `ScalePreviewDisplay`, `ApplyScale` (→ `Floorplan.Rescale`), `CancelScale`; leaving the tool clears the measurement.
+* `Services/DocumentReaders.cs` › `PdfDrawingImporter`: `PageCount(bytes)`, `RenderPage(bytes, index)` at 200 dpi, capped at 6000 px on the long side (`ScaleFor`). `ImageService.PickPdfAsync` returns the picked PDF's bytes. `Services/LengthParser.cs`: `ParseMetres`.
+* `ShieldingReportService`: `CreateData(site, unit, design)` (renders the floorplan on the UI thread) and `GeneratePdf` (US Letter landscape): info panels, barrier requirements, floorplan, zones, calculation details (per-source kerma when sources are combined), method. Barrier results use the same `CombinedSourcesFor` inputs as the editor.
 
 ---
 
@@ -763,7 +772,7 @@ flowchart LR
 
 ### 13.1 Description
 
-`Tests/Olympus_2.Tests` is an xUnit v3 project that references the application project. It contains **402 test cases** (theories count once per data row) covering calculations, data storage, view models and rendered views. Tests run without a window on Avalonia's headless platform, so they also run on build servers.
+`Tests/Olympus_2.Tests` is an xUnit v3 project that references the application project. It contains **622 test cases** (7 Nov 2026; theories count once per data row; the folder counts below date from 6 Nov) covering calculations, data storage, view models and rendered views. Tests run without a window on Avalonia's headless platform, so they also run on build servers.
 
 | Folder | Test cases | Focus |
 |---|---|---|
@@ -823,6 +832,8 @@ Test kinds:
 * radionuclide-data.json: template written, overrides and additions merged (incomplete fits and nuclides without a half-life ignored), unreadable file falls back.
 * Calculation method: null means radiographic, defaults are always available, database round trip, editor default and save.
 
+**`CombinedSourcesTests`** — several sources on one barrier: one listed source equals its own distance and workload; kerma is summed before the thickness is found; two equal sources double the kerma; own or design workload per patient; a failing source names itself; secondary barriers combine too.
+
 **`NcrpTableA1Tests`, `NcrpTable45Tests`, `NcrpTable47Tests`** — the transcribed NCRP tables.
 
 * Table A.1: all 146 fits present, kVp range 25–150, spot values, α falling with kVp, null for gaps, the molybdenum range.
@@ -830,6 +841,12 @@ Test kinds:
 * Table 4.7: the rad-room row, all nine distributions, totals never below their parts, the neuroangiography alias, the conservative default.
 
 #### Floorplan
+
+**`FloorplanSourcesTests`** — the source list: a design saved with one source loads into the list; sources, kinds, links and per-wall selections round-trip and the old property isn't written; all sources included unless singled out (stale ids fall back to all); distance and area from the nearest included source; workload shares; one source isn't combined; removing a source clears selections; change tracking; numbered labels.
+
+**`SymbolCatalogueAndSourceLocationTests`** — every symbol has a real Lucide icon and a valid source kind; planned groups and sizes; the Symbols menu lists every symbol by group; equipment that can be a source location (and furniture that can't); linked sources follow their symbol and go with it. `RenderingTests` also checks that every symbol draws in its own colour.
+
+**`PdfImportAndScaleTests`** — lengths in m/cm/mm/ft/in and nonsense refused; `Rescale` moves everything traced but keeps symbol sizes; Set Scale apply, bad input and cancel; 200 dpi with the 6000 px cap; a two-page PDF renders at the drawing resolution; import shows page 1, steps through pages and starts Set Scale; one-page and broken PDFs.
 
 **`WallKindTests`, `BarrierOutlineTests`, `BarrierAndGridRenderingTests`, `ZoomAndGridCommandTests`** (`BarrierJoinAndGridTests.cs`).
 
@@ -952,6 +969,11 @@ Test kinds:
 * Barrier rows calculate required and additional shielding; secondary rows use the chosen Table 4.7 component; problems are summarised.
 * Drawn walls become linked barrier rows with calculated geometry, and table edits write back to the wall; hand-entered rows can be removed but drawn ones can't.
 * Wall label commands; symbol commands (arm, rotate, mirror, duplicate, arrange, delete); text box fitting; the floorplan-content flag.
+
+**`ShieldingSourcesEditorTests.cs`**
+
+* A second source adds to a barrier; singling sources out in the checklist; at least one source stays included and ticking all clears the selection; one source still fills in the design workload; deleting a source updates barriers; source kind from the calculation method.
+* Use as source location: the linked source moves with its symbol, can be unlinked, and goes when the symbol is deleted.
 * View mode locks everything; saving requires a name and valid numbers; saved designs reopen for editing and viewing; saving writes the design, barriers and floorplan.
 
 #### Views
@@ -964,6 +986,7 @@ Test kinds:
   * drawing a wall creates a barrier row, and the door and window tools draw those kinds;
   * zooming allows finer placement, and the mouse wheel zooms inside the dialog;
   * a click without dragging creates nothing; drawing a zone and placing the source;
+  * the Source tool adds sources and picks up existing ones; Set Scale reports the length between two clicks;
   * inserting and moving symbols, and placing a text box returns to Select;
   * dragging a label moves only the label, and clicking it keeps it automatic;
   * Delete removes the selection.
@@ -1028,3 +1051,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Work committed to git; `.gitattributes` added (LF in the repository, CRLF on Windows); old worktrees removed. | 528 |
 | 2026-11-07 | Access guards: `ReferenceDataManager` writes call `EnsureCanEdit`; account management is administrator-only at model level (`ClientAccess.EnsureAdministrator`), with own-profile and own-password exceptions. | 529 |
 | 2026-11-07 | Shielding verification, phase 1 of 10 (plan in the Olympus project docs): built-in radionuclide data with citations and `radionuclide-data.json` overrides; calculation method on shielding designs (only radiographic is offered for now). | 553 |
+| 2026-11-07 | Shielding verification, phase 2: floorplan source list (older single-source designs load); every barrier combines all included sources, with a per-barrier Sources checklist (architecture.md D20); source kinds; 17 CT, fluoroscopy and nuclear medicine symbols and a Symbols menu built from the catalogue; Use as source location; Import PDF (200 dpi, 6000 px cap, page stepper); Set Scale (drawing and traced geometry together). | 573 → 622 |
