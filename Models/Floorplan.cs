@@ -240,6 +240,18 @@ public partial class FloorplanModel : ObservableObject
         return changed;
     }
 
+    /// <summary>
+    /// CT designs: each included source's share of the design's head and body workload (every source in the
+    /// plan takes an equal share, so singling one out keeps its share) and its distance to the wall's occupied
+    /// point. Null without a wall or a source, so the barrier is calculated from its own distance.
+    /// </summary>
+    public System.Collections.Generic.List<SourceShare>? CtSharesFor(FloorplanWall? wall)
+    {
+        if (wall is null || Sources.Count == 0) return null;
+        var fraction = 1.0 / Sources.Count;
+        return IncludedSources(wall).Select(s => new SourceShare(SourceLabel(s), DistanceFor(wall, s), fraction)).ToList();
+    }
+
     /// <summary>Removes a source and drops it from every wall that singled it out.</summary>
     public void RemoveSource(FloorplanSource source)
     {
@@ -496,6 +508,9 @@ public partial class FloorplanZone : ObservableObject
 /// week and workload per patient (mA·min; null = the design's).
 /// </summary>
 public sealed record SourceContribution(string Label, double Distance, double PatientsPerWeek, double? WorkloadPerPatient = null);
+
+/// <summary>One isocentre's share of a CT design's workload and its distance (m) to a barrier's occupied point.</summary>
+public sealed record SourceShare(string Label, double Distance, double Fraction);
 
 /// <summary>What a floorplan source stands for.</summary>
 public static class FloorplanSourceKinds

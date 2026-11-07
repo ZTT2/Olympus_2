@@ -62,6 +62,12 @@ public class ShieldingManager
         EnsureColumn(connection, "ShieldingDesigns", "BeamKvp", "INTEGER");
         EnsureColumn(connection, "ShieldingDesigns", "TubeOutput", "REAL");
         EnsureColumn(connection, "ShieldingDesigns", "CalculationMethod", "TEXT");
+        EnsureColumn(connection, "ShieldingDesigns", "HeadProceduresPerWeek", "REAL");
+        EnsureColumn(connection, "ShieldingDesigns", "BodyProceduresPerWeek", "REAL");
+        EnsureColumn(connection, "ShieldingDesigns", "HeadDlp", "REAL");
+        EnsureColumn(connection, "ShieldingDesigns", "BodyDlp", "REAL");
+        EnsureColumn(connection, "ShieldingDesigns", "CtKvp", "INTEGER");
+        EnsureColumn(connection, "ShieldingDesigns", "CtContrastRepeatPercent", "REAL");
         EnsureColumn(connection, "ShieldingBarriers", "WallId", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "Preshielding", "TEXT");
         EnsureColumn(connection, "ShieldingBarriers", "PreshieldingCustom", "REAL");
@@ -188,9 +194,11 @@ public class ShieldingManager
             command.CommandText = """
                                       INSERT INTO ShieldingDesigns (UnitID, Name, Revision, DesignType, Status, Designer,
                                           WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate,
-                                          FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod)
+                                          FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod,
+                                          HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, CtKvp, CtContrastRepeatPercent)
                                       VALUES ($unit, $name, $rev, $type, $status, $designer,
-                                          $dist, $patients, $wpp, $notes, $created, $modified, $image, $plan, $kvp, $output, $method);
+                                          $dist, $patients, $wpp, $notes, $created, $modified, $image, $plan, $kvp, $output, $method,
+                                          $headN, $bodyN, $headDlp, $bodyDlp, $ctKvp, $contrast);
                                       SELECT last_insert_rowid();
                                   """;
             AddDesignParameters(command, design);
@@ -221,7 +229,8 @@ public class ShieldingManager
                                           Designer=$designer, WorkloadDistribution=$dist, PatientsPerWeek=$patients,
                                           WorkloadPerPatient=$wpp, Notes=$notes, CreatedDate=$created, ModifiedDate=$modified,
                                           FloorplanImagePath=$image, FloorplanData=$plan, BeamKvp=$kvp, TubeOutput=$output,
-                                          CalculationMethod=$method
+                                          CalculationMethod=$method, HeadProceduresPerWeek=$headN, BodyProceduresPerWeek=$bodyN,
+                                          HeadDlp=$headDlp, BodyDlp=$bodyDlp, CtKvp=$ctKvp, CtContrastRepeatPercent=$contrast
                                       WHERE ID=$id
                                   """;
             AddDesignParameters(command, design);
@@ -345,6 +354,12 @@ public class ShieldingManager
         command.Parameters.AddWithValue("$kvp", Db(d.BeamKvp));
         command.Parameters.AddWithValue("$output", Db(d.TubeOutput));
         command.Parameters.AddWithValue("$method", Db(d.CalculationMethod));
+        command.Parameters.AddWithValue("$headN", Db(d.HeadProceduresPerWeek));
+        command.Parameters.AddWithValue("$bodyN", Db(d.BodyProceduresPerWeek));
+        command.Parameters.AddWithValue("$headDlp", Db(d.HeadDlp));
+        command.Parameters.AddWithValue("$bodyDlp", Db(d.BodyDlp));
+        command.Parameters.AddWithValue("$ctKvp", Db(d.CtKvp));
+        command.Parameters.AddWithValue("$contrast", Db(d.CtContrastRepeatPercent));
         // ISO 8601 round-trip format sorts correctly as text and parses identically on every OS/locale.
         command.Parameters.AddWithValue("$created", Db(d.CreatedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
         command.Parameters.AddWithValue("$modified", Db(d.ModifiedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
@@ -368,6 +383,12 @@ public class ShieldingManager
         BeamKvp = GetInt(reader, "BeamKvp"),
         TubeOutput = GetDouble(reader, "TubeOutput"),
         CalculationMethod = GetString(reader, "CalculationMethod"),
+        HeadProceduresPerWeek = GetDouble(reader, "HeadProceduresPerWeek"),
+        BodyProceduresPerWeek = GetDouble(reader, "BodyProceduresPerWeek"),
+        HeadDlp = GetDouble(reader, "HeadDlp"),
+        BodyDlp = GetDouble(reader, "BodyDlp"),
+        CtKvp = GetInt(reader, "CtKvp"),
+        CtContrastRepeatPercent = GetDouble(reader, "CtContrastRepeatPercent"),
         CreatedDate = GetDate(reader, "CreatedDate"),
         ModifiedDate = GetDate(reader, "ModifiedDate")
     };

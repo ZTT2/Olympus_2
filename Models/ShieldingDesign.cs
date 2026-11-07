@@ -45,6 +45,25 @@ public class ShieldingDesign
     /// <summary>Measured tube output at 1 m, mGy/mA·min; gives the primary kerma K¹ = output × W.</summary>
     public double? TubeOutput { get; set; }
 
+    // ---- CT designs (NCRP 147 DLP method)
+    public double? HeadProceduresPerWeek { get; set; }
+    public double? BodyProceduresPerWeek { get; set; }
+
+    /// <summary>Dose-length product per head procedure, mGy·cm (NCRP 147 Table 5.2: 1200).</summary>
+    public double? HeadDlp { get; set; }
+
+    /// <summary>Dose-length product per body procedure, mGy·cm (NCRP 147 Table 5.2: 550).</summary>
+    public double? BodyDlp { get; set; }
+
+    /// <summary>CT tube voltage for the CT-scatter transmission fits: 120 or 140 kVp.</summary>
+    public int? CtKvp { get; set; }
+
+    /// <summary>Percentage of procedures scanned with and without contrast (NCRP 147 example: 40 %, × 1.4).</summary>
+    public double? CtContrastRepeatPercent { get; set; }
+
+    /// <summary>The design uses the NCRP 147 CT (DLP) method.</summary>
+    public bool IsCt => EffectiveCalculationMethod == ShieldingOptions.MethodCt;
+
     public string? Notes { get; set; }
 
     /// <summary>Portable path (under the Assets folder) of the floorplan image shown on the design.</summary>

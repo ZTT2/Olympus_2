@@ -342,7 +342,8 @@ public class ShieldingManagerTests
                 }
             }
 
-            foreach (var col in new[] { "FloorplanImagePath", "FloorplanData", "BeamKvp", "TubeOutput", "CalculationMethod", "WallId", "Preshielding",
+            foreach (var col in new[] { "FloorplanImagePath", "FloorplanData", "BeamKvp", "TubeOutput", "CalculationMethod",
+                         "HeadProceduresPerWeek", "BodyProceduresPerWeek", "HeadDlp", "BodyDlp", "CtKvp", "CtContrastRepeatPercent", "WallId", "Preshielding",
                          "PreshieldingCustom", "SecondaryKerma", "RequiredThickness", "RequiredLeadEquivalent" })
                 Assert.Contains(col, columns);
 
