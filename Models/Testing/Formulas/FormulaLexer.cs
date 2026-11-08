@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Olympus_2.Models.Testing.Formulas;
+
+public enum TokenKind
+{
+    Number, Variable, Word, Plus, Minus, Star, Slash, Caret, LParen, RParen, Comma,
+    Less, Greater, LessEq, GreaterEq, Equal, NotEqual, End
+}
+
+/// <summary>A lexical token. <see cref="Text"/> is the word, or the inside of the braces for a variable.</summary>
+public sealed class Token
+{
+    public Token(TokenKind kind, string text, int start, int length, double number = 0)
+    {
+        Kind = kind;
+        Text = text;
+        Start = start;
+        Length = length;
+        Number = number;
+    }
+
+    public TokenKind Kind { get; }
+    public string Text { get; }
+    public int Start { get; }
+    public int Length { get; }
+    public double Number { get; }
+}
+
+/// <summary>The tokens of a formula and the problems found while reading it.</summary>
+public sealed class LexResult
+{
+    public LexResult(IReadOnlyList<Token> tokens, IReadOnlyList<FormulaError> errors)
+    {
+        Tokens = tokens;
+        Errors = errors;
+    }
+
+    /// <summary>Always ends with an <see cref="TokenKind.End"/> token.</summary>
+    public IReadOnlyList<Token> Tokens { get; }
+
+    public IReadOnlyList<FormulaError> Errors { get; }
+}
+
+/// <summary>Splits formula text into tokens (spec §4.1). Total: it never throws and never loops.</summary>
+public static class FormulaLexer
+{
+    /// <summary>The longest formula text accepted; keeps the syntax tree shallow enough to evaluate.</summary>
+    public const int MaxLength = 2000;
+
+    public static LexResult Tokenize(string? text)
+    {
+        text ??= string.Empty;
+        var tokens = new List<Token>();
+        var errors = new List<FormulaError>();
+        if (text.Length > MaxLength)
+        {
+            errors.Add(new FormulaError("F101", $"The formula is too long ({FormulaError.Number(MaxLength)} characters at most)", 0, text.Length));
+            tokens.Add(new Token(TokenKind.End, string.Empty, 0, 0));
+            return new LexResult(tokens, errors);
+        }
+
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            if (char.IsWhiteSpace(c))
+            {
+                i++;
+                continue;
+            }
+
+            if (c is >= '0' and <= '9')
+            {
+                i = ReadNumber(text, i, tokens, errors);
+                continue;
+            }
+
+            if (IsLetter(c))
+            {
+                i = ReadWord(text, i, tokens);
+                continue;
+            }
+
+            if (c == '{')
+            {
+                var close = text.IndexOf('}', i + 1);
+                var inner = close < 0 ? -1 : text.IndexOf('{', i + 1, close - i - 1);
+                if (close < 0 || inner >= 0)
+                {
+                    errors.Add(new FormulaError("F102", "Unclosed \"{\"", i, 1));
+                    break;
+                }
+
+                tokens.Add(new Token(TokenKind.Variable, text.Substring(i + 1, close - i - 1), i, close - i + 1));
+                i = close + 1;
+                continue;
+            }
+
+            var next = i + 1 < text.Length ? text[i + 1] : '\0';
+            switch (c)
+            {
+                case '+': Add(TokenKind.Plus, 1); break;
+                case '-': Add(TokenKind.Minus, 1); break;
+                case '*': Add(TokenKind.Star, 1); break;
+                case '/': Add(TokenKind.Slash, 1); break;
+                case '^': Add(TokenKind.Caret, 1); break;
+                case '(': Add(TokenKind.LParen, 1); break;
+                case ')': Add(TokenKind.RParen, 1); break;
+                case ',': Add(TokenKind.Comma, 1); break;
+                case '=': Add(TokenKind.Equal, 1); break;
+                case '≤': Add(TokenKind.LessEq, 1); break;
+                case '≥': Add(TokenKind.GreaterEq, 1); break;
+                case '≠': Add(TokenKind.NotEqual, 1); break;
+                case '<':
+                    if (next == '=') Add(TokenKind.LessEq, 2); else Add(TokenKind.Less, 1);
+                    break;
+                case '>':
+                    if (next == '=') Add(TokenKind.GreaterEq, 2); else Add(TokenKind.Greater, 1);
+                    break;
+                case '!' when next == '=':
+                    Add(TokenKind.NotEqual, 2);
+                    break;
+                default:
+                    errors.Add(new FormulaError("F101", $"Unexpected \"{c}\" at {FormulaError.Number(i + 1)}", i, 1));
+                    i++;
+                    break;
+            }
+
+            void Add(TokenKind kind, int length)
+            {
+                tokens.Add(new Token(kind, text.Substring(i, length), i, length));
+                i += length;
+            }
+        }
+
+        tokens.Add(new Token(TokenKind.End, string.Empty, text.Length, 0));
+        return new LexResult(tokens, errors);
+    }
+
+    private static bool IsLetter(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
+
+    private static int ReadNumber(string text, int start, List<Token> tokens, List<FormulaError> errors)
+    {
+        var i = start;
+        while (i < text.Length && text[i] is >= '0' and <= '9') i++;
+        if (i + 1 < text.Length && text[i] == '.' && text[i + 1] is >= '0' and <= '9')
+        {
+            i++;
+            while (i < text.Length && text[i] is >= '0' and <= '9') i++;
+        }
+
+        var literal = text.Substring(start, i - start);
+        if (double.TryParse(literal, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value))
+            tokens.Add(new Token(TokenKind.Number, literal, start, i - start, value));
+        else
+            errors.Add(new FormulaError("F101", $"The number \"{Shorten(literal)}\" is too large at {FormulaError.Number(start + 1)}", start, i - start));
+        return i;
+    }
+
+    private static string Shorten(string literal) => literal.Length <= 12 ? literal : literal[..12] + "…";
+
+    /// <summary>Reads a word; joins the dotted comparison names <c>lt.eq</c>, <c>gt.eq</c> and <c>eq.not</c>.</summary>
+    private static int ReadWord(string text, int start, List<Token> tokens)
+    {
+        var i = start;
+        while (i < text.Length && (IsLetter(text[i]) || text[i] is >= '0' and <= '9')) i++;
+        var word = text.Substring(start, i - start);
+        var suffix = word switch { "lt" or "gt" => "eq", "eq" => "not", _ => null };
+        if (suffix is not null && i < text.Length && text[i] == '.' &&
+            string.CompareOrdinal(text, i + 1, suffix, 0, suffix.Length) == 0 &&
+            (i + 1 + suffix.Length >= text.Length || !(IsLetter(text[i + 1 + suffix.Length]) || text[i + 1 + suffix.Length] is >= '0' and <= '9')))
+        {
+            i += 1 + suffix.Length;
+            word = text.Substring(start, i - start);
+        }
+
+        tokens.Add(new Token(TokenKind.Word, word, start, i - start));
+        return i;
+    }
+}
