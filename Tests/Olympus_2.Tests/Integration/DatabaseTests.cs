@@ -12,7 +12,7 @@ public class EquipmentManagerTests
     public void Sites_can_be_added_edited_and_deleted()
     {
         using var db = TestDatabase.Create();
-        var (site, _) = db.AddSiteAndUnit();
+        var (site, unit) = db.AddSiteAndUnit();
         var equipment = new EquipmentManager();
 
         Assert.Equal("Test Health", site.FacilityName);
@@ -25,6 +25,8 @@ public class EquipmentManagerTests
         Assert.Equal("Fairbanks", edited.City);
         Assert.Equal("Radiology Group", edited.Owner);
 
+        Assert.Throws<InvalidOperationException>(() => equipment.DeleteSite(site.SiteID));   // refused while it has a unit
+        equipment.DeleteUnit(unit.id);
         equipment.DeleteSite(site.SiteID);
         Assert.DoesNotContain(equipment.GetSites(), s => s.SiteID == site.SiteID);
     }
