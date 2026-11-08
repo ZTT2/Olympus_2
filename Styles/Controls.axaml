@@ -96,8 +96,9 @@
     <!-- Inline error message under a field or panel -->
     <Style Selector=":is(TextBlock).ErrorText">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- Metric rows (label left, value right) in performance panels -->

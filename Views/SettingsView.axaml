@@ -159,9 +159,7 @@
                                              Text="{Binding Office}" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
-                                               FontSize="{DynamicResource FontSizeBody}"
-                                               Foreground="{DynamicResource ErrorColor}"
+                                    <TextBlock Classes="ErrorText" Grid.Column="0"
                                                IsVisible="{Binding HasProfileMessage}"
                                                Text="{Binding ProfileMessage}" />
                                     <Button Grid.Column="1" Classes="Primary" Command="{Binding SaveProfileCommand}">
@@ -201,9 +199,7 @@
                                              Text="{Binding ConfirmPassword}" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
-                                               FontSize="{DynamicResource FontSizeBody}"
-                                               Foreground="{DynamicResource ErrorColor}"
+                                    <TextBlock Classes="ErrorText" Grid.Column="0"
                                                IsVisible="{Binding HasPasswordMessage}"
                                                Text="{Binding PasswordMessage}" />
                                     <Button Grid.Column="1" Classes="Primary" Command="{Binding ChangePasswordCommand}">

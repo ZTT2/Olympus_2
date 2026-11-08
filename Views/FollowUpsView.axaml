@@ -73,7 +73,7 @@
                                     <TextBlock Text="Resolve" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                            <TextBlock Classes="ErrorText"
                                        IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
 
                             <Rectangle Classes="HDivider" />
