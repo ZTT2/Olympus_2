@@ -56,6 +56,15 @@ public static class AuditTrail
     /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>
     public static string CurrentUserName => GlobalConfig.currentUser?.Username ?? "(not signed in)";
 
+    /// <summary>
+    /// How audit text names a unit: its serial number, never its local row ID (IDs differ between installations).
+    /// </summary>
+    public static string UnitLabel(SqliteTransaction transaction, int unitId)
+    {
+        var serial = Db.Query(transaction, "SELECT SerialNumber FROM Units WHERE ID = $id", r => r.Str(0), ("$id", unitId));
+        return serial is [{ Length: > 0 } sn, ..] ? $"S/N {sn}" : "(unit no longer exists)";
+    }
+
     /// <summary>Writes one entry inside the caller's transaction.</summary>
     public static void Record(SqliteTransaction transaction, string entity, string entityId, string action,
         string? field = null, string? oldValue = null, string? newValue = null, DateTime? at = null, string? user = null)

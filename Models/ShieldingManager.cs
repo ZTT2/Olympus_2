@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models;
 
@@ -219,6 +220,8 @@ public class ShieldingManager
         }
 
         WriteBarriers(connection, transaction, design);
+        AuditTrail.Record(transaction, DesignEntity, design.DesignID!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+            null, null, $"{DesignLabel(design.Name, design.Revision)}, unit {UnitLabelOrBlank(transaction, design.UnitID)}");
         transaction.Commit();
         return design.DesignID!.Value;
     }
@@ -229,6 +232,7 @@ public class ShieldingManager
         if (design.DesignID is null) return;
         ClientAccess.EnsureCanEdit();
 
+        var before = GetDesign(design.DesignID);
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
         design.ModifiedDate = DateTime.UtcNow;
@@ -261,60 +265,92 @@ public class ShieldingManager
         }
 
         WriteBarriers(connection, transaction, design);
+        if (before is not null)
+            AuditTrail.RecordChanges(transaction, DesignEntity, design.DesignID.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            {
+                ("Name", before.Name, design.Name),
+                ("Revision", before.Revision?.ToString(CultureInfo.InvariantCulture), design.Revision?.ToString(CultureInfo.InvariantCulture)),
+                ("Unit", UnitLabelOrBlank(transaction, before.UnitID), UnitLabelOrBlank(transaction, design.UnitID)),
+                ("DesignType", before.DesignType, design.DesignType),
+                ("Status", before.Status, design.Status),
+                ("CalculationMethod", before.CalculationMethod, design.CalculationMethod),
+                ("Designer", before.Designer, design.Designer),
+                ("Notes", before.Notes, design.Notes),
+                ("Barriers", before.Barriers.Count.ToString(CultureInfo.InvariantCulture), design.Barriers.Count.ToString(CultureInfo.InvariantCulture)),
+            });
         transaction.Commit();
     }
 
-    /// <summary>Deletes a design and all of its barriers.</summary>
+    /// <summary>The audit trail's name for a design record.</summary>
+    public const string DesignEntity = "ShieldingDesign";
+
+    private static string DesignLabel(string? name, int? revision) =>
+        $"{(string.IsNullOrWhiteSpace(name) ? "(unnamed design)" : name.Trim())} Rev {revision?.ToString(CultureInfo.InvariantCulture) ?? "-"}";
+
+    private static string? UnitLabelOrBlank(SqliteTransaction transaction, int? unitId) =>
+        unitId is { } id ? AuditTrail.UnitLabel(transaction, id) : null;
+
+    /// <summary>
+    /// Deletes a design with its barriers, unsigned verifications and image files. Refused while a signed
+    /// verification of the design exists.
+    /// </summary>
     public void DeleteDesign(int? designId)
     {
         if (designId is null) return;
         ClientAccess.EnsureCanEdit();
-
-        // Remove the design's floorplan image and traced underlay (best effort).
-        var existing = GetDesign(designId);
-        if (existing is not null)
-        {
-            var paths = new List<string?> { existing.FloorplanImagePath };
-            var plan = FloorplanModel.FromJson(existing.FloorplanData);
-            paths.Add(plan.UnderlayPath);
-            paths.AddRange(plan.Items.Select(i => i.ImagePath)); // inserted images
-            foreach (var path in paths)
-            {
-                if (GlobalConfig.ResolveAssetPath(path) is { } file)
-                {
-                    try { System.IO.File.Delete(file); }
-                    catch (Exception e) { Console.WriteLine($"[Olympus] Could not delete {file}: {e.Message}"); }
-                }
-            }
-        }
-
+        var afterCommit = new List<Action>();
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
-        foreach (var sql in new[]
-                 {
-                     "DELETE FROM ShieldingBarriers WHERE DesignID=$id",
-                     "DELETE FROM ShieldingDesigns WHERE ID=$id"
-                 })
-        {
-            using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = sql;
-            command.Parameters.AddWithValue("$id", designId);
-            command.ExecuteNonQuery();
-        }
-
-        var verificationIds = Shielding.ShieldingVerificationManager.DeleteForDesign(transaction, designId.Value);
+        DeleteDesign(transaction, designId.Value, afterCommit);
         transaction.Commit();
-        Services.VerificationPhotoStore.DeleteFolders(verificationIds);
+        foreach (var action in afterCommit) action();
     }
 
-    /// <summary>Deletes every shielding design of a unit (with barriers, verifications and image files).</summary>
-    public void DeleteDesignsForUnit(int? unitId)
+    /// <summary>
+    /// Deletes every design of a unit inside the caller's transaction (see <see cref="DeleteDesign(SqliteTransaction,int,List{Action})"/>).
+    /// </summary>
+    internal static void DeleteDesignsForUnit(SqliteTransaction transaction, int unitId, List<Action> afterCommit)
     {
-        if (unitId is null) return;
-        ClientAccess.EnsureCanEdit();
-        foreach (var design in GetDesignsForUnit(unitId))
-            DeleteDesign(design.DesignID);
+        var ids = Db.Query(transaction, "SELECT ID FROM ShieldingDesigns WHERE UnitID = $u", r => r.GetInt32(0), ("$u", unitId));
+        foreach (var id in ids) DeleteDesign(transaction, id, afterCommit);
+    }
+
+    /// <summary>
+    /// Deletes one design inside the caller's transaction. The image files and verification photo folders are
+    /// removed by the actions added to <paramref name="afterCommit"/>, which the caller runs once it has committed.
+    /// </summary>
+    internal static void DeleteDesign(SqliteTransaction transaction, int designId, List<Action> afterCommit)
+    {
+        var rows = Db.Query(transaction, "SELECT Name, Revision, FloorplanImagePath, FloorplanData FROM ShieldingDesigns WHERE ID = $id",
+            r => (Name: r.Str(0), Revision: r.Int(1), Image: r.Str(2), Data: r.Str(3)), ("$id", designId));
+        if (rows.Count == 0) return;
+        var existing = rows[0];
+
+        var signed = Shielding.ShieldingVerificationManager.CountSignedForDesign(transaction, designId);
+        if (signed > 0)
+            throw new InvalidOperationException(
+                $"The design \"{DesignLabel(existing.Name, existing.Revision)}\" has {signed} signed shielding {(signed == 1 ? "verification" : "verifications")}. " +
+                "A signed verification is the permanent record of a survey, so the design can't be deleted.");
+
+        // The design's floorplan image and traced underlay and inserted images (best effort, after the commit).
+        var paths = new List<string?> { existing.Image };
+        var plan = FloorplanModel.FromJson(existing.Data);
+        paths.Add(plan.UnderlayPath);
+        paths.AddRange(plan.Items.Select(i => i.ImagePath));
+        foreach (var path in paths)
+            afterCommit.Add(() =>
+            {
+                if (GlobalConfig.ResolveAssetPath(path) is not { } file) return;
+                try { System.IO.File.Delete(file); }
+                catch (Exception e) { Console.WriteLine($"[Olympus] Could not delete {file}: {e.Message}"); }
+            });
+
+        Db.Execute(transaction, "DELETE FROM ShieldingBarriers WHERE DesignID=$id", ("$id", designId));
+        Db.Execute(transaction, "DELETE FROM ShieldingDesigns WHERE ID=$id", ("$id", designId));
+        var verificationIds = Shielding.ShieldingVerificationManager.DeleteForDesign(transaction, designId);
+        AuditTrail.Record(transaction, DesignEntity, designId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+            "Design", DesignLabel(existing.Name, existing.Revision), null);
+        afterCommit.Add(() => Services.VerificationPhotoStore.DeleteFolders(verificationIds));
     }
 
     // ---------------------------------------------------------------- helpers

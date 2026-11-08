@@ -620,6 +620,7 @@ public static class ShieldingVerificationManager
         using (var transaction = connection.BeginTransaction())
         {
             DeleteRows(transaction, "VerificationID = $id", ("$id", id));
+            Db.Execute(transaction, "DELETE FROM TestIssues WHERE VerificationID = $id", ("$id", id));
             Db.Execute(transaction, "DELETE FROM ShieldingVerifications WHERE ID = $id", ("$id", id));
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
             transaction.Commit();
@@ -642,6 +643,14 @@ public static class ShieldingVerificationManager
     public static List<int> DeleteForUnit(SqliteTransaction transaction, int unitId) =>
         DeleteWhere(transaction, "UnitID = $u", ("$u", unitId));
 
+    /// <summary>How many signed verifications the unit has (they are the record of a survey: the unit can't be deleted).</summary>
+    public static int CountSignedForUnit(SqliteTransaction transaction, int unitId) =>
+        (int)Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ShieldingVerifications WHERE UnitID = $u AND SignedDate IS NOT NULL", ("$u", unitId));
+
+    /// <summary>How many signed verifications the design has (they are the record of a survey: the design can't be deleted).</summary>
+    public static int CountSignedForDesign(SqliteTransaction transaction, int designId) =>
+        (int)Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ShieldingVerifications WHERE DesignID = $d AND SignedDate IS NOT NULL", ("$d", designId));
+
     private static List<int> DeleteWhere(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
     {
         var ids = new List<int>();
@@ -653,6 +662,7 @@ public static class ShieldingVerificationManager
         }
 
         DeleteRows(transaction, $"VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
+        Db.Execute(transaction, $"DELETE FROM TestIssues WHERE VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
         Db.Execute(transaction, $"DELETE FROM ShieldingVerifications WHERE {where}", parameter);
         return ids;
     }

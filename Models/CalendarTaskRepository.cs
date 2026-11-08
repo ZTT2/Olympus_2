@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models;
 
@@ -215,6 +216,7 @@ public static class CalendarTaskRepository
         var actingUserId = actor.UserId ?? 0;
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
+        AuditFields? before = null;
 
         if (task.Id == 0)
         {
@@ -235,9 +237,13 @@ public static class CalendarTaskRepository
             lastId.Transaction = transaction;
             lastId.CommandText = "SELECT last_insert_rowid()";
             task.Id = Convert.ToInt32(lastId.ExecuteScalar(), CultureInfo.InvariantCulture);
+            var created = ReadAuditFields(transaction, task.Id);
+            AuditTrail.Record(transaction, Entity, TaskKey(task.Id), AuditTrail.Created, null, null,
+                $"{created.Name}, assigned to {created.AssignedTo}");
         }
         else
         {
+            before = ReadAuditFields(transaction, task.Id);
             using var update = connection.CreateCommand();
             update.Transaction = transaction;
             update.CommandText = """
@@ -251,8 +257,26 @@ public static class CalendarTaskRepository
             update.ExecuteNonQuery();
         }
 
+        if (before is { } was)
+        {
+            var now = ReadAuditFields(transaction, task.Id);
+            AuditTrail.RecordChanges(transaction, Entity, TaskKey(task.Id), new (string, string?, string?)[]
+            {
+                ("Name", was.Name, now.Name),
+                ("Description", was.Description, now.Description),
+                ("StartAt", was.StartAt, now.StartAt),
+                ("EndAt", was.EndAt, now.EndAt),
+                ("Notes", was.Notes, now.Notes),
+                ("AssignedTo", was.AssignedTo, now.AssignedTo),
+            });
+        }
+
         foreach (var attachmentId in removedAttachmentIds)
         {
+            var removedName = Db.Query(transaction, "SELECT FileName FROM CalendarTaskAttachments WHERE ID = $id AND TaskID = $taskId",
+                r => r.Str(0), ("$id", attachmentId), ("$taskId", task.Id));
+            if (removedName.Count > 0)
+                AuditTrail.Record(transaction, Entity, TaskKey(task.Id), AuditTrail.Changed, "Attachment removed", removedName[0], null);
             using var delete = connection.CreateCommand();
             delete.Transaction = transaction;
             delete.CommandText = "DELETE FROM CalendarTaskAttachments WHERE ID = $id AND TaskID = $taskId";
@@ -275,6 +299,7 @@ public static class CalendarTaskRepository
             insertAttachment.Parameters.AddWithValue("$data", attachment.Data);
             insertAttachment.Parameters.AddWithValue("$addedAt", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture));
             insertAttachment.ExecuteNonQuery();
+            AuditTrail.Record(transaction, Entity, TaskKey(task.Id), AuditTrail.Changed, "Attachment added", null, attachment.FileName);
         }
 
         transaction.Commit();
@@ -291,6 +316,7 @@ public static class CalendarTaskRepository
 
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
+        var existing = ReadAuditFields(transaction, taskId);
         foreach (var sql in new[]
                  {
                      "DELETE FROM CalendarTaskAttachments WHERE TaskID = $id",
@@ -303,8 +329,27 @@ public static class CalendarTaskRepository
             command.Parameters.AddWithValue("$id", taskId);
             command.ExecuteNonQuery();
         }
+        if (existing.Name is not null)
+            AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Deleted, "Task", $"{existing.Name}, assigned to {existing.AssignedTo}", null);
         transaction.Commit();
     }
+
+    /// <summary>The audit trail's name for a calendar task.</summary>
+    public const string Entity = "CalendarTask";
+
+    private static string TaskKey(int taskId) => taskId.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>What the audit trail shows of a task: text only, the assigned account by user name (never by row ID).</summary>
+    private readonly record struct AuditFields(string? Name, string? Description, string? StartAt, string? EndAt, string? Notes, string? AssignedTo);
+
+    private static AuditFields ReadAuditFields(SqliteTransaction transaction, int taskId) =>
+        Db.Query(transaction, """
+                              SELECT t.Name, t.Description, t.StartAt, t.EndAt, t.Notes, u.Username
+                              FROM CalendarTasks t LEFT JOIN Users u ON u.ID = t.AssignedUserID WHERE t.ID = $id
+                              """,
+            r => new AuditFields(r.Str(0), r.Str(1), r.Str(2), r.Str(3), r.Str(4), r.Str(5)), ("$id", taskId)) is [var row, ..]
+            ? row
+            : default;
 
     /// <summary>
     /// Marks a task complete. Only the assigned user can do this; the check lives in the WHERE clause.
@@ -324,7 +369,9 @@ public static class CalendarTaskRepository
         command.Parameters.AddWithValue("$now", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$id", taskId);
         command.Parameters.AddWithValue("$userId", assignedUserId);
-        command.ExecuteNonQuery();
+        var completed = command.ExecuteNonQuery() > 0;
+        if (completed)
+            AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Completed", "No", "Yes");
 
         var deleted = DeleteIfFinished(connection, transaction, taskId);
         transaction.Commit();
@@ -349,7 +396,9 @@ public static class CalendarTaskRepository
         command.Parameters.AddWithValue("$now", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$id", taskId);
         command.Parameters.AddWithValue("$adminId", adminUserId);
-        command.ExecuteNonQuery();
+        var approved = command.ExecuteNonQuery() > 0;
+        if (approved)
+            AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Approved", "No", "Yes");
 
         var deleted = DeleteIfFinished(connection, transaction, taskId);
         transaction.Commit();
@@ -374,6 +423,7 @@ public static class CalendarTaskRepository
             }
         }
 
+        var finished = ReadAuditFields(transaction, taskId);
         using (var deleteAttachments = connection.CreateCommand())
         {
             deleteAttachments.Transaction = transaction;
@@ -387,6 +437,8 @@ public static class CalendarTaskRepository
         deleteTask.CommandText = "DELETE FROM CalendarTasks WHERE ID = $id";
         deleteTask.Parameters.AddWithValue("$id", taskId);
         deleteTask.ExecuteNonQuery();
+        AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Deleted, "Task",
+            $"{finished.Name}, assigned to {finished.AssignedTo} (completed and approved)", null);
         return true;
     }
 

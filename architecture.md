@@ -201,9 +201,12 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
   `ALTER TABLE … ADD COLUMN` for new columns. Nothing is dropped or renamed. Each new table or column
   gets a migration test.
 * **No SQLite foreign keys.** Relationships (see the ER diagram in CODEBASE.md §3.3) are enforced in
-  managers: `DeleteUnit` removes its attached reports, test sessions and results, and its shielding
-  designs with their barriers and verifications; a reference model
-  with linked units can't be deleted; signed test sessions and used instruments can't be deleted.
+  managers: `DeleteUnit` removes its attached reports, unsigned test sessions and results, follow-ups, QC
+  checks and records, image series and shielding designs with their barriers and unsigned
+  verifications, and drops it from dose reports; `DeleteSite`, `DeleteUnit` and `DeleteUser` each run in one
+  transaction (files are deleted after the commit). A unit with signed test sessions or signed shielding
+  verifications, a design with a signed verification, a site with units or dose reports, an account with
+  calendar tasks, a reference model with linked units and a used instrument can't be deleted (D31).
 * SQLite runs in **WAL** mode; a `PRAGMA quick_check` failure at start-up is logged, not fatal.
 
 ### 5.4 Snapshots instead of references
@@ -260,12 +263,13 @@ accounts runs with nobody signed in.
 ### 6.2 Audit trail
 
 `AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a
-change and its audit entry commit together. Covered (by the `AuditTrail` calls present on 7 Nov 2026):
-unit edits and deletions, account updates, test sessions and results (including signing and
-amendments), shielding verifications (including signing and amendments), site contacts, QC, follow-ups
-and dose reports (without patient names or MRNs). Not
-covered: sites, unit and account creation, account deletion, reference models, resources, shielding
-designs, instruments, calendar tasks. New regulated data must be audited.
+change and its audit entry commit together. Covered:
+sites, units, accounts (creation, update and deletion), reference models, resources, shielding designs,
+instruments, calendar tasks, test sessions and results (including signing and amendments), shielding
+verifications (including signing and amendments), site contacts, QC, follow-ups and dose reports (without
+patient names or MRNs). Audit text names records by label (serial number, site name, title, user name),
+never by local row ID: IDs differ between installations. The `EntityID` column still holds the row ID, so
+a record's history can be found. New regulated data must be audited.
 
 ### 6.3 Transactions
 
@@ -422,6 +426,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D28 | Image series are stored in the asset folder (`Assets/Images/<unit>/<series uid>/`) only after anonymisation (PS3.15 basic profile; dates, technique and device kept; private tags and leftover patient text removed; UIDs replaced) and black-out where burned-in text is possible; files are registered with relative path, SHA-256 and size (the multi-user `Attachments` shape) and every table has a `Uid`. Saving writes to a staging folder, registers the rows, then moves the folder, so a failed save leaves nothing. This narrows the DICOM import plan's decision 6 ("files are never stored"): files read to import values are still never stored. | Artifacts and image-quality problems need the images as evidence, but no patient data may be kept; hashes let the multi-user sync and the asset backup check files. | 2026-11-07 |
 | D29 | One baseline series per unit and scan setting: marking a new one closes the previous one (`BaselineUntil`), nothing is deleted, every change audited. | The user's choice: baseline comparisons matter and the history must stay. | 2026-11-07 |
 | D30 | The asset folder has its own incremental backup (`AssetBackupService`) to a chosen folder; it never deletes at the destination and only a run that copied every file counts as complete. Database backups stay small (database plus verification photos). | Image series make the asset folder too large to copy with every database backup; never deleting means a mistake in Olympus can't empty the backup. | 2026-11-07 |
+| D31 | Deleting follows one rule per entity (decided in sync Stage 1a). **Refuse** while a signed record would be destroyed or while others still need the record: a unit with signed test sessions or signed shielding verifications (board decision D-6), a design with a signed verification, a site with units or dose reports, an account that has calendar tasks assigned, created or approved. **Cascade** the rest: unit → unsigned sessions with results and instruments, follow-ups, QC checks and records, reports with their files, image series, designs, unsigned verifications, and its link in dose reports; session and verification → follow-ups (retest links cleared); site → contacts and client access; account → client access. `DeleteUnit`, `DeleteSite` and `DeleteUser` run in one transaction, with files deleted after the commit. The refusal message names the record and says why. | A signed record is the permanent record of what was measured (D14); deleting it on one installation would remove it everywhere once data is synced. An orphan row would sync with a link to a record that never arrives. A half-finished delete after a crash left a unit half deleted. | 2026-11-08 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -440,8 +445,6 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
 | Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
 | Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.9 k; rows in `ShieldingVerificationRows.cs`, barrier sections and photos in `ShieldingVerificationSections.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
-| Unit and session deletion | `EquipmentManager.DeleteUnit` doesn't remove the unit's follow-ups (`TestIssues`), QC checks and records (`QcChecks`, `QcRecords`) or dose report links (`DoseReportUnits`); `TestManager.DeleteSession` doesn't remove the session's follow-ups. Found while planning image series; not fixed there. | Orphan rows (hidden by joins today) that a sync or export could pick up. | Delete or archive them with the unit/session, with tests. |
-| Audit coverage | Sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments and calendar tasks aren't audited. | Gaps for inspectors if those become regulated records. | Audit instruments and shielding designs first. |
 
 ---
 

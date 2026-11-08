@@ -191,26 +191,60 @@ public class ShieldingVerificationTests
     }
 
     [Fact]
-    public void Deleting_a_design_or_unit_removes_its_verifications()
+    public void Deleting_a_verification_removes_its_follow_ups()
+    {
+        using var db = TestDatabase.Create();
+        var (unitId, design) = AddDesign(db);
+        var v = NewVerification(unitId, design);
+        ShieldingVerificationManager.Save(v);
+        var other = NewVerification(unitId, design);
+        ShieldingVerificationManager.Save(other);
+        foreach (var id in new[] { v.Id!.Value, other.Id!.Value })
+        {
+            using var c = db.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "INSERT INTO TestIssues (SessionID, TestID, TestName, OpenedDate, VerificationID) " +
+                              $"VALUES (0, 'verification:{id}:w1', 'North', '2026-11-07', {id})";
+            cmd.ExecuteNonQuery();
+        }
+
+        ShieldingVerificationManager.Delete(v.Id!.Value);
+        Assert.Equal(1, CountRows(db, "TestIssues"));                       // the other verification's follow-up stays
+        DeleteChecks.AssertNoOrphans(db);
+
+        new EquipmentManager().DeleteUnit(unitId);
+        Assert.Equal(0, CountRows(db, "TestIssues"));
+        DeleteChecks.AssertNoOrphans(db);
+    }
+
+    [Fact]
+    public void Deleting_an_unsigned_design_or_unit_removes_its_verifications_but_a_signed_one_blocks_both()
     {
         using var db = TestDatabase.Create();
         var (unitA, designA) = AddDesign(db, "SN-A", "Site A");
         var (unitB, designB) = AddDesign(db, "SN-B", "Site B");
+        var (unitC, designC) = AddDesign(db, "SN-C", "Site C");
         var a = NewVerification(unitA, designA);
         a.Status = VerificationStatuses.Complete;
         ShieldingVerificationManager.Save(a);
-        ShieldingVerificationManager.Sign(a.Id!.Value, "T. Physicist", null, DateTime.Today);  // signed records go with the design
+        ShieldingVerificationManager.Save(NewVerification(unitA, designA));
         ShieldingVerificationManager.Save(NewVerification(unitB, designB));
+        ShieldingVerificationManager.Save(NewVerification(unitC, designC));
 
-        new ShieldingManager().DeleteDesign(designA.DesignID);
-        Assert.Empty(ShieldingVerificationManager.GetForDesign(designA.DesignID!.Value));
-        Assert.Single(ShieldingVerificationManager.GetForDesign(designB.DesignID!.Value));
+        // A signed verification is the record of a survey: its design and its unit can't be deleted (D-6).
+        ShieldingVerificationManager.Sign(a.Id!.Value, "T. Physicist", null, DateTime.Today);
+        Assert.Throws<InvalidOperationException>(() => new ShieldingManager().DeleteDesign(designA.DesignID));
+        Assert.Throws<InvalidOperationException>(() => new EquipmentManager().DeleteUnit(unitA));
+        Assert.Equal(2, ShieldingVerificationManager.GetForDesign(designA.DesignID!.Value).Count);   // the refusal removed nothing
+        Assert.NotNull(new ShieldingManager().GetDesign(designA.DesignID));
 
-        new EquipmentManager().DeleteUnit(unitB);
-        Assert.Empty(ShieldingVerificationManager.GetForUnit(unitB));
-        Assert.Empty(new ShieldingManager().GetDesignsForUnit(unitB));            // the unit's designs go too
-        Assert.Equal(0, CountRows(db, "ShieldingVerificationPoints"));
-        Assert.Equal(0, CountRows(db, "ShieldingBarriers"));
+        new ShieldingManager().DeleteDesign(designB.DesignID);
+        Assert.Empty(ShieldingVerificationManager.GetForDesign(designB.DesignID!.Value));
+        Assert.Single(ShieldingVerificationManager.GetForDesign(designA.DesignID.Value).Where(v => !v.IsSigned));
+
+        new EquipmentManager().DeleteUnit(unitC);
+        Assert.Empty(ShieldingVerificationManager.GetForUnit(unitC));
+        Assert.Empty(new ShieldingManager().GetDesignsForUnit(unitC));            // the unit's designs go too
     }
 
     [Fact]
