@@ -1,0 +1,148 @@
+<!-- Theme for Controls/FormulaEditor.cs: an editable TextBox whose text is transparent, laid exactly
+     over a TextBlock that draws the same text colour-coded (PART_Highlight). Both layers share the
+     font, the padding and TextWrapping="Wrap", and the editor grows with its text (no internal
+     scrolling), so the two layers never need scroll synchronisation. Colours are theme resources. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Olympus_2.Controls"
+                    xmlns:formulas="using:Olympus_2.Models.Testing.Formulas">
+
+    <!-- The input layer: a bare TextPresenter with no border or inner margins of its own, so its text
+         starts exactly at the editor's Padding, like PART_Highlight's. -->
+    <ControlTheme x:Key="FormulaEditorInputTheme" TargetType="TextBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="Transparent" />
+        <Setter Property="SelectionForegroundBrush" Value="Transparent" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Cursor" Value="IBeam" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ScrollViewer Name="PART_ScrollViewer"
+                              Background="{TemplateBinding Background}"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Disabled">
+                    <TextPresenter Name="PART_TextPresenter"
+                                   Margin="{TemplateBinding Padding}"
+                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                   CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                   TextAlignment="{TemplateBinding TextAlignment}"
+                                   TextWrapping="{TemplateBinding TextWrapping}"
+                                   LineHeight="{TemplateBinding LineHeight}"
+                                   LetterSpacing="{TemplateBinding LetterSpacing}"
+                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                   SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                   CaretBrush="{TemplateBinding CaretBrush}" />
+                </ScrollViewer>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type controls:FormulaEditor}" TargetType="controls:FormulaEditor">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Border"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <Panel>
+                        <TextBlock Name="PART_Highlight"
+                                   Padding="{TemplateBinding Padding}"
+                                   FontFamily="{TemplateBinding FontFamily}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   Foreground="{TemplateBinding Foreground}"
+                                   TextWrapping="Wrap"
+                                   LineHeight="NaN"
+                                   LetterSpacing="0"
+                                   IsHitTestVisible="False" />
+                        <TextBox Name="PART_Input"
+                                 Theme="{StaticResource FormulaEditorInputTheme}"
+                                 Padding="{TemplateBinding Padding}"
+                                 FontFamily="{TemplateBinding FontFamily}"
+                                 FontSize="{TemplateBinding FontSize}"
+                                 TextWrapping="Wrap"
+                                 LineHeight="NaN"
+                                 LetterSpacing="0"
+                                 AcceptsReturn="True"
+                                 MinHeight="0"
+                                 MinWidth="0"
+                                 Background="Transparent"
+                                 Foreground="Transparent"
+                                 SelectionForegroundBrush="Transparent"
+                                 SelectionBrush="{DynamicResource PrimaryColor10}"
+                                 CaretBrush="{DynamicResource ForegroundColor}" />
+
+                        <Popup Name="PART_Completions"
+                               Placement="BottomEdgeAlignedLeft"
+                               IsLightDismissEnabled="True">
+                            <Border Background="{DynamicResource DialogBackgroundColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="4"
+                                    MinWidth="260"
+                                    MaxWidth="560"
+                                    MaxHeight="260">
+                                <ListBox Name="PART_CompletionList">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="formulas:Completion">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Label}"
+                                                           FontFamily="Cascadia Mono, Consolas, Menlo, monospace"
+                                                           Foreground="{DynamicResource ForegroundColor}" />
+                                                <TextBlock Grid.Column="1"
+                                                           Margin="16,0,0,0"
+                                                           Text="{Binding Detail}"
+                                                           Foreground="{DynamicResource MutedForegroundColor}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </Popup>
+
+                        <!-- Error tooltip: shown while the pointer is over an error run; clicking it applies the
+                             error's replacement (same as Ctrl+. with the caret in the error). -->
+                        <Popup Name="PART_ErrorPopup" Placement="BottomEdgeAlignedLeft">
+                            <Border Name="PART_ErrorTip"
+                                    Background="{DynamicResource DialogBackgroundColor}"
+                                    BorderBrush="{DynamicResource FormulaErrorColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="8,6"
+                                    MaxWidth="480">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Name="PART_ErrorText"
+                                               Foreground="{DynamicResource ForegroundColor}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Name="PART_ErrorFix"
+                                               Foreground="{DynamicResource MutedForegroundColor}"
+                                               TextWrapping="Wrap"
+                                               IsVisible="False" />
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:focus-within /template/ Border#PART_Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>
