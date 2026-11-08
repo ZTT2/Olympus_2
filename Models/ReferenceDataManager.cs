@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models;
 
@@ -99,7 +100,9 @@ public class ReferenceDataManager
         using var connection = Open();
         EnsureUniqueModel(connection, model);
         var now = DateTime.UtcNow;
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate)
                               VALUES ($modality, $make, $model, $type, $data, $notes, $created, $modified);
@@ -111,6 +114,9 @@ public class ReferenceDataManager
         var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
         model.Id = id;
         model.CreatedDate = model.ModifiedDate = now;
+        AuditTrail.Record(transaction, ModelEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
+            $"{model.Make!.Trim()} {model.Model!.Trim()}, {model.Modality}");
+        transaction.Commit();
         return id;
     }
 
@@ -121,8 +127,11 @@ public class ReferenceDataManager
         Validate(model);
         using var connection = Open();
         EnsureUniqueModel(connection, model);
+        var before = GetReferenceModel(model.Id);
         var now = DateTime.UtcNow;
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               UPDATE ReferenceUnitModels SET Modality = $modality, Make = $make, Model = $model,
                                   UnitType = $type, Data = $data, Notes = $notes, ModifiedDate = $modified
@@ -136,12 +145,33 @@ public class ReferenceDataManager
 
         // Units are instances of the model: keep their make and model in step with a renamed model.
         using var units = connection.CreateCommand();
+        units.Transaction = transaction;
         units.CommandText = "UPDATE Units SET Make = $make, Model = $model WHERE ReferenceModelID = $id";
         units.Parameters.AddWithValue("$make", model.Make!.Trim());
         units.Parameters.AddWithValue("$model", model.Model!.Trim());
         units.Parameters.AddWithValue("$id", model.Id);
         units.ExecuteNonQuery();
+
+        if (before is not null)
+        {
+            var fields = new List<(string, string?, string?)>
+            {
+                ("Modality", before.Modality, model.Modality),
+                ("Make", before.Make?.Trim(), model.Make!.Trim()),
+                ("Model", before.Model?.Trim(), model.Model!.Trim()),
+                ("UnitType", before.UnitType, model.UnitType),
+                ("Notes", before.Notes, model.Notes),
+            };
+            foreach (var key in before.Values.Keys.Union(model.Values.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
+                fields.Add(($"Value {key}", before[key], model[key]));
+            AuditTrail.RecordChanges(transaction, ModelEntity, model.Id.Value.ToString(CultureInfo.InvariantCulture), fields);
+        }
+
+        transaction.Commit();
     }
+
+    private const string ModelEntity = "ReferenceModel";
+    private const string ResourceEntity = "Resource";
 
     /// <summary>How many units in the Equipment Manager are instances of the model.</summary>
     public int CountLinkedUnits(int? id)
@@ -164,11 +194,18 @@ public class ReferenceDataManager
             throw new InvalidOperationException(
                 $"{linked} {(linked == 1 ? "unit in the Equipment Manager is" : "units in the Equipment Manager are")} this make and model. " +
                 "Change or delete those units first.");
+        var existing = GetReferenceModel(id);
         using var connection = Open();
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "DELETE FROM ReferenceUnitModels WHERE ID = $id";
         command.Parameters.AddWithValue("$id", id);
         command.ExecuteNonQuery();
+        if (existing is not null)
+            AuditTrail.Record(transaction, ModelEntity, id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+                "Model", $"{existing.DisplayName}, {existing.Modality}", null);
+        transaction.Commit();
     }
 
     private static void Validate(ReferenceModel model)
@@ -245,7 +282,9 @@ public class ReferenceDataManager
         Validate(item);
         var now = DateTime.UtcNow;
         using var connection = Open();
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               INSERT INTO Resources (Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate)
                               VALUES ($modality, $subtype, $title, $path, $url, $publisher, $year, $description, $added);
@@ -256,6 +295,9 @@ public class ReferenceDataManager
         var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
         item.Id = id;
         item.AddedDate = now;
+        AuditTrail.Record(transaction, ResourceEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
+            $"{item.Title!.Trim()}, {item.SubType}, {item.Modality}");
+        transaction.Commit();
         return id;
     }
 
@@ -264,8 +306,11 @@ public class ReferenceDataManager
         ClientAccess.EnsureCanEdit();
         if (item.Id is null) throw new ArgumentException("The resource has not been saved yet.");
         Validate(item);
+        var before = GetResources().FirstOrDefault(r => r.Id == item.Id);
         using var connection = Open();
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               UPDATE Resources SET Modality = $modality, SubType = $subtype, Title = $title, FilePath = $path,
                                   Url = $url, Publisher = $publisher, Year = $year, Description = $description
@@ -274,6 +319,19 @@ public class ReferenceDataManager
         BindResource(command, item);
         command.Parameters.AddWithValue("$id", item.Id);
         command.ExecuteNonQuery();
+        if (before is not null)
+            AuditTrail.RecordChanges(transaction, ResourceEntity, item.Id.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            {
+                ("Modality", before.Modality, item.Modality),
+                ("SubType", before.SubType, item.SubType),
+                ("Title", before.Title, item.Title),
+                ("FilePath", before.FilePath, item.FilePath),
+                ("Url", before.Url, item.Url),
+                ("Publisher", before.Publisher, item.Publisher),
+                ("Year", before.Year, item.Year),
+                ("Description", before.Description, item.Description),
+            });
+        transaction.Commit();
     }
 
     /// <summary>
@@ -285,11 +343,16 @@ public class ReferenceDataManager
         ClientAccess.EnsureCanEdit();
         if (item.Id is null) return;
         using (var connection = Open())
+        using (var transaction = connection.BeginTransaction())
         using (var command = connection.CreateCommand())
         {
+            command.Transaction = transaction;
             command.CommandText = "DELETE FROM Resources WHERE ID = $id";
             command.Parameters.AddWithValue("$id", item.Id);
             command.ExecuteNonQuery();
+            AuditTrail.Record(transaction, ResourceEntity, item.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+                "Title", item.Title, null);
+            transaction.Commit();
         }
 
         if (IsInResourceLibrary(item.FilePath) && item.ResolvedFile is { } file &&

@@ -282,7 +282,19 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.CreateDialog("Delete the selected site?", "WARNING: This action cannot be undone")
             .WithPrimaryButton("Delete", () =>
                 {
-                    new EquipmentManager().DeleteSite(site.SiteID);
+                    try
+                    {
+                        new EquipmentManager().DeleteSite(site.SiteID);
+                    }
+                    catch (InvalidOperationException e)
+                    {
+                        Toast.CreateToast("Site Manager")
+                            .WithContent(e.Message)
+                            .DismissOnClick()
+                            .Show();
+                        Dialog.Close(false);
+                        return;
+                    }
 
                     Toast.CreateToast("Site Manager")
                         .WithContent("Site deleted successfully")
@@ -888,7 +900,20 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 {
                     // Previously this called DeleteSite(unit.id), which deleted the *site*
                     // whose ID happened to match the unit's ID.
-                    new EquipmentManager().DeleteUnit(unit.id);
+                    try
+                    {
+                        new EquipmentManager().DeleteUnit(unit.id);
+                    }
+                    catch (InvalidOperationException e)
+                    {
+                        // A unit with signed tests or signed shielding verifications can't be deleted.
+                        Toast.CreateToast("Unit Manager")
+                            .WithContent(e.Message)
+                            .DismissOnClick()
+                            .Show();
+                        Dialog.Close(false);
+                        return;
+                    }
 
                     Toast.CreateToast("Unit Manager")
                         .WithContent("Unit deleted successfully")

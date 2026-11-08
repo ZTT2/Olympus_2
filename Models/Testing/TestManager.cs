@@ -244,7 +244,7 @@ public static class TestManager
         if (before is null)
         {
             AuditTrail.Record(transaction, "TestSession", sessionId, AuditTrail.Created, null, null,
-                $"Unit {session.UnitId}, {session.TestType}, {session.TestDateDisplay}", at);
+                $"Unit {AuditTrail.UnitLabel(transaction, session.UnitId)}, {session.TestType}, {session.TestDateDisplay}", at);
             return;
         }
 
@@ -258,7 +258,7 @@ public static class TestManager
             ("Status", before.Status, session.Status),
             ("OverallResult", before.OverallResult, session.OverallResult),
             ("Notes", before.Notes, session.Notes),
-            ("Instruments", InstrumentIds(before), InstrumentIds(session)),
+            ("Instruments", InstrumentNames(before), InstrumentNames(session)),
         }, at);
 
         RecordResultChanges(transaction, session.Id!.Value, before.Results, session.Results, at);
@@ -273,8 +273,10 @@ public static class TestManager
         }
     }
 
-    private static string InstrumentIds(TestSession session) =>
-        string.Join(", ", session.Instruments.Select(i => i.InstrumentId).OrderBy(i => i));
+    private static string InstrumentNames(TestSession session) =>
+        string.Join(", ", session.Instruments
+            .Select(i => string.IsNullOrWhiteSpace(i.SerialNumber) ? i.Name : $"{i.Name} (S/N {i.SerialNumber})")
+            .OrderBy(n => n, StringComparer.Ordinal));
 
     private static void RecordResultChanges(SqliteTransaction transaction, int sessionId,
         IReadOnlyList<TestResult> before, IReadOnlyList<TestResult> after, DateTime at)
@@ -341,13 +343,17 @@ public static class TestManager
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
         var unitId = Db.ScalarLong(connection, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         using var transaction = connection.BeginTransaction();
+        var unitLabel = existing is null ? null : AuditTrail.UnitLabel(transaction, existing.UnitId);
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID = $id", ("$id", sessionId));
-        Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
+        Db.Execute(transaction, "DELETE FROM TestIssues WHERE SessionID = $id", ("$id", sessionId));
+        Db.Execute(transaction, "UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID = $id", ("$id", sessionId));
+        Db.Execute(transaction, "UPDATE TestSessions SET RetestOfSessionID = NULL WHERE RetestOfSessionID = $id", ("$id", sessionId));
         Imaging.ImageSeriesManager.UnlinkSession(transaction, sessionId);
+        Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         if (existing is not null)
             AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
-                null, $"Unit {existing.UnitId}, {existing.TestType}, {existing.TestDateDisplay}", null);
+                null, $"Unit {unitLabel}, {existing.TestType}, {existing.TestDateDisplay}", null);
         if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
         transaction.Commit();
     }

@@ -133,21 +133,18 @@ public class ClientAccess
 
     // ------------------------------------------------------------------ clean-up
 
-    internal static void ForgetSite(SqliteConnection connection, int? siteId) =>
-        Execute(connection, "DELETE FROM ClientSites WHERE SiteID = $id", siteId);
+    internal static void ForgetSite(SqliteTransaction transaction, int? siteId) =>
+        Execute(transaction, "DELETE FROM ClientSites WHERE SiteID = $id", siteId);
 
-    internal static void ForgetUser(SqliteConnection connection, int? userId) =>
-        Execute(connection, "DELETE FROM ClientSites WHERE UserID = $id", userId);
+    internal static void ForgetUser(SqliteTransaction transaction, int? userId) =>
+        Execute(transaction, "DELETE FROM ClientSites WHERE UserID = $id", userId);
 
-    private static void Execute(SqliteConnection connection, string sql, int? id)
+    private static void Execute(SqliteTransaction transaction, string sql, int? id)
     {
         if (id is null) return;
         try
         {
-            using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.Parameters.AddWithValue("$id", id);
-            command.ExecuteNonQuery();
+            Db.Execute(transaction, sql, ("$id", id));
         }
         catch (SqliteException e) when (e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
         {
@@ -328,29 +325,20 @@ public class UnitReportManager
         if (report.ResolvedFile is { } file && IsInReportsFolder(file)) TryDelete(file);
     }
 
-    /// <summary>Removes every report of a deleted unit (and their files).</summary>
-    internal void DeleteReportsForUnit(int? unitId)
+    /// <summary>
+    /// Removes every report row of a deleted unit inside the caller's transaction. The copied files are deleted
+    /// by the actions added to <paramref name="afterCommit"/>, which the caller runs once it has committed.
+    /// </summary>
+    internal static void DeleteReportsForUnit(SqliteTransaction transaction, int unitId, List<Action> afterCommit)
     {
-        if (unitId is null) return;
-        try
-        {
-            foreach (var report in GetReports(unitId))
+        var paths = Db.Query(transaction, "SELECT FilePath FROM UnitReports WHERE UnitID = $u",
+            r => r.GetString(0), ("$u", unitId));
+        Db.Execute(transaction, "DELETE FROM UnitReports WHERE UnitID = $u", ("$u", unitId));
+        foreach (var path in paths)
+            afterCommit.Add(() =>
             {
-                using (var connection = Open())
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText = "DELETE FROM UnitReports WHERE ID = $id";
-                    command.Parameters.AddWithValue("$id", report.Id);
-                    command.ExecuteNonQuery();
-                }
-
-                if (report.ResolvedFile is { } file && IsInReportsFolder(file)) TryDelete(file);
-            }
-        }
-        catch (SqliteException e) when (e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
-        {
-            // A database from before unit reports.
-        }
+                if (GlobalConfig.ResolveAssetPath(path) is { } file && IsInReportsFolder(file)) TryDelete(file);
+            });
     }
 
     private static bool IsInReportsFolder(string file) =>

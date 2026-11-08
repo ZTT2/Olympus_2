@@ -82,6 +82,18 @@ public static class Db
         return rows;
     }
 
+    /// <summary>Runs a query inside a transaction and maps each row.</summary>
+    public static List<T> Query<T>(SqliteTransaction transaction, string sql, Func<SqliteDataReader, T> map,
+        params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(transaction.Connection!, sql, parameters);
+        command.Transaction = transaction;
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read()) rows.Add(map(reader));
+        return rows;
+    }
+
     public static List<T> Query<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {
         using var connection = Open();

@@ -250,7 +250,7 @@ erDiagram
     Sites ||--o{ ClientSites : "SiteID"
 ```
 
-Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, test sessions and results, and its shielding designs with their verifications; `ShieldingManager.DeleteDesign` removes its barriers and verifications; `DeleteSite` removes its `ClientSites` rows; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked.
+Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, unsigned test sessions and results, follow-ups, QC checks and records, image series, shielding designs with their unsigned verifications, and its dose report links, in one transaction, and refuses while the unit has a signed test session or signed verification (D31); `ShieldingManager.DeleteDesign` removes its barriers and unsigned verifications (refuses a design with a signed one); `DeleteSite` removes contacts and `ClientSites` rows in one transaction and refuses while the site has units or dose reports; `UserManager.DeleteUser` removes `ClientSites` rows in one transaction and refuses while calendar tasks refer to the account; `TestManager.DeleteSession` and `ShieldingVerificationManager.Delete` remove the follow-ups; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked. Files are deleted after the commit through the `List<Action> afterCommit` that the transaction overloads fill.
 
 ---
 
@@ -362,11 +362,11 @@ The same file holds unit report files: `UnitReport` (Id, UnitID, Title, ReportTy
 |---|---|
 | `GetSites()`, `GetSite(id)` | Read sites. |
 | `AddSite(site)` → bool | Adds unless the name exists; sets `site.SiteID`. |
-| `EditSite(site)`, `DeleteSite(id)` | Update / delete (deleting also forgets client assignments). |
+| `EditSite(site)`, `DeleteSite(id)` | Update / delete (audited; deleting removes contacts and client assignments in one transaction and is refused while the site has units or dose reports). |
 | `GetUnits()`, `GetUnit(id)`, `GetUnitsOfModel(referenceModelId)` | Read units. |
 | `AddUnit(unit)` → bool | Adds unless the serial number exists; sets `unit.id`. |
 | `EditUnit(unit)` | Updates descriptive fields and `ReferenceModelID` (never LastTested/CurrentStatus). |
-| `DeleteUnit(id)` | Deletes reports, test sessions and results, then the unit (one transaction). |
+| `DeleteUnit(id)` | Deletes the unit and everything that points to it in one transaction; refused (`InvalidOperationException` with the reason) while it has signed tests or signed shielding verifications. |
 | `DefaultAdminUsername` / `DefaultAdminPassword` | Seeded account for a fresh database. |
 
 ### 6.3 Unit ↔ reference model link
@@ -1011,6 +1011,8 @@ Test kinds:
 **`ShieldingVerificationSectionsStorageTests.cs`** — sections, inspection items, voids and photos round trip (staged photos moved in, stable point and void keys); removed photo files deleted on an unsigned save, kept after signing, amendment audit; deleting a verification, design or unit removes its photo folder and child rows; discarded staging; void follow-ups (none for a barrier failing only by voids); default inspection heights; invalid section values; Phase 7 databases migrated.
 
 **`ShieldingVerificationTests.cs`** — verification round trip (snapshots, barriers, points, stored results, audit); points replaced and newest-first listing; signing only when complete, signed verifications locked, amendments with a reason bump the version and are audited; an unsigned save can't claim a signature; drafts deleted with their rows; deleting a design or unit removes its verifications (and the unit's designs); invalid verifications refused; older databases get the tables.
+
+**`OrphansAndAuditTests.cs`** — `DeleteChecks.AssertNoOrphans` (one query per link between tables); unit, session, site and account deletes leave no orphan rows; D-6 refusal of a unit with a signed test; atomic deletes (a trigger makes the last step fail and everything rolls back); one audit test per newly audited action (sites, units, accounts, reference models, resources, designs, instruments, calendar tasks); a scan that no audit text holds a local row ID.
 
 **`ReferenceDataTests.cs`**
 

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using System.Globalization;
@@ -51,12 +53,20 @@ public class EquipmentManager
         if (site == null) return false;
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var added = Db.Execute(connection, """
+        using var transaction = connection.BeginTransaction();
+        var added = Db.Execute(transaction, """
                                            INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner)
                                            SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner
                                            WHERE NOT EXISTS (SELECT 1 FROM Sites WHERE SiteName = $name)
                                            """, SiteParameters(site)) > 0;
-        if (added) site.SiteID = (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
+        if (added)
+        {
+            site.SiteID = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            AuditTrail.Record(transaction, SiteEntity, Text(site.SiteID), AuditTrail.Created, null, null,
+                $"{site.Name}{(string.IsNullOrWhiteSpace(site.City) ? "" : ", " + site.City)}");
+        }
+
+        transaction.Commit();
         return added;
     }
 
@@ -64,22 +74,63 @@ public class EquipmentManager
     {
         if (site == null) return;
         ClientAccess.EnsureCanEdit();
-        Db.Execute("""
-                   UPDATE Sites
-                   SET FacilityName = $FacilityName, SiteName = $name, AddressLine1 = $AL1, AddressLine2 = $AL2,
-                       City = $City, State = $State, ZIP = $ZIP, Photopath = $Photopath, Shortcode = $Shortcode,
-                       CurrentTestStatus = $CurrentTestStatus, Owner = $Owner
-                   WHERE ID = $sid
-                   """, SiteParameters(site));
+        var before = site.SiteID is { } sid ? GetSite(sid) : null;
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, """
+                                UPDATE Sites
+                                SET FacilityName = $FacilityName, SiteName = $name, AddressLine1 = $AL1, AddressLine2 = $AL2,
+                                    City = $City, State = $State, ZIP = $ZIP, Photopath = $Photopath, Shortcode = $Shortcode,
+                                    CurrentTestStatus = $CurrentTestStatus, Owner = $Owner
+                                WHERE ID = $sid
+                                """, SiteParameters(site));
+        if (before is not null)
+            AuditTrail.RecordChanges(transaction, SiteEntity, Text(site.SiteID), new (string, string?, string?)[]
+            {
+                ("FacilityName", before.FacilityName, site.FacilityName),
+                ("SiteName", before.Name, site.Name),
+                ("AddressLine1", before.AddressLine1, site.AddressLine1),
+                ("AddressLine2", before.AddressLine2, site.AddressLine2),
+                ("City", before.City, site.City),
+                ("State", before.State, site.State),
+                ("ZIP", before.ZIP, site.ZIP),
+                ("Shortcode", before.Shortcode, site.Shortcode),
+                ("CurrentTestStatus", before.CurrentTestStatus, site.CurrentTestStatus),
+                ("Owner", before.Owner, site.Owner),
+            });
+        transaction.Commit();
     }
 
+    /// <summary>
+    /// Deletes a site with its contacts and client access, in one transaction. Refused while the site still has
+    /// units or dose reports: those are deleted on purpose, one by one, so no record is lost with the site.
+    /// </summary>
     public void DeleteSite(int? siteId)
     {
         if (siteId == null) return;
         ClientAccess.EnsureCanEdit();
+        var id = siteId.Value;
         using var connection = Db.Open();
-        Db.Execute(connection, "DELETE FROM Sites WHERE ID = $id", ("$id", siteId));
-        ClientAccess.ForgetSite(connection, siteId);   // clients assigned to it no longer see it
+        using var transaction = connection.BeginTransaction();
+        var name = Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var n, ..] ? n : null;
+        var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
+        var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
+        if (units > 0 || reports > 0)
+        {
+            var parts = new List<string>();
+            if (units > 0) parts.Add($"{units} {(units == 1 ? "unit" : "units")}");
+            if (reports > 0) parts.Add($"{reports} dose {(reports == 1 ? "report" : "reports")}");
+            throw new InvalidOperationException(
+                $"The site \"{name}\" still has {string.Join(" and ", parts)}. Delete {(parts.Count == 1 && units > 0 ? "its units" : "them")} first, then delete the site.");
+        }
+
+        foreach (var contact in Db.Query(transaction, "SELECT ID, Name FROM SiteContacts WHERE SiteID = $id", r => (Id: r.GetInt32(0), Name: r.Str(1)), ("$id", id)))
+            AuditTrail.Record(transaction, "SiteContact", Text(contact.Id), AuditTrail.Deleted, "Name", contact.Name, null);
+        Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
+        ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
+        if (name is not null) AuditTrail.Record(transaction, SiteEntity, Text(id), AuditTrail.Deleted, "SiteName", name, null);
+        transaction.Commit();
     }
 
     // ------------------------------------------------------------------ units
@@ -120,12 +171,20 @@ public class EquipmentManager
         if (unit == null) return false;
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var added = Db.Execute(connection, """
+        using var transaction = connection.BeginTransaction();
+        var added = Db.Execute(transaction, """
                                            INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths)
                                            SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths
                                            WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber)
                                            """, UnitParameters(unit)) > 0;
-        if (added) unit.id = (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
+        if (added)
+        {
+            unit.id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            AuditTrail.Record(transaction, UnitEntity, Text(unit.id), AuditTrail.Created, null, null,
+                $"{UnitName(unit)}, {AuditTrail.UnitLabel(transaction, unit.id.Value)}, site {SiteName(transaction, unit.SiteID)}");
+        }
+
+        transaction.Commit();
         return added;
     }
 
@@ -145,40 +204,94 @@ public class EquipmentManager
                                 WHERE ID = $ID
                                 """, UnitParameters(unit));
         if (before is not null)
-            AuditTrail.RecordChanges(transaction, "Unit", (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
-                ("SiteID", before.SiteID?.ToString(CultureInfo.InvariantCulture), unit.SiteID?.ToString(CultureInfo.InvariantCulture)),
+                ("Site", SiteName(transaction, before.SiteID), SiteName(transaction, unit.SiteID)),
                 ("Modality", before.Modality, unit.Modality),
                 ("Make", before.Make, unit.Make),
                 ("Model", before.Model, unit.Model),
                 ("SerialNumber", before.SerialNumber, unit.SerialNumber),
                 ("Room", before.Room, unit.Room),
                 ("Owner", before.Owner, unit.Owner),
-                ("ReferenceModelID", before.ReferenceModelID?.ToString(CultureInfo.InvariantCulture), unit.ReferenceModelID?.ToString(CultureInfo.InvariantCulture)),
+                ("ReferenceModel", ReferenceModelName(transaction, before.ReferenceModelID), ReferenceModelName(transaction, unit.ReferenceModelID)),
                 ("TestIntervalMonths", before.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture), unit.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)),
             });
         transaction.Commit();
     }
 
-    /// <summary>Deletes the unit with its reports, test sessions and results, shielding designs and verifications.</summary>
+    /// <summary>
+    /// Deletes the unit with its reports, unsigned test sessions and results, follow-ups, QC checks and records, image
+    /// series, shielding designs and unsigned verifications, and removes it from dose reports, all in one transaction.
+    /// Refused while the unit has signed test sessions or signed shielding verifications (board decision D-6): they are
+    /// the permanent record of what was measured.
+    /// </summary>
     public void DeleteUnit(int? unitId)
     {
         if (unitId == null) return;
         ClientAccess.EnsureCanEdit();
-        new UnitReportManager().DeleteReportsForUnit(unitId);
-        new ShieldingManager().DeleteDesignsForUnit(unitId);
-        Imaging.ImageSeriesManager.DeleteForUnit(unitId.Value);
+        var id = unitId.Value;
+        var afterCommit = new List<Action>();   // file and folder clean-up, only once the delete is committed
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        var verificationIds = Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, unitId.Value);
-        Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
-        Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
-        Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", unitId));
-        Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", unitId));
-        AuditTrail.Record(transaction, "Unit", unitId.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
+
+        var rows = Db.Query(transaction, "SELECT Make, Model, SerialNumber FROM Units WHERE ID = $id",
+            r => (Make: r.Str(0), Model: r.Str(1), Serial: r.Str(2)), ("$id", id));
+        var label = AuditTrail.UnitLabel(transaction, id);
+        var signedSessions = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id AND SignedDate IS NOT NULL", ("$id", id));
+        var signedVerifications = Shielding.ShieldingVerificationManager.CountSignedForUnit(transaction, id);
+        if (signedSessions > 0 || signedVerifications > 0)
+        {
+            var parts = new List<string>();
+            if (signedSessions > 0) parts.Add($"{signedSessions} signed {(signedSessions == 1 ? "test" : "tests")}");
+            if (signedVerifications > 0) parts.Add($"{signedVerifications} signed shielding {(signedVerifications == 1 ? "verification" : "verifications")}");
+            throw new InvalidOperationException(
+                $"This unit ({label}) has {string.Join(" and ", parts)}. Signed records are the permanent record of what was measured, " +
+                "so the unit can't be deleted.");
+        }
+
+        UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
+        ShieldingManager.DeleteDesignsForUnit(transaction, id, afterCommit);
+        Imaging.ImageSeriesManager.DeleteForUnit(transaction, id, afterCommit);
+        var verificationIds = Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, id);
+        afterCommit.Add(() => Services.VerificationPhotoStore.DeleteFolders(verificationIds));
+
+        const string sessionsOfUnit = "SELECT ID FROM TestSessions WHERE UnitID = $id";
+        Db.Execute(transaction, $"DELETE FROM TestResults WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
+        Db.Execute(transaction, $"DELETE FROM TestSessionInstruments WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
+        Db.Execute(transaction, $"DELETE FROM TestIssues WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
+        Db.Execute(transaction, $"UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID IN ({sessionsOfUnit})", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM QcRecords WHERE UnitID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM QcChecks WHERE UnitID = $id", ("$id", id));
+        foreach (var reportId in Db.Query(transaction, "SELECT ReportID FROM DoseReportUnits WHERE UnitID = $id", r => r.GetInt32(0), ("$id", id)))
+            AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
+        Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
+        var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";
+        AuditTrail.Record(transaction, UnitEntity, Text(id), AuditTrail.Deleted, "Unit", name, null);
         transaction.Commit();
-        Services.VerificationPhotoStore.DeleteFolders(verificationIds);
+        foreach (var action in afterCommit) action();
     }
+
+    private const string SiteEntity = "Site";
+    private const string UnitEntity = "Unit";
+
+    private static string Text(int? id) => (id ?? 0).ToString(CultureInfo.InvariantCulture);
+
+    private static string UnitName(Units unit) =>
+        string.Join(" ", new[] { unit.Make, unit.Model }.Where(t => !string.IsNullOrWhiteSpace(t)));
+
+    /// <summary>A site's name for audit text (never its row ID).</summary>
+    private static string? SiteName(SqliteTransaction transaction, int? siteId) =>
+        siteId is { } id && Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var name, ..]
+            ? name
+            : null;
+
+    /// <summary>A reference model's make and model for audit text (never its row ID).</summary>
+    private static string? ReferenceModelName(SqliteTransaction transaction, int? modelId) =>
+        modelId is { } id && Db.Query(transaction, "SELECT Make || ' ' || Model FROM ReferenceUnitModels WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var name, ..]
+            ? name
+            : null;
 
     /// <summary>Creates and upgrades every table (see <see cref="DatabaseSchema"/>).</summary>
     public void createTables() => DatabaseSchema.EnsureCreated();
