@@ -1,7 +1,15 @@
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using FellowOakDicom;
 using FellowOakDicom.Imaging;
+using Olympus_2.Controls;
+using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
+using Olympus_2.ViewModels;
+using ShadUI;
+using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -126,5 +134,124 @@ public class BlackoutTests
         var w = Words(result);
         Assert.Equal(new ushort[] { 0, 0, 3, 4, 0, 0, 7, 8 }, w[..8]);
         Assert.Equal(Enumerable.Range(9, 8).Select(i => (ushort)i), w[8..]);
+    }
+
+    // ------------------------------------------------------------------ black-out editor (Task B6)
+
+    private static async Task<ImportedSeries> ScanFolder(string folder)
+    {
+        var scan = await DicomSeriesLoader.ScanAsync(new[] { folder }, null, TestContext.Current.CancellationToken);
+        return Assert.Single(scan.Series);
+    }
+
+    private static Task<ImportedSeries> UltrasoundSeries(TempFolder t, bool withRegions)
+    {
+        var folder = System.IO.Path.Combine(t.Path, "us");
+        Directory.CreateDirectory(folder);
+        new DicomFile(SyntheticDicom.UltrasoundSlice(burnedIn: "YES", withRegions: withRegions)).Save(System.IO.Path.Combine(folder, "us.dcm"));
+        return ScanFolder(folder);
+    }
+
+    [AvaloniaFact]
+    public async Task Suggested_regions_cover_outside_the_ultrasound_region()
+    {
+        using var t = new TempFolder();
+        var series = await UltrasoundSeries(t, withRegions: true);
+        using var editor = new BlackoutEditorViewModel(new DialogManager(), series);
+        await editor.Pane.LoadTask;
+
+        editor.SuggestFromRegionsCommand.Execute(null);
+
+        var expected = DicomBlackout.SuggestFromUltrasoundRegions(DicomFile.Open(series.Slices[0].FilePath).Dataset);
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, editor.Regions.Select(r => r.Rect));
+        Assert.All(editor.Regions, r => Assert.True(r.AllFrames));
+        editor.IsConfirmed = true;
+        editor.ApplyCommand.Execute(null);
+        Assert.Equal(expected, editor.Result!.AllFrames);
+    }
+
+    [AvaloniaFact]
+    public async Task Drawn_rectangle_becomes_plan_entry()
+    {
+        using var t = new TempFolder();
+        var series = await UltrasoundSeries(t, withRegions: false);
+        using var editor = new BlackoutEditorViewModel(new DialogManager(), series);
+        await editor.Pane.LoadTask;
+        editor.ApplyToAll = false;
+
+        editor.Pane.BeginShape(ViewerTool.Rectangle, new PixelPoint(12.6, 2.2));
+        editor.Pane.EndShape(new PixelPoint(2.4, 10.9));
+
+        var region = Assert.Single(editor.Regions);
+        Assert.Equal(new BlackoutRect(2, 2, 11, 9), region.Rect);   // whole pixels covering the drawn rectangle
+        Assert.False(region.AllFrames);
+        Assert.Equal(0, region.FrameIndex);
+        Assert.Empty(editor.Pane.Annotations);                       // drawn as a black-out region, not a measurement
+        Assert.Equal(new[] { region.Rect }, editor.Pane.BlackoutPreview!);
+
+        editor.IsConfirmed = true;
+        editor.ApplyCommand.Execute(null);
+        Assert.Empty(editor.Result!.AllFrames);
+        Assert.Equal(new[] { region.Rect }, editor.Result.PerFrame[0]);
+    }
+
+    [AvaloniaFact]
+    public async Task Confirm_is_required()
+    {
+        using var t = new TempFolder();
+        var series = await UltrasoundSeries(t, withRegions: true);
+        using var editor = new BlackoutEditorViewModel(new DialogManager(), series);
+        await editor.Pane.LoadTask;
+        editor.SuggestFromRegionsCommand.Execute(null);
+
+        editor.ApplyCommand.Execute(null);
+
+        Assert.Null(editor.Result);
+        Assert.Equal(BlackoutEditorViewModel.ConfirmMessage, editor.ValidationMessage);
+        editor.IsConfirmed = true;
+        editor.ApplyCommand.Execute(null);
+        Assert.NotNull(editor.Result);
+    }
+
+    [AvaloniaFact]
+    public async Task Preview_hides_pixels()
+    {
+        using var t = new TempFolder();
+        SyntheticDicom.WriteCtSeries(t.Path, 1, size: 64);
+        var series = await ScanFolder(t.Path);
+        using var editor = new BlackoutEditorViewModel(new DialogManager(), series);
+        await editor.Pane.LoadTask;
+        editor.Pane.ApplyPreset(1);
+        var canvas = new DicomImageCanvas { Pane = editor.Pane, Width = 300, Height = 300 };
+        var window = new Window { Width = 300, Height = 300, Content = canvas };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        byte Centre()
+        {
+            var frame = window.CaptureRenderedFrame()!;
+            using var fb = frame.Lock();
+            return System.Runtime.InteropServices.Marshal.ReadByte(fb.Address, 150 * fb.RowBytes + 150 * 4 + 1);
+        }
+        Assert.True(Centre() > 50);
+
+        editor.Pane.BeginShape(ViewerTool.Rectangle, new PixelPoint(0, 0));
+        editor.Pane.EndShape(new PixelPoint(64, 64));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(editor.PreviewBlackout);
+        Assert.True(Centre() < 5, "the black-out preview hides the pixels");
+
+        editor.PreviewBlackout = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Centre() > 50, "without the preview only the outline is drawn");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Save_dialog_offers_the_blackout_editor()
+    {
+        using var db = Olympus_2.Tests.Infrastructure.TestDatabase.Create();
+        var vm = new SaveSeriesViewModel(new DialogManager(), Array.Empty<ImportedSeries>());
+        Assert.True(vm.CanBlackOut);
     }
 }

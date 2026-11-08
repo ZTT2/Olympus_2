@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services;
+using Olympus_2.Services.Dicom;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// How a viewer hosted outside the DICOM Viewer page behaves: <paramref name="ReadOnly"/> hides import, *Save to unit…*,
+/// *Mark as key image* and *Mark as baseline* (clients); <paramref name="SaveAnnotations"/> saves measurements drawn on a
+/// saved image series.
+/// </summary>
+public sealed record ViewerHostOptions(bool ReadOnly, bool SaveAnnotations)
+{
+    /// <summary>The DICOM Viewer page: everything allowed.</summary>
+    public static readonly ViewerHostOptions Page = new(false, true);
+}
+
+// Saved image series in the viewer: opening them, saving their annotations, key images and baselines.
+public sealed partial class DicomViewerViewModel
+{
+    public const string MissingFilesMessage = "Some files of this series are missing.";
+
+    /// <summary>How long after the last change measurements on a saved series are written.</summary>
+    public static TimeSpan AnnotationSaveDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    private readonly HashSet<(ViewerPaneViewModel Pane, int SeriesId, int Slice)> _dirtySlices = new();
+    private CancellationTokenSource? _annotationDelay;
+
+    /// <summary>A viewer for saved image series (Equipment Manager, testing dialog, follow-ups, Daily QC, Client Report Viewer).</summary>
+    public DicomViewerViewModel(ViewerHostOptions options) : this()
+    {
+        Options = options;
+        IsHosted = true;
+    }
+
+    public ViewerHostOptions Options { get; } = ViewerHostOptions.Page;
+
+    /// <summary>True in a <see cref="Views.DicomViewerWindow"/> (no series list or import).</summary>
+    public bool IsHosted { get; }
+
+    public bool IsReadOnly => Options.ReadOnly;
+
+    public bool CanEdit => !Options.ReadOnly;
+
+    private bool CanSaveAnnotations => CanEdit && Options.SaveAnnotations;
+
+    /// <summary>Window title when hosted: unit and scan setting of the series opened.</summary>
+    [ObservableProperty] private string _hostTitle = "DICOM Viewer";
+
+    /// <summary>The pending (debounced) save of measurements on a saved series; tests await it.</summary>
+    public Task AnnotationSaveTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Shows a saved image series in <paramref name="pane"/> (the active pane by default) with its saved annotations and key
+    /// images. Missing files are reported and the slices that exist are shown.
+    /// </summary>
+    public async Task OpenSavedAsync(ImageSeries s, ViewerPaneViewModel? pane = null)
+    {
+        pane ??= ActivePane;
+        FlushAnnotations();
+        if (ReferenceEquals(pane, ActivePane)) HostTitle = TitleFor(s);
+        var folder = ImageSeriesManager.FullFolder(s);
+        var files = ImageSeriesManager.Files(s.Id);
+        var missing = files.Count(f => !File.Exists(FullPath(f)));
+        ImportedSeries? series = null;
+        if (Directory.Exists(folder))
+        {
+            var scan = await DicomSeriesLoader.ScanAsync(new[] { folder }, null, CancellationToken.None);
+            series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
+        }
+        if (series is null)
+        {
+            StatusText = missing > 0 || files.Count == 0 ? MissingFilesMessage : "This series has no images to show.";
+            return;
+        }
+        pane.Load(series);
+        pane.RestoreSaved(s, ImageSeriesManager.Annotations(s.Id));
+        foreach (var (_, a) in pane.AllAnnotations()) WatchLabel(a);
+        StatusText = missing > 0 ? MissingFilesMessage : null;
+    }
+
+    private static string FullPath(ImageSeriesFile f) =>
+        Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.RelativePath.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
+
+    private static string TitleFor(ImageSeries s)
+    {
+        var unit = new EquipmentManager().GetUnits().FirstOrDefault(u => u.id == s.UnitId);
+        var label = unit is null ? $"Unit {s.UnitId}" : $"{unit.Make} {unit.Model} ({unit.SerialNumber})";
+        return $"{label} · {s.ScanSetting}";
+    }
+
+    // ------------------------------------------------------------------ saving annotations
+
+    private void AttachSaved(ViewerPaneViewModel pane)
+    {
+        pane.AnnotationCompleted += OnSavedAnnotationChanged;
+        pane.AnnotationMoved += OnSavedAnnotationChanged;
+        pane.AnnotationRemoved += OnSavedAnnotationRemoved;
+    }
+
+    private void DetachSaved(ViewerPaneViewModel pane)
+    {
+        pane.AnnotationCompleted -= OnSavedAnnotationChanged;
+        pane.AnnotationMoved -= OnSavedAnnotationChanged;
+        pane.AnnotationRemoved -= OnSavedAnnotationRemoved;
+    }
+
+    private void OnSavedAnnotationChanged(object? sender, Annotation a)
+    {
+        if (sender is not ViewerPaneViewModel pane || a.MirrorOf is not null) return;
+        WatchLabel(a);
+        if (pane.SliceOf(a) is { } slice) MarkDirty(pane, slice);
+    }
+
+    private void OnSavedAnnotationRemoved(object? sender, Annotation a)
+    {
+        a.PropertyChanged -= OnAnnotationLabelChanged;
+        if (sender is ViewerPaneViewModel pane && a.MirrorOf is null) MarkDirty(pane, pane.SliceIndex);
+    }
+
+    private void WatchLabel(Annotation a)
+    {
+        a.PropertyChanged -= OnAnnotationLabelChanged;
+        a.PropertyChanged += OnAnnotationLabelChanged;
+    }
+
+    private void OnAnnotationLabelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(Annotation.Label) || sender is not Annotation { MirrorOf: null } a) return;
+        foreach (var pane in Panes)
+            if (pane.SliceOf(a) is { } slice) MarkDirty(pane, slice);
+    }
+
+    private void MarkDirty(ViewerPaneViewModel pane, int slice)
+    {
+        if (!CanSaveAnnotations || pane.SavedSeries is not { } s) return;
+        _dirtySlices.Add((pane, s.Id, slice));
+        _annotationDelay?.Cancel();
+        var cts = new CancellationTokenSource();
+        _annotationDelay = cts;
+        AnnotationSaveTask = SaveAfterDelayAsync(cts.Token);
+    }
+
+    private async Task SaveAfterDelayAsync(CancellationToken ct)
+    {
+        try { await Task.Delay(AnnotationSaveDelay, ct); }
+        catch (OperationCanceledException) { return; }
+        FlushAnnotations();
+    }
+
+    /// <summary>Writes every slice changed since the last save now (on closing, before loading another series).</summary>
+    public void FlushAnnotations()
+    {
+        _annotationDelay?.Cancel();
+        _annotationDelay = null;
+        var work = _dirtySlices.ToList();
+        _dirtySlices.Clear();
+        foreach (var (pane, seriesId, slice) in work)
+            if (pane.SavedSeries?.Id == seriesId) SaveSlice(pane, slice);
+    }
+
+    private void SaveSlice(ViewerPaneViewModel pane, int slice)
+    {
+        if (pane.SavedSeries is not { } s) return;
+        var rows = pane.AnnotationsOf(slice)
+            .Where(a => a.MirrorOf is null && !(a.Kind == AnnotationKind.Angle && a.Points.Count < 3))
+            .Select(a => SavedAnnotationMapper.ToSaved(s.Id, slice, a))
+            .ToList();
+        if (pane.KeyImages.TryGetValue(slice, out var key)) rows.Add(key);
+        try
+        {
+            ImageSeriesManager.SaveAnnotations(s.Id, slice, rows);
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
+        {
+            StatusText = "Could not save the measurements: " + e.Message;
+            LogService.Warn("[Olympus] Could not save image series annotations.", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ key images, baselines
+
+    /// <summary>Marks the slice shown as a key image (or clears it), with the current window/level.</summary>
+    [RelayCommand(CanExecute = nameof(CanSaveAnnotations))]
+    private void MarkAsKeyImage()
+    {
+        var pane = ActivePane;
+        if (pane.SavedSeries is not { } s)
+        {
+            StatusText = "Open a saved image series to mark key images.";
+            return;
+        }
+        FlushAnnotations();
+        var slice = pane.SliceIndex;
+        var wasKey = pane.IsKeyImage;
+        pane.SetKeyImage(slice, wasKey ? null : SavedAnnotationMapper.KeyImage(s.Id, slice, pane.Window));
+        SaveSlice(pane, slice);
+        StatusText = wasKey ? $"Slice {slice + 1} is no longer a key image." : $"Slice {slice + 1} marked as a key image.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void MarkAsBaseline()
+    {
+        if (ActivePane.SavedSeries is not { Kind: SeriesKinds.Test } s)
+        {
+            StatusText = "Open a saved test series to mark it as the baseline.";
+            return;
+        }
+        if (s.IsBaseline)
+        {
+            StatusText = $"This series is already the baseline for {s.ScanSetting}.";
+            return;
+        }
+        try
+        {
+            ImageSeriesManager.SetBaseline(s.Id, DateTime.UtcNow);
+            ActivePane.SavedSeries = ImageSeriesManager.Get(s.Id) ?? s;
+            StatusText = $"Marked as the baseline for {s.ScanSetting}.";
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException)
+        {
+            StatusText = e.Message;
+        }
+    }
+
+    /// <summary>Opens the baseline for the active pane's unit and scan setting in the pane beside it, with slices synchronised.</summary>
+    [RelayCommand]
+    private async Task CompareWithBaseline()
+    {
+        var current = ActivePane;
+        if (current.SavedSeries is not { Kind: SeriesKinds.Test } s)
+        {
+            StatusText = "Open a saved test series to compare it with its baseline.";
+            return;
+        }
+        var baseline = ImageSeriesManager.BaselineFor(s.UnitId, s.ScanSetting);
+        if (baseline is null)
+        {
+            StatusText = $"No baseline for {s.ScanSetting} yet.";
+            return;
+        }
+        if (baseline.Id == s.Id)
+        {
+            StatusText = $"This series is the baseline for {s.ScanSetting}.";
+            return;
+        }
+        if (Layout == 1) Layout = 2;
+        var other = Panes.First(p => !ReferenceEquals(p, current));
+        SyncSlices = true;
+        await OpenSavedAsync(baseline, other);
+        if (other.SavedSeries?.Id == baseline.Id)
+        {
+            var date = (baseline.AcquisitionDate ?? baseline.CreatedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+            StatusText = $"Baseline of {date} shown beside this series.";
+        }
+    }
+}

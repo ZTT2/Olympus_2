@@ -44,6 +44,12 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _techniqueText = string.Empty;
     [ObservableProperty] private bool _isActive;
 
+    /// <summary>Black-out rectangles drawn over the image (black-out editor); null elsewhere.</summary>
+    [ObservableProperty] private IReadOnlyList<BlackoutRect>? _blackoutPreview;
+
+    /// <summary>True: the black-out rectangles are filled black after window/level; false: outlined only.</summary>
+    [ObservableProperty] private bool _blackoutFill = true;
+
     public int CineFps { get; set; } = 10;
 
     private double?[] _slicePositions = Array.Empty<double?>();
@@ -99,6 +105,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>Shows <paramref name="series"/> from its first slice. <paramref name="loader"/> replaces the DICOM decoder (tests).</summary>
     public void Load(ImportedSeries series, Func<int, CancellationToken, ImageFrame>? loader = null)
     {
+        ForgetSaved();   // before the old annotations are removed, so their removal isn't saved to the old series
         StopCine();
         CancelPendingShape();
         _cache?.Dispose();

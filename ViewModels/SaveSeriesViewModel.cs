@@ -17,6 +17,7 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
+using Olympus_2.Views;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -95,6 +96,8 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
     {
         _dialog = dialog;
         _context = context;
+        InnerDialog.Register<BlackoutEditorView, BlackoutEditorViewModel>();
+        _blackoutEditor = OpenBlackoutEditor;
         foreach (var s in series)
         {
             var row = new SaveSeriesRow(s, chosen is null || ReferenceEquals(s, chosen));
@@ -202,6 +205,21 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
     private Func<SaveSeriesRow, Task<BlackoutPlan?>>? _blackoutEditor;
 
     public bool CanBlackOut => BlackoutEditor is not null;
+
+    /// <summary>Dialogs opened over this one (the black-out editor).</summary>
+    public DialogManager InnerDialog { get; } = new();
+
+    /// <summary>The default <see cref="BlackoutEditor"/>: the black-out editor over this dialog.</summary>
+    private Task<BlackoutPlan?> OpenBlackoutEditor(SaveSeriesRow row)
+    {
+        var done = new TaskCompletionSource<BlackoutPlan?>();
+        var editor = new BlackoutEditorViewModel(InnerDialog, row.Series);
+        InnerDialog.CreateDialog(editor)
+            .WithSuccessCallback(_ => { done.TrySetResult(editor.Result); editor.Dispose(); })
+            .WithCancelCallback(() => { done.TrySetResult(null); editor.Dispose(); })
+            .Show();
+        return done.Task;
+    }
 
     /// <summary>The ids of the series saved.</summary>
     public IReadOnlyList<int> Result { get; private set; } = Array.Empty<int>();

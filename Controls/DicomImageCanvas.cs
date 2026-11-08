@@ -78,7 +78,8 @@ public partial class DicomImageCanvas : Control
                 break;
             case nameof(ViewerPaneViewModel.Zoom) or nameof(ViewerPaneViewModel.PanX) or nameof(ViewerPaneViewModel.PanY)
                 or nameof(ViewerPaneViewModel.FrameError) or nameof(ViewerPaneViewModel.SliceText) or nameof(ViewerPaneViewModel.IsActive)
-                or nameof(ViewerPaneViewModel.Annotations) or nameof(ViewerPaneViewModel.IsFrameCurrent):
+                or nameof(ViewerPaneViewModel.Annotations) or nameof(ViewerPaneViewModel.IsFrameCurrent)
+                or nameof(ViewerPaneViewModel.BlackoutPreview) or nameof(ViewerPaneViewModel.BlackoutFill):
                 InvalidateVisual();
                 break;
         }
@@ -137,6 +138,7 @@ public partial class DicomImageCanvas : Control
             var interpolation = s >= 1 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality;
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
                 context.DrawImage(_bitmap!, new Rect(0, 0, frame.Width, frame.Height), dest);
+            DrawBlackout(context, pane);
             if (pane.IsFrameCurrent)
             {
                 DrawAnnotations(context, pane);
@@ -179,6 +181,20 @@ public partial class DicomImageCanvas : Control
         }
         _bitmapFrame = frame;
         _bitmapStale = false;
+    }
+
+    private static readonly IPen BlackoutOutline = new Pen(Brushes.OrangeRed, 1.5, new DashStyle(new double[] { 4, 3 }, 0));
+
+    /// <summary>Black-out editor: fills (or outlines) the rectangles in image pixel coordinates, after window/level.</summary>
+    private void DrawBlackout(DrawingContext context, ViewerPaneViewModel pane)
+    {
+        if (pane.BlackoutPreview is not { Count: > 0 } rects) return;
+        foreach (var r in rects)
+        {
+            var area = new Rect(ImageToScreen(new PixelPoint(r.X, r.Y)), ImageToScreen(new PixelPoint(r.X + r.Width, r.Y + r.Height)));
+            if (pane.BlackoutFill) context.FillRectangle(Brushes.Black, area);
+            else context.DrawRectangle(null, BlackoutOutline, area);
+        }
     }
 
     private void DrawCorners(DrawingContext context, ViewerPaneViewModel pane)

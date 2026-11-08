@@ -77,6 +77,7 @@ public sealed partial class DicomViewerViewModel
         pane.AnnotationCompleted += OnAnnotationCompleted;
         pane.AnnotationMoved += OnAnnotationMoved;
         pane.AnnotationRemoved += OnAnnotationRemoved;
+        AttachSaved(pane);
     }
 
     private void Detach(ViewerPaneViewModel pane)
@@ -87,6 +88,7 @@ public sealed partial class DicomViewerViewModel
         pane.AnnotationCompleted -= OnAnnotationCompleted;
         pane.AnnotationMoved -= OnAnnotationMoved;
         pane.AnnotationRemoved -= OnAnnotationRemoved;
+        DetachSaved(pane);
     }
 
     private void OnPanePropertyChanged(object? sender, PropertyChangedEventArgs e)

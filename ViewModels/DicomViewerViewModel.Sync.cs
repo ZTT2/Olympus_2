@@ -27,6 +27,7 @@ public sealed partial class DicomViewerViewModel
     partial void OnLayoutChanged(int value)
     {
         var count = value is 1 or 2 or 4 ? value : 1;
+        if (Panes.Count > count) FlushAnnotations();
         while (Panes.Count < count)
         {
             var pane = new ViewerPaneViewModel();

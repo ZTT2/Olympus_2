@@ -162,7 +162,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     public Task ImportDroppedAsync(IEnumerable<string> paths)
     {
         var list = paths.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-        return list.Count == 0 ? Task.CompletedTask : ImportPathsAsync(list);
+        return list.Count == 0 || IsReadOnly ? Task.CompletedTask : ImportPathsAsync(list);
     }
 
     private static async Task RenderThumbnailsAsync(IReadOnlyList<ImportedSeriesItem> items)
@@ -202,6 +202,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     public void OpenInPane(ImportedSeriesItem item, ViewerPaneViewModel? pane = null)
     {
         pane ??= ActivePane;
+        FlushAnnotations();
         pane.Load(item.Series);
         ActivePane = pane;
     }
@@ -219,7 +220,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     /// Opens *Save to unit…* for the active pane's series (or the one selected in the list); every imported series is
     /// listed so several can be saved together, with only that one ticked.
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private void SaveToUnit()
     {
         var chosen = ActivePane.Series ?? SelectedSeries?.Series;
@@ -236,7 +237,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             .Show();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task ImportFiles()
     {
         if (TopLevelOrNull() is not { } top) return;
@@ -253,7 +254,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         if (paths.Count > 0) await ImportPathsAsync(paths);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task ImportFolder()
     {
         if (TopLevelOrNull() is not { } top) return;
@@ -297,6 +298,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         _importCts?.Cancel();
+        FlushAnnotations();
         foreach (var p in Panes)
         {
             Detach(p);

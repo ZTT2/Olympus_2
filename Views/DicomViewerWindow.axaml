@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+        xmlns:views="clr-namespace:Olympus_2.Views"
+        mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+        x:Class="Olympus_2.Views.DicomViewerWindow"
+        x:DataType="vm:DicomViewerViewModel"
+        Title="{Binding HostTitle}"
+        Background="{DynamicResource WindowBackgroundColor}"
+        WindowStartupLocation="CenterOwner">
+    <views:DicomViewerView Margin="16" />
+</Window>

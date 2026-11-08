@@ -182,8 +182,8 @@
 - `public sealed partial class BlackoutEditorViewModel : ViewModelBase` — ctor `(DialogManager dialog, ImportedSeries series)`; embeds one `ViewerPaneViewModel` (`Pane`); `ObservableCollection<BlackoutRegionItem> Regions` (`Rect`, `AllFrames` bool, `FrameIndex`); `SuggestFromRegions` command (ultrasound); `ApplyToAll` toggle for new rectangles; `PreviewBlackout` bool (pane renders black boxes); `IsConfirmed` ("No identifying text remains") required; `Result` → `BlackoutPlan`.
 - Canvas: when `Pane.BlackoutPreview` (new, `IReadOnlyList<BlackoutRect>?`) is set, the renderer fills those rectangles black after window/level.
 
-- [ ] **Step 1: Failing tests:** `Suggested_regions_cover_outside_the_ultrasound_region`; `Drawn_rectangle_becomes_plan_entry` (pane API `BeginShape(Rectangle…)` in blackout mode → region); `Confirm_is_required`; `Preview_hides_pixels` (headless render, rectangle area black).
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Suggested_regions_cover_outside_the_ultrasound_region`; `Drawn_rectangle_becomes_plan_entry` (pane API `BeginShape(Rectangle…)` in blackout mode → region); `Confirm_is_required`; `Preview_hides_pixels` (headless render, rectangle area black).
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B7: Saved series in the viewer
 
@@ -197,8 +197,8 @@
 - *Mark as key image* (page command): saves a `SavedAnnotation` with `Kind = "KeyImage"`, current slice and window; toggles off if one exists for the slice.
 - `DicomViewerWindow` — `static void Show(Window owner, DicomViewerViewModel vm)`; title "<unit label> · <scan setting>"; size 80 % of owner; disposes the VM on close.
 
-- [ ] **Step 1: Failing tests:** `Open_saved_series_restores_its_annotations`; `Annotations_are_saved_after_a_change` (await debounce); `Read_only_viewer_hides_editing_commands`; `Compare_with_baseline_opens_it_beside`; `No_baseline_message`; `Key_image_toggles`; `Missing_files_are_reported`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Open_saved_series_restores_its_annotations`; `Annotations_are_saved_after_a_change` (await debounce); `Read_only_viewer_hides_editing_commands`; `Compare_with_baseline_opens_it_beside`; `No_baseline_message`; `Key_image_toggles`; `Missing_files_are_reported`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `Image series: black-out editor and saved series in the viewer`.
 

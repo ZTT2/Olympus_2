@@ -13,10 +13,10 @@
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
-    <Grid ColumnDefinitions="300,*,360" ColumnSpacing="{DynamicResource SpaceMd}">
+    <Grid ColumnDefinitions="Auto,*,360" ColumnSpacing="{DynamicResource SpaceMd}">
 
-        <!-- Series list -->
-        <Border Grid.Column="0" Classes="Panel">
+        <!-- Series list (not in a viewer window for saved series) -->
+        <Border Grid.Column="0" Classes="Panel" Width="300" IsVisible="{Binding !IsHosted}">
             <Grid RowDefinitions="Auto,Auto,*,Auto">
                 <Border Grid.Row="0" Classes="PanelHeader">
                     <Grid ColumnDefinitions="*,Auto">
@@ -130,12 +130,37 @@
                     <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
                     <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
                     <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
-                    <Button Classes="Outline" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}">
+                    <Button Classes="Outline" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}"
+                            IsVisible="{Binding !IsHosted}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Save" />
                             <TextBlock Text="Save to unit…" />
                         </StackPanel>
                     </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ActivePane.HasSavedSeries}">
+                        <Button Classes="Outline" Command="{Binding CompareWithBaselineCommand}"
+                                ToolTip.Tip="Open the baseline series of this unit and scan setting beside this one">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Columns2" />
+                                <TextBlock Text="Compare with baseline" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" Command="{Binding MarkAsKeyImageCommand}" IsVisible="{Binding CanEdit}"
+                                ToolTip.Tip="Mark the slice shown, with its window/level, for the test report (click again to clear)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Star" />
+                                <TextBlock Text="Mark as key image" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="★ Key image" IsVisible="{Binding ActivePane.IsKeyImage}" />
+                        <Button Classes="Outline" Command="{Binding MarkAsBaselineCommand}" IsVisible="{Binding CanEdit}"
+                                ToolTip.Tip="Make this series the baseline for its unit and scan setting (the previous one is kept in the history)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock Text="Mark as baseline" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                     <Button Classes="Outline" ToolTip.Tip="Save the active pane's image with its measurements as PNG" Command="{Binding ExportPngCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ImageDown" />
