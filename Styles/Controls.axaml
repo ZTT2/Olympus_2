@@ -143,6 +143,25 @@
     <Style Selector="Button.IconButton.SidebarFooterButton LucideIcon">
         <Setter Property="Size" Value="{DynamicResource SidebarFooterIconSize}" />
     </Style>
+    <!-- ===== Sidebar page groups (Physics Testing, Radiation Safety, Physics Tools) ===== -->
+    <!-- Pages under an open group: indented, with a thin line down the left; the line stays when the sidebar
+         is collapsed to icons -->
+    <Style Selector="Border.SidebarSubItems">
+        <Setter Property="Margin" Value="20,0,0,0" />
+        <Setter Property="Padding" Value="4,0,0,0" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    </Style>
+    <Style Selector="Border.SidebarSubItems.Collapsed">
+        <Setter Property="Margin" Value="4,0,0,0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="LucideIcon.SidebarGroupChevron">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="8,0,4,0" />
+    </Style>
     <!-- Disabled destructive (delete) buttons: the red fill at the theme's usual disabled
          strength still read as active, so fade them further. -->
     <Style Selector="Button.Destructive:disabled">

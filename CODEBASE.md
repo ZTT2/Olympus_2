@@ -145,7 +145,8 @@ flowchart TB
 ### 2.3 Navigation
 
 * `MainViewModel.CurrentPage` is either the `LoginViewModel` or the `HomeViewModel`.
-* `HomeViewModel.CurrentView` is the page shown inside the sidebar layout. The `GoTo…` commands (`GoToDashboard`, `GoToEquipmentManager`, `GoToShielding`, `GoToResources`, `GoToClientReportViewer`, `GoToAdmin`, `GoToSettings`) ask `PageFactory.GetPageViewModel(ApplicationPageNames)` for the page.
+* `HomeViewModel.CurrentView` is the page shown inside the sidebar layout; `CurrentPageName` names it and `CurrentRoute` (its name as text) is bound to `Sidebar.CurrentRoute`, so ShadUI highlights the `SidebarItem` whose `Route` matches (a `SidebarItem` is a `RadioButton`). The `GoTo…` commands (`GoToDashboard`, `GoToEquipmentManager`, `GoToShielding`, `GoToResources`, `GoToClientReportViewer`, `GoToAdmin`, `GoToSettings`) ask `PageFactory.GetPageViewModel(ApplicationPageNames)` for the page through one `Open(page, title)` helper.
+* **Page groups** (`SidebarPageGroup`): Physics Testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation Safety (Shielding, Dosimetry), Physics Tools (DICOM Viewer, Resources). A header toggles `IsExpanded` and opens no page; `Open` opens the group holding the new page (sidebar, Ctrl+K search, start page). Open state lasts for the sign-in. A closed group holding the current page highlights its header (`IsHighlighted`, bound one-way to the header's `IsChecked`; headers have their own `GroupName` so a click never unchecks the current page). Dashboard and the Client Report Viewer stay top-level. Work out the group from the page *name*, never the view model type: `ClientReportViewerViewModel` inherits `EquipmentManagerViewModel`.
 * `ViewLocator` turns a view model into its view by replacing "ViewModel" with "View" in the type name (`Olympus_2.ViewModels.ShieldingViewModel` → `Olympus_2.Views.ShieldingView`).
 * `HomeViewModel.ShowStartPage()` starts physicists and administrators on the Dashboard and clients on the Client Report Viewer.
 
@@ -782,7 +783,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 |---|---|---|
 | `MainViewModel` | `MainWindow` | `CurrentPage` (login or home), `CurrentUser`, `IsAdministrator`, `CanUsePhysicistApplications`, `Login`, `Logout`, `Exit`, `RefreshCurrentUser`. |
 | `LoginViewModel` | `LoginView` | Two steps: sign in, then (when flagged) choose a new password (`BeginPasswordChange`, `TryCompletePasswordChange`, `CancelPasswordChange`). |
-| `HomeViewModel` | `HomeView` | Sidebar and `CurrentView`; `GoTo…` commands; `CanOpenPhysicistApplications`, `CanOpenAdmin`. |
+| `HomeViewModel` | `HomeView` | Sidebar and `CurrentView`; `GoTo…` commands; `CurrentPageName`, `CurrentRoute`; page groups `PhysicsTesting`, `RadiationSafety`, `PhysicsTools` (`SidebarPageGroup`, §2.3); `CanOpenPhysicistApplications`, `CanOpenAdmin`. |
 | `PageViewModel` / `ViewModelBase` | — | Base classes (`ObservableObject`). |
 
 ### 11.2 Pages
@@ -1170,7 +1171,7 @@ Test kinds:
 | Add a unit modality | Add it to `Modalities`, a `ModalityGroup`, `TestProtocolService.FileNames` and a protocol file. |
 | Add a reference model field | Add it to the group's list in `ReferenceModelSchema` (no database change needed). |
 | Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
-| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel`. |
+| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel` that calls `Open`. In `HomeView.axaml`, give its `SidebarItem` `Route="<page name>"` and put it in a page group (add the page to that group's list in `HomeViewModel`) or at the top level. |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
 
 ### 14.3 Known pitfalls
@@ -1208,3 +1209,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Shielding verification, phase 8: barrier sections (Thickness, Inspection, Void test; worst of tested sections), inspection checklist with stage and height, void test with threshold, suggested voids and ✕ markers, void follow-ups, barrier notes, photos per verification, point, inspection item and void (staged, portable, in backup assets ZIPs; architecture.md D27). | 993 → 1002 (with the DICOM work) |
 | 2026-11-07 | Shielding verification, phase 7: verification editor (Setup with inventory check source and meter, survey planner; Measurements with points placed on the floorplan, live expected values and results, coloured markers; Results), Verifications list on the Shielding page, Draft → Complete → Signed with amendments, failed barriers open follow-ups (architecture.md D26), general sign dialog. | 861 → 878 |
 | 2026-11-07 | Image series (sub-project B of the DICOM spec, plan B runs 1–3): viewer polish; anonymised image series saved to units (anonymiser, black-out editor, staging saver, SHA-256 registration; architecture.md D28); viewer window for saved series with saved measurements and key images; Images tab with baselines (D29) and DICOM ZIP; testing dialog, follow-up and Daily QC links; client Images tab; key images in test reports (*Show in report*); incremental asset backup (D30); demonstration series. | 1027 (25 added by the last run, incl. 4 review fixes) |
+| 2026-11-07 | Sidebar page groups: Physics Testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation Safety (Shielding, Dosimetry), Physics Tools (DICOM Viewer, Resources) open and close from their headers and open by themselves for the current page; the current page is highlighted (a closed group highlights its header); "Daily QC" renamed "QC". | 1031 → 1038 |

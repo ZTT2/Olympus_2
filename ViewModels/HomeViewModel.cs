@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
@@ -21,13 +23,49 @@ public partial class HomeViewModel : PageViewModel
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
+        PageGroups = new[] { PhysicsTesting, RadiationSafety, PhysicsTools };
         ShowStartPage();
     }
 
+    // ------------------------------------------------------------------ sidebar page groups
+
+    public SidebarPageGroup PhysicsTesting { get; } = new("Physics Testing", LucideIconKind.FlaskConical,
+        ApplicationPageNames.EquipmentManager, ApplicationPageNames.QualityControl,
+        ApplicationPageNames.FollowUps, ApplicationPageNames.TestEquipment);
+
+    public SidebarPageGroup RadiationSafety { get; } = new("Radiation Safety", LucideIconKind.Radiation,
+        ApplicationPageNames.Shielding, ApplicationPageNames.Dosimetry);
+
+    public SidebarPageGroup PhysicsTools { get; } = new("Physics Tools", LucideIconKind.Toolbox,
+        ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource);
+
+    /// <summary>The page groups in sidebar order.</summary>
+    public IReadOnlyList<SidebarPageGroup> PageGroups { get; }
+
+    /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentRoute))]
+    private ApplicationPageNames? _currentPageName;
+
     /// <summary>
-    /// Physicist applications (Dashboard, Equipment Manager, Shielding, Resources) are for administrators and
-    /// physicists. The sidebar hides them from clients, and each command checks again so they can't be
-    /// opened any other way.
+    /// The sidebar's current route: each sidebar item's <c>Route</c> is its page name, and ShadUI highlights the
+    /// item whose route matches.
+    /// </summary>
+    public string CurrentRoute => CurrentPageName?.ToString() ?? string.Empty;
+
+    /// <summary>Shows a page and opens the page group that holds it. Callers check access first.</summary>
+    private void Open(ApplicationPageNames page, string title)
+    {
+        ViewTitleName = title;
+        CurrentView = _pageFactory.GetPageViewModel(page);
+        CurrentPageName = page;
+        foreach (var group in PageGroups) group.ShowCurrentPage(page);
+    }
+
+    /// <summary>
+    /// Physicist applications (Dashboard and the pages in the Physics Testing, Radiation Safety and Physics Tools
+    /// groups) are for administrators and physicists. The sidebar hides them from clients, and each command checks
+    /// again so they can't be opened any other way.
     /// </summary>
     public static bool CanOpenPhysicistApplications =>
         GlobalConfig.currentUser?.CanUsePhysicistApplications == true;
@@ -48,63 +86,55 @@ public partial class HomeViewModel : PageViewModel
     private void GoToClientReportViewer()
     {
         if (GlobalConfig.currentUser is null) return;
-        ViewTitleName = "Client Report Viewer";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.ClientReportViewer);
+        Open(ApplicationPageNames.ClientReportViewer, "Client Report Viewer");
     }
 
     [RelayCommand]
     private void GoToDashboard()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Dashboard";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Dashboard);
+        Open(ApplicationPageNames.Dashboard, "Dashboard");
     }
 
     [RelayCommand]
     public void GoToEquipmentManager()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Equipment Manager";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.EquipmentManager);
+        Open(ApplicationPageNames.EquipmentManager, "Equipment Manager");
     }
     [RelayCommand]
     private void GoToShielding()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Shielding";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Shielding);
+        Open(ApplicationPageNames.Shielding, "Shielding");
     }
 
     [RelayCommand]
     private void GoToTestEquipment()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Test Equipment";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.TestEquipment);
+        Open(ApplicationPageNames.TestEquipment, "Test Equipment");
     }
 
     [RelayCommand]
     private void GoToQualityControl()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Daily QC";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.QualityControl);
+        Open(ApplicationPageNames.QualityControl, "QC");
     }
 
     [RelayCommand]
     private void GoToDosimetry()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Dosimetry";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Dosimetry);
+        Open(ApplicationPageNames.Dosimetry, "Dosimetry");
     }
 
     [RelayCommand]
     private void GoToDicomViewer()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "DICOM Viewer";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.DicomViewer);
+        Open(ApplicationPageNames.DicomViewer, "DICOM Viewer");
     }
 
     /// <summary>Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left.</summary>
@@ -117,8 +147,7 @@ public partial class HomeViewModel : PageViewModel
     private void GoToFollowUps()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Follow-ups";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.FollowUps);
+        Open(ApplicationPageNames.FollowUps, "Follow-ups");
     }
 
     // ------------------------------------------------------------------ search (Ctrl+K)
@@ -195,8 +224,7 @@ public partial class HomeViewModel : PageViewModel
     private void GoToResources()
     {
         if (!CanOpenPhysicistApplications) return;
-        ViewTitleName = "Resources";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Resource);
+        Open(ApplicationPageNames.Resource, "Resources");
     }
 
     /// <summary>
@@ -209,14 +237,12 @@ public partial class HomeViewModel : PageViewModel
     private void GoToAdmin()
     {
         if (!CanOpenAdmin) return;
-        ViewTitleName = "Administration";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Admin);
+        Open(ApplicationPageNames.Admin, "Administration");
     }
 
     [RelayCommand]
     private void GoToSettings()
     {
-        ViewTitleName = "Settings";
-        CurrentView = _pageFactory.GetPageViewModel(ApplicationPageNames.Settings);
+        Open(ApplicationPageNames.Settings, "Settings");
     }
 }

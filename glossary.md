@@ -136,7 +136,7 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
-| QC | Routine quality control done by technologists between test sessions. Not a test session. | Daily QC | `Models/Qc/QualityControl.cs`; `ApplicationPageNames.QualityControl` |
+| QC | Routine quality control done by technologists between test sessions. Not a test session. | QC (page; covers daily and weekly checks) | `Models/Qc/QualityControl.cs`; `ApplicationPageNames.QualityControl` |
 | QC check | One routine check defined for a unit, daily or weekly, with optional limits. *Avoid:* QC test. | Check | table `QcChecks` |
 | QC record | One performance of a QC check: Pass, Fail or Recorded. | | table `QcRecords` |
 | QC due state | Due, Done or Missed for the current day or week (weeks run Monday to Sunday). | | `QualityControl.DueFor` |
@@ -251,10 +251,10 @@ use the **canonical term**.
 | DICOM ZIP | The anonymised files of one image series as `<scan setting>/0001.dcm…` plus a README; refused for series a client may not see; client downloads are logged. | *Download DICOM (ZIP)* | `SeriesZipExporter` |
 | Test series | An image series of a phantom/QA acquisition, optionally linked to a test session and its tests; patient name saved as PHANTOM. | Test series | `SeriesKinds.Test` (`Kind = "Test"`) |
 | Artifact record | An anonymised clinical or QA series kept as evidence of an artifact or image quality problem, optionally linked to an existing follow-up; patient name saved as ANON. | Artifact record; Follow-ups: *Link artifact record*, "Images" column | `SeriesKinds.Artifact` (`Kind = "Artifact"`), `ImageSeries.TestIssueId`; `FollowUpsViewModel.LinkedArtifacts`, `IssueRow.ArtifactCount` |
-| QC record images | An image series (e.g. the daily water scan) attached to one Daily QC record; saved as a test series with no test session. | *Attach image series…*, *Open images* | `ImageSeries.QcRecordId`, `SaveSeriesContext.QcRecordId`, `QcHistoryRow` |
+| QC record images | An image series (e.g. the daily water scan) attached to one QC record; saved as a test series with no test session. | *Attach image series…*, *Open images* | `ImageSeries.QcRecordId`, `SaveSeriesContext.QcRecordId`, `QcHistoryRow` |
 | Scan setting | Label for what an image series acquired, e.g. "ACR – Adult abdomen", "Daily water". Not a test protocol or a CT default protocol. | Scan setting | `ImageSeries.ScanSetting` |
 | Baseline series | The image series marked as the reference for a unit and scan setting; marking a new one closes the previous one, history kept. *Avoid:* baseline (alone). | Baseline, *Mark as baseline*, *Compare with baseline* | `ImageSeries.IsBaseline`, `BaselineSince`, `BaselineUntil`; `ImageSeriesManager.SetBaseline`, `BaselineFor`; `DicomViewerViewModel.CompareWithBaselineCommand` |
-| Viewer window | A window hosting the DICOM Viewer for saved image series (no series list or import), opened from the Images tab, testing dialog, follow-ups, Daily QC and the Client Report Viewer; read-only for clients. Measurements on a saved series are saved per slice 0.5 s after a change. | Window title "<unit> · <scan setting>" | `DicomViewerWindow`, `ViewerHostOptions` (`ReadOnly`, `SaveAnnotations`), `DicomViewerViewModel.OpenSavedAsync`, `ViewerPaneViewModel.SavedSeries`, `SavedAnnotationMapper` |
+| Viewer window | A window hosting the DICOM Viewer for saved image series (no series list or import), opened from the Images tab, testing dialog, follow-ups, the QC page and the Client Report Viewer; read-only for clients. Measurements on a saved series are saved per slice 0.5 s after a change. | Window title "<unit> · <scan setting>" | `DicomViewerWindow`, `ViewerHostOptions` (`ReadOnly`, `SaveAnnotations`), `DicomViewerViewModel.OpenSavedAsync`, `ViewerPaneViewModel.SavedSeries`, `SavedAnnotationMapper` |
 | Key image | A slice of an image series, with its window/level, marked for the test report; changes are audited. | *Mark as key image* | `SavedAnnotation.IsKeyImage` (`Kind = "KeyImage"`), `ImageAnnotations.IsKeyImage` |
 | Report images | The key images ticked *Show in report* on the image series linked to a test session, rendered with their window/level and measurements (≤ 1024 px wide) and printed two per row with captions in the test report's Images section; a missing file prints only "Image file missing: …". | Images (test report) | `ReportImages`, `ReportImage`, `TestReportData.Images` |
 | Show in report | Whether a key image is printed in the test report; ticked when the key image is marked, changed on the testing dialog's Images tab; audited, and on a signed test needs the amendment reason. | *Show in report* | `ImageAnnotations.ShowInReport`, `ImageSeriesManager.SetShowInReport`, `KeyImageRow` |
@@ -276,7 +276,12 @@ use the **canonical term**.
 | Visible sites | The sites the signed-in account can see: all for administrators and physicists, assigned sites for clients. | | `ClientAccess.VisibleSiteIds` |
 | Sign in / sign out | Starting and ending a session in the app. *Avoid:* log in, log out, login. | Sign In; Log out (see drift) | `UserAuthentication.SignIn`, `Logout`; `LoginViewModel` |
 | Password change required | The flag that makes an account choose a new password before sign-in completes. *Avoid:* password reset (for the flag). | Choose a new password | `Users.PasswordResetFlag`; `User.PasswordResetRequired` |
-| Physicist applications / client applications | The two sidebar groups of pages, by access level. | PHYSICIST APPLICATIONS, CLIENT APPLICATIONS | `CanUsePhysicistApplications` |
+| Physicist applications / client applications | The two sidebar groups of pages, by access level. *Avoid:* page group (for these). | PHYSICIST APPLICATIONS, CLIENT APPLICATIONS | `CanUsePhysicistApplications` |
+| Page group | A sidebar header that opens and closes to show the pages under it; not a page. Opens by itself when one of its pages becomes the current page; when closed, its header is highlighted if it holds the current page. *Avoid:* sidebar group, section, menu. | the headers below | `SidebarPageGroup`; `HomeViewModel.PageGroups` |
+| Physics Testing | Page group: Equipment Manager, QC, Follow-ups, Test Equipment. | Physics Testing | `HomeViewModel.PhysicsTesting` |
+| Radiation Safety | Page group: Shielding, Dosimetry. | Radiation Safety | `HomeViewModel.RadiationSafety` |
+| Physics Tools | Page group: DICOM Viewer, Resources. | Physics Tools | `HomeViewModel.PhysicsTools` |
+| Current page | The page shown in the home layout, highlighted in the sidebar. | | `HomeViewModel.CurrentPageName`, `CurrentRoute` (= `Sidebar.CurrentRoute`; each `SidebarItem.Route` is its page name) |
 
 ## App structure
 
@@ -333,6 +338,7 @@ Words that mean several things. Always qualify them.
 | session | test session; time signed in is a "sign-in" |
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
+| group | sidebar group (PHYSICIST / CLIENT APPLICATIONS headings) · page group (Physics Testing, Radiation Safety, Physics Tools) · modality group |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
 
 ---
@@ -352,7 +358,6 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |
 | `TestIssue` | Code name for a follow-up. | Keep in code; say "follow-up". |
 | Sign in / Log out | The login screen says "Sign In"; the sidebar menu says "Log out"; code says `Logout`/`LoginViewModel`. | "Sign out" on screen. |
-| "Daily QC" page | Also covers weekly QC checks; code says `QualityControl`. | Consider "QC" as the page label. |
 | Test type "Quarterly QC" | A test session type that sounds like a QC check. | Consider "Quarterly test". |
 | "Default Manufacturer Protocols" tab | Holds the ACR CT accreditation protocols. | Consider "CT Default Protocols". |
 | Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
