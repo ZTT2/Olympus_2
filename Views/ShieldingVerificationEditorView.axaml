@@ -30,6 +30,60 @@
         </Style>
     </UserControl.Styles>
 
+    <UserControl.DataTemplates>
+        <!-- Photos of a verification, point, inspection item or void: thumbnails (click to open), captions, Add Photos. -->
+        <DataTemplate DataType="vm:PhotoListViewModel">
+            <StackPanel Spacing="4">
+                <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasPhotos}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                            <StackPanel Width="104" Spacing="2" Margin="0,0,8,6">
+                                <Panel>
+                                    <Button Classes="Ghost" Height="NaN" Padding="0" ToolTip.Tip="{Binding ToolTipText}"
+                                            Command="{Binding $parent[ItemsControl].((vm:PhotoListViewModel)DataContext).OpenCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Border Classes="PhotoFrame" Width="104" Height="78" ClipToBounds="True">
+                                            <Panel>
+                                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           IsVisible="{Binding IsMissing}" Text="File missing" />
+                                            </Panel>
+                                        </Border>
+                                    </Button>
+                                    <Button Classes="Destructive IconButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="2"
+                                            IsVisible="{Binding !IsReadOnly}" ToolTip.Tip="Remove this photo"
+                                            Command="{Binding $parent[ItemsControl].((vm:PhotoListViewModel)DataContext).RemoveCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="X" Size="12" />
+                                    </Button>
+                                </Panel>
+                                <TextBox FontSize="{DynamicResource FontSizeCaption}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Caption"
+                                         Text="{Binding Caption}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="Outline" IsVisible="{Binding CanAdd}" Command="{Binding AddPhotosCommand}"
+                            CommandParameter="{Binding $self}" ToolTip.Tip="Add photos (JPEG, PNG…); they are copied into the data folder and backed up">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ImagePlus" />
+                            <TextBlock Text="Add Photos" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                </StackPanel>
+                <TextBlock TextWrapping="Wrap" Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}"
+                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Message}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
     <Panel>
         <shadUi:Card Width="1640" HorizontalAlignment="Center" VerticalAlignment="Center">
 
@@ -221,18 +275,25 @@
                                          PlaceholderText="Stage of construction, access, anything the report should mention"
                                          Text="{Binding Notes}" />
                             </StackPanel>
+
+                            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="GroupLabel" Text="PHOTOS" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Photos of the room or survey as a whole. Photos of a point, an inspection item or a void are added on the Measurements tab." />
+                                <ContentControl Content="{Binding VerificationPhotos}" />
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
                 <!-- ============================= MEASUREMENTS ============================= -->
                 <TabItem Header="Measurements">
-                    <Grid Height="740" Margin="0,12,0,0" RowDefinitions="400,*" ColumnDefinitions="*,440"
+                    <Grid Height="740" Margin="0,12,0,0" RowDefinitions="330,*" ColumnDefinitions="*,440"
                           RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}">
 
                         <!-- Floorplan with point markers -->
                         <Grid Grid.Row="0" Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="6">
-                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <ToggleButton Grid.Column="0" IsChecked="{Binding IsPlacingPoints}" IsEnabled="{Binding IsEditable}"
                                               ToolTip.Tip="Click walls on the floorplan to add measurement points">
                                     <StackPanel Classes="ButtonContent">
@@ -240,8 +301,15 @@
                                         <TextBlock Text="Place Points" />
                                     </StackPanel>
                                 </ToggleButton>
-                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PointHint}" />
-                                <Button Grid.Column="2" Classes="Outline IconButton" Click="OnZoomToFit" ToolTip.Tip="Fit the floorplan">
+                                <ToggleButton Grid.Column="1" IsChecked="{Binding IsPlacingVoids}" IsEnabled="{Binding IsEditable}"
+                                              ToolTip.Tip="Click walls on the floorplan where you found a void (gap in the shielding)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="X" />
+                                        <TextBlock Text="Place Voids" />
+                                    </StackPanel>
+                                </ToggleButton>
+                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PointHint}" />
+                                <Button Grid.Column="3" Classes="Outline IconButton" Click="OnZoomToFit" ToolTip.Tip="Fit the floorplan">
                                     <LucideIcon Kind="Maximize" />
                                 </Button>
                             </Grid>
@@ -276,6 +344,8 @@
                                                     <Run Text="{Binding KindText}" />
                                                     <Run Text=" · " />
                                                     <Run Text="{Binding PointCountText}" />
+                                                    <Run Text=" · " />
+                                                    <Run Text="{Binding VoidTest.VoidCountText}" />
                                                 </TextBlock>
                                             </StackPanel>
                                             <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Result, TargetNullValue='—'}" />
@@ -285,18 +355,20 @@
                             </ListBox>
                         </Grid>
 
-                        <!-- Selected barrier and its points -->
+                        <!-- Selected barrier: Thickness (points), Inspection, Void Test and Notes -->
                         <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="PhotoFrame" Padding="12">
                             <Panel>
                                 <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding !HasSelectedBarrier}" Text="Select a barrier to enter its points." />
-                                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8" IsVisible="{Binding HasSelectedBarrier}">
-                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                           IsVisible="{Binding !HasSelectedBarrier}" Text="Select a barrier to enter its points, inspection and void test." />
+                                <Grid RowDefinitions="Auto,*" RowSpacing="4" IsVisible="{Binding HasSelectedBarrier}">
+                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <StackPanel Grid.Column="0" Spacing="2">
-                                            <TextBlock FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBodyLarge}"
-                                                       Text="{Binding SelectedBarrier.Label, FallbackValue=''}" />
-                                            <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                                                       Text="{Binding SelectedBarrier.SpecificationText, FallbackValue=''}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBodyLarge}"
+                                                           Text="{Binding SelectedBarrier.Label, FallbackValue=''}" />
+                                                <TextBlock Classes="Secondary" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                           Text="{Binding SelectedBarrier.SpecificationText, FallbackValue=''}" />
+                                            </StackPanel>
                                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                        IsVisible="{Binding SelectedBarrier.HasPlan, FallbackValue=False}"
                                                        Text="{Binding SelectedBarrier.PlanText, FallbackValue=''}" />
@@ -308,79 +380,295 @@
                                                            Text="{Binding SelectedBarrier.ResultReason, FallbackValue=''}" />
                                             </StackPanel>
                                         </StackPanel>
-                                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Top" IsEnabled="{Binding CanAddPoint}"
-                                                Command="{Binding AddPointCommand}" ToolTip.Tip="Add a point to this barrier (floors, ceilings: no position)">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Plus" />
-                                                <TextBlock Text="Add Point" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Grid.Column="2" Classes="Destructive" VerticalAlignment="Top" IsEnabled="{Binding CanRemovePoint}"
-                                                Command="{Binding RemovePointCommand}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Trash" />
-                                                <TextBlock Text="Remove Point" />
-                                            </StackPanel>
-                                        </Button>
+                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Top"
+                                                   Text="{Binding SelectedBarrier.SectionsText, FallbackValue=''}" />
                                     </Grid>
 
-                                    <Grid Grid.Row="1" Classes="TableHeader" Margin="6,0,6,0"
-                                          ColumnDefinitions="28,150,78,78,78,88,88,78,70,120,80,170,*" ColumnSpacing="8">
-                                        <TextBlock Grid.Column="0" Text="#" />
-                                        <TextBlock Grid.Column="1" Text="Point" />
-                                        <TextBlock Grid.Column="2" Text="Source → barrier (m)" />
-                                        <TextBlock Grid.Column="3" Text="Barrier → detector (m)" />
-                                        <TextBlock Grid.Column="4" Text="Open taken at (m)" />
-                                        <TextBlock Grid.Column="5" Text="Open reading" />
-                                        <TextBlock Grid.Column="6" Text="Shielded reading" />
-                                        <TextBlock Grid.Column="7" Text="Point background" />
-                                        <TextBlock Grid.Column="8" Text="Count time (s)" />
-                                        <TextBlock Grid.Column="9" Text="Expected open" />
-                                        <TextBlock Grid.Column="10" Text="Transmission" />
-                                        <TextBlock Grid.Column="11" Text="Inferred Pb-eq" />
-                                        <TextBlock Grid.Column="12" Text="Result" />
-                                    </Grid>
+                                    <TabControl Grid.Row="1" SelectedIndex="{Binding BarrierTabIndex}">
 
-                                    <ListBox Grid.Row="2" Classes="Rows" ItemsSource="{Binding SelectedBarrier.Points, FallbackValue={x:Null}}"
-                                             SelectedItem="{Binding SelectedPoint}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:VerificationPointViewModel">
-                                                <StackPanel Spacing="4">
-                                                    <Grid Classes="TableRow" ColumnDefinitions="28,150,78,78,78,88,88,78,70,120,80,170,*" ColumnSpacing="8">
-                                                        <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{Binding ResultBrush}"
-                                                                VerticalAlignment="Center" ToolTip.Tip="{Binding PositionText}">
-                                                            <TextBlock Text="{Binding Number}" Foreground="White" FontSize="11"
-                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        </Border>
-                                                        <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Label}" />
-                                                        <TextBox Grid.Column="2" IsReadOnly="{Binding IsReadOnly}" Text="{Binding SourceDistanceText}" />
-                                                        <TextBox Grid.Column="3" IsReadOnly="{Binding IsReadOnly}" Text="{Binding DetectorDistanceText}" />
-                                                        <TextBox Grid.Column="4" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="same"
-                                                                 Text="{Binding OpenDistanceText}" />
-                                                        <TextBox Grid.Column="5" IsReadOnly="{Binding IsReadOnly}" Text="{Binding OpenReadingText}" />
-                                                        <TextBox Grid.Column="6" IsReadOnly="{Binding IsReadOnly}" Text="{Binding ShieldedReadingText}" />
-                                                        <TextBox Grid.Column="7" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="survey"
-                                                                 Text="{Binding PointBackgroundText}" />
-                                                        <TextBox Grid.Column="8" IsReadOnly="{Binding IsReadOnly}" Text="{Binding CountTimeText}" />
-                                                        <TextBlock Grid.Column="9" Text="{Binding ExpectedOpenText}" />
-                                                        <TextBlock Grid.Column="10" Text="{Binding TransmissionText}" />
-                                                        <TextBlock Grid.Column="11" Text="{Binding InferredText}" />
-                                                        <TextBlock Grid.Column="12" FontWeight="SemiBold" Foreground="{Binding ResultBrush}"
-                                                                   Text="{Binding Result, TargetNullValue='—'}" />
-                                                    </Grid>
-                                                    <Grid ColumnDefinitions="28,*,*" ColumnSpacing="8">
-                                                        <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Notes (seam, penetration, height…)"
-                                                                 Text="{Binding Notes}" />
-                                                        <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ResultReason}" />
-                                                            <TextBlock TextWrapping="Wrap" Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}"
-                                                                       IsVisible="{Binding HasWarnings}" Text="{Binding WarningsText}" />
+                                        <!-- Thickness -->
+                                        <TabItem Header="Thickness">
+                                            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="6" Margin="0,6,0,0">
+                                                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Outline" IsEnabled="{Binding CanAddPoint}" Command="{Binding AddPointCommand}"
+                                                            ToolTip.Tip="Add a point to this barrier (floors, ceilings: no position)">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="Plus" />
+                                                            <TextBlock Text="Add Point" />
                                                         </StackPanel>
-                                                    </Grid>
+                                                    </Button>
+                                                    <Button Classes="Destructive" IsEnabled="{Binding CanRemovePoint}" Command="{Binding RemovePointCommand}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="Trash" />
+                                                            <TextBlock Text="Remove Point" />
+                                                        </StackPanel>
+                                                    </Button>
                                                 </StackPanel>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
+
+                                                <Grid Grid.Row="1" Classes="TableHeader" Margin="6,0,6,0"
+                                                      ColumnDefinitions="28,150,78,78,78,88,88,78,70,120,80,170,*" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0" Text="#" />
+                                                    <TextBlock Grid.Column="1" Text="Point" />
+                                                    <TextBlock Grid.Column="2" Text="Source → barrier (m)" />
+                                                    <TextBlock Grid.Column="3" Text="Barrier → detector (m)" />
+                                                    <TextBlock Grid.Column="4" Text="Open taken at (m)" />
+                                                    <TextBlock Grid.Column="5" Text="Open reading" />
+                                                    <TextBlock Grid.Column="6" Text="Shielded reading" />
+                                                    <TextBlock Grid.Column="7" Text="Point background" />
+                                                    <TextBlock Grid.Column="8" Text="Count time (s)" />
+                                                    <TextBlock Grid.Column="9" Text="Expected open" />
+                                                    <TextBlock Grid.Column="10" Text="Transmission" />
+                                                    <TextBlock Grid.Column="11" Text="Inferred Pb-eq" />
+                                                    <TextBlock Grid.Column="12" Text="Result" />
+                                                </Grid>
+
+                                                <ListBox Grid.Row="2" Classes="Rows" ItemsSource="{Binding SelectedBarrier.Points, FallbackValue={x:Null}}"
+                                                         SelectedItem="{Binding SelectedPoint}">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:VerificationPointViewModel">
+                                                            <StackPanel Spacing="4">
+                                                                <Grid Classes="TableRow" ColumnDefinitions="28,150,78,78,78,88,88,78,70,120,80,170,*" ColumnSpacing="8">
+                                                                    <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{Binding ResultBrush}"
+                                                                            VerticalAlignment="Center" ToolTip.Tip="{Binding PositionText}">
+                                                                        <TextBlock Text="{Binding Number}" Foreground="White" FontSize="11"
+                                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                    </Border>
+                                                                    <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Label}" />
+                                                                    <TextBox Grid.Column="2" IsReadOnly="{Binding IsReadOnly}" Text="{Binding SourceDistanceText}" />
+                                                                    <TextBox Grid.Column="3" IsReadOnly="{Binding IsReadOnly}" Text="{Binding DetectorDistanceText}" />
+                                                                    <TextBox Grid.Column="4" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="same"
+                                                                             Text="{Binding OpenDistanceText}" />
+                                                                    <TextBox Grid.Column="5" IsReadOnly="{Binding IsReadOnly}" Text="{Binding OpenReadingText}" />
+                                                                    <TextBox Grid.Column="6" IsReadOnly="{Binding IsReadOnly}" Text="{Binding ShieldedReadingText}" />
+                                                                    <TextBox Grid.Column="7" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="survey"
+                                                                             Text="{Binding PointBackgroundText}" />
+                                                                    <TextBox Grid.Column="8" IsReadOnly="{Binding IsReadOnly}" Text="{Binding CountTimeText}" />
+                                                                    <TextBlock Grid.Column="9" Text="{Binding ExpectedOpenText}" />
+                                                                    <TextBlock Grid.Column="10" Text="{Binding TransmissionText}" />
+                                                                    <TextBlock Grid.Column="11" Text="{Binding InferredText}" />
+                                                                    <TextBlock Grid.Column="12" FontWeight="SemiBold" Foreground="{Binding ResultBrush}"
+                                                                               Text="{Binding Result, TargetNullValue='—'}" />
+                                                                </Grid>
+                                                                <Grid ColumnDefinitions="28,*,*" ColumnSpacing="8">
+                                                                    <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Notes (seam, penetration, height…)"
+                                                                             Text="{Binding Notes}" />
+                                                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                                                        <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ResultReason}" />
+                                                                        <TextBlock TextWrapping="Wrap" Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}"
+                                                                                   IsVisible="{Binding HasWarnings}" Text="{Binding WarningsText}" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+
+                                                <StackPanel Grid.Row="3" Spacing="4"
+                                                            IsVisible="{Binding SelectedPoint, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <TextBlock Classes="GroupLabel">
+                                                        <Run Text="PHOTOS · " />
+                                                        <Run Text="{Binding SelectedPoint.DisplayName, FallbackValue=''}" />
+                                                    </TextBlock>
+                                                    <ContentControl Content="{Binding SelectedPoint.Photos, FallbackValue={x:Null}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </TabItem>
+
+                                        <!-- Inspection -->
+                                        <TabItem Header="Inspection">
+                                            <Panel DataContext="{Binding SelectedBarrier.Inspection, FallbackValue={x:Null}}">
+                                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0" x:DataType="vm:BarrierInspectionViewModel">
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,12,0">
+                                                        <Grid ColumnDefinitions="220,Auto,120,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                                <TextBlock Classes="FieldLabel" Text="Stage" />
+                                                                <ComboBox ItemsSource="{x:Static vm:BarrierInspectionViewModel.StageOptions}"
+                                                                          SelectedItem="{Binding StageChoice}" IsEnabled="{Binding !IsReadOnly}" />
+                                                            </StackPanel>
+                                                            <CheckBox Grid.Column="1" VerticalAlignment="Bottom" IsChecked="{Binding FullHeight}"
+                                                                      IsEnabled="{Binding !IsReadOnly}" Content="Full height (floor to deck)"
+                                                                      ToolTip.Tip="The default for nuclear medicine and PET rooms" />
+                                                            <StackPanel Grid.Column="2" Spacing="2" IsVisible="{Binding ShowHeight}">
+                                                                <TextBlock Classes="FieldLabel" Text="Inspection height (m)" />
+                                                                <TextBox IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeightText}"
+                                                                         ToolTip.Tip="2.1 m (7 ft) for x-ray and CT rooms by default" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Bottom">
+                                                                <TextBlock FontWeight="SemiBold" Text="{Binding Result, TargetNullValue='—'}" />
+                                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ResultReason}" />
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <ItemsControl ItemsSource="{Binding Items}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:InspectionItemViewModel">
+                                                                    <Border Classes="PhotoFrame" Padding="10,6" Margin="0,0,0,6">
+                                                                        <StackPanel Spacing="4">
+                                                                            <Grid ColumnDefinitions="Auto,300,120,*" ColumnSpacing="10">
+                                                                                <Ellipse Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center"
+                                                                                         Fill="{Binding ResultBrush}" />
+                                                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Hint}" />
+                                                                                </StackPanel>
+                                                                                <ComboBox Grid.Column="2" VerticalAlignment="Center"
+                                                                                          ItemsSource="{x:Static vm:InspectionItemViewModel.ResultOptions}"
+                                                                                          SelectedItem="{Binding ResultChoice}" IsEnabled="{Binding !IsReadOnly}" />
+                                                                                <TextBox Grid.Column="3" VerticalAlignment="Center" IsReadOnly="{Binding IsReadOnly}"
+                                                                                         PlaceholderText="Notes (what was seen, where)" Text="{Binding Notes}" />
+                                                                            </Grid>
+                                                                            <ContentControl Margin="20,0,0,0" Content="{Binding Photos}" />
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </ScrollViewer>
+                                            </Panel>
+                                        </TabItem>
+
+                                        <!-- Void test -->
+                                        <TabItem Header="Void Test">
+                                            <Grid ColumnDefinitions="400,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,6,0,0">
+                                                <Panel Grid.Column="0" DataContext="{Binding SelectedBarrier.VoidTest, FallbackValue={x:Null}}">
+                                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:DataType="vm:BarrierVoidTestViewModel">
+                                                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,12,0">
+                                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" RowDefinitions="Auto,Auto" RowSpacing="6">
+                                                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                                                                    <TextBlock Classes="FieldLabel" Text="Void test" />
+                                                                    <ComboBox ItemsSource="{x:Static vm:BarrierVoidTestViewModel.ResultOptions}"
+                                                                              SelectedItem="{Binding ResultChoice}" IsEnabled="{Binding !IsReadOnly}"
+                                                                              ToolTip.Tip="Any recorded void makes the void test Fail" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                                                                    <TextBlock Classes="FieldLabel" Text="Method" />
+                                                                    <ComboBox ItemsSource="{x:Static vm:BarrierVoidTestViewModel.MethodOptions}"
+                                                                              SelectedItem="{Binding MethodChoice}" IsEnabled="{Binding !IsReadOnly}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
+                                                                    <TextBlock Classes="FieldLabel" Text="Coverage" />
+                                                                    <ComboBox ItemsSource="{x:Static vm:BarrierVoidTestViewModel.CoverageOptions}"
+                                                                              SelectedItem="{Binding CoverageChoice}" IsEnabled="{Binding !IsReadOnly}" />
+                                                                </StackPanel>
+                                                                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="6">
+                                                                    <StackPanel Grid.Column="0" Spacing="2">
+                                                                        <TextBlock Classes="FieldLabel" Text="Baseline reading" />
+                                                                        <TextBox IsReadOnly="{Binding IsReadOnly}" PlaceholderText="{Binding BaselinePlaceholder}"
+                                                                                 Text="{Binding BaselineText}"
+                                                                                 ToolTip.Tip="The reading through intact shielding; blank = the median shielded reading of the points" />
+                                                                    </StackPanel>
+                                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                                        <TextBlock Classes="FieldLabel" Text="× baseline" />
+                                                                        <TextBox IsReadOnly="{Binding IsReadOnly}" PlaceholderText="2" Text="{Binding ThresholdFactorText}" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock>
+                                                                    <Run FontWeight="SemiBold" Text="Threshold " />
+                                                                    <Run Text="{Binding ThresholdText}" />
+                                                                </TextBlock>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThresholdBasis}" />
+                                                            </StackPanel>
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock FontWeight="SemiBold" Text="{Binding Result, TargetNullValue='—'}" />
+                                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ResultReason}" />
+                                                            </StackPanel>
+                                                            <StackPanel Spacing="4" IsVisible="{Binding HasSuggestions}">
+                                                                <TextBlock Classes="GroupLabel" Text="SUGGESTED VOIDS" />
+                                                                <ItemsControl ItemsSource="{Binding Suggestions}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:SuggestedVoidViewModel">
+                                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,4">
+                                                                                <TextBlock Grid.Column="0" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                                                           Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}" Text="{Binding Text}" />
+                                                                                <Button Grid.Column="1" Classes="Outline" Command="{Binding Record}"
+                                                                                        ToolTip.Tip="Record this point as a void">
+                                                                                    <StackPanel Classes="ButtonContent">
+                                                                                        <LucideIcon Kind="X" />
+                                                                                        <TextBlock Text="Record as Void" />
+                                                                                    </StackPanel>
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </ScrollViewer>
+                                                </Panel>
+
+                                                <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <Button Classes="Outline" IsEnabled="{Binding CanAddVoid}" Command="{Binding AddVoidCommand}"
+                                                                ToolTip.Tip="Add a void without a floorplan position (or use Place Voids and click the wall)">
+                                                            <StackPanel Classes="ButtonContent">
+                                                                <LucideIcon Kind="Plus" />
+                                                                <TextBlock Text="Add Void" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Classes="Destructive" IsEnabled="{Binding SelectedBarrier.VoidTest.CanRemoveVoid, FallbackValue=False}"
+                                                                Command="{Binding RemoveVoidCommand}">
+                                                            <StackPanel Classes="ButtonContent">
+                                                                <LucideIcon Kind="Trash" />
+                                                                <TextBlock Text="Remove Void" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <TextBlock Classes="Hint" VerticalAlignment="Center"
+                                                                   Text="Every void fails the barrier and opens a follow-up when the verification is completed." />
+                                                    </StackPanel>
+                                                    <Grid Grid.Row="1" Classes="TableHeader" Margin="6,0,6,0"
+                                                          ColumnDefinitions="40,110,90,100,130,*" ColumnSpacing="8">
+                                                        <TextBlock Grid.Column="0" Text="✕" />
+                                                        <TextBlock Grid.Column="1" Text="Label" />
+                                                        <TextBlock Grid.Column="2" Text="Height above floor (m)" />
+                                                        <TextBlock Grid.Column="3" Text="Reading" />
+                                                        <TextBlock Grid.Column="4" Text="Approximate size" />
+                                                        <TextBlock Grid.Column="5" Text="Description" />
+                                                    </Grid>
+                                                    <Panel Grid.Row="2" DataContext="{Binding SelectedBarrier.VoidTest, FallbackValue={x:Null}}">
+                                                        <ListBox Classes="Rows" x:DataType="vm:BarrierVoidTestViewModel" ItemsSource="{Binding Voids}"
+                                                                 SelectedItem="{Binding SelectedVoid}">
+                                                            <ListBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:VoidViewModel">
+                                                                    <StackPanel Spacing="4">
+                                                                        <Grid Classes="TableRow" ColumnDefinitions="40,110,90,100,130,*" ColumnSpacing="8">
+                                                                            <TextBlock Grid.Column="0" FontWeight="SemiBold" ToolTip.Tip="{Binding PositionText}"
+                                                                                       Foreground="{x:Static ctl:FloorplanMarkerRenderer.FailBrush}" Text="{Binding DisplayName}" />
+                                                                            <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="V#" Text="{Binding Label}" />
+                                                                            <TextBox Grid.Column="2" IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeightText}" />
+                                                                            <TextBox Grid.Column="3" IsReadOnly="{Binding IsReadOnly}" Text="{Binding ReadingText}" />
+                                                                            <TextBox Grid.Column="4" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="e.g. 5 × 20 mm"
+                                                                                     Text="{Binding ApproximateSize}" />
+                                                                            <TextBox Grid.Column="5" IsReadOnly="{Binding IsReadOnly}"
+                                                                                     PlaceholderText="What and where (seam, outlet box, screw…)" Text="{Binding Description}" />
+                                                                        </Grid>
+                                                                        <Grid ColumnDefinitions="40,*" ColumnSpacing="8">
+                                                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                                                <TextBox IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Notes" Text="{Binding Notes}" />
+                                                                                <ContentControl Content="{Binding Photos}" />
+                                                                            </StackPanel>
+                                                                        </Grid>
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ListBox.ItemTemplate>
+                                                        </ListBox>
+                                                    </Panel>
+                                                </Grid>
+                                            </Grid>
+                                        </TabItem>
+
+                                        <!-- Notes -->
+                                        <TabItem Header="Notes">
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,6,0,0">
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                           Text="Anything about this barrier the report should mention: construction, access, what was and wasn't checked." />
+                                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" IsReadOnly="{Binding IsReadOnly}"
+                                                         Text="{Binding SelectedBarrier.Notes, FallbackValue=''}" />
+                                            </StackPanel>
+                                        </TabItem>
+                                    </TabControl>
                                 </Grid>
                             </Panel>
                         </Border>
@@ -417,6 +705,7 @@
                                                     <StackPanel Grid.Column="2" Spacing="2">
                                                         <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SpecificationText}" />
                                                         <TextBlock TextWrapping="Wrap" Text="{Binding ResultReason}" />
+                                                        <TextBlock Classes="Hint" Text="{Binding SectionsText}" />
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="3" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right"
                                                                Text="{Binding Result, TargetNullValue='—'}" />

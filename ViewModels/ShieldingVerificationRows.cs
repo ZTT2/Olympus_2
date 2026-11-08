@@ -82,10 +82,14 @@ public partial class VerificationPointViewModel : ObservableObject
         CountTimeText = VerificationText.Format(point.CountTimeSeconds);
         Notes = point.Notes;
         _loading = false;
+        Photos = new PhotoListViewModel(barrier.Context, PhotoOwnerKinds.Point, barrier.Key, point.PointKey);
     }
 
     public ShieldingVerificationPoint Point { get; }
     public VerificationBarrierViewModel Barrier { get; }
+
+    /// <summary>Photos of this point (Phase 8).</summary>
+    public PhotoListViewModel Photos { get; }
 
     /// <summary>The point's number on the floorplan (1, 2 …, across the whole verification).</summary>
     [ObservableProperty] private int _number;
@@ -115,7 +119,11 @@ public partial class VerificationPointViewModel : ObservableObject
     /// <summary>The editor is locked (signed, or the user can't edit); raised again through <see cref="RefreshAccess"/>.</summary>
     public bool IsReadOnly => _isReadOnly();
 
-    public void RefreshAccess() => OnPropertyChanged(nameof(IsReadOnly));
+    public void RefreshAccess()
+    {
+        OnPropertyChanged(nameof(IsReadOnly));
+        Photos.RefreshAccess();
+    }
 
     public IBrush ResultBrush => FloorplanMarkerRenderer.BrushFor(State);
     partial void OnStateChanged(FloorplanMarkerState value) => OnPropertyChanged(nameof(ResultBrush));
@@ -182,17 +190,41 @@ public partial class VerificationPointViewModel : ObservableObject
     }
 }
 
-/// <summary>One design barrier on a verification: its specification, planner expectations, points and result.</summary>
+/// <summary>
+/// One design barrier on a verification: its specification, planner expectations and result, with a child view model
+/// per section — Thickness (<see cref="Points"/>), <see cref="Inspection"/>, <see cref="VoidTest"/> — and Notes.
+/// </summary>
 public partial class VerificationBarrierViewModel : ObservableObject
 {
-    public VerificationBarrierViewModel(ShieldingVerificationBarrier barrier, bool onFloorplan)
+    private bool _loading;
+
+    public VerificationBarrierViewModel(ShieldingVerificationBarrier barrier, bool onFloorplan, VerificationSectionContext? context = null)
     {
         Barrier = barrier;
         IsOnFloorplan = onFloorplan;
+        Context = context ?? VerificationSectionContext.Detached();
+        Inspection = new BarrierInspectionViewModel(barrier, Context);
+        VoidTest = new BarrierVoidTestViewModel(this, Context);
+        _loading = true;
+        Notes = barrier.Notes;
+        _loading = false;
     }
 
     public ShieldingVerificationBarrier Barrier { get; }
+    public VerificationSectionContext Context { get; }
     public ObservableCollection<VerificationPointViewModel> Points { get; } = new();
+
+    /// <summary>The inspection checklist section.</summary>
+    public BarrierInspectionViewModel Inspection { get; }
+
+    /// <summary>The void test section, with the barrier's voids.</summary>
+    public BarrierVoidTestViewModel VoidTest { get; }
+
+    public bool IsReadOnly => Context.IsReadOnly;
+
+    /// <summary>One line per section for the Results tab.</summary>
+    public string SectionsText =>
+        $"Thickness {Barrier.ThicknessResult ?? "—"} · Inspection {Barrier.InspectionResult ?? "—"} · Void test {VoidTest.Result ?? "—"}";
 
     /// <summary>Drawn as a wall on the floorplan (points are placed by clicking it); otherwise a floor, ceiling or hand-entered row.</summary>
     public bool IsOnFloorplan { get; }
@@ -224,7 +256,11 @@ public partial class VerificationBarrierViewModel : ObservableObject
 
     [ObservableProperty] private string? _notes;
 
-    partial void OnNotesChanged(string? value) => Barrier.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    partial void OnNotesChanged(string? value)
+    {
+        Barrier.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (!_loading) Context.Changed();
+    }
 
     public string PointCountText => Points.Count switch
     {
@@ -241,9 +277,23 @@ public partial class VerificationBarrierViewModel : ObservableObject
     {
         Result = Barrier.Result;
         ResultReason = Barrier.ResultReason;
-        State = VerificationText.StateFor(Barrier.Result, Points.Any(p => p.HasReadings));
+        State = VerificationText.StateFor(Barrier.Result, Points.Any(p => p.HasReadings) || Barrier.InspectionResult != VerificationResults.NotTested ||
+                                                          VoidTest.Result != VerificationResults.NotTested);
+        Inspection.Refresh();
         OnPropertyChanged(nameof(PointCountText));
+        OnPropertyChanged(nameof(SectionsText));
     }
+
+    public void RefreshAccess()
+    {
+        OnPropertyChanged(nameof(IsReadOnly));
+        Inspection.RefreshAccess();
+        VoidTest.RefreshAccess();
+        foreach (var point in Points) point.RefreshAccess();
+    }
+
+    /// <summary>The first unreadable section field (inspection height, void baseline or factor, void numbers), or null.</summary>
+    public string? InvalidField() => Inspection.InvalidField() ?? VoidTest.InvalidField();
 }
 
 /// <summary>One row of the survey planner table on the Setup tab (guidance only; nothing is stored).</summary>

@@ -16,7 +16,9 @@ public enum FloorplanMarkerState
     Pass,
     Fail,
     /// <summary>Inconclusive or Incomplete (amber).</summary>
-    Warning
+    Warning,
+    /// <summary>A void found in a barrier: a red ✕ with its label beside it.</summary>
+    Void
 }
 
 /// <summary>
@@ -41,7 +43,7 @@ public static class FloorplanMarkerRenderer
     public static IBrush BrushFor(FloorplanMarkerState state) => state switch
     {
         FloorplanMarkerState.Pass => PassBrush,
-        FloorplanMarkerState.Fail => FailBrush,
+        FloorplanMarkerState.Fail or FloorplanMarkerState.Void => FailBrush,
         FloorplanMarkerState.Warning => WarningBrush,
         _ => PendingBrush
     };
@@ -53,9 +55,17 @@ public static class FloorplanMarkerRenderer
         var outline = new Pen(pal.Background, 2);
         var ring = new Pen(pal.Accent, 2.5);
         var typeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
+        var cross = new Pen(FailBrush, 3.5, lineCap: PenLineCap.Round);
+        var crossOutline = new Pen(pal.Background, 6.5, lineCap: PenLineCap.Round);
         foreach (var m in markers)
         {
             var c = view.ToScreen(new Point(m.X, m.Y));
+            if (m.State == FloorplanMarkerState.Void)
+            {
+                RenderVoid(ctx, m, c, cross, crossOutline, ring, selectedTag, typeface, pal);
+                continue;
+            }
+
             ctx.DrawEllipse(BrushFor(m.State), outline, c, Radius, Radius);
             if (selectedTag is not null && ReferenceEquals(m.Tag, selectedTag))
                 ctx.DrawEllipse(null, ring, c, Radius + 4, Radius + 4);
@@ -63,6 +73,25 @@ public static class FloorplanMarkerRenderer
             var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, Brushes.White);
             ctx.DrawText(text, new Point(c.X - text.Width / 2, c.Y - text.Height / 2));
         }
+    }
+
+    private static void RenderVoid(DrawingContext ctx, FloorplanMarker m, Point c, Pen cross, Pen crossOutline, Pen ring, object? selectedTag,
+        Typeface typeface, FloorplanPalette pal)
+    {
+        const double arm = Radius * 0.75;
+        foreach (var pen in new[] { crossOutline, cross })
+        {
+            ctx.DrawLine(pen, new Point(c.X - arm, c.Y - arm), new Point(c.X + arm, c.Y + arm));
+            ctx.DrawLine(pen, new Point(c.X - arm, c.Y + arm), new Point(c.X + arm, c.Y - arm));
+        }
+
+        if (selectedTag is not null && ReferenceEquals(m.Tag, selectedTag))
+            ctx.DrawEllipse(null, ring, c, Radius + 4, Radius + 4);
+        if (string.IsNullOrEmpty(m.Label)) return;
+        var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, FailBrush);
+        var at = new Point(c.X + Radius + 2, c.Y - text.Height / 2);
+        ctx.DrawRectangle(pal.Background, null, new Rect(at.X - 1, at.Y, text.Width + 2, text.Height));
+        ctx.DrawText(text, at);
     }
 
     /// <summary>The topmost marker within its radius of <paramref name="screen"/>, or null.</summary>

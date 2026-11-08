@@ -39,6 +39,8 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     private List<TestInstrument> _inventory = new();
     private bool _loading;
     private bool _suppressSelection;
+    private readonly bool _nuclearMedicine;
+    private readonly VerificationSectionContext _context;
 
     public ShieldingVerificationEditorViewModel(DialogManager pageDialog, Sites site, Units unit, ShieldingDesign design,
         ShieldingVerification? existing)
@@ -60,12 +62,15 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
             ? $"Design tube output {output.ToString("0.###", CultureInfo.CurrentCulture)} mGy/mA·min at 1 m (used to cross-check the open reading)"
             : "The design has no measured tube output, so open readings aren't cross-checked.";
 
+        // Inspection height defaults to full height for nuclear medicine and PET rooms, 2.1 m otherwise.
+        _nuclearMedicine = design.IsNm || ShieldingOptions.DefaultCalculationMethodFor(unit.Modality) == ShieldingOptions.MethodNuclearMedicine;
         _v = existing ?? new ShieldingVerification
         {
             DesignId = design.DesignID ?? 0, UnitId = unit.id ?? 0, Date = DateTime.Today,
             Surveyor = GlobalConfig.currentUser?.DisplayName,
-            Barriers = ShieldingVerificationManager.BarriersFromDesign(design)
+            Barriers = ShieldingVerificationManager.BarriersFromDesign(design, _nuclearMedicine)
         };
+        _context = new VerificationSectionContext(() => _v, Guid.NewGuid().ToString("N"), () => Changed(), () => IsReadOnly);
         IsNew = existing is null;
         LoadInventory();
         Load(_v);
@@ -290,19 +295,58 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(PointHint))]
     private bool _isPlacingPoints;
 
+    /// <summary>Place Voids mode: a click on a wall records a void there (✕ marker).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PointHint))]
+    private bool _isPlacingVoids;
+
+    /// <summary>The selected barrier's section tab: 0 Thickness, 1 Inspection, 2 Void Test, 3 Notes.</summary>
+    [ObservableProperty] private int _barrierTabIndex;
+
+    public const int ThicknessTab = 0;
+    public const int InspectionTab = 1;
+    public const int VoidTestTab = 2;
+    public const int NotesTab = 3;
+
+    /// <summary>Photos of the verification as a whole (Setup tab).</summary>
+    [ObservableProperty] private PhotoListViewModel? _verificationPhotos;
+
+    partial void OnIsPlacingPointsChanged(bool value)
+    {
+        if (value) IsPlacingVoids = false;
+    }
+
+    partial void OnIsPlacingVoidsChanged(bool value)
+    {
+        if (!value) return;
+        IsPlacingPoints = false;
+        BarrierTabIndex = VoidTestTab;
+    }
+
     public bool HasSelectedBarrier => SelectedBarrier is not null;
     public bool CanAddPoint => IsEditable && SelectedBarrier is not null;
     public bool CanRemovePoint => IsEditable && SelectedPoint is not null;
+    public bool CanAddVoid => IsEditable && SelectedBarrier is not null;
 
     public string PointHint => IsPlacingPoints
         ? "Click a wall to add a point there. Floors, ceilings and other listed barriers: select them on the right and use + Add Point."
-        : "Click a wall or a marker to select it. Turn on Place Points to add points by clicking walls.";
+        : IsPlacingVoids
+            ? "Click a wall where you found a void to mark it ✕. Floors, ceilings and other listed barriers: use + Add Void on the Void Test tab."
+            : "Click a wall or a marker to select it. Turn on Place Points or Place Voids to add them by clicking walls.";
 
     partial void OnSelectedMarkerTagChanged(object? value)
     {
-        if (value is not VerificationPointViewModel point) return;
-        if (SelectedBarrier != point.Barrier) SelectedBarrier = point.Barrier;
-        SelectedPoint = point;
+        switch (value)
+        {
+            case VerificationPointViewModel point:
+                if (SelectedBarrier != point.Barrier) SelectedBarrier = point.Barrier;
+                SelectedPoint = point;
+                break;
+            case VoidViewModel gap:
+                if (SelectedBarrier != gap.Barrier) SelectedBarrier = gap.Barrier;
+                gap.Barrier.VoidTest.SelectedVoid = gap;
+                BarrierTabIndex = VoidTestTab;
+                break;
+        }
     }
 
     partial void OnSelectedPointChanged(VerificationPointViewModel? value)
@@ -313,6 +357,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     partial void OnSelectedBarrierChanged(VerificationBarrierViewModel? value)
     {
         if (SelectedPoint is { } p && p.Barrier != value) SelectedPoint = null;
+        OnPropertyChanged(nameof(CanAddVoid));
     }
 
     // ------------------------------------------------------------------ results
@@ -351,9 +396,13 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
         // A draft picks up barriers added to the design since it was started; a completed or signed one keeps its own.
         if (!v.IsComplete)
-            foreach (var barrier in ShieldingVerificationManager.BarriersFromDesign(_design))
+            foreach (var barrier in ShieldingVerificationManager.BarriersFromDesign(_design, _nuclearMedicine))
                 if (v.Barriers.All(b => b.BarrierKey != barrier.BarrierKey))
                     v.Barriers.Add(barrier);
+
+        // Verifications from before Phase 8 have no inspection height yet.
+        foreach (var barrier in v.Barriers.Where(b => b.InspectionHeight is null && !b.InspectionFullHeight))
+            barrier.UseDefaultInspectionHeight(_nuclearMedicine);
 
         Date = v.Date;
         Surveyor = v.Surveyor;
@@ -379,7 +428,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         Barriers.Clear();
         foreach (var barrier in v.Barriers)
         {
-            var row = new VerificationBarrierViewModel(barrier, walls.Contains(barrier.BarrierKey)) { Notes = barrier.Notes };
+            var row = new VerificationBarrierViewModel(barrier, walls.Contains(barrier.BarrierKey), _context);
             foreach (var point in v.PointsFor(barrier).OrderBy(p => p.SortOrder))
                 row.Points.Add(new VerificationPointViewModel(point, row, () => Changed(), () => IsReadOnly));
             Barriers.Add(row);
@@ -387,6 +436,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
         SelectedBarrier = Barriers.FirstOrDefault(b => b.Key == keep) ?? Barriers.FirstOrDefault();
         SelectedPoint = null;
+        VerificationPhotos = new PhotoListViewModel(_context, PhotoOwnerKinds.Verification);
         _loading = false;
 
         UpdateInstrumentTexts();
@@ -402,10 +452,11 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
                  {
                      nameof(IsSigned), nameof(IsEditable), nameof(IsReadOnly), nameof(CanSaveDraft), nameof(CanComplete), nameof(CanSign),
                      nameof(CanAmend), nameof(CanAddPoint), nameof(CanRemovePoint), nameof(CanEditCheckSource), nameof(Title), nameof(StatusText),
-                     nameof(IsNew)
+                     nameof(IsNew), nameof(CanAddVoid)
                  })
             OnPropertyChanged(name);
-        foreach (var point in Barriers.SelectMany(b => b.Points)) point.RefreshAccess();
+        foreach (var barrier in Barriers) barrier.RefreshAccess();
+        VerificationPhotos?.RefreshAccess();
     }
 
     // ------------------------------------------------------------------ live calculation
@@ -446,6 +497,16 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
             point.Number = ++number;
             _v.Points.Add(point.Point);
         }
+
+        // Inspection items with an answer or a note, and every void, from the barrier sections.
+        _v.InspectionItems = Barriers.SelectMany(b => b.Inspection.StoredItems).ToList();
+        _v.Voids = new List<ShieldingVoid>();
+        foreach (var barrier in Barriers)
+        foreach (var gap in barrier.VoidTest.Voids)
+        {
+            gap.Void.BarrierKey = barrier.Key;
+            _v.Voids.Add(gap.Void);
+        }
     }
 
     /// <summary>Re-evaluates every point, barrier and the verification, and redraws the markers.</summary>
@@ -468,6 +529,13 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
                                (openDistance is { } d && d > 0 ? ShieldingVerificationCalculator.ExpectedOpenReading(_v, d, _design.TubeOutput) : null);
                 point.Show(evaluation with { ExpectedOpenReading = expected }, _v.ReadingUnit, energy?.Label);
             }
+
+            var points = barrier.Points.Select(p => p.Point).ToList();
+            var voidTest = ShieldingVerificationSections.EvaluateVoidTest(_v, barrier.Barrier, points,
+                barrier.VoidTest.Voids.Select(x => x.Void).ToList(), energy, _design.TubeOutput,
+                (VerificationText.Parse(PlannerSourceDistanceText) ?? SurveyPlanner.DefaultSourceDistance) +
+                (VerificationText.Parse(PlannerDetectorDistanceText) ?? SurveyPlanner.DefaultDetectorDistance));
+            barrier.VoidTest.Show(voidTest, _v.ReadingUnit, barrier.Points);
             barrier.Refresh();
         }
 
@@ -477,6 +545,9 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         Markers = Barriers.SelectMany(b => b.Points)
             .Where(p => p.Point.X is not null && p.Point.Y is not null)
             .Select(p => new FloorplanMarker(p.Point.X!.Value, p.Point.Y!.Value, p.Number.ToString(CultureInfo.CurrentCulture), p.State, p))
+            .Concat(Barriers.SelectMany(b => b.VoidTest.Voids)
+                .Where(x => x.IsOnFloorplan)
+                .Select(x => new FloorplanMarker(x.Void.X!.Value, x.Void.Y!.Value, x.DisplayName, FloorplanMarkerState.Void, x)))
             .ToList();
     }
 
@@ -614,6 +685,30 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
         SelectedBarrier = barrier;
         if (IsPlacingPoints && IsEditable) AddPointTo(barrier, pick.World.X, pick.World.Y);
+        else if (IsPlacingVoids && IsEditable) AddVoidTo(barrier, pick.World.X, pick.World.Y);
+    }
+
+    [RelayCommand]
+    private void AddVoid()
+    {
+        if (SelectedBarrier is { } barrier && IsEditable) AddVoidTo(barrier, null, null);
+    }
+
+    /// <summary>Records a void on a barrier (at a floorplan position for walls) and shows it on the Void Test tab.</summary>
+    public VoidViewModel AddVoidTo(VerificationBarrierViewModel barrier, double? x, double? y)
+    {
+        var row = barrier.VoidTest.AddVoid(x, y);
+        SelectedBarrier = barrier;
+        BarrierTabIndex = VoidTestTab;
+        InfoMessage = null;
+        return row;
+    }
+
+    [RelayCommand]
+    private void RemoveVoid()
+    {
+        if (!IsEditable || SelectedBarrier?.VoidTest is not { SelectedVoid: { } gap } voidTest) return;
+        voidTest.RemoveVoid(gap);
     }
 
     [RelayCommand]
@@ -645,6 +740,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     private void RemovePoint()
     {
         if (SelectedPoint is not { } point || !IsEditable) return;
+        point.Photos.RemoveAll();
         point.Barrier.Points.Remove(point);
         SelectedPoint = null;
         Changed();
@@ -668,7 +764,8 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         if (VerificationText.Parse(PassPercentText) is { } pass && pass is <= 0 or > 100)
             return "The pass percentage must be between 0 and 100.";
         if (Date is null) return "Choose the survey date.";
-        return Barriers.SelectMany(b => b.Points).Select(p => p.InvalidField()).FirstOrDefault(p => p is not null);
+        return Barriers.SelectMany(b => b.Points).Select(p => p.InvalidField()).FirstOrDefault(p => p is not null) ??
+               Barriers.Select(b => b.InvalidField()).FirstOrDefault(p => p is not null);
     }
 
     [RelayCommand]
@@ -720,6 +817,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
         HasSaved = true;
         IsNew = false;
+        _context.Imported.Clear();
         var stored = _v.Id is { } id ? ShieldingVerificationManager.Get(id) : null;
         var wasAmending = IsAmending;
         IsAmending = false;
@@ -798,5 +896,36 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         CloseNow();
     }
 
-    private void CloseNow() => _pageDialog.Close(this, new CloseDialogOptions { Success = HasSaved });
+    private void CloseNow()
+    {
+        DiscardUnsavedPhotos();
+        _pageDialog.Close(this, new CloseDialogOptions { Success = HasSaved });
+    }
+
+    /// <summary>
+    /// Deletes the files of photos added since the last save (the changes are being discarded) and the editor's
+    /// staging folder. Files a stored photo still refers to are kept.
+    /// </summary>
+    public void DiscardUnsavedPhotos()
+    {
+        if (_context.Imported.Count > 0)
+        {
+            var stored = _v.Id is { } id ? ShieldingVerificationManager.Get(id)?.Photos.Select(p => p.FilePath).ToHashSet() : null;
+            foreach (var path in _context.Imported.Where(p => stored is null || !stored.Contains(p)))
+            {
+                try
+                {
+                    if (GlobalConfig.ResolveAssetPath(path) is { } file) System.IO.File.Delete(file);
+                }
+                catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+                {
+                    LogService.Warn($"Could not delete discarded verification photo {path}", e);
+                }
+            }
+
+            _context.Imported.Clear();
+        }
+
+        VerificationPhotoStore.DeleteStaging(_context.StagingSession);
+    }
 }
