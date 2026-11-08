@@ -221,6 +221,9 @@ Records that must stay true after the source changes copy what they used:
 Files copied into the asset folder are stored **relative to it** (`GlobalConfig.ToStoredAssetPath` /
 `ResolveAssetPath`), so a database moved between machines or operating systems still finds them.
 Linked (not copied) resources keep absolute paths. Missing files are shown as missing, never crash.
+Shielding verification photos live in `Assets/Shielding/Verifications/<verification id>/`; photos added before a
+verification's first save are staged in `Verifications/_staging/<editor session>/` and moved in after the save
+(`VerificationPhotoStore`, D27). File work happens after the database transaction commits and is logged, not thrown.
 
 ### 5.6 Configuration as data
 
@@ -289,7 +292,9 @@ Desktop lifetime only.
 `BackupService` uses SQLite online backup: automatic at start-up when due and on exit if the database
 changed, manual from Admin › Backups, pruned to a count (manual backups are kept). Restore validates
 the file (integrity check + core tables), takes a safety copy, upgrades the schema and signs everyone
-out (`DatabaseRestored`).
+out (`DatabaseRestored`). Each backup also writes `<backup> assets.zip` beside it with the asset folders in
+`BackupService.IncludedAssetFolders` (shielding verification photos; staging folders excluded); pruning removes
+it with its backup and restore extracts it into `Assets` (replacing same-named files, deleting nothing; D27).
 
 ### 6.7 Global state
 
@@ -401,6 +406,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 
 | D25 | Check sources live in the Test Equipment inventory (`TestInstruments`, category Check source, six nullable columns: nuclide, activity, unit, reference date, maximum reading, reading unit) rather than a table of their own; one editor (`InstrumentEditorViewModel`, `ForCheckSource`) adds and edits them from the Test Equipment page and the verification screen. A verification can't be completed with a meter or check source whose calibration had expired by its date (the test-session rule, `CalibrationProblem`). The survey planner (`SurveyPlanner`) is a pure calculation used as guidance only; nothing it produces is stored. | Check sources have calibrations (certificates, leak tests), retirement and history like other equipment, and a second inventory would split them. Shared expiry rule keeps tests and verifications consistent. Planner output depends on assumptions (distances, detection limit), so storing it would suggest it is a measurement. | 2026-11-07 |
 | D26 | Failed barriers of a completed shielding verification open follow-ups in the existing `TestIssues` table: a nullable `VerificationID` column, `SessionID` 0 and TestID `verification:{id}:{barrier key}` (keeps the table's uniqueness); `Get` LEFT JOINs test sessions and verifications for the unit, so follow-ups of deleted records drop out as before. Opened by `ShieldingVerificationManager.Save` when Complete, like `TestManager.SaveSession`. The verification editor is its own dialog view model with its own `DialogManager` for nested dialogs; the floorplan's marker layer is a separate renderer (`FloorplanMarkers.cs`) drawn by `FloorplanCanvas`, not a new tool mode. | One Follow-ups page for every failure the physicist must chase; no second issue table or page. A separate editor keeps the design editor from growing further; a few canvas properties were cheaper and safer than splitting the 1.8 k-line canvas now. | 2026-11-07 |
+| D27 | Shielding verification barriers have sections — Thickness (points), Inspection, Void test — and the barrier result is the worst of its *tested* sections (`ShieldingVerificationSections`, pure); any void fails the barrier. Inspection items, voids and photos are child tables of the verification (`ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`) replaced on every save like barriers and points, so signing, amendments and audit (counts and a per-barrier result summary) are unchanged. Children that others refer to carry stable keys (`PointKey`, `VoidKey`; inspection items by barrier + item code) because row IDs change on save. Each void opens its own follow-up (`verification:{id}:void:{key}`); a barrier failing only because of voids opens no barrier follow-up. Photo files sit under `Assets/Shielding/Verifications/<id>/` with portable paths, staged until the first save, deleted when unreferenced after an unsigned save (a signed verification keeps removed photos' files), and deleted with their verification, design or unit after the transaction commits. Backups write the photos to an assets ZIP beside each database copy. The editor's sections are child view models of the barrier row. | Row IDs aren't stable across saves, and photos and follow-ups must survive them. One worst-of rule keeps reasons traceable to a section. An amendment must never destroy what an earlier signed version showed. Backups were one `.db` file; a ZIP beside it is the smallest change that puts photos in every automatic and manual backup (it duplicates photos per kept backup; an incremental asset backup, as planned for DICOM originals, can replace it). Child view models keep the 0.8 k-line editor from growing. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -412,12 +418,13 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 
 | Area | Deviation | Risk | Direction |
 |---|---|---|---|
+| Backups | Each backup's assets ZIP holds every verification photo again (phase 8, D27), so ten automatic backups keep ten copies. | Backup folder grows with photo count. | An incremental asset backup (planned for DICOM originals) shared by both. |
 | Data access | `AdminViewModel` opens a `SqliteConnection` directly for record counts, bypassing `Db.Open` (no busy timeout) and the manager layer. | Inconsistent; lock errors possible during a backup. | Move counts to a manager or `Db`. |
 | Schema | Calendar tables are created by `CalendarTaskRepository.EnsureTables()` from `App`, not from `DatabaseSchema.EnsureCreated()`; tests must call it separately. | Restored or test databases can lack the tables. | Call it from `EnsureCreated`. |
 | Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
 | Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
 | Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
-| Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.8 k; rows in `ShieldingVerificationRows.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
+| Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.9 k; rows in `ShieldingVerificationRows.cs`, barrier sections and photos in `ShieldingVerificationSections.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
 | Audit coverage | Sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments and calendar tasks aren't audited. | Gaps for inspectors if those become regulated records. | Audit instruments and shielding designs first. |
 
 ---

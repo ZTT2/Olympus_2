@@ -217,6 +217,19 @@ use the **canonical term**.
 | Place Points | The Measurements-tab mode in which clicking a wall on the floorplan adds a measurement point there. Floors, ceilings and other listed barriers get points from Add Point. | Place Points; Add Point | `ShieldingVerificationEditorViewModel.IsPlacingPoints`, `PickCommand`, `AddPointTo`; `FloorplanPick` |
 | Listed barrier | A verification barrier that isn't a floorplan wall (a floor, a ceiling or a hand-entered row); its points have no position. | Listed (floor, ceiling…) | `VerificationBarrierViewModel.IsOnFloorplan` = false |
 | Signed verification / verification amendment | A signed shielding verification is locked; changing it needs a reason and saves a new version, as for test sessions. | Sign; Amend; Save Amendment | `ShieldingVerificationManager.Sign`, `ShieldingVerification.AmendmentReason`, `Version` |
+| Barrier section | One part of a verification barrier's checks: Thickness (its measurement points), Inspection, Void test. The barrier result is the worst of its *tested* sections; the reason names the governing section. *Avoid:* tab (that is the UI), part. | Thickness, Inspection, Void Test (barrier tabs) | `ShieldingVerificationSections.Combine`, `SectionResult`; `ShieldingVerificationBarriers.ThicknessResult`, `InspectionResult` |
+| Inspection (verification) | The visual checklist of a barrier at one construction stage: six items, each Pass, Fail or N/A with notes and photos. Nothing answered = Not tested; some unanswered = Incomplete; any Fail = Fail. *Avoid:* inspection (alone) outside shielding, walkthrough. | Inspection | `BarrierInspectionViewModel`, `InspectionItemViewModel`, `ShieldingVerificationSections.EvaluateInspection`; table `ShieldingInspectionItems` |
+| Inspection stage | When a barrier was inspected: Before drywall, During construction, Final. | Stage | `ShieldingVerificationBarriers.InspectionStage`, `InspectionStages` |
+| Inspection item | One checklist line: labelling and observed thickness, seams overlapped, penetrations backed, door and window frames, height, floor and ceiling continuity. Stored by a stable code. | (item names) | `InspectionItems` (`labelling`, `seams`, `penetrations`, `frames`, `height`, `continuity`), `ShieldingInspectionItem`, `InspectionItemResults` |
+| Inspection height | The height the shielding must reach: 2.1 m (7 ft) for x-ray and CT rooms, full height (floor to deck) for nuclear medicine and PET, editable per barrier. | Inspection height (m); Full height (floor to deck) | `ShieldingVerificationBarriers.InspectionHeight`, `InspectionFullHeight`; `UseDefaultInspectionHeight` |
+| Void | A gap in a barrier's shielding (seam, penetration, fixing), even where the thickness is sufficient: position (✕ on the floorplan), height above floor, description, reading, approximate size, notes, photos. Any void fails the barrier and opens its own follow-up. *Avoid:* hole, defect, leak. | Void, V1, V2… | `ShieldingVoid` (`VoidKey`), `VoidViewModel`; table `ShieldingVoids` |
+| Void test | A barrier's search for voids: Pass, Fail or Not tested as entered (any recorded void makes it Fail), method (scan with check source, x-ray, visual) and coverage (full; seams, joints and penetrations; spot). | Void Test | `ShieldingVerificationBarriers.VoidTestResult`, `VoidTestMethod`, `VoidTestCoverage`; `VoidTestResults`, `VoidTestMethods`, `VoidTestCoverages`; `BarrierVoidTestViewModel` |
+| Void baseline / void threshold | The reading through intact shielding (default: the median shielded reading of the barrier's points; editable) and the reading above which a void is suspected: the lower of factor × baseline (factor 2, editable) and the expected reading through the specification + 10 % plus background. *Avoid:* baseline (alone); see Overloaded words. | Baseline reading; × baseline; Threshold | `VoidBaseline`, `VoidThresholdFactor`, `VoidThreshold`; `ShieldingVerificationSections.EvaluateVoidTest`, `VoidTestEvaluation` |
+| Suggested void | A measurement point whose shielded reading is above the void threshold, offered to record as a void. | Suggested voids; Record as Void | `VoidTestEvaluation.SuggestedPoints`, `SuggestedVoidViewModel` |
+| Place Voids | The Measurements-tab mode in which clicking a wall records a void there; listed barriers use Add Void. | Place Voids; Add Void | `ShieldingVerificationEditorViewModel.IsPlacingVoids`, `AddVoidTo` |
+| Void marker | A red ✕ on the floorplan with the void's label. *Avoid:* pin. | | `FloorplanMarkerState.Void`, `FloorplanMarkerRenderer` |
+| Verification photo | A photo of a verification, a measurement point, an inspection item or a void, copied into `Assets/Shielding/Verifications/<id>/` (portable path) and saved with backups. *Avoid:* image (that is DICOM), picture. | Photos; Add Photos | `ShieldingVerificationPhoto` (`OwnerKind`, `OwnerKey`), `PhotoOwnerKinds`, `VerificationPhotoStore`, `PhotoListViewModel`; table `ShieldingVerificationPhotos` |
+| Point key | A measurement point's stable id across saves (rows are replaced), used by its photos. | | `ShieldingVerificationPoints.PointKey` |
 
 ## DICOM and images
 
@@ -283,7 +296,8 @@ use the **canonical term**.
 | Data folder | The per-user folder holding the database, assets, protocols, logs and backups. | Open Data Folder | `GlobalConfig.appFolder`; `%APPDATA%\Olympus\Olympus2` |
 | Asset folder | `Assets/` inside the data folder: photos, attached reports, resources, shielding images. | | `GlobalConfig.assetsRoot` |
 | Portable path | A path stored relative to the asset folder. | | `ToStoredAssetPath`, `ResolveAssetPath` |
-| Backup | A copy of the database in `Backups/`: automatic (start-up, exit) or manual. | Admin › Backups | `BackupService` |
+| Backup | A copy of the database in `Backups/`: automatic (start-up, exit) or manual, with its assets file beside it when there are files to include. | Admin › Backups | `BackupService` |
+| Backup assets file | The ZIP written beside a backup (`<backup> assets.zip`) holding the asset folders backups include (shielding verification photos); restored with the backup, pruned with it. | | `BackupService.AssetsPathFor`, `WriteAssets`, `RestoreAssets`, `IncludedAssetFolders`; `BackupInfo.HasAssets` |
 | Safety copy | The backup of the current database taken just before a restore. | | `BackupService.Restore` |
 | Log | Daily text log in `Logs/`, kept 14 days. | | `LogService` |
 | Audit trail | Append-only record of who changed what, when, with old and new values. One row is an audit entry. | Admin › Audit Trail | `AuditTrail`; table `AuditLog` |
@@ -313,7 +327,7 @@ Words that mean several things. Always qualify them.
 | session | test session; time signed in is a "sign-in" |
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
-| baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model; keep them distinct |
+| baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
 
 ---
 
