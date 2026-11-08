@@ -454,6 +454,10 @@
                                            IsVisible="{Binding ShowNoReports}" Text="No reports for this unit yet" />
                             </Grid>
                         </TabItem>
+
+                        <TabItem Header="Images">
+                            <views:UnitImagesPanel DataContext="{Binding Images}" />
+                        </TabItem>
                     </TabControl>
                 </Grid>
             </Border>

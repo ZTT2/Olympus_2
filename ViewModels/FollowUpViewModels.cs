@@ -18,12 +18,16 @@ namespace Olympus_2.ViewModels;
 /// <summary>An issue with the unit and site it concerns, for the Follow-ups list.</summary>
 public sealed class IssueRow
 {
-    public IssueRow(TestIssue issue, Units? unit, string? siteName)
+    public IssueRow(TestIssue issue, Units? unit, string? siteName, int artifactCount = 0)
     {
         Issue = issue;
         Unit = unit;
         SiteName = siteName;
+        ArtifactCount = artifactCount;
     }
+
+    /// <summary>Artifact records (image series) linked to this follow-up.</summary>
+    public int ArtifactCount { get; }
 
     public TestIssue Issue { get; }
     public Units? Unit { get; }
@@ -55,7 +59,8 @@ public partial class FollowUpsViewModel : PageViewModel
             .WithTextColumn("Days", r => r.DaysOpen, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Site told", r => r.Notified, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Responsible", r => r.Issue.Responsible, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Status", r => r.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Status", r => r.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Images", r => r.ArtifactCount, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
         Refresh();
     }
@@ -93,6 +98,7 @@ public partial class FollowUpsViewModel : PageViewModel
         Responsible = value?.Issue.Responsible;
         NotifiedText = value?.Issue.NotifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Resolution = value?.Issue.Resolution;
+        LoadArtifacts();
     }
 
     [RelayCommand]
@@ -105,11 +111,13 @@ public partial class FollowUpsViewModel : PageViewModel
             var manager = new EquipmentManager();
             var units = manager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
             var sites = manager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
-            foreach (var issue in TestIssues.Get(includeResolved: ShowResolved))
+            var issues = TestIssues.Get(includeResolved: ShowResolved);
+            var artifacts = ArtifactCounts(issues.Select(i => i.UnitId));
+            foreach (var issue in issues)
             {
                 units.TryGetValue(issue.UnitId, out var unit);
                 var site = unit?.SiteID is { } sid && sites.TryGetValue(sid, out var n) ? n : null;
-                Items.Add(new IssueRow(issue, unit, site));
+                Items.Add(new IssueRow(issue, unit, site, artifacts.GetValueOrDefault(issue.Id)));
             }
         }
         catch (Exception e)
@@ -128,6 +136,7 @@ public partial class FollowUpsViewModel : PageViewModel
                 Source.RowSelection!.SelectedIndex = new IndexPath(i);
                 break;
             }
+        if (keep is not null && Selected is null) Selected = Items.FirstOrDefault(i => i.Issue.Id == keep);
     }
 
     /// <summary>Saves severity, responsibility and the date the site was told.</summary>

@@ -112,8 +112,7 @@
         <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
                    IsVisible="{Binding !UnitSelected}" Text="Select a unit to see its images" />
         <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
-                   IsVisible="{Binding ShowEmpty}"
-                   Text="No image series yet. Use Add image series… here, or Save to unit… in the DICOM Viewer." />
+                   IsVisible="{Binding ShowEmpty}" Text="{Binding EmptyText}" />
 
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding UnitSelected}">
             <TextBlock Classes="Hint" Text="{Binding StorageText}" />

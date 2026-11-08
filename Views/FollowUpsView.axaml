@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:FollowUpsViewModel"
              x:Class="Olympus_2.Views.FollowUpsView">
@@ -74,6 +75,56 @@
                             </Button>
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
                                        IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+
+                            <Rectangle Classes="HDivider" />
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="ARTIFACT RECORDS" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasLinkedArtifacts}"
+                                           Text="No artifact records linked. Save one from the DICOM Viewer (Save to unit…, Artifact record) and link it here." />
+                                <ItemsControl ItemsSource="{Binding LinkedArtifacts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="img:ImageSeries">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Hint">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding StringFormat="{}{0} · {1} images">
+                                                                <Binding Path="ScanSetting" />
+                                                                <Binding Path="ImageCount" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="Outline" Content="Open"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenArtifactCommand}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Grid.Column="2" Classes="Ghost" Content="Unlink"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).UnlinkArtifactCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanLinkArtifact}">
+                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ArtifactCandidates}"
+                                              SelectedItem="{Binding SelectedArtifactCandidate}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="img:ImageSeries">
+                                                <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding LinkArtifactCommand}"
+                                            ToolTip.Tip="Link this artifact record of the unit to the follow-up">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Layers" />
+                                            <TextBlock Text="Link artifact record" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

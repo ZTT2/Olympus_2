@@ -110,6 +110,10 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
     public bool HasBaselineHistory => BaselineHistory.Count > 0;
     public bool ShowEmpty => UnitSelected && !HasSeries;
 
+    public string EmptyText => CanEdit
+        ? "No image series yet. Use Add image series… here, or Save to unit… in the DICOM Viewer."
+        : "No images have been shared for this unit yet.";
+
     public void Load(Units? unit, Sites? site)
     {
         _unit = unit;

@@ -130,11 +130,31 @@
                                IsVisible="{Binding !HasCheck}" Text="Select a check" />
                     <ListBox Grid.Row="1" ItemsSource="{Binding History}" IsVisible="{Binding HasCheck}">
                         <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="qc:QcRecord">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
-                                    <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Value, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Status}" />
+                            <DataTemplate x:DataType="vm:QcHistoryRow">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Record.Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
+                                    <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Record.Value, TargetNullValue='—'}" />
+                                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Record.Status}" />
+                                    <Panel Grid.Column="3">
+                                        <Button Classes="Ghost" Padding="6,0" Height="NaN" IsVisible="{Binding HasImages}"
+                                                ToolTip.Tip="Open the image series attached to this record"
+                                                Command="{Binding OpenImagesCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Eye" />
+                                                <TextBlock Text="Open images" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Ghost IconButton" IsVisible="{Binding CanAttach}"
+                                                ToolTip.Tip="Attach image series… (e.g. the daily water scan)">
+                                            <LucideIcon Kind="ImagePlus" />
+                                            <Button.Flyout>
+                                                <MenuFlyout>
+                                                    <MenuItem Header="Attach image series from DICOM files or a ZIP…" Command="{Binding AttachFilesCommand}" />
+                                                    <MenuItem Header="Attach image series from a folder…" Command="{Binding AttachFolderCommand}" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Panel>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

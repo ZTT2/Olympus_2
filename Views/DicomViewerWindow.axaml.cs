@@ -35,6 +35,13 @@ public partial class DicomViewerWindow : Window
         return window;
     }
 
+    /// <summary>Client accounts get a read-only viewer whose measurements aren't saved; everyone else can edit.</summary>
+    public static ViewerHostOptions OptionsForCurrentUser()
+    {
+        var client = GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        return new ViewerHostOptions(ReadOnly: client, SaveAnnotations: !client);
+    }
+
     /// <summary>
     /// Opens a saved image series in a new viewer window over the main window, read-only for client accounts, at
     /// <paramref name="sliceIndex"/> when given; <paramref name="compareWithBaseline"/> opens its baseline beside it.
@@ -42,8 +49,7 @@ public partial class DicomViewerWindow : Window
     public static async Task OpenAsync(ImageSeries series, int? sliceIndex = null, bool compareWithBaseline = false)
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner }) return;
-        var client = GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
-        var vm = new DicomViewerViewModel(new ViewerHostOptions(ReadOnly: client, SaveAnnotations: !client));
+        var vm = new DicomViewerViewModel(OptionsForCurrentUser());
         Show(owner, vm);
         await vm.OpenSavedAsync(series);
         if (sliceIndex is { } i) vm.ActivePane.ShowSlice(i, notify: false);

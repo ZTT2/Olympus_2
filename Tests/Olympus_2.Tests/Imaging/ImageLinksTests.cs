@@ -1,7 +1,12 @@
 using Avalonia.Headless.XUnit;
+using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Models.Qc;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
@@ -124,5 +129,116 @@ public class ImageLinksTests
         Assert.True(entry.HasImages);
         Assert.Equal("🖼 2", entry.ImageChipText);
         Assert.All(editor.Tests.Where(t => t.Definition.Id != first), t => Assert.False(t.HasImages));
+    }
+
+    // ------------------------------------------------------------------ B10: follow-ups and Daily QC
+
+    private static void SignInPhysicist() =>
+        GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
+
+    private static TestIssue OpenIssue(Units unit)
+    {
+        TestingTestData.CompleteSession(unit, new DateTime(2026, 11, 7), scale: 3.0);
+        return TestIssues.Get(unit.id!.Value).First();
+    }
+
+    [AvaloniaFact]
+    public async Task Follow_up_lists_linked_artifact_records()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var issue = OpenIssue(unit);
+        var artifact = await UnitImagesTests.SaveCt(unit.id!.Value, "Ring check", kind: SeriesKinds.Artifact,
+            description: "Ring artifact at the isocentre", issueId: issue.Id);
+        SignInPhysicist();
+
+        var page = new FollowUpsViewModel();
+
+        var row = page.Items.Single(r => r.Issue.Id == issue.Id);
+        Assert.Equal(1, row.ArtifactCount);
+        Assert.All(page.Items.Where(r => r.Issue.Id != issue.Id), r => Assert.Equal(0, r.ArtifactCount));
+        page.Selected = row;
+        Assert.Equal(new[] { artifact.Id }, page.LinkedArtifacts.Select(s => s.Id));
+        Assert.True(page.HasLinkedArtifacts);
+        Render(new Olympus_2.Views.FollowUpsView { DataContext = page });
+    }
+
+    /// <summary>Shows a view headlessly so runtime binding and TreeDataGrid pitfalls (CODEBASE.md §14.3) surface in tests.</summary>
+    private static void Render(Avalonia.Controls.Control view)
+    {
+        var window = new Avalonia.Controls.Window { Width = 1600, Height = 1000, Content = view };
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Link_artifact_record_to_follow_up_is_audited()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var issue = OpenIssue(unit);
+        var artifact = await UnitImagesTests.SaveCt(unit.id!.Value, "Ring check", kind: SeriesKinds.Artifact, description: "Ring artifact");
+        await UnitImagesTests.SaveCt(unit.id!.Value);   // a test series is not offered
+        SignInPhysicist();
+        var page = new FollowUpsViewModel();
+        page.Selected = page.Items.Single(r => r.Issue.Id == issue.Id);
+        Assert.Equal(new[] { artifact.Id }, page.ArtifactCandidates.Select(s => s.Id));
+
+        page.SelectedArtifactCandidate = page.ArtifactCandidates.Single();
+        page.LinkArtifactCommand.Execute(null);
+
+        Assert.Equal(issue.Id, ImageSeriesManager.Get(artifact.Id)!.TestIssueId);
+        Assert.Contains(AuditTrail.For(ImageSeriesManager.Entity, artifact.Id.ToString()), a => a.Field == "FollowUp");
+        Assert.Equal(1, page.Items.Single(r => r.Issue.Id == issue.Id).ArtifactCount);
+        Assert.Equal(new[] { artifact.Id }, page.LinkedArtifacts.Select(s => s.Id));
+        Assert.Empty(page.ArtifactCandidates);
+
+        page.UnlinkArtifactCommand.Execute(page.LinkedArtifacts.Single());
+        Assert.Null(ImageSeriesManager.Get(artifact.Id)!.TestIssueId);
+    }
+
+    [AvaloniaFact]
+    public async Task Qc_record_attach_links_series()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit(serial: "SYN-DEVICE");
+        var checkId = QualityControl.AddCheck(new QcCheck { UnitId = unit.id!.Value, Name = "Water CT number", LowLimit = -4, HighLimit = 4, Units = "HU" });
+        var record = QualityControl.Record(checkId, DateTime.Today, 1.2, "Tester");
+        using var t = new TempFolder();
+        SyntheticDicom.WriteCtSeries(t.Path, 2, size: 16);
+        var scan = await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, TestContext.Current.CancellationToken);
+
+        var dialog = new SaveSeriesViewModel(new DialogManager(), scan.Series,
+            new SaveSeriesContext(unit.id!.Value, null, SeriesKinds.Test, QcRecordId: record.Id)) { IsPhantomConfirmed = true };
+        dialog.Rows[0].ScanSetting = "Daily water";
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(dialog.ValidationMessage);
+        var saved = Assert.Single(ImageSeriesManager.ForQcRecord(record.Id));
+        Assert.Equal("Daily water", saved.ScanSetting);
+        Assert.Null(saved.TestSessionId);
+    }
+
+    [AvaloniaFact]
+    public async Task Qc_row_shows_open_images_when_linked()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var checkId = QualityControl.AddCheck(new QcCheck { UnitId = unit.id!.Value, Name = "Water CT number", LowLimit = -4, HighLimit = 4, Units = "HU" });
+        var linked = QualityControl.Record(checkId, DateTime.Today, 1.2, "Tester");
+        var plain = QualityControl.Record(checkId, DateTime.Today.AddDays(-1), 0.4, "Tester");
+        await UnitImagesTests.SaveCt(unit.id!.Value, "Daily water", qcRecordId: linked.Id);
+        SignInPhysicist();
+
+        var page = new QualityControlViewModel();
+
+        Assert.Equal(checkId, page.SelectedCheck?.Check.Id);
+        var row = page.History.Single(h => h.Record.Id == linked.Id);
+        Assert.True(row.HasImages);
+        Assert.Equal(1, row.ImageCount);
+        Assert.False(page.History.Single(h => h.Record.Id == plain.Id).HasImages);
+        Assert.True(page.History.Single(h => h.Record.Id == plain.Id).CanAttach);
+        Render(new Olympus_2.Views.QualityControlView { DataContext = page });
     }
 }

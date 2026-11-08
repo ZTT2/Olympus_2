@@ -23,7 +23,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>Pre-fills and locks the unit, test session and kind (testing dialog, Daily QC, a unit's Images tab).</summary>
-public sealed record SaveSeriesContext(int UnitId, int? TestSessionId, string? Kind);
+public sealed record SaveSeriesContext(int UnitId, int? TestSessionId, string? Kind, int? QcRecordId = null);
 
 /// <summary>One imported series in the save dialog.</summary>
 public sealed partial class SaveSeriesRow : ObservableObject
@@ -392,7 +392,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
                 try
                 {
                     var result = await SeriesSaver.SaveAsync(new SaveSeriesRequest(row.Series, unitId, Kind, row.ScanSetting.Trim(), row.MarkBaseline,
-                        sessionId, tests, issueId, null, Description, Notes, row.Blackout, reason), progress, cts.Token);
+                        sessionId, tests, issueId, _context?.QcRecordId, Description, Notes, row.Blackout, reason), progress, cts.Token);
                     saved.Add(result.SeriesId);
                     row.Status = "Saved";
                     row.Include = false;   // a retry after a later failure must not save it twice

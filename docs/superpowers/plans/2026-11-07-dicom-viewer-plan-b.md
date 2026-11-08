@@ -234,8 +234,8 @@
 - Follow-ups: each row shows `ArtifactCount`; detail panel lists `ImageSeriesManager.ForIssue(id)` with *Open*; command *Link artifact record…* (choose from the unit's artifact records). An artifact record is linked to an **existing** follow-up only (follow-ups are created from failed test results; `TestIssues.SessionID` is required) — see Ruling R1.
 - Daily QC history row: *Attach image series…* (picker → scan → save dialog with `SaveSeriesContext(unit, null, Test)` and `QcRecordId`), *Open images* when `ForQcRecord` is not empty.
 
-- [ ] **Step 1: Failing tests:** `Follow_up_lists_linked_artifact_records`; `Link_artifact_record_to_follow_up_is_audited`; `Qc_record_attach_links_series`; `Qc_row_shows_open_images_when_linked`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Follow_up_lists_linked_artifact_records`; `Link_artifact_record_to_follow_up_is_audited`; `Qc_record_attach_links_series`; `Qc_row_shows_open_images_when_linked`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B11: Client Report Viewer › Images tab
 
@@ -243,8 +243,8 @@
 
 **Interfaces:** `UnitImagesViewModel` read-only: only *Open* (viewer with `ReadOnly = true, SaveAnnotations = false`) and *Download DICOM (ZIP)*. ZIP downloads by clients are written to the app log (`LogService.Info("[Olympus] Client <user> downloaded series <uid>")`).
 
-- [ ] **Step 1: Failing tests:** `Clients_see_only_their_sites_series`; `Clients_do_not_see_test_series_of_draft_sessions`; `Client_writes_are_refused` (Register, UpdateDetails, LinkSession, SetBaseline, Delete, SaveAnnotations → `UnauthorizedAccessException`); `Client_zip_of_other_site_is_refused`; `Client_viewer_is_read_only`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Clients_see_only_their_sites_series`; `Clients_do_not_see_test_series_of_draft_sessions`; `Client_writes_are_refused` (Register, UpdateDetails, LinkSession, SetBaseline, Delete, SaveAnnotations → `UnauthorizedAccessException`); `Client_zip_of_other_site_is_refused`; `Client_viewer_is_read_only`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `Image series: follow-ups, Daily QC and client access`.
 

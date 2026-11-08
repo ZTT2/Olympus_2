@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Qc;
 using Olympus_2.Services;
 using Olympus_2.Views;
@@ -87,6 +88,7 @@ public partial class QualityControlViewModel : PageViewModel
     {
         Dialog = new DialogManager();
         Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
+        Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         Toast = new ToastManager();
         try
         {
@@ -103,7 +105,7 @@ public partial class QualityControlViewModel : PageViewModel
     public ObservableCollection<Sites> Sites { get; } = new();
     public ObservableCollection<QcUnitRow> Units { get; } = new();
     public ObservableCollection<QcCheckRow> Checks { get; } = new();
-    public ObservableCollection<QcRecord> History { get; } = new();
+    public ObservableCollection<QcHistoryRow> History { get; } = new();
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
@@ -187,7 +189,11 @@ public partial class QualityControlViewModel : PageViewModel
         if (SelectedCheck?.Check.Id is not { } id) return;
         try
         {
-            foreach (var r in QualityControl.History(id).AsEnumerable().Reverse().Take(60)) History.Add(r);
+            var images = SelectedUnit?.Unit.id is { } unitId
+                ? ImageSeriesManager.ForUnit(unitId).Where(s => s.QcRecordId is not null).ToLookup(s => s.QcRecordId!.Value)
+                : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
+            foreach (var r in QualityControl.History(id).AsEnumerable().Reverse().Take(60))
+                History.Add(new QcHistoryRow(r, images[r.Id].ToList(), this));
         }
         catch (SqliteException e)
         {
