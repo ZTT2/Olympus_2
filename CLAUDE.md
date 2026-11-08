@@ -19,9 +19,8 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
     then `dotnet test Olympus_2.sln --no-build -nologo --logger "console;verbosity=minimal" --filter "FullyQualifiedName~Name"`
   - Finish: `dotnet build Olympus_2.sln -nologo -v q --no-incremental` (0 errors, 0 warnings)
     then the full `dotnet test … --no-build -nologo --logger "console;verbosity=minimal"`.
-  - All tests must pass (the full run takes well under a minute). **Report counts, never
-    paste output**, unless something fails — then quote only the failing test's message
-    and first stack frames.
+  - All tests must pass. **Report counts, never paste output**, unless something fails —
+    then quote only the failing test's message and first stack frames.
 - **Commit** on `master` after every green build: `git add -A; git commit -m "Area: one-line summary"`.
   No `git status` / `git diff` dumps; report the short hash.
 
