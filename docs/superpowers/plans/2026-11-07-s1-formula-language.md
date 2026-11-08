@@ -1,6 +1,17 @@
 # S1 — Formula Language Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+## Execution method (decided 2026-11-07): subagent-driven, Opus lead
+
+- **The main chat (Opus) is the lead architect** (`CLAUDE.md` §2): it reads this plan and the spec once, dispatches one implementer sub-agent per task, reviews each task's result, then **builds and runs the tests itself** with Desktop Commander (`CLAUDE.md` §0) before committing. Sub-agents do not build, test or commit.
+- **Implementer briefs are self-contained and small**: paste the task's own section of this plan (Files, Interfaces, Steps) plus the Global Constraints, and *only* the excerpts of neighbouring tasks' Interfaces blocks the task consumes. Do not paste the spec, the guide, `CODEBASE.md`, `glossary.md` or `architecture.md`; point at the exact line ranges to read with `grep -n`/`sed -n` instead.
+- **Model choice**: Sonnet for Tasks 1, 3, 4, 5, 6, 7 and the Task 10 doc edits (well-specified by tests and signatures); Opus for Tasks 2 (parser), 8 (MathBlock layout) and 9 (FormulaEditor control), and for any task whose reviewer rejects it twice.
+- **Sub-agents return ≤ 10 lines**: files touched, public signatures added if they differ from the plan, anything they could not do. Never file contents, diffs or test output.
+- **Reviewer sub-agent per task** (Sonnet): reads the task section and the diff (`git diff` limited to the task's files), checks signatures against the Interfaces block and tests against the Step 1 list, and returns ≤ 10 lines: approve / reject with the exact mismatch. The lead fixes trivial mismatches itself rather than re-dispatching.
+- **Token discipline**: the lead posts one-line status per `CLAUDE.md` §3; reads test output only for failures; never dumps files into the main chat; keeps the task list current; one `--no-incremental` build and one full run at the end of Task 10, incremental and filtered runs in between.
+- **Accuracy over speed**: every task ends green before the next starts; a red task is fixed by the implementer that wrote it (same brief + the failing test's message), not patched blind by the lead.
+
 
 **Goal:** A pure, tested formula language (Typst-math subset with `{path}` references) with evaluator, validator, typesetter, an Avalonia `MathBlock` control and a colour-coded `FormulaEditor` control, plus the embedded language guide — ready for S2 to replace `TestEvaluator`.
 
