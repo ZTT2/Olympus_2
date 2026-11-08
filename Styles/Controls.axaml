@@ -8,67 +8,108 @@
     </Style>
 
     <!-- ===== Text roles ===== -->
-    <Style Selector="TextBlock.PageTitle">
+    <Style Selector=":is(TextBlock).PageTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeHeadline}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
-    <Style Selector="TextBlock.Title">
+    <Style Selector=":is(TextBlock).Title">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <Style Selector="TextBlock.SectionTitle">
+    <Style Selector=":is(TextBlock).SectionTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
-    <Style Selector="TextBlock.PanelTitle">
+    <Style Selector=":is(TextBlock).PanelTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="TextBlock.GroupLabel">
+    <Style Selector=":is(TextBlock).GroupLabel">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
-    <Style Selector="TextBlock.Body">
+    <Style Selector=":is(TextBlock).Body">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="TextBlock.Secondary">
+    <Style Selector=":is(TextBlock).Secondary">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
-    <Style Selector="TextBlock.FieldLabel">
+    <Style Selector=":is(TextBlock).FieldLabel">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
-    <Style Selector="TextBlock.FieldValue">
+    <Style Selector=":is(TextBlock).FieldValue">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <Style Selector="TextBlock.StatValue">
+    <Style Selector=":is(TextBlock).StatValue">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
-    <Style Selector="TextBlock.Hint">
+    <Style Selector=":is(TextBlock).Hint">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
     </Style>
 
-    <!-- Count rows (label left, value right) used in the site summary -->
+    
+    <Style Selector=":is(TextBlock).TileValue">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <!-- Title of a list item (Body size, trimmed) -->
+    <Style Selector=":is(TextBlock).ItemTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!-- Intro sentence at the top of a panel -->
+    <Style Selector=":is(TextBlock).PanelIntro">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="20,12" />
+    </Style>
+    <!-- Empty value ("—", "Not set") -->
+    <Style Selector=":is(TextBlock).FieldValue.Empty">
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+    <!-- Inline error message under a field or panel -->
+    <Style Selector=":is(TextBlock).ErrorText">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Metric rows (label left, value right) in performance panels -->
+    <Style Selector="Grid.MetricRow">
+        <Setter Property="Margin" Value="0,8" />
+        <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceMd}" />
+    </Style>
+    <Style Selector="Grid.MetricRow > TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+<!-- Count rows (label left, value right) used in the site summary -->
     <Style Selector="Grid.CountRow">
         <Setter Property="Margin" Value="0,2" />
     </Style>
@@ -120,6 +161,116 @@
         <Setter Property="Height" Value="1" />
         <Setter Property="Fill" Value="{DynamicResource BorderColor}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="Rectangle.HDivider.Subtle">
+        <Setter Property="Fill" Value="{DynamicResource BorderColor60}" />
+    </Style>
+
+    <!-- Callout: inset note inside a panel; .Warning for something the user must not miss -->
+    <Style Selector="Border.Callout">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.Callout.Warning">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
+    </Style>
+
+    <!-- EmptyState: centred message (icon, text, optional action) for a list or panel with nothing in it -->
+    <Style Selector="StackPanel.EmptyState">
+        <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource PanelPadding}" />
+    </Style>
+    <Style Selector="StackPanel.EmptyState > LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeLg}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+    <Style Selector="StackPanel.EmptyState > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Search / filter icon inside a filter box -->
+    <Style Selector="LucideIcon.FilterIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Initials circle (assignee) -->
+    <Style Selector="Border.Avatar">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.Avatar TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+
+    <!-- StatusBadge: pill with a state colour. Optional 12 px LucideIcon first in a horizontal StackPanel.
+         The theme's palette is grayscale, so only Fail and Accent are coloured; Pass and Warning rely on
+         their icons (CircleCheck, TriangleAlert). -->
+    <Style Selector="Border.StatusBadge">
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource BadgeIconSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pass">
+        <Setter Property="Background" Value="{DynamicResource SuccessColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor60}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pass TextBlock, Border.StatusBadge.Pass LucideIcon, Border.StatusBadge.Warning TextBlock, Border.StatusBadge.Warning LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Fail">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Fail TextBlock, Border.StatusBadge.Fail LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Warning">
+        <Setter Property="Background" Value="{DynamicResource WarningColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pending TextBlock, Border.StatusBadge.Pending LucideIcon, Border.StatusBadge.Neutral TextBlock, Border.StatusBadge.Neutral LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Accent">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Accent TextBlock, Border.StatusBadge.Accent LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
     </Style>
 
     <!-- ===== Buttons ===== -->

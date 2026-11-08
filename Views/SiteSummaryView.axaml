@@ -12,11 +12,6 @@
              x:DataType="vm:SiteSummaryViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.TileValue">
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-        </Style>
     </UserControl.Styles>
 
     <shadUi:Card Width="1280" HorizontalAlignment="Center" VerticalAlignment="Center">
