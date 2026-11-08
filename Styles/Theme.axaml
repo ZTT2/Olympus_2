@@ -343,6 +343,7 @@
     <x:Double x:Key="EditorTabBodyHeight">520</x:Double>
     <!-- Right margin that keeps content clear of a vertical scrollbar -->
     <x:Double x:Key="ScrollGutter">12</x:Double>
+    <Thickness x:Key="ScrollGutterMargin">0,0,12,0</Thickness>
     <!-- Fixed width of a label column in a detail list -->
     <x:Double x:Key="DetailLabelWidth">160</x:Double>
     <!-- Right-hand side panel and inspector widths -->
