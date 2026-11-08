@@ -74,20 +74,30 @@ public static class FormulaFunctions
     /// <summary>The "Unknown function" message, with the nearest name (distance ≤ 2) as a suggestion.</summary>
     public static string UnknownFunctionMessage(string name)
     {
+        var best = NearestName(name, All.Select(f => f.Name));
+        return best is not null
+            ? $"Unknown function \"{name}\" — did you mean \"{best}\"?"
+            : $"Unknown function \"{name}\"";
+    }
+
+    /// <summary>
+    /// The candidate closest to <paramref name="name"/> by edit distance, when it is within
+    /// min(2, length / 2) edits; otherwise null. Shared by every "did you mean" suggestion.
+    /// </summary>
+    internal static string? NearestName(string name, IEnumerable<string> candidates)
+    {
         string? best = null;
         var bestDistance = int.MaxValue;
-        foreach (var f in All)
+        foreach (var candidate in candidates)
         {
-            var d = Levenshtein(name, f.Name);
+            var d = Levenshtein(name, candidate);
             if (d < bestDistance)
             {
                 bestDistance = d;
-                best = f.Name;
+                best = candidate;
             }
         }
-        return best is not null && bestDistance <= Math.Min(2, name.Length / 2)
-            ? $"Unknown function \"{name}\" — did you mean \"{best}\"?"
-            : $"Unknown function \"{name}\"";
+        return best is not null && bestDistance <= Math.Min(2, name.Length / 2) ? best : null;
     }
 
     public static FormulaResult Invoke(string name, IReadOnlyList<FormulaValue> args) => InvokeNamed(name, args, null);
