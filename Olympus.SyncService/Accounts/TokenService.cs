@@ -30,6 +30,7 @@ public sealed class TokenService
     private readonly TimeProvider _time;
     // A real hash to check against when the user name is unknown, so both failures take the same time.
     private readonly string _dummyHash;
+    internal string DummyHash => _dummyHash;
 
     public TokenService(SqliteDatabase db, AccountStore accounts, IOptions<SyncOptions> options, TimeProvider time)
     {

@@ -98,6 +98,6 @@ public sealed partial class BlobStore
     private string PathFor(string sha256) =>
         System.IO.Path.Combine(_root, sha256.Substring(0, 2), sha256.Substring(2, 2), sha256);
 
-    [GeneratedRegex("^[0-9a-f]{64}$")]
+    [GeneratedRegex("^[0-9a-f]{64}\\z")]
     private static partial Regex HashPattern();
 }

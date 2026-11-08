@@ -10,6 +10,7 @@ public sealed record BootstrapRequest(string? Username, string? Password);
 public sealed record LoginRequest(string? Username, string? Password, string? DeviceName);
 public sealed record RefreshRequest(string? RefreshToken);
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
+public sealed record ForcedPasswordRequest(string? Username, string? CurrentPassword, string? NewPassword);
 public sealed record FileCheckRequest(string[]? Hashes);
 
 public static class SyncEndpoints
@@ -27,9 +28,8 @@ public static class SyncEndpoints
         {
             if (string.IsNullOrWhiteSpace(request.Username) || (request.Password?.Length ?? 0) < MinPasswordLength)
                 return Error(400, "invalid_request");
-            if (accounts.Any()) return Error(409, "already_bootstrapped");
             var hash = PasswordHashing.Hash(request.Password!, options.Value.PasswordIterations);
-            return accounts.Create(request.Username.Trim(), hash, AccessLevel.Administrator, false) is { } created
+            return accounts.CreateFirst(request.Username.Trim(), hash, AccessLevel.Administrator) is { } created
                 ? Results.Json(new { accountUid = created.AccountUid }, statusCode: 201)
                 : Error(409, "already_bootstrapped");
         });
@@ -44,6 +44,19 @@ public static class SyncEndpoints
                 SignInStatus.PasswordChangeRequired => Error(403, "password_change_required"),
                 _ => Error(401, "invalid_credentials")
             };
+        });
+
+        // Needs no token: an account flagged "password change required" cannot sign in, so this is its only way in (§10.3).
+        app.MapPost("/auth/password", (ForcedPasswordRequest request, AccountStore accounts, TokenService tokens, IOptions<SyncOptions> options) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Username) || request.CurrentPassword is null) return Error(400, "invalid_request");
+            if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
+            var account = accounts.FindByUsername(request.Username);
+            var ok = PasswordHashing.Verify(request.CurrentPassword, account?.PasswordHash ?? tokens.DummyHash);
+            if (account is null || account.Disabled || !ok) return Error(401, "invalid_credentials");
+            accounts.SetPassword(account.AccountUid, PasswordHashing.Hash(request.NewPassword!, options.Value.PasswordIterations));
+            tokens.RevokeOtherDevices(account.AccountUid, "");
+            return Results.NoContent();
         });
 
         app.MapPost("/auth/refresh", (RefreshRequest request, TokenService tokens) =>

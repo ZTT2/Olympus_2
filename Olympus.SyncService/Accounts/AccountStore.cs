@@ -25,15 +25,27 @@ public sealed class AccountStore
     }
 
     /// <summary>Adds an account. Returns null when the user name is taken (names compare without case).</summary>
-    public Account? Create(string username, string passwordHash, string accessLevel, bool passwordChangeRequired)
+    public Account? Create(string username, string passwordHash, string accessLevel, bool passwordChangeRequired) =>
+        Insert(username, passwordHash, accessLevel, passwordChangeRequired, onlyIfEmpty: false);
+
+    /// <summary>
+    /// Adds an account only when there is none yet. The check and the insert are one statement, so two requests at the
+    /// same time cannot both succeed. Returns null when an account exists.
+    /// </summary>
+    public Account? CreateFirst(string username, string passwordHash, string accessLevel) =>
+        Insert(username, passwordHash, accessLevel, false, onlyIfEmpty: true);
+
+    private Account? Insert(string username, string passwordHash, string accessLevel, bool passwordChangeRequired, bool onlyIfEmpty)
     {
         var account = new Account(Guid.NewGuid().ToString("D"), username, passwordHash, accessLevel, passwordChangeRequired, false);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO Accounts (AccountUid, UsernameKey, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled, CreatedAt)
-            VALUES ($uid, $key, $name, $hash, $level, $change, 0, $now)
+            SELECT $uid, $key, $name, $hash, $level, $change, 0, $now
+            WHERE $checkEmpty = 0 OR NOT EXISTS (SELECT 1 FROM Accounts)
             """;
+        command.Parameters.AddWithValue("$checkEmpty", onlyIfEmpty ? 1 : 0);
         command.Parameters.AddWithValue("$uid", account.AccountUid);
         command.Parameters.AddWithValue("$key", Key(username));
         command.Parameters.AddWithValue("$name", username);
@@ -43,14 +55,12 @@ public sealed class AccountStore
         command.Parameters.AddWithValue("$now", SqliteDatabase.ToText(_time.GetUtcNow()));
         try
         {
-            command.ExecuteNonQuery();
+            return command.ExecuteNonQuery() == 1 ? account : null;
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
         {
             return null;
         }
-
-        return account;
     }
 
     public Account? FindByUsername(string username) => Find("UsernameKey = $v", Key(username));

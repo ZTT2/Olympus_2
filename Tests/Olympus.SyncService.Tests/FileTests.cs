@@ -13,6 +13,16 @@ public sealed class FileTests : IDisposable
 
     public void Dispose() => _s.Dispose();
 
+    [Theory]
+    [InlineData("..", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    [InlineData("ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789", false)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", true)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n", false)]
+    public void IsValidHash_AcceptsOnlyLowercaseSha256Hex(string? hash, bool expected) =>
+        Assert.Equal(expected, Olympus.SyncService.Files.BlobStore.IsValidHash(hash));
+
     private static (byte[] Bytes, string Hash) Content(string text)
     {
         var bytes = Encoding.UTF8.GetBytes(text);

@@ -37,6 +37,35 @@ public sealed class AuthTests : IDisposable
     }
 
     [Fact]
+    public async Task Bootstrap_WithRequestsAtTheSameTime_CreatesOnlyOneAdministrator()
+    {
+        var requests = Enumerable.Range(0, 8)
+            .Select(i => Task.Run(() => _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Admin" + i, password = "long enough" })))
+            .ToArray();
+        var responses = await Task.WhenAll(requests);
+
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.All(responses.Where(r => r.StatusCode != HttpStatusCode.Created), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+    }
+
+    [Fact]
+    public async Task ForcedPasswordChange_NeedsNoTokenAndThenAllowsSignIn()
+    {
+        _s.AddAccount("newbie", AccessLevel.Physicist, passwordChangeRequired: true);
+
+        var wrong = await _s.Client.PostAsJsonAsync("/auth/password", new { username = "newbie", currentPassword = "nope", newPassword = "brand new pass" });
+        Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+        var weak = await _s.Client.PostAsJsonAsync("/auth/password", new { username = "newbie", currentPassword = ServiceFixture.Password, newPassword = "short" });
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+
+        var changed = await _s.Client.PostAsJsonAsync("/auth/password", new { username = "newbie", currentPassword = ServiceFixture.Password, newPassword = "brand new pass" });
+        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _s.LoginAsync("newbie")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _s.LoginAsync("newbie", "brand new pass")).StatusCode);
+    }
+
+    [Fact]
     public async Task Bootstrap_RefusesAShortPassword()
     {
         var response = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Admin", password = "short" });
