@@ -80,6 +80,9 @@ public class UserManagerTests
                 Assert.Throws<UnauthorizedAccessException>(() => users.SetPassword(id, "temp-pass"));
                 Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(users.GetUser(otherId)!));
                 Assert.Throws<UnauthorizedAccessException>(() => users.ChangePassword(otherId, "first-pass", "other-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("Practice", Array.Empty<string>()));
+                Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.SetLogo("logo.png"));
+                Assert.Throws<UnauthorizedAccessException>(PracticeBrandManager.RemoveLogo);
 
                 var promoted = users.GetUser(id)!;
                 promoted.AccessLevel = AccessLevels.Administrator;

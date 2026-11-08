@@ -1,0 +1,290 @@
+using Avalonia.Headless.XUnit;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.Integration;
+using SkiaSharp;
+
+namespace Olympus_2.Tests.Services;
+
+/// <summary>The practice brand: its table, the logo checks, access, the report letterhead and the backup of the logo.</summary>
+public class PracticeBrandTests
+{
+    private static void ResetLogos()
+    {
+        SqliteConnection.ClearAllPools();
+        if (Directory.Exists(PracticeBrandManager.LogoFolder)) Directory.Delete(PracticeBrandManager.LogoFolder, recursive: true);
+    }
+
+    private static string TempImage(int width, int height, SKEncodedImageFormat format = SKEncodedImageFormat.Png)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        bitmap.Erase(new SKColor(30, 90, 160));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(format, 90);
+        var path = Path.Combine(Path.GetTempPath(), $"olympus-brand-{Guid.NewGuid():N}" + (format == SKEncodedImageFormat.Png ? ".png" : ".jpg"));
+        File.WriteAllBytes(path, data.ToArray());
+        return path;
+    }
+
+    private static byte[] PngBytes(int width, int height)
+    {
+        var path = TempImage(width, height);
+        try { return File.ReadAllBytes(path); }
+        finally { File.Delete(path); }
+    }
+
+    private static int AuditCount(TestDatabase db)
+    {
+        using var c = db.Open();
+        return (int)Db.ScalarLong(c, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'PracticeBrand'");
+    }
+
+    [Fact]
+    public void The_table_is_created_once_and_starts_empty()
+    {
+        using var db = TestDatabase.Create();
+        PracticeBrandManager.CreateTables();                       // a second start is a no-op
+        using (var c = db.Open())
+            Assert.Equal(1, Db.ScalarLong(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'PracticeBrand'"));
+        Assert.True(PracticeBrandManager.Get().IsEmpty);
+        Assert.Same(ReportLetterhead.None, PracticeBrandManager.LoadLetterhead());
+    }
+
+    [Fact]
+    public void Save_round_trips_trims_the_contact_lines_and_is_audited()
+    {
+        using var db = TestDatabase.Create();
+        PracticeBrandManager.Save("  Example Medical Physics LLC ", new[] { " 1 Main St ", "", "555-0100" });
+        var brand = PracticeBrandManager.Get();
+        Assert.Equal("Example Medical Physics LLC", brand.Name);
+        Assert.Equal(new[] { "1 Main St", "555-0100" }, brand.ContactLines);
+        Assert.False(brand.IsEmpty);
+        Assert.True(AuditCount(db) >= 2);
+
+        PracticeBrandManager.Save("", Array.Empty<string>());
+        Assert.True(PracticeBrandManager.Get().IsEmpty);
+    }
+
+    [Fact]
+    public void Save_refuses_too_many_or_too_long_text()
+    {
+        using var db = TestDatabase.Create();
+        Assert.Throws<ArgumentException>(() => PracticeBrandManager.Save("A", new[] { "1", "2", "3", "4" }));
+        Assert.Throws<ArgumentException>(() => PracticeBrandManager.Save(new string('x', 121), Array.Empty<string>()));
+        Assert.Throws<ArgumentException>(() => PracticeBrandManager.Save("A", new[] { new string('x', 101) }));
+        Assert.True(PracticeBrandManager.Get().IsEmpty);
+    }
+
+    [Fact]
+    public void Only_administrators_change_the_practice_brand_and_everyone_reads_it()
+    {
+        using var db = TestDatabase.Create();
+        var users = new UserManager();
+        var physicist = users.AddUser(new User { Username = "phys", FirstName = "Test", LastName = "phys", AccessLevel = AccessLevels.Physicist, Role = "Physicist" }, "first-pass");
+        var client = users.AddUser(new User { Username = "cli", FirstName = "Test", LastName = "cli", AccessLevel = AccessLevels.Client, Role = "Physicist" }, "first-pass");
+        foreach (var id in new[] { physicist, client })
+        {
+            GlobalConfig.currentUser = users.GetUser(id);
+            try
+            {
+                Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("X", Array.Empty<string>()));
+                Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.SetLogo("missing.png"));
+                Assert.Throws<UnauthorizedAccessException>(PracticeBrandManager.RemoveLogo);
+                Assert.True(PracticeBrandManager.Get().IsEmpty);   // reading is open to everyone
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    [Fact]
+    public void A_logo_that_is_not_an_image_or_is_too_large_is_refused()
+    {
+        using var db = TestDatabase.Create();
+        var text = Path.Combine(Path.GetTempPath(), $"olympus-brand-{Guid.NewGuid():N}.png");
+        var big = Path.Combine(Path.GetTempPath(), $"olympus-brand-{Guid.NewGuid():N}.png");
+        var wide = TempImage(8001, 1);
+        try
+        {
+            File.WriteAllText(text, "not an image");
+            File.WriteAllBytes(big, new byte[PracticeBrandManager.MaxLogoFileBytes + 1]);
+            Assert.Contains("PNG or JPEG", Assert.Throws<InvalidOperationException>(() => PracticeBrandManager.SetLogo(text)).Message);
+            Assert.Contains("2 MB", Assert.Throws<InvalidOperationException>(() => PracticeBrandManager.SetLogo(big)).Message);
+            Assert.Contains("8000", Assert.Throws<InvalidOperationException>(() => PracticeBrandManager.SetLogo(wide)).Message);
+            Assert.Throws<InvalidOperationException>(() => PracticeBrandManager.SetLogo(text + ".gone"));
+            Assert.Null(PracticeBrandManager.Get().LogoPath);
+        }
+        finally
+        {
+            foreach (var f in new[] { text, big, wide }) File.Delete(f);
+        }
+    }
+
+    [Fact]
+    public void A_wide_jpeg_is_stored_as_a_png_no_wider_than_1200_pixels_and_a_replaced_logo_file_is_deleted()
+    {
+        using var db = TestDatabase.Create();
+        ResetLogos();
+        var jpeg = TempImage(2400, 600, SKEncodedImageFormat.Jpeg);
+        var small = TempImage(300, 100);
+        try
+        {
+            PracticeBrandManager.SetLogo(jpeg);
+            var first = PracticeBrandManager.Get().LogoPath!;
+            Assert.StartsWith("Practice/logo-", first);
+            Assert.EndsWith(".png", first);
+            var firstFile = GlobalConfig.ResolveAssetPath(first)!;
+            using (var codec = SKCodec.Create(firstFile))
+            {
+                Assert.Equal(SKEncodedImageFormat.Png, codec.EncodedFormat);
+                Assert.Equal((1200, 300), (codec.Info.Width, codec.Info.Height));
+            }
+
+            PracticeBrandManager.SetLogo(small);                  // 300 px wide: kept as it is
+            var second = PracticeBrandManager.Get().LogoPath!;
+            Assert.NotEqual(first, second);
+            Assert.False(File.Exists(firstFile));
+            Assert.True(File.Exists(GlobalConfig.ResolveAssetPath(second)));
+
+            PracticeBrandManager.RemoveLogo();
+            Assert.Null(PracticeBrandManager.Get().LogoPath);
+            Assert.Empty(Directory.GetFiles(PracticeBrandManager.LogoFolder));
+            Assert.True(AuditCount(db) >= 3);
+        }
+        finally
+        {
+            File.Delete(jpeg);
+            File.Delete(small);
+            ResetLogos();
+        }
+    }
+
+    // ------------------------------------------------------------------ reports
+
+    private static IEnumerable<ReportLetterhead> Letterheads()
+    {
+        var png = PngBytes(600, 200);
+        yield return ReportLetterhead.None;
+        yield return new ReportLetterhead("Example Medical Physics LLC", Array.Empty<string>(), null);
+        yield return new ReportLetterhead(null, Array.Empty<string>(), png);
+        yield return new ReportLetterhead("Example Medical Physics LLC", new[] { "1 Main St", "555-0100", "physics@example.org" }, png);
+        yield return new ReportLetterhead("Example", new[] { new string('a', 60), new string('b', 60) }, new byte[] { 1, 2, 3 });   // unreadable logo
+    }
+
+    private static void AssertPdf(byte[] pdf)
+    {
+        Assert.True(pdf.Length > 1000);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [Fact]
+    public void Every_report_makes_a_pdf_with_no_letterhead_a_name_only_a_logo_only_and_a_full_letterhead()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var session = TestingTestData.CompleteSession(unit, DateTime.Today);
+        var dose = new DoseReport
+        {
+            SiteId = site.SiteID!.Value, PatientMrn = "MRN-1", ExamType = DoseReport.Ct, Method = DoseWorksheet.CtDlp,
+            Inputs = new Dictionary<string, string?> { ["ctdi"] = "10", ["length"] = "30" }
+        };
+        var design = new ShieldingDesign { Name = "Design", UnitID = unit.id };
+        foreach (var letterhead in Letterheads())
+        {
+            AssertPdf(TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead }));
+            AssertPdf(ShieldingReportService.GeneratePdf(new ShieldingReportData(site, unit, design, null, null) { Letterhead = letterhead }));
+            AssertPdf(DoseReportService.GeneratePdf(new DoseReportDisplay(dose, site.Name, new[] { unit }) { Letterhead = letterhead }));
+        }
+    }
+
+    [Fact]
+    public void A_two_page_test_report_and_a_two_test_visit_report_make_a_pdf_with_a_letterhead()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var session = TestingTestData.CompleteSession(unit, DateTime.Today);
+        session.Notes = string.Join("\n", Enumerable.Range(1, 150).Select(i => $"Note line {i}"));
+        var letterhead = new ReportLetterhead("Example Medical Physics LLC", new[] { "1 Main St" }, PngBytes(600, 200));
+        var two = TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead });
+        AssertPdf(two);
+
+        var other = TestingTestData.CompleteSession(unit, DateTime.Today);
+        var visit = TestReportService.GenerateCombinedPdf(new[]
+        {
+            new TestReportData(site, unit, session, null) { Letterhead = letterhead },
+            new TestReportData(site, unit, other, null) { Letterhead = letterhead }
+        }, "Visit");
+        AssertPdf(visit);
+    }
+
+    [Fact]
+    public void A_missing_logo_file_prints_without_the_logo_and_does_not_throw()
+    {
+        using var db = TestDatabase.Create();
+        ResetLogos();
+        var png = TempImage(300, 100);
+        try
+        {
+            PracticeBrandManager.Save("Example", new[] { "1 Main St" });
+            PracticeBrandManager.SetLogo(png);
+            Assert.NotNull(PracticeBrandManager.LoadLetterhead().Logo);
+
+            File.Delete(GlobalConfig.ResolveAssetPath(PracticeBrandManager.Get().LogoPath)!);
+            var letterhead = PracticeBrandManager.LoadLetterhead();
+            Assert.Null(letterhead.Logo);
+            Assert.Equal("Example", letterhead.Name);
+            Assert.Equal("Example", letterhead.CreatorName);
+            Assert.Equal("Olympus", ReportLetterhead.None.CreatorName);
+        }
+        finally
+        {
+            File.Delete(png);
+            ResetLogos();
+        }
+    }
+
+    // ------------------------------------------------------------------ backup
+
+    [AvaloniaFact]
+    public void Backups_include_the_practice_folder_and_a_restore_brings_the_logo_back()
+    {
+        Assert.Contains(PracticeBrandManager.AssetSubfolder, BackupService.IncludedAssetFolders);
+
+        using var db = TestDatabase.Create();
+        ResetLogos();
+        if (Directory.Exists(BackupService.Folder))
+            foreach (var file in Directory.GetFiles(BackupService.Folder)) File.Delete(file);
+        var png = TempImage(300, 100);
+        try
+        {
+            PracticeBrandManager.Save("Example", Array.Empty<string>());
+            PracticeBrandManager.SetLogo(png);
+            var stored = PracticeBrandManager.Get().LogoPath!;
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+            Assert.True(backup.HasAssets);
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath))
+                Assert.Contains(stored, zip.Entries.Select(e => e.FullName));
+
+            ResetLogos();
+            Assert.Null(PracticeBrandManager.LoadLetterhead().Logo);    // the database points to a file that is gone
+            Assert.Equal("Example", PracticeBrandManager.LoadLetterhead().Name);
+
+            BackupService.Restore(backup.Path, DateTime.Now);
+            Assert.True(File.Exists(GlobalConfig.ResolveAssetPath(stored)));
+        }
+        finally
+        {
+            File.Delete(png);
+            ResetLogos();
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(BackupService.Folder))
+                foreach (var file in Directory.GetFiles(BackupService.Folder)) File.Delete(file);
+        }
+    }
+}

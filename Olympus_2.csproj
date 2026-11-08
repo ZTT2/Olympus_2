@@ -49,6 +49,8 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+        <!-- Direct reference at the version Avalonia.Skia already brings (LiveCharts asks for 2.88.9; the higher one wins). -->
+        <PackageReference Include="SkiaSharp" Version="3.119.4" />
         <PackageReference Include="QuestPDF" Version="2026.9.1" />
         <PackageReference Include="ShadUI" Version="0.2.4" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" Version="12.0.0.7" />

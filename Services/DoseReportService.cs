@@ -29,6 +29,9 @@ public sealed class DoseReportDisplay
     }
 
     public DoseReport Report { get; }
+
+    /// <summary>The practice brand printed at the top of the first page (glossary: report letterhead); none by default.</summary>
+    public ReportLetterhead Letterhead { get; set; } = ReportLetterhead.None;
     public string? SiteName { get; }
     public string UnitsText { get; }
     public IReadOnlyList<string> Inputs { get; }
@@ -66,11 +69,15 @@ public static class DoseReportService
                 page.Margin(0.6f, Unit.Inch);
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(s => s.FontSize(9).FontColor(Ink).FontFamily("Lato"));
-                page.Header().BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(6).Column(col =>
+                page.Header().Column(header =>
                 {
-                    col.Item().Text("PATIENT DOSIMETRY REPORT · CONFIDENTIAL").FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
-                    col.Item().Text(d.Title).FontSize(13).SemiBold();
-                    col.Item().Text(d.SiteName ?? "").FontColor(Muted);
+                    header.Item().ShowOnce().Element(l => ReportLetterhead.Compose(l, d.Letterhead));
+                    header.Item().BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(6).Column(col =>
+                    {
+                        col.Item().Text("PATIENT DOSIMETRY REPORT · CONFIDENTIAL").FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
+                        col.Item().Text(d.Title).FontSize(13).SemiBold();
+                        col.Item().Text(d.SiteName ?? "").FontColor(Muted);
+                    });
                 });
                 page.Content().PaddingVertical(10).Column(col =>
                 {
@@ -96,7 +103,7 @@ public static class DoseReportService
                     });
                 });
             }))
-            .WithMetadata(new DocumentMetadata { Title = d.Title, Author = d.PhysicistText, Creator = "Olympus", Producer = "Olympus (QuestPDF)" })
+            .WithMetadata(new DocumentMetadata { Title = d.Title, Author = d.PhysicistText, Creator = d.Letterhead.CreatorName, Producer = "Olympus (QuestPDF)" })
             .GeneratePdf(ms);
         return ms.ToArray();
     }
