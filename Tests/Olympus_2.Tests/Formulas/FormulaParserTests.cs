@@ -197,6 +197,7 @@ public class FormulaParserTests
     public void Two_bare_numbers_are_an_error_but_a_number_next_to_a_variable_is_not()
     {
         Assert.Equal("F101", ParseError("2 3").Code);
+        Assert.Equal(6, Num("(2) 3"));
         Assert.Equal("(2 * {x})", Parsed("2 {x}"));
         Assert.Equal("({x} * 3)", Parsed("{x} 3"));
     }

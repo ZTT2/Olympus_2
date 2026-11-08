@@ -44,10 +44,16 @@ public sealed class SuiteTestResult
     public FormulaError? Error { get; }
 
     /// <summary>
-    /// True when the physicist marked the test as not performed. Never true for a test that is only
-    /// Incomplete because a test it needs was not performed: that is E307 and stays Incomplete (spec N5).
+    /// For a test that is Not performed only because a test it needs was not performed (E307): the name of the test the
+    /// physicist marked, the original source and not just the direct parent. Null for every other test.
     /// </summary>
-    public bool MarkedNotPerformed => Evaluation.Status == TestStatus.NotPerformed;
+    public string? PropagatedFrom { get; init; }
+
+    /// <summary>
+    /// True when the physicist marked the test as not performed. False for a test that is Not performed only
+    /// because a test it needs was not performed (board decision, spec §4.8; see <see cref="PropagatedFrom"/>).
+    /// </summary>
+    public bool MarkedNotPerformed => Evaluation.Status == TestStatus.NotPerformed && PropagatedFrom is null;
 }
 
 /// <summary>
@@ -72,8 +78,8 @@ public static class SuiteTestEvaluator
 
     /// <summary>
     /// Evaluates every test of a resolved suite in dependency order (spec §4.8) and returns the results in suite
-    /// order. A test that reads a test which has no result is Incomplete (E306); a test that reads a test the
-    /// physicist marked as not performed is Incomplete with E307; neither sets the not performed mark (spec N5).
+    /// order. A test that reads a test which has no result is Incomplete (E306); a test that reads a test that is
+    /// Not performed, marked or itself propagated, is Not performed too with E307 naming the marked test (board decision).
     /// </summary>
     /// <param name="valuesByTest">The entered values of each test by test id; a missing test has none.</param>
     /// <param name="notPerformed">Ids of the tests the physicist marked as not performed.</param>
@@ -129,6 +135,17 @@ public static class SuiteTestEvaluator
     private static SuiteTestResult Incomplete(SuiteTest test, FormulaError error) =>
         Make(test, null, TestStatus.Incomplete, error.Message, error);
 
+    /// <summary>The test reads a test that is Not performed, so it is Not performed too; the E307 message names the marked test.</summary>
+    private static SuiteTestResult Propagated(SuiteTest test, FormulaError error, FormulaScope scope)
+    {
+        var source = scope.Tests.Values
+            .Where(o => o.State == OutcomeState.NotPerformed && error.Message.Contains($"\"{o.Name}\"", StringComparison.Ordinal))
+            .Select(o => o.Name)
+            .FirstOrDefault() ?? test.Name;
+        return new SuiteTestResult(test.Id, test.Name, new TestEvaluation(null, TestStatus.NotPerformed, error.Message), null, null, null, null, error)
+            { PropagatedFrom = source };
+    }
+
     private static SuiteTestResult Numeric(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others)
     {
@@ -168,18 +185,23 @@ public static class SuiteTestEvaluator
                     TestStatus.NotPerformed => OutcomeState.NotPerformed,
                     _ => OutcomeState.Incomplete
                 };
-                scope.Tests[id] = new TestOutcome(other.TestName, state, other.StoredValue);
+                scope.Tests[id] = new TestOutcome(other.PropagatedFrom ?? other.TestName, state, other.StoredValue);
             }
         }
+
+        SuiteTestResult Stop(FormulaError error) => error.Code == "E307" ? Propagated(test, error, scope) : Incomplete(test, error);
 
         var formula = FormulaParser.Parse(test.Formula);
         if (formula.Root is null)
             return Incomplete(test, formula.Errors.Count > 0 ? formula.Errors[0] : new FormulaError("F101", "The test has no formula", 0, 0));
 
         var evaluated = FormulaEvaluator.Evaluate(formula.Root, scope);
-        if (evaluated.Error is not null) return Incomplete(test, evaluated.Error);
+        if (evaluated.Error is not null) return Stop(evaluated.Error);
         if (evaluated.Number is not { } raw)
             return Incomplete(test, new FormulaError("E300", "The formula must give a number", formula.Root.Start, formula.Root.Length));
+
+        if (!double.IsFinite(raw))
+            return Incomplete(test, new FormulaError("E305", "Result is not a finite number", formula.Root.Start, formula.Root.Length));
 
         var decimals = Math.Clamp(test.Decimals, 0, MaxDecimals);
         var compared = Math.Round(raw, decimals, MidpointRounding.ToEven);
@@ -199,7 +221,7 @@ public static class SuiteTestEvaluator
         if (!string.IsNullOrWhiteSpace(test.Limits?.Pass))
         {
             var pass = FormulaEvaluator.Evaluate(test.Limits!.Pass, scope);
-            if (pass.Error is not null) return Incomplete(test, pass.Error);
+            if (pass.Error is not null) return Stop(pass.Error);
             if (pass.Value is not { IsBoolean: true } flag)
                 return Incomplete(test, new FormulaError("E300", "pass must be a true/false formula", 0, 0));
             passed = flag.Boolean;
@@ -209,15 +231,23 @@ public static class SuiteTestEvaluator
             if (!string.IsNullOrWhiteSpace(test.Limits?.Min))
             {
                 var min = FormulaEvaluator.Evaluate(test.Limits!.Min, scope);
-                if (min.Error is not null) return Incomplete(test, min.Error);
-                limitMin = min.Number;
+                if (min.Error is not null) return Stop(min.Error);
+                if (min.Number is not { } minValue)
+                    return Incomplete(test, new FormulaError("E300", "min must be a number", 0, 0));
+                if (!double.IsFinite(minValue))
+                    return Incomplete(test, new FormulaError("E305", "min is not a finite number", 0, 0));
+                limitMin = minValue;
             }
 
             if (!string.IsNullOrWhiteSpace(test.Limits?.Max))
             {
                 var max = FormulaEvaluator.Evaluate(test.Limits!.Max, scope);
-                if (max.Error is not null) return Incomplete(test, max.Error);
-                limitMax = max.Number;
+                if (max.Error is not null) return Stop(max.Error);
+                if (max.Number is not { } maxValue)
+                    return Incomplete(test, new FormulaError("E300", "max must be a number", 0, 0));
+                if (!double.IsFinite(maxValue))
+                    return Incomplete(test, new FormulaError("E305", "max is not a finite number", 0, 0));
+                limitMax = maxValue;
             }
 
             passed = TestFormat.WithinLimits(compared, limitMin, limitMax);

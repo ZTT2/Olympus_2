@@ -200,7 +200,7 @@ public static class FormulaParser
                 }
                 else if (StartsOperand(Current))
                 {
-                    if (left is NumberExpr && Current.Kind == TokenKind.Number)
+                    if (left is NumberExpr && Current.Kind == TokenKind.Number && _pos > 0 && _tokens[_pos - 1].Kind == TokenKind.Number)
                         throw Unexpected(Current, "write 2 times 3, not 2 3");
                     op = "*";
                 }

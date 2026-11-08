@@ -18,7 +18,8 @@ namespace Olympus_2.Tests.Formulas;
 /// and <c>linearity</c> ("Per unit: …") tests is empty, and the wording of Incomplete reasons differs;
 /// (2) <c>cov</c> with a mean below 1e-12 but not zero: old Incomplete, new a value;
 /// (3) <c>linearity</c> with a target of zero or less: old Incomplete (a zero target is E302 now, so Incomplete too);
-/// (4) <c>linearity</c> with max + min of the per-unit readings equal to 0: old value 0, new Incomplete (E302).
+/// (4) <c>linearity</c> with max + min of the per-unit readings equal to 0: old value 0, new Incomplete (E302);
+/// (5) a reading that is not finite (<c>NaN</c>, <c>Infinity</c>, <c>1e400</c>): old Fail, new Incomplete (E305).
 /// </para>
 /// </summary>
 public class FormulaDifferentialTests
@@ -185,6 +186,20 @@ public class FormulaDifferentialTests
         var opposite = V("a=1", "b=-2");
         Assert.Equal(0, TestEvaluator.Evaluate(old, opposite).Value);
         Assert.Equal("E302", SuiteTestEvaluator.Evaluate(mapped, opposite, NoConstants).Error!.Code);
+    }
+
+    [Fact]
+    public void Accepted_difference_a_reading_that_is_not_finite()
+    {
+        var (old, mapped) = Pair(TestMethods.Value, 5, ("a", null));
+        foreach (var reading in new[] { "NaN", "Infinity", "1e400" })
+        {
+            var values = V("a=" + reading);
+            Assert.Equal(TestStatus.Fail, TestEvaluator.Evaluate(old, values).Status);
+            var result = SuiteTestEvaluator.Evaluate(mapped, values, NoConstants);
+            Assert.Equal(TestStatus.Incomplete, result.Evaluation.Status);
+            Assert.Equal("E305", result.Error!.Code);
+        }
     }
 
     // ------------------------------------------------------------------ cross-test differential

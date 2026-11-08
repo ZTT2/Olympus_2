@@ -199,44 +199,125 @@ public class CrossTestTests
     }
 
     [Fact]
-    public void A_test_marked_not_performed_makes_its_dependants_incomplete_with_E307_and_never_not_performed()
+    public void A_test_marked_not_performed_makes_its_dependants_not_performed_with_E307()
     {
         var results = RunSuite(AB(), Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" })), "a");
         Assert.Equal(TestStatus.NotPerformed, results["a"].Evaluation.Status);
         Assert.True(results["a"].MarkedNotPerformed);
 
         var b = results["b"];
-        Assert.Equal(TestStatus.Incomplete, b.Evaluation.Status);
+        Assert.Equal(TestStatus.NotPerformed, b.Evaluation.Status);
         Assert.Equal("E307", b.Error!.Code);
         Assert.Equal("Not performed: needs \"Output A\", which was not performed", b.Evaluation.Detail);
         Assert.False(b.MarkedNotPerformed);
+        Assert.Equal("Output A", b.PropagatedFrom);
         Assert.Null(b.Evaluation.Value);
         Assert.Null(b.StoredValue);
     }
 
+    private static SuiteTest[] Chain(int length)
+    {
+        var tests = new List<SuiteTest> { T("t0", "{x}", name: "Output 0") };
+        for (var i = 1; i < length; i++) tests.Add(T("t" + i, $"{{test.t{i - 1}.result}}", "y", name: "Output " + i));
+        return tests.ToArray();
+    }
+
+    private static Dictionary<string, string[]> ChainReadings(int length) =>
+        Enumerable.Range(0, length).ToDictionary(i => "t" + i, i => new[] { i == 0 ? "x=4" : "y=1" });
+
     [Fact]
-    public void A_propagated_E307_is_not_passed_on_as_not_performed()
+    public void Not_performed_passes_on_along_a_chain_and_names_the_marked_test()
     {
         var tests = new[] { T("a", "{x}", name: "Output A"), T("b", "{test.a.result}", "y", name: "Output B"), T("c", "{test.b.result}", "z", name: "Output C") };
         var results = RunSuite(tests, Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("c", new[] { "z=1" })), "a");
-        Assert.Equal("E307", results["b"].Error!.Code);
-        Assert.Equal("E306", results["c"].Error!.Code);
-        Assert.Equal(TestStatus.Incomplete, results["c"].Evaluation.Status);
+        foreach (var id in new[] { "b", "c" })
+        {
+            Assert.Equal("E307", results[id].Error!.Code);
+            Assert.Equal(TestStatus.NotPerformed, results[id].Evaluation.Status);
+            Assert.Equal("Not performed: needs \"Output A\", which was not performed", results[id].Evaluation.Detail);
+            Assert.Equal("Output A", results[id].PropagatedFrom);
+        }
+
         Assert.DoesNotContain(results.Values, r => r.TestId != "a" && r.MarkedNotPerformed);
     }
 
     [Fact]
-    public void A_session_with_a_propagated_E307_stays_incomplete_until_the_physicist_marks_the_dependant()
+    public void Not_performed_passes_on_through_a_chain_four_deep()
     {
-        var tests = AB();
-        var values = Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }));
-        var propagated = RunSuite(tests, values, "a");
-        Assert.Equal(TestStatus.Incomplete, TestStatus.Overall(propagated.Values.Select(r => r.Evaluation.Status)));
+        var results = RunSuite(Chain(5), ChainReadings(5), "t0");
+        for (var i = 1; i < 5; i++)
+        {
+            Assert.Equal(TestStatus.NotPerformed, results["t" + i].Evaluation.Status);
+            Assert.Equal("E307", results["t" + i].Error!.Code);
+            Assert.Contains("\"Output 0\"", results["t" + i].Evaluation.Detail);
+            Assert.False(results["t" + i].MarkedNotPerformed);
+        }
+    }
 
+    [Fact]
+    public void Not_performed_passes_on_down_a_diamond_with_two_paths_to_the_marked_test()
+    {
+        var tests = new[]
+        {
+            T("a", "{x}", name: "Output A"),
+            T("b", "{test.a.result}", "y", name: "Output B"),
+            T("c", "{test.a.result}", "y", name: "Output C"),
+            T("d", "{test.b.result} + {test.c.result}", "y", name: "Output D")
+        };
+        var values = Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("c", new[] { "y=1" }), ("d", new[] { "y=1" }));
+        var results = RunSuite(tests, values, "a");
+        foreach (var id in new[] { "b", "c", "d" })
+        {
+            Assert.Equal(TestStatus.NotPerformed, results[id].Evaluation.Status);
+            Assert.Equal("Output A", results[id].PropagatedFrom);
+            Assert.False(results[id].MarkedNotPerformed);
+        }
+    }
+
+    [Fact]
+    public void A_dependant_that_reads_one_marked_and_one_normal_test_is_not_performed()
+    {
+        var tests = new[] { T("a", "{x}", name: "Output A"), T("n", "{x}", name: "Output N"), T("d", "{test.n.result} + {test.a.result}", "y", name: "Output D") };
+        var results = RunSuite(tests, Readings(("a", new[] { "x=4" }), ("n", new[] { "x=2" }), ("d", new[] { "y=1" })), "a");
+        Assert.Equal(TestStatus.NotPerformed, results["d"].Evaluation.Status);
+        Assert.Equal("Output A", results["d"].PropagatedFrom);
+    }
+
+    [Fact]
+    public void A_missing_reading_in_a_dependant_of_a_not_performed_test_is_still_incomplete()
+    {
+        var results = RunSuite(AB(), Readings(("a", new[] { "x=4" })), "a");
+        Assert.Equal(TestStatus.Incomplete, results["b"].Evaluation.Status);
+        Assert.Equal("E301", results["b"].Error!.Code);
+    }
+
+    [Fact]
+    public void A_session_with_a_marked_test_and_its_dependants_is_not_held_up_by_them()
+    {
+        var tests = new[] { T("a", "{x}", name: "Output A"), T("b", "{test.a.result}", "y", name: "Output B"), T("p", "{x}", max: "10", name: "Output P") };
+        var values = Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("p", new[] { "x=2" }));
+        var results = RunSuite(tests, values, "a");
+        Assert.Equal(TestStatus.Pass, TestStatus.Overall(results.Values.Select(r => r.Evaluation.Status)));
+
+        // The physicist marking the dependant too changes nothing but who marked it.
         var marked = RunSuite(tests, values, "a", "b");
-        Assert.Equal(TestStatus.NotPerformed, marked["b"].Evaluation.Status);
         Assert.True(marked["b"].MarkedNotPerformed);
-        Assert.Equal(TestStatus.Incomplete, TestStatus.Overall(marked.Values.Select(r => r.Evaluation.Status)));   // nothing passed at all
+        Assert.Null(marked["b"].PropagatedFrom);
+        Assert.Equal(TestStatus.Pass, TestStatus.Overall(marked.Values.Select(r => r.Evaluation.Status)));
+
+        // With nothing else that passed, a session of not performed tests is Incomplete.
+        var only = RunSuite(AB(), Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" })), "a");
+        Assert.Equal(TestStatus.Incomplete, TestStatus.Overall(only.Values.Select(r => r.Evaluation.Status)));
+    }
+
+    [Fact]
+    public void Incomplete_still_passes_on_as_E306_and_a_failed_source_gives_a_value()
+    {
+        var tests = new[] { T("a", "{x}"), T("b", "{test.a.result}", "y"), T("c", "{test.b.result}", "z") };
+        var results = RunSuite(tests, Readings(("b", new[] { "y=1" }), ("c", new[] { "z=1" })));
+        Assert.Equal("E306", results["b"].Error!.Code);
+        Assert.Equal(TestStatus.Incomplete, results["b"].Evaluation.Status);
+        Assert.Equal("E306", results["c"].Error!.Code);
     }
 
     [Fact]

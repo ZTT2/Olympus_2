@@ -377,6 +377,50 @@ public class FormulaEvaluatorTests
         Assert.Equal(20, result.LimitMax);
     }
 
+    [Theory]
+    [InlineData("{x}", "NaN")]
+    [InlineData("{x}", "Infinity")]
+    [InlineData("{x}", "-Infinity")]
+    [InlineData("{x}", "1e400")]
+    [InlineData("abs({x})", "NaN")]
+    [InlineData("abs({x})", "1e400")]
+    [InlineData("max({x}, 1)", "NaN")]
+    [InlineData("max({x}, 1)", "Infinity")]
+    [InlineData("max({x}, 1)", "1e400")]
+    public void A_result_that_is_not_finite_is_incomplete_with_E305(string formula, string reading)
+    {
+        var result = Run(T("t", formula, max: "10"), "x=" + reading);
+        Assert.Equal(TestStatus.Incomplete, result.Evaluation.Status);
+        Assert.Equal("E305", result.Error!.Code);
+        Assert.Null(result.Evaluation.Value);
+        Assert.Null(result.StoredValue);
+    }
+
+    [Theory]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("1e400")]
+    public void A_limit_that_is_not_finite_is_incomplete_with_E305(string reading)
+    {
+        var maxResult = Run(T("t", "{x}", "x,y", max: "{y}"), "x=1", "y=" + reading);
+        Assert.Equal(TestStatus.Incomplete, maxResult.Evaluation.Status);
+        Assert.Equal("E305", maxResult.Error!.Code);
+        var minResult = Run(T("t", "{x}", "x,y", min: "{y}"), "x=1", "y=" + reading);
+        Assert.Equal(TestStatus.Incomplete, minResult.Evaluation.Status);
+        Assert.Equal("E305", minResult.Error!.Code);
+    }
+
+    [Fact]
+    public void A_min_or_max_that_is_true_or_false_is_incomplete_with_E300()
+    {
+        foreach (var test in new[] { T("t", "{x}", max: "{x} < 5"), T("t", "{x}", min: "{x} < 5") })
+        {
+            var result = Run(test, "x=1");
+            Assert.Equal(TestStatus.Incomplete, result.Evaluation.Status);
+            Assert.Equal("E300", result.Error!.Code);
+        }
+    }
+
     [Fact]
     public void Marked_not_performed_skips_the_formula()
     {

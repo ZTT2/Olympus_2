@@ -249,7 +249,7 @@ public class FormulaFuzzTests
                 {
                     if (graph.Unordered.Contains(result.TestId) && !notPerformed.Contains(result.TestId)) Assert.Equal("Incomplete", result.Evaluation.Status);
                     Assert.True(result.Evaluation.Status is "Pass" or "Fail" or "Incomplete" or "Not performed");
-                    // N5: only a test the physicist marked can be "Not performed".
+                    // Only a test the physicist marked has MarkedNotPerformed; a propagated one (E307) is Not performed with it false.
                     Assert.Equal(notPerformed.Contains(result.TestId), result.MarkedNotPerformed);
                 }
             }
