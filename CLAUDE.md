@@ -34,9 +34,13 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
   may share the checkout, and **stage only your own files**. No Windows paths, no
   `device_bash`, no Desktop Commander, no Rider, no app, no user data folder.
   Read and search with normal shell tools (`grep -n`, `sed -n`, `find`).
-- **Build / test:** no `dotnet` here. **GitHub Actions** (`.github/workflows/ci.yml`,
-  `windows-latest`) builds with `-warnaserror` and runs the full suite on every PR and
-  push to `master`. Never stop because Desktop Commander is missing (Desktop-only rule).
+- **Build / test:** a shared .NET 10 SDK (Linux) is installed for all agents. First run
+  `source /paperclip/instances/default/companies/224af961-9184-4131-98e1-a01c379429fc/tools/dotnet-env.sh`
+  (one shell call: env vars don't persist between calls), then use the §0a commands
+  with `-warnaserror` added to the build. Use it to iterate before pushing. **GitHub
+  Actions** (`.github/workflows/ci.yml`, `windows-latest`) builds with `-warnaserror`
+  and runs the full suite on every PR and push to `master`; it stays the build of record
+  (§4.2). Never stop because Desktop Commander is missing (Desktop-only rule).
 - **Git:** branch + PR per issue, never to `master` (§4.2). Status: issue comments (§3.2).
   Plans: the issue's `plan` document. Human-only: §5, §6 — ask through a blocked issue.
 
@@ -150,7 +154,8 @@ Post a short status update at least every 5 minutes of work on a medium or large
 - **PR** titled `OLY-<n>: Area: summary`; the body links the issue.
 - **CI is the build.** Never say "built" or "tested" without having seen the CI result
   for your latest commit; quote the counts (or the failing test's message) and link the
-  run. A failure caused by existing code is reported, not hidden.
+  run. A failure caused by existing code is reported, not hidden. A local build/test
+  with the shared SDK (§0b) is a pre-check; report its counts as "local", not as CI.
 - **Merge only after Mohammed approves and the board says OK.** Agents never merge.
 
 ### 4.3 Both
