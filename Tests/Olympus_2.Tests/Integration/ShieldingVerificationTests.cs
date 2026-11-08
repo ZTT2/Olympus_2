@@ -240,7 +240,7 @@ public class ShieldingVerificationTests
 
         new ShieldingManager().DeleteDesign(designB.DesignID);
         Assert.Empty(ShieldingVerificationManager.GetForDesign(designB.DesignID!.Value));
-        Assert.Single(ShieldingVerificationManager.GetForDesign(designA.DesignID.Value).Where(v => !v.IsSigned));
+        Assert.Single(ShieldingVerificationManager.GetForDesign(designA.DesignID!.Value), v => !v.IsSigned);
 
         new EquipmentManager().DeleteUnit(unitC);
         Assert.Empty(ShieldingVerificationManager.GetForUnit(unitC));

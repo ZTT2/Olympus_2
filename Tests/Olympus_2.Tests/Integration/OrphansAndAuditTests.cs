@@ -296,7 +296,7 @@ public class OrphanAndAtomicDeleteTests
         session.Instruments.Add(meter.ToSessionInstrument());
         TestManager.SaveSession(session);
         Assert.Throws<InvalidOperationException>(() => InstrumentManager.Delete(meter.Id!.Value));
-        Assert.NotNull(InstrumentManager.GetInstrument(meter.Id.Value));
+        Assert.NotNull(InstrumentManager.GetInstrument(meter.Id!.Value));
 
         var report = new UnitReportManager();
         Assert.Empty(report.GetReports(unit.id));
