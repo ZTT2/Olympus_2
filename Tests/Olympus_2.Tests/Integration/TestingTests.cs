@@ -585,9 +585,14 @@ public class TestingViewModelTests
         Assert.Contains(results, r => r.TestId == "waterHu" && r.Value is not null);
         Assert.Contains(results, r => r.Status == TestStatus.Pass);
 
+        var demoUnitIds = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).Select(u => u.id!.Value).ToList();
+        Assert.True(added.ImageSeries > 0, added.Message);
+
         var removed = DemoDataService.Remove();
         Assert.Equal(added.Units, removed.Units);
         Assert.False(DemoDataService.IsInstalled());
+        Assert.Equal(0, Olympus_2.Tests.Imaging.DemoImagesTests.SeriesCount());
+        Assert.All(demoUnitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
         Assert.Empty(new ReferenceDataManager().GetReferenceModels());
         var survivor = new EquipmentManager().GetUnit(mine.id!.Value)!;
         Assert.Null(survivor.ReferenceModelID);                                             // other units are kept, unlinked

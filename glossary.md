@@ -305,7 +305,7 @@ use the **canonical term**.
 | *Back up assets now* | Runs the asset backup to the chosen folder now, with progress. | *Back up assets now* | `AdminViewModel.BackUpAssetsNowCommand` |
 | Log | Daily text log in `Logs/`, kept 14 days. | | `LogService` |
 | Audit trail | Append-only record of who changed what, when, with old and new values. One row is an audit entry. | Admin › Audit Trail | `AuditTrail`; table `AuditLog` |
-| Demonstration data | Sample units (serials starting `DEMO-`), reference models and test sessions that can be added and removed. *Avoid:* test data, demo data (in docs). | Demonstration Data | `DemoDataService` |
+| Demonstration data | Sample units (serials starting `DEMO-`), reference models, test sessions and synthetic image series (DEMO-CT-401/402/904: "ACR – Adult abdomen" and "Daily water" per test, first year the baseline, 401's latest +6 HU; DEMO-MR-501: "ACR – T1"/"ACR – T2"; a ring-artifact record on 402) that can be added and removed. Series are saved through `SeriesSaver`, so they are anonymised. *Avoid:* test data, demo data (in docs). | Demonstration Data | `DemoDataService`, `DemoDataResult.ImageSeries`; `SyntheticDicom.Disc`, `RingArtifact`, `WriteMrSeries` |
 
 ---
 

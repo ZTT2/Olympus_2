@@ -1,0 +1,131 @@
+using FellowOakDicom;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.Integration;
+
+namespace Olympus_2.Tests.Imaging;
+
+/// <summary>Synthetic image series in the demonstration data (plan B, Task B14; spec §7, ruling R2).</summary>
+public class DemoImagesTests
+{
+    public DemoImagesTests() => TestEnvironment.UseInvariantNumbers();
+
+    private static readonly DateTime Today = new(2026, 11, 6);
+
+    private static DemoDataResult AddDemo()
+    {
+        TestingTestData.AddSite(DemoDataService.MainSite);
+        TestingTestData.AddSite(DemoDataService.SecondSite);
+        return DemoDataService.Add(Today);
+    }
+
+    private static Units Unit(string serial) => new EquipmentManager().GetUnits().First(u => u.SerialNumber == serial);
+
+    internal static int SeriesCount() => Db.Query("SELECT COUNT(*) FROM ImageSeries", r => r.Int(0) ?? 0).Single();
+
+    /// <summary>Mean HU of a 9 × 9 pixel square at the centre of the middle slice.</summary>
+    private static async Task<double> CentreMean(ImageSeries s)
+    {
+        var scan = await DicomSeriesLoader.ScanAsync(new[] { ImageSeriesManager.FullFolder(s) }, null, TestContext.Current.CancellationToken);
+        var series = Assert.Single(scan.Series);
+        var (header, frame) = series.FrameAt(series.FrameCount / 2);
+        var f = DicomPixelLoader.Load(header, frame);
+        double sum = 0;
+        for (var y = f.Height / 2 - 4; y <= f.Height / 2 + 4; y++)
+        for (var x = f.Width / 2 - 4; x <= f.Width / 2 + 4; x++)
+            sum += f.Values[y * f.Width + x];
+        return sum / 81;
+    }
+
+    [Fact]
+    public async Task Demo_add_creates_series_and_baselines()
+    {
+        using var db = TestDatabase.Create();
+        var result = AddDemo();
+        Assert.True(result.ImageSeries > 0, result.Message);
+        Assert.Equal(result.ImageSeries, SeriesCount());
+        Assert.Contains("image series", result.Message);
+
+        foreach (var serial in new[] { "DEMO-CT-401", "DEMO-CT-402", "DEMO-CT-904" })
+        {
+            var unit = Unit(serial);
+            var sessions = TestManager.GetSessions(unit.id!.Value);
+            var series = ImageSeriesManager.ForUnit(unit.id!.Value).Where(s => s.Kind == SeriesKinds.Test).ToList();
+            foreach (var setting in new[] { DemoDataService.AcrCtSetting, DemoDataService.WaterSetting })
+            {
+                var ofSetting = series.Where(s => s.ScanSetting == setting).ToList();
+                Assert.Equal(sessions.Count, ofSetting.Count);
+                Assert.All(ofSetting, s => Assert.NotNull(s.TestSessionId));
+                var baseline = Assert.Single(ofSetting, s => s.IsBaseline);
+                Assert.Equal(sessions.Min(x => x.TestDate).Date, baseline.AcquisitionDate?.Date);
+                Assert.Equal(baseline.Id, ImageSeriesManager.BaselineFor(unit.id!.Value, setting)?.Id);
+            }
+            Assert.Equal(8, series.First(s => s.ScanSetting == DemoDataService.AcrCtSetting).ImageCount);
+            Assert.Equal(4, series.First(s => s.ScanSetting == DemoDataService.WaterSetting).ImageCount);
+        }
+
+        var mr = ImageSeriesManager.ForUnit(Unit("DEMO-MR-501").id!.Value);
+        Assert.Contains(mr, s => s.ScanSetting == DemoDataService.AcrT1Setting && s.Modality == "MR");
+        Assert.Contains(mr, s => s.ScanSetting == DemoDataService.AcrT2Setting && s.Modality == "MR");
+
+        var ct402 = Unit("DEMO-CT-402");
+        var artifact = Assert.Single(ImageSeriesManager.ForUnit(ct402.id!.Value), s => s.Kind == SeriesKinds.Artifact);
+        Assert.Equal("Ring artifact at the isocentre", artifact.Description);
+        var openIssue = TestIssues.Get(ct402.id!.Value).FirstOrDefault();
+        Assert.Equal(openIssue?.Id, artifact.TestIssueId);
+
+        // DEMO-CT-401's latest year drifted by +6 HU in the disc; the baseline didn't.
+        var acr401 = ImageSeriesManager.ForUnit(Unit("DEMO-CT-401").id!.Value).Where(s => s.ScanSetting == DemoDataService.AcrCtSetting).ToList();
+        var baselineMean = await CentreMean(acr401.Single(s => s.IsBaseline));
+        var latestMean = await CentreMean(acr401.OrderByDescending(s => s.AcquisitionDate).First());
+        Assert.Equal(100, baselineMean, 1);
+        Assert.Equal(106, latestMean, 1);
+    }
+
+    [Fact]
+    public async Task Demo_series_are_anonymised()
+    {
+        using var db = TestDatabase.Create();
+        AddDemo();
+        var units = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+        var checkedFiles = 0;
+        foreach (var s in units.SelectMany(u => ImageSeriesManager.ForUnit(u.id!.Value)))
+        {
+            Assert.True(s.Anonymised);
+            foreach (var f in ImageSeriesManager.Files(s.Id))
+            {
+                var ds = (await DicomFile.OpenAsync(ImageSeriesManager.FullPath(f))).Dataset;
+                Assert.Equal(s.Kind == SeriesKinds.Artifact ? DicomAnonymiser.ArtifactName : DicomAnonymiser.TestSeriesName,
+                    ds.GetSingleValueOrDefault(DicomTag.PatientName, ""));
+                Assert.NotEqual(SyntheticDicom.PatientId, ds.GetSingleValueOrDefault(DicomTag.PatientID, ""));
+                Assert.False(ds.Contains(DicomTag.InstitutionName) && ds.GetSingleValueOrDefault(DicomTag.InstitutionName, "") == SyntheticDicom.Institution);
+                checkedFiles++;
+            }
+        }
+        Assert.True(checkedFiles > 50, $"{checkedFiles} files checked");
+    }
+
+    [Fact]
+    public void Demo_remove_deletes_series_rows_and_folders()
+    {
+        using var db = TestDatabase.Create();
+        AddDemo();
+        var unitIds = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
+            .Select(u => u.id!.Value).ToList();
+        Assert.Contains(unitIds, id => Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString())));
+
+        DemoDataService.Remove();
+
+        Assert.Equal(0, SeriesCount());
+        Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageSeriesFiles", r => r.Int(0) ?? 0).Single());
+        Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageAnnotations", r => r.Int(0) ?? 0).Single());
+        Assert.All(unitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
+        Assert.False(Directory.Exists(DemoDataService.ImageTempRoot) && Directory.EnumerateFileSystemEntries(DemoDataService.ImageTempRoot).Any());
+    }
+}

@@ -76,7 +76,8 @@ public static class SyntheticDicom
     /// with random file names (so the slice order isn't the name order). Returns the file paths.
     /// </summary>
     public static IReadOnlyList<string> WriteCtSeries(string folder, int slices, double sliceSpacing = 5, int size = 64,
-        double spacing = 0.5, Func<double, double, double>? hu = null, string? seriesUid = null, string seriesDescription = "Synthetic CT")
+        double spacing = 0.5, Func<double, double, double>? hu = null, string? seriesUid = null, string seriesDescription = "Synthetic CT",
+        DateTime? studyDate = null)
     {
         Directory.CreateDirectory(folder);
         seriesUid ??= DicomUIDGenerator.GenerateDerivedFromUUID().UID;
@@ -86,11 +87,95 @@ public static class SyntheticDicom
         {
             var ds = CtSlice(size: size, spacing: spacing, z: i * sliceSpacing, hu: hu, seriesUid: seriesUid, instance: i + 1,
                 studyUid: studyUid, seriesDescription: seriesDescription);
+            if (studyDate is { } date) SetDates(ds, date);
             var path = Path.Combine(folder, Guid.NewGuid().ToString("N")[..12] + ".dcm");
             new DicomFile(ds).Save(path);
             paths.Add(path);
         }
         return paths;
+    }
+
+    /// <summary>
+    /// Writes an MR series of <paramref name="slices"/> axial slices (250 mm field of view): a disc of signal with a grid of
+    /// low-signal holes, brighter for T1 than T2 (<paramref name="weighting"/>). Built from <see cref="MonoSlice"/>.
+    /// </summary>
+    public static IReadOnlyList<string> WriteMrSeries(string folder, int slices, int size = 256, string weighting = "T1",
+        double sliceSpacing = 5, DateTime? studyDate = null, string seriesDescription = "Synthetic MR")
+    {
+        Directory.CreateDirectory(folder);
+        var seriesUid = DicomUIDGenerator.GenerateDerivedFromUUID().UID;
+        var studyUid = DicomUIDGenerator.GenerateDerivedFromUUID().UID;
+        var spacing = 250.0 / size;
+        var t1 = string.Equals(weighting, "T1", StringComparison.OrdinalIgnoreCase);
+        var signal = t1 ? 900 : 500;
+        var pixels = new int[size * size];
+        var radius = size * 0.4;
+        for (var y = 0; y < size; y++)
+        for (var x = 0; x < size; x++)
+        {
+            var dx = x + 0.5 - size / 2.0;
+            var dy = y + 0.5 - size / 2.0;
+            var inside = dx * dx + dy * dy <= radius * radius;
+            var hole = x % 16 < 3 && y % 16 < 3;
+            pixels[y * size + x] = !inside ? 0 : hole ? 50 : signal;
+        }
+        var paths = new List<string>();
+        for (var i = 0; i < slices; i++)
+        {
+            var ds = MonoSlice(pixels: pixels, rows: size, cols: size);
+            ds.AddOrUpdate(DicomTag.SeriesInstanceUID, seriesUid);
+            ds.AddOrUpdate(DicomTag.StudyInstanceUID, studyUid);
+            ds.AddOrUpdate(DicomTag.InstanceNumber, (i + 1).ToString(CultureInfo.InvariantCulture));
+            ds.AddOrUpdate(DicomTag.SeriesDescription, seriesDescription);
+            ds.AddOrUpdate(DicomTag.PixelSpacing, Num(spacing), Num(spacing));
+            ds.AddOrUpdate(DicomTag.SliceThickness, Num(sliceSpacing));
+            ds.AddOrUpdate(DicomTag.ImagePositionPatient, Num(-125 + spacing / 2), Num(-125 + spacing / 2), Num(i * sliceSpacing));
+            ds.AddOrUpdate(DicomTag.SliceLocation, Num(i * sliceSpacing));
+            ds.AddOrUpdate(DicomTag.RepetitionTime, t1 ? "500" : "2000");
+            ds.AddOrUpdate(DicomTag.EchoTime, t1 ? "20" : "80");
+            ds.AddOrUpdate(DicomTag.MagneticFieldStrength, "1.5");
+            if (studyDate is { } date) SetDates(ds, date);
+            var path = Path.Combine(folder, Guid.NewGuid().ToString("N")[..12] + ".dcm");
+            new DicomFile(ds).Save(path);
+            paths.Add(path);
+        }
+        return paths;
+    }
+
+    /// <summary>
+    /// The default CT phantom with chosen values: a disc of <paramref name="discHu"/> (radius 10 mm) in a water body of
+    /// <paramref name="waterHu"/> filling 80 % of the field of view, air outside.
+    /// </summary>
+    public static Func<double, double, double> Disc(double halfFov, double discHu = 100, double waterHu = 0)
+    {
+        var body = Math.Max(1, halfFov * 0.8);
+        return (x, y) =>
+        {
+            var r = Math.Sqrt(x * x + y * y);
+            if (r <= 10) return discHu;
+            return r <= body ? waterHu : -1000;
+        };
+    }
+
+    /// <summary>
+    /// <paramref name="phantom"/> with a CT ring artifact: a ring of <paramref name="amplitudeHu"/> centred on the
+    /// isocentre at <paramref name="radiusMm"/>, <paramref name="widthMm"/> wide (a detector channel out of calibration).
+    /// </summary>
+    public static Func<double, double, double> RingArtifact(Func<double, double, double> phantom, double radiusMm = 20,
+        double widthMm = 1.5, double amplitudeHu = -60) =>
+        (x, y) =>
+        {
+            var r = Math.Sqrt(x * x + y * y);
+            return phantom(x, y) + (Math.Abs(r - radiusMm) <= widthMm / 2 ? amplitudeHu : 0);
+        };
+
+    /// <summary>Study, series and acquisition dates (dates are kept by the anonymiser).</summary>
+    private static void SetDates(DicomDataset ds, DateTime date)
+    {
+        var text = date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        ds.AddOrUpdate(DicomTag.StudyDate, text);
+        ds.AddOrUpdate(DicomTag.SeriesDate, text);
+        ds.AddOrUpdate(DicomTag.AcquisitionDate, text);
     }
 
     /// <summary>A small greyscale slice with the given stored pixel values (row-major).</summary>
@@ -205,16 +290,7 @@ public static class SyntheticDicom
 
     // ------------------------------------------------------------------ helpers
 
-    private static Func<double, double, double> DefaultPhantom(double halfFov)
-    {
-        var body = Math.Max(1, halfFov * 0.8);
-        return (x, y) =>
-        {
-            var r = Math.Sqrt(x * x + y * y);
-            if (r <= 10) return 100;
-            return r <= body ? 0 : -1000;
-        };
-    }
+    private static Func<double, double, double> DefaultPhantom(double halfFov) => Disc(halfFov);
 
     private static DicomDataset Base(string sopClass, string modality, string? seriesUid, string? studyUid, DicomTransferSyntax? syntax)
     {

@@ -1,15 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using FellowOakDicom;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
 
 namespace Olympus_2.Services;
 
 /// <summary>What adding or removing demonstration data did.</summary>
-public sealed record DemoDataResult(int Units, int Sessions, int ReferenceModels, string Message);
+public sealed record DemoDataResult(int Units, int Sessions, int ReferenceModels, string Message, int ImageSeries = 0);
 
 /// <summary>
 /// Adds (and removes) made-up equipment and test history for demonstrations: reference models across
@@ -25,6 +32,22 @@ public static class DemoDataService
     public const string MainSite = "Prov Test";
     public const string SecondSite = "Providence Imaging Center";
     public const string DemoPhysicist = "Demo Physicist";
+
+    // Scan settings of the synthetic image series (ruling R2: the existing disc phantom with ACR labels).
+    public const string AcrCtSetting = "ACR – Adult abdomen";
+    public const string WaterSetting = "Daily water";
+    public const string AcrT1Setting = "ACR – T1";
+    public const string AcrT2Setting = "ACR – T2";
+    public const string ArtifactSetting = "Abdomen routine";
+    public const string ArtifactDescription = "Ring artifact at the isocentre";
+
+    /// <summary>Synthetic series are written here, then saved (anonymised) through <see cref="SeriesSaver"/> and deleted.</summary>
+    public static string ImageTempRoot => Path.Combine(Path.GetTempPath(), "Olympus", "DemoImages");
+
+    private static readonly HashSet<string> CtImageUnits = new(StringComparer.OrdinalIgnoreCase) { "DEMO-CT-401", "DEMO-CT-402", "DEMO-CT-904" };
+    private const string MrImageUnit = "DEMO-MR-501";
+    private const string DriftUnit = "DEMO-CT-401";
+    private const string ArtifactUnit = "DEMO-CT-402";
 
     private sealed record DemoModel(string Group, string UnitType, string Make, string Model, (string Key, string Value)[] Values);
 
@@ -116,6 +139,7 @@ public static class DemoDataService
         var existingSerials = equipment.GetUnits().Select(u => u.SerialNumber ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unitsAdded = 0;
         var sessionsAdded = 0;
+        var imagesAdded = 0;
         foreach (var d in DemoUnits)
         {
             if (!siteIds.TryGetValue(d.Site, out var siteId) || existingSerials.Contains(d.Serial)) continue;
@@ -129,7 +153,9 @@ public static class DemoDataService
             if (!equipment.AddUnit(unit)) continue;
             unitsAdded++;
             sessionsAdded += AddHistory(unit, d.Quality, random, now);
+            imagesAdded += AddImages(unit, d.Serial);
         }
+        DeleteFolder(ImageTempRoot);
 
         // Existing units of the same makes and models are linked too, so they join the comparisons.
         DatabaseSchema.LinkUnitsToReferenceModels();
@@ -138,7 +164,8 @@ public static class DemoDataService
         return new DemoDataResult(unitsAdded, sessionsAdded, modelsAdded,
             unitsAdded == 0
                 ? "The demonstration data is already there."
-                : $"Added {unitsAdded} units with {sessionsAdded} tests and {modelsAdded} reference models{second}.");
+                : $"Added {unitsAdded} units with {sessionsAdded} tests, {imagesAdded} image series and {modelsAdded} reference models{second}.",
+            imagesAdded);
     }
 
     /// <summary>Removes the demonstration units (with their tests) and the reference models it created.</summary>
@@ -166,6 +193,90 @@ public static class DemoDataService
             units.Count == 0 && models.Count == 0
                 ? "There is no demonstration data to remove."
                 : $"Removed {units.Count} units, {sessions} tests and {models.Count} reference models.");
+    }
+
+    // ------------------------------------------------------------------ image series
+
+    /// <summary>
+    /// Synthetic image series for the CT and MR demonstration units, one set per test session, linked to it; the first
+    /// session's series are the baselines. DEMO-CT-401's latest series drift by +6 HU in the disc, and DEMO-CT-402 gets a
+    /// ring-artifact record (linked to its open follow-up when it has one). Saved through <see cref="SeriesSaver"/>, so
+    /// they are anonymised like real images.
+    /// </summary>
+    private static int AddImages(Units unit, string serial)
+    {
+        var ct = CtImageUnits.Contains(serial);
+        if ((!ct && !string.Equals(serial, MrImageUnit, StringComparison.OrdinalIgnoreCase)) || unit.id is not { } unitId) return 0;
+        var sessions = TestManager.GetSessions(unitId).Where(x => x.Id is not null).OrderBy(x => x.TestDate).ToList();
+        var count = 0;
+        for (var i = 0; i < sessions.Count; i++)
+        {
+            var session = sessions[i];
+            var first = i == 0;
+            var date = session.TestDate;
+            if (ct)
+            {
+                var drift = string.Equals(serial, DriftUnit, StringComparison.OrdinalIgnoreCase) && !first && i == sessions.Count - 1 ? 6 : 0;
+                count += SaveSeries(unitId, SeriesKinds.Test, AcrCtSetting, first, session.Id, null, null, date,
+                    folder => SyntheticDicom.WriteCtSeries(folder, 8, size: 256, hu: SyntheticDicom.Disc(64, 100 + drift),
+                        seriesDescription: "ACR abdomen", studyDate: date));
+                count += SaveSeries(unitId, SeriesKinds.Test, WaterSetting, first, session.Id, null, null, date,
+                    folder => SyntheticDicom.WriteCtSeries(folder, 4, size: 256, hu: SyntheticDicom.Disc(64, 0),
+                        seriesDescription: "Daily water", studyDate: date));
+            }
+            else
+            {
+                count += SaveSeries(unitId, SeriesKinds.Test, AcrT1Setting, first, session.Id, null, null, date,
+                    folder => SyntheticDicom.WriteMrSeries(folder, 4, weighting: "T1", studyDate: date, seriesDescription: "ACR T1"));
+                count += SaveSeries(unitId, SeriesKinds.Test, AcrT2Setting, first, session.Id, null, null, date,
+                    folder => SyntheticDicom.WriteMrSeries(folder, 4, weighting: "T2", studyDate: date, seriesDescription: "ACR T2"));
+            }
+        }
+        if (string.Equals(serial, ArtifactUnit, StringComparison.OrdinalIgnoreCase) && sessions.Count > 0)
+        {
+            var date = sessions[^1].TestDate;
+            var issue = TestIssues.Get(unitId).OrderBy(x => x.Id).FirstOrDefault()?.Id;
+            count += SaveSeries(unitId, SeriesKinds.Artifact, ArtifactSetting, false, null, issue, ArtifactDescription, date,
+                folder => SyntheticDicom.WriteCtSeries(folder, 4, size: 256, hu: SyntheticDicom.RingArtifact(SyntheticDicom.Disc(64, 40)),
+                    seriesDescription: "Abdomen routine", studyDate: date));
+        }
+        return count;
+    }
+
+    /// <summary>Writes one synthetic series to a temporary folder, saves it to the unit and deletes the folder; 1 when saved.</summary>
+    private static int SaveSeries(int unitId, string kind, string scanSetting, bool baseline, int? sessionId, int? issueId,
+        string? description, DateTime date, Action<string> write)
+    {
+        var folder = Path.Combine(ImageTempRoot, Guid.NewGuid().ToString("N"));
+        try
+        {
+            write(folder);
+            // On the thread pool, so blocking here can't wait on a UI thread the save resumes on.
+            Task.Run(async () =>
+            {
+                var scan = await DicomSeriesLoader.ScanAsync(new[] { folder }, null, CancellationToken.None);
+                var series = scan.Series.Single();
+                await SeriesSaver.SaveAsync(new SaveSeriesRequest(series, unitId, kind, scanSetting, baseline, sessionId,
+                    Array.Empty<string>(), issueId, null, description, null, null, null), null, CancellationToken.None, date.ToUniversalTime());
+            }).GetAwaiter().GetResult();
+            return 1;
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or DicomException
+                                       or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            LogService.Warn($"[Olympus] Demonstration image series \"{scanSetting}\" for unit {unitId} was not saved.", e);
+            return 0;
+        }
+        finally
+        {
+            DeleteFolder(folder);
+        }
+    }
+
+    private static void DeleteFolder(string folder)
+    {
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     // ------------------------------------------------------------------ test history
