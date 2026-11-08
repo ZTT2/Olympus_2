@@ -19,6 +19,8 @@ using Olympus_2.Models.Imaging;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
+using Olympus_2.Views;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -65,7 +67,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         Attach(first);
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
+        Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
     }
+
+    public DialogManager Dialog { get; } = new();
 
     public ObservableCollection<ImportedSeriesItem> Series { get; } = new();
     public ObservableCollection<SkippedFile> Skipped { get; } = new();
@@ -209,6 +214,27 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
 
     [RelayCommand]
     private void CancelImport() => _importCts?.Cancel();
+
+    /// <summary>
+    /// Opens *Save to unit…* for the active pane's series (or the one selected in the list); every imported series is
+    /// listed so several can be saved together, with only that one ticked.
+    /// </summary>
+    [RelayCommand]
+    private void SaveToUnit()
+    {
+        var chosen = ActivePane.Series ?? SelectedSeries?.Series;
+        if (chosen is null)
+        {
+            StatusText = "Import or open a series first.";
+            return;
+        }
+        var all = Series.Select(i => i.Series).ToList();
+        if (!all.Contains(chosen)) all.Insert(0, chosen);
+        var editor = new SaveSeriesViewModel(Dialog, all, chosen: chosen);
+        Dialog.CreateDialog(editor)
+            .WithSuccessCallback(_ => StatusText = $"Saved {editor.Result.Count} series to the unit.")
+            .Show();
+    }
 
     [RelayCommand]
     private async Task ImportFiles()
