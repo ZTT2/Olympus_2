@@ -26,12 +26,12 @@
                 <ItemsControl ItemsSource="{Binding PerformanceTiles}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <UniformGrid Columns="4" />
+                            <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceLg}" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:StatTile">
-                            <Border Classes="Panel Padded" Margin="0,0,10,0">
+                            <Border Classes="Panel Padded">
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                     <TextBlock Classes="TileValue" Text="{Binding Value}" />
@@ -80,7 +80,7 @@
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="GroupLabel" Text="RESULTS BY TEST" />
                     <Rectangle Classes="HDivider" />
-                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*" ColumnSpacing="10">
+                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
                         <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
                         <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Limits" />
                         <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Latest" />
@@ -95,11 +95,24 @@
                             <DataTemplate x:DataType="testing:TestAverage">
                                 <StackPanel>
                                     <Rectangle Classes="HDivider" Opacity="0.6" />
-                                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*" ColumnSpacing="10">
+                                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
                                         <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
                                         <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
                                         <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding LatestText}" />
-                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding LatestStatus}" />
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                            <Border Classes="StatusBadge Pass" IsVisible="{Binding LatestPassed}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="CircleCheck" />
+                                                    <TextBlock Text="{Binding LatestStatus}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Classes="StatusBadge Fail" IsVisible="{Binding LatestFailed}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="CircleX" />
+                                                    <TextBlock Text="{Binding LatestStatus}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock Grid.Column="4" Classes="Body" Text="{Binding MeanText}" />
                                         <TextBlock Grid.Column="5" Classes="Body" Text="{Binding StandardDeviationText}" />
                                         <TextBlock Grid.Column="6" Classes="Body" Text="{Binding Results}" />
