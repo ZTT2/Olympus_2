@@ -21,15 +21,15 @@
                         Expanded="{Binding #Toggler.IsChecked}">
 
             <shadUi:Sidebar.Header>
-                <Grid ColumnDefinitions="Auto,*" Margin="4,8">
+                <Grid ColumnDefinitions="Auto,*" Margin="{DynamicResource SidebarHeaderMargin}">
                     <shadUi:Avatar Grid.Column="0"
                                    Background="Transparent"
                                    Source="../Assets/Icons/Olympus Icon.png"
-                                   Margin="4" />
+                                   Margin="{DynamicResource SpaceXs}" />
                     <StackPanel Grid.Column="1"
                                 IsVisible="{Binding #Toggler.IsChecked}"
                                 VerticalAlignment="Center"
-                                Margin="8,0,4,0"
+                                Margin="{DynamicResource SidebarHeaderTextMargin}"
                                 Spacing="2">
                         <TextBlock Classes="PanelTitle"
                                    TextTrimming="CharacterEllipsis"
@@ -42,22 +42,22 @@
             </shadUi:Sidebar.Header>
 
             <StackPanel Spacing="{DynamicResource SpaceXs}">
-                <Separator Margin="0,0,0,8" />
+                <Separator Margin="{DynamicResource SidebarSeparatorGap}" />
 
                 <!-- Administrators and physicists only; clients see just the client applications -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}"
-                            Margin="0,0,0,12"
+                            Margin="{DynamicResource SidebarSectionGap}"
                             IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}">
                     <TextBlock Classes="GroupLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                               Margin="12,4"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
                                Text="PHYSICIST APPLICATIONS" />
 
                     <shadUi:SidebarItem Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
                                         ToolTip.Tip="Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="House" Foreground="{DynamicResource ForegroundColor}" />
+                                <LucideIcon Kind="House" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
@@ -71,7 +71,7 @@
                                         ToolTip.Tip="Physics Testing" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="FlaskConical" Foreground="{DynamicResource ForegroundColor}" />
+                                <LucideIcon Kind="FlaskConical" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                         <Grid ColumnDefinitions="*,Auto">
@@ -87,7 +87,7 @@
                                                 ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="Factory" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="Factory" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -95,7 +95,7 @@
                                                 ToolTip.Tip="QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="ListChecks" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="ListChecks" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -103,7 +103,7 @@
                                                 ToolTip.Tip="Follow-ups" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="Wrench" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="Wrench" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -111,7 +111,7 @@
                                                 ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="Gauge" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="Gauge" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -127,7 +127,7 @@
                                         ToolTip.Tip="Radiation Safety" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="Radiation" Foreground="{DynamicResource ForegroundColor}" />
+                                <LucideIcon Kind="Radiation" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                         <Grid ColumnDefinitions="*,Auto">
@@ -143,7 +143,7 @@
                                                 ToolTip.Tip="Shielding" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="ShieldCheck" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="ShieldCheck" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -151,7 +151,7 @@
                                                 ToolTip.Tip="Dosimetry" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="Activity" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="Activity" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -167,7 +167,7 @@
                                         ToolTip.Tip="Physics Tools" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="Toolbox" Foreground="{DynamicResource ForegroundColor}" />
+                                <LucideIcon Kind="Toolbox" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                         <Grid ColumnDefinitions="*,Auto">
@@ -183,7 +183,7 @@
                                                 ToolTip.Tip="DICOM Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="ScanLine" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="ScanLine" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -191,7 +191,7 @@
                                                 ToolTip.Tip="Resources" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                                 <shadUi:SidebarItem.Icon>
                                     <Viewbox>
-                                        <LucideIcon Kind="Book" Foreground="{DynamicResource ForegroundColor}" />
+                                        <LucideIcon Kind="Book" />
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
@@ -201,14 +201,14 @@
 
                 <TextBlock Classes="GroupLabel"
                            IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                           Margin="12,4"
+                           Margin="{DynamicResource SidebarGroupLabelMargin}"
                            Text="CLIENT APPLICATIONS" />
 
                 <shadUi:SidebarItem Content="Client Report Viewer" Route="ClientReportViewer" Command="{Binding GoToClientReportViewerCommand}"
                                     ToolTip.Tip="Client Report Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                     <shadUi:SidebarItem.Icon>
                         <Viewbox>
-                            <LucideIcon Kind="ClipboardList" Foreground="{DynamicResource ForegroundColor}" />
+                            <LucideIcon Kind="ClipboardList" />
                         </Viewbox>
                     </shadUi:SidebarItem.Icon>
                 </shadUi:SidebarItem>
@@ -216,7 +216,7 @@
 
             <shadUi:Sidebar.Footer>
                 <!-- Icon-only buttons; they wrap into a column when the sidebar is collapsed -->
-                <WrapPanel Margin="8,12" ItemSpacing="6" LineSpacing="6">
+                <WrapPanel Margin="{DynamicResource SidebarFooterMargin}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                     <Button Name="ExitMenuButton"
                             Classes="Ghost IconButton SidebarFooterButton"
                             ToolTip.Tip="Log out or exit Olympus">
@@ -257,43 +257,41 @@
             <Border Grid.Row="0"
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="0,0,0,1"
-                    Padding="16,12">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    Padding="{DynamicResource HeaderPadding}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
-                                  Width="32"
-                                  Height="32"
-                                  Padding="6"
+                                  Width="{DynamicResource IconButtonSize}"
+                                  Height="{DynamicResource IconButtonSize}"
+                                  Padding="{DynamicResource SpaceSm}"
                                   IsChecked="True"
                                   ToolTip.Tip="Show / hide sidebar"
                                   Theme="{DynamicResource SideTogglerTheme}"
                                   VerticalAlignment="Center">
-                        <Viewbox>
-                            <LucideIcon Kind="Columns2" />
-                        </Viewbox>
+                        <LucideIcon Kind="Columns2" Size="{DynamicResource IconSizeSm}" />
                     </ToggleButton>
                     <Rectangle Grid.Column="1"
                                Classes="VDivider"
-                               Height="20"
+                               Height="{DynamicResource IconSizeMd}"
                                VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2"
                                Classes="SectionTitle"
                                VerticalAlignment="Center"
                                Text="{Binding ViewTitleName}" />
                     <!-- Search everything (Ctrl+K): sites, units and tests -->
-                    <Panel Grid.Column="3" Width="440" VerticalAlignment="Center">
+                    <Panel Grid.Column="3" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, serial numbers, tests…  (Ctrl+K)"
                                  Text="{Binding SearchText}"
                                  GotFocus="OnSearchGotFocus"
                                  KeyDown="OnSearchKeyDown">
                             <TextBox.InnerLeftContent>
-                                <LucideIcon Kind="Search" Size="14" Margin="10,0,0,0" Foreground="{DynamicResource MutedColor}" />
+                                <LucideIcon Kind="Search" Size="{DynamicResource IconSizeSm}" Margin="{DynamicResource SpaceMd},0,0,0" Foreground="{DynamicResource MutedColor}" />
                             </TextBox.InnerLeftContent>
                         </TextBox>
                         <Popup PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
                                IsOpen="{Binding IsSearchOpen}" IsLightDismissEnabled="True"
-                               Width="560" MaxHeight="520">
+                               Width="{DynamicResource SearchBoxWidth}" MaxHeight="520">
                             <Border Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
                                     BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="6">
                                 <Grid RowDefinitions="Auto,*">
@@ -303,8 +301,10 @@
                                              SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="m:SearchHit">
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                                    <TextBlock Grid.Column="0" Classes="Hint" Width="34" VerticalAlignment="Center" Text="{Binding Kind}" />
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <Border Grid.Column="0" Classes="StatusBadge Neutral">
+                                                        <TextBlock Text="{Binding Kind}" />
+                                                    </Border>
                                                     <StackPanel Grid.Column="1" Spacing="1">
                                                         <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
@@ -317,10 +317,6 @@
                             </Border>
                         </Popup>
                     </Panel>
-                    <TextBlock Grid.Column="4"
-                               Classes="Secondary"
-                               VerticalAlignment="Center"
-                               Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />
                 </Grid>
             </Border>
 
