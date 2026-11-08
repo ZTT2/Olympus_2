@@ -5,6 +5,7 @@ using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Qc;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 
 namespace Olympus_2.Data;
@@ -81,8 +82,14 @@ public static class DatabaseSchema
                                       CREATE INDEX IF NOT EXISTS IX_Units_Reference ON Units(ReferenceModelID);
                                       """;
 
-    /// <summary>Creates missing tables, applies upgrades and seeds the default administrator.</summary>
-    public static void EnsureCreated()
+    /// <summary>
+    /// Creates missing tables, applies upgrades and seeds the default administrator. With
+    /// <paramref name="includeSuites"/> it also creates the test-suite tables and columns and runs
+    /// <see cref="SuiteSeeder.Run"/> as the last step. It defaults to <c>false</c> until Step 5 of the
+    /// test-suites work, so existing callers (start-up, restore, <c>createTables</c>) create no suite table and
+    /// no <c>SuiteSeedCompleted</c> marker.
+    /// </summary>
+    public static void EnsureCreated(bool includeSuites = false)
     {
         using (var connection = Db.Open())
         {
@@ -119,6 +126,38 @@ public static class DatabaseSchema
         Models.Imaging.ImageSeriesManager.CreateTables();
 
         LinkUnitsToReferenceModels();
+
+        if (includeSuites) SuiteSeeder.Run();
+    }
+
+    private static bool? _suiteSeedPending;
+
+    /// <summary>
+    /// True when this database has test sessions to protect and the suite seed hasn't completed: the file
+    /// exists, <c>TestSessions</c> has a row, and there is no <c>SuiteSeedCompleted</c> marker (or no
+    /// <c>AppSettings</c> table at all). Read-only: it creates nothing. The first answer is cached for the
+    /// run, and stays the single source of "seed pending or postponed" until the seed succeeds
+    /// (<see cref="SuiteSeeder"/> then clears it). A new or empty database answers false (nothing to protect).
+    /// </summary>
+    public static bool SuiteSeedPending() => _suiteSeedPending ??= ReadSuiteSeedPending();
+
+    /// <summary>Forgets the cached <see cref="SuiteSeedPending"/> answer, or sets it (the seed just succeeded).</summary>
+    internal static void SetSuiteSeedPendingCache(bool? value) => _suiteSeedPending = value;
+
+    private static bool ReadSuiteSeedPending()
+    {
+        if (!System.IO.File.Exists(GlobalConfig.currentDBPath)) return false;
+        using var connection = Db.Open();
+        try
+        {
+            if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM (SELECT 1 FROM TestSessions LIMIT 1)") == 0) return false;
+        }
+        catch (Exception e) when (IsMissingTable(e))
+        {
+            return false;
+        }
+
+        return AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is null;
     }
 
     /// <summary>

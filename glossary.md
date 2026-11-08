@@ -92,7 +92,7 @@ use the **canonical term**.
 | Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
 | Last tested | The test date of a unit's latest Complete test session. | Last Tested | `Units.LastTested` |
 | Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Test Status | `Sites.CurrentTestStatus` |
-| Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary and Test Equipment tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
+| Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary, Test Equipment and Images tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
 | Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
 | Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote` |
 | Previous value | A test's result from the unit's newest other Complete test session, shown for comparison. | Previous | `TestManager.GetPreviousCompleted` |
@@ -107,6 +107,26 @@ use the **canonical term**.
 | Severity | How serious a follow-up is: Minor, Major or Critical. | Severity | `TestIssues.Severity` |
 | Site summary | Dialog comparing the units of one unit modality at a site. | chart button in the Units panel | `SiteSummaryViewModel` |
 | Reference comparison | A unit's average results compared with its fleet, as z-scores; unusual at \|z\| ≥ 2. | Reference Comparisons tab; Unusual for this model | `UnitTestingViewModel`, `ComparisonRow`, `TestStatistics.ZScore` |
+| Test suite | The tests for one unit modality; exactly one per modality (14). Replaces the *test protocol*. The xUnit project is "unit tests", never a suite. *Avoid:* protocol, test set. | | `TestSuite`; table `TestSuites` |
+| Suite version | One revision of a test suite: draft, published (immutable) or retired, holding a complete suite definition. Numbered at publish. *Avoid:* revision. | | `SuiteVersion`; table `TestSuiteVersions` (`VersionNumber`, `State`, `ContentHash`, `Source`) |
+| Suite definition | The JSON document of a suite version: header, ordered tests, suite constants, override layers. | | `SuiteDefinition`; `TestSuiteVersions.Definition` |
+| Draft / Published / Retired | The state of a suite version or of a release (not of a test session; see Overloaded words). A suite has at most one draft suite version. | | `SuiteStates`; `State` columns |
+| Suite test | One check inside a suite definition: stable `id`, kind (numeric or checklist), inputs, formula, limits. The "test" of a test suite. | | `SuiteTest`, `SuiteInput`, `SuiteLimits`, `SuiteSample` |
+| Formula | The text that works out a suite test's result or one of its limits (Typst math subset). Replaces the test method for suite tests. *Avoid:* expression, equation. | | `SuiteTest.Formula`, `SuiteLimits.Min/Max/Pass`; mapped from methods by `LegacyProtocolMapper` |
+| Formula variable | A name in braces in a formula, e.g. `{kv80}`, `{kv80.target}`, `{const.name}`, `{test.hvl.result}`. *Avoid:* reference (already overloaded). | | |
+| Suite constant | A suite-level named number, `{const.name}`. Not a shielding constant or dose rate constant. | | `SuiteConstant`; `SuiteDefinition.Constants` |
+| Cross-test result | A formula's use of another test's stored result in the same session, `{test.<id>.result}`. Derived from formulas, never stored. | | Step 3: `FormulaScope`, `SuiteDependencyGraph` |
+| Override layer | Changes for one make, or one make + model, as delta ops over the base tests of a suite version. Not an interval override. | | `OverrideLayer`; `SuiteDefinition.Overrides` |
+| Override op | One change in an override layer: add, replace, remove or patch a test. | | `OverrideOp` |
+| Resolved suite | The tests a unit actually gets: base, then make layer, then make + model layer. Never stored. | | Step 4: `ResolvedSuite`, `SuiteResolver` |
+| Release | A bundle: per modality one published suite version, plus a report-template reference. Draft, published or retired. | | `Release`, `ReleaseItem`; tables `Releases`, `ReleaseItems` |
+| Practice default release | The one published release every user gets unless they have a release pin. The seed creates "Imported protocols" and makes it the default. | | `ReleaseManager.DefaultRelease`; `AppSettings['DefaultReleaseID']` |
+| Release pin | A published release assigned to one user, overriding the practice default. Not a floorplan marker. | | `UserReleasePin`; table `UserReleasePins` |
+| Report-template reference | Text naming the report layout a release uses; Stage A has one value, `standard`. | | `Release.ReportTemplate` |
+| Suite assignment | The outcome of resolving which suite version and layers a new test session runs on. Not an assigned site. | | Step 5; stamped on `TestSessions` (`SuiteVersionID`, `ReleaseID`, `OverrideMake`, `OverrideModel`, `AssignmentSource`, `ReportTemplate`) |
+| Suite seed | The first start-up after the upgrade: imports the 14 effective test protocols as published version 1 of each suite, creates the "Imported protocols" release and links existing test sessions (back-fill). Marker `SuiteSeedCompleted`. | | `SuiteSeeder`, `DatabaseSchema.EnsureCreated(includeSuites)`, `AppSettings` |
+| Before-upgrade backup | The database copy taken before the suite seed changes anything; kept until deleted, one per pending upgrade. | Before upgrade (Admin › Backups) | `BackupService.BeforeUpgradePrefix`, `SuiteSeeder.TryBackupBeforeUpgrade` |
+| App setting | A key/value pair kept in the database so it travels with backups. Not a settings-file option. | | `AppSettings` (`Data/AppSettings.cs`); table `AppSettings` |
 
 ## Due dates, visits and the schedule
 
@@ -229,7 +249,7 @@ use the **canonical term**.
 | Void baseline / void threshold | The reading through intact shielding (default: the median shielded reading of the barrier's points; editable) and the reading above which a void is suspected: the lower of factor × baseline (factor 2, editable) and the expected reading through the specification + 10 % plus background. *Avoid:* baseline (alone); see Overloaded words. | Baseline reading; × baseline; Threshold | `VoidBaseline`, `VoidThresholdFactor`, `VoidThreshold`; `ShieldingVerificationSections.EvaluateVoidTest`, `VoidTestEvaluation` |
 | Suggested void | A measurement point whose shielded reading is above the void threshold, offered to record as a void. | Suggested voids; Record as Void | `VoidTestEvaluation.SuggestedPoints`, `SuggestedVoidViewModel` |
 | Place Voids | The Measurements-tab mode in which clicking a wall records a void there; listed barriers use Add Void. | Place Voids; Add Void | `ShieldingVerificationEditorViewModel.IsPlacingVoids`, `AddVoidTo` |
-| Start verification dialog | The small dialog opened by + on a design: shows site, unit, design and barrier count and asks for the date and surveyor. Start opens the full-page editor; nothing is saved until the editor saves. | New verification | `ShieldingVerificationStartViewModel`, `ShieldingVerificationStartView` |
+| Start verification dialog | The small dialog opened by + on a design: shows site, unit, design and barrier count and asks for the date and surveyor. Start opens the full-page editor; nothing is saved until the editor saves. | New shielding verification (title); Survey date *; Start verification | `ShieldingVerificationStartViewModel`, `ShieldingVerificationStartView` |
 | No-barriers hint | Inline text on the Verifications panel when a design has no barriers; + is disabled while it shows. | Add barriers to the design before starting a verification | `ShieldingViewModel.HasDesignBarriers`, `ShowNoVerificationsHint` |
 | Void marker | A red ✕ on the floorplan with the void's label. *Avoid:* pin. | | `FloorplanMarkerState.Void`, `FloorplanMarkerRenderer` |
 | Verification photo | A photo of a verification, a measurement point, an inspection item or a void, copied into `Assets/Shielding/Verifications/<id>/` (portable path) and saved with backups. *Avoid:* image (that is DICOM), picture. | Photos; Add Photos | `ShieldingVerificationPhoto` (`OwnerKind`, `OwnerKey`), `PhotoOwnerKinds`, `VerificationPhotoStore`, `PhotoListViewModel`; table `ShieldingVerificationPhotos` |
@@ -289,7 +309,7 @@ use the **canonical term**.
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
 | Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
-| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
+| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
 | Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
@@ -330,8 +350,8 @@ Words that mean several things. Always qualify them.
 | report | attached report · test report · visit report · dose report · shielding report · (page) Client Report Viewer |
 | brand | practice brand (on client PDF reports) · Olympus brand (the app's own logo, icon and colours, OLY-31) |
 | status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status · verification status (Draft/Complete/Signed; its outcome is the verification result) |
-| test | test (one protocol check) · test session (one run) · QC check (never "test") · unit tests (the xUnit suite) |
-| protocol | test protocol · CT default protocol |
+| test | test (one check in a test suite) · test session (one run) · test suite (the tests for a modality) · QC check (never "test") · unit tests (the xUnit project; never a "suite") |
+| protocol | test protocol (legacy name of a test suite) · CT default protocol |
 | modality | unit modality · modality group |
 | model | model (text) · reference model · view model (MVVM) |
 | physicist | Physicist access level · primary physicist · test session's physicist |
@@ -345,6 +365,13 @@ Words that mean several things. Always qualify them.
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
+| version | suite version · release (no version number) · test session version (amendment) · protocol version (legacy `TestProtocol.Version`) · `schemaVersion` (suite definition format) |
+| draft | Draft test session · draft suite version · draft release; always qualify |
+| retired | retired suite version · retired release · retired test instrument |
+| override | override layer · interval override · radionuclide data-folder override; a changed target is not an override |
+| constant | suite constant · shielding constant · dose rate constant |
+| pin | release pin; floorplan markers are never "pins" |
+| assignment / assigned | suite assignment · assigned site |
 
 ---
 
@@ -366,5 +393,12 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | "Daily QC" page | Also covers weekly QC checks; code says `QualityControl`. | Consider "QC" as the page label. |
 | Test type "Quarterly QC" | A test session type that sounds like a QC check. | Consider "Quarterly test". |
 | "Default Manufacturer Protocols" tab | Holds the ACR CT accreditation protocols. | Consider "CT Default Protocols". |
+| `TestProtocol` / "Protocol:" label | The legacy name of a test suite; `TestSessions.ProtocolName` / `ProtocolVersion` hold the suite name and version number. | Test suite, once the legacy names go (Step 5 and later). |
 | Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
 | Serial No. / Model No. | Short forms of Serial Number / Model Number in grids. | Acceptable abbreviations. |
+| "Survey" in shielding verification labels | The start dialog and editor say "Survey date *", "Surveyor", "SURVEY", "barriers to survey", while the glossary avoids "shielding survey" for a verification; the editor's method label is "Verification method", glossary "Method". | Keep "survey" only for the act of measuring (date, surveyor); call the record a shielding verification. Align the method label when next touched. |
+| "dosimetry report" | Dosimetry page and Client Report Viewer text says "dosimetry report" (New button tooltip, delete title, empty-list hints, export title); the canonical term is dose report. | "dose report" on screen. |
+| "Reference Unit Models" | The Resources page's models/resources selector shows "Reference Unit Models" (`ResourceViewModel.ModelsView`) and its tooltip "reference unit models"; canonical term is reference model. | "Reference Models" on screen. |
+| Unit details labels | Unit Details tab says "Physicist" (primary physicist) and "Interval" (test interval); the unit grid's column says "Make" while the unit editor says "Manufacturer". | "Primary Physicist", "Test interval", "Manufacturer". |
+| "Session notes" | The testing dialog's notes field; on screen a test session is a "test". | "Test notes". |
+| "issue" in follow-up messages | `TestIssues` errors shown to users say "That issue no longer exists." / "That issue is already resolved or no longer exists." | "follow-up" in the messages. |

@@ -1,0 +1,61 @@
+using System;
+using Microsoft.Data.Sqlite;
+
+namespace Olympus_2.Data;
+
+/// <summary>
+/// Small key/value settings kept in the database (not the settings file), so they travel with
+/// backups: <c>DefaultReleaseID</c>, <c>SuiteSeedCompleted</c>, <c>SuiteSeedLastError</c>,
+/// <c>SuiteSeedFallbacks</c>. The table exists only once the suite steps of
+/// <see cref="DatabaseSchema.EnsureCreated(bool)"/> have run; reading before that answers null.
+/// </summary>
+public static class AppSettings
+{
+    public const string DefaultReleaseId = "DefaultReleaseID";
+    public const string SuiteSeedCompleted = "SuiteSeedCompleted";
+    public const string SuiteSeedLastError = "SuiteSeedLastError";
+    public const string SuiteSeedFallbacks = "SuiteSeedFallbacks";
+
+    internal const string TableSql = """
+                                     CREATE TABLE IF NOT EXISTS AppSettings (
+                                         Key  TEXT NOT NULL PRIMARY KEY,
+                                         Value  TEXT);
+                                     """;
+
+    /// <summary>The stored value, or null when the key (or the whole table) doesn't exist.</summary>
+    public static string? Get(string key)
+    {
+        using var connection = Db.Open();
+        return Get(connection, key);
+    }
+
+    public static string? Get(SqliteConnection connection, string key)
+    {
+        try
+        {
+            using var command = Db.Command(connection, "SELECT Value FROM AppSettings WHERE Key = $k", ("$k", key));
+            return command.ExecuteScalar() as string;
+        }
+        catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
+        {
+            return null;
+        }
+    }
+
+    public static void Set(SqliteConnection connection, string key, string? value) =>
+        Db.Execute(connection, Upsert, ("$k", key), ("$v", value));
+
+    public static void Set(SqliteTransaction transaction, string key, string? value) =>
+        Db.Execute(transaction, Upsert, ("$k", key), ("$v", value));
+
+    public static void Remove(SqliteTransaction transaction, string key) =>
+        Db.Execute(transaction, "DELETE FROM AppSettings WHERE Key = $k", ("$k", key));
+
+    public static void Remove(SqliteConnection connection, string key) =>
+        Db.Execute(connection, "DELETE FROM AppSettings WHERE Key = $k", ("$k", key));
+
+    private const string Upsert = """
+                                  INSERT INTO AppSettings (Key, Value) VALUES ($k, $v)
+                                  ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value
+                                  """;
+}
