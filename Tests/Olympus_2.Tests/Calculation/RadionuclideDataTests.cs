@@ -207,6 +207,14 @@ public class RadionuclideTableTests
     }
 
     [Fact]
+    public void The_day_only_decay_counts_whole_24_hour_days_across_a_daylight_saving_change()
+    {
+        var tc = Nuclide("Tc-99m");
+        Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 3, 7), new DateTime(2026, 3, 8)), 9);
+        Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 10, 31, 9, 0, 0), new DateTime(2026, 11, 1, 17, 0, 0)), 9);
+    }
+
+    [Fact]
     public void A_local_time_that_does_not_exist_uses_the_standard_offset_and_one_that_repeats_is_standard_time()
     {
         var zone = NewYork();

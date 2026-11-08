@@ -366,6 +366,21 @@ public class VerificationCalculatorTests
     }
 
     [Fact]
+    public void With_only_one_of_the_two_times_the_decay_is_corrected_to_the_day_only()
+    {
+        var tc = CheckSource("Tc-99m");
+        tc.SourceActivity = 740;
+        tc.SourceActivityUnit = ActivityUnits.MegaBecquerel;
+        tc.SourceReferenceDate = tc.Date.AddDays(-1);
+        var expected = 740 * RadionuclideDataService.Get("Tc-99m")!.DecayFactor(24);
+        tc.SourceReferenceTime = new TimeSpan(8, 0, 0);                        // survey time missing
+        Assert.Equal(expected, ShieldingVerificationCalculator.DecayCorrectedActivityMBq(tc)!.Value, 9);
+        tc.SourceReferenceTime = null;
+        tc.SurveyTime = new TimeSpan(14, 0, 0);                                // reference time missing
+        Assert.Equal(expected, ShieldingVerificationCalculator.DecayCorrectedActivityMBq(tc)!.Value, 9);
+    }
+
+    [Fact]
     public void A_short_lived_check_source_without_a_time_warns_that_decay_is_corrected_to_the_day_only()
     {
         var v = CheckSource("Tc-99m");

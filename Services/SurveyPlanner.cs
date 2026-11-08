@@ -21,11 +21,12 @@ public sealed record PlannerSource(string Name, string? Nuclide, double? Activit
     public DateTime? ReferenceMoment => ReferenceDate is { } d ? ReferenceTimes.Combine(d, ReferenceTime) : null;
 
     /// <summary>Activity at <paramref name="at"/>, MBq (decay-corrected when there is a reference date); null when unknown.</summary>
-    public double? ActivityMBqOn(DateTime at)
+    public double? ActivityMBqOn(DateTime at, bool hasSurveyTime = true)
     {
         if (ActivityMBq is not { } a) return null;
         if (ReferenceMoment is not { } reference) return a;
-        return RadionuclideDataService.Get(Nuclide) is { } n ? n.ActivityAt(a, reference, at) : null;
+        if (RadionuclideDataService.Get(Nuclide) is not { } n) return null;
+        return ReferenceTime is null || !hasSurveyTime ? n.ActivityAtDay(a, reference, at) : n.ActivityAt(a, reference, at);
     }
 }
 
@@ -166,7 +167,7 @@ public static class SurveyPlanner
         if (string.IsNullOrWhiteSpace(source.Nuclide)) return Stop("Choose the check source's nuclide.");
         if (RadionuclideDataService.Get(source.Nuclide) is not { } nuclide) return Stop($"There is no data for {source.Nuclide}.");
         var energy = VerificationEnergy.ForNuclide(nuclide);
-        if (source.ActivityMBqOn(settings.SurveyMoment) is not { } activity || activity <= 0)
+        if (source.ActivityMBqOn(settings.SurveyMoment, settings.SurveyTime is not null) is not { } activity || activity <= 0)
             return Stop("Enter the check source's activity.", energy.Label);
 
         var distance = settings.SourceDistance + settings.DetectorDistance;

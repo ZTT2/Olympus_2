@@ -134,7 +134,11 @@ public static class ShieldingVerificationCalculator
     {
         if (v.SourceActivityMBq is not { } a) return null;
         if (v.SourceReferenceMoment is not { } reference) return a;
-        return RadionuclideDataService.Get(v.SourceNuclide) is { } n ? n.ActivityAt(a, reference, v.SurveyMoment) : null;
+        if (RadionuclideDataService.Get(v.SourceNuclide) is not { } n) return null;
+        // Both times, or the old date-only calculation (no time zone, no partial-day shift).
+        return v.SourceReferenceTime is not null && v.SurveyTime is not null
+            ? n.ActivityAt(a, reference, v.SurveyMoment)
+            : n.ActivityAtDay(a, reference, v.Date);
     }
 
     /// <summary>
