@@ -133,7 +133,9 @@ public partial class DicomImageCanvas : Control
             EnsureBitmap(pane, frame);
             var s = Scale; var o = Origin;
             var dest = new Rect(o.X, o.Y, frame.Width * s, frame.Height * s);
-            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+            // Magnified: show pixels as they are. Reduced: smooth, so fine detail doesn't alias.
+            var interpolation = s >= 1 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality;
+            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
                 context.DrawImage(_bitmap!, new Rect(0, 0, frame.Width, frame.Height), dest);
             if (pane.IsFrameCurrent)
             {
@@ -212,8 +214,7 @@ public partial class DicomImageCanvas : Control
             var before = ScreenToImage(at);
             pane.SetZoom(pane.Zoom * (e.Delta.Y > 0 ? 1.15 : 1 / 1.15), notify: true);
             var after = ImageToScreen(before);
-            pane.PanX += at.X - after.X;
-            pane.PanY += at.Y - after.Y;
+            pane.Pan(at.X - after.X, at.Y - after.Y, notify: true);
         }
         else if (e.Delta.Y != 0)
         {
@@ -249,8 +250,7 @@ public partial class DicomImageCanvas : Control
         }
         if (_middleDrag is { } m)
         {
-            pane.PanX += p.X - m.X;
-            pane.PanY += p.Y - m.Y;
+            pane.Pan(p.X - m.X, p.Y - m.Y, notify: true);
             _middleDrag = p;
             return;
         }

@@ -225,7 +225,7 @@ use the **canonical term**.
 | DICOM header | The values read from one DICOM file without its pixel data: identity, device, technique, geometry, dose quantities. Patient fields are held only in memory. | Header tab | `DicomHeader`, `DicomImageInfo`, `DicomFileReader` (`Services/Dicom/`) |
 | Quantity (DICOM) | A canonical value Olympus reads from DICOM (kVp, mAs, CTDIvol, KAP …), converted to Olympus units. | | `DicomTagMap.Quantities` |
 | Window/level | The grey-scale mapping of an image: window width and centre (level), DICOM linear function. *Avoid:* contrast/brightness. | W / L | `WindowLevel` |
-| Window/level preset | A named window for a modality (CT: soft tissue, lung, bone, brain, ACR phantom, ACR low contrast). Keys 1–5. | toolbar buttons | `WindowPresets` |
+| Window/level preset | A named window for a modality (CT: soft tissue, lung, bone, brain, ACR phantom, ACR low contrast). Keys 1–6. | toolbar buttons | `WindowPresets` |
 | Imported series | A series read by the DICOM Viewer from files the user picked; not saved anywhere. Not an image series (saved, next sub-project). | Series list | `ImportedSeries`, `ImportedSeriesItem` |
 | Pane | One image view in the DICOM Viewer; 1, 2 or 4 per page, optionally synchronised by slice position, window/level and zoom. *Avoid:* viewport, window (for a pane). | Panes 1 / 2 / 4 | `ViewerPaneViewModel`, `DicomImageCanvas` |
 | Annotation | A measurement or note drawn on one slice: distance, angle, ellipse/rectangle/freehand ROI, profile, probe, text. | Measurements tab | `Annotation`, `AnnotationKind` |

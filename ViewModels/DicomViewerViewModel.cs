@@ -107,8 +107,13 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         {
             var progress = new Progress<int>(n => { if (ReferenceEquals(_importCts, cts)) ImportProgress = n; });
             var result = await DicomSeriesLoader.ScanAsync(paths, progress, cts.Token);
+            if (cts.IsCancellationRequested)
+            {
+                // Nothing from a cancelled scan is shown, so its extracted ZIPs can go now.
+                DeleteFolders(result.TempFolders);
+                return;
+            }
             _tempFolders.AddRange(result.TempFolders);
-            if (cts.IsCancellationRequested) return;
 
             var added = new List<ImportedSeriesItem>();
             foreach (var s in result.Series)
@@ -146,6 +151,13 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         {
             if (ReferenceEquals(_importCts, cts)) IsImporting = false;
         }
+    }
+
+    /// <summary>Files or folders dropped on the page.</summary>
+    public Task ImportDroppedAsync(IEnumerable<string> paths)
+    {
+        var list = paths.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        return list.Count == 0 ? Task.CompletedTask : ImportPathsAsync(list);
     }
 
     private static async Task RenderThumbnailsAsync(IReadOnlyList<ImportedSeriesItem> items)
@@ -264,11 +276,16 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             Detach(p);
             p.Dispose();
         }
-        foreach (var folder in _tempFolders)
+        DeleteFolders(_tempFolders);
+        _tempFolders.Clear();
+    }
+
+    private static void DeleteFolders(IEnumerable<string> folders)
+    {
+        foreach (var folder in folders)
         {
             try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("[Olympus] Could not delete " + folder, e); }
         }
-        _tempFolders.Clear();
     }
 }

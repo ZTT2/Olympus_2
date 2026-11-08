@@ -58,8 +58,28 @@ public static class DicomSeriesLoader
     private static SeriesScanResult Scan(IReadOnlyList<string> paths, IProgress<int>? filesRead, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var skipped = new List<SkippedFile>();
         var temps = new List<string>();
+        try
+        {
+            return ScanInto(paths, filesRead, temps, ct);
+        }
+        catch
+        {
+            // A cancelled or failed scan returns nothing, so nobody else will delete the folders it extracted.
+            foreach (var temp in temps) DeleteFolder(temp);
+            throw;
+        }
+    }
+
+    private static void DeleteFolder(string folder)
+    {
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("[Olympus] Could not delete " + folder, e); }
+    }
+
+    private static SeriesScanResult ScanInto(IReadOnlyList<string> paths, IProgress<int>? filesRead, List<string> temps, CancellationToken ct)
+    {
+        var skipped = new List<SkippedFile>();
         var files = new List<string>();
         foreach (var path in paths)
         {
@@ -71,15 +91,18 @@ public static class DicomSeriesLoader
             else if (File.Exists(path) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
                 var temp = Path.Combine(Path.GetTempPath(), "Olympus", "ViewerImport", Guid.NewGuid().ToString("N"));
+                // Registered before extracting, so a failure part-way through still gets the folder deleted.
+                temps.Add(temp);
                 try
                 {
                     ZipFile.ExtractToDirectory(path, temp);
-                    temps.Add(temp);
                     files.AddRange(Directory.EnumerateFiles(temp, "*", SearchOption.AllDirectories));
                 }
                 catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
                 {
                     skipped.Add(new SkippedFile(path, "Could not open the ZIP file: " + e.Message));
+                    temps.Remove(temp);
+                    DeleteFolder(temp);
                 }
             }
             else if (File.Exists(path)) files.Add(path);

@@ -22,6 +22,9 @@ public sealed partial class Annotation : ObservableObject
 
     [ObservableProperty] private string _label = string.Empty;
     [ObservableProperty] private string _valueText = string.Empty;
+
+    /// <summary>Extra values shown under <see cref="ValueText"/> in the Measurements tab (ROIs: min, max, pixels).</summary>
+    [ObservableProperty] private string _detailText = string.Empty;
     [ObservableProperty] private bool _isSelected;
 
     /// <summary>ROI statistics (ellipse, rectangle, freehand), else null.</summary>
@@ -46,6 +49,7 @@ public sealed partial class Annotation : ObservableObject
     public void Measure(ImageFrame f)
     {
         Stats = null; Profile = null; Fwhm = null;
+        DetailText = string.Empty;
         var c = CultureInfo.CurrentCulture;
         var units = f.Units.Length > 0 ? " " + f.Units : string.Empty;
         string text;
@@ -65,6 +69,7 @@ public sealed partial class Annotation : ObservableObject
                 if (Stats is null) { text = "No pixels"; break; }
                 text = $"Mean {Stats.Mean.ToString("0.0", c)}{units}  SD {Stats.StandardDeviation.ToString("0.0", c)}";
                 if (Stats.AreaMm2 is { } area) text += $"  Area {area.ToString("0.0", c)} mm²";
+                DetailText = $"Min {Stats.Min.ToString("0.0", c)}  Max {Stats.Max.ToString("0.0", c)}  Pixels {Stats.PixelCount.ToString(c)}";
                 break;
             case AnnotationKind.Profile when Points.Count >= 2:
                 Profile = LineProfile.Sample(f, Points[0], Points[1]);
@@ -94,6 +99,7 @@ public sealed partial class Annotation : ObservableObject
     {
         Stats = null; Profile = null; Fwhm = null;
         ValueText = string.Empty;
+        DetailText = string.Empty;
     }
 
     /// <summary>Moves every point by (dx, dy) pixels.</summary>

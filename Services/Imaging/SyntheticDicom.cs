@@ -47,7 +47,8 @@ public static class SyntheticDicom
         ds.AddOrUpdate(DicomTag.ConvolutionKernel, "STANDARD");
         ds.AddOrUpdate(DicomTag.SliceThickness, "5");
         ds.AddOrUpdate(DicomTag.PixelSpacing, Num(spacing), Num(spacing));
-        ds.AddOrUpdate(DicomTag.ImagePositionPatient, Num(-half), Num(-half), Num(z));
+        // Image Position (Patient) is the centre of the first pixel.
+        ds.AddOrUpdate(DicomTag.ImagePositionPatient, Num(-half + spacing / 2), Num(-half + spacing / 2), Num(z));
         ds.AddOrUpdate(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
         ds.AddOrUpdate(DicomTag.SliceLocation, Num(z));
         ds.AddOrUpdate(DicomTag.RescaleSlope, Num(slope));

@@ -48,6 +48,18 @@ public sealed class ImageFrame
 
     public bool IsColour => Rgb != null;
 
+    /// <summary>True when every value is a whole number in [−32768, 32767], so a lookup table can map it.</summary>
+    public bool IsIntegerValued => _isIntegerValued ??= ComputeIsIntegerValued();
+
+    private bool? _isIntegerValued;
+
+    private bool ComputeIsIntegerValued()
+    {
+        foreach (var v in Values)
+            if (v != MathF.Floor(v) || v < short.MinValue || v > short.MaxValue) return false;
+        return true;
+    }
+
     public bool HasSpacing => RowSpacingMm is > 0 && ColumnSpacingMm is > 0;
 
     public long SizeBytes => (long)Values.Length * sizeof(float) + (Rgb?.LongLength ?? 0) * sizeof(uint);

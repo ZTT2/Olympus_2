@@ -34,10 +34,26 @@ public static class ImageRenderer
             return bytes;
         }
         var values = f.Values;
+        // Integer frames (most CT and MR) map through a 64 k table: one window function per grey value, not per pixel.
+        byte[]? lut = null;
+        if (f.IsIntegerValued)
+        {
+            lut = new byte[65536];
+            for (var v = 0; v < lut.Length; v++)
+            {
+                var g = wl.Map(v + short.MinValue);
+                lut[v] = flip ? (byte)(255 - g) : g;
+            }
+        }
         for (var i = 0; i < n; i++)
         {
-            var g = wl.Map(values[i]);
-            if (flip) g = (byte)(255 - g);
+            byte g;
+            if (lut is not null) g = lut[(int)values[i] - short.MinValue];
+            else
+            {
+                g = wl.Map(values[i]);
+                if (flip) g = (byte)(255 - g);
+            }
             bytes[i * 4] = g;
             bytes[i * 4 + 1] = g;
             bytes[i * 4 + 2] = g;

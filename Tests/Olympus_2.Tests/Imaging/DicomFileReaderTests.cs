@@ -26,7 +26,8 @@ public class DicomFileReaderTests
         Assert.Equal(64, h.Image!.Rows);
         Assert.Equal(0.5, h.Image.RowSpacingMm);
         Assert.Equal(0.5, h.Image.ColumnSpacingMm);
-        Assert.Equal(new[] { -16.0, -16.0, 10.0 }, h.Image.Position);
+        // Centre of the first pixel: half a 0.5 mm pixel inside the 32 mm field.
+        Assert.Equal(new[] { -15.75, -15.75, 10.0 }, h.Image.Position);
         Assert.Equal("120", h.Image.Technique["kVp"]);
         Assert.Equal(120, h.Kvp);
     }

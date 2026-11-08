@@ -63,6 +63,7 @@ public sealed partial class DicomViewerViewModel
 
     partial void OnToolChanged(ViewerTool value)
     {
+        foreach (var pane in Panes) pane.CancelPendingShape();
         var option = ToolOptions.First(o => o.Tool == value);
         if (!ReferenceEquals(SelectedToolOption, option)) SelectedToolOption = option;
     }

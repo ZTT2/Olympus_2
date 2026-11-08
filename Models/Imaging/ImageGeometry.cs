@@ -33,12 +33,15 @@ public static class ImageGeometry
         return Math.Acos(cos) * 180 / Math.PI;
     }
 
-    /// <summary>Patient coordinates (mm) of a pixel position; null without spacing, position or orientation.</summary>
+    /// <summary>
+    /// Patient coordinates (mm) of a pixel position; null without spacing, position or orientation. Image Position
+    /// (Patient) is the centre of the first pixel, which is pixel coordinate (0.5, 0.5).
+    /// </summary>
     public static double[]? ToPatient(ImageFrame f, PixelPoint p)
     {
         if (!f.HasSpacing || f.Position is not { Length: 3 } pos || f.Orientation is not { Length: 6 } o) return null;
-        var dx = p.X * f.ColumnSpacingMm!.Value;
-        var dy = p.Y * f.RowSpacingMm!.Value;
+        var dx = (p.X - 0.5) * f.ColumnSpacingMm!.Value;
+        var dy = (p.Y - 0.5) * f.RowSpacingMm!.Value;
         return new[]
         {
             pos[0] + dx * o[0] + dy * o[3],
@@ -52,8 +55,8 @@ public static class ImageGeometry
     {
         if (!f.HasSpacing || f.Position is not { Length: 3 } pos || f.Orientation is not { Length: 6 } o || patient.Length != 3) return null;
         var d0 = patient[0] - pos[0]; var d1 = patient[1] - pos[1]; var d2 = patient[2] - pos[2];
-        var x = (d0 * o[0] + d1 * o[1] + d2 * o[2]) / f.ColumnSpacingMm!.Value;
-        var y = (d0 * o[3] + d1 * o[4] + d2 * o[5]) / f.RowSpacingMm!.Value;
+        var x = (d0 * o[0] + d1 * o[1] + d2 * o[2]) / f.ColumnSpacingMm!.Value + 0.5;
+        var y = (d0 * o[3] + d1 * o[4] + d2 * o[5]) / f.RowSpacingMm!.Value + 0.5;
         return new PixelPoint(x, y);
     }
 

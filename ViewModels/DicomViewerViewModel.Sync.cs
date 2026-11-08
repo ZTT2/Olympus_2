@@ -73,6 +73,10 @@ public sealed partial class DicomViewerViewModel
                     case ViewChangeKind.Window when SyncWindow:
                         target.SetWindow(source.Window, notify: false);
                         break;
+                    case ViewChangeKind.Pan when SyncZoom:
+                        target.PanX = source.PanX;
+                        target.PanY = source.PanY;
+                        break;
                     case ViewChangeKind.Zoom when SyncZoom:
                         target.SetZoom(source.Zoom, notify: false);
                         target.PanX = source.PanX;

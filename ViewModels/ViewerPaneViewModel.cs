@@ -15,7 +15,7 @@ namespace Olympus_2.ViewModels;
 public enum ViewerTool { Pointer, Pan, Zoom, Distance, Angle, Ellipse, Rectangle, Freehand, Profile, Probe, Text }
 
 /// <summary>What changed in a pane, for synchronising the others.</summary>
-public enum ViewChangeKind { Slice, Window, Zoom }
+public enum ViewChangeKind { Slice, Window, Zoom, Pan }
 
 /// <summary>
 /// One viewer pane: the series shown, the current slice, window/level, zoom and pan, cine, and the
@@ -77,7 +77,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
 
     public string WindowText => $"W {Window.Width.ToString("0", CultureInfo.CurrentCulture)}  L {Window.Centre.ToString("0", CultureInfo.CurrentCulture)}";
 
-    public string Title => Series is null ? "Drop a series here or double-click one in the list" : $"{Series.Modality} · {Series.Description}";
+    public string Title => Series is null ? "Drop DICOM files or folders here, or double-click a series in the list." : $"{Series.Modality} · {Series.Description}";
 
     public bool HasSeries => Series is not null;
 
@@ -100,6 +100,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     public void Load(ImportedSeries series, Func<int, CancellationToken, ImageFrame>? loader = null)
     {
         StopCine();
+        CancelPendingShape();
         _cache?.Dispose();
         loader ??= (i, _) =>
         {
@@ -139,6 +140,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         if (Series is null || _cache is null) return;
         index = Math.Clamp(index, 0, SliceCount - 1);
         var changed = index != SliceIndex;
+        if (changed) CancelPendingShape();
         PreviousSliceIndex = SliceIndex;
         SliceIndex = index;
         SliceText = $"{index + 1} / {SliceCount}";
@@ -168,6 +170,18 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         cache.Prefetch(index);
     }
 
+    /// <summary>
+    /// The slice position for the corner overlay, named after the patient axis the slice normal points along
+    /// (x sagittal, y coronal, z axial); "pos" for oblique slices.
+    /// </summary>
+    internal static string PositionLabel(ImageFrame frame)
+    {
+        if (ImageGeometry.SlicePosition(frame) is not { } position) return string.Empty;
+        var n = ImageGeometry.Normal(frame.Orientation!);
+        var axis = Math.Abs(n[0]) > 0.8 ? "x" : Math.Abs(n[1]) > 0.8 ? "y" : Math.Abs(n[2]) > 0.8 ? "z" : "pos";
+        return $"{axis} = {position.ToString("0.0", CultureInfo.CurrentCulture)} mm";
+    }
+
     /// <summary>Shows the decoded frame of slice <paramref name="index"/> and measures that slice's annotations on it.</summary>
     private void ApplyFrame(int index, ImageFrame? frame, string? error)
     {
@@ -181,7 +195,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
                 Window = WindowLevel.Default(frame);
                 _windowChosen = true;
             }
-            PositionText = ImageGeometry.SlicePosition(frame) is { } z ? $"z = {z.ToString("0.0", CultureInfo.CurrentCulture)} mm" : string.Empty;
+            PositionText = PositionLabel(frame);
         }
         else PositionText = string.Empty;
         OnPropertyChanged(nameof(IsFrameCurrent));
@@ -211,6 +225,14 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         _windowChosen = true;
         Window = value;
         if (notify) ViewChanged?.Invoke(this, ViewChangeKind.Window);
+    }
+
+    /// <summary>Moves the image by (<paramref name="dx"/>, <paramref name="dy"/>) screen pixels.</summary>
+    public void Pan(double dx, double dy, bool notify)
+    {
+        PanX += dx;
+        PanY += dy;
+        if (notify) ViewChanged?.Invoke(this, ViewChangeKind.Pan);
     }
 
     public void SetZoom(double zoom, bool notify)

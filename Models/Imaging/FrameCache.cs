@@ -26,6 +26,7 @@ public sealed class FrameCache : IDisposable
     private readonly SemaphoreSlim _slots = new(2);
     private readonly CancellationTokenSource _life = new();
     private int _current;
+    private bool _disposed;
 
     public FrameCache(int count, Func<int, CancellationToken, ImageFrame> load, long budgetBytes = DefaultBudgetBytes, int prefetch = 3)
     {
@@ -87,6 +88,7 @@ public sealed class FrameCache : IDisposable
     {
         lock (_gate)
         {
+            if (_disposed) return Task.FromResult<ImageFrame?>(null);
             if (_pending.TryGetValue(index, out var running)) return running;
             var task = LoadAsync(index);
             if (!task.IsCompleted) _pending[index] = task;
@@ -108,6 +110,8 @@ public sealed class FrameCache : IDisposable
                 var frame = await Task.Run(() => _load(index, token), token).ConfigureAwait(false);
                 lock (_gate)
                 {
+                    // A load that finishes after Dispose must not keep its frame alive.
+                    if (_disposed) return null;
                     _frames[index] = frame;
                     Evict();
                 }
@@ -147,8 +151,21 @@ public sealed class FrameCache : IDisposable
 
     public void Dispose()
     {
+        Task[] pending;
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _frames.Clear();
+            pending = _pending.Values.Cast<Task>().ToArray();
+        }
         _life.Cancel();
-        lock (_gate) _frames.Clear();
+        // Running loads still use the token and the slots: dispose them once those loads have finished.
+        Task.WhenAll(pending).ContinueWith(_ =>
+        {
+            _life.Dispose();
+            _slots.Dispose();
+        }, TaskScheduler.Default);
     }
 }
 

@@ -161,7 +161,7 @@
                         <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="img:Annotation">
-                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                         <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding Label}" PlaceholderText="{Binding Kind}" />
                                         <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this measurement"
                                                 Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).DeleteAnnotationCommand}"
@@ -169,6 +169,8 @@
                                             <LucideIcon Kind="Trash" />
                                         </Button>
                                         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
+                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding DetailText}"
+                                                   IsVisible="{Binding DetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>

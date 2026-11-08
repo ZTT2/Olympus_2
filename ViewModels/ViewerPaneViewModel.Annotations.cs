@@ -48,12 +48,26 @@ public sealed partial class ViewerPaneViewModel
         if (Selected is not null && !Annotations.Contains(Selected)) Selected = null;
     }
 
+    /// <summary>
+    /// Removes everything when another series is loaded. Each removal is announced, so mirrors of these ROIs in
+    /// other panes go too.
+    /// </summary>
     private void ClearAnnotations()
     {
+        var removed = _bySlice.Values.SelectMany(l => l).ToList();
         _bySlice.Clear();
         _pendingAngle = null;
         _drawing = null;
         Selected = null;
+        foreach (var a in removed) AnnotationRemoved?.Invoke(this, a);
+        if (removed.Count > 0) AnnotationsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Drops an angle that has only its first arm (on slice change, reload or a tool change).</summary>
+    public void CancelPendingShape()
+    {
+        if (_pendingAngle is { } pending && pending.Points.Count < 3) Remove(pending);
+        _pendingAngle = null;
     }
 
     partial void OnSelectedChanged(Annotation? oldValue, Annotation? newValue)

@@ -89,8 +89,9 @@ public class WindowLevelAndGeometryTests
         var f = Frame(new float[400], 20, 20, row: 0.5, col: 0.7, position: new[] { -5.0, -7, 30 }, orientation: new[] { 1.0, 0, 0, 0, 1, 0 });
         var p = new PixelPoint(3.25, 11.5);
         var patient = ImageGeometry.ToPatient(f, p)!;
-        Assert.Equal(-5 + 3.25 * 0.7, patient[0], 6);
-        Assert.Equal(-7 + 11.5 * 0.5, patient[1], 6);
+        // Image Position is the centre of pixel (0, 0), i.e. pixel coordinate (0.5, 0.5).
+        Assert.Equal(-5 + (3.25 - 0.5) * 0.7, patient[0], 6);
+        Assert.Equal(-7 + (11.5 - 0.5) * 0.5, patient[1], 6);
         Assert.Equal(30, patient[2], 6);
         var back = ImageGeometry.FromPatient(f, patient)!.Value;
         Assert.Equal(p.X, back.X, 6);
