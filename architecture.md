@@ -4,7 +4,7 @@ How Olympus (`Olympus_2`) is put together and why. This file records **structure
 decisions**; [CODEBASE.md](CODEBASE.md) is the class-by-class reference and
 [glossary.md](glossary.md) defines every term used here.
 
-Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests).
+Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests); module table checked against the code on 8 November 2026.
 
 **Keeping this file true**
 
@@ -119,7 +119,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Test equipment | `TestInstrument`, `InstrumentManager` | `TestInstruments`, `TestSessionInstruments` | `TestEquipmentViewModels` | — |
 | QC | `Models/Qc/QualityControl` | `QcChecks`, `QcRecords` | `QualityControlViewModels` | — |
 | Dosimetry | `Models/Dosimetry/*` (`DoseCalculator`, `DoseWorksheet`, `DoseReports`) | `DoseReports`, `DoseReportUnits` | `DosimetryViewModels` | `DoseReportService` |
-| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Models/Shielding/` (`ShieldingVerification`, `ShieldingVerificationManager`); `Data/Ncrp*` (incl. `NcrpCtData`), `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers`, `ShieldingVerifications`, `ShieldingVerificationBarriers`, `ShieldingVerificationPoints` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `CtShieldingCalculator`, `NmShieldingCalculator`, `OutsideDesign`, `RadionuclideData`, `ShieldingVerificationCalculator`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
+| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Models/Shielding/` (`ShieldingVerification`, `ShieldingVerificationManager`); `Data/Ncrp*` (incl. `NcrpCtData`), `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers`, `ShieldingVerifications`, `ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel`, `ShieldingVerificationStartViewModel`, `ShieldingVerificationEditorViewModel` (+ `ShieldingVerificationRows`, `ShieldingVerificationSections`) | `ShieldingConstants` (+ `ArcherCalculator`), `CtShieldingCalculator`, `NmShieldingCalculator`, `OutsideDesign`, `RadionuclideData`, `ShieldingVerificationCalculator`, `ShieldingVerificationSections`, `SurveyPlanner`, `VerificationPhotoStore`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
