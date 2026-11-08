@@ -48,7 +48,11 @@ public partial class AdminViewModel : PageViewModel
         UserSource.RowSelection!.SelectionChanged += (_, _) => SelectedUser = UserSource.RowSelection?.SelectedItem;
 
         IsAuthorised = HomeViewModel.CanOpenAdmin;
-        if (IsAuthorised) Refresh();
+        if (IsAuthorised)
+        {
+            Refresh();
+            LoadPracticeBrand();
+        }
     }
 
     private Dictionary<int, int> _clientSiteCounts = new();

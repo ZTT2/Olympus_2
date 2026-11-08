@@ -4,13 +4,15 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <!-- Explorer / taskbar icon; keep the path stable so the file can be swapped. -->
+        <ApplicationIcon>Assets\Icons\Olympus Icon.ico</ApplicationIcon>
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <Version>2.0.0</Version>
         <!-- The ViewLocator and EF Core use reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
-        <!-- The test project lives in Tests/; keep its sources and build output out of the app. -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
+        <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**</DefaultItemExcludes>
         <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
              are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
     </PropertyGroup>
@@ -51,6 +53,8 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+        <!-- Direct reference at the version Avalonia.Skia already brings (LiveCharts asks for 2.88.9; the higher one wins). -->
+        <PackageReference Include="SkiaSharp" Version="3.119.4" />
         <PackageReference Include="QuestPDF" Version="2026.9.1" />
         <PackageReference Include="ShadUI" Version="0.2.4" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" Version="12.0.0.7" />

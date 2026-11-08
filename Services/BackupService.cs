@@ -41,7 +41,8 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
     public string FileName => System.IO.Path.GetFileName(Path);
     public bool IsAutomatic => FileName.StartsWith(BackupService.AutomaticPrefix, StringComparison.OrdinalIgnoreCase);
     public bool IsBeforeRestore => FileName.StartsWith(BackupService.BeforeRestorePrefix, StringComparison.OrdinalIgnoreCase);
-    public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : "Manual";
+    public bool IsBeforeUpgrade => FileName.StartsWith(BackupService.BeforeUpgradePrefix, StringComparison.OrdinalIgnoreCase);
+    public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : IsBeforeUpgrade ? "Before upgrade" : "Manual";
     public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture);
     public string SizeDisplay => BackupService.FormatSize(Size);
 
@@ -65,6 +66,9 @@ public static class BackupService
     public const string AutomaticPrefix = "Olympus auto ";
     public const string ManualPrefix = "Olympus backup ";
     public const string BeforeRestorePrefix = "Olympus before restore ";
+
+    /// <summary>The copy taken before the test-suite upgrade; <see cref="Prune"/> never removes it.</summary>
+    public const string BeforeUpgradePrefix = "Olympus before upgrade ";
 
     /// <summary>Safety copies made before a restore that are kept.</summary>
     public const int BeforeRestoreKeepCount = 5;
@@ -164,7 +168,7 @@ public static class BackupService
     /// Folders under Assets (portable, '/'-separated) that backups include: shielding verification photos
     /// (architecture.md §6.6, D27). Staging folders (names starting with '_') are left out.
     /// </summary>
-    public static IReadOnlyList<string> IncludedAssetFolders { get; } = new[] { VerificationPhotoStore.AssetSubfolder };
+    public static IReadOnlyList<string> IncludedAssetFolders { get; } = new[] { VerificationPhotoStore.AssetSubfolder, PracticeBrandManager.AssetSubfolder };
 
     /// <summary>The assets ZIP that goes with a backup file.</summary>
     public static string AssetsPathFor(string backupPath) =>

@@ -56,33 +56,69 @@
             <SolidColorBrush x:Key="SecondaryColor75">#BF232325</SolidColorBrush>
             <SolidColorBrush x:Key="SecondaryColor50">#80232325</SolidColorBrush>
             <SolidColorBrush x:Key="SecondaryForegroundColor">#FFEDEDED</SolidColorBrush>
-            <!-- The only non-gray accent: reserved for destructive actions -->
+            <!-- Destructive actions keep their own red; status colours are in the Notifications block -->
             <SolidColorBrush x:Key="DestructiveColor">#FF9D4042</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveColor75">#BF9D4042</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveColor50">#809D4042</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveForegroundColor">#FFEDEDED</SolidColorBrush>
 
-            <!-- Notifications (kept grayscale; errors share the destructive tone) -->
-            <SolidColorBrush x:Key="InfoColor">#FF2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor60">#992A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor20">#332A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor10">#1A2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor5">#0D2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor">#FF2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor60">#992A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor20">#332A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor10">#1A2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor5">#0D2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor">#FF3A3A3E</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor60">#993A3A3E</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor20">#333A3A3E</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor10">#1A3A3A3E</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor5">#0D3A3A3E</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorColor">#FF9D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorColor60">#999D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorColor20">#339D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorColor10">#1A9D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorColor5">#0D9D4042</SolidColorBrush>
+            <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D33) -->
+            <SolidColorBrush x:Key="InfoColor">#FF4F7FD6</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor60">#994F7FD6</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor20">#334F7FD6</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor10">#1A4F7FD6</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor5">#0D4F7FD6</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor">#FF3E9B6A</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor60">#993E9B6A</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor20">#333E9B6A</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor10">#1A3E9B6A</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor5">#0D3E9B6A</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor">#FFC98A1E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor60">#99C98A1E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor20">#33C98A1E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor10">#1AC98A1E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor5">#0DC98A1E</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor">#FFE0686A</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor60">#99E0686A</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor20">#33E0686A</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor10">#1AE0686A</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorColor5">#0DE0686A</SolidColorBrush>
+
+            <!-- Status text and icons (>= 4.5:1 on CardBackgroundColor and DialogBackgroundColor) -->
+            <SolidColorBrush x:Key="SuccessForegroundColor">#FF5BC48C</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningForegroundColor">#FFF0B44C</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorForegroundColor">#FFF0787B</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoForegroundColor">#FF84A9F0</SolidColorBrush>
+
+            <!-- Accent: selected sidebar item, selected tab, active tool or segment, links -->
+            <SolidColorBrush x:Key="AccentColor">#FF7C9CF5</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor10">#1A7C9CF5</SolidColorBrush>
+
+            <!-- Media: images and documents do not follow the theme -->
+            <SolidColorBrush x:Key="ImageViewportBackgroundColor">#FF000000</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentPageColor">#FFFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentInkColor">#FF1A1A1A</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentInkMutedColor">#FF6B6B70</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentPageShadow">#40000000</SolidColorBrush>
+
+            <!-- Charts and floor-plan markers -->
+            <SolidColorBrush x:Key="ChartSeries1">#FF3E63DD</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2">#FFE54D2E</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3">#FF30A46C</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4">#FFF76B15</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5">#FF8E4EC6</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6">#FF12A594</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries7">#FFD6409F</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries8">#FF978365</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartLimitColor">#FFF0787B</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPassColor">#FF3E9B6A</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPassForegroundColor">#FF111112</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultFailColor">#FFE0686A</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultFailForegroundColor">#FF111112</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultWarningColor">#FFC98A1E</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultWarningForegroundColor">#FF111112</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPendingColor">#FF7E7E84</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPendingForegroundColor">#FF111112</SolidColorBrush>
 
             <!-- Formulas: reference kinds and syntax colours (MathBlock, formula editor). Function = SystemAccentColorLight3, Error = ErrorColor. -->
             <SolidColorBrush x:Key="FormulaInputColor">#FF6FA8DC</SolidColorBrush>
@@ -156,44 +192,69 @@
             <SolidColorBrush x:Key="SecondaryColor75">#BFEDEDF0</SolidColorBrush>
             <SolidColorBrush x:Key="SecondaryColor50">#80EDEDF0</SolidColorBrush>
             <SolidColorBrush x:Key="SecondaryForegroundColor">#FF18181B</SolidColorBrush>
-            <!-- The only non-gray accent: reserved for destructive actions -->
+            <!-- Destructive actions keep their own red; status colours are in the Notifications block -->
             <SolidColorBrush x:Key="DestructiveColor">#FFC0393C</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveColor75">#BFC0393C</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveColor50">#80C0393C</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveForegroundColor">#FFFFFFFF</SolidColorBrush>
 
-            <!-- Notifications (kept grayscale; errors share the destructive tone) -->
-            <SolidColorBrush x:Key="InfoColor">#FFE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor60">#99E6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor20">#33E6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor10">#1AE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoColor5">#0DE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor">#FFE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor60">#99E6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor20">#33E6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor10">#1AE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="SuccessColor5">#0DE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor">#FFD4D4D8</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor60">#99D4D4D8</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor20">#33D4D4D8</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor10">#1AD4D4D8</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningColor5">#0DD4D4D8</SolidColorBrush>
+            <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D33) -->
+            <SolidColorBrush x:Key="InfoColor">#FF3B6FD4</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor60">#993B6FD4</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor20">#333B6FD4</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor10">#1A3B6FD4</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoColor5">#0D3B6FD4</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor">#FF2E8A57</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor60">#992E8A57</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor20">#332E8A57</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor10">#1A2E8A57</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessColor5">#0D2E8A57</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor">#FFC27C0E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor60">#99C27C0E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor20">#33C27C0E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor10">#1AC27C0E</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningColor5">#0DC27C0E</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor">#FFC0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor60">#99C0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor20">#33C0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor10">#1AC0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor5">#0DC0393C</SolidColorBrush>
 
-            <!-- Formulas: reference kinds and syntax colours (MathBlock, formula editor). Darkened for 4.5:1 on CardBackgroundColor; Function = SystemAccentColorDark3, Error = ErrorColor. -->
-            <SolidColorBrush x:Key="FormulaInputColor">#FF2E78BC</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaTestColor">#FF9157D2</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaUnitColor">#FF318179</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaConstantColor">#FFA76520</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaFunctionColor">#FF66666F</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaNumberColor">#FF567F37</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaStringColor">#FF5F5F66</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaCommentColor">#FF707075</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaErrorColor">#FFC0393C</SolidColorBrush>
+            <!-- Status text and icons (>= 4.5:1 on CardBackgroundColor and DialogBackgroundColor) -->
+            <SolidColorBrush x:Key="SuccessForegroundColor">#FF17723F</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningForegroundColor">#FF8F5200</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorForegroundColor">#FFB4282C</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoForegroundColor">#FF2B5BB8</SolidColorBrush>
+
+            <!-- Accent: selected sidebar item, selected tab, active tool or segment, links -->
+            <SolidColorBrush x:Key="AccentColor">#FF3559C7</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor10">#1A3559C7</SolidColorBrush>
+
+            <!-- Media: images and documents do not follow the theme -->
+            <SolidColorBrush x:Key="ImageViewportBackgroundColor">#FF000000</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentPageColor">#FFFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentInkColor">#FF1A1A1A</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentInkMutedColor">#FF6B6B70</SolidColorBrush>
+            <SolidColorBrush x:Key="DocumentPageShadow">#40000000</SolidColorBrush>
+
+            <!-- Charts and floor-plan markers -->
+            <SolidColorBrush x:Key="ChartSeries1">#FF3E63DD</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2">#FFE54D2E</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3">#FF30A46C</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4">#FFF76B15</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5">#FF8E4EC6</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6">#FF12A594</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries7">#FFD6409F</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries8">#FF978365</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartLimitColor">#FFB4282C</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPassColor">#FF2E8A57</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPassForegroundColor">#FF111112</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultFailColor">#FFC0393C</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultFailForegroundColor">#FFFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultWarningColor">#FFC27C0E</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultWarningForegroundColor">#FF111112</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPendingColor">#FF71717A</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPendingForegroundColor">#FFFFFFFF</SolidColorBrush>
 
             <!-- Specific controls -->
             <SolidColorBrush x:Key="SwitchBackgroundColor">#FFD4D4D8</SolidColorBrush>

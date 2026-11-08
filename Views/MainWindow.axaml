@@ -8,7 +8,7 @@
                x:Class="Olympus_2.Views.MainWindow"
                x:DataType="vm:MainViewModel"
                Title="Olympus"
-               Icon="/Assets/Icons/Olympus Icon.png"
+               Icon="/Assets/Icons/Olympus Icon.ico"
                Background="{DynamicResource WindowBackgroundColor}"
                WindowStartupLocation="Manual"
                CanMinimize="False">

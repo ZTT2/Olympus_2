@@ -5,7 +5,7 @@ This guide describes the Olympus desktop application (`Olympus_2`): what it does
 Terms follow [glossary.md](glossary.md): use the canonical term defined there.
 Structure, layering rules and design decisions are in [architecture.md](architecture.md).
 
-Current as of 6 November 2026 (402 tests, 0 build warnings).
+Current as of 8 November 2026 (0 build warnings; test counts per change are in §15).
 
 ---
 
@@ -145,7 +145,7 @@ flowchart TB
 ### 2.3 Navigation
 
 * `MainViewModel.CurrentPage` is either the `LoginViewModel` or the `HomeViewModel`.
-* `HomeViewModel.CurrentView` is the page shown inside the sidebar layout; `CurrentPageName` names it and `CurrentRoute` (its name as text) is bound to `Sidebar.CurrentRoute`, so ShadUI highlights the `SidebarItem` whose `Route` matches (a `SidebarItem` is a `RadioButton`). The `GoTo…` commands (`GoToDashboard`, `GoToEquipmentManager`, `GoToShielding`, `GoToResources`, `GoToClientReportViewer`, `GoToAdmin`, `GoToSettings`) ask `PageFactory.GetPageViewModel(ApplicationPageNames)` for the page through one `Open(page, title)` helper.
+* `HomeViewModel.CurrentView` is the page shown inside the sidebar layout; `CurrentPageName` names it and `CurrentRoute` (its name as text) is bound to `Sidebar.CurrentRoute`, so ShadUI highlights the `SidebarItem` whose `Route` matches (a `SidebarItem` is a `RadioButton`). The `GoTo…` commands (one per sidebar page, e.g. `GoToDashboard`, `GoToEquipmentManager`, `GoToQualityControl`, `GoToDicomViewer`; physicist pages return early unless `CanOpenPhysicistApplications`) ask `PageFactory.GetPageViewModel(ApplicationPageNames)` for the page through one `Open(page, title)` helper.
 * **Page groups** (`SidebarPageGroup`): Physics Testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation Safety (Shielding, Dosimetry), Physics Tools (DICOM Viewer, Resources). A header toggles `IsExpanded` and opens no page; `Open` opens the group holding the new page (sidebar, Ctrl+K search, start page). Open state lasts for the sign-in. A closed group holding the current page highlights its header (`IsHighlighted`, bound one-way to the header's `IsChecked`; headers have their own `GroupName` so a click never unchecks the current page). Dashboard and the Client Report Viewer stay top-level. Work out the group from the page *name*, never the view model type: `ClientReportViewerViewModel` inherits `EquipmentManagerViewModel`.
 * `ViewLocator` turns a view model into its view by replacing "ViewModel" with "View" in the type name (`Olympus_2.ViewModels.ShieldingViewModel` → `Olympus_2.Views.ShieldingView`).
 * `HomeViewModel.ShowStartPage()` starts physicists and administrators on the Dashboard and clients on the Client Report Viewer.
@@ -215,6 +215,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `Units` | `EquipmentManager` | ID, SiteID (TEXT), Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, **ReferenceModelID**, **TestIntervalMonths** | Serial numbers are unique (enforced in code). LastTested/CurrentStatus are maintained by `TestManager`. |
 | `Users` | `UserManager` | ID, FirstName, LastName, Username, Password (PBKDF2 hash), PasswordResetFlag, AccessLevel, Title, Role, Photopath, address fields, Email, Phone, LastLoggedIn | |
 | `ClientSites` | `ClientAccess` | (UserID, SiteID) primary key | Sites a client account may view. |
+| `PracticeBrand` | `PracticeBrandManager` | Id (always 1), Name, ContactLines (joined with `\n`), LogoPath, UpdatedAt, UpdatedBy | Admin › Practice Brand; administrator-only writes, audited; logo PNG under `Assets/Practice/`, included in backups. |
 | `UnitReports` | `UnitReportManager` | ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate | Files live under `Assets/Reports/<unit>/`. |
 | `ShieldingDesigns` | `ShieldingManager` | ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, Created/ModifiedDate, FloorplanImagePath, FloorplanData (JSON), BeamKvp, TubeOutput, CalculationMethod | Later columns added by `ShieldingManager.EnsureColumn`. |
 | `ShieldingBarriers` | `ShieldingManager` | ID, DesignID, WallId, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent, Notes | |
@@ -229,7 +230,10 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `TestSessionInstruments` | `InstrumentManager` | (SessionID, InstrumentID) primary key, Name, MakeModel, SerialNumber, CalibrationDue | What each session used, as it was then. |
 | `TestSessions` (added columns) | `TestManager` | Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID | Sign-off, amendment version and retest link. |
 | `AuditLog` | `AuditTrail` | ID, At (UTC), UserName, Entity, EntityID, Action, Field, OldValue, NewValue | Append-only change history, written in the same transaction as the change. No patient names or MRNs. |
-| `TestIssues` | `TestIssues` | ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID | A failed result followed to a fix (Follow-ups page). |
+| `TestIssues` | `TestIssues` | ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID, VerificationID (nullable; shielding verification follow-ups, §8.12) | A failed result followed to a fix (Follow-ups page). |
+| `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos` | `ShieldingVerificationManager` | see §9.5 (phase 8) | Child tables of a verification, replaced on every save. |
+| `ImageSeries`, `ImageSeriesFiles`, `ImageSeriesTests`, `ImageAnnotations` | `ImageSeriesManager` | `ImageSeries`: Uid, UnitID, Kind, ScanSetting, Modality, technique and device, ImageCount, SizeBytes, Folder, SourceUidHash, IsBaseline/BaselineSince/BaselineUntil, TestSessionID, TestIssueID, QcRecordID · see §8.17 | Image series; files under `Assets/Images/<unit>/<uid>/`. |
+| `CalendarTasks`, `CalendarTaskAttachments` | `CalendarTaskRepository` (`EnsureTables()`, not `DatabaseSchema`) | tasks: Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved · attachments: TaskID, FileName, ContentType, Data | Dashboard schedule. |
 | `SiteContacts` | `SiteContacts` | ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary | Points of contact; at most one primary per site. |
 | `QcChecks`, `QcRecords` | `QualityControl` | checks: UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active · records: CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes | Daily and weekly QC. |
 | `DoseReports`, `DoseReportUnits` | `DoseReports` | SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes · (ReportID, UnitID) | Patient dosimetry, filed by site. |
@@ -250,7 +254,7 @@ erDiagram
     Sites ||--o{ ClientSites : "SiteID"
 ```
 
-Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, test sessions and results, and its shielding designs with their verifications; `ShieldingManager.DeleteDesign` removes its barriers and verifications; `DeleteSite` removes its `ClientSites` rows; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked.
+Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManager.DeleteUnit` removes the unit's reports, unsigned test sessions and results, follow-ups, QC checks and records, image series, shielding designs with their unsigned verifications, and its dose report links, in one transaction, and refuses while the unit has a signed test session or signed verification (D31); `ShieldingManager.DeleteDesign` removes its barriers and unsigned verifications (refuses a design with a signed one); `DeleteSite` removes contacts and `ClientSites` rows in one transaction and refuses while the site has units or dose reports; `UserManager.DeleteUser` removes `ClientSites` rows in one transaction and refuses while calendar tasks refer to the account; `TestManager.DeleteSession` and `ShieldingVerificationManager.Delete` remove the follow-ups; `ReferenceDataManager.DeleteReferenceModel` refuses while units are linked. Files are deleted after the commit through the `List<Action> afterCommit` that the transaction overloads fill.
 
 ---
 
@@ -362,11 +366,11 @@ The same file holds unit report files: `UnitReport` (Id, UnitID, Title, ReportTy
 |---|---|
 | `GetSites()`, `GetSite(id)` | Read sites. |
 | `AddSite(site)` → bool | Adds unless the name exists; sets `site.SiteID`. |
-| `EditSite(site)`, `DeleteSite(id)` | Update / delete (deleting also forgets client assignments). |
+| `EditSite(site)`, `DeleteSite(id)` | Update / delete (audited; deleting removes contacts and client assignments in one transaction and is refused while the site has units or dose reports). |
 | `GetUnits()`, `GetUnit(id)`, `GetUnitsOfModel(referenceModelId)` | Read units. |
 | `AddUnit(unit)` → bool | Adds unless the serial number exists; sets `unit.id`. |
 | `EditUnit(unit)` | Updates descriptive fields and `ReferenceModelID` (never LastTested/CurrentStatus). |
-| `DeleteUnit(id)` | Deletes reports, test sessions and results, then the unit (one transaction). |
+| `DeleteUnit(id)` | Deletes the unit and everything that points to it in one transaction; refused (`InvalidOperationException` with the reason) while it has signed tests or signed shielding verifications. |
 | `DefaultAdminUsername` / `DefaultAdminPassword` | Seeded account for a fresh database. |
 
 ### 6.3 Unit ↔ reference model link
@@ -573,7 +577,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 ### 8.8 `Services/TestReportService.cs`
 
-`TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+`TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17, and `Letterhead`, the practice brand from `PracticeBrandManager.LoadLetterhead()`, drawn by `ReportLetterhead.Compose` as a first-page `ShowOnce` header item; the shielding and dose reports do the same) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
 
 ### 8.9 Due dates (`Models/Testing/TestSchedule.cs`)
 
@@ -730,7 +734,7 @@ A Typst-subset formula language for test definitions, with `{path}` references t
 
 ### 9.4 Editor, page and report
 
-* `ShieldingViewModel` (Shielding page): site → unit → design lists, design summary, `NewDesign`, `ViewDesign`, `EditDesign`, `DeleteDesign`, `GenerateReport`. The summary's **Verifications** list (`VerificationList` of `VerificationListRow`: date, method, status, result dot) under the selected design: `NewVerification` (needs barriers), `OpenVerification` (also double-click), `DeleteVerification` (not when signed); the list refreshes when the editor closes after a save. The design-goals panel binds `DesignGoals` (`DesignGoalSummary.For(method)` in `Data/ShieldingOptions.cs`): NCRP 147 mGy/wk for radiographic, CT and no selection; AAPM TG-108 mSv/wk for NM; no values for outside designs.
+* `ShieldingViewModel` (Shielding page): site → unit → design lists, design summary, `NewDesign`, `ViewDesign`, `EditDesign`, `DeleteDesign`, `GenerateReport`. The summary's **Verifications** list (`VerificationList` of `VerificationListRow`: date, method, status, result dot) under the selected design: `NewVerification` (needs barriers; opens the start verification dialog, `ShieldingVerificationStartViewModel`, for date and surveyor, then the editor on Start — nothing is saved until the editor saves), `OpenVerification` (also double-click), `DeleteVerification` (not when signed); the list refreshes when the editor closes after a save. The design-goals panel binds `DesignGoals` (`DesignGoalSummary.For(method)` in `Data/ShieldingOptions.cs`): NCRP 147 mGy/wk for radiographic, CT and no selection; AAPM TG-108 mSv/wk for NM; no values for outside designs.
 * `ShieldingDesignEditorViewModel` (dialog, mode `ShieldingEditorMode` Create/Edit/View): design fields, `Barriers` (`BarrierRowViewModel` rows recalculated whenever an input changes; rows generated from floorplan walls stay linked to them and combine their included sources), floorplan tools and selection (`SetTool`, `CancelTool` — Escape anywhere in the editor view returns Insert, the drawing tools, Pan and Set Scale to Select, after the canvas's own handling —, `InsertSymbol`, `InsertImage`, rotate, mirror, duplicate, arrange, wall-label commands), `ExportFloorplanPng`, `GenerateReport`, `Save`.
   * Sources: `NewSourceKind` (from the calculation method), `SourceKindNames` / `SelectedSourceKindName`, the barrier's Sources checklist (`SelectedWallSourceChoices` of `SourceChoice`, `ShowWallSourceChoices` when there are two or more sources, at least one stays ticked, all ticked = null), `HasSeveralSources` (one source still fills in the Design tab's workload). `UseAsSourceLocation`, `UnlinkSource`, `CanUseAsSourceLocation`, `IsSourceLocation`, `SelectedSourceLinkDisplay`; linked sources are synced on every floorplan change.
   * CT: `IsCtMethod` / `IsRadiographicMethod` switch the Design tab between the CT workload (`HeadProceduresText`, `BodyProceduresText`, `HeadDlpText`, `BodyDlpText`, `CtKvpChoice` → `CtKvp`, `CtContrastPercentText`, `CtWeeklyKermaDisplay`) and the radiographic one; switching to CT pre-fills Table 5.2 DLPs, 40 % and 120 kVp where empty. Rows get `IsCtMethod` (`ShowPreshielding`, `ShowSecondaryKerma`, `UsesUseFactor`); `CalculateCt` builds `CtBarrierInputs` with `Floorplan.CtSharesFor`. Save validates the CT numbers.
@@ -817,6 +821,13 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | Resources | `ResourceViewModel` → `Tabs` of `ModalityResourcesViewModel` | One tab per `ModalityGroup.ResourceTabs`; each has a models/resources selector (`ViewOptions`, `SelectedView`; General shows resources only), filters (`FilterText`, `SubTypeFilter`), lists, details sections (`BuildSections`), Performance Averages and CT protocols tabs (`DetailsTabIndex`), and `Create`, `Edit`, `Delete`, `View`, `OpenFile`, `OpenFolder`, `OpenUrl`. |
 | Admin | `AdminViewModel` | Accounts (`Users`, `AddUser`, `EditUser`, `ResetPassword`, `DeleteUser`), database (`Counts`, `BackupDatabase`, `BackupTo`, `OpenDataFolder`), demonstration data (`AddDemoData`, `RemoveDemoData`). |
 | Settings | `SettingsViewModel` | Theme, display scale (`ApplyDisplay`, `ResetDisplay`), own profile (`SaveProfile`), password (`ChangePassword`), about (version, paths). |
+| Daily QC | `QualityControlViewModel` (+ `QcCheckEditorViewModel`) | §8.14. |
+| Follow-ups | `FollowUpsViewModel` | §8.12. |
+| Dosimetry | `DosimetryViewModel` (+ `DoseReportEditorViewModel`) | §8.15. |
+| DICOM Viewer | `DicomViewerViewModel` | §8.17. Disposed when the page is left. |
+| Test Equipment | `TestEquipmentViewModel` (+ `InstrumentEditorViewModel`) | §8.10. |
+
+Sidebar order and visibility (`Views/HomeView.axaml`): PHYSICIST APPLICATIONS (Administrator, Physicist) — Dashboard, Equipment Manager, Shielding, Daily QC, Follow-ups, Dosimetry, DICOM Viewer, Test Equipment, Resources; CLIENT APPLICATIONS (everyone) — Client Report Viewer; then Settings (everyone) and Admin (Administrator). End-user guides per page: [docs/user-guide/](docs/user-guide/README.md).
 
 ### 11.3 Equipment Manager in detail
 
@@ -824,7 +835,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 
 * **Sites**: `SiteList`, `Source` (grid), `SiteFilterString`, selected-site fields (`SiteName`, `SiteAddress`, `Shortcode`, `ParentFacility`, `SiteOwner`, `SitePhoto`) and per-modality counts (`XRayRoomCount` … `NMPETCount`, `TotalUnitCount`). Commands `AddNewSite`, `EditSelectedSite`, `DeleteSelectedSite`, `LoadSource`, `ShowSiteSummary`.
 * **Units**: `UnitList`, `SourceUnit` (filtered to the selected site), `UnitFilterString`, selected-unit fields (`SelectedUnitMake`, `SelectedUnitModel`, … `UnitPhoto`). Commands `AddNewUnit`, `EditSelectedUnit` (both open `UnitEditorViewModel`), `DeleteSelectedUnit`.
-* **Unit tabs**: `SelectedUnitTabIndex` (Details 0, Testing 1, Performance 2, Reference Comparisons 3, Reports 4) → `Testing.ActiveTab`; `Testing` (`UnitTestingViewModel`); `Reports` / `ReportSource` (`AddReport`, `ViewReport`, `DeleteReport`); `Designs` / `DesignSource` (`ViewDesignReport`).
+* **Unit tabs**: `SelectedUnitTabIndex` (Details 0, Testing 1, Performance 2, Reference Comparisons 3, Reports 4, Images 5; the Client Report Viewer adds Shielding Designs before Reports) → `Testing.ActiveTab`; `Testing` (`UnitTestingViewModel`); `Reports` / `ReportSource` (`AddReport`, `ViewReport`, `DeleteReport`); `Designs` / `DesignSource` (`ViewDesignReport`).
 * **Access**: virtual `IsReadOnly`, `CanEdit`, virtual `VisibleSiteIds()`.
 
 Dialogs registered: `AddSiteView`, `EditSiteView`, `UnitEditorView`, `UnitReportEditorView`, `DocumentViewerView`, `TestSessionEditorView`, `SiteSummaryView`.
@@ -843,6 +854,10 @@ Dialogs registered: `AddSiteView`, `EditSiteView`, `UnitEditorView`, `UnitReport
 | `ResourceEditorViewModel` | Resource details, file (copy into library or link) and/or web address. |
 | `UserEditorViewModel`, `SetPasswordViewModel` | Account editing with site checklist for clients (`SiteChoices`); administrator password reset. |
 | `ShieldingDesignEditorViewModel` | Shielding design dialog (§9.4). |
+| `ShieldingVerificationStartViewModel`, `ShieldingVerificationEditorViewModel` | Start verification dialog and verification editor (§9.4, §9.5). |
+| `SignTestViewModel` | Sign dialog for test sessions and shielding verifications (§8.11, §9.5). |
+| `InstrumentEditorViewModel`, `QcCheckEditorViewModel`, `DoseReportEditorViewModel` | Instrument and check source, QC check, dose report (§8.10, §8.14, §8.15). |
+| `SaveSeriesViewModel`, `BlackoutEditorViewModel`, `ImageSeriesDetailsViewModel`, `ImageSeriesLinkViewModel` | Save an image series, black-out editor, *Edit details*, link series to a test session (§8.17). |
 
 ---
 
@@ -1032,6 +1047,8 @@ Test kinds:
 
 **`ShieldingVerificationTests.cs`** — verification round trip (snapshots, barriers, points, stored results, audit); points replaced and newest-first listing; signing only when complete, signed verifications locked, amendments with a reason bump the version and are audited; an unsigned save can't claim a signature; drafts deleted with their rows; deleting a design or unit removes its verifications (and the unit's designs); invalid verifications refused; older databases get the tables.
 
+**`OrphansAndAuditTests.cs`** — `DeleteChecks.AssertNoOrphans` (one query per link between tables); unit, session, site and account deletes leave no orphan rows; D-6 refusal of a unit with a signed test; atomic deletes (a trigger makes the last step fail and everything rolls back); one audit test per newly audited action (sites, units, accounts, reference models, resources, designs, instruments, calendar tasks); a scan that no audit text holds a local row ID.
+
 **`ReferenceDataTests.cs`**
 
 * `ReferenceSchemaTests`: each unit modality belongs to exactly one group; per-group fields with unique keys; labels with units; validation by field kind; values round trip and keep unknown keys; completeness; resource display helpers; web address checks.
@@ -1192,7 +1209,7 @@ Test kinds:
 | Add a unit modality | Add it to `Modalities`, a `ModalityGroup`, `TestProtocolService.FileNames` and a protocol file. |
 | Add a reference model field | Add it to the group's list in `ReferenceModelSchema` (no database change needed). |
 | Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
-| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel` that calls `Open`. In `HomeView.axaml`, give its `SidebarItem` `Route="<page name>"` and put it in a page group (add the page to that group's list in `HomeViewModel`) or at the top level. |
+| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, add a `GoTo…` command to `HomeViewModel`, and add its guide to `docs/user-guide/` (and the index). |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
 | Add a formula function | Add it to `FormulaFunctions` (name, signature, arity), implement it in `FormulaEvaluator`, add a row to `docs/formula-language.md` §3 or §3.1 (`FormulaGuideTests` fail if either side is missing), and add tests. |
 
@@ -1206,7 +1223,7 @@ Each of these caused a real build failure or crash.
 * **Register dialogs before opening them**: ShadUI throws if a view model has no registered view.
 * **ShadUI buttons have a fixed height**: card-style buttons need `Height="NaN"`.
 * **Tests:** `[InlineData]` for a `double?` parameter needs `100.0`, not `100`; `Assert.Contains(expected, actual)` takes the expected value first; pages for physicists need a signed-in user; view models that show a validation message should clear it at the start of `Save`.
-* **Sidebar highlight and themes**: ShadUI paints a checked `SidebarItem` with `GhostColor`, which several JSON themes make equal to `SidebarBackgroundColor` (Nord, Aurora and Synthwave Light), so the current-page highlight was invisible. `Styles/Controls.axaml` paints `SidebarItem:checked /template/ Border#PART_BorderContainer` with `SelectionColor` instead; keep that colour distinct from the sidebar in new themes. Collapsed, the sidebar shrinks to its `MinWidth` (`SidebarCollapsedWidth`, 56): without it ShadUI hides the sidebar completely.
+* **`TestDatabase.Create()` gives a database as before the test-suites upgrade; `TestDatabase.Create(includeSuites: true)` seeds the 14 test suites** (seeding every test database added about 45 s to the full run, so it is opt-in). `DatabaseSchema.EnsureCreated()` without arguments seeds nothing until Step 5 of the test-suites work. Tests that change the Backups folder or `TestProtocolService.Folder` restore them (see `Tests/Olympus_2.Tests/Suites/SuiteTestHelpers.cs`).
 * **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
 
 ---
@@ -1232,6 +1249,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Shielding verification, phase 8: barrier sections (Thickness, Inspection, Void test; worst of tested sections), inspection checklist with stage and height, void test with threshold, suggested voids and ✕ markers, void follow-ups, barrier notes, photos per verification, point, inspection item and void (staged, portable, in backup assets ZIPs; architecture.md D27). | 993 → 1002 (with the DICOM work) |
 | 2026-11-07 | Shielding verification, phase 7: verification editor (Setup with inventory check source and meter, survey planner; Measurements with points placed on the floorplan, live expected values and results, coloured markers; Results), Verifications list on the Shielding page, Draft → Complete → Signed with amendments, failed barriers open follow-ups (architecture.md D26), general sign dialog. | 861 → 878 |
 | 2026-11-07 | Image series (sub-project B of the DICOM spec, plan B runs 1–3): viewer polish; anonymised image series saved to units (anonymiser, black-out editor, staging saver, SHA-256 registration; architecture.md D28); viewer window for saved series with saved measurements and key images; Images tab with baselines (D29) and DICOM ZIP; testing dialog, follow-up and Daily QC links; client Images tab; key images in test reports (*Show in report*); incremental asset backup (D30); demonstration series. | 1027 (25 added by the last run, incl. 4 review fixes) |
-| 2026-11-07 | Sidebar page groups: Physics Testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation Safety (Shielding, Dosimetry), Physics Tools (DICOM Viewer, Resources) open and close from their headers and open by themselves for the current page; the current page is highlighted (a closed group highlights its header); "Daily QC" renamed "QC". | 1031 → 1038 |
-| 2026-11-07 | Demonstration Data extended to the newer features: test equipment and per-test instrument records, signatures, follow-ups and retests, due-date states, daily/weekly QC, dosimetry reports, site contacts, calendar tasks, shielding designs (radiographic, CT, NM) and verifications; Remove cleans all of it. | +3 tests |
-| 2026-11-07 | Formula language (S1): Typst-subset formulas with `{path}` references, validator, typesetter, `MathBlock` and `FormulaEditor`; guide `docs/formula-language.md`; architecture.md D31. | 1283 |
+| 2026-11-08 | Docs only: drift check of CODEBASE, architecture and glossary against `master`; end-user guide per sidebar page in `docs/user-guide/`. | — |
