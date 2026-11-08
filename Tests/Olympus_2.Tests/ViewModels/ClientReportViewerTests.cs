@@ -244,10 +244,7 @@ public class ClientReportViewerTests
         editor.UseFile(file);
         Assert.StartsWith("report ", editor.Title);
         editor.Title = "2026 annual survey";
-        editor.ReportDate = "06/31/2026";
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
-        Assert.Contains("year-month-day", editor.ValidationMessage);
-        editor.ReportDate = "2026-03-14";
+        editor.ReportDate = new DateTime(2026, 3, 14);
         try { editor.SaveCommand.Execute(null); } catch (Exception) { }
 
         var saved = Assert.Single(new UnitReportManager().GetReports(unit.id));

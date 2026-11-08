@@ -26,7 +26,7 @@
             </StackPanel>
         </shadUi:Card.Header>
 
-        <Grid ColumnDefinitions="300,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0" Height="380">
+        <Grid ColumnDefinitions="300,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
             <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                 <ListBox Grid.Row="0" ItemsSource="{Binding Contacts}" SelectedItem="{Binding Selected}">
                     <ListBox.ItemTemplate>
@@ -34,7 +34,7 @@
                             <StackPanel Spacing="2" Margin="0,4">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Classes="FieldValue" Text="{Binding Name}" />
-                                    <LucideIcon Kind="Star" Size="12" Foreground="{DynamicResource WarningColor}"
+                                    <LucideIcon Kind="Star" Size="12" Foreground="{DynamicResource AccentColor}"
                                                 IsVisible="{Binding IsPrimary}" ToolTip.Tip="Primary contact" />
                                 </StackPanel>
                                 <TextBlock Classes="Hint" Text="{Binding Role}" />
@@ -53,9 +53,14 @@
                 </Button>
             </Grid>
 
-            <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
-                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}"
-                  IsVisible="{Binding HasSelected}">
+            <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
+                <LucideIcon Kind="Users" />
+                <TextBlock Text="Select a contact, or add one with New Contact" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasSelected}">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
+                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="0,0,14,0">
                 <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Name *" IsReadOnly="{Binding IsReadOnly}"
                          Text="{Binding Name}" />
                 <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Role"
@@ -70,13 +75,14 @@
                          PlaceholderText="Best times to call, who covers when they're away …" AcceptsReturn="True"
                          TextWrapping="Wrap" MinHeight="80" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
             </Grid>
+            </ScrollViewer>
         </Grid>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
                            IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDelete}"
+                <Button Grid.Column="0" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDelete}"
                         Command="{Binding DeleteCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Trash" />
