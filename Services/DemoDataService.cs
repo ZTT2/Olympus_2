@@ -16,16 +16,19 @@ using Olympus_2.Services.Imaging;
 namespace Olympus_2.Services;
 
 /// <summary>What adding or removing demonstration data did.</summary>
-public sealed record DemoDataResult(int Units, int Sessions, int ReferenceModels, string Message, int ImageSeries = 0);
+public sealed record DemoDataResult(int Units, int Sessions, int ReferenceModels, string Message, int ImageSeries = 0,
+    DemoDataExtras? Extras = null);
 
 /// <summary>
 /// Adds (and removes) made-up equipment and test history for demonstrations: reference models across
 /// the modalities, units at the "Prov Test" site (plus a few at "Providence Imaging Center" so models
 /// have a fleet to compare with), and several years of completed tests generated from each protocol's
 /// sample settings. Everything it creates is marked so it can be removed again: units have serial
-/// numbers starting "DEMO-", and reference models it created carry a note.
+/// numbers starting "DEMO-", and reference models it created carry a note. The records of the newer features
+/// (test equipment, signatures, follow-ups, QC, dosimetry, contacts, calendar tasks and shielding) are added by the
+/// other parts of this class (DemoDataService.Records.cs, DemoDataService.Shielding.cs).
 /// </summary>
-public static class DemoDataService
+public static partial class DemoDataService
 {
     public const string SerialPrefix = "DEMO-";
     public const string Marker = "[Demonstration data]";
@@ -52,7 +55,7 @@ public static class DemoDataService
     private sealed record DemoModel(string Group, string UnitType, string Make, string Model, (string Key, string Value)[] Values);
 
     private sealed record DemoUnit(string Site, string Serial, string UnitType, string Make, string Model, string Room,
-        string Department, string LocalId, double Quality = 0);
+        string Department, string LocalId, double Quality = 0, int? IntervalMonths = null);
 
     private static readonly DemoModel[] DemoModels =
     {
@@ -82,7 +85,7 @@ public static class DemoDataService
         new(MainSite, "DEMO-MR-501", Modalities.MRI, "Siemens", "MAGNETOM Altea", "130", "Radiology", "MR 1"),
         new(MainSite, "DEMO-US-601", Modalities.Ultrasound, "GE", "LOGIQ E10", "140", "Radiology", "US 1"),
         new(MainSite, "DEMO-MG-701", Modalities.MammoRoom, "Hologic", "Selenia Dimensions", "150", "Breast Imaging", "Mammo 1"),
-        new(MainSite, "DEMO-NM-801", Modalities.NMGammaCamera, "Siemens", "Symbia Intevo", "160", "Nuclear Medicine", "NM 1"),
+        new(MainSite, "DEMO-NM-801", Modalities.NMGammaCamera, "Siemens", "Symbia Intevo", "160", "Nuclear Medicine", "NM 1", IntervalMonths: 6),
         // A second site, so each model has other units to be compared with.
         new(SecondSite, "DEMO-XR-901", Modalities.XRayRoom, "Siemens", "Ysio Max", "1", "Imaging", "PIC XR 1"),
         new(SecondSite, "DEMO-XR-902", Modalities.XRayRoom, "Siemens", "Ysio Max", "2", "Imaging", "PIC XR 2", Quality: 0.6),
@@ -134,8 +137,12 @@ public static class DemoDataService
             modelsAdded++;
         }
 
+        // Test equipment first, so each test can record what it used.
+        var instrumentsAdded = EnsureInstruments(now, out var instruments);
+
         // Units, each with a few years of tests.
         var random = new Random(seed);
+        var addedUnits = new List<Units>();
         var existingSerials = equipment.GetUnits().Select(u => u.SerialNumber ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unitsAdded = 0;
         var sessionsAdded = 0;
@@ -147,25 +154,47 @@ public static class DemoDataService
             {
                 SiteID = siteId, Modality = d.UnitType, Make = d.Make, Model = d.Model, SerialNumber = d.Serial,
                 Room = d.Room, Department = d.Department, LocalID = d.LocalId, Owner = DemoPhysicist,
-                ReferenceModelID = modelIds[(d.Make, d.Model)],
+                ReferenceModelID = modelIds[(d.Make, d.Model)], TestIntervalMonths = d.IntervalMonths,
                 Notes = $"{Marker} Made-up unit with generated test history, for demonstrations."
             };
             if (!equipment.AddUnit(unit)) continue;
             unitsAdded++;
-            sessionsAdded += AddHistory(unit, d.Quality, random, now);
+            addedUnits.Add(unit);
+            sessionsAdded += AddHistory(unit, d.Quality, random, now, instruments);
             imagesAdded += AddImages(unit, d.Serial);
         }
         DeleteFolder(ImageTempRoot);
+
+        // The newer features, from a random stream of their own so the tests and image series above don't change.
+        var extras = DemoDataExtras.None with { Instruments = instrumentsAdded };
+        if (addedUnits.Count > 0)
+        {
+            var more = new Random(seed + 1);
+            var (signed, resolved, retests) = AddSignaturesAndFollowUps(addedUnits, more, now, instruments);
+            sessionsAdded += retests;
+            var (qcChecks, qcRecords) = AddQc(addedUnits, more, now);
+            var (designs, verifications) = AddShielding(addedUnits, more, now, instruments);
+            var mainUnits = addedUnits.Where(u => u.SiteID == siteIds[MainSite] && u.id is not null && u.SerialNumber is not null)
+                .ToDictionary(u => u.SerialNumber!, u => u.id!.Value, StringComparer.OrdinalIgnoreCase);
+            extras = extras with
+            {
+                SignedTests = signed, ResolvedFollowUps = resolved, Retests = retests, QcChecks = qcChecks, QcRecords = qcRecords,
+                ShieldingDesigns = designs, Verifications = verifications,
+                DoseReports = AddDoseReports(siteIds[MainSite], mainUnits, now)
+            };
+        }
+        extras = extras with { Contacts = AddContacts(siteIds), CalendarTasks = AddCalendarTasks(now) };
 
         // Existing units of the same makes and models are linked too, so they join the comparisons.
         DatabaseSchema.LinkUnitsToReferenceModels();
 
         var second = siteIds.ContainsKey(SecondSite) ? "" : $" (no \"{SecondSite}\" site, so its units were skipped)";
+        var also = extras.Summary.Length == 0 ? "" : $" Also added {extras.Summary}.";
         return new DemoDataResult(unitsAdded, sessionsAdded, modelsAdded,
             unitsAdded == 0
-                ? "The demonstration data is already there."
-                : $"Added {unitsAdded} units with {sessionsAdded} tests, {imagesAdded} image series and {modelsAdded} reference models{second}.",
-            imagesAdded);
+                ? "The demonstration data is already there." + also
+                : $"Added {unitsAdded} units with {sessionsAdded} tests, {imagesAdded} image series and {modelsAdded} reference models{second}.{also}",
+            imagesAdded, extras);
     }
 
     /// <summary>Removes the demonstration units (with their tests) and the reference models it created.</summary>
@@ -174,6 +203,8 @@ public static class DemoDataService
         ClientAccess.EnsureCanEdit();
         var equipment = new EquipmentManager();
         var units = equipment.GetUnits().Where(u => u.SerialNumber?.StartsWith(SerialPrefix, StringComparison.OrdinalIgnoreCase) == true).ToList();
+        // Follow-ups and QC aren't removed with a unit, so the demonstration ones go first (with the other marked records).
+        RemoveUnitRecords(units.Where(u => u.id is not null).Select(u => u.id!.Value).ToList());
         var sessions = 0;
         foreach (var unit in units)
         {
@@ -189,10 +220,13 @@ public static class DemoDataService
             new ReferenceDataManager().DeleteReferenceModel(model.Id);
         }
 
+        var instruments = RemoveDemoInstruments();
+
         return new DemoDataResult(units.Count, sessions, models.Count,
-            units.Count == 0 && models.Count == 0
+            units.Count == 0 && models.Count == 0 && instruments == 0
                 ? "There is no demonstration data to remove."
-                : $"Removed {units.Count} units, {sessions} tests and {models.Count} reference models.");
+                : $"Removed {units.Count} units, {sessions} tests, {models.Count} reference models and {instruments} test instruments, " +
+                  "with their image series, QC, follow-ups, shielding designs, dosimetry reports, site contacts and calendar tasks.");
     }
 
     // ------------------------------------------------------------------ image series
@@ -281,8 +315,12 @@ public static class DemoDataService
 
     // ------------------------------------------------------------------ test history
 
-    /// <summary>An acceptance test at installation, then annual surveys up to this year.</summary>
-    private static int AddHistory(Units unit, double quality, Random random, DateTime today)
+    /// <summary>
+    /// An acceptance test at installation, then annual surveys up to this year, each recording the instruments it used.
+    /// The overdue units leave out this year's survey, and the due-soon unit's last survey was a little under a year ago.
+    /// </summary>
+    private static int AddHistory(Units unit, double quality, Random random, DateTime today,
+        IReadOnlyDictionary<string, TestInstrument> instruments)
     {
         var protocol = TestProtocolService.For(unit.Modality);
         if (protocol is null || unit.id is not { } unitId) return 0;
@@ -296,6 +334,10 @@ public static class DemoDataService
             var date = new DateTime(year, random.Next(2, 11), random.Next(1, 28));
             if (date > today) date = today.AddDays(-random.Next(3, 40));
             if (year == installYear) date = new DateTime(year, random.Next(1, 4), random.Next(1, 28));
+            var serial = unit.SerialNumber ?? "";
+            var skip = year == today.Year && (OverdueUnits.Contains(serial) || string.Equals(serial, DueSoonUnit, StringComparison.OrdinalIgnoreCase));
+            if (year == today.Year - 1 && string.Equals(serial, DueSoonUnit, StringComparison.OrdinalIgnoreCase))
+                date = today.AddYears(-1).AddDays(18);
             var session = new TestSession
             {
                 UnitId = unitId,
@@ -311,6 +353,8 @@ public static class DemoDataService
             var age = year - installYear;
             foreach (var test in protocol.Tests)
                 session.Results.Add(MakeResult(test, random, unitBias[test.Id] + age * 0.08 * Math.Sign(quality == 0 ? 1 : quality)));
+            if (skip) continue;   // after the readings, so the random sequence (and every other unit's history) is unchanged
+            session.Instruments = InstrumentsFor(unit.Modality ?? "", date, today, instruments);
             TestManager.SaveSession(session);
             count++;
         }

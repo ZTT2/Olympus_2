@@ -1,0 +1,175 @@
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Qc;
+using Olympus_2.Models.Shielding;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+
+namespace Olympus_2.Tests.Integration;
+
+/// <summary>Demonstration Data for the features added after the first version, and their removal.</summary>
+public class DemoDataFeaturesTests
+{
+    public DemoDataFeaturesTests() => TestEnvironment.UseInvariantNumbers();
+
+    private static readonly DateTime Today = new(2026, 11, 6);
+
+    private static DemoDataResult AddSignedIn(TestDatabase db)
+    {
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        TestingTestData.AddSite(DemoDataService.MainSite);
+        TestingTestData.AddSite(DemoDataService.SecondSite);
+        return DemoDataService.Add(Today);
+    }
+
+    private static Units Unit(string serial) => new EquipmentManager().GetUnits().First(u => u.SerialNumber == serial);
+
+    private static int Count(string sql) => Db.Query(sql, r => r.Int(0) ?? 0).Single();
+
+    [Fact]
+    public void Demo_add_fills_equipment_signatures_follow_ups_due_dates_qc_dosimetry_contacts_and_calendar()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var result = AddSignedIn(db);
+            var extras = Assert.IsType<DemoDataExtras>(result.Extras);
+            Assert.Contains("Also added", result.Message);
+
+            // Test equipment: an expired, a due-soon and a retired instrument; every demo test recorded what it used, in calibration.
+            Assert.Equal(12, extras.Instruments);
+            var instruments = InstrumentManager.GetInstruments(includeRetired: true);
+            Assert.Contains(instruments, i => !i.IsRetired && i.StateOn(Today) == CalibrationState.Expired);
+            Assert.Contains(instruments, i => !i.IsRetired && i.StateOn(Today) == CalibrationState.DueSoon);
+            Assert.Contains(instruments, i => i.IsRetired);
+            Assert.Contains(instruments, i => i.IsCheckSource && i.Nuclide == "Cs-137");
+
+            var demoUnits = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+            var sessions = demoUnits.SelectMany(u => TestManager.GetSessions(u.id!.Value)).Select(s => TestManager.GetSession(s.Id!.Value)!).ToList();
+            Assert.All(sessions, s => Assert.NotEmpty(s.Instruments));
+            Assert.All(sessions, s => Assert.Null(InstrumentManager.CalibrationProblem(s.Instruments, s.TestDate)));
+
+            // Signatures: most tests signed, some latest tests left to sign.
+            Assert.True(extras.SignedTests > sessions.Count / 2, result.Message);
+            Assert.Contains(sessions, s => !s.IsSigned);
+            Assert.Equal(extras.SignedTests, sessions.Count(s => s.IsSigned));
+
+            // Follow-ups and retests.
+            Assert.True(extras.ResolvedFollowUps > 0, result.Message);
+            Assert.InRange(extras.Retests, 1, 2);
+            var retest = Assert.Single(sessions.Where(s => s.RetestOfSessionId is not null).Take(1));
+            Assert.Equal(TestSession.Complete, retest.Status);
+            Assert.Contains(TestIssues.Get(retest.UnitId, includeResolved: true), i => i.RetestSessionId == retest.Id && !i.IsOpen);
+            Assert.Contains(demoUnits.SelectMany(u => TestIssues.Get(u.id!.Value)), i => i.IsOpen && i.Responsible is not null);
+
+            // Due dates.
+            var intervals = TestSchedule.GetIntervals();
+            Assert.Equal(DueState.Overdue, TestSchedule.Evaluate(Unit("DEMO-XR-103"), intervals, Today).State);
+            Assert.Equal(DueState.Overdue, TestSchedule.Evaluate(Unit("DEMO-PX-903"), intervals, Today).State);
+            Assert.Equal(DueState.DueSoon, TestSchedule.Evaluate(Unit("DEMO-US-601"), intervals, Today).State);
+            var nm = TestSchedule.Evaluate(Unit("DEMO-NM-801"), intervals, Today);
+            Assert.True(nm.IsOverride);
+            Assert.Equal(6, nm.IntervalMonths);
+
+            // Daily and weekly QC, with some missed and out-of-limit records.
+            Assert.True(extras.QcChecks >= 15, result.Message);
+            Assert.True(extras.QcRecords > 200, result.Message);
+            var (_, missed, outOfLimit) = QualityControl.Summary(Today);
+            Assert.True(missed > 0);
+            Assert.True(outOfLimit + Count("SELECT COUNT(*) FROM QcRecords WHERE Status = 'Fail'") > 0);
+
+            // Dosimetry: six reports, each worked out.
+            Assert.Equal(6, extras.DoseReports);
+            var reports = DoseReports.ForSites(null);
+            Assert.Equal(6, reports.Count);
+            Assert.All(reports, r => Assert.Contains(DoseReports.Get(r.Id!.Value)!.Results.Values, v => v is > 0));
+            Assert.Equal(DoseReport.ExamTypes.OrderBy(x => x), reports.Select(r => r.ExamType).Distinct().OrderBy(x => x));
+
+            // Contacts and calendar.
+            Assert.Equal(4, extras.Contacts);
+            Assert.Equal(4, extras.CalendarTasks);
+
+            // Added only once.
+            var again = DemoDataService.Add(Today);
+            Assert.Equal(0, again.Units);
+            Assert.Equal(DemoDataExtras.None, again.Extras);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public void Demo_add_creates_calculated_shielding_designs_and_verifications()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var result = AddSignedIn(db);
+            Assert.Equal(3, result.Extras!.ShieldingDesigns);
+            Assert.Equal(2, result.Extras.Verifications);
+
+            var manager = new ShieldingManager();
+            foreach (var serial in new[] { DemoDataService.RadRoomUnit, DemoDataService.CtRoomUnit, DemoDataService.NmRoomUnit })
+            {
+                var summary = Assert.Single(manager.GetDesignsForUnit(Unit(serial).id));
+                var design = manager.GetDesign(summary.DesignID)!;
+                Assert.False(FloorplanModel.FromJson(design.FloorplanData).IsEmpty);
+                Assert.NotEmpty(design.Barriers);
+                Assert.All(design.Barriers, b => Assert.True(b.RequiredThickness is not null, $"{serial} {b.Name}: {b.Notes}"));
+                Assert.All(design.Barriers, b => Assert.NotNull(b.WallId));
+            }
+
+            // Room 101: signed, the west wall fails and opened a follow-up; the other barriers pass.
+            var radUnit = Unit(DemoDataService.RadRoomUnit).id!.Value;
+            var signed = ShieldingVerificationManager.Get(Assert.Single(ShieldingVerificationManager.GetForUnit(radUnit)).Id!.Value)!;
+            Assert.True(signed.IsSigned);
+            Assert.Equal(VerificationResults.Fail, signed.Result);
+            Assert.Equal(VerificationResults.Fail, signed.Barriers.Single(b => b.BarrierName == DemoDataService.FailingWallName).Result);
+            Assert.All(signed.Barriers.Where(b => b.BarrierName != DemoDataService.FailingWallName),
+                b => Assert.Equal(VerificationResults.Pass, b.Result));
+            Assert.NotEmpty(signed.InspectionItems);
+            Assert.Contains(TestIssues.Get(radUnit), i => i.TestName.Contains(DemoDataService.FailingWallName));
+
+            // CT room: a draft in progress.
+            var draft = Assert.Single(ShieldingVerificationManager.GetForUnit(Unit(DemoDataService.CtRoomUnit).id!.Value));
+            Assert.Equal(VerificationStatuses.Draft, draft.Status);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public void Demo_remove_deletes_every_record_of_the_newer_features()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            AddSignedIn(db);
+            var removed = DemoDataService.Remove();
+            Assert.Contains("test instruments", removed.Message);
+
+            Assert.Empty(InstrumentManager.GetInstruments(includeRetired: true));
+            foreach (var table in new[]
+                     {
+                         "TestSessions", "TestSessionInstruments", "TestIssues", "QcChecks", "QcRecords", "DoseReports", "DoseReportUnits",
+                         "SiteContacts", "CalendarTasks", "ShieldingDesigns", "ShieldingBarriers", "ShieldingVerifications",
+                         "ShieldingVerificationPoints"
+                     })
+                Assert.True(Count($"SELECT COUNT(*) FROM {table}") == 0, table);
+
+            // And it can be added again.
+            Assert.True(DemoDataService.Add(Today).Units >= 15);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+}

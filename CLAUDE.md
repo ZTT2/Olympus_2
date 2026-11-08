@@ -145,7 +145,8 @@ While working on a medium or large task, post a short status update at least eve
   notes):
   `test.physicist` (Physicist), `client.provtest` (Prov Test), `client.pic`
   (Providence Imaging Center), `client.both` (both sites), `client.none` (no sites).
-- **Demonstration data:** Admin › Demonstration Data adds 17 DEMO- units, 11 reference
+- **Demonstration data:** Admin › Demonstration Data (also test equipment, signatures, follow-ups, QC, dosimetry,
+  contacts, calendar tasks, shielding designs and verifications) adds 17 DEMO- units, 11 reference
   models and about 67 completed tests; Remove deletes exactly those.
 
 ## 6. Data and logs
