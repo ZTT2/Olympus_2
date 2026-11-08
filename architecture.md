@@ -239,6 +239,7 @@ verification's first save are staged in `Verifications/_staging/<editor session>
   overridden or extended per value in `radionuclide-data.json`; file values are marked user-entered
   wherever they are shown. A missing value is reported, never guessed (D19).
 * **Themes** are JSON files in `Themes/`.
+* **Formulas** are text in the test definition (Typst subset, `{path}` references), parsed, validated, evaluated and typeset by pure code in `Models/Testing/Formulas/`; the guide is `docs/formula-language.md` (D31).
 
 ---
 
@@ -424,6 +425,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D28 | Image series are stored in the asset folder (`Assets/Images/<unit>/<series uid>/`) only after anonymisation (PS3.15 basic profile; dates, technique and device kept; private tags and leftover patient text removed; UIDs replaced) and black-out where burned-in text is possible; files are registered with relative path, SHA-256 and size (the multi-user `Attachments` shape) and every table has a `Uid`. Saving writes to a staging folder, registers the rows, then moves the folder, so a failed save leaves nothing. This narrows the DICOM import plan's decision 6 ("files are never stored"): files read to import values are still never stored. | Artifacts and image-quality problems need the images as evidence, but no patient data may be kept; hashes let the multi-user sync and the asset backup check files. | 2026-11-07 |
 | D29 | One baseline series per unit and scan setting: marking a new one closes the previous one (`BaselineUntil`), nothing is deleted, every change audited. | The user's choice: baseline comparisons matter and the history must stay. | 2026-11-07 |
 | D30 | The asset folder has its own incremental backup (`AssetBackupService`) to a chosen folder; it never deletes at the destination and only a run that copied every file counts as complete. Database backups stay small (database plus verification photos). | Image series make the asset folder too large to copy with every database backup; never deleting means a mistake in Olympus can't empty the backup. | 2026-11-07 |
+| D31 | Typst-subset formula language with brace references; hand-written lexer/parser/evaluator/validator/typesetter in `Models/Testing/Formulas` (pure); `MathBlock` draws with Avalonia `DrawingContext` (renders through Skia) and `MathRenderer.RenderPng` serves QuestPDF; no NuGet. | Formulas must be readable as maths, checkable as they are typed and printable in reports; a hand-written pure core keeps problems as values, is fully testable and adds no dependency or licence. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -459,5 +461,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | A calculation | Pure static class in `Models/` or `Services/` with unit tests | No UI or database dependency. |
 | Image maths or DICOM reading | Pure code in `Models/Imaging/`; fo-dicom calls only in `Services/Dicom/` | Test with `SyntheticDicom` datasets, never real patient files; heavy work off the UI thread. |
 | A test method | `TestMethods` + `TestEvaluator` | Evaluator tests. |
+| A formula function | `FormulaFunctions` | A row in `docs/formula-language.md` §3 / §3.1 (`FormulaGuideTests` enforce both directions) + formula tests. |
+| A math layout node | `MathLayout` + `FormulaTypesetter` + `MathRenderer` | Typesetter and renderer tests. |
 | Real tests for a unit modality | `TestProtocols/<file>.json`, raise `version` | Keep test `id`s stable. |
 | Anything that changes this file's rules | This file + a decision record row | Say so in the plan. |

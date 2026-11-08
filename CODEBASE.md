@@ -40,7 +40,7 @@ Read this and §14 first; open other sections only for the area a change touches
 | Config & reference data | `Data/GlobalConfig.cs`, `Data/Modalities.cs`, `Models/ReferenceData.cs`, `Models/ReferenceDataManager.cs` | — | `ReferenceDataEditorViewModels.cs`, `ResourceViewModels.cs` | `Services/` | §4, §7 |
 | Accounts & access | `Models/User.cs`, `UserManager.cs`, `UserAuthentication.cs`, `PasswordHasher.cs`, `ClientAccess.cs` (`EnsureCanEdit()`) | — | `LoginViewModel.cs`, `AdminViewModels.cs` | `ViewModels/`, `Integration/` | §5, §12.4 |
 | Sites & units | `Models/EquipmentManager.cs` | — | `EquipmentManagerViewModel.cs`, `AddSite*`, `EditSite*` | `ViewModels/` | §6, §11.3 |
-| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
+| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Testing/Formulas/`, `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
 | Daily/weekly QC, dosimetry | `Models/Qc/QualityControl.cs`, `Models/Dosimetry/` | — | `QcCheckEditor*`, `DosimetryViewModels.cs` | `Calculation/` | §8.14–8.15 |
 | Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Models/Shielding/` (verifications), `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs`, `NmShieldingCalculator.cs`, `ShieldingVerificationCalculator.cs`, `ShieldingVerificationSections.cs`, `SurveyPlanner.cs`, `VerificationPhotoStore.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel.cs`, `ShieldingVerificationEditorViewModel.cs`, `ShieldingVerificationRows.cs`, `ShieldingVerificationSections.cs`; `Controls/FloorplanCanvas.cs`, `FloorplanMarkers.cs` | `Floorplan/`, `Calculation/` | §9 |
 | DICOM viewer | `Models/Imaging/` | `Services/Dicom/`, `Services/Imaging/`, `ImageService.cs` | `DicomViewerViewModel*.cs`; `Controls/DicomImageCanvas*.cs` | `Imaging/` | §8.17 |
@@ -674,6 +674,26 @@ test series, artifact record).
 | Asset backup | `AssetBackupService` (Admin › Backups › Asset backup, `AdminViewModel.AssetBackup.cs`): see `architecture.md` §6.6 and D30. |
 | Demonstration series | `DemoDataService.AddImages`: per test session of DEMO-CT-401/402/904 "ACR – Adult abdomen" (8 slices) and "Daily water" (4), first year the baseline, 401's latest +6 HU; DEMO-MR-501 "ACR – T1"/"ACR – T2"; a ring-artifact record on 402. Written to `%TEMP%/Olympus/DemoImages`, saved through `SeriesSaver`, removed with the units. |
 
+### 8.18 Formula language (`Models/Testing/Formulas/`, `Controls/MathBlock.cs`, `Controls/FormulaEditor.cs`)
+
+A Typst-subset formula language for test definitions, with `{path}` references to inputs, earlier tests, unit fields and constants. Pipeline: `FormulaLexer` → `FormulaParser` → AST (`FormulaNode`) → `FormulaEvaluator` / `FormulaValidator` / `FormulaTypesetter` (→ `MathLayout` nodes → `MathBlock` / `MathRenderer`). Problems are values, never exceptions (`FormulaError`, `FormulaResult.Problem`). Positions are 0-based offsets into the normalized source, with a length. `Models/Testing/Formulas/` is pure: no Avalonia, SQLite or `GlobalConfig`. `TestEvaluator` is unchanged until S2. User guide: `docs/formula-language.md`; decision D31 in `architecture.md`.
+
+| Type | File | Role |
+|---|---|---|
+| `FormulaLexer`, `FormulaToken` | `FormulaLexer.cs`, `FormulaToken.cs` | Normalizes pasted Unicode and tokenizes; `TokenKind`, `ReferenceKind`. |
+| `FormulaParser`, `ParseResult` | `FormulaParser.cs`, `FormulaNode.cs` | Recursive descent to an AST (depth capped at 64); returns errors as values. |
+| `FormulaNode` and its records | `FormulaNode.cs` | AST: number, string, reference, symbol, unary, binary, call, script, big operator, cases. |
+| `ReferencePath` | `ReferencePath.cs` | A parsed `{path}`: kind, id, optional property. |
+| `FormulaEvaluator`, `IFormulaScope` | `FormulaEvaluator.cs`, `IFormulaScope.cs` | Evaluates an AST against a scope; returns a `FormulaResult`. |
+| `FormulaValue` (`NumberValue`, `BoolValue`, `ListValue`, `TextValue`), `InputValues`, `FormulaResult` | `FormulaValue.cs` | Values and results; `Problem` carries Incomplete messages. |
+| `FormulaValidator`, `FormulaSchema`, `InputSchema`, `FormulaKind` | `FormulaValidator.cs`, `FormulaSchema.cs` | Checks a formula against the test's inputs and earlier tests; result kind Number or Condition. |
+| `FormulaFunctions`, `FunctionInfo` | `FormulaFunctions.cs` | The function table (names, signatures, arity). |
+| `FormulaTypesetter`, `IFormulaSymbols`, `MathNode` records | `FormulaTypesetter.cs`, `MathLayout.cs` | AST to math layout (row, fraction, scripts, radical, bracket, overline, big operator, cases). |
+| `FormulaEditorModel`, `HighlightRun`, `Completion` | `FormulaEditorModel.cs` | Pure highlighting and completion logic for the editor. |
+| `FormulaGuide` | `FormulaGuide.cs` | Loads the guide so tests keep it in step with the functions. |
+| `MathBlock`, `MathRenderer`, `MathPalette` | `Controls/MathBlock.cs`, `Controls/MathRenderer.cs` | Draws a layout with `DrawingContext` using theme colours; `RenderPng` for QuestPDF; shows raw text in the error colour for an invalid formula. |
+| `FormulaEditor` | `Controls/FormulaEditor.cs`, `.axaml` | Editor control: highlighting, error tooltips, completion, live `MathBlock` preview. |
+
 ## 9. Shielding design
 
 ### 9.1 Models
@@ -1174,6 +1194,7 @@ Test kinds:
 | Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
 | Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel` that calls `Open`. In `HomeView.axaml`, give its `SidebarItem` `Route="<page name>"` and put it in a page group (add the page to that group's list in `HomeViewModel`) or at the top level. |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
+| Add a formula function | Add it to `FormulaFunctions` (name, signature, arity), implement it in `FormulaEvaluator`, add a row to `docs/formula-language.md` §3 or §3.1 (`FormulaGuideTests` fail if either side is missing), and add tests. |
 
 ### 14.3 Known pitfalls
 
@@ -1213,3 +1234,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Image series (sub-project B of the DICOM spec, plan B runs 1–3): viewer polish; anonymised image series saved to units (anonymiser, black-out editor, staging saver, SHA-256 registration; architecture.md D28); viewer window for saved series with saved measurements and key images; Images tab with baselines (D29) and DICOM ZIP; testing dialog, follow-up and Daily QC links; client Images tab; key images in test reports (*Show in report*); incremental asset backup (D30); demonstration series. | 1027 (25 added by the last run, incl. 4 review fixes) |
 | 2026-11-07 | Sidebar page groups: Physics Testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation Safety (Shielding, Dosimetry), Physics Tools (DICOM Viewer, Resources) open and close from their headers and open by themselves for the current page; the current page is highlighted (a closed group highlights its header); "Daily QC" renamed "QC". | 1031 → 1038 |
 | 2026-11-07 | Demonstration Data extended to the newer features: test equipment and per-test instrument records, signatures, follow-ups and retests, due-date states, daily/weekly QC, dosimetry reports, site contacts, calendar tasks, shielding designs (radiographic, CT, NM) and verifications; Remove cleans all of it. | +3 tests |
+| 2026-11-07 | Formula language (S1): Typst-subset formulas with `{path}` references, validator, typesetter, `MathBlock` and `FormulaEditor`; guide `docs/formula-language.md`; architecture.md D31. | 1283 |

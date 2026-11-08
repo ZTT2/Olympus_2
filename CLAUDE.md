@@ -12,7 +12,7 @@
     then `dotnet test Olympus_2.sln --no-build -nologo --logger "console;verbosity=minimal" --filter "FullyQualifiedName~Name"`
   - Finish: `dotnet build Olympus_2.sln -nologo -v q --no-incremental` (0 errors, 0 warnings)
     then the full `dotnet test … --no-build -nologo --logger "console;verbosity=minimal"`.
-  - Expect 529 passed, ~40 s (2026-11-07). **Report counts, never paste output**, unless
+  - Expect 1283 passed, ~2 min 20 s (2026-11-07). **Report counts, never paste output**, unless
     something fails — then quote only the failing test's message and first stack frames.
   - Close Olympus first: `Get-Process | Where-Object { $_.ProcessName -like 'Olympus*' }`.
 - **Docs — read sections, never whole files** (CODEBASE.md ≈ 25k tokens, glossary ≈ 9k,

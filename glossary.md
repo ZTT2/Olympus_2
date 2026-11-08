@@ -105,6 +105,10 @@ use the **canonical term**.
 | Severity | How serious a follow-up is: Minor, Major or Critical. | Severity | `TestIssues.Severity` |
 | Site summary | Dialog comparing the units of one unit modality at a site. | chart button in the Units panel | `SiteSummaryViewModel` |
 | Reference comparison | A unit's average results compared with its fleet, as z-scores; unusual at \|z\| ≥ 2. | Reference Comparisons tab; Unusual for this model | `UnitTestingViewModel`, `ComparisonRow`, `TestStatistics.ZScore` |
+| Formula | A Typst-subset expression a test definition holds to compute a result from readings, targets, unit and constants; problems are values, never exceptions. | formula editor; rendered math | `Models/Testing/Formulas/` (`FormulaParser`, `FormulaEvaluator`, `FormulaValidator`, `FormulaTypesetter`), `MathBlock`, `FormulaEditor`; guide `docs/formula-language.md` |
+| Reference (path) | A brace variable in a formula, `{path}`, naming an input, an earlier test, a unit field or a constant, with an optional property such as `.average`. Not a reference model. *Avoid:* variable, placeholder. | `{x.average}` | `ReferencePath`, `ReferenceNode`, `ReferenceKind` (Input, Test, Unit, Const) |
+| Symbol | The math symbol an input is typeset with in a formula (Typst source, e.g. `Delta t`). *Avoid:* for a unit symbol or a symbol token (`TokenKind.Symbol`). | Symbol | `InputSchema.Symbol`, `SymbolNode`, `IFormulaSymbols` |
+| Result kind | What a formula produces: a Number, or a Condition (true or false). | | `FormulaKind` (`Number`, `Condition`) |
 
 ## Due dates, visits and the schedule
 
@@ -339,6 +343,7 @@ Words that mean several things. Always qualify them.
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
 | group | sidebar group (PHYSICIST / CLIENT APPLICATIONS headings) · page group (Physics Testing, Radiation Safety, Physics Tools) · modality group |
+| reference | formula reference (a `{path}` variable in a formula) · reference model (baseline specification of a make and model) · reference field · regulatory reference (a cited rule, `DataSource`); never bare "reference" |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
 
 ---
