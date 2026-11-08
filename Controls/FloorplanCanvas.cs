@@ -1805,7 +1805,7 @@ public static class FloorplanRenderer
     /// floorplan image. Returns null when there is nothing to draw.
     /// </summary>
     public static RenderTargetBitmap? RenderToBitmap(FloorplanModel model, IImage? underlay, int width = 1800, int height = 1200,
-        bool showGrid = true)
+        bool showGrid = true, IReadOnlyList<FloorplanMarker>? markers = null)
     {
         var content = ContentBounds(model, underlay);
         if (content is null) return null;
@@ -1822,6 +1822,7 @@ public static class FloorplanRenderer
         using (ctx.PushTransform(Matrix.CreateScale(2, 2)))
         {
             Render(ctx, model, view, FloorplanPalette.Print, underlay, null, showDistances: true, readOnly: true, drawGrid: showGrid);
+            FloorplanMarkerRenderer.Render(ctx, markers, view, FloorplanPalette.Print, null);
         }
 
         return bmp;

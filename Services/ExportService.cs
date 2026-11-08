@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -106,9 +107,9 @@ public static class ExportService
     /// Must be called on the UI thread.
     /// </summary>
     public static byte[]? RenderFloorplanPng(FloorplanModel model, IImage? underlay, bool showGrid,
-        int width = 2400, int height = 1600)
+        int width = 2400, int height = 1600, IReadOnlyList<FloorplanMarker>? markers = null)
     {
-        using var bmp = FloorplanRenderer.RenderToBitmap(model, underlay, width, height, showGrid);
+        using var bmp = FloorplanRenderer.RenderToBitmap(model, underlay, width, height, showGrid, markers);
         return bmp is null ? null : ToPng(bmp);
     }
 

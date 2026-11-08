@@ -779,6 +779,8 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 
 ---
 
+* Verification PDF: `ShieldingVerificationReportService.CreateData` prepares the selected saved verification, current design floorplan with point/void markers, photo bytes and practice letterhead on the UI thread. `GeneratePdf` / `Generate` use QuestPDF on the pool, showing stored results without recalculation, signature/version, thickness, inspection, voids and photo captions. Missing assets are identified in the PDF. `ShieldingViewModel.GenerateVerificationReportCommand` reloads the record, checks its design/unit association and saves through `ExportService`; `ShieldingView` exposes **Verification PDF** beside the verification list. Tests: `Services/ShieldingVerificationReportTests.cs`.
+
 ## 10. Shared services
 
 | Service | Purpose and main members |

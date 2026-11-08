@@ -273,6 +273,13 @@
                                                 Command="{Binding OpenVerificationCommand}">
                                             <LucideIcon Kind="FolderOpen" />
                                         </Button>
+                                        <Button Classes="Outline" ToolTip.Tip="Save the selected shielding verification as a PDF"
+                                                Command="{Binding GenerateVerificationReportCommand}" CommandParameter="{Binding $self}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FileDown" />
+                                                <TextBlock Text="Verification PDF" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected verification (not when signed)"
                                                 IsEnabled="{Binding CanDeleteVerification}"
                                                 Command="{Binding DeleteVerificationCommand}">

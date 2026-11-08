@@ -336,6 +336,11 @@ deferred scrolling, crash handling, some loading). Avalonia objects (bitmaps, ch
 rendering) must be created on the UI thread; `ShieldingReportService.CreateData` renders the
 floorplan there before PDF generation.
 
+`ShieldingVerificationReportService.CreateData` follows the same pattern, preparing current floorplan markers,
+photo bytes and letterhead before QuestPDF runs on the pool. Its plain report data contains saved verification
+results and instrument snapshots; export never recalculates or writes the record. The current design floorplan
+is explicitly identified because verifications do not store a historical drawing snapshot.
+
 The DICOM Viewer is the first feature built off the UI thread from the start: file scanning
 (`DicomSeriesLoader.ScanAsync`), decoding (`FrameCache`, at most two loads at once), thumbnails and header
 reads run on the thread pool; results are applied on the UI thread, and a superseded load is ignored

@@ -108,7 +108,7 @@ public partial class ShieldingViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VerificationSelected), nameof(CanDeleteVerification))]
-    [NotifyCanExecuteChangedFor(nameof(OpenVerificationCommand), nameof(DeleteVerificationCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenVerificationCommand), nameof(DeleteVerificationCommand), nameof(GenerateVerificationReportCommand))]
     private VerificationListRow? _selectedVerification;
 
     public bool VerificationSelected => SelectedVerification is not null;
@@ -491,6 +491,30 @@ public partial class ShieldingViewModel : PageViewModel
     }
 
     // ------------------------------------------------------------- verifications
+
+    [RelayCommand(CanExecute = nameof(VerificationSelected))]
+    private async Task GenerateVerificationReport(Control? anchor)
+    {
+        if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design
+            || SelectedVerification?.Verification.Id is not { } id) return;
+        try
+        {
+            var verification = ShieldingVerificationManager.Get(id)
+                ?? throw new InvalidOperationException("The selected verification no longer exists.");
+            if (verification.DesignId != design.DesignID || verification.UnitId != unit.id)
+                throw new InvalidOperationException("Select a verification belonging to the current design and unit.");
+            var data = ShieldingVerificationReportService.CreateData(site, unit, design, verification);
+            var path = await ExportService.SaveAsync(anchor, "Save Shielding Verification Report",
+                ExportService.DefaultFileName(site, unit, $"Shielding Verification {verification.Date:yyyy-MM-dd} ID {id}", verification.Version, ".pdf"),
+                ExportService.PdfFile, () => Task.Run(() => ShieldingVerificationReportService.GeneratePdf(data)));
+            if (path is not null)
+                Toast.CreateToast("Shielding verification report").WithContent($"Saved to {path}").DismissOnClick().ShowSuccess();
+        }
+        catch (Exception e)
+        {
+            Toast.CreateToast("Shielding verification report").WithContent($"Could not create the report: {e.Message}").DismissOnClick().Show();
+        }
+    }
 
     [RelayCommand]
     private void NewVerification()
