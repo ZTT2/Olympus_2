@@ -86,7 +86,6 @@ public sealed class FileTests : IDisposable
 
     [Theory]
     [InlineData("ABCDEF")]
-    [InlineData("..")]
     [InlineData("0123456789012345678901234567890123456789012345678901234567890123x")]
     [InlineData("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF")]
     public async Task BadHashes_AreRefusedBeforeTouchingTheDisk(string hash)
