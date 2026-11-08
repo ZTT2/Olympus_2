@@ -341,6 +341,11 @@ photo bytes and letterhead before QuestPDF runs on the pool. Its plain report da
 results and instrument snapshots; export never recalculates or writes the record. The current design floorplan
 is explicitly identified because verifications do not store a historical drawing snapshot.
 
+Shielding **View Report** actions prepare the same report data, generate and write a uniquely named temporary
+PDF on the pool, and open the existing document viewer. That viewer optionally owns its temporary file and
+deletes it only after releasing the renderer and finishing any pending load. Ordinary viewer source files and
+the existing PDF save and editor actions retain their behavior.
+
 The DICOM Viewer is the first feature built off the UI thread from the start: file scanning
 (`DicomSeriesLoader.ScanAsync`), decoding (`FrameCache`, at most two loads at once), thumbnails and header
 reads run on the thread pool; results are applied on the UI thread, and a superseded load is ignored

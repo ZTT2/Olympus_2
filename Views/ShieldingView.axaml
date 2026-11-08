@@ -219,7 +219,7 @@
             <Border Grid.Column="3" Classes="Panel">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Design Summary" />
                             <Button Grid.Column="1" Classes="Outline"
                                     IsVisible="{Binding DesignSelected}"
@@ -232,6 +232,15 @@
                                 </StackPanel>
                             </Button>
                             <Button Grid.Column="2" Classes="Outline"
+                                    IsVisible="{Binding DesignSelected}"
+                                    ToolTip.Tip="Open the shielding design report in the viewer"
+                                    Command="{Binding ViewDesignReportCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Eye" />
+                                    <TextBlock Text="View Report" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Classes="Outline"
                                     IsVisible="{Binding DesignSelected}"
                                     Command="{Binding ViewDesignCommand}">
                                 <StackPanel Classes="ButtonContent">
@@ -284,6 +293,13 @@
                                                 IsEnabled="{Binding CanDeleteVerification}"
                                                 Command="{Binding DeleteVerificationCommand}">
                                             <LucideIcon Kind="Trash" />
+                                        </Button>
+                                        <Button Classes="Outline" ToolTip.Tip="Open the selected shielding verification report in the viewer"
+                                                Command="{Binding ViewVerificationReportCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Eye" />
+                                                <TextBlock Text="View Report" />
+                                            </StackPanel>
                                         </Button>
                                     </StackPanel>
                                 </Grid>

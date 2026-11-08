@@ -31,13 +31,15 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
     private PdfRenderer? _pdf;
     private int _renderVersion;
     private bool _disposed;
+    private readonly bool _ownsTemporaryFile;
 
-    public DocumentViewerViewModel(DialogManager dialog, string title, string filePath)
+    public DocumentViewerViewModel(DialogManager dialog, string title, string filePath, bool ownsTemporaryFile = false)
     {
         _dialog = dialog;
         Title = title;
         FilePath = filePath;
         Kind = DocumentTypes.KindOf(filePath);
+        _ownsTemporaryFile = ownsTemporaryFile;
     }
 
     public string Title { get; }
@@ -124,6 +126,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
     /// <summary>Loads the file (reading and rendering happen off the UI thread).</summary>
     public async Task LoadAsync()
     {
+        if (_disposed) return;
         if (!File.Exists(FilePath))
         {
             Message = "The file could not be found. It may have been moved or deleted.";
@@ -174,6 +177,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         finally
         {
             IsLoading = false;
+            if (_disposed) DeleteTemporaryFile();
         }
     }
 
@@ -254,6 +258,17 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         _pdf = null;
         Picture?.Dispose();
         Picture = null;
+        if (!IsLoading) DeleteTemporaryFile();
         GC.SuppressFinalize(this);
+    }
+
+    private void DeleteTemporaryFile()
+    {
+        if (!_ownsTemporaryFile) return;
+        try { File.Delete(FilePath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"[Olympus] Could not remove temporary report {FilePath}: {e.Message}");
+        }
     }
 }

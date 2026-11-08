@@ -781,6 +781,8 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 
 * Verification PDF: `ShieldingVerificationReportService.CreateData` prepares the selected saved verification, current design floorplan with point/void markers, photo bytes and practice letterhead on the UI thread. `GeneratePdf` / `Generate` use QuestPDF on the pool, showing stored results without recalculation, signature/version, thickness, inspection, voids and photo captions. Missing assets are identified in the PDF. `ShieldingViewModel.GenerateVerificationReportCommand` reloads the record, checks its design/unit association and saves through `ExportService`; `ShieldingView` exposes **Verification PDF** beside the verification list. Tests: `Services/ShieldingVerificationReportTests.cs`.
 
+* Local report previews: **View Report** in the design header and verification toolbar uses the same report services as PDF export, then opens `DocumentViewerViewModel` with paging, zoom and Open in app. `ViewDesignReportCommand` and `ViewVerificationReportCommand` reload the selected saved record and validate its association. Each preview owns a unique temporary PDF; the viewer deletes it after releasing its renderer, including when closed during loading. Existing save and editor commands remain separate. Tests: `ViewModels/ShieldingReportPreviewTests.cs`.
+
 ## 10. Shared services
 
 | Service | Purpose and main members |
@@ -851,7 +853,7 @@ Dialogs registered: `AddSiteView`, `EditSiteView`, `UnitEditorView`, `UnitReport
 | `UnitReportEditorViewModel` | Attach a report file to a unit. |
 | `TestSessionEditorViewModel` | Testing dialog (§8.7). |
 | `SiteSummaryViewModel` | Site/modality comparison (§8.7). |
-| `DocumentViewerViewModel` | Shows PDF (page by page), Word, images and text with zoom; `LoadAsync`, `OpenExternally`. |
+| `DocumentViewerViewModel` | Shows PDF (page by page), Word, images and text with zoom; `LoadAsync`, `OpenExternally`. Optional `ownsTemporaryFile` deletes a generated preview after disposal/loading completes; ordinary document files are retained. |
 | `ReferenceModelEditorViewModel` | Reference model form built from the schema (`Sections` of `ReferenceFieldEditor`), Performance Averages tab, CT protocols tab, `BuildModel`, `Save`. |
 | `ResourceEditorViewModel` | Resource details, file (copy into library or link) and/or web address. |
 | `UserEditorViewModel`, `SetPasswordViewModel` | Account editing with site checklist for clients (`SiteChoices`); administrator password reset. |

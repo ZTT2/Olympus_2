@@ -39,7 +39,9 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private bool _facilitySelected;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowEmptyDesigns))]
     private bool _unitSelected;
-    [ObservableProperty] private bool _designSelected;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ViewDesignReportCommand))]
+    private bool _designSelected;
     [ObservableProperty] private bool _isFiltering;
 
     // Selected site / unit summary
@@ -95,6 +97,7 @@ public partial class ShieldingViewModel : PageViewModel
         Dialog.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
         Dialog.Register<ShieldingVerificationStartView, ShieldingVerificationStartViewModel>();
+        Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();
         LoadSource();
     }
@@ -109,6 +112,7 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VerificationSelected), nameof(CanDeleteVerification))]
     [NotifyCanExecuteChangedFor(nameof(OpenVerificationCommand), nameof(DeleteVerificationCommand), nameof(GenerateVerificationReportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ViewVerificationReportCommand))]
     private VerificationListRow? _selectedVerification;
 
     public bool VerificationSelected => SelectedVerification is not null;
@@ -491,6 +495,77 @@ public partial class ShieldingViewModel : PageViewModel
     }
 
     // ------------------------------------------------------------- verifications
+
+    [RelayCommand(CanExecute = nameof(DesignSelected))]
+    private Task ViewDesignReport() => ShowReportPreview(CreateDesignReportPreviewAsync);
+
+    [RelayCommand(CanExecute = nameof(VerificationSelected))]
+    private Task ViewVerificationReport() => ShowReportPreview(CreateVerificationReportPreviewAsync);
+
+    internal Task<DocumentViewerViewModel?> CreateDesignReportPreviewAsync()
+    {
+        if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } id)
+            return Task.FromResult<DocumentViewerViewModel?>(null);
+        var design = new ShieldingManager().GetDesign(id)
+            ?? throw new InvalidOperationException("The selected design no longer exists.");
+        if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
+        var data = ShieldingReportService.CreateData(site, unit, design);
+        return CreateReportPreviewAsync($"{design.Name} ({design.RevisionDisplay})", () => ShieldingReportService.GeneratePdf(data));
+    }
+
+    internal Task<DocumentViewerViewModel?> CreateVerificationReportPreviewAsync()
+    {
+        if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } designId
+            || SelectedVerification?.Verification.Id is not { } id) return Task.FromResult<DocumentViewerViewModel?>(null);
+        var design = new ShieldingManager().GetDesign(designId)
+            ?? throw new InvalidOperationException("The selected design no longer exists.");
+        if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
+        var verification = ShieldingVerificationManager.Get(id)
+            ?? throw new InvalidOperationException("The selected verification no longer exists.");
+        if (verification.DesignId != design.DesignID || verification.UnitId != unit.id)
+            throw new InvalidOperationException("Select a verification belonging to the current design and unit.");
+        var data = ShieldingVerificationReportService.CreateData(site, unit, design, verification);
+        return CreateReportPreviewAsync($"Shielding verification · {verification.Date:d} · v{verification.Version}",
+            () => ShieldingVerificationReportService.GeneratePdf(data));
+    }
+
+    private async Task<DocumentViewerViewModel?> CreateReportPreviewAsync(string title, Func<byte[]> generate)
+    {
+        var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports", $"shielding-preview-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var pdf = await Task.Run(generate);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            await File.WriteAllBytesAsync(file, pdf);
+            return new DocumentViewerViewModel(Dialog, title, file, ownsTemporaryFile: true);
+        }
+        catch
+        {
+            try { File.Delete(file); }
+            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
+            {
+                Console.WriteLine($"[Olympus] Could not remove temporary report {file}: {cleanupError.Message}");
+            }
+            throw;
+        }
+    }
+
+    private async Task ShowReportPreview(Func<Task<DocumentViewerViewModel?>> create)
+    {
+        DocumentViewerViewModel? viewer = null;
+        try
+        {
+            viewer = await create();
+            if (viewer is null) return;
+            Dialog.CreateDialog(viewer).Dismissible().Show();
+            await viewer.LoadAsync();
+        }
+        catch (Exception e)
+        {
+            viewer?.Dispose();
+            Toast.CreateToast("Shielding report").WithContent($"Could not open the report: {e.Message}").DismissOnClick().Show();
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(VerificationSelected))]
     private async Task GenerateVerificationReport(Control? anchor)
