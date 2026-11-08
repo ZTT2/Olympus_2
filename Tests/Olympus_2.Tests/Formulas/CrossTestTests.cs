@@ -284,11 +284,69 @@ public class CrossTestTests
     }
 
     [Fact]
-    public void A_missing_reading_in_a_dependant_of_a_not_performed_test_is_still_incomplete()
+    public void A_dependant_of_a_not_performed_test_with_no_readings_is_not_performed()
     {
         var results = RunSuite(AB(), Readings(("a", new[] { "x=4" })), "a");
+        var b = results["b"];
+        Assert.Equal(TestStatus.NotPerformed, b.Evaluation.Status);
+        Assert.Equal("E307", b.Error!.Code);
+        Assert.Equal("Not performed: needs \"Output A\", which was not performed", b.Evaluation.Detail);
+        Assert.Equal("Output A", b.PropagatedFrom);
+        Assert.False(b.MarkedNotPerformed);
+    }
+
+    [Fact]
+    public void Not_performed_passes_on_through_a_dependant_with_no_readings()
+    {
+        var tests = new[] { T("a", "{x}", name: "Output A"), T("b", "{test.a.result}", "y", name: "Output B"), T("c", "{test.b.result}", "z", name: "Output C") };
+        var results = RunSuite(tests, Readings(("a", new[] { "x=4" })), "a");
+        foreach (var id in new[] { "b", "c" })
+        {
+            Assert.Equal(TestStatus.NotPerformed, results[id].Evaluation.Status);
+            Assert.Equal("E307", results[id].Error!.Code);
+            Assert.Equal("Output A", results[id].PropagatedFrom);
+            Assert.Contains("\"Output A\"", results[id].Evaluation.Detail);
+            Assert.False(results[id].MarkedNotPerformed);
+        }
+    }
+
+    [Fact]
+    public void A_dependant_with_no_readings_whose_sources_are_all_normal_is_still_incomplete()
+    {
+        var results = RunSuite(AB(), Readings(("a", new[] { "x=4" })));
         Assert.Equal(TestStatus.Incomplete, results["b"].Evaluation.Status);
         Assert.Equal("E301", results["b"].Error!.Code);
+        Assert.Null(results["b"].PropagatedFrom);
+    }
+
+    [Fact]
+    public void A_not_performed_test_read_only_by_a_limit_makes_the_dependant_not_performed()
+    {
+        var tests = new[] { T("a", "{x}", name: "Output A"), T("b", "{y}", "y", max: "{test.a.result}", name: "Output B") };
+        var results = RunSuite(tests, Readings(("a", new[] { "x=4" })), "a");
+        Assert.Equal(TestStatus.NotPerformed, results["b"].Evaluation.Status);
+        Assert.Equal("Output A", results["b"].PropagatedFrom);
+    }
+
+    [Fact]
+    public void The_marked_source_is_found_by_test_not_by_name_when_two_tests_share_a_name()
+    {
+        var tests = new[]
+        {
+            T("a1", "{x}", name: "Same"), T("a2", "{x}", name: "Same"),
+            T("b1", "{test.a1.result}", "y", name: "Dep 1"), T("b2", "{test.a2.result}", "y", name: "Dep 2")
+        };
+        var values = Readings(("a1", new[] { "x=4" }), ("a2", new[] { "x=4" }), ("b1", new[] { "y=1" }), ("b2", new[] { "y=1" }));
+        var first = RunSuite(tests, values, "a1");
+        Assert.Equal(TestStatus.NotPerformed, first["b1"].Evaluation.Status);
+        Assert.Equal("Same", first["b1"].PropagatedFrom);
+        Assert.Equal(TestStatus.Pass, first["b2"].Evaluation.Status);
+        Assert.Null(first["b2"].PropagatedFrom);
+
+        var second = RunSuite(tests, values, "a2");
+        Assert.Equal(TestStatus.Pass, second["b1"].Evaluation.Status);
+        Assert.Equal(TestStatus.NotPerformed, second["b2"].Evaluation.Status);
+        Assert.Equal("Same", second["b2"].PropagatedFrom);
     }
 
     [Fact]
@@ -305,13 +363,18 @@ public class CrossTestTests
         Assert.Null(marked["b"].PropagatedFrom);
         Assert.Equal(TestStatus.Pass, TestStatus.Overall(marked.Values.Select(r => r.Evaluation.Status)));
 
+        // A dependant with no readings at all is Not performed too, so the session can still be finished.
+        var empty = RunSuite(tests, Readings(("a", new[] { "x=4" }), ("p", new[] { "x=2" })), "a");
+        Assert.Equal(TestStatus.NotPerformed, empty["b"].Evaluation.Status);
+        Assert.Equal(TestStatus.Pass, TestStatus.Overall(empty.Values.Select(r => r.Evaluation.Status)));
+
         // With nothing else that passed, a session of not performed tests is Incomplete.
         var only = RunSuite(AB(), Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" })), "a");
         Assert.Equal(TestStatus.Incomplete, TestStatus.Overall(only.Values.Select(r => r.Evaluation.Status)));
     }
 
     [Fact]
-    public void Incomplete_still_passes_on_as_E306_and_a_failed_source_gives_a_value()
+    public void Incomplete_still_passes_on_as_E306()
     {
         var tests = new[] { T("a", "{x}"), T("b", "{test.a.result}", "y"), T("c", "{test.b.result}", "z") };
         var results = RunSuite(tests, Readings(("b", new[] { "y=1" }), ("c", new[] { "z=1" })));

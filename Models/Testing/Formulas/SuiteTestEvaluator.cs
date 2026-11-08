@@ -136,15 +136,9 @@ public static class SuiteTestEvaluator
         Make(test, null, TestStatus.Incomplete, error.Message, error);
 
     /// <summary>The test reads a test that is Not performed, so it is Not performed too; the E307 message names the marked test.</summary>
-    private static SuiteTestResult Propagated(SuiteTest test, FormulaError error, FormulaScope scope)
-    {
-        var source = scope.Tests.Values
-            .Where(o => o.State == OutcomeState.NotPerformed && error.Message.Contains($"\"{o.Name}\"", StringComparison.Ordinal))
-            .Select(o => o.Name)
-            .FirstOrDefault() ?? test.Name;
-        return new SuiteTestResult(test.Id, test.Name, new TestEvaluation(null, TestStatus.NotPerformed, error.Message), null, null, null, null, error)
-            { PropagatedFrom = source };
-    }
+    private static SuiteTestResult Propagated(SuiteTest test, FormulaError error) =>
+        new(test.Id, test.Name, new TestEvaluation(null, TestStatus.NotPerformed, error.Message), null, null, null, null, error)
+            { PropagatedFrom = error.NotPerformedSource ?? test.Name };
 
     private static SuiteTestResult Numeric(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others)
@@ -167,13 +161,6 @@ public static class SuiteTestEvaluator
             }
         }
 
-        if (missing > 0)
-        {
-            var detail = missing == test.Inputs.Count ? "No readings entered yet." : $"{missing} of {test.Inputs.Count} readings still to enter.";
-            return Make(test, null, TestStatus.Incomplete, detail,
-                new FormulaError("E301", $"Reading \"{firstMissing!.Label}\" is empty", 0, 0));
-        }
-
         foreach (var c in constants) scope.Constants.TryAdd(c.Id, c.Value);
         if (others is not null)
         {
@@ -189,9 +176,33 @@ public static class SuiteTestEvaluator
             }
         }
 
-        SuiteTestResult Stop(FormulaError error) => error.Code == "E307" ? Propagated(test, error, scope) : Incomplete(test, error);
+        SuiteTestResult Stop(FormulaError error) => error.Code == "E307" ? Propagated(test, error) : Incomplete(test, error);
 
         var formula = FormulaParser.Parse(test.Formula);
+
+        // A test that reads a test which is Not performed is Not performed too, whatever its own readings are (board decision 2026-11-08).
+        var readTests = new List<string>();
+        if (formula.Root is not null) readTests.AddRange(FormulaWalker.TestIds(formula.Root));
+        foreach (var limit in new[] { test.Limits?.Pass, test.Limits?.Min, test.Limits?.Max })
+        {
+            if (string.IsNullOrWhiteSpace(limit)) continue;
+            var parsed = FormulaParser.Parse(limit);
+            if (parsed.Root is not null) readTests.AddRange(FormulaWalker.TestIds(parsed.Root));
+        }
+
+        foreach (var id in readTests)
+        {
+            if (scope.Tests.TryGetValue(id, out var outcome) && outcome.State == OutcomeState.NotPerformed)
+                return Propagated(test, FormulaError.NotPerformed(outcome, 0, 0));
+        }
+
+        if (missing > 0)
+        {
+            var detail = missing == test.Inputs.Count ? "No readings entered yet." : $"{missing} of {test.Inputs.Count} readings still to enter.";
+            return Make(test, null, TestStatus.Incomplete, detail,
+                new FormulaError("E301", $"Reading \"{firstMissing!.Label}\" is empty", 0, 0));
+        }
+
         if (formula.Root is null)
             return Incomplete(test, formula.Errors.Count > 0 ? formula.Errors[0] : new FormulaError("F101", "The test has no formula", 0, 0));
 

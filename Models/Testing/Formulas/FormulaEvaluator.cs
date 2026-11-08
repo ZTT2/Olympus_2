@@ -157,7 +157,7 @@ public static class FormulaEvaluator
                 case OutcomeState.Value when outcome.Stored is { } stored:
                     return stored;
                 case OutcomeState.NotPerformed:
-                    throw Fail("E307", $"Not performed: needs \"{outcome.Name}\", which was not performed", v);
+                    throw new EvalAbort(FormulaError.NotPerformed(outcome, v.Start, v.Length));
                 default:
                     throw Fail("E306", $"Needs the result of \"{outcome.Name}\" first", v);
             }

@@ -10,6 +10,13 @@ namespace Olympus_2.Models.Testing.Formulas;
 /// </summary>
 public sealed record FormulaError(string Code, string Message, int Start, int Length, string? Suggestion = null)
 {
+    /// <summary>For E307: the name of the test the physicist marked as not performed (the original source), else null.</summary>
+    public string? NotPerformedSource { get; init; }
+
+    /// <summary>E307: a test needs <paramref name="source"/>, which was not performed (<c>source.Name</c> is the marked test).</summary>
+    public static FormulaError NotPerformed(TestOutcome source, int start, int length) =>
+        new("E307", $"Not performed: needs \"{source.Name}\", which was not performed", start, length) { NotPerformedSource = source.Name };
+
     /// <summary>The code and message, as shown in the problems list.</summary>
     public override string ToString() => $"{Code} {Message}";
 
