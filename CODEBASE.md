@@ -1184,7 +1184,7 @@ Test kinds:
 | Add a unit modality | Add it to `Modalities`, a `ModalityGroup`, `TestProtocolService.FileNames` and a protocol file. |
 | Add a reference model field | Add it to the group's list in `ReferenceModelSchema` (no database change needed). |
 | Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
-| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, and add a `GoTo…` command to `HomeViewModel`. |
+| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, add a `GoTo…` command to `HomeViewModel`, and add its guide to `docs/user-guide/` (and the index). |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
 
 ### 14.3 Known pitfalls
@@ -1222,3 +1222,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Shielding verification, phase 8: barrier sections (Thickness, Inspection, Void test; worst of tested sections), inspection checklist with stage and height, void test with threshold, suggested voids and ✕ markers, void follow-ups, barrier notes, photos per verification, point, inspection item and void (staged, portable, in backup assets ZIPs; architecture.md D27). | 993 → 1002 (with the DICOM work) |
 | 2026-11-07 | Shielding verification, phase 7: verification editor (Setup with inventory check source and meter, survey planner; Measurements with points placed on the floorplan, live expected values and results, coloured markers; Results), Verifications list on the Shielding page, Draft → Complete → Signed with amendments, failed barriers open follow-ups (architecture.md D26), general sign dialog. | 861 → 878 |
 | 2026-11-07 | Image series (sub-project B of the DICOM spec, plan B runs 1–3): viewer polish; anonymised image series saved to units (anonymiser, black-out editor, staging saver, SHA-256 registration; architecture.md D28); viewer window for saved series with saved measurements and key images; Images tab with baselines (D29) and DICOM ZIP; testing dialog, follow-up and Daily QC links; client Images tab; key images in test reports (*Show in report*); incremental asset backup (D30); demonstration series. | 1027 (25 added by the last run, incl. 4 review fixes) |
+| 2026-11-08 | Docs only: drift check of CODEBASE, architecture and glossary against `master`; end-user guide per sidebar page in `docs/user-guide/`. | — |
