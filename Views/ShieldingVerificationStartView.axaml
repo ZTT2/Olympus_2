@@ -36,7 +36,7 @@
             </Grid>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                 <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock Classes="Secondary" Text="Date *" />
+                    <TextBlock Classes="FieldLabel" Text="Survey date *" />
                     <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding Date}" />
                 </StackPanel>
                 <TextBox Grid.Column="1" VerticalAlignment="Bottom" shadUi:ControlAssist.Label="Surveyor"
