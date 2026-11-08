@@ -107,6 +107,20 @@ public class ThemeServiceTests
     }
 
     [AvaloniaFact]
+    public void Dark_theme_applies_the_accessible_error_colour()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        ThemeService.Apply("Dark");
+        Dispatcher.UIThread.RunJobs();
+        var value = Find(probe, "ErrorColor");
+        var colour = value is ISolidColorBrush brush ? brush.Color : (Color)value!;
+        Assert.Equal(Color.Parse("#FFE0686A"), colour);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void System_follows_the_os_with_the_dark_and_light_themes()
     {
         using var restore = new RestoreTheme();
