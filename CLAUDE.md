@@ -197,7 +197,8 @@ permission below is Desktop only); they describe the check and set the issue `bl
 - **Test accounts** (dev database, no forced change; shared password in the working
   notes): `test.physicist` (Physicist), `client.provtest` (Prov Test), `client.pic`
   (Providence Imaging Center), `client.both` (both sites), `client.none` (no sites).
-- **Demonstration data:** Admin › Demonstration Data adds 17 DEMO- units, 11 reference
+- **Demonstration data:** Admin › Demonstration Data (also test equipment, signatures, follow-ups, QC, dosimetry,
+  contacts, calendar tasks, shielding designs and verifications) adds 17 DEMO- units, 11 reference
   models and about 67 completed tests; Remove deletes exactly those.
 
 ## 6. Data and logs — Desktop / human only

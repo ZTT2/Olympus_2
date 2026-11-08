@@ -386,6 +386,9 @@ public class ClientAccessTests
         SidebarItem? Item(string name) => window.GetVisualDescendants().OfType<SidebarItem>()
             .FirstOrDefault(i => i.Content as string == name);
         bool Shown(string name) => Item(name) is { } item && item.IsEffectivelyVisible;
+        // Page group headers show a label and a chevron, so find them by their tooltip.
+        bool HeaderShown(string title) => window.GetVisualDescendants().OfType<SidebarItem>()
+            .Any(i => ToolTip.GetTip(i) as string == title && i.Content is not string && i.IsEffectivelyVisible);
 
         main.LoginCommand.Execute(new[] { "client", "client-pass" });
         Dispatcher.UIThread.RunJobs();
@@ -394,6 +397,9 @@ public class ClientAccessTests
         Assert.False(Shown("Equipment Manager"));
         Assert.False(Shown("Shielding"));
         Assert.False(Shown("Resources"));
+        Assert.False(HeaderShown("Physics Testing"));
+        Assert.False(HeaderShown("Radiation Safety"));
+        Assert.False(HeaderShown("Physics Tools"));
         Button? Footer(string tip) => window.GetVisualDescendants().OfType<Button>()
             .FirstOrDefault(b => ToolTip.GetTip(b) as string == tip);
         Assert.True(Footer("Settings")?.IsEffectivelyVisible);
@@ -403,6 +409,13 @@ public class ClientAccessTests
         main.LoginCommand.Execute(new[] { "Admin", "Admin" });
         Dispatcher.UIThread.RunJobs();
         Assert.True(Shown("Dashboard"));
+        Assert.True(HeaderShown("Physics Testing"));
+        Assert.True(HeaderShown("Radiation Safety"));
+        Assert.True(HeaderShown("Physics Tools"));
+        Assert.False(Shown("Resources"));                 // inside the closed Physics Tools group
+        var home = Assert.IsType<HomeViewModel>(main.CurrentPage);
+        home.PhysicsTools.ToggleCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
         Assert.True(Shown("Resources"));
         Assert.True(Shown("Client Report Viewer"));
 

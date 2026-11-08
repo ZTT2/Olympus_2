@@ -304,7 +304,7 @@ public partial class QualityControlViewModel : PageViewModel
 
     private void Notify(string message, bool success = true)
     {
-        var toast = Toast.CreateToast("Daily QC").WithContent(message).DismissOnClick();
+        var toast = Toast.CreateToast("QC").WithContent(message).DismissOnClick();
         if (success) toast.ShowSuccess();
         else toast.Show();
     }

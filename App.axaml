@@ -16,6 +16,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- Palette + typography/spacing tokens (overrides ShadUI's defaults) -->
                 <ResourceInclude Source="avares://Olympus_2/Styles/Theme.axaml" />
+                <!-- FormulaEditor control theme (Controls/FormulaEditor.cs) -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/FormulaEditor.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -16,6 +16,8 @@
                         Background="{DynamicResource SidebarBackgroundColor}"
                         BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="0,0,1,0"
+                        CurrentRoute="{Binding CurrentRoute}"
+                        MinWidth="{DynamicResource SidebarCollapsedWidth}"
                         Expanded="{Binding #Toggler.IsChecked}">
 
             <shadUi:Sidebar.Header>
@@ -51,7 +53,8 @@
                                Margin="12,4"
                                Text="PHYSICIST APPLICATIONS" />
 
-                    <shadUi:SidebarItem Content="Dashboard" Command="{Binding GoToDashboardCommand}">
+                    <shadUi:SidebarItem Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
+                                        ToolTip.Tip="Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="House" Foreground="{DynamicResource ForegroundColor}" />
@@ -59,69 +62,141 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
-                    <shadUi:SidebarItem Content="Equipment Manager" Command="{Binding GoToEquipmentManagerCommand}">
+                    <!-- Physics Testing page group: the header opens and closes it (SidebarPageGroup). Headers have a radio group of
+                         their own so clicking one never clears the current page's highlight. -->
+                    <shadUi:SidebarItem GroupName="PageGroupHeader.PhysicsTesting"
+                                        HorizontalContentAlignment="Stretch"
+                                        Command="{Binding PhysicsTesting.ToggleCommand}"
+                                        IsChecked="{Binding PhysicsTesting.IsHighlighted, Mode=OneWay}"
+                                        ToolTip.Tip="Physics Testing" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="Factory" Foreground="{DynamicResource ForegroundColor}" />
+                                <LucideIcon Kind="FlaskConical" Foreground="{DynamicResource ForegroundColor}" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Physics Testing" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <LucideIcon Grid.Column="1" Classes="SidebarGroupChevron" Kind="{Binding PhysicsTesting.ChevronIcon}" />
+                        </Grid>
                     </shadUi:SidebarItem>
+                    <Border Classes="SidebarSubItems"
+                            Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
+                            IsVisible="{Binding PhysicsTesting.IsExpanded}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
+                                                ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="Factory" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                            <shadUi:SidebarItem Content="QC" Route="QualityControl" Command="{Binding GoToQualityControlCommand}"
+                                                ToolTip.Tip="QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="ListChecks" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                            <shadUi:SidebarItem Content="Follow-ups" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
+                                                ToolTip.Tip="Follow-ups" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="Wrench" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                            <shadUi:SidebarItem Content="Test Equipment" Route="TestEquipment" Command="{Binding GoToTestEquipmentCommand}"
+                                                ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="Gauge" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                        </StackPanel>
+                    </Border>
 
-                    <shadUi:SidebarItem Content="Shielding" Command="{Binding GoToShieldingCommand}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="ShieldCheck" Foreground="{DynamicResource ForegroundColor}" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
-
-                    <shadUi:SidebarItem Content="Daily QC" Command="{Binding GoToQualityControlCommand}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="ListChecks" Foreground="{DynamicResource ForegroundColor}" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
-
-                    <shadUi:SidebarItem Content="Follow-ups" Command="{Binding GoToFollowUpsCommand}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="Wrench" Foreground="{DynamicResource ForegroundColor}" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
-
-                    <shadUi:SidebarItem Content="Dosimetry" Command="{Binding GoToDosimetryCommand}">
+                    <!-- Radiation Safety page group: the header opens and closes it (SidebarPageGroup). Headers have a radio group of
+                         their own so clicking one never clears the current page's highlight. -->
+                    <shadUi:SidebarItem GroupName="PageGroupHeader.RadiationSafety"
+                                        HorizontalContentAlignment="Stretch"
+                                        Command="{Binding RadiationSafety.ToggleCommand}"
+                                        IsChecked="{Binding RadiationSafety.IsHighlighted, Mode=OneWay}"
+                                        ToolTip.Tip="Radiation Safety" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="Radiation" Foreground="{DynamicResource ForegroundColor}" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Radiation Safety" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <LucideIcon Grid.Column="1" Classes="SidebarGroupChevron" Kind="{Binding RadiationSafety.ChevronIcon}" />
+                        </Grid>
                     </shadUi:SidebarItem>
+                    <Border Classes="SidebarSubItems"
+                            Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
+                            IsVisible="{Binding RadiationSafety.IsExpanded}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <shadUi:SidebarItem Content="Shielding" Route="Shielding" Command="{Binding GoToShieldingCommand}"
+                                                ToolTip.Tip="Shielding" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="ShieldCheck" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                            <shadUi:SidebarItem Content="Dosimetry" Route="Dosimetry" Command="{Binding GoToDosimetryCommand}"
+                                                ToolTip.Tip="Dosimetry" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="Activity" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                        </StackPanel>
+                    </Border>
 
-                    <shadUi:SidebarItem Content="DICOM Viewer" Command="{Binding GoToDicomViewerCommand}">
+                    <!-- Physics Tools page group: the header opens and closes it (SidebarPageGroup). Headers have a radio group of
+                         their own so clicking one never clears the current page's highlight. -->
+                    <shadUi:SidebarItem GroupName="PageGroupHeader.PhysicsTools"
+                                        HorizontalContentAlignment="Stretch"
+                                        Command="{Binding PhysicsTools.ToggleCommand}"
+                                        IsChecked="{Binding PhysicsTools.IsHighlighted, Mode=OneWay}"
+                                        ToolTip.Tip="Physics Tools" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="ScanLine" Foreground="{DynamicResource ForegroundColor}" />
+                                <LucideIcon Kind="Toolbox" Foreground="{DynamicResource ForegroundColor}" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Physics Tools" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <LucideIcon Grid.Column="1" Classes="SidebarGroupChevron" Kind="{Binding PhysicsTools.ChevronIcon}" />
+                        </Grid>
                     </shadUi:SidebarItem>
-
-                    <shadUi:SidebarItem Content="Test Equipment" Command="{Binding GoToTestEquipmentCommand}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="Gauge" Foreground="{DynamicResource ForegroundColor}" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
-
-                    <shadUi:SidebarItem Content="Resources" Command="{Binding GoToResourcesCommand}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="Book" Foreground="{DynamicResource ForegroundColor}" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
+                    <Border Classes="SidebarSubItems"
+                            Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
+                            IsVisible="{Binding PhysicsTools.IsExpanded}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <shadUi:SidebarItem Content="DICOM Viewer" Route="DicomViewer" Command="{Binding GoToDicomViewerCommand}"
+                                                ToolTip.Tip="DICOM Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="ScanLine" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                            <shadUi:SidebarItem Content="Resources" Route="Resource" Command="{Binding GoToResourcesCommand}"
+                                                ToolTip.Tip="Resources" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="Book" Foreground="{DynamicResource ForegroundColor}" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <TextBlock Classes="GroupLabel"
@@ -129,7 +204,8 @@
                            Margin="12,4"
                            Text="CLIENT APPLICATIONS" />
 
-                <shadUi:SidebarItem Content="Client Report Viewer" Command="{Binding GoToClientReportViewerCommand}">
+                <shadUi:SidebarItem Content="Client Report Viewer" Route="ClientReportViewer" Command="{Binding GoToClientReportViewerCommand}"
+                                    ToolTip.Tip="Client Report Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                     <shadUi:SidebarItem.Icon>
                         <Viewbox>
                             <LucideIcon Kind="ClipboardList" Foreground="{DynamicResource ForegroundColor}" />

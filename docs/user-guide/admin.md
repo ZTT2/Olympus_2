@@ -1,0 +1,90 @@
+# Admin
+
+Admin is where an administrator manages accounts, backs up and restores the database, sets standard test intervals, reads the audit trail and adds or removes demonstration data.
+
+## Who can see it
+
+Only Administrator accounts see **Admin** in the sidebar (tooltip "Administration"). Anyone else who reaches the page sees "Administration is only available to administrator accounts."
+
+## Add an account
+
+1. Under **User Accounts**, select the **Add an account** button.
+2. Enter a **Username** and choose an **Access level** (Administrator, Physicist or Client).
+3. Enter a **Password** and **Confirm password**. Leave **Make them choose a new password when they next sign in** ticked so the person picks their own at first sign-in.
+4. Optionally fill in **First name**, **Last name**, **Title**, **Role** (job title), **Email** and **Phone**.
+5. For a Client account, tick the sites under **SITES THIS CLIENT CAN VIEW**. **Select all** and **Clear** help with long lists. The client sees only those sites, and their units, shielding designs and reports, in the [Client Report Viewer](client-report-viewer.md), and cannot change anything. If there are no sites yet, add them in the [Equipment Manager](equipment-manager.md) first.
+6. Select **Save**.
+
+## Edit, reset or delete an account
+
+- Select an account in the list, then use **Edit the selected account** to change its details, access level or sites.
+- **Reset the selected account's password** opens "Reset Password for <username>". Enter and confirm a temporary password, keep the tick box if they must choose their own, and select **Save**.
+- **Delete the selected account** asks for confirmation. There must always be at least one administrator, and you cannot delete the account you are signed in with.
+- **Reload** refreshes the list.
+
+## Back up and restore the database
+
+The **Database** panel shows which database is open (production or test), its path and size, and the number of records in the main tables.
+
+1. **Back Up Database** saves a copy to a file you choose.
+2. Under **Backups**, tick **Back up automatically when Olympus starts**, and optionally **Also back up when Olympus closes, if anything changed**. Set **At most every (hours)** and **Automatic backups to keep**.
+3. **Back Up Now** saves a manual copy in the Backups folder. Manual backups are kept until you delete them. The list shows each backup as Automatic, Manual or Before restore (the safety copy taken before a restore).
+4. To restore, select a backup and choose **Restore Selected**, or choose **Restore From File…** for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards.
+5. The folder button on the **Backups** header opens the Backups folder.
+
+## Back up the assets
+
+The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset backup** section copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it and never deletes anything there.
+
+1. Select **Choose Folder…** and pick the destination.
+2. Select **Back up assets now**. Progress is shown below the button.
+3. Optionally tick **Also back up the assets after each automatic backup**.
+
+The section also shows the last asset backup time and how much storage image series and the asset folder use.
+
+## Set standard test intervals
+
+Under **Test Intervals**, choose how often each modality is due for testing, counted from its latest completed test. The default is every 12 months. Choose **Not scheduled** to stop a modality appearing as due. A unit can have its own interval in its editor. Units due within 30 days or overdue are listed on the [Dashboard](dashboard.md). Changes save as soon as you pick them.
+
+## Read the audit trail
+
+Select **Audit Trail** to see who changed what and when, with old and new values. The newest 2000 entries are shown, and you can type in the filter box (user, record, field or value). Entries cannot be edited.
+
+## Add or remove demonstration data
+
+- **Add Demonstration Data** adds made-up units (serial numbers starting DEMO-) at the Prov Test site and a few at Providence Imaging Center, with reference models, about 67 completed tests and synthetic image series.
+- **Remove Demonstration Data** asks "Remove the demonstration data?" and removes exactly those units, their tests and the reference models added with them. Nothing else changes.
+
+## Open the data and log folders
+
+**Open Data Folder** opens the folder holding the database, backups and settings. **Open Log Folder** opens the daily log files (the last 14 days are kept), which hold the details of any error.
+
+## Messages and problems
+
+| Message | What it means | What to do |
+|---|---|---|
+| Account created / Account saved / Account deleted | The change was made. | Nothing. |
+| Password changed for <username> | The temporary password is set. | Give it to the person. |
+| The passwords don't match. | Password and confirmation differ. | Retype both. |
+| Enter a password. / Passwords need at least 5 characters. / Passwords can't start or end with a space. | Password rule not met. | Choose another. |
+| Could not save the account: ... | The account could not be saved. | Read the reason and correct it. |
+| Could not load accounts: ... | The list failed to load. | Select **Reload**; check the log. |
+| Database backed up to <file> / Database backed up (<file>) | A backup was made. | Nothing. |
+| Backup failed: ... | The copy could not be written. | Check the destination has space and is writable. |
+| This file can't be restored. ... | The chosen file failed the check. | Choose another backup. |
+| Restore failed: ... | Restoring stopped. | Check the log; the safety copy is in the Backups folder. |
+| The backup settings could not be saved. | Automatic backup settings were not stored. | Check the data folder is writable. |
+| No backups in the Backups folder yet. | Nothing to restore from the list. | Select **Back Up Now**. |
+| Assets backed up: ... | The asset backup finished. | Nothing. |
+| The asset backup didn't complete: ... | It stopped early. | Read the reason, then run it again. |
+| The asset backup failed: ... | An error occurred. | Check the destination and the log. |
+| Could not load the test intervals: ... / Could not save the interval: ... | The interval could not be read or stored. | Try again; check the log. |
+| The data folder / backup folder / log folder could not be opened. | Olympus could not start your file manager. | Open the folder by hand. |
+| Could not add / remove the demonstration data: ... | The action failed. | Check the log. |
+
+## Related pages
+
+- [Settings](settings.md) — your own profile and password.
+- [Equipment Manager](equipment-manager.md) — add sites before assigning them to a client.
+- [Client Report Viewer](client-report-viewer.md) — what a client account sees.
+- [README](README.md) — signing in and the forced password change.

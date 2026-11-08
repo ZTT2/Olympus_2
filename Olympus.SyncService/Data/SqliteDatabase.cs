@@ -19,14 +19,15 @@ public sealed class SqliteDatabase
 
     public string Path { get; }
 
-    public const string TimeFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    public const string TimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
 
     /// <summary>UTC time as fixed-width text, so text order is time order.</summary>
     public static string ToText(DateTimeOffset time) =>
         time.UtcDateTime.ToString(TimeFormat, CultureInfo.InvariantCulture);
 
     public static DateTimeOffset FromText(string text) =>
-        new(DateTime.SpecifyKind(DateTime.ParseExact(text, TimeFormat, CultureInfo.InvariantCulture), DateTimeKind.Utc));
+        DateTimeOffset.ParseExact(text, TimeFormat, CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
     public SqliteConnection Open()
     {

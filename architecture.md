@@ -4,7 +4,7 @@ How Olympus (`Olympus_2`) is put together and why. This file records **structure
 decisions**; [CODEBASE.md](CODEBASE.md) is the class-by-class reference and
 [glossary.md](glossary.md) defines every term used here.
 
-Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests).
+Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests); module table checked against the code on 8 November 2026.
 
 **Keeping this file true**
 
@@ -119,7 +119,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Test equipment | `TestInstrument`, `InstrumentManager` | `TestInstruments`, `TestSessionInstruments` | `TestEquipmentViewModels` | — |
 | QC | `Models/Qc/QualityControl` | `QcChecks`, `QcRecords` | `QualityControlViewModels` | — |
 | Dosimetry | `Models/Dosimetry/*` (`DoseCalculator`, `DoseWorksheet`, `DoseReports`) | `DoseReports`, `DoseReportUnits` | `DosimetryViewModels` | `DoseReportService` |
-| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Models/Shielding/` (`ShieldingVerification`, `ShieldingVerificationManager`); `Data/Ncrp*` (incl. `NcrpCtData`), `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers`, `ShieldingVerifications`, `ShieldingVerificationBarriers`, `ShieldingVerificationPoints` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel` | `ShieldingConstants` (+ `ArcherCalculator`), `CtShieldingCalculator`, `NmShieldingCalculator`, `OutsideDesign`, `RadionuclideData`, `ShieldingVerificationCalculator`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
+| Shielding | `ShieldingDesign`, `ShieldingManager`, `Floorplan`, `FloorplanItems`; `Models/Shielding/` (`ShieldingVerification`, `ShieldingVerificationManager`); `Data/Ncrp*` (incl. `NcrpCtData`), `Data/RadionuclideTable`, `ShieldingOptions` | `ShieldingDesigns`, `ShieldingBarriers`, `ShieldingVerifications`, `ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos` | `ShieldingViewModel`, `ShieldingDesignEditorViewModel`, `ShieldingVerificationStartViewModel`, `ShieldingVerificationEditorViewModel` (+ `ShieldingVerificationRows`, `ShieldingVerificationSections`) | `ShieldingConstants` (+ `ArcherCalculator`), `CtShieldingCalculator`, `NmShieldingCalculator`, `OutsideDesign`, `RadionuclideData`, `ShieldingVerificationCalculator`, `ShieldingVerificationSections`, `SurveyPlanner`, `VerificationPhotoStore`, `ShieldingReportService`, `ThicknessParser`, `ExportService` (PNG); `Controls/FloorplanCanvas` |
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
@@ -159,7 +159,9 @@ Vertical slices across the layers. Each module's manager owns its tables.
 ### 4.3 Navigation
 
 `MainViewModel.CurrentPage` is the login page or `HomeViewModel`; `HomeViewModel.CurrentView` is the
-page inside the sidebar layout, chosen by `GoTo…` commands through `PageFactory`. `ViewLocator` maps
+page inside the sidebar layout, chosen by `GoTo…` commands through `PageFactory`. Sidebar pages sit at the top level
+(Dashboard, Client Report Viewer) or in page groups (`SidebarPageGroup`: Physics Testing, Radiation Safety,
+Physics Tools), which `HomeViewModel` opens for the current page; the highlight follows `CurrentRoute`. `ViewLocator` maps
 `XViewModel` → `XView` by name. Physicists and administrators start on the Dashboard, client
 accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 `EquipmentManagerViewModel` and switches it to read-only, so both share one implementation.
@@ -197,6 +199,9 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
 * `DatabaseSchema.EnsureCreated()` runs at every start-up: creates core tables (`Sites`, `Units`,
   `Users`), then calls each module's `CreateTables`; then data migrations (link units to reference
   models, hash old passwords).
+* The suite tables, the `TestSessions` stamp columns and the seed are the **last** step of
+  `EnsureCreated(bool includeSuites)` (`SuiteSeeder.Run`); `includeSuites` defaults to `false` until
+  Step 5 (D35).
 * **Migrations are additive and idempotent**: `CREATE TABLE IF NOT EXISTS`, and `Db.HasColumn` +
   `ALTER TABLE … ADD COLUMN` for new columns. Nothing is dropped or renamed. Each new table or column
   gets a migration test.
@@ -242,6 +247,7 @@ verification's first save are staged in `Verifications/_staging/<editor session>
 * **Themes** are JSON files in `Themes/`.
 * The **practice brand** is in the database (table `PracticeBrand`), not a JSON setting, because it is shared,
   administrator-only, audited and must travel with backups. Its logo is `Assets/Practice/logo-<timestamp>.png`.
+* **Formulas** are text in the test definition (Typst subset, `{path}` references), parsed, validated, evaluated and typeset by pure code in `Models/Testing/Formulas/`; the guide is `docs/formula-language.md` (D31).
 
 ---
 
@@ -408,7 +414,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D3 | Each manager owns its tables; `DatabaseSchema` orchestrates additive migrations | Old databases upgrade in place at start-up. | 2026-11-06 |
 | D4 | Relationships enforced in code, not SQLite foreign keys | Existing databases predate them; deletes need custom rules (signed, in use). | 2026-11-06 |
 | D5 | Model-level access guard (`EnsureCanEdit`) in every write | Client accounts must never change data whatever the UI does. | 2026-11-06 |
-| D6 | Test protocols as versioned JSON, embedded defaults, local editable copies | Physicists can supply real tests without a code change. | 2026-11-06 |
+| D6 | Test protocols as versioned JSON, embedded defaults, local editable copies — *superseded by D31* | Physicists can supply real tests without a code change. | 2026-11-06 |
 | D7 | Snapshots of limits, protocol version and calibration on stored records | Historic results stay true when protocols or instruments change. | 2026-11-06/07 |
 | D8 | Units linked to reference models (`ReferenceModelID`), with make/model text kept | Fleet comparisons and averages; legacy units still work. | 2026-11-06 |
 | D9 | Own calendar grid; no Avalonia `TimePicker`/`DatePicker` | `TimePicker` crashes with brush-based theme resources. | 2026-11-06 |
@@ -434,9 +440,16 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D28 | Image series are stored in the asset folder (`Assets/Images/<unit>/<series uid>/`) only after anonymisation (PS3.15 basic profile; dates, technique and device kept; private tags and leftover patient text removed; UIDs replaced) and black-out where burned-in text is possible; files are registered with relative path, SHA-256 and size (the multi-user `Attachments` shape) and every table has a `Uid`. Saving writes to a staging folder, registers the rows, then moves the folder, so a failed save leaves nothing. This narrows the DICOM import plan's decision 6 ("files are never stored"): files read to import values are still never stored. | Artifacts and image-quality problems need the images as evidence, but no patient data may be kept; hashes let the multi-user sync and the asset backup check files. | 2026-11-07 |
 | D29 | One baseline series per unit and scan setting: marking a new one closes the previous one (`BaselineUntil`), nothing is deleted, every change audited. | The user's choice: baseline comparisons matter and the history must stay. | 2026-11-07 |
 | D30 | The asset folder has its own incremental backup (`AssetBackupService`) to a chosen folder; it never deletes at the destination and only a run that copied every file counts as complete. Database backups stay small (database plus verification photos). | Image series make the asset folder too large to copy with every database backup; never deleting means a mistake in Olympus can't empty the backup. | 2026-11-07 |
+| D31 | Test suites are versioned JSON snapshots in the database (`TestSuites`, `TestSuiteVersions`; one suite per modality, at most one draft per suite enforced by a partial unique index). Publishing makes a version immutable, numbers it and hashes the stored definition (SHA-256). The 14 effective protocols are imported once as published version 1 (`SuiteSeeder`); after that app updates no longer change tests. Built in Step 2 (model, tables, seed); lifecycle in Step 4. | Published tests must never change under a stamped test session; the data-folder JSON files can't guarantee that. | 2026-11-08 |
+| D32 | Suite tests use a formula language (Typst-math subset, pure engine in `Models/Testing/Formulas/`, Incomplete on error, cross-test results `{test.<id>.result}` evaluated in dependency order). The legacy test methods map to formulas (`LegacyProtocolMapper`, Step 2). The engine itself is Step 3. | One language for results and limits that administrators can write, diff and later typeset. | 2026-11-08 |
+| D33 | Releases bundle one published suite version per modality plus a report-template reference; one practice default release (`AppSettings['DefaultReleaseID']`); a user can be pinned to a published release in `UserReleasePins` (deleted with the user in code, D4); test sessions are stamped with the suite version, release and override layers they ran on. Tables and stamp columns are built in Step 2, assignment in Step 5. | Reproducible results per test session; `Users` stays owned by `UserManager`. | 2026-11-08 |
+| D34 | Make and make + model overrides are delta layers (add, replace, remove, patch) stored inside the suite version, so they are versioned, published and diffed with the base. The model classes are built in Step 2; resolution and validation are Step 4. | One immutable document per version; no separate override tables to keep in step. | 2026-11-08 |
+| D35 | The suite seed takes a before-upgrade backup first, in the desktop lifetime only (D10 kept); if the backup fails the upgrade is postponed (no suite table is created, state kept in memory). `DatabaseSchema.EnsureCreated(includeSuites)` defaults to **false** until Step 5, so start-up, restore and `createTables` seed nothing and the `App` hook is not wired; `SuiteSeeder.PrepareStartup` is the callable hook. A seed failure rolls back, stores `SuiteSeedLastError` and retries at the next start or with an administrator's Try again. A before-upgrade copy is reused only when it was taken from the same database file (the file name is in the copy's name) and the live database already has the suite tables. A local protocol file that the loader rejected, or the mapper can't import, falls back to the built-in protocol for that modality (logged, and listed in `SuiteSeedFallbacks`). | No real database may be seeded before the formula engine is proven (differential test, Step 3). | 2026-11-08 |
 | D31 | Deleting follows one rule per entity (decided in sync Stage 1a). **Refuse** while a signed record would be destroyed or while others still need the record: a unit with signed test sessions or signed shielding verifications (board decision D-6), a design with a signed verification, a site with units or dose reports, an account that has calendar tasks assigned, created or approved. **Cascade** the rest: unit → unsigned sessions with results and instruments, follow-ups, QC checks and records, reports with their files, image series, designs, unsigned verifications, and its link in dose reports; session and verification → follow-ups (retest links cleared); site → contacts and client access; account → client access. `DeleteUnit`, `DeleteSite` and `DeleteUser` run in one transaction, with files deleted after the commit. The refusal message names the record and says why. | A signed record is the permanent record of what was measured (D14); deleting it on one installation would remove it everywhere once data is synced. An orphan row would sync with a link to a record that never arrives. A half-finished delete after a crash left a unit half deleted. | 2026-11-08 |
 | D31 | The multi-user sync service is a separate ASP.NET Core project (`Olympus.SyncService`, minimal API) with its own test project, in `Olympus_2.sln` but not referenced by the app; its master database is a generic row store behind `IRowStore` (SQLite first, ANSI-simple SQL), with opaque hashed tokens and a content-addressed blob store. Until `Olympus.Sync.Contracts` exists (Stage 1b) it holds a temporary copy of the PBKDF2 hash format (`PasswordHashing`). | Offline-first sync needs a server; keeping it out of the app project keeps the desktop build and UI untouched (design OLY-19 §10.1, Q-B3, Q-B4). | 2026-11-08 |
 | D32 | The practice brand is one row in table `PracticeBrand` (`PracticeBrandManager`) plus a logo file in `Assets/Practice/`, not a JSON setting; only an administrator changes it, every change is audited, and `Assets/Practice` is in the asset backup. Client PDF reports (test, visit, shielding, dose) print it as the report letterhead (`ReportLetterhead`, first-page `ShowOnce` header item), not the Olympus brand; a reprint of a signed report uses the current brand. | It is shared practice data printed on documents that go to regulators and sites: a JSON file is per machine, outside database backups, unaudited and cannot enforce access (OLY-24, OLY-33). | 2026-11-08 |
+| D33 | Dark and Light have green, amber and blue status hues (`SuccessColor`, `WarningColor`, `InfoColor`) and one restrained `AccentColor` (blue; colored themes use their `PrimaryColor`). Status colors used as text come from `*ForegroundColor` tokens (>= 4.5:1 on cards); `*Color` is for fills and borders. Replaces the "dark grayscale layout" choice of 2026-11-05 (CODEBASE.md §15). | Board decision Q1 (a) on OLY-48, from the design review (OLY-49): grayscale status removed every pass/fail and "you are here" cue. Media, document, chart and result-marker tokens keep canvases off hard-coded colors. | 2026-11-08 |
+| D31 | Typst-subset formula language with brace references; hand-written lexer/parser/evaluator/validator/typesetter in `Models/Testing/Formulas` (pure); `MathBlock` draws with Avalonia `DrawingContext` (renders through Skia) and `MathRenderer.RenderPng` serves QuestPDF; no NuGet. | Formulas must be readable as maths, checkable as they are typed and printable in reports; a hand-written pure core keeps problems as values, is fully testable and adds no dependency or licence. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -470,5 +483,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | A calculation | Pure static class in `Models/` or `Services/` with unit tests | No UI or database dependency. |
 | Image maths or DICOM reading | Pure code in `Models/Imaging/`; fo-dicom calls only in `Services/Dicom/` | Test with `SyntheticDicom` datasets, never real patient files; heavy work off the UI thread. |
 | A test method | `TestMethods` + `TestEvaluator` | Evaluator tests. |
+| A formula function | `FormulaFunctions` | A row in `docs/formula-language.md` §3 / §3.1 (`FormulaGuideTests` enforce both directions) + formula tests. |
+| A math layout node | `MathLayout` + `FormulaTypesetter` + `MathRenderer` | Typesetter and renderer tests. |
 | Real tests for a unit modality | `TestProtocols/<file>.json`, raise `version` | Keep test `id`s stable. |
 | Anything that changes this file's rules | This file + a decision record row | Say so in the plan. |
