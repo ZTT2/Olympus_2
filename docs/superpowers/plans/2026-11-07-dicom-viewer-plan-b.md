@@ -66,8 +66,8 @@
 - `FrameCache.Dispose`: cancel, dispose `_life` and `_slots` after pending loads finish (`Task.WhenAll(pending).ContinueWith(dispose)`), and a load that completes after dispose doesn't add to `_frames` (`_disposed` flag checked under the lock).
 - `DicomImageCanvas.Render`: `BitmapInterpolationMode.None` when `Scale >= 1`, `HighQuality` when `Scale < 1`.
 
-- [ ] **Step 1: Failing tests:** `Missing_codec_says_codec_not_available` (probe returns false, `UndecodableSlice` → message starts `"Codec not available for"`); `Cancelled_zip_import_leaves_no_temp_folder` (cancel during scan of a ZIP → no folder under `%TEMP%/Olympus/ViewerImport` created by the test remains); `Frame_loaded_after_dispose_is_not_kept` (slow loader, dispose, release → `CachedBytes == 0`).
-- [ ] **Step 2–4:** FAIL → implement → PASS (`--filter "FullyQualifiedName~ViewerPolishTests"`).
+- [x] **Step 1: Failing tests:** `Missing_codec_says_codec_not_available` (probe returns false, `UndecodableSlice` → message starts `"Codec not available for"`); `Cancelled_zip_import_leaves_no_temp_folder` (cancel during scan of a ZIP → no folder under `%TEMP%/Olympus/ViewerImport` created by the test remains); `Frame_loaded_after_dispose_is_not_kept` (slow loader, dispose, release → `CachedBytes == 0`).
+- [x] **Step 2–4:** FAIL → implement → PASS (`--filter "FullyQualifiedName~ViewerPolishTests"`).
 
 ### Task M2: Geometry, labels and ROI text (#11, #12, #19)
 
@@ -78,8 +78,8 @@
 - `ViewerPaneViewModel.PositionText`: axis letter from the dominant component of the normal: `"x = …"`, `"y = …"` or `"z = …"`; `"pos = …"` when no component exceeds 0.8.
 - `Annotation.DetailText` (new, observable): for ROIs `"Min −998.0  Max 102.0  Pixels 78"`; empty otherwise. Measurements tab shows it under `ValueText`. `ValueText` unchanged (keeps PNG labels short).
 
-- [ ] **Step 1: Failing tests:** `Patient_position_of_pixel_centre_zero_is_image_position` (`ToPatient(f, (0.5,0.5))` = Position); `Mirror_between_different_spacings_is_centred` (series A 0.5 mm, B 1.0 mm, same FOV: ROI centre maps to the same mm); `Coronal_position_text_uses_y`; `Roi_detail_text_has_min_max_pixels`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Patient_position_of_pixel_centre_zero_is_image_position` (`ToPatient(f, (0.5,0.5))` = Position); `Mirror_between_different_spacings_is_centred` (series A 0.5 mm, B 1.0 mm, same FOV: ROI centre maps to the same mm); `Coronal_position_text_uses_y`; `Roi_detail_text_has_min_max_pixels`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task M3: Interaction (#9, #10, #13, #14, #16, #18)
 
@@ -93,8 +93,8 @@
 - **Mirrors on reload (#16):** `Load` raises `AnnotationRemoved` for every annotation it clears (so other panes drop their mirrors).
 - **Window LUT (#18):** `ImageRenderer.ToBgra` builds a 65 536-entry LUT when every value of the frame is an integer in [−32768, 32767] (flag computed once per frame, cached on `ImageFrame.IsIntegerValued`); otherwise maps directly. Output identical to the direct mapping.
 
-- [ ] **Step 1: Failing tests:** `Dropped_folder_is_imported`; `Pan_syncs_when_sync_zoom_is_on`; `Pending_angle_is_removed_on_slice_change`; `Keys_are_ignored_when_a_button_has_focus` (headless: focus a toolbar button, press Space → cine not started); `Key_6_applies_sixth_preset`; `Loading_another_series_removes_its_mirrors`; `Lut_mapping_equals_direct_mapping` (random integer frame, 3 windows, byte-identical).
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Dropped_folder_is_imported`; `Pan_syncs_when_sync_zoom_is_on`; `Pending_angle_is_removed_on_slice_change`; `Keys_are_ignored_when_a_button_has_focus` (headless: focus a toolbar button, press Space → cine not started); `Key_6_applies_sixth_preset`; `Loading_another_series_removes_its_mirrors`; `Lut_mapping_equals_direct_mapping` (random integer frame, 3 windows, byte-identical).
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `DICOM Viewer: polish from the review (codec message, temp folders, geometry, keyboard, drop, LUT)`.
 
@@ -115,8 +115,8 @@
 - `ImageSeriesManager` (static): `CreateTables()`; `int Register(ImageSeries s, IReadOnlyList<ImageSeriesFile> files, IReadOnlyList<string> testIds)` (one transaction, audit `Created` "Kind"/"ScanSetting"/"ImageCount"; returns id; `IsBaseline` handled as `SetBaseline`); `ImageSeries? Get(int id)`; `List<ImageSeries> ForUnit(int unitId)` (newest first; filtered for clients); `List<ImageSeries> ForSession(int sessionId)`; `List<ImageSeries> ForIssue(int issueId)`; `List<ImageSeries> ForQcRecord(int recordId)`; `List<ImageSeriesFile> Files(int seriesId)`; `IReadOnlyList<string> LinkedTests(int seriesId)`; `ImageSeries? FindBySourceHash(int unitId, string hash)`; `void UpdateDetails(int id, string scanSetting, string? description, string? notes)` (RecordChanges); `void LinkSession(int id, int? sessionId, IReadOnlyList<string> testIds, string? amendmentReason)` — refused (`InvalidOperationException` "This test is signed. Enter an amendment reason to change its images.") when the old or new session is signed and the reason is blank; with a reason audits `Amended` "Images" and bumps nothing else (the session's version is bumped by the next `SaveSession` amendment — the testing dialog saves both together); `void LinkIssue(int id, int? issueId)`; `void LinkQcRecord(int id, int? recordId)`; `void SetBaseline(int id, DateTime now)` (closes the previous baseline for the same unit + scan setting: `IsBaseline=0`, `BaselineUntil=now`; audit both); `List<ImageSeries> BaselineHistory(int unitId, string scanSetting)`; `ImageSeries? BaselineFor(int unitId, string scanSetting)`; `void Delete(int id)` — refused when linked to a signed session (message "Images linked to a signed test can't be deleted."); deletes rows, then files (folder) after commit; audit `Deleted` with `"Unit {u}, {kind}, {scan setting}, {n} images"`; `internal static void DeleteForUnit(int unitId)` (no signed check, rows + folders; used by `DeleteUnit` and demo removal); `internal static void UnlinkSession(SqliteTransaction tx, int sessionId)` (sets `TestSessionID` null, deletes `ImageSeriesTests` rows; audit `Changed` "TestSession"); `List<SavedAnnotation> Annotations(int seriesId)`; `void SaveAnnotations(int seriesId, int sliceIndex, IReadOnlyList<SavedAnnotation> annotations)` (replaces that slice's rows; refused for clients; not audited — working notes, like the viewer's measurements; key images audited `Changed` "KeyImage"); `long TotalSizeBytes()`, `long SizeForUnit(int unitId)`.
 - Client filtering: every `For*` read joins `Units` and keeps rows whose `SiteID` is in `VisibleSiteIds`; for clients also drops test series linked to a non-Complete session.
 
-- [ ] **Step 1: Failing tests:** `Tables_are_created_and_migration_is_idempotent` (old DB without the tables → `EnsureCreated` twice); `Register_inserts_rows_files_tests_and_audit`; `Setting_a_baseline_closes_the_previous_one`; `Baseline_history_keeps_every_baseline`; `Signed_session_links_need_an_amendment_reason`; `Series_linked_to_a_signed_test_cannot_be_deleted`; `Deleting_a_draft_session_unlinks_and_keeps_series`; `Deleting_a_unit_deletes_its_series_rows_and_folders`; `Duplicate_source_hash_is_found_per_unit`; `Annotations_round_trip_per_slice`; `Missing_folder_is_flagged_not_thrown`.
-- [ ] **Step 2–4:** FAIL → implement → PASS (`--filter "FullyQualifiedName~ImageSeriesManagerTests"`).
+- [x] **Step 1: Failing tests:** `Tables_are_created_and_migration_is_idempotent` (old DB without the tables → `EnsureCreated` twice); `Register_inserts_rows_files_tests_and_audit`; `Setting_a_baseline_closes_the_previous_one`; `Baseline_history_keeps_every_baseline`; `Signed_session_links_need_an_amendment_reason`; `Series_linked_to_a_signed_test_cannot_be_deleted`; `Deleting_a_draft_session_unlinks_and_keeps_series`; `Deleting_a_unit_deletes_its_series_rows_and_folders`; `Duplicate_source_hash_is_found_per_unit`; `Annotations_round_trip_per_slice`; `Missing_folder_is_flagged_not_thrown`.
+- [x] **Step 2–4:** FAIL → implement → PASS (`--filter "FullyQualifiedName~ImageSeriesManagerTests"`).
 
 ### Task B2: `DicomAnonymiser`
 
@@ -127,8 +127,8 @@
 - `public sealed class DicomAnonymiser` — `DicomAnonymiser(string patientNameReplacement)`; `AnonymisationPreview Preview(DicomDataset sample)`; `DicomDataset Anonymise(DicomDataset source)` (clone; fo-dicom `DicomAnonymizer` with `SecurityProfileOptions.BasicProfile | RetainLongFullDates | RetainDeviceIdent`, one instance per series so UID replacement is consistent; afterwards re-add kept technique tags if the profile removed any, set Patient Name/ID (`PHANTOM`/`ANON`, ID = `OLY-<first 8 of new Study UID hash>`), remove every private tag, set `PatientIdentityRemoved = YES`, `DeidentificationMethod = "Olympus basic profile; dates and technique kept"`); `static string SourceUidHash(string seriesInstanceUid)` (SHA-256 hex, lower case).
 - **Leftover check:** collect name parts (split Patient Name on `^`/space, parts ≥ 3 chars) and Patient ID from the source; after anonymising, scan every remaining string element (`DicomVR.IsString`) case-insensitively; remove matching elements and list them in `LeftoverHits` as `"(0008,1030) Study Description"`.
 
-- [ ] **Step 1: Failing tests:** `Identifying_fields_are_removed_or_replaced` (each listed field); `Dates_and_technique_are_kept` (StudyDate, AcquisitionDate, kVp, CTDIvol, ConvolutionKernel, SliceThickness, PixelSpacing, ImagePositionPatient, Manufacturer, DeviceSerialNumber, StationName); `Uids_are_consistent_within_a_series` (two slices → same new Series/Study/FrameOfReference UID, distinct SOP UIDs, none equal to the source); `Leftover_patient_text_is_removed` (`StudyDescription = "CT for TEST PHANTOM"`, `ImageComments = "SYN-0001"`); `Private_tags_are_removed`; `Test_series_name_is_PHANTOM_and_artifact_is_ANON`; `Preview_lists_changes`; `Source_hash_is_stable_sha256`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Identifying_fields_are_removed_or_replaced` (each listed field); `Dates_and_technique_are_kept` (StudyDate, AcquisitionDate, kVp, CTDIvol, ConvolutionKernel, SliceThickness, PixelSpacing, ImagePositionPatient, Manufacturer, DeviceSerialNumber, StationName); `Uids_are_consistent_within_a_series` (two slices → same new Series/Study/FrameOfReference UID, distinct SOP UIDs, none equal to the source); `Leftover_patient_text_is_removed` (`StudyDescription = "CT for TEST PHANTOM"`, `ImageComments = "SYN-0001"`); `Private_tags_are_removed`; `Test_series_name_is_PHANTOM_and_artifact_is_ANON`; `Preview_lists_changes`; `Source_hash_is_stable_sha256`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B3: `DicomBlackout`
 
@@ -138,8 +138,8 @@
 - `public readonly record struct BlackoutRect(int X, int Y, int Width, int Height)`; `public sealed record BlackoutPlan(IReadOnlyList<BlackoutRect> AllFrames, IReadOnlyDictionary<int, IReadOnlyList<BlackoutRect>> PerFrame)` (frame index across the series).
 - `static class DicomBlackout`: `bool RequiresBlackout(DicomHeader h)` (Global Constraints rule); `IReadOnlyList<BlackoutRect> SuggestFromUltrasoundRegions(DicomDataset ds)` (rectangles covering everything outside the union of `RegionLocationMinX0/MinY0/MaxX1/MaxY1`); `DicomDataset Apply(DicomDataset source, int firstFrameIndex, BlackoutPlan plan)` — decodes to Explicit VR Little Endian if encapsulated, sets every sample inside the rectangles to the minimum stored value (0 for unsigned; −2^(bits−1) for signed; 0 for each RGB channel), clamps rectangles to the image, sets `BurnedInAnnotation = NO`, returns a new dataset.
 
-- [ ] **Step 1: Failing tests:** `Rule_requires_blackout_for_us_secondary_capture_and_yes`; `Rule_does_not_require_for_ct_with_no`; `Pixels_inside_rectangles_are_zeroed_outside_unchanged`; `Signed_pixels_use_the_minimum`; `Rgb_channels_are_zeroed`; `Per_frame_rectangles_apply_to_their_frame_only` (multi-frame); `Burned_in_flag_becomes_NO`; `Ultrasound_regions_suggest_outside_rectangles`; `Rectangles_outside_the_image_are_clamped`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Rule_requires_blackout_for_us_secondary_capture_and_yes`; `Rule_does_not_require_for_ct_with_no`; `Pixels_inside_rectangles_are_zeroed_outside_unchanged`; `Signed_pixels_use_the_minimum`; `Rgb_channels_are_zeroed`; `Per_frame_rectangles_apply_to_their_frame_only` (multi-frame); `Burned_in_flag_becomes_NO`; `Ultrasound_regions_suggest_outside_rectangles`; `Rectangles_outside_the_image_are_clamped`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `Image series: tables and manager, anonymiser and black-out`. Glossary rows (spec §3: image series, series kind, test series, artifact record, scan setting, baseline series, annotation (saved), key image, black-out) and overloaded rows *series*, *baseline* updated in this commit.
 
@@ -157,8 +157,8 @@
   4. Any failure or cancel: delete the staging folder; no rows.
   - Technique, device and acquisition date come from the first slice's `DicomHeader`; `ImageCount` = frames.
 
-- [ ] **Step 1: Failing tests:** `Saved_files_are_anonymised_and_registered` (re-read saved files: no `TEST^PHANTOM`, `SYN-0001`, `Synthetic Hospital`; hashes match file contents); `Kept_compression_without_blackout` (RLE source stays RLE); `Blackout_series_is_saved_uncompressed_with_flag_NO`; `Blackout_required_but_missing_is_refused`; `Duplicate_is_refused_with_where_it_is`; `Cancel_leaves_nothing_behind`; `Failed_save_leaves_nothing_behind` (make the final `Assets/Images/<unitId>` path an existing *file* so the move fails after the rows are written → no rows, no staging folder); `Baseline_and_links_are_applied`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Saved_files_are_anonymised_and_registered` (re-read saved files: no `TEST^PHANTOM`, `SYN-0001`, `Synthetic Hospital`; hashes match file contents); `Kept_compression_without_blackout` (RLE source stays RLE); `Blackout_series_is_saved_uncompressed_with_flag_NO`; `Blackout_required_but_missing_is_refused`; `Duplicate_is_refused_with_where_it_is`; `Cancel_leaves_nothing_behind`; `Failed_save_leaves_nothing_behind` (make the final `Assets/Images/<unitId>` path an existing *file* so the move fails after the rows are written → no rows, no staging folder); `Baseline_and_links_are_applied`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B5: *Save to unit…* / *Add image series…* dialog
 
@@ -169,8 +169,8 @@
 - Properties: `Sites`, `SelectedSite`, `Units` (of site), `SelectedUnit` (pre-selected by `DeviceSerial` = unit serial, then `StationName` = unit serial/room, else none); `Rows` (one `SaveSeriesRow` per series: `Include`, `Title`, `ScanSetting` editable combo, `MarkBaseline`, `ReplacesBaselineText`, `NeedsBlackout`, `BlackoutDone`, `Status`); `Kind` (`Test`/`Artifact`); `IsPhantomConfirmed` (required for Test); `Description` (required for Artifact); `ScanSettingOptions` (existing scan settings of the unit + for CT the four CT default protocol names from `CtProtocols` + "Daily water"); `Sessions` (unit's sessions, drafts first then latest 10; "None"); `SelectedSession`; `Tests` (`SelectableTest(Id, Name, IsSelected)` from the protocol, when a session is chosen); `Issues` (open follow-ups of the unit; "None"); `SelectedIssue`; `AmendmentReason` (visible when the session is signed); `PreviewText` (from `DicomAnonymiser.Preview` of the first row); `CanSave`; `ValidationMessage`; `Progress`; commands `BlackOut(row)` (opens `BlackoutEditorViewModel`), `Save`, `Cancel`. `Result`: list of saved ids.
 - Validation messages (exact): "Choose a unit.", "Tick “This is a phantom / QA acquisition” to save a test series.", "Describe the artifact or image quality problem.", "Black out burned-in text first: <series>.", "Enter an amendment reason: this test is signed."
 
-- [ ] **Step 1: Failing tests:** `Unit_is_preselected_by_device_serial`; `Test_series_needs_phantom_tick`; `Artifact_needs_description`; `Blackout_required_blocks_save`; `Baseline_tick_shows_the_one_it_replaces`; `Ct_unit_offers_ct_default_protocol_names`; `Signed_session_needs_amendment_reason`; `Save_registers_each_included_series` (integration, real DB); `Context_locks_unit_session_and_kind`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Unit_is_preselected_by_device_serial`; `Test_series_needs_phantom_tick`; `Artifact_needs_description`; `Blackout_required_blocks_save`; `Baseline_tick_shows_the_one_it_replaces`; `Ct_unit_offers_ct_default_protocol_names`; `Signed_session_needs_amendment_reason`; `Save_registers_each_included_series` (integration, real DB); `Context_locks_unit_session_and_kind`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `Image series: saver and save dialog`.
 
