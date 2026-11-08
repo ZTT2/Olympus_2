@@ -90,7 +90,9 @@ public class ClientReportViewerTests
         access.SetSites(client.UserId, new[] { east });                 // replaces the list
         Assert.Equal(new HashSet<int> { east }, access.GetSiteIds(client.UserId));
 
-        new EquipmentManager().DeleteSite(east);                         // a deleted site is forgotten
+        var equipment = new EquipmentManager();
+        foreach (var u in equipment.GetUnits().Where(u => u.SiteID == east)) equipment.DeleteUnit(u.id);
+        equipment.DeleteSite(east);                         // a deleted site is forgotten
         Assert.Empty(access.GetSiteIds(client.UserId));
 
         access.SetSites(client.UserId, new[] { north });
@@ -127,6 +129,9 @@ public class ClientReportViewerTests
             Assert.Throws<UnauthorizedAccessException>(() =>
                 new UnitReportManager().AddReport(new UnitReport { UnitID = unit.id, Title = "R" }, report));
             Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south }));
+            Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("Practice", Array.Empty<string>()));
+            Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.SetLogo("logo.png"));
+            Assert.Throws<UnauthorizedAccessException>(PracticeBrandManager.RemoveLogo);
 
             var reference = new ReferenceDataManager();                   // reference models and resources
             Assert.Throws<UnauthorizedAccessException>(() => reference.AddReferenceModel(XRayModel("Client", "Model")));

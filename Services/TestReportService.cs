@@ -19,6 +19,9 @@ public sealed record TestReportData(Sites Site, Units Unit, TestSession Session,
 {
     /// <summary>Key images for the optional Images section (<see cref="ReportImages.ForSessionAsync"/>); none by default.</summary>
     public IReadOnlyList<ReportImage> Images { get; init; } = Array.Empty<ReportImage>();
+
+    /// <summary>The practice brand printed at the top of the first page (glossary: report letterhead); none by default.</summary>
+    public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
 }
 
 /// <summary>Builds the PDF report of a test session with QuestPDF (same look as the shielding report).</summary>
@@ -65,7 +68,7 @@ public static class TestReportService
                 Title = $"{data.Session.TestType} – {ExportService.UnitLabel(data.Unit)}",
                 Author = data.Session.Physicist ?? "Olympus",
                 Subject = $"{data.Site.Name} – {ExportService.UnitLabel(data.Unit)}",
-                Creator = "Olympus",
+                Creator = data.Letterhead.CreatorName,
                 Producer = "Olympus (QuestPDF)"
             })
             .GeneratePdf(output);
@@ -87,7 +90,7 @@ public static class TestReportService
             .WithMetadata(new DocumentMetadata
             {
                 Title = title, Author = reports[0].Session.Physicist ?? "Olympus", Subject = reports[0].Site.Name ?? "Site visit",
-                Creator = "Olympus", Producer = "Olympus (QuestPDF)"
+                Creator = reports[0].Letterhead.CreatorName, Producer = "Olympus (QuestPDF)"
             })
             .GeneratePdf(ms);
         return ms.ToArray();
@@ -101,7 +104,11 @@ public static class TestReportService
             page.Margin(0.6f, Unit.Inch);
             page.PageColor(Colors.White);
             page.DefaultTextStyle(s => s.FontSize(9).FontColor(Ink).FontFamily("Lato"));
-            page.Header().Element(h => Header(h, data));
+            page.Header().Column(h =>
+            {
+                h.Item().ShowOnce().Element(l => ReportLetterhead.Compose(l, data.Letterhead));
+                h.Item().Element(c => Header(c, data));
+            });
             page.Content().PaddingVertical(10).Column(col =>
             {
                 col.Spacing(14);

@@ -367,8 +367,8 @@ public class ShieldingPhotoAndBrandingTests
     {
         foreach (var asset in new[]
                  {
-                     "avares://Olympus_2/Assets/Logos/Olympus Logo.png",
-                     "avares://Olympus_2/Assets/Logos/Olympus Logo Dark.png",
+                     "avares://Olympus_2/Assets/Logos/Olympus Logo-on-dark.png",
+                     "avares://Olympus_2/Assets/Logos/Olympus Logo-on-light.png",
                      "avares://Olympus_2/Assets/Icons/Olympus Icon.png"
                  })
         {

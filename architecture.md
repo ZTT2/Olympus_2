@@ -173,7 +173,7 @@ accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 | Store | Location | Contents |
 |---|---|---|
 | SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
-| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
+| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images, Practice) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
 | Test protocols | `TestProtocols/*.json` | Editable copies of the embedded defaults. |
 | Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json`, `radionuclide-data.json` | Per-installation settings and reference-data overrides. |
 | Backups / logs | `Backups/`, `Logs/` | §6.6. |
@@ -204,9 +204,12 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
   `ALTER TABLE … ADD COLUMN` for new columns. Nothing is dropped or renamed. Each new table or column
   gets a migration test.
 * **No SQLite foreign keys.** Relationships (see the ER diagram in CODEBASE.md §3.3) are enforced in
-  managers: `DeleteUnit` removes its attached reports, test sessions and results, and its shielding
-  designs with their barriers and verifications; a reference model
-  with linked units can't be deleted; signed test sessions and used instruments can't be deleted.
+  managers: `DeleteUnit` removes its attached reports, unsigned test sessions and results, follow-ups, QC
+  checks and records, image series and shielding designs with their barriers and unsigned
+  verifications, and drops it from dose reports; `DeleteSite`, `DeleteUnit` and `DeleteUser` each run in one
+  transaction (files are deleted after the commit). A unit with signed test sessions or signed shielding
+  verifications, a design with a signed verification, a site with units or dose reports, an account with
+  calendar tasks, a reference model with linked units and a used instrument can't be deleted (D31).
 * SQLite runs in **WAL** mode; a `PRAGMA quick_check` failure at start-up is logged, not fatal.
 
 ### 5.4 Snapshots instead of references
@@ -240,6 +243,8 @@ verification's first save are staged in `Verifications/_staging/<editor session>
   overridden or extended per value in `radionuclide-data.json`; file values are marked user-entered
   wherever they are shown. A missing value is reported, never guessed (D19).
 * **Themes** are JSON files in `Themes/`.
+* The **practice brand** is in the database (table `PracticeBrand`), not a JSON setting, because it is shared,
+  administrator-only, audited and must travel with backups. Its logo is `Assets/Practice/logo-<timestamp>.png`.
 
 ---
 
@@ -254,7 +259,7 @@ verification's first save are staged in `Verifications/_staging/<editor session>
 | Model (final guard) | Write methods call `ClientAccess.EnsureCanEdit()`, which throws `UnauthorizedAccessException` for a client account. Account management calls `ClientAccess.EnsureAdministrator(message)` instead: adding and deleting accounts, resetting passwords and assigning client sites are administrator-only; `UserManager.UpdateUser` lets anyone else change only their own profile (not its username or access level), and `ChangePassword` works only on your own account. Nobody signed in (start-up, tests, a forced password change before sign-in completes) is allowed. |
 
 Rule: **every new write method in a manager calls `EnsureCanEdit()`** (or a stricter check:
-`EnsureAdministrator` for accounts, the calendar's own admin rules). The guard runs before validation,
+`EnsureAdministrator` for accounts and the practice brand, the calendar's own admin rules). The guard runs before validation,
 so a refused call never reveals anything about the data. `ClientReportViewerTests.Client_accounts_cannot_change_anything`
 and `AccountsAndSettingsTests.Only_administrators_manage_accounts_and_others_edit_only_their_own_profile`
 check every guarded manager; extend them when adding a write method. Test set-up that creates
@@ -263,10 +268,17 @@ accounts runs with nobody signed in.
 ### 6.2 Audit trail
 
 `AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a
+change and its audit entry commit together. Covered:
+sites, units, accounts (creation, update and deletion), reference models, resources, shielding designs,
+instruments, calendar tasks, test sessions and results (including signing and amendments), shielding
+verifications (including signing and amendments), site contacts, QC, follow-ups and dose reports (without
+patient names or MRNs). Audit text names records by label (serial number, site name, title, user name),
+never by local row ID: IDs differ between installations. The `EntityID` column still holds the row ID, so
+a record's history can be found. New regulated data must be audited.
 change and its audit entry commit together. Covered (by the `AuditTrail` calls present on 7 Nov 2026):
 unit edits and deletions, account updates, test sessions and results (including signing and
 amendments), shielding verifications (including signing and amendments), site contacts, QC, follow-ups
-and dose reports (without patient names or MRNs). Not
+dose reports (without patient names or MRNs) and the practice brand. Not
 covered: sites, unit and account creation, account deletion, reference models, resources, shielding
 designs, instruments, calendar tasks. New regulated data must be audited.
 
@@ -430,6 +442,9 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D33 | Releases bundle one published suite version per modality plus a report-template reference; one practice default release (`AppSettings['DefaultReleaseID']`); a user can be pinned to a published release in `UserReleasePins` (deleted with the user in code, D4); test sessions are stamped with the suite version, release and override layers they ran on. Tables and stamp columns are built in Step 2, assignment in Step 5. | Reproducible results per test session; `Users` stays owned by `UserManager`. | 2026-11-08 |
 | D34 | Make and make + model overrides are delta layers (add, replace, remove, patch) stored inside the suite version, so they are versioned, published and diffed with the base. The model classes are built in Step 2; resolution and validation are Step 4. | One immutable document per version; no separate override tables to keep in step. | 2026-11-08 |
 | D35 | The suite seed takes a before-upgrade backup first, in the desktop lifetime only (D10 kept); if the backup fails the upgrade is postponed (no suite table is created, state kept in memory). `DatabaseSchema.EnsureCreated(includeSuites)` defaults to **false** until Step 5, so start-up, restore and `createTables` seed nothing and the `App` hook is not wired; `SuiteSeeder.PrepareStartup` is the callable hook. A seed failure rolls back, stores `SuiteSeedLastError` and retries at the next start or with an administrator's Try again. A before-upgrade copy is reused only when it was taken from the same database file (the file name is in the copy's name) and the live database already has the suite tables. A local protocol file that the loader rejected, or the mapper can't import, falls back to the built-in protocol for that modality (logged, and listed in `SuiteSeedFallbacks`). | No real database may be seeded before the formula engine is proven (differential test, Step 3). | 2026-11-08 |
+| D31 | Deleting follows one rule per entity (decided in sync Stage 1a). **Refuse** while a signed record would be destroyed or while others still need the record: a unit with signed test sessions or signed shielding verifications (board decision D-6), a design with a signed verification, a site with units or dose reports, an account that has calendar tasks assigned, created or approved. **Cascade** the rest: unit → unsigned sessions with results and instruments, follow-ups, QC checks and records, reports with their files, image series, designs, unsigned verifications, and its link in dose reports; session and verification → follow-ups (retest links cleared); site → contacts and client access; account → client access. `DeleteUnit`, `DeleteSite` and `DeleteUser` run in one transaction, with files deleted after the commit. The refusal message names the record and says why. | A signed record is the permanent record of what was measured (D14); deleting it on one installation would remove it everywhere once data is synced. An orphan row would sync with a link to a record that never arrives. A half-finished delete after a crash left a unit half deleted. | 2026-11-08 |
+| D31 | The multi-user sync service is a separate ASP.NET Core project (`Olympus.SyncService`, minimal API) with its own test project, in `Olympus_2.sln` but not referenced by the app; its master database is a generic row store behind `IRowStore` (SQLite first, ANSI-simple SQL), with opaque hashed tokens and a content-addressed blob store. Until `Olympus.Sync.Contracts` exists (Stage 1b) it holds a temporary copy of the PBKDF2 hash format (`PasswordHashing`). | Offline-first sync needs a server; keeping it out of the app project keeps the desktop build and UI untouched (design OLY-19 §10.1, Q-B3, Q-B4). | 2026-11-08 |
+| D32 | The practice brand is one row in table `PracticeBrand` (`PracticeBrandManager`) plus a logo file in `Assets/Practice/`, not a JSON setting; only an administrator changes it, every change is audited, and `Assets/Practice` is in the asset backup. Client PDF reports (test, visit, shielding, dose) print it as the report letterhead (`ReportLetterhead`, first-page `ShowOnce` header item), not the Olympus brand; a reprint of a signed report uses the current brand. | It is shared practice data printed on documents that go to regulators and sites: a JSON file is per machine, outside database backups, unaudited and cannot enforce access (OLY-24, OLY-33). | 2026-11-08 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -448,8 +463,6 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
 | Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
 | Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.9 k; rows in `ShieldingVerificationRows.cs`, barrier sections and photos in `ShieldingVerificationSections.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
-| Unit and session deletion | `EquipmentManager.DeleteUnit` doesn't remove the unit's follow-ups (`TestIssues`), QC checks and records (`QcChecks`, `QcRecords`) or dose report links (`DoseReportUnits`); `TestManager.DeleteSession` doesn't remove the session's follow-ups. Found while planning image series; not fixed there. | Orphan rows (hidden by joins today) that a sync or export could pick up. | Delete or archive them with the unit/session, with tests. |
-| Audit coverage | Sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments and calendar tasks aren't audited. | Gaps for inspectors if those become regulated records. | Audit instruments and shielding designs first. |
 
 ---
 

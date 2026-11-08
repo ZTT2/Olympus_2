@@ -168,7 +168,7 @@ public static class BackupService
     /// Folders under Assets (portable, '/'-separated) that backups include: shielding verification photos
     /// (architecture.md §6.6, D27). Staging folders (names starting with '_') are left out.
     /// </summary>
-    public static IReadOnlyList<string> IncludedAssetFolders { get; } = new[] { VerificationPhotoStore.AssetSubfolder };
+    public static IReadOnlyList<string> IncludedAssetFolders { get; } = new[] { VerificationPhotoStore.AssetSubfolder, PracticeBrandManager.AssetSubfolder };
 
     /// <summary>The assets ZIP that goes with a backup file.</summary>
     public static string AssetsPathFor(string backupPath) =>

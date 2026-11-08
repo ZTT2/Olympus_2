@@ -27,7 +27,9 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
-| Practice | The medical physics practice that runs Olympus and looks after client sites. | | |
+| Practice | The medical physics practice that runs Olympus and looks after client sites. | | `PracticeBrand` (its identity on reports) |
+| Practice brand | The practice's name, up to three contact lines and logo, entered on the Admin page and printed as the report letterhead. Only an administrator changes it; one per installation. *Avoid:* company settings, branding (alone). | Admin › Practice Brand | `PracticeBrand`, `PracticeBrandManager`; table `PracticeBrand`; `Assets/Practice/` |
+| Report letterhead | The practice brand block at the top of the first page of a test, visit, shielding or dose report (in a visit report, at the start of each test); absent when no practice brand is set. *Avoid:* report header (that is the line repeated on every page). | | `ReportLetterhead`; `TestReportData.Letterhead`, `ShieldingReportData.Letterhead`, `DoseReportDisplay.Letterhead` |
 | Site | A client location where units are installed and tested. *Avoid:* facility, location, client. | Site, Sites | `Sites` class; table `Sites`; `SiteID` |
 | Parent facility | The hospital or organisation a site belongs to. | Parent Facility | `Sites.FacilityName`; `EquipmentManagerViewModel.ParentFacility` |
 | Shortcode | A short abbreviation that identifies a site. | Shortcode | `Sites.Shortcode` |
@@ -312,6 +314,9 @@ use the **canonical term**.
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
 | Toast | A short notification shown on a page. | | ShadUI `ToastManager` |
+| Logo (Peak O) | The Olympus brand mark: the badge plus the outlined word OLYMPUS and the tagline MEDICAL PHYSICS SOLUTIONS. Versions: on dark, on light, one colour. *Avoid:* emblem, crest. Rules: `brand-guide` on OLY-31. | login page | `Assets/Logos/Olympus Logo-on-dark.*`, `…-on-light.*`; masters in `design/peak-o/` |
+| Badge · app icon | Badge: the ring with the Gaussian peak, without text. App icon: the badge on a dark rounded tile (exe, taskbar, window). *Avoid:* symbol, avatar (for the badge). | sidebar header | `Assets/Logos/Olympus Badge-on-dark.png`, `…-on-light.png`; `Assets/Icons/Olympus Icon.ico` |
+| Accent colour | The one brand colour (teal). Only for the primary button, focus ring, selected sidebar item and the logo's peak. Never a status colour. | | `AccentColor*` in `Styles/Theme.axaml` (added with the OLY-31 wiring spec) |
 
 ## Data and operations
 
@@ -326,6 +331,11 @@ use the **canonical term**.
 | Asset backup | Incremental copy of the asset folder into `<chosen folder>/Olympus Assets`: new or changed files only (size + modified time), via `.partial` files; never deletes at the destination; skips `Images/.staging`; audited and logged; optionally after each automatic backup (closing waits at most 60 s). Only a run that copied every file counts as the last asset backup. *Avoid:* asset sync. | Admin › Backups › Asset backup | `AssetBackupService`, `AssetBackupResult`; `BackupSettings.AssetBackupFolder`, `AssetBackupAfterAutomatic`, `LastAssetBackup`; audit entity `AssetBackup` |
 | *Back up assets now* | Runs the asset backup to the chosen folder now, with progress. | *Back up assets now* | `AdminViewModel.BackUpAssetsNowCommand` |
 | Log | Daily text log in `Logs/`, kept 14 days. | | `LogService` |
+| Sync service | The server for multi-user sync: holds the master database, accounts, devices and files; the desktop app syncs with it over HTTPS. | | `Olympus.SyncService` project; `Tests/Olympus.SyncService.Tests` |
+| Sync device | One installation registered on the sync service by signing in; it holds a refresh token and can be revoked. Not the same as a test instrument. | | table `Devices` (service); `DeviceUid` |
+| Access token / refresh token | Opaque random tokens for the sync service: the access token (15 minutes) authorises requests; the refresh token (30 days, sliding, used once) replaces it. The service stores only their SHA-256 hashes. | | `TokenService`; tables `AccessTokens`, `Devices` |
+| Blob store | The sync service's content-addressed file store (`blobs/ab/cd/<sha256>`), never modified once written. | | `BlobStore` |
+| Row store | The sync service's master database of generic rows (table, Uid, payload, sequence number) behind one interface. | | `IRowStore`, `SqliteRowStore` |
 | Audit trail | Append-only record of who changed what, when, with old and new values. One row is an audit entry. | Admin › Audit Trail | `AuditTrail`; table `AuditLog` |
 | Demonstration data | Sample units (serials starting `DEMO-`), reference models, test sessions and synthetic image series (DEMO-CT-401/402/904: "ACR – Adult abdomen" and "Daily water" per test, first year the baseline, 401's latest +6 HU; DEMO-MR-501: "ACR – T1"/"ACR – T2"; a ring-artifact record on 402) that can be added and removed. Series are saved through `SeriesSaver`, so they are anonymised. *Avoid:* test data, demo data (in docs). | Demonstration Data | `DemoDataService`, `DemoDataResult.ImageSeries`; `SyntheticDicom.Disc`, `RingArtifact`, `WriteMrSeries` |
 
@@ -338,6 +348,7 @@ Words that mean several things. Always qualify them.
 | Word | Use instead |
 |---|---|
 | report | attached report · test report · visit report · dose report · shielding report · (page) Client Report Viewer |
+| brand | practice brand (on client PDF reports) · Olympus brand (the app's own logo, icon and colours, OLY-31) |
 | status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status · verification status (Draft/Complete/Signed; its outcome is the verification result) |
 | test | test (one check in a test suite) · test session (one run) · test suite (the tests for a modality) · QC check (never "test") · unit tests (the xUnit project; never a "suite") |
 | protocol | test protocol (legacy name of a test suite) · CT default protocol |

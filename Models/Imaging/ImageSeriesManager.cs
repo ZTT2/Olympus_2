@@ -236,6 +236,12 @@ public static class ImageSeriesManager
 
     private static string IdText(int id) => id.ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>A test session's test type and date for audit text (never its row ID, which differs between installations).</summary>
+    private static string? SessionLabel(SqliteTransaction tx, int? sessionId) =>
+        sessionId is { } id && Db.Query(tx, "SELECT TestType || ', ' || substr(TestDate, 1, 10) FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var label, ..]
+            ? label
+            : null;
+
     private static bool IsSignedSession(SqliteConnection c, int? sessionId) =>
         sessionId is { } id && Db.Query(c, "SELECT SignedDate FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault() is { Length: > 0 };
 
@@ -293,7 +299,7 @@ public static class ImageSeriesManager
         AuditTrail.Record(tx, Entity, key, AuditTrail.Created, "ImageCount", null, s.ImageCount.ToString(CultureInfo.InvariantCulture), now);
         if (s.TestSessionId is { } linked)
             AuditTrail.Record(tx, Entity, key, signed ? AuditTrail.Amended : AuditTrail.Changed, signed ? "Images" : "TestSession", null,
-                signed ? amendmentReason!.Trim() : linked.ToString(CultureInfo.InvariantCulture), now);
+                signed ? amendmentReason!.Trim() : SessionLabel(tx, linked), now);
         if (s.IsBaseline) MarkBaseline(tx, s with { Id = id }, now);
         tx.Commit();
         return id;
@@ -353,7 +359,7 @@ public static class ImageSeriesManager
         if (signed) AuditTrail.Record(tx, Entity, key, AuditTrail.Amended, "Images", null, amendmentReason!.Trim(), now);
         AuditTrail.RecordChanges(tx, Entity, key, new (string, string?, string?)[]
         {
-            ("TestSession", before.TestSessionId?.ToString(CultureInfo.InvariantCulture), sessionId?.ToString(CultureInfo.InvariantCulture)),
+            ("TestSession", SessionLabel(tx, before.TestSessionId), SessionLabel(tx, sessionId)),
             ("Tests", oldTests, newTests),
         }, now);
         tx.Commit();
@@ -433,7 +439,7 @@ public static class ImageSeriesManager
         {
             DeleteRows(tx, id);
             AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Deleted, null,
-                $"Unit {s.UnitId}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
+                $"Unit {AuditTrail.UnitLabel(tx, s.UnitId)}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
             tx.Commit();
         }
         DeleteFolder(FullFolder(s));
@@ -470,27 +476,28 @@ public static class ImageSeriesManager
         tx.Commit();
     }
 
-    /// <summary>Deletes every series of a unit with its rows and files (unit deletion and demonstration data removal).</summary>
-    internal static void DeleteForUnit(int unitId)
+    /// <summary>
+    /// Deletes the rows of every series of a unit inside the caller's transaction (unit deletion). The unit's image
+    /// folder is deleted by the action added to <paramref name="afterCommit"/>, which the caller runs once it has committed.
+    /// </summary>
+    internal static void DeleteForUnit(SqliteTransaction tx, int unitId, List<Action> afterCommit)
     {
-        ClientAccess.EnsureCanEdit();
-        using var c = Db.Open();
-        var ids = Db.Query(c, "SELECT ID, Kind, ScanSetting, ImageCount FROM ImageSeries WHERE UnitID = $u",
+        var label = AuditTrail.UnitLabel(tx, unitId);
+        var ids = Db.Query(tx, "SELECT ID, Kind, ScanSetting, ImageCount FROM ImageSeries WHERE UnitID = $u",
             r => (Id: r.GetInt32(0), Kind: r.Str(1), Setting: r.Str(2), Count: r.Int(3) ?? 0), ("$u", unitId));
-        using (var tx = c.BeginTransaction())
+        foreach (var s in ids)
         {
-            foreach (var s in ids)
-            {
-                DeleteRows(tx, s.Id);
-                AuditTrail.Record(tx, Entity, IdText(s.Id), AuditTrail.Deleted, null,
-                    $"Unit {unitId}, {(s.Kind == SeriesKinds.Artifact ? "Artifact record" : "Test series")}, {s.Setting}, {s.Count} images", null);
-            }
-            tx.Commit();
+            DeleteRows(tx, s.Id);
+            AuditTrail.Record(tx, Entity, IdText(s.Id), AuditTrail.Deleted, null,
+                $"Unit {label}, {(s.Kind == SeriesKinds.Artifact ? "Artifact record" : "Test series")}, {s.Setting}, {s.Count} images", null);
         }
-        DeleteFolder(Path.Combine(GlobalConfig.assetPath_Images, unitId.ToString(CultureInfo.InvariantCulture)));
+        afterCommit.Add(() => DeleteFolder(Path.Combine(GlobalConfig.assetPath_Images, unitId.ToString(CultureInfo.InvariantCulture))));
     }
 
-    /// <summary>Called inside <c>TestManager.DeleteSession</c>: a deleted draft's series are kept, unlinked.</summary>
+    /// <summary>
+    /// Called inside <c>TestManager.DeleteSession</c>, before the session row is deleted: a deleted draft's series are
+    /// kept, unlinked.
+    /// </summary>
     internal static void UnlinkSession(SqliteTransaction tx, int sessionId)
     {
         using var cmd = Db.Command(tx.Connection!, "SELECT ID FROM ImageSeries WHERE TestSessionID = $s", ("$s", sessionId));
@@ -498,11 +505,12 @@ public static class ImageSeriesManager
         var ids = new List<int>();
         using (var r = cmd.ExecuteReader())
             while (r.Read()) ids.Add(r.GetInt32(0));
+        var label = SessionLabel(tx, sessionId);   // read while the session row still exists
         var now = DateTime.UtcNow;
         Db.Execute(tx, "UPDATE ImageSeries SET TestSessionID = NULL, ModifiedAt = $now WHERE TestSessionID = $s", ("$now", now), ("$s", sessionId));
         Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE TestSessionID = $s", ("$s", sessionId));
         foreach (var id in ids)
-            AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Changed, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), null, now);
+            AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Changed, "TestSession", label, null, now);
     }
 
     /// <summary>

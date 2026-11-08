@@ -122,6 +122,7 @@ public static class DatabaseSchema
         TestManager.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
+        PracticeBrandManager.CreateTables();
         Models.Imaging.ImageSeriesManager.CreateTables();
 
         LinkUnitsToReferenceModels();

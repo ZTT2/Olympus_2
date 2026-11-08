@@ -193,7 +193,11 @@ public partial class DosimetryViewModel : PageViewModel
         try
         {
             var saved = await ExportService.SaveAsync(anchor, "Export dosimetry report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
-                () => Task.Run(() => DoseReportService.GeneratePdf(d)));
+                () => Task.Run(() =>
+                {
+                    d.Letterhead = PracticeBrandManager.LoadLetterhead();
+                    return DoseReportService.GeneratePdf(d);
+                }));
             if (saved is not null) notify($"Report saved to {saved}");
         }
         catch (Exception e)

@@ -124,6 +124,60 @@
                     </Grid>
                 </Border>
 
+                <!-- ================= Practice Brand ================= -->
+                <Border Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <TextBlock Classes="PanelTitle" Text="Practice Brand" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="Shown at the top of test, visit, shielding and dose reports. Leave empty to print reports without a letterhead." />
+                            <TextBox PlaceholderText="Practice name" MaxLength="120" Text="{Binding BrandName}" />
+                            <TextBox PlaceholderText="Contact line 1 (address, phone, e-mail, web)" MaxLength="100" Text="{Binding BrandLine1}" />
+                            <TextBox PlaceholderText="Contact line 2" MaxLength="100" Text="{Binding BrandLine2}" />
+                            <TextBox PlaceholderText="Contact line 3" MaxLength="100" Text="{Binding BrandLine3}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Command="{Binding ChooseLogoCommand}" CommandParameter="{Binding $self}"
+                                        ToolTip.Tip="PNG or JPEG, at most 2 MB. At least 600 px wide, with a transparent or white background. A new logo is saved at once.">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ImagePlus" />
+                                        <TextBlock Text="Choose logo…" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Outline" Command="{Binding RemoveLogoCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Trash" />
+                                        <TextBlock Text="Remove logo" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding SavePracticeBrandCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Save" />
+                                        <TextBlock Text="Save" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="GroupLabel" Text="PREVIEW" />
+                                <Border Background="White" BorderBrush="#D4D4D8" BorderThickness="0,0,0,1" Padding="12,10"
+                                        IsVisible="{Binding HasPreview}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Image Source="{Binding BrandLogo}" IsVisible="{Binding HasLogo}"
+                                               MaxHeight="36" MaxWidth="144" Stretch="Uniform" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding PreviewName}" Foreground="#111113" FontSize="14" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding PreviewContact}" Foreground="#5F5F66" FontSize="10"
+                                                       IsVisible="{Binding HasPreviewContact}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Classes="Hint" Text="No letterhead: reports print without one." IsVisible="{Binding !HasPreview}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
                 <!-- ================= Backups ================= -->
                 <Border Classes="Panel">
                     <Grid RowDefinitions="Auto,Auto">

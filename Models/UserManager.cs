@@ -139,7 +139,9 @@ public class UserManager
         ValidatePassword(password);
         using var connection = Open();
         EnsureUniqueUsername(connection, user.Username!, null);
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
                                                  OfficeNumber, Email, Phone)
@@ -151,6 +153,9 @@ public class UserManager
         command.Parameters.AddWithValue("$reset", user.PasswordResetRequired ? 1 : 0);
         var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
         user.UserId = id;
+        Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", id.ToString(CultureInfo.InvariantCulture),
+            Olympus_2.Models.Audit.AuditTrail.Created, null, null, $"{user.Username!.Trim()}, {user.AccessLevelName}");
+        transaction.Commit();
         return id;
     }
 
@@ -244,7 +249,8 @@ public class UserManager
         if (userId == signedInUserId)
             throw new InvalidOperationException("You can't delete the account you're signed in with.");
         using var connection = Open();
-        if (IsLastAdministrator(connection, userId))
+        using var transaction = connection.BeginTransaction();
+        if (IsLastAdministrator(connection, userId, transaction))
             throw new InvalidOperationException("This is the only administrator account and can't be deleted.");
         // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
         using (var transaction = connection.BeginTransaction())
@@ -255,6 +261,35 @@ public class UserManager
         }
 
         ClientAccess.ForgetUser(connection, userId);
+        var stored = Olympus_2.Data.Db.Query(transaction, "SELECT Username, AccessLevel FROM Users WHERE ID = $id",
+            r => (Username: r.Str(0), Level: r.Str(1)), ("$id", userId));
+        var tasks = CalendarTaskCount(transaction, userId);
+        if (tasks > 0)
+            throw new InvalidOperationException(
+                $"\"{stored.FirstOrDefault().Username}\" has {tasks} calendar {(tasks == 1 ? "task" : "tasks")} (assigned to, created by or approved by this account). " +
+                "Delete or reassign those tasks first, then delete the account.");
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
+        ClientAccess.ForgetUser(transaction, userId);
+        if (stored.Count > 0)
+            Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.Value.ToString(CultureInfo.InvariantCulture),
+                Olympus_2.Models.Audit.AuditTrail.Deleted, "Username", stored[0].Username, null);
+        transaction.Commit();
+    }
+
+    /// <summary>Calendar tasks that refer to the account. A database without calendar tables has none.</summary>
+    private static long CalendarTaskCount(SqliteTransaction transaction, int? userId)
+    {
+        try
+        {
+            return Olympus_2.Data.Db.ScalarLong(transaction, """
+                                              SELECT COUNT(*) FROM CalendarTasks
+                                              WHERE AssignedUserID = $id OR CreatedByUserID = $id OR ApprovedByUserID = $id
+                                              """, ("$id", userId));
+        }
+        catch (SqliteException e) when (e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
     }
 
     /// <summary>
@@ -330,9 +365,10 @@ public class UserManager
             throw new InvalidOperationException($"The username \"{username.Trim()}\" is already taken.");
     }
 
-    private static bool IsLastAdministrator(SqliteConnection connection, int? userId)
+    private static bool IsLastAdministrator(SqliteConnection connection, int? userId, SqliteTransaction? transaction = null)
     {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
                               SELECT (SELECT AccessLevel FROM Users WHERE ID = $id) = $admin
                                  AND (SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin) <= 1

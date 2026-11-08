@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Shielding;
 
 namespace Olympus_2.Models.Testing;
@@ -102,6 +103,7 @@ public static class InstrumentManager
             throw new ArgumentException("The calibration due date is before the calibration date.");
         if (FieldProblem(instrument) is { } problem) throw new ArgumentException(problem);
 
+        var before = instrument.Id is { } existingId ? GetInstrument(existingId) : null;
         var now = DateTime.UtcNow;
         instrument.CreatedDate ??= now;
         instrument.ModifiedDate = now;
@@ -117,20 +119,23 @@ public static class InstrumentManager
         ];
 
         using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
         if (instrument.Id is null)
         {
-            Db.Execute(connection, """
+            Db.Execute(transaction, """
                                    INSERT INTO TestInstruments (Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue,
                                        CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate,
                                        Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit)
                                    VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified,
                                        $nuclide, $activity, $aunit, $aref, $max, $runit)
                                    """, p);
-            instrument.Id = (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
+            instrument.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            AuditTrail.Record(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
+                $"{instrument.Name.Trim()}{(string.IsNullOrWhiteSpace(instrument.SerialNumber) ? "" : ", S/N " + instrument.SerialNumber.Trim())}, {instrument.Category}");
         }
         else
         {
-            Db.Execute(connection, """
+            Db.Execute(transaction, """
                                    UPDATE TestInstruments SET Name = $name, Category = $cat, Make = $make, Model = $model, SerialNumber = $sn,
                                        CalibrationDate = $cal, CalibrationDue = $due, CalibratedBy = $by, CertificateNumber = $cert,
                                        Notes = $notes, Retired = $retired, ModifiedDate = $modified, Nuclide = $nuclide,
@@ -138,8 +143,36 @@ public static class InstrumentManager
                                        ReadingUnit = $runit
                                    WHERE ID = $id
                                    """, p);
+            if (before is not null)
+                AuditTrail.RecordChanges(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+                {
+                    ("Name", before.Name, instrument.Name.Trim()),
+                    ("Category", before.Category, instrument.Category),
+                    ("Make", before.Make, instrument.Make),
+                    ("Model", before.Model, instrument.Model),
+                    ("SerialNumber", before.SerialNumber, instrument.SerialNumber),
+                    ("CalibrationDate", DateText(before.CalibrationDate), DateText(instrument.CalibrationDate)),
+                    ("CalibrationDue", DateText(before.CalibrationDue), DateText(instrument.CalibrationDue)),
+                    ("CalibratedBy", before.CalibratedBy, instrument.CalibratedBy),
+                    ("CertificateNumber", before.CertificateNumber, instrument.CertificateNumber),
+                    ("Retired", before.IsRetired ? "Yes" : "No", instrument.IsRetired ? "Yes" : "No"),
+                    ("Notes", before.Notes, instrument.Notes),
+                    ("Nuclide", before.Nuclide, Clean(instrument.Nuclide)),
+                    ("Activity", before.Activity?.ToString(CultureInfo.InvariantCulture), instrument.Activity?.ToString(CultureInfo.InvariantCulture)),
+                    ("ActivityUnit", before.ActivityUnit, Clean(instrument.ActivityUnit)),
+                    ("ActivityReferenceDate", DateText(before.ActivityReferenceDate), DateText(instrument.ActivityReferenceDate)),
+                    ("MaxReading", before.MaxReading?.ToString(CultureInfo.InvariantCulture), instrument.MaxReading?.ToString(CultureInfo.InvariantCulture)),
+                    ("ReadingUnit", before.ReadingUnit, Clean(instrument.ReadingUnit)),
+                });
         }
+
+        transaction.Commit();
     }
+
+    /// <summary>The audit trail's name for a test instrument.</summary>
+    public const string Entity = "TestInstrument";
+
+    private static string? DateText(DateTime? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>How many test sessions and shielding verifications recorded the instrument.</summary>
     public static int UsageCount(int instrumentId)
@@ -167,7 +200,13 @@ public static class InstrumentManager
         using var connection = Db.Open();
         if (UsageCount(connection, instrumentId) > 0)
             throw new InvalidOperationException("This instrument was used in recorded tests or shielding verifications, so it can't be deleted. Retire it instead.");
-        Db.Execute(connection, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
+        var existing = GetInstrument(instrumentId);
+        using var transaction = connection.BeginTransaction();
+        Db.Execute(transaction, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
+        if (existing is not null)
+            AuditTrail.Record(transaction, Entity, instrumentId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Instrument",
+                $"{existing.Name}{(string.IsNullOrWhiteSpace(existing.SerialNumber) ? "" : ", S/N " + existing.SerialNumber)}", null);
+        transaction.Commit();
     }
 
     /// <summary>Active instruments whose calibration is expired, due soon or not recorded, most urgent first.</summary>
