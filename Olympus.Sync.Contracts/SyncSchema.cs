@@ -85,19 +85,20 @@ public sealed record TableDef(
     string? LocalOnlyRows = null,
     bool HasUid = true,
     bool ClientCanPush = false,
+    bool UidBeforeSync = false,
     IReadOnlyList<string>? SyncedKeys = null,
     string? Note = null)
 {
     public bool IsChild => Parent is not null;
 
-    /// <summary>True when the table has a Uid column in the catalogue (a record root or stand-alone row).</summary>
+    /// <summary>True for a record root or stand-alone row, which has a Uid column (children have none, §4.1).</summary>
     public bool IsRecord => HasUid && Parent is null;
 
     public ColumnDef? Column(string name) =>
         Columns.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The column that holds the local row ID (or key).</summary>
-    public string LocalKeyColumn => Columns.First(c => c.Kind == ColumnKind.LocalKey).Name;
+    /// <summary>The column that holds the local row ID (or key); null for a child with a composite key and no ID.</summary>
+    public string? LocalKeyColumn => Columns.FirstOrDefault(c => c.Kind == ColumnKind.LocalKey)?.Name;
 }
 
 /// <summary>
@@ -137,7 +138,7 @@ public static class SyncSchema
         table.StartsWith(LocalTablePrefix, StringComparison.OrdinalIgnoreCase) && Find(table) is null;
 
     /// <summary>The tables that get a <c>Uid</c> column in Stage 1b: the record roots and stand-alone rows that don't have one yet.</summary>
-    public static IEnumerable<TableDef> UidTables => All.Where(t => t.IsRecord && t.Column(UidColumn) is null);
+    public static IEnumerable<TableDef> UidTables => All.Where(t => t.IsRecord && !t.UidBeforeSync);
 
     /// <summary>The table an <c>AuditLog.Entity</c> name points at, or null when the entity has no Uid (§4.3).</summary>
     public static string? AuditEntityTable(string? entity) =>
@@ -294,9 +295,18 @@ public static class SyncSchema
                 note: "Only the listed keys sync; SuiteSeed* and every other key stay local. Deterministic Uid by key.")
         };
 
-        // A child follows its root's group.
+        // A child follows its root's group. Every record table has a Uid column: ImageSeries and ImageAnnotations
+        // had one before sync; Stage 1b adds it to the others (declared here so each column is classified).
         var roots = tables.Where(t => !t.IsChild).ToDictionary(t => t.Name);
-        return tables.Select(t => t.Parent is { } parent ? t with { Group = roots[parent].Group } : t).ToArray();
+        return tables.Select(t =>
+        {
+            if (t.Parent is { } parent) return t with { Group = roots[parent].Group };
+            if (!t.IsRecord) return t;
+            if (t.Column(UidColumn) is not null) return t with { UidBeforeSync = true };
+            var columns = t.Columns.ToList();
+            columns.Add(new ColumnDef(UidColumn, ColumnKind.Uid));
+            return t with { Columns = columns };
+        }).ToArray();
     }
 
     private static TableDef Root(string name, SyncGroup group, string columns, string[]? natural = null, string? site = null,

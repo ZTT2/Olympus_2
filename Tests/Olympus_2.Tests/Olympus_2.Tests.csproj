@@ -31,6 +31,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Frozen schema dumps and hand-written rows for the sync migration tests (design OLY-19 §16.6). -->
+        <Content Include="Fixtures\*.sql" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\Olympus_2.csproj" />
     </ItemGroup>
 </Project>
