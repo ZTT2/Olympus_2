@@ -27,9 +27,7 @@ public partial class DicomImageCanvas : Control
     public static readonly StyledProperty<ViewerTool> ToolProperty =
         AvaloniaProperty.Register<DicomImageCanvas, ViewerTool>(nameof(Tool));
 
-    private static readonly IBrush Background = Brushes.Black;
-    private static readonly IBrush CornerBrush = Brushes.White;
-    private static readonly IBrush Dimmer = new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0));
+    private static readonly IBrush CornerBrush = OverlayPalette.CornerText;
     private static readonly Typeface Face = new(FontFamily.Default);
 
     private WriteableBitmap? _bitmap;
@@ -125,7 +123,7 @@ public partial class DicomImageCanvas : Control
 
     public override void Render(DrawingContext context)
     {
-        context.FillRectangle(Background, new Rect(Bounds.Size));
+        context.FillRectangle(OverlayPalette.Viewport, new Rect(Bounds.Size));
         var pane = Pane;
         if (pane is null) return;
 
@@ -146,22 +144,22 @@ public partial class DicomImageCanvas : Control
             else
             {
                 // The new slice is still decoding: dim the previous image and hide measurements so nothing on screen is mislabelled.
-                context.FillRectangle(Dimmer, dest);
-                DrawText(context, "Loading slice…", new Point(12, Bounds.Height / 2), Brushes.White, 13);
+                context.FillRectangle(OverlayPalette.Dimmer, dest);
+                DrawCenteredMessage(context, "Loading slice…", OverlayPalette.CornerText);
             }
         }
         else if (pane.FrameError is { } error)
         {
-            DrawText(context, error, new Point(12, Bounds.Height / 2), Brushes.OrangeRed, 13);
+            DrawCenteredMessage(context, error, OverlayPalette.ErrorText);
         }
         else if (pane.Series is null)
         {
-            DrawText(context, "Double-click a series in the list to show it here.", new Point(12, Bounds.Height / 2), Brushes.Gray, 13);
+            DrawCenteredMessage(context, "Double-click a series in the list to show it here.", OverlayPalette.HintText);
         }
 
         DrawCorners(context, pane);
         if (pane.IsActive)
-            context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)), 2), new Rect(Bounds.Size).Deflate(1));
+            context.DrawRectangle(null, OverlayPalette.ActivePaneBorder, new Rect(Bounds.Size).Deflate(1));
     }
 
     private void EnsureBitmap(ViewerPaneViewModel pane, ImageFrame frame)
@@ -183,8 +181,6 @@ public partial class DicomImageCanvas : Control
         _bitmapStale = false;
     }
 
-    private static readonly IPen BlackoutOutline = new Pen(Brushes.OrangeRed, 1.5, new DashStyle(new double[] { 4, 3 }, 0));
-
     /// <summary>Black-out editor: fills (or outlines) the rectangles in image pixel coordinates, after window/level.</summary>
     private void DrawBlackout(DrawingContext context, ViewerPaneViewModel pane)
     {
@@ -193,7 +189,7 @@ public partial class DicomImageCanvas : Control
         {
             var area = new Rect(ImageToScreen(new PixelPoint(r.X, r.Y)), ImageToScreen(new PixelPoint(r.X + r.Width, r.Y + r.Height)));
             if (pane.BlackoutFill) context.FillRectangle(Brushes.Black, area);
-            else context.DrawRectangle(null, BlackoutOutline, area);
+            else context.DrawRectangle(null, OverlayPalette.BlackoutOutline, area);
         }
     }
 
@@ -207,10 +203,28 @@ public partial class DicomImageCanvas : Control
             DrawText(context, pane.TechniqueText, new Point(8, Bounds.Height - 40), CornerBrush, 11);
     }
 
+    /// <summary>Corner text, on the label box so it reads over bright image areas.</summary>
     private static void DrawText(DrawingContext context, string text, Point at, IBrush brush, double size)
     {
         var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, size, brush);
+        context.FillRectangle(OverlayPalette.LabelBackground, new Rect(at.X - 3, at.Y - 1, ft.Width + 6, ft.Height + 2), 3);
         context.DrawText(ft, at);
+    }
+
+    /// <summary>A status or error message: wrapped to the pane width (minus 12 px each side), centered, on the label box.</summary>
+    private void DrawCenteredMessage(DrawingContext context, string text, IBrush brush)
+    {
+        var maxWidth = Math.Max(1, Bounds.Width - 24);
+        var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 13, brush)
+        {
+            MaxTextWidth = maxWidth,
+            MaxTextHeight = Math.Max(1, Bounds.Height - 24),
+            TextAlignment = TextAlignment.Center,
+        };
+        var x = (Bounds.Width - maxWidth) / 2;
+        var y = Math.Max(12, (Bounds.Height - ft.Height) / 2);
+        context.FillRectangle(OverlayPalette.LabelBackground, new Rect(x - 4, y - 3, maxWidth + 8, ft.Height + 6), 3);
+        context.DrawText(ft, new Point(x, y));
     }
 
     partial void DrawAnnotationsCore(DrawingContext context, ViewerPaneViewModel pane);

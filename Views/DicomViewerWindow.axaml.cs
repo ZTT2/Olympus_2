@@ -24,15 +24,33 @@ public partial class DicomViewerWindow : Window
     /// <summary>Shows <paramref name="vm"/> in a window over <paramref name="owner"/> (80 % of its size); the view model is disposed on close.</summary>
     public static DicomViewerWindow Show(Window owner, DicomViewerViewModel vm)
     {
+        var screen = owner.Screens.ScreenFromWindow(owner);
+        var (width, height) = InitialSize(owner.Bounds.Size, screen?.WorkingArea.Size, screen?.Scaling ?? 1);
         var window = new DicomViewerWindow
         {
             DataContext = vm,
-            Width = Math.Max(1000, owner.Bounds.Width * 0.8),
-            Height = Math.Max(700, owner.Bounds.Height * 0.8),
+            Width = width,
+            Height = height,
         };
         window.Closed += (_, _) => vm.Dispose();
         window.Show(owner);
         return window;
+    }
+
+    /// <summary>
+    /// 80 % of the owner window, at least 1000 × 700, but never larger than the screen's working area (so a small or
+    /// scaled display doesn't push the toolbar or the status line off screen).
+    /// </summary>
+    internal static (double Width, double Height) InitialSize(Size owner, PixelSize? workingArea, double scaling)
+    {
+        var width = Math.Max(1000, owner.Width * 0.8);
+        var height = Math.Max(700, owner.Height * 0.8);
+        if (workingArea is { } area && scaling > 0)
+        {
+            width = Math.Min(width, area.Width / scaling);
+            height = Math.Min(height, area.Height / scaling);
+        }
+        return (width, height);
     }
 
     /// <summary>Client accounts get a read-only viewer whose measurements aren't saved; everyone else can edit.</summary>
