@@ -90,7 +90,7 @@
                             <Border Background="{DynamicResource DialogBackgroundColor}"
                                     BorderBrush="{DynamicResource BorderColor}"
                                     BorderThickness="1"
-                                    CornerRadius="6"
+                                    CornerRadius="{DynamicResource SmCornerRadius}"
                                     Padding="4"
                                     MinWidth="260"
                                     MaxWidth="560"
@@ -122,10 +122,10 @@
                                     Background="{DynamicResource DialogBackgroundColor}"
                                     BorderBrush="{DynamicResource FormulaErrorColor}"
                                     BorderThickness="1"
-                                    CornerRadius="6"
-                                    Padding="8,6"
+                                    CornerRadius="{DynamicResource SmCornerRadius}"
+                                    Padding="8,8"
                                     MaxWidth="480">
-                                <StackPanel Spacing="2">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Name="PART_ErrorText"
                                                Foreground="{DynamicResource ForegroundColor}"
                                                TextWrapping="Wrap" />

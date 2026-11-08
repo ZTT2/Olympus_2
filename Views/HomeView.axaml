@@ -30,7 +30,7 @@
                                 IsVisible="{Binding #Toggler.IsChecked}"
                                 VerticalAlignment="Center"
                                 Margin="8,0,4,0"
-                                Spacing="2">
+                                Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="PanelTitle"
                                    TextTrimming="CharacterEllipsis"
                                    Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />
@@ -216,7 +216,7 @@
 
             <shadUi:Sidebar.Footer>
                 <!-- Icon-only buttons; they wrap into a column when the sidebar is collapsed -->
-                <WrapPanel Margin="8,12" ItemSpacing="6" LineSpacing="6">
+                <WrapPanel Margin="8,12" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                     <Button Name="ExitMenuButton"
                             Classes="Ghost IconButton SidebarFooterButton"
                             ToolTip.Tip="Log out or exit Olympus">
@@ -263,7 +263,7 @@
                                   Name="Toggler"
                                   Width="32"
                                   Height="32"
-                                  Padding="6"
+                                  Padding="8"
                                   IsChecked="True"
                                   ToolTip.Tip="Show / hide sidebar"
                                   Theme="{DynamicResource SideTogglerTheme}"
@@ -288,14 +288,14 @@
                                  GotFocus="OnSearchGotFocus"
                                  KeyDown="OnSearchKeyDown">
                             <TextBox.InnerLeftContent>
-                                <LucideIcon Kind="Search" Size="14" Margin="10,0,0,0" Foreground="{DynamicResource MutedColor}" />
+                                <LucideIcon Kind="Search" Size="14" Margin="12,0,0,0" Foreground="{DynamicResource MutedColor}" />
                             </TextBox.InnerLeftContent>
                         </TextBox>
                         <Popup PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
                                IsOpen="{Binding IsSearchOpen}" IsLightDismissEnabled="True"
                                Width="560" MaxHeight="520">
                             <Border Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="6">
+                                    BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="8">
                                 <Grid RowDefinitions="Auto,*">
                                     <TextBlock Grid.Row="0" Classes="Hint" Margin="8" IsVisible="{Binding HasNoSearchResults}"
                                                Text="Nothing matches. Try a serial number, room, make or site name." />
@@ -303,9 +303,9 @@
                                              SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="m:SearchHit">
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                     <TextBlock Grid.Column="0" Classes="Hint" Width="34" VerticalAlignment="Center" Text="{Binding Kind}" />
-                                                    <StackPanel Grid.Column="1" Spacing="1">
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                         <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
                                                     </StackPanel>

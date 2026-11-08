@@ -157,7 +157,7 @@
             <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                 <Border Grid.Column="0" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
+                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Total Facility Count" />
                             <TextBlock Classes="Hint" Text="Active and archived in database" />
                         </StackPanel>
@@ -169,7 +169,7 @@
 
                 <Border Grid.Column="1" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
+                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Facility Count" />
                             <TextBlock Classes="Hint" Text="Tested by current user" />
                         </StackPanel>
@@ -181,7 +181,7 @@
 
                 <Border Grid.Column="2" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
+                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Total Unit Count" />
                             <TextBlock Classes="Hint" Text="All units in database" />
                         </StackPanel>
@@ -193,7 +193,7 @@
 
                 <Border Grid.Column="3" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
+                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Testing Status" />
                             <TextBlock Classes="Hint" Text="Overdue  |  Due in 30 days  |  Up to date" />
                         </StackPanel>
@@ -232,7 +232,7 @@
                                       ItemsSource="{Binding ModalityBreakdown}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="viewmodel:ModalitySlice">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,8">
                                         <Border Grid.Column="0" Width="12" Height="12" CornerRadius="3"
                                                 Background="{Binding Brush}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Classes="Secondary" Text="{Binding Name}"
@@ -262,7 +262,7 @@
             <Border Grid.Column="1" Classes="Panel">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <StackPanel Spacing="2">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Due for Testing" />
                             <TextBlock Classes="Hint" Text="{Binding DueSummary}" />
                             <TextBlock Classes="Hint" Text="{Binding QcSummary}" />
@@ -277,8 +277,8 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="testing:DueItem">
                                         <StackPanel>
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,7">
-                                                <StackPanel Grid.Column="0" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,8">
+                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding UnitLabel}" />
                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
                                                 </StackPanel>
@@ -308,8 +308,8 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="testing:CalibrationDueItem">
                                         <StackPanel>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,7">
-                                                <StackPanel Grid.Column="0" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,8">
+                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
                                                 </StackPanel>
@@ -338,7 +338,7 @@
                 <!-- Header -->
                 <Border Grid.Row="0" Classes="PanelHeader">
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                             <TextBlock Classes="PanelTitle" Text="Schedule" />
                             <TextBlock Classes="Hint" Text="{Binding ScheduleScopeText}" />
                         </StackPanel>
@@ -353,15 +353,15 @@
                 </Border>
 
                 <!-- Month grid -->
-                <StackPanel Grid.Row="1" Margin="16,14,16,10" Spacing="8">
+                <StackPanel Grid.Row="1" Margin="16,12,16,8" Spacing="{DynamicResource SpaceSm}">
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
-                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                             <TextBlock Text="{Binding MonthTitle}" FontWeight="SemiBold"
                                        FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource ForegroundColor}" />
                             <TextBlock Classes="Hint" Text="{Binding MonthSummary}" />
                         </StackPanel>
                         <Button Grid.Column="1" Classes="Outline" Command="{Binding GoToTodayCommand}"
-                                VerticalAlignment="Center" Margin="0,0,6,0">
+                                VerticalAlignment="Center" Margin="0,0,8,0">
                             <TextBlock Text="Today" />
                         </Button>
                         <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding PreviousMonthCommand}"
@@ -402,7 +402,7 @@
                                                 Classes.selected="{Binding IsSelected}">
                                             <Grid>
                                                 <TextBlock Classes="DayNumber" Text="{Binding DayNumber}" VerticalAlignment="Center" />
-                                                <StackPanel Orientation="Horizontal" Spacing="3"
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
                                                             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,5"
                                                             IsVisible="{Binding HasTasks}">
                                                     <Ellipse Classes="TaskDot" />
@@ -452,19 +452,19 @@
                                                 <StackPanel Grid.Column="1" Spacing="4">
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                Foreground="{DynamicResource ForegroundColor}" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                         <LucideIcon Classes="Meta" Kind="Clock" />
                                                         <TextBlock Classes="Meta" Text="{Binding ScheduleText}" />
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <Border Classes="Pill" HorizontalAlignment="Right"
                                                             Classes.overdue="{Binding IsOverdue}"
                                                             Classes.awaiting="{Binding IsAwaitingApproval}"
                                                             Classes.approved="{Binding IsApprovedPending}">
                                                         <TextBlock Text="{Binding StatusText}" />
                                                     </Border>
-                                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
                                                         <Border Classes="Avatar">
                                                             <TextBlock Text="{Binding AssigneeInitials}" />
                                                         </Border>
@@ -481,7 +481,7 @@
                     </ScrollViewer>
 
                     <!-- Empty day -->
-                    <StackPanel Grid.Row="0" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceMd}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Margin="16" IsVisible="{Binding !HasTasksForSelectedDate}">
                         <Border Width="52" Height="52" CornerRadius="26" HorizontalAlignment="Center"
                                 Background="{DynamicResource SurfaceInsetColor}">
@@ -504,7 +504,7 @@
                             Background="{DynamicResource SurfaceRaisedColor}"
                             BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0">
                         <ScrollViewer MaxHeight="380">
-                            <StackPanel Margin="16,14,16,16" Spacing="10">
+                            <StackPanel Margin="16,12,16,16" Spacing="{DynamicResource SpaceMd}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <TextBlock Text="{Binding SelectedTask.Name}" FontWeight="SemiBold" TextWrapping="Wrap"
                                                FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource ForegroundColor}" />
@@ -516,7 +516,7 @@
                                     </Border>
                                 </Grid>
 
-                                <StackPanel Spacing="6">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <LucideIcon Classes="Meta" Kind="Clock" />
                                         <TextBlock Classes="Meta" Text="{Binding SelectedTask.ScheduleText}" />
@@ -530,7 +530,7 @@
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedTask.Description}"
                                            IsVisible="{Binding SelectedTask.HasDescription}" />
 
-                                <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="10,8"
+                                <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="12,8"
                                         Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                         <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,1,0,0" />

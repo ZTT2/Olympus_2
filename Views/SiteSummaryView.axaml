@@ -26,7 +26,7 @@
                 <ComboBox Grid.Column="1" MinWidth="280" VerticalAlignment="Center" IsVisible="{Binding HasUnits}"
                           shadUi:ControlAssist.Label="Modality"
                           ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding SelectedModality}" />
-                <CheckBox Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,6" IsVisible="{Binding HasUnits}"
+                <CheckBox Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,8" IsVisible="{Binding HasUnits}"
                           ToolTip.Tip="Show each unit's most recent result instead of its average over all tests"
                           Content="Latest results" IsChecked="{Binding ShowLatest}" />
             </Grid>
@@ -37,7 +37,7 @@
                        IsVisible="{Binding HasNoUnits}" Text="This site has no units yet." />
 
             <ScrollViewer Height="680" IsVisible="{Binding HasUnits}" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,14,0">
+                <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutter}">
                     <ItemsControl ItemsSource="{Binding Tiles}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -46,7 +46,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:StatTile">
-                                <Border Classes="Panel Padded" Margin="0,0,10,0">
+                                <Border Classes="Panel Padded" Margin="0,0,12,0">
                                     <StackPanel Spacing="4">
                                         <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                         <TextBlock Classes="TileValue" Text="{Binding Value}" />
@@ -91,7 +91,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="services:ChartKey">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                 <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                                 <TextBlock Classes="Hint" Text="{Binding Name}" />
                                             </StackPanel>

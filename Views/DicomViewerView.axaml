@@ -47,10 +47,10 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ImportedSeriesItem">
                             <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding WarningText}">
-                                <Border Width="64" Height="64" Background="Black" CornerRadius="4">
+                                <Border Width="64" Height="64" Background="Black" CornerRadius="{DynamicResource SmCornerRadius}">
                                     <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
                                 </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Classes="Secondary" Text="{Binding Detail}" />
                                     <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
@@ -87,16 +87,16 @@
                              Background="Transparent" Padding="0">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="2" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:ToolOption">
-                                <TextBlock Classes="Body" Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" Padding="6,2" />
+                                <TextBlock Classes="Body" Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" Padding="8,4" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,4" />
                     <ItemsControl ItemsSource="{Binding ActivePane.Presets}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -120,7 +120,7 @@
                     <Button Classes="Outline IconButton" ToolTip.Tip="Play or stop cine (Space)" Command="{Binding ToggleCineCommand}">
                         <LucideIcon Kind="Play" />
                     </Button>
-                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,4" />
                     <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Panes" />
                     <Button Classes="Outline" Content="1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
                     <Button Classes="Outline" Content="2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
@@ -129,7 +129,7 @@
                               ToolTip.Tip="Panes follow each other by slice position; new ROIs are copied to the other panes with the difference" />
                     <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
                     <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
-                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,4" />
                     <Button Classes="Outline" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}"
                             IsVisible="{Binding !IsHosted}">
                         <StackPanel Classes="ButtonContent">
@@ -178,7 +178,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ViewerPaneViewModel">
-                        <controls:DicomImageCanvas Margin="2" Pane="{Binding}"
+                        <controls:DicomImageCanvas Margin="4" Pane="{Binding}"
                                                    Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -224,7 +224,7 @@
                         <ListBox Grid.Row="1" ItemsSource="{Binding HeaderRows}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="dicom:DicomTagRow">
-                                    <StackPanel Spacing="1">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="Hint" Text="{Binding Tag}" />
                                         <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" />
                                         <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Value}" />
