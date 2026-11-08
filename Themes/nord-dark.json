@@ -96,7 +96,7 @@
     "ResultFailForegroundColor": "#FF111112",
     "ResultWarningColor": "#FFEBCB8B",
     "ResultWarningForegroundColor": "#FF111112",
-    "ResultPendingColor": "#FF8C96A8",
+    "ResultPendingColor": "#FFB4BCCA",
     "ResultPendingForegroundColor": "#FF111112"
   }
 }
