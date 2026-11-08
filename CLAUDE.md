@@ -15,6 +15,8 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
 - **Read / search the repo:** `device_bash` (grep, sed, find). It has no dotnet, no sudo.
 - **Build / test / git:** Desktop Commander `start_process` (PowerShell), repo root, only.
   - Close Olympus first: `Get-Process | Where-Object { $_.ProcessName -like 'Olympus*' }`.
+    A running copy locks the build output: if the user started it, ask them to close it;
+    if Claude started it, stop it from Rider or with the app's Exit button.
   - Iterate: `dotnet build Olympus_2.sln -nologo -v q -clp:ErrorsOnly;Summary`
     then `dotnet test Olympus_2.sln --no-build -nologo --logger "console;verbosity=minimal" --filter "FullyQualifiedName~Name"`
   - Finish: `dotnet build Olympus_2.sln -nologo -v q --no-incremental` (0 errors, 0 warnings)
@@ -22,7 +24,8 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
   - All tests must pass. **Report counts, never paste output**, unless something fails —
     then quote only the failing test's message and first stack frames.
 - **Commit** on `master` after every green build: `git add -A; git commit -m "Area: one-line summary"`.
-  No `git status` / `git diff` dumps; report the short hash.
+  No `git status` / `git diff` dumps; report the short hash. `.gitattributes` keeps LF in
+  the repository and CRLF in the working copy, so scripts that write files keep CRLF.
 
 ### 0b. Paperclip profile
 
@@ -40,13 +43,10 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
 ### 0c. Both profiles
 
 - **Docs — read sections, never whole files** (CODEBASE.md ≈ 25k tokens, glossary ≈ 9k,
-  architecture ≈ 8k):
-  - `CODEBASE.md`: §0 Quick reference + §14 Conventions, then only the sections the
-    change touches (headings: `grep -n "^##" CODEBASE.md`).
-  - `glossary.md`: the feature-area section(s) + "Overloaded words" (+ "Known drift" if
-    renaming).
+  architecture ≈ 8k). Whole-file reads only when a task spans most of the app, and say so.
+  - `CODEBASE.md`: §0 + §14, then only the sections the change touches (`grep -n "^##"`).
+  - `glossary.md`: the feature-area section(s) + "Overloaded words" (+ "Known drift").
   - `architecture.md`: §13 "Where new code goes" + the section a decision concerns.
-  - Whole-file reads only when a task spans most of the app, and say so.
 - **Task tiers:**
   - **Small** (≤ 3 files, no schema, access-rule or page change): one line (in chat, or
     in the start comment under Paperclip) saying what you'll touch, then do it directly —
@@ -83,8 +83,8 @@ Before writing or changing any code:
 - **Default to no sub-agent.** Use one only when doing the step yourself would put more
   than ~2,000 lines of file content into the lead's context, or when two independent
   pieces can run in parallel.
-  - Broad searches across the repo: a lightweight read-only search agent that returns
-    `file:line` lists and one-line findings — **never file contents**.
+  - Broad searches: a lightweight read-only search agent that returns `file:line` lists
+    and one-line findings — **never file contents**.
   - Mechanical, well-specified edits: the cheapest model that can do them reliably;
     it returns a ≤ 10-line summary of what changed, **not the files or a diff**.
   - Reserve the most capable model for genuinely hard design or debugging work.
@@ -102,18 +102,19 @@ Before writing or changing any code:
 
 ## 3. Report status and progress
 
+Updates are progress, not padding: no restating the plan, no file dumps, no apologies.
+
 ### 3.1 Desktop
 
-While working on a medium or large task, post a short status update at least every
-5 minutes of work, so the user is never left wondering what is happening.
+Post a short status update at least every 5 minutes of work on a medium or large task.
 
 - **Each update is one line**: what just finished, what's in progress, anything blocking
   or any decision needed. Also post when a step starts or finishes, a direction changes,
   or a problem comes up — don't wait for the timer.
-- **Sub-agents** can't post mid-task: they return their progress notes inside their final
-  ≤ 10-line summary and the lead relays anything that matters in one line.
-- **Keep the task list current.** Mark each step in progress when it starts and done when
-  it finishes, so the task list widget always matches the latest update.
+- **Sub-agents** can't post mid-task: they return progress notes in their final ≤ 10-line
+  summary; the lead relays anything that matters in one line.
+- **Keep the task list current**: mark each step in progress when it starts, done when
+  it finishes.
 - **Long commands:** when a build, test run or search is expected to run for more than a
   few minutes, say so up front, with the expected duration, and report the result as
   soon as it returns.
@@ -124,8 +125,6 @@ While working on a medium or large task, post a short status update at least eve
   addressed, blocked, done. No 5-minute timer. Blocked on the board: set `blocked` with
   one clear question. Final comment: what changed, PR link, CI counts and run link,
   glossary/architecture rows touched.
-
-Both: updates are progress, not padding: no restating the plan, no file dumps, no apologies.
 
 ## 4. Building, testing and git
 
@@ -139,14 +138,9 @@ Both: updates are progress, not padding: no restating the plan, no file dumps, n
   Build after every 2–3 features so failures stay small. Never hand back unbuilt code.
 - **Never drive Rider or the screen for builds or tests**, and don't copy test binaries
   to the cloud. Take control of the screen only when it is absolutely necessary to check
-  the *running* app (§5).
-- **If Desktop Commander isn't available**, stop and say so; don't probe other routes
-  (the cloud workspace can't reach api.nuget.org, `device_bash` has no dotnet).
-- **Close Olympus before building** (§0a). A running copy locks the build output: if the
-  user started it, ask them to close it; if Claude started it, stop it from Rider or with
-  the app's Exit button.
-- **Commit on `master` after each green build** (§0a). `.gitattributes` keeps LF in the
-  repository and CRLF in the working copy, so scripts that write files should keep CRLF.
+  the *running* app (§5). **If Desktop Commander isn't available**, stop and say so; don't
+  probe other routes (the cloud workspace can't reach api.nuget.org, `device_bash` has no
+  dotnet).
 
 ### 4.2 Paperclip
 
@@ -162,8 +156,9 @@ Both: updates are progress, not padding: no restating the plan, no file dumps, n
 ### 4.3 Both
 
 - Read failures from the output: `dotnet test` prints each failing test's message and
-  stack trace. Quote only what's needed to diagnose.
-- Target: 0 warnings, all tests passing.
+  stack trace. Quote only what's needed to diagnose. Target: 0 warnings, all tests passing.
+- **Temporary files:** don't leave any in the repo or the data folder. Delete what you
+  create before finishing.
 - **Test-writing notes:**
   - Tests that need Admin call `TestDatabase.SkipAdminPasswordChange()` (or set
     `GlobalConfig.currentUser`). `TestDatabase.Create()` signs out.
@@ -184,26 +179,23 @@ permission below is Desktop only); they describe the check and set the issue `bl
   tests can't reach (a page that crashes on opening, a visual check). Close it again
   afterwards so the next command-line build isn't locked.
 - **Launch the dev build only from Rider's Run button** (just left of the bug icon,
-  top right). The computer-use `open_application` call can start a second copy.
-  - If an access approval leaves the desktop in front of Olympus, stop and re-run from
-    Rider.
-  - The PowerToys Command Palette, Notepad or the desktop can sit in front: click into
-    Olympus, or `open_application` on Rider.
+  top right). The computer-use `open_application` call can start a second copy. If an
+  access approval leaves the desktop in front of Olympus, stop and re-run from Rider. If
+  PowerToys Command Palette, Notepad or the desktop sits in front: click into Olympus, or
+  `open_application` on Rider.
 - **Signing in to check work: standing permission (Desktop sessions only).** Claude may
   sign in to the local dev build with the dev Admin account (username `Admin`) to check
   its own changes, without asking first. The password is in the Olympus project's working
   notes (`claude/olympus-working-notes.md`): `project_search` for the credentials line
   rather than reading the whole file.
   - Scope: only a development build launched from Rider on this computer, against the
-    dev database. Not for any other app, site or account.
-  - If the safety check refuses it, cite this permission and ask the user to confirm in
-    chat, or to sign in themselves.
+    dev database. Not for any other app, site or account. If the safety check refuses it,
+    cite this permission and ask the user to confirm in chat, or to sign in themselves.
   - A brand-new database is seeded with the default admin with PasswordResetFlag set.
     Don't complete "Choose a new password" on the user's database without asking: use
     "Back".
 - **Test accounts** (dev database, no forced change; shared password in the working
-  notes):
-  `test.physicist` (Physicist), `client.provtest` (Prov Test), `client.pic`
+  notes): `test.physicist` (Physicist), `client.provtest` (Prov Test), `client.pic`
   (Providence Imaging Center), `client.both` (both sites), `client.none` (no sites).
 - **Demonstration data:** Admin › Demonstration Data adds 17 DEMO- units, 11 reference
   models and about 67 completed tests; Remove deletes exactly those.
@@ -217,16 +209,14 @@ Paperclip agents can't reach these; they ask for a log excerpt through a blocked
 - **Crash logs:** `Olympus2\Logs\olympus-yyyy-MM-dd.log`, with stack traces under
   `[ERROR] Unhandled error on the UI thread`. After a fix, `grep` the log for new
   `[ERROR]` lines rather than reading it.
-- **Temporary files:** don't leave any in the repo or the data folder. Delete what you
-  create before finishing (applies to both profiles).
 - **Test protocols** are samples with placeholder limits; the user will supply the real
   tests. Accreditation layouts (roadmap item 11) wait on the ACR/MQSA forms.
 
 ## 7. Use the glossary
 
 `glossary.md` defines every domain term, internal concept name and on-screen label
-with its technical counterpart. It exists so that one concept never ends up with
-several names, and two concepts never share one.
+with its technical counterpart, so one concept never has several names and two concepts
+never share one.
 
 - **Read the relevant section before naming anything**: a class, member, table, column,
   on-screen label, doc heading or plan step. Use the canonical term in code comments,
@@ -244,9 +234,8 @@ several names, and two concepts never share one.
 
 ## 8. Use the architecture document
 
-`architecture.md` describes the app's layers, modules, data architecture, cross-cutting
-concerns (access control, audit, transactions, errors, threading), the decision record
-and known architectural debt.
+`architecture.md` describes the layers, modules, data architecture, cross-cutting concerns
+(access, audit, transactions, errors, threading), the decision record and known debt.
 
 - **Read the relevant section before any architecture-related decision**: where new code
   goes (§13), how layers depend on each other, how data is stored or migrated, how access,
