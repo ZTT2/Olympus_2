@@ -203,6 +203,7 @@ public static partial class DemoDataService
         ClientAccess.EnsureCanEdit();
         var equipment = new EquipmentManager();
         var units = equipment.GetUnits().Where(u => u.SerialNumber?.StartsWith(SerialPrefix, StringComparison.OrdinalIgnoreCase) == true).ToList();
+        PrepareDemoRecordsForUnitRemoval(units.Where(u => u.id is not null).Select(u => u.id!.Value).ToList());
         // Follow-ups and QC aren't removed with a unit, so the demonstration ones go first (with the other marked records).
         RemoveUnitRecords(units.Where(u => u.id is not null).Select(u => u.id!.Value).ToList());
         var sessions = 0;

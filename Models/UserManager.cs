@@ -252,15 +252,6 @@ public class UserManager
         using var transaction = connection.BeginTransaction();
         if (IsLastAdministrator(connection, userId, transaction))
             throw new InvalidOperationException("This is the only administrator account and can't be deleted.");
-        // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
-        using (var transaction = connection.BeginTransaction())
-        {
-            Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
-            ReleaseManager.DeletePin(transaction, userId.Value);
-            transaction.Commit();
-        }
-
-        ClientAccess.ForgetUser(connection, userId);
         var stored = Olympus_2.Data.Db.Query(transaction, "SELECT Username, AccessLevel FROM Users WHERE ID = $id",
             r => (Username: r.Str(0), Level: r.Str(1)), ("$id", userId));
         var tasks = CalendarTaskCount(transaction, userId);
@@ -270,6 +261,8 @@ public class UserManager
                 "Delete or reassign those tasks first, then delete the account.");
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
         ClientAccess.ForgetUser(transaction, userId);
+        // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
+        ReleaseManager.DeletePin(transaction, userId.Value);
         if (stored.Count > 0)
             Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.Value.ToString(CultureInfo.InvariantCulture),
                 Olympus_2.Models.Audit.AuditTrail.Deleted, "Username", stored[0].Username, null);

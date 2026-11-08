@@ -471,6 +471,45 @@ public static partial class DemoDataService
             ? Db.Query("SELECT ID FROM CalendarTasks WHERE Description LIKE $m", r => r.Int(0) ?? 0, ("$m", "%" + Marker + "%"))
             : new List<int>();
 
+    /// <summary>
+    /// Demo tests and verifications are signed examples, but their rows are synthetic and must be removable with
+    /// the demo units. Preserve the normal signed-record protection for anything not signed by the demo identity.
+    /// </summary>
+    private static void PrepareDemoRecordsForUnitRemoval(IReadOnlyCollection<int> unitIds)
+    {
+        if (unitIds.Count == 0) return;
+        var units = string.Join(",", unitIds);
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        var otherSignedTests = Db.ScalarLong(transaction, $"""
+            SELECT COUNT(*) FROM TestSessions
+            WHERE UnitID IN ({units}) AND SignedDate IS NOT NULL
+              AND (Physicist IS NOT $by OR SignedBy IS NOT $by OR SignedCredentials IS NOT $credentials)
+            """, ("$by", DemoPhysicist), ("$credentials", DemoCredentials));
+        var otherSignedVerifications = Db.ScalarLong(transaction, $"""
+            SELECT COUNT(*) FROM ShieldingVerifications
+            WHERE UnitID IN ({units}) AND SignedDate IS NOT NULL
+              AND (SignedBy IS NOT $by OR SignedCredentials IS NOT $credentials
+                   OR DesignID NOT IN (SELECT ID FROM ShieldingDesigns WHERE UnitID IN ({units}) AND Notes LIKE $marker))
+            """, ("$by", DemoPhysicist), ("$credentials", DemoCredentials), ("$marker", "%" + Marker + "%"));
+        if (otherSignedTests + otherSignedVerifications > 0)
+            throw new InvalidOperationException(
+                "Demonstration units contain signed records that were not created as demonstration data and cannot be removed.");
+
+        Db.Execute(transaction, $"""
+            UPDATE TestSessions SET SignedBy = NULL, SignedCredentials = NULL, SignedDate = NULL
+            WHERE UnitID IN ({units}) AND SignedDate IS NOT NULL AND Physicist = $by AND SignedBy = $by AND SignedCredentials = $credentials
+            """, ("$by", DemoPhysicist), ("$credentials", DemoCredentials));
+        Db.Execute(transaction, $"""
+            UPDATE ShieldingVerifications SET Status = 'Complete', SignedBy = NULL, SignedCredentials = NULL,
+                SignedDate = NULL, ModifiedDate = $modified
+            WHERE UnitID IN ({units}) AND SignedDate IS NOT NULL AND SignedBy = $by AND SignedCredentials = $credentials
+              AND DesignID IN (SELECT ID FROM ShieldingDesigns WHERE UnitID IN ({units}) AND Notes LIKE $marker)
+            """, ("$by", DemoPhysicist), ("$credentials", DemoCredentials), ("$marker", "%" + Marker + "%"),
+            ("$modified", DateTime.UtcNow));
+        transaction.Commit();
+    }
+
     private static DateTime NextWeekday(DateTime day)
     {
         while (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) day = day.AddDays(1);
