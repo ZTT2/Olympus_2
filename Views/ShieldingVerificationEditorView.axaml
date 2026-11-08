@@ -102,7 +102,7 @@
                         </TextBlock>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Right">
-                        <Border Classes="StatusBadge" HorizontalAlignment="Right" Padding="14,4"
+                        <Border Classes="StatusBadge" HorizontalAlignment="Right" Padding="{DynamicResource BadgePaddingLg}"
                                 Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
                             <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
                                        Text="{Binding OverallResult, TargetNullValue='—'}" />
@@ -681,10 +681,11 @@
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
                             <Border Classes="PhotoFrame" Padding="16">
                                 <StackPanel Spacing="6">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <Ellipse Width="16" Height="16" Fill="{Binding OverallBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Classes="Title" Text="{Binding OverallResult, TargetNullValue='No result yet'}" />
-                                    </StackPanel>
+                                    <Border Classes="StatusBadge" HorizontalAlignment="Left" Padding="{DynamicResource BadgePaddingLg}"
+                                            Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
+                                        <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
+                                                   Text="{Binding OverallResult, TargetNullValue='No result yet'}" />
+                                    </Border>
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding OverallReason}" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EnergyText}" />
                                 </StackPanel>

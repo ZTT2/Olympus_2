@@ -332,6 +332,7 @@
     <x:Double x:Key="IconSizeLg">32</x:Double>
     <!-- Status badge (Border.StatusBadge): padding and icon size -->
     <Thickness x:Key="BadgePadding">8,2</Thickness>
+    <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
     <!-- Dialog widths and the tallest scrolling body inside a dialog -->
     <x:Double x:Key="DialogWidthSm">420</x:Double>
