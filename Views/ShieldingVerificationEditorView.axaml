@@ -213,7 +213,7 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding MeterText}" />
-                                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                                    <TextBlock Classes="ErrorText"
                                                IsVisible="{Binding HasInstrumentWarning}" Text="{Binding InstrumentWarning}" />
                                 </StackPanel>
                             </Grid>
@@ -736,7 +736,7 @@
                     </Grid>
 
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                        <TextBlock Classes="ErrorText" Grid.Column="0"
                                    IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
                         <SelectableTextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
                                              IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
