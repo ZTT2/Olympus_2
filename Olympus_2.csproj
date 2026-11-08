@@ -4,6 +4,8 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <!-- Explorer / taskbar icon; keep the path stable so the file can be swapped. -->
+        <ApplicationIcon>Assets\Icons\Olympus Icon.ico</ApplicationIcon>
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <Version>2.0.0</Version>

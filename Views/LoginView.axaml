@@ -25,10 +25,10 @@
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <!-- Light artwork on the dark theme, dark artwork on the light theme -->
                     <Panel Width="360" HorizontalAlignment="Center" Margin="0,8,0,24">
-                        <Image Name="LogoForDark" Source="../Assets/Logos/Olympus Logo.png"
+                        <Image Name="LogoOnDark" Source="../Assets/Logos/Olympus Logo-on-dark.png"
                                IsVisible="{DynamicResource IsDarkTheme}" />
-                        <Image Source="../Assets/Logos/Olympus Logo Dark.png"
-                               IsVisible="{Binding !#LogoForDark.IsVisible}" />
+                        <Image Source="../Assets/Logos/Olympus Logo-on-light.png"
+                               IsVisible="{Binding !#LogoOnDark.IsVisible}" />
                     </Panel>
                     <shadUi:CardTitle Content="{Binding Title}" />
                     <shadUi:CardDescription>
