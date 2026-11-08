@@ -18,7 +18,11 @@ public sealed record ShieldingReportData(
     Units Unit,
     ShieldingDesign Design,
     FloorplanModel? Floorplan,
-    byte[]? FloorplanImage);
+    byte[]? FloorplanImage)
+{
+    /// <summary>The practice brand printed at the top of the first page (glossary: report letterhead); none by default.</summary>
+    public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
+}
 
 /// <summary>
 /// Builds the shielding design summary report (PDF) with QuestPDF. Barrier results are recalculated
@@ -37,7 +41,10 @@ public static class ShieldingReportService
         var underlay = ImageService.TryLoad(floorplan.UnderlayPath);
         var image = ExportService.RenderFloorplanPng(floorplan, underlay, showGrid: false)
                     ?? ExportService.ToPng(ImageService.TryLoad(design.FloorplanImagePath));
-        return new ShieldingReportData(site, unit, design, floorplan.IsEmpty ? null : floorplan, image);
+        return new ShieldingReportData(site, unit, design, floorplan.IsEmpty ? null : floorplan, image)
+        {
+            Letterhead = PracticeBrandManager.LoadLetterhead()
+        };
     }
 
     // Grayscale palette to match the app.
@@ -87,7 +94,11 @@ public static class ShieldingReportService
                 // report looks the same on Windows, macOS and Linux without relying on system fonts.
                 page.DefaultTextStyle(s => s.FontSize(8.5f).FontColor(Ink).FontFamily("Lato"));
 
-                page.Header().Element(h => Header(h, data));
+                page.Header().Column(h =>
+                {
+                    h.Item().ShowOnce().Element(l => ReportLetterhead.Compose(l, data.Letterhead));
+                    h.Item().Element(c => Header(c, data));
+                });
                 page.Content().PaddingVertical(10).Column(col =>
                 {
                     col.Spacing(14);
@@ -112,7 +123,7 @@ public static class ShieldingReportService
             Title = $"Shielding Design – {data.Design.Name}",
             Author = data.Design.Designer ?? "Olympus",
             Subject = $"{data.Site.Name} – {ExportService.UnitLabel(data.Unit)}",
-            Creator = "Olympus",
+            Creator = data.Letterhead.CreatorName,
             Producer = "Olympus (QuestPDF)"
         })
         .GeneratePdf(output);

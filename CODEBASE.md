@@ -214,6 +214,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `Units` | `EquipmentManager` | ID, SiteID (TEXT), Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, **ReferenceModelID**, **TestIntervalMonths** | Serial numbers are unique (enforced in code). LastTested/CurrentStatus are maintained by `TestManager`. |
 | `Users` | `UserManager` | ID, FirstName, LastName, Username, Password (PBKDF2 hash), PasswordResetFlag, AccessLevel, Title, Role, Photopath, address fields, Email, Phone, LastLoggedIn | |
 | `ClientSites` | `ClientAccess` | (UserID, SiteID) primary key | Sites a client account may view. |
+| `PracticeBrand` | `PracticeBrandManager` | Id (always 1), Name, ContactLines (joined with `\n`), LogoPath, UpdatedAt, UpdatedBy | Admin › Practice Brand; administrator-only writes, audited; logo PNG under `Assets/Practice/`, included in backups. |
 | `UnitReports` | `UnitReportManager` | ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate | Files live under `Assets/Reports/<unit>/`. |
 | `ShieldingDesigns` | `ShieldingManager` | ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, Created/ModifiedDate, FloorplanImagePath, FloorplanData (JSON), BeamKvp, TubeOutput, CalculationMethod | Later columns added by `ShieldingManager.EnsureColumn`. |
 | `ShieldingBarriers` | `ShieldingManager` | ID, DesignID, WallId, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent, Notes | |
@@ -572,7 +573,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 ### 8.8 `Services/TestReportService.cs`
 
-`TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+`TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17, and `Letterhead`, the practice brand from `PracticeBrandManager.LoadLetterhead()`, drawn by `ReportLetterhead.Compose` as a first-page `ShowOnce` header item; the shielding and dose reports do the same) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
 
 ### 8.9 Due dates (`Models/Testing/TestSchedule.cs`)
 

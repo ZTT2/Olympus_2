@@ -317,7 +317,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 async () =>
                 {
                     var withImages = await ReportImages.AttachAsync(data);
-                    return await Task.Run(() => TestReportService.GeneratePdf(withImages));
+                    return await Task.Run(() => TestReportService.GeneratePdf(withImages with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
                 });
             if (saved is not null) _notify("Testing", $"Report saved to {saved}", true);
         }
@@ -334,7 +334,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         {
             var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
             var data = await ReportImages.AttachAsync(new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType)));
-            var pdf = await Task.Run(() => TestReportService.GeneratePdf(data));
+            var pdf = await Task.Run(() => TestReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
             return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(_site, _unit, session), pdf);
         }
         catch (Exception e)

@@ -257,7 +257,11 @@ public partial class SiteVisitViewModel : ViewModelBase
                 {
                     var withImages = new List<TestReportData>();
                     foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
-                    return await Task.Run(() => TestReportService.GenerateCombinedPdf(withImages, $"Site visit – {Site.Name} – {DayText}"));
+                    return await Task.Run(() =>
+                    {
+                        var letterhead = PracticeBrandManager.LoadLetterhead();
+                        return TestReportService.GenerateCombinedPdf(withImages.Select(r => r with { Letterhead = letterhead }).ToList(), $"Site visit – {Site.Name} – {DayText}");
+                    });
                 });
             if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
         }

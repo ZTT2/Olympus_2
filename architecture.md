@@ -173,7 +173,7 @@ accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 | Store | Location | Contents |
 |---|---|---|
 | SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
-| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
+| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images, Practice) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
 | Test protocols | `TestProtocols/*.json` | Editable copies of the embedded defaults. |
 | Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json`, `radionuclide-data.json` | Per-installation settings and reference-data overrides. |
 | Backups / logs | `Backups/`, `Logs/` | §6.6. |
@@ -237,6 +237,8 @@ verification's first save are staged in `Verifications/_staging/<editor session>
   overridden or extended per value in `radionuclide-data.json`; file values are marked user-entered
   wherever they are shown. A missing value is reported, never guessed (D19).
 * **Themes** are JSON files in `Themes/`.
+* The **practice brand** is in the database (table `PracticeBrand`), not a JSON setting, because it is shared,
+  administrator-only, audited and must travel with backups. Its logo is `Assets/Practice/logo-<timestamp>.png`.
 
 ---
 
@@ -251,7 +253,7 @@ verification's first save are staged in `Verifications/_staging/<editor session>
 | Model (final guard) | Write methods call `ClientAccess.EnsureCanEdit()`, which throws `UnauthorizedAccessException` for a client account. Account management calls `ClientAccess.EnsureAdministrator(message)` instead: adding and deleting accounts, resetting passwords and assigning client sites are administrator-only; `UserManager.UpdateUser` lets anyone else change only their own profile (not its username or access level), and `ChangePassword` works only on your own account. Nobody signed in (start-up, tests, a forced password change before sign-in completes) is allowed. |
 
 Rule: **every new write method in a manager calls `EnsureCanEdit()`** (or a stricter check:
-`EnsureAdministrator` for accounts, the calendar's own admin rules). The guard runs before validation,
+`EnsureAdministrator` for accounts and the practice brand, the calendar's own admin rules). The guard runs before validation,
 so a refused call never reveals anything about the data. `ClientReportViewerTests.Client_accounts_cannot_change_anything`
 and `AccountsAndSettingsTests.Only_administrators_manage_accounts_and_others_edit_only_their_own_profile`
 check every guarded manager; extend them when adding a write method. Test set-up that creates
@@ -263,7 +265,7 @@ accounts runs with nobody signed in.
 change and its audit entry commit together. Covered (by the `AuditTrail` calls present on 7 Nov 2026):
 unit edits and deletions, account updates, test sessions and results (including signing and
 amendments), shielding verifications (including signing and amendments), site contacts, QC, follow-ups
-and dose reports (without patient names or MRNs). Not
+dose reports (without patient names or MRNs) and the practice brand. Not
 covered: sites, unit and account creation, account deletion, reference models, resources, shielding
 designs, instruments, calendar tasks. New regulated data must be audited.
 
@@ -423,6 +425,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D29 | One baseline series per unit and scan setting: marking a new one closes the previous one (`BaselineUntil`), nothing is deleted, every change audited. | The user's choice: baseline comparisons matter and the history must stay. | 2026-11-07 |
 | D30 | The asset folder has its own incremental backup (`AssetBackupService`) to a chosen folder; it never deletes at the destination and only a run that copied every file counts as complete. Database backups stay small (database plus verification photos). | Image series make the asset folder too large to copy with every database backup; never deleting means a mistake in Olympus can't empty the backup. | 2026-11-07 |
 | D31 | The multi-user sync service is a separate ASP.NET Core project (`Olympus.SyncService`, minimal API) with its own test project, in `Olympus_2.sln` but not referenced by the app; its master database is a generic row store behind `IRowStore` (SQLite first, ANSI-simple SQL), with opaque hashed tokens and a content-addressed blob store. Until `Olympus.Sync.Contracts` exists (Stage 1b) it holds a temporary copy of the PBKDF2 hash format (`PasswordHashing`). | Offline-first sync needs a server; keeping it out of the app project keeps the desktop build and UI untouched (design OLY-19 §10.1, Q-B3, Q-B4). | 2026-11-08 |
+| D32 | The practice brand is one row in table `PracticeBrand` (`PracticeBrandManager`) plus a logo file in `Assets/Practice/`, not a JSON setting; only an administrator changes it, every change is audited, and `Assets/Practice` is in the asset backup. Client PDF reports (test, visit, shielding, dose) print it as the report letterhead (`ReportLetterhead`, first-page `ShowOnce` header item), not the Olympus brand; a reprint of a signed report uses the current brand. | It is shared practice data printed on documents that go to regulators and sites: a JSON file is per machine, outside database backups, unaudited and cannot enforce access (OLY-24, OLY-33). | 2026-11-08 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
