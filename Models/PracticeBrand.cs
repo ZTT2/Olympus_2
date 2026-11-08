@@ -250,12 +250,12 @@ public static class PracticeBrandManager
     private static void Upsert(Microsoft.Data.Sqlite.SqliteTransaction transaction, string updateSet,
         string? name, string? contactLines, string? logoPath) =>
         Db.Execute(transaction, $"""
-                                 INSERT INTO PracticeBrand (Id, Name, ContactLines, LogoPath, UpdatedAt, UpdatedBy)
-                                 VALUES (1, $name, $lines, $logo, $at, $by)
+                                 INSERT INTO PracticeBrand (Id, Name, ContactLines, LogoPath, UpdatedAt, UpdatedBy, Uid)
+                                 VALUES (1, $name, $lines, $logo, $at, $by, $uid)
                                  ON CONFLICT(Id) DO UPDATE SET {updateSet}, UpdatedAt = excluded.UpdatedAt, UpdatedBy = excluded.UpdatedBy
                                  """,
             ("$name", name), ("$lines", contactLines), ("$logo", logoPath),
-            ("$at", DateTime.UtcNow.ToString("O")), ("$by", AuditTrail.CurrentUserName));
+            ("$at", DateTime.UtcNow.ToString("O")), ("$by", AuditTrail.CurrentUserName), ("$uid", SyncStore.PracticeBrandUid()));
 
     private static string? JoinLines(IReadOnlyList<string> lines) => lines.Count == 0 ? null : string.Join("\n", lines);
 

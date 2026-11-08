@@ -158,9 +158,10 @@ public static class TestSchedule
         ClientAccess.EnsureCanEdit();
         if (months < 0) throw new ArgumentOutOfRangeException(nameof(months), "The interval can't be negative.");
         Db.Execute("""
-                   INSERT INTO TestIntervals (Modality, IntervalMonths) VALUES ($m, $i)
+                   INSERT INTO TestIntervals (Modality, IntervalMonths, Uid) VALUES ($m, $i, $uid)
                    ON CONFLICT(Modality) DO UPDATE SET IntervalMonths = excluded.IntervalMonths
-                   """, ("$m", Modalities.Normalize(modality) ?? modality), ("$i", months));
+                   """, ("$m", Modalities.Normalize(modality) ?? modality), ("$i", months),
+            ("$uid", SyncStore.IntervalUid(Modalities.Normalize(modality) ?? modality)));
     }
 
     /// <summary>The interval that applies to the unit (null = not scheduled) and whether it is the unit's own.</summary>

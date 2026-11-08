@@ -66,7 +66,6 @@ internal static class DeleteChecks
     /// <summary>Asserts that no row in the database points at a deleted row (creating the calendar tables if the test did not).</summary>
     public static void AssertNoOrphans(TestDatabase db)
     {
-        CalendarTaskRepository.EnsureTables();
         foreach (var sql in OrphanQueries) Assert.True(Count(db, sql) == 0, "Orphan rows found by: " + sql);
     }
 }
@@ -80,7 +79,6 @@ public class OrphanAndAtomicDeleteTests
     private static TestDatabase NewDatabase()
     {
         var db = TestDatabase.Create();
-        CalendarTaskRepository.EnsureTables();
         return db;
     }
 
@@ -310,7 +308,6 @@ public class AuditCoverageTests
     private static TestDatabase NewDatabase()
     {
         var db = TestDatabase.Create();
-        CalendarTaskRepository.EnsureTables();
         return db;
     }
 

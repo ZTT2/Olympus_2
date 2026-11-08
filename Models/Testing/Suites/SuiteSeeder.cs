@@ -47,6 +47,13 @@ public static class SuiteSeeder
     public const string ImportedReleaseName = "Imported protocols";
     public const string SystemUser = "system";
 
+    /// <summary>
+    /// The date a seeded row carries as created / published (the date of the commit that added deterministic seeds,
+    /// design OLY-19 §4.5). A fixed value, so two installations that seed the same row write the same payload and
+    /// the sync server accepts the second copy as already present.
+    /// </summary>
+    public static readonly DateTime SeedDate = new(2026, 11, 8, 0, 0, 0, DateTimeKind.Utc);
+
     private static readonly object Gate = new();
 
     /// <summary>Set at start-up and updated by the seed; <see cref="DatabaseSchema.SuiteSeedPending"/> is its source.</summary>
@@ -246,12 +253,16 @@ public static class SuiteSeeder
                  })
             if (!Db.HasColumn(connection, "TestSessions", column))
                 Db.Execute(connection, $"ALTER TABLE TestSessions ADD COLUMN {column} {type}");
+
+        // The new tables get their Uid column, index and trigger before the seed writes a row.
+        SyncStore.EnsureSchema(connection);
     }
 
     /// <summary>Steps 3 and 4 inside one transaction: suites, v1, release, default, back-fill, audit, marker.</summary>
     private static void Seed(SqliteTransaction t, ImportPlan plan)
     {
         var now = DateTime.UtcNow;
+        var seedDate = SeedDate;   // the seeded rows' own dates; the audit entries and the marker keep the real time
         var versionIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var entry in plan.Entries)
@@ -259,15 +270,15 @@ public static class SuiteSeeder
             var json = entry.Definition.ToJson();
             var suiteId = SuiteManager.InsertSuite(t, new TestSuite
             {
-                Modality = entry.Modality, Name = entry.Name, Description = entry.Description, CreatedDate = now, CreatedBy = SystemUser
-            });
+                Modality = entry.Modality, Name = entry.Name, Description = entry.Description, CreatedDate = seedDate, CreatedBy = SystemUser
+            }, SyncStore.SuiteUid(entry.Modality));
             var versionId = SuiteManager.InsertVersion(t, new SuiteVersion
             {
                 SuiteId = suiteId, VersionNumber = 1, State = SuiteStates.Published,
                 SchemaVersion = SuiteDefinition.CurrentSchemaVersion, Definition = json, ContentHash = SuiteDefinition.Hash(json),
-                ChangeNote = entry.Source, Source = entry.Source, CreatedDate = now, CreatedBy = SystemUser, ModifiedDate = now,
-                PublishedDate = now, PublishedBy = SystemUser
-            });
+                ChangeNote = entry.Source, Source = entry.Source, CreatedDate = seedDate, CreatedBy = SystemUser, ModifiedDate = seedDate,
+                PublishedDate = seedDate, PublishedBy = SystemUser
+            }, SyncStore.SuiteVersionUid(entry.Modality, 1));
             versionIds[entry.Modality] = versionId;
             AuditTrail.Record(t, "TestSuiteVersion", Id(versionId), "Published", "Source", null, entry.Source, now, SystemUser);
         }
@@ -276,8 +287,8 @@ public static class SuiteSeeder
         {
             Name = ImportedReleaseName, State = SuiteStates.Published, ReportTemplate = Release.StandardTemplate,
             Notes = "The test protocols that were in use when test suites were introduced.",
-            CreatedDate = now, CreatedBy = SystemUser, PublishedDate = now, PublishedBy = SystemUser
-        });
+            CreatedDate = seedDate, CreatedBy = SystemUser, PublishedDate = seedDate, PublishedBy = SystemUser
+        }, SyncStore.Seeded("Releases", ImportedReleaseName));
         foreach (var (modality, versionId) in versionIds)
             ReleaseManager.InsertItem(t, new ReleaseItem { ReleaseId = releaseId, Modality = modality, SuiteVersionId = versionId });
         AuditTrail.Record(t, "Release", Id(releaseId), "Published", null, null, ImportedReleaseName, now, SystemUser);

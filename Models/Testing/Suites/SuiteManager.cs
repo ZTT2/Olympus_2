@@ -101,28 +101,29 @@ public sealed class SuiteManager
     public SuiteVersion? GetDraft(int suiteId) =>
         Read($"SELECT {VersionColumns} FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", ReadVersion, ("$s", suiteId)).FirstOrDefault();
 
-    internal static int InsertSuite(SqliteTransaction transaction, TestSuite suite)
+    internal static int InsertSuite(SqliteTransaction transaction, TestSuite suite, string? uid = null)
     {
         Db.Execute(transaction, """
-                                INSERT INTO TestSuites (Modality, Name, Description, CreatedDate, CreatedBy)
-                                VALUES ($m, $n, $d, $cd, $cb)
+                                INSERT INTO TestSuites (Modality, Name, Description, CreatedDate, CreatedBy, Uid)
+                                VALUES ($m, $n, $d, $cd, $cb, $uid)
                                 """,
-            ("$m", suite.Modality), ("$n", suite.Name), ("$d", suite.Description), ("$cd", suite.CreatedDate), ("$cb", suite.CreatedBy));
+            ("$m", suite.Modality), ("$n", suite.Name), ("$d", suite.Description), ("$cd", suite.CreatedDate), ("$cb", suite.CreatedBy),
+            ("$uid", uid));
         return (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 
-    internal static int InsertVersion(SqliteTransaction transaction, SuiteVersion v)
+    internal static int InsertVersion(SqliteTransaction transaction, SuiteVersion v, string? uid = null)
     {
         Db.Execute(transaction, """
                                 INSERT INTO TestSuiteVersions (SuiteID, VersionNumber, State, SchemaVersion, Definition, ContentHash,
                                     BasedOnVersionID, ChangeNote, Source, CreatedDate, CreatedBy, ModifiedDate, PublishedDate, PublishedBy,
-                                    RetiredDate, RetiredBy)
-                                VALUES ($s, $vn, $st, $sv, $def, $h, $b, $cn, $src, $cd, $cb, $md, $pd, $pb, $rd, $rb)
+                                    RetiredDate, RetiredBy, Uid)
+                                VALUES ($s, $vn, $st, $sv, $def, $h, $b, $cn, $src, $cd, $cb, $md, $pd, $pb, $rd, $rb, $uid)
                                 """,
             ("$s", v.SuiteId), ("$vn", v.VersionNumber), ("$st", v.State), ("$sv", v.SchemaVersion), ("$def", v.Definition),
             ("$h", v.ContentHash), ("$b", v.BasedOnVersionId), ("$cn", v.ChangeNote), ("$src", v.Source),
             ("$cd", v.CreatedDate), ("$cb", v.CreatedBy), ("$md", v.ModifiedDate), ("$pd", v.PublishedDate),
-            ("$pb", v.PublishedBy), ("$rd", v.RetiredDate), ("$rb", v.RetiredBy));
+            ("$pb", v.PublishedBy), ("$rd", v.RetiredDate), ("$rb", v.RetiredBy), ("$uid", uid));
         return (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 

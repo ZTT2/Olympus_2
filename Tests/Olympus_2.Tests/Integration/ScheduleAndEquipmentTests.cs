@@ -125,7 +125,6 @@ public class TestScheduleTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        CalendarTaskRepository.EnsureTables();
         var (_, unit) = db.AddSiteAndUnit();
         TestingTestData.CompleteSession(unit, DateTime.Today.AddMonths(-12).AddDays(5));
         GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");

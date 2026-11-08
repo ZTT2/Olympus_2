@@ -44,7 +44,6 @@ public class PageOpeningTests
     public void Every_page_opens_without_an_error(string page)
     {
         using var db = TestDatabase.Create();
-        CalendarTaskRepository.EnsureTables();
         db.AddSiteAndUnit();
         db.SkipAdminPasswordChange();
         GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");

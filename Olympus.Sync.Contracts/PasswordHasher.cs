@@ -30,13 +30,16 @@ public static class PasswordHasher
     /// <summary>Work factor for new hashes. The test suite lowers it to keep tests fast.</summary>
     public static int Iterations { get; set; } = DefaultIterations;
 
-    /// <summary>A new salted hash of <paramref name="password"/>.</summary>
-    public static string Hash(string password)
+    /// <summary>A new salted hash of <paramref name="password"/> with the current <see cref="Iterations"/>.</summary>
+    public static string Hash(string password) => Hash(password, Iterations);
+
+    /// <summary>A new salted hash of <paramref name="password"/> with an explicit work factor (the sync service sets its own).</summary>
+    public static string Hash(string password, int iterations)
     {
         ArgumentNullException.ThrowIfNull(password);
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        var hash = Derive(password, salt, Iterations, HashSize);
-        return string.Concat(Prefix, Iterations.ToString(CultureInfo.InvariantCulture), "$",
+        var hash = Derive(password, salt, iterations, HashSize);
+        return string.Concat(Prefix, iterations.ToString(CultureInfo.InvariantCulture), "$",
             Convert.ToBase64String(salt), "$", Convert.ToBase64String(hash));
     }
 

@@ -1,0 +1,337 @@
+using System.Collections.Frozen;
+
+namespace Olympus.Sync.Contracts;
+
+/// <summary>Sync groups of design OLY-19 §4.2: the conflict rule that applies to a table's records.</summary>
+public enum SyncGroup
+{
+    /// <summary>A. Locked records: last write wins while a draft; a signed record changes only by amendment.</summary>
+    LockedRecords,
+
+    /// <summary>B. Editable records: last write wins per record (aggregate); the loser is kept in <c>RowHistory</c>.</summary>
+    EditableRecords,
+
+    /// <summary>C. Append-only: insert only; a change to an existing row is refused.</summary>
+    AppendOnly,
+
+    /// <summary>D. Accounts: group B rules plus the access rules of §10.2.</summary>
+    Accounts,
+
+    /// <summary>E. Local only, with synced keys: rows stay on the installation except the keys the catalogue lists.</summary>
+    LocalWithSyncedKeys
+}
+
+/// <summary>What a column is to sync (design §4.2): every column of every table has exactly one.</summary>
+public enum ColumnKind
+{
+    /// <summary>The installation's own row ID (or key). Never leaves the installation.</summary>
+    LocalKey,
+
+    /// <summary>The record's <see cref="SyncUid"/>.</summary>
+    Uid,
+
+    /// <summary>Plain data, sent as it is.</summary>
+    Synced,
+
+    /// <summary>A local row ID of another table: sent as that row's Uid and translated back on apply (§7).</summary>
+    Link,
+
+    /// <summary>A text value with a row ID inside it (a pattern), translated the same way (§7).</summary>
+    EmbeddedLink,
+
+    /// <summary>A file path: the wire carries a file reference and the local path is rebuilt by the folder rule (§7, §9).</summary>
+    Path,
+
+    /// <summary>Stays on the installation. The applier writes the placeholder (if any) on insert.</summary>
+    LocalOnly,
+
+    /// <summary>Recomputed on every installation after a pull (§5.3); never sent.</summary>
+    Derived
+}
+
+/// <summary>Who may push a column (§10.2). A client account may push only <see cref="Everyone"/> columns of its own row.</summary>
+public enum PushLevel
+{
+    Everyone,
+    AdministratorOnly
+}
+
+/// <summary>One classified column. <see cref="Target"/> is the linked table, <see cref="Rule"/> the folder rule or pattern.</summary>
+public sealed record ColumnDef(
+    string Name,
+    ColumnKind Kind,
+    string? Target = null,
+    bool Optional = false,
+    string? Rule = null,
+    string? Placeholder = null,
+    string? Transform = null,
+    PushLevel Push = PushLevel.Everyone);
+
+/// <summary>
+/// One table of the catalogue. A child (<see cref="Parent"/> set) has no Uid of its own: on the wire it is an
+/// ordered array inside its root's payload (§6.2), ordered by <see cref="SortKey"/>.
+/// </summary>
+public sealed record TableDef(
+    string Name,
+    SyncGroup Group,
+    IReadOnlyList<ColumnDef> Columns,
+    string? Parent = null,
+    string? ParentColumn = null,
+    string? SortKey = null,
+    IReadOnlyList<string>? NaturalKey = null,
+    string? SitePath = null,
+    string? LockPredicate = null,
+    string? VersionColumn = null,
+    string? LocalOnlyRows = null,
+    bool HasUid = true,
+    bool ClientCanPush = false,
+    IReadOnlyList<string>? SyncedKeys = null,
+    string? Note = null)
+{
+    public bool IsChild => Parent is not null;
+
+    /// <summary>True when the table has a Uid column in the catalogue (a record root or stand-alone row).</summary>
+    public bool IsRecord => HasUid && Parent is null;
+
+    public ColumnDef? Column(string name) =>
+        Columns.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The column that holds the local row ID (or key).</summary>
+    public string LocalKeyColumn => Columns.First(c => c.Kind == ColumnKind.LocalKey).Name;
+}
+
+/// <summary>
+/// The shared catalogue (design OLY-19 §4.2, §10.6): every table once, with every column classified. The app
+/// generates triggers and the translator from it and the sync service derives access, site paths, natural keys
+/// and lock rules from it. <see cref="Version"/> goes with every request. A test fails on any table or column in
+/// the database that has no entry here.
+/// <para>
+/// Columns are written in a compact form, one word each: <c>Name</c> synced; <c>ID#</c> local key; <c>Uid</c>;
+/// <c>Col&gt;Table</c> required link; <c>Col&gt;?Table</c> optional link; <c>Col*pattern</c> embedded link;
+/// <c>Col@rule</c> path with its folder rule; <c>Col!</c> local only (<c>Col!=text</c> with a placeholder);
+/// <c>Col~</c> derived; <c>Col^year</c> synced as a transform; <c>Col$admin</c> pushable by administrators only.
+/// </para>
+/// </summary>
+public static class SyncSchema
+{
+    /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
+    public const int Version = 1;
+
+    /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
+    public const string LocalTablePrefix = "Sync";
+
+    /// <summary>The Uid column name.</summary>
+    public const string UidColumn = "Uid";
+
+    private static readonly TableDef[] All = Build();
+
+    private static readonly FrozenDictionary<string, TableDef> ByName =
+        All.ToFrozenDictionary(t => t.Name, StringComparer.OrdinalIgnoreCase);
+
+    public static IReadOnlyList<TableDef> Tables => All;
+
+    public static TableDef? Find(string table) => ByName.GetValueOrDefault(table);
+
+    /// <summary>True for the installation's own <c>Sync*</c> tables, which are not in the catalogue.</summary>
+    public static bool IsLocalTable(string table) =>
+        table.StartsWith(LocalTablePrefix, StringComparison.OrdinalIgnoreCase) && Find(table) is null;
+
+    /// <summary>The tables that get a <c>Uid</c> column in Stage 1b: the record roots and stand-alone rows that don't have one yet.</summary>
+    public static IEnumerable<TableDef> UidTables => All.Where(t => t.IsRecord && t.Column(UidColumn) is null);
+
+    /// <summary>The table an <c>AuditLog.Entity</c> name points at, or null when the entity has no Uid (§4.3).</summary>
+    public static string? AuditEntityTable(string? entity) =>
+        entity is not null && AuditEntities.TryGetValue(entity, out var table) ? table : null;
+
+    /// <summary>Every <c>AuditLog.Entity</c> name that points at a record table, with that table.</summary>
+    public static FrozenDictionary<string, string> AuditEntities { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Site"] = "Sites", ["Unit"] = "Units", ["User"] = "Users", ["ReferenceModel"] = "ReferenceUnitModels",
+        ["Resource"] = "Resources", ["ShieldingDesign"] = "ShieldingDesigns", ["ShieldingVerification"] = "ShieldingVerifications",
+        ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
+        ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
+        ["CalendarTask"] = "CalendarTasks", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
+        ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases"
+    }.ToFrozenDictionary();
+
+    // ------------------------------------------------------------------ the catalogue
+
+    private static TableDef[] Build()
+    {
+        const SyncGroup A = SyncGroup.LockedRecords, B = SyncGroup.EditableRecords, C = SyncGroup.AppendOnly,
+            D = SyncGroup.Accounts, E = SyncGroup.LocalWithSyncedKeys;
+
+        var tables = new[]
+        {
+            // ---- group A
+            Root("TestSessions", A,
+                "ID# UnitID>Units UnitType ProtocolName ProtocolVersion TestDate TestType Physicist Status OverallResult Notes " +
+                "CreatedDate ModifiedDate Version SignedBy SignedCredentials SignedDate RetestOfSessionID>?TestSessions " +
+                "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate",
+                site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version"),
+            Child("TestResults", "TestSessions", "SessionID",
+                "ID# SessionID>TestSessions TestID TestName Section Method ResultValue ResultUnit Decimals Status LimitMin LimitMax " +
+                "Notes InputData SortOrder", sortKey: "SortOrder"),
+            Child("TestSessionInstruments", "TestSessions", "SessionID",
+                "SessionID>TestSessions InstrumentID>?TestInstruments Name MakeModel SerialNumber CalibrationDue", sortKey: "InstrumentID"),
+
+            Root("ShieldingVerifications", A,
+                "ID# DesignID>ShieldingDesigns UnitID>Units Date Surveyor Method Status Result ResultReason Notes " +
+                "SourceInstrumentID>?TestInstruments SourceName SourceNuclide SourceActivity SourceActivityUnit SourceReferenceDate " +
+                "SourceCalibrationDue MeterInstrumentID>?TestInstruments MeterName MeterSerialNumber MeterCalibrationDue MeterMaxReading " +
+                "ReadingUnit DetectionMode Background ReferenceTolerancePercent PassFraction XrayKvp XrayMas XrayFiltration Version " +
+                "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate",
+                site: "UnitID>Units.SiteID", lockPredicate: "Status = 'Signed'", version: "Version"),
+            Child("ShieldingVerificationBarriers", "ShieldingVerifications", "VerificationID",
+                "ID# VerificationID>ShieldingVerifications BarrierKey BarrierName Material SpecifiedThickness RequiredLeadEquivalent Result " +
+                "ResultReason Notes ThicknessResult InspectionStage InspectionHeight InspectionFullHeight InspectionResult VoidTestResult " +
+                "VoidTestMethod VoidTestCoverage VoidBaseline VoidThresholdFactor VoidThreshold", sortKey: "BarrierKey"),
+            Child("ShieldingVerificationPoints", "ShieldingVerifications", "VerificationID",
+                "ID# VerificationID>ShieldingVerifications BarrierKey Label X Y SourceDistance DetectorDistance OpenDistance OpenReading " +
+                "ShieldedReading PointBackground CountTimeSeconds Notes SortOrder Transmission InferredLeadEquivalent " +
+                "SpecifiedLeadEquivalent BelowDetection MeetsRequired Result ResultReason PointKey", sortKey: "SortOrder"),
+            Child("ShieldingInspectionItems", "ShieldingVerifications", "VerificationID",
+                "ID# VerificationID>ShieldingVerifications BarrierKey ItemCode ItemName Result Notes SortOrder", sortKey: "SortOrder"),
+            Child("ShieldingVoids", "ShieldingVerifications", "VerificationID",
+                "ID# VerificationID>ShieldingVerifications VoidKey BarrierKey Label X Y HeightAboveFloor Description Reading " +
+                "ApproximateSize Notes SortOrder", sortKey: "SortOrder"),
+            Child("ShieldingVerificationPhotos", "ShieldingVerifications", "VerificationID",
+                "ID# VerificationID>ShieldingVerifications OwnerKind BarrierKey OwnerKey FilePath@Shielding/Verifications/{VerificationID} " +
+                "Caption SortOrder AddedDate", sortKey: "SortOrder"),
+
+            // ---- group B
+            Root("Sites", B,
+                "ID# FacilityName SiteName AddressLine1 AddressLine2 City State ZIP Photopath@Sites/{SiteName}_{State} Shortcode " +
+                "CurrentTestStatus Owner", natural: new[] { "SiteName" }, site: "ID"),
+            Root("SiteContacts", B, "ID# SiteID>Sites Name Role Phone Email Notes IsPrimary", site: "SiteID"),
+            Root("Units", B,
+                "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber} " +
+                "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths",
+                natural: new[] { "SerialNumber" }, site: "SiteID",
+                note: "LocalID is the unit's own label text and TestIssues.TestID is a protocol test code: neither is a link."),
+            Root("UnitReports", B,
+                "ID# UnitID>Units Title ReportType ReportDate FilePath@Reports/{UnitID} Notes AddedBy AddedDate", site: "UnitID>Units.SiteID"),
+            Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active", site: "UnitID>Units.SiteID"),
+            Root("TestIssues", B,
+                "ID# SessionID>?TestSessions TestID*verification:{ShieldingVerifications}:… TestName Severity NotifiedDate Responsible " +
+                "OpenedDate ResolvedDate Resolution RetestSessionID>?TestSessions VerificationID>?ShieldingVerifications",
+                site: "SessionID>TestSessions.UnitID>Units.SiteID | VerificationID>ShieldingVerifications.UnitID>Units.SiteID",
+                note: "SessionID is 0 for a verification follow-up."),
+            Root("TestInstruments", B,
+                "ID# Name Category Make Model SerialNumber CalibrationDate CalibrationDue CalibratedBy CertificateNumber Notes Retired " +
+                "CreatedDate ModifiedDate Nuclide Activity ActivityUnit ActivityReferenceDate MaxReading ReadingUnit"),
+            Root("ReferenceUnitModels", B, "ID# Modality Make Model UnitType Data Notes CreatedDate ModifiedDate",
+                natural: new[] { "Make", "Model", "Modality" }),
+            Root("Resources", B,
+                "ID# Modality SubType Title FilePath@Resources/{file} Url Publisher Year Description AddedDate",
+                note: "No natural key: ReferenceDataManager enforces none (design Q-1b). A linked resource with an absolute path syncs as text only."),
+            Root("TestIntervals", B, "Modality# IntervalMonths", natural: new[] { "Modality" }),
+            Root("ShieldingDesigns", B,
+                "ID# UnitID>Units Name Revision DesignType Status Designer WorkloadDistribution PatientsPerWeek WorkloadPerPatient Notes " +
+                "CreatedDate ModifiedDate FloorplanImagePath@Shielding/{file} FloorplanData BeamKvp TubeOutput CalculationMethod " +
+                "HeadProceduresPerWeek BodyProceduresPerWeek HeadDlp BodyDlp CtKvp CtContrastRepeatPercent NmHourlyCheck OutsideDesigner " +
+                "OutsideCompany OutsideReportReference", site: "UnitID>Units.SiteID",
+                note: "FloorplanData holds file paths inside its JSON (design F12): declared JSON paths, translated like path columns."),
+            Child("ShieldingBarriers", "ShieldingDesigns", "DesignID",
+                "ID# DesignID>ShieldingDesigns Name BarrierType AdjacentArea Material Distance OccupancyFactor UseFactor DesignGoal Thickness " +
+                "Notes SpecifiedThickness RequiredByDesigner WallId Preshielding PreshieldingCustom SecondaryKerma RequiredThickness " +
+                "RequiredLeadEquivalent", sortKey: "ID"),
+            Root("DoseReports", B,
+                "ID# SiteID>Sites PatientMRN!= PatientName! ExamType ExamDate^year Physicist InputsJson ResultsJson Method Notes! " +
+                "CreatedDate ModifiedDate PatientDOB!", site: "SiteID",
+                note: "Board decision D-1 (A): the patient columns and Notes stay on the installation; ExamDate syncs as the year only."),
+            Child("DoseReportUnits", "DoseReports", "ReportID", "ReportID>DoseReports UnitID>Units", sortKey: "UnitID"),
+            Root("ImageSeries", B,
+                "ID# Uid UnitID>Units Kind ScanSetting Modality SeriesDescription AcquisitionDate TechniqueJson Manufacturer Model " +
+                "DeviceSerial StationName ImageCount SizeBytes Folder@Images/{UnitID}/{Uid} Anonymised BlackedOut SourceUidHash IsBaseline " +
+                "BaselineSince BaselineUntil TestSessionID>?TestSessions TestIssueID>?TestIssues QcRecordID>?QcRecords Description Notes " +
+                "CreatedBy CreatedAt ModifiedAt",
+                site: "UnitID>Units.SiteID", localOnlyRows: "Kind = 'Artifact'",
+                note: "Board decision D-7: an artifact record (Kind = 'Artifact') may come from a patient scan, so the row, its children, " +
+                      "annotations and files are local only until hosting is chosen (design §4.2). Its study dates never leave."),
+            Child("ImageSeriesFiles", "ImageSeries", "ImageSeriesID",
+                "ID# Uid ImageSeriesID>ImageSeries FileIndex RelativePath@Images/{UnitID}/{Uid} Sha256 SizeBytes", sortKey: "FileIndex"),
+            Child("ImageSeriesTests", "ImageSeries", "ImageSeriesID",
+                "ID# Uid ImageSeriesID>ImageSeries TestSessionID>TestSessions TestID", sortKey: "TestID"),
+            Root("ImageAnnotations", B,
+                "ID# Uid ImageSeriesID>ImageSeries SliceIndex Kind GeometryJson Label WindowCentre WindowWidth IsKeyImage ShowInReport " +
+                "CreatedBy CreatedAt", site: "ImageSeriesID>ImageSeries.UnitID>Units.SiteID", localOnlyRows: "ImageSeriesID IN (SELECT ID FROM ImageSeries WHERE Kind = 'Artifact')"),
+            Root("CalendarTasks", B,
+                "ID# Name Description StartAt EndAt Notes AssignedUserID>?Users CreatedByUserID>?Users CreatedAt IsCompleted CompletedAt " +
+                "IsApproved ApprovedByUserID>?Users ApprovedAt"),
+            Child("CalendarTaskAttachments", "CalendarTasks", "TaskID",
+                "ID# TaskID>CalendarTasks FileName ContentType Data AddedAt", sortKey: "ID",
+                note: "BLOB column: Stage 4 sets the size limit."),
+            Root("PracticeBrand", B, "Id# Name ContactLines LogoPath@Practice/logo-{n} UpdatedAt UpdatedBy",
+                note: "Singleton (Id = 1), added by OLY-50 after the design. Its Uid is deterministic by table."),
+
+            // ---- group C
+            Root("AuditLog", C,
+                "ID# At UserName Entity EntityID*EntityUid Action Field OldValue NewValue EntityUid",
+                note: "EntityID is local text; EntityUid is the wire form of the link (design §4.3)."),
+            Root("QcRecords", C, "ID# CheckID>QcChecks UnitID>Units PerformedDate PerformedBy ResultValue Status Notes", site: "UnitID>Units.SiteID"),
+            Root("Releases", C,
+                "ID# Name State Notes ReportTemplate CreatedDate CreatedBy PublishedDate PublishedBy RetiredDate RetiredBy",
+                natural: new[] { "Name" }),
+            Child("ReleaseItems", "Releases", "ReleaseID",
+                "ReleaseID>Releases Modality SuiteVersionID>TestSuiteVersions", sortKey: "Modality"),
+            Root("TestSuites", C, "ID# Modality Name Description CreatedDate CreatedBy", natural: new[] { "Modality" }),
+            Root("TestSuiteVersions", C,
+                "ID# SuiteID>TestSuites VersionNumber State SchemaVersion Definition ContentHash BasedOnVersionID>?TestSuiteVersions " +
+                "ChangeNote Source CreatedDate CreatedBy ModifiedDate PublishedDate PublishedBy RetiredDate RetiredBy",
+                note: "Published versions are append-only (group C); a draft version follows group B."),
+
+            // ---- group D
+            Root("Users", D,
+                "ID# FirstName LastName Username$admin Password PasswordResetFlag AccessLevel$admin Title Role Photopath@Users/{file} " +
+                "AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn!",
+                natural: new[] { "Username" }, clientPush: true),
+            Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
+            Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
+
+            // ---- group E
+            Root("AppSettings", E, "Key# Value*DefaultReleaseID:{Releases}", syncedKeys: new[] { "DefaultReleaseID" },
+                note: "Only the listed keys sync; SuiteSeed* and every other key stay local. Deterministic Uid by key.")
+        };
+
+        // A child follows its root's group.
+        var roots = tables.Where(t => !t.IsChild).ToDictionary(t => t.Name);
+        return tables.Select(t => t.Parent is { } parent ? t with { Group = roots[parent].Group } : t).ToArray();
+    }
+
+    private static TableDef Root(string name, SyncGroup group, string columns, string[]? natural = null, string? site = null,
+        string? lockPredicate = null, string? version = null, string? localOnlyRows = null, bool clientPush = false,
+        string[]? syncedKeys = null, string? note = null)
+    {
+        var cols = Parse(columns);
+        return new TableDef(name, group, cols, NaturalKey: natural, SitePath: site, LockPredicate: lockPredicate,
+            VersionColumn: version, LocalOnlyRows: localOnlyRows, ClientCanPush: clientPush, SyncedKeys: syncedKeys, Note: note);
+    }
+
+    private static TableDef Child(string name, string parent, string parentColumn, string columns, string? sortKey = null, string? note = null) =>
+        new(name, SyncGroup.EditableRecords, Parse(columns), Parent: parent, ParentColumn: parentColumn, SortKey: sortKey, HasUid: false, Note: note);
+
+    private static List<ColumnDef> Parse(string columns) =>
+        columns.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(ParseColumn).ToList();
+
+    private static ColumnDef ParseColumn(string token)
+    {
+        var i = token.IndexOfAny(new[] { '#', '>', '*', '@', '!', '~', '^', '$' });
+        if (i < 0) return token == UidColumn ? new ColumnDef(token, ColumnKind.Uid) : new ColumnDef(token, ColumnKind.Synced);
+        var name = token[..i];
+        var rest = token[(i + 1)..];
+        switch (token[i])
+        {
+            case '#': return new ColumnDef(name, ColumnKind.LocalKey);
+            case '>':
+                var optional = rest.StartsWith('?');
+                return new ColumnDef(name, ColumnKind.Link, Target: optional ? rest[1..] : rest, Optional: optional);
+            case '*': return new ColumnDef(name, ColumnKind.EmbeddedLink, Rule: rest);
+            case '@': return new ColumnDef(name, ColumnKind.Path, Rule: rest);
+            case '!': return new ColumnDef(name, ColumnKind.LocalOnly, Placeholder: rest.StartsWith('=') ? rest[1..] : null);
+            case '~': return new ColumnDef(name, ColumnKind.Derived);
+            case '^': return new ColumnDef(name, ColumnKind.Synced, Transform: rest);
+            default: return new ColumnDef(name, ColumnKind.Synced, Push: PushLevel.AdministratorOnly);
+        }
+    }
+}

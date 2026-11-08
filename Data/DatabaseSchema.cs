@@ -126,6 +126,12 @@ public static class DatabaseSchema
         PracticeBrandManager.CreateTables();
         Models.Imaging.ImageSeriesManager.CreateTables();
 
+        // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
+        CalendarTaskRepository.EnsureTables();
+
+        // Last step of the schema: the Uid of every record table, then the data fixes that depend on it.
+        SyncStore.EnsureSchema();
+
         LinkUnitsToReferenceModels();
 
         if (includeSuites) SuiteSeeder.Run();
@@ -163,7 +169,9 @@ public static class DatabaseSchema
 
     /// <summary>
     /// Links units that aren't linked yet to the reference model with the same make and model
-    /// (units created before the link existed, or before their model was added to Resources).
+    /// (units created before the link existed, or before their model was added to Resources). When several
+    /// models match, the one with the lowest Uid wins, not the lowest local row ID, so every installation
+    /// links the same model (design OLY-19 §4.4).
     /// </summary>
     public static int LinkUnitsToReferenceModels()
     {
@@ -173,7 +181,7 @@ public static class DatabaseSchema
                                           SELECT r.ID FROM ReferenceUnitModels r
                                           WHERE TRIM(r.Make) = TRIM(Units.Make) COLLATE NOCASE
                                             AND TRIM(r.Model) = TRIM(Units.Model) COLLATE NOCASE
-                                          ORDER BY r.ID LIMIT 1)
+                                          ORDER BY r.Uid LIMIT 1)
                                       WHERE ReferenceModelID IS NULL
                                         AND EXISTS (SELECT 1 FROM ReferenceUnitModels r
                                                     WHERE TRIM(r.Make) = TRIM(Units.Make) COLLATE NOCASE
@@ -182,22 +190,29 @@ public static class DatabaseSchema
     }
 
     /// <summary>
-    /// A fresh database needs the default administrator so someone can sign in. Its password is stored
-    /// hashed, and the flag makes whoever signs in first choose a new one. (Checked first so the slow
-    /// hash is only computed when the account is actually created.)
+    /// A new database needs the default administrator so someone can sign in. Its password is stored
+    /// hashed, and the flag makes whoever signs in first choose a new one. It is seeded only into an empty
+    /// <c>Users</c> table of a database that has not joined a sync server: an account renamed or removed on
+    /// purpose is not recreated at every start, and a joining installation gets its accounts from the server
+    /// (design OLY-19 §4.5). (Checked first so the slow hash is only computed when the account is created.)
     /// </summary>
     private static void SeedDefaultAdministrator(SqliteConnection connection)
     {
-        if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM Users WHERE Username = $u",
-                ("$u", EquipmentManager.DefaultAdminUsername)) > 0)
+        if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM Users") > 0 || SyncStore.IsJoined(connection))
             return;
 
-        Db.Execute(connection, """
-                               INSERT INTO Users (FirstName, LastName, Username, Password, PasswordResetFlag, AccessLevel)
-                               VALUES ('System', 'Administrator Account', $u, $p, 1, 0)
-                               """,
+        // The row's Uid is the same on every installation (SyncStore gives it to the row named Admin); when the
+        // column exists already, name it here so the row never exists without it.
+        var hasUid = Db.HasColumn(connection, "Users", SyncSchema.UidColumn);
+        var uid = hasUid ? SyncStore.Seeded("Users", EquipmentManager.DefaultAdminUsername) : null;
+        using var command = Db.Command(connection, $"""
+                                                    INSERT INTO Users (FirstName, LastName, Username, Password, PasswordResetFlag, AccessLevel{(hasUid ? ", Uid" : "")})
+                                                    VALUES ('System', 'Administrator Account', $u, $p, 1, 0{(hasUid ? ", $uid" : "")})
+                                                    """,
             ("$u", EquipmentManager.DefaultAdminUsername),
             ("$p", PasswordHasher.Hash(EquipmentManager.DefaultAdminPassword)));
+        if (uid is not null) command.Parameters.AddWithValue("$uid", uid);
+        command.ExecuteNonQuery();
     }
 
     /// <summary>

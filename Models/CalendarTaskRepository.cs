@@ -17,8 +17,8 @@ public static class CalendarTaskRepository
     private const string IsoFormat = "s";
 
     /// <summary>
-    /// Creates the task tables if they are missing. Runs on every startup, because
-    /// EquipmentManager.createTables() only runs when the database file is brand new.
+    /// Creates the task tables if they are missing. <see cref="Olympus_2.Data.DatabaseSchema.EnsureCreated(bool)"/>
+    /// calls it before the sync schema, which needs these tables to give them a Uid.
     /// </summary>
     public static void EnsureTables()
     {

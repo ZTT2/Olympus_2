@@ -128,6 +128,10 @@ public static class Db
             ? d
             : null;
 
+    /// <summary>True when the table exists (used by schema migrations that tolerate a table not created yet).</summary>
+    public static bool TableExists(SqliteConnection connection, string table) =>
+        ScalarLong(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $n", ("$n", table)) > 0;
+
     /// <summary>True when the table has the column (used by schema migrations).</summary>
     public static bool HasColumn(SqliteConnection connection, string table, string column)
     {

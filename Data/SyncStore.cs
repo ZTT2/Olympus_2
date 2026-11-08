@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
+
+namespace Olympus_2.Data;
+
+/// <summary>
+/// The local side of multi-user sync (design OLY-19 §4): the <c>Uid</c> column on every record table, its
+/// unique index and fill trigger, the deterministic Uids of seeded rows (§4.5) and <c>AuditLog.EntityUid</c>.
+/// <see cref="EnsureSchema()"/> is the last step of <see cref="DatabaseSchema.EnsureCreated(bool)"/> and runs again
+/// when the test-suite tables are created. It is additive and idempotent (architecture §5.3): a table that doesn't
+/// exist yet is skipped, and a second run changes nothing. Change tracking (Stage 1c) will build on it.
+/// </summary>
+public static class SyncStore
+{
+    /// <summary>The value of <c>PRAGMA user_version</c> once this schema is in place.</summary>
+    public const int SchemaVersion = 1;
+
+    /// <summary>The key of the deterministic Uid of the single <c>PracticeBrand</c> row.</summary>
+    public const string PracticeBrandKey = "singleton";
+
+    private const string TriggerPrefix = "sync_uid_";
+
+    /// <summary>The tables a user's own data lives in; the pre-upgrade backup is taken when one has rows.</summary>
+    private static readonly string[] UserDataTables =
+    {
+        "Sites", "Units", "TestSessions", "ShieldingVerifications", "ShieldingDesigns", "DoseReports", "UnitReports", "QcChecks",
+        "QcRecords", "CalendarTasks", "SiteContacts", "TestInstruments", "ReferenceUnitModels", "Resources", "ImageSeries"
+    };
+
+    public static void EnsureSchema()
+    {
+        using var connection = Db.Open();
+        EnsureSchema(connection);
+    }
+
+    /// <summary>
+    /// Adds <c>Uid</c> (nullable text, filled by a trigger on insert), its unique index and its backfill to every
+    /// catalogue table that exists, then <c>AuditLog.EntityUid</c>. Takes a safety backup first when the database
+    /// holds data and has not been upgraded yet.
+    /// </summary>
+    public static void EnsureSchema(SqliteConnection connection)
+    {
+        var upgrading = UserVersion(connection) < SchemaVersion;
+        var pending = SyncSchema.UidTables.Where(t => Db.TableExists(connection, t.Name) && !Db.HasColumn(connection, t.Name, SyncSchema.UidColumn))
+            .Select(t => t.Name).ToList();
+        if (pending.Count > 0 && HasUserData(connection)) TryBackupBeforeUpgrade();
+
+        foreach (var table in SyncSchema.UidTables)
+        {
+            if (!Db.TableExists(connection, table.Name)) continue;
+            var needsColumn = !Db.HasColumn(connection, table.Name, SyncSchema.UidColumn);
+            using var transaction = connection.BeginTransaction();
+            if (needsColumn) Db.Execute(transaction, $"ALTER TABLE {table.Name} ADD COLUMN {SyncSchema.UidColumn} TEXT");
+            BackfillDeterministic(transaction, table.Name);
+            Db.Execute(transaction, $"UPDATE {table.Name} SET {SyncSchema.UidColumn} = lower(hex(randomblob(16))) WHERE {SyncSchema.UidColumn} IS NULL");
+            Db.Execute(transaction, $"CREATE UNIQUE INDEX IF NOT EXISTS UX_{table.Name}_Uid ON {table.Name}({SyncSchema.UidColumn})");
+            Db.Execute(transaction, $"""
+                                     CREATE TRIGGER IF NOT EXISTS {TriggerPrefix}{table.Name} AFTER INSERT ON {table.Name}
+                                     WHEN NEW.{SyncSchema.UidColumn} IS NULL
+                                     BEGIN
+                                         UPDATE {table.Name} SET {SyncSchema.UidColumn} = lower(hex(randomblob(16))) WHERE rowid = NEW.rowid;
+                                     END
+                                     """);
+            transaction.Commit();
+        }
+
+        if (upgrading || pending.Count > 0) BackfillAuditEntityUid(connection);
+        if (upgrading) Db.Execute(connection, $"PRAGMA user_version = {SchemaVersion.ToString(CultureInfo.InvariantCulture)}");
+    }
+
+    // ------------------------------------------------------------------ Uids of seeded rows (design §4.5)
+
+    /// <summary>The Uid of a seeded or keyed row that every installation computes for itself.</summary>
+    public static string Seeded(string table, string key) => SyncUid.Deterministic(table, key);
+
+    /// <summary>The Uid of a test suite: its modality.</summary>
+    public static string SuiteUid(string modality) => Seeded("TestSuites", modality);
+
+    /// <summary>The Uid of a seeded suite version: its suite's modality and version number.</summary>
+    public static string SuiteVersionUid(string modality, int versionNumber) =>
+        Seeded("TestSuiteVersions", $"{modality}:{versionNumber.ToString(CultureInfo.InvariantCulture)}");
+
+    /// <summary>The Uid of a modality's standard test interval. Modalities compare case-insensitively.</summary>
+    public static string IntervalUid(string modality) => Seeded("TestIntervals", modality.Trim().ToLowerInvariant());
+
+    /// <summary>The Uid of an <c>AppSettings</c> row: its key.</summary>
+    public static string SettingUid(string key) => Seeded("AppSettings", key);
+
+    public static string PracticeBrandUid() => Seeded("PracticeBrand", PracticeBrandKey);
+
+    private static readonly Regex VerificationTestId = new(@"^verification:(\d+):(.*)$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
+    /// <summary>
+    /// The Uid of a follow-up (<c>TestIssues</c> row): the Uid of its session plus its test ID, or for a shielding
+    /// verification the test ID with the verification's row ID rewritten to its Uid (<c>verification:&lt;uid&gt;:…</c>).
+    /// Two installations that open the same follow-up make one record. A random Uid when the owner is not found.
+    /// </summary>
+    public static string TestIssueUid(SqliteTransaction transaction, int sessionId, string testId)
+    {
+        if (sessionId > 0)
+        {
+            var sessionUid = Db.Query(transaction, "SELECT Uid FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault();
+            return sessionUid is null ? SyncUid.New() : Seeded("TestIssues", $"{sessionUid}:{testId}");
+        }
+
+        var match = VerificationTestId.Match(testId);
+        if (!match.Success) return SyncUid.New();
+        var verificationUid = Db.Query(transaction, "SELECT Uid FROM ShieldingVerifications WHERE ID = $id", r => r.Str(0),
+            ("$id", long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))).FirstOrDefault();
+        return verificationUid is null ? SyncUid.New() : Seeded("TestIssues", $"verification:{verificationUid}:{match.Groups[2].Value}");
+    }
+
+    private static void BackfillDeterministic(SqliteTransaction t, string table)
+    {
+        switch (table)
+        {
+            case "Users":
+                Db.Execute(t, """
+                              UPDATE Users SET Uid = $uid
+                              WHERE Uid IS NULL AND ID = (SELECT MIN(ID) FROM Users WHERE Username = $name)
+                              """,
+                    ("$uid", Seeded("Users", EquipmentManager.DefaultAdminUsername)), ("$name", EquipmentManager.DefaultAdminUsername));
+                break;
+            case "AppSettings":
+                foreach (var key in Db.Query(t, "SELECT Key FROM AppSettings WHERE Uid IS NULL", r => r.GetString(0)))
+                    Db.Execute(t, "UPDATE AppSettings SET Uid = $uid WHERE Key = $k", ("$uid", SettingUid(key)), ("$k", key));
+                break;
+            case "TestIntervals":
+                foreach (var modality in Db.Query(t, "SELECT Modality FROM TestIntervals WHERE Uid IS NULL", r => r.GetString(0)))
+                    Db.Execute(t, "UPDATE TestIntervals SET Uid = $uid WHERE Modality = $m", ("$uid", IntervalUid(modality)), ("$m", modality));
+                break;
+            case "PracticeBrand":
+                Db.Execute(t, "UPDATE PracticeBrand SET Uid = $uid WHERE Uid IS NULL AND Id = 1", ("$uid", PracticeBrandUid()));
+                break;
+            case "TestSuites":
+                foreach (var (id, modality) in Db.Query(t, "SELECT ID, Modality FROM TestSuites WHERE Uid IS NULL", r => (r.GetInt64(0), r.GetString(1))))
+                    Db.Execute(t, "UPDATE TestSuites SET Uid = $uid WHERE ID = $id", ("$uid", SuiteUid(modality)), ("$id", id));
+                break;
+            case "TestSuiteVersions":
+                // Only the versions the seed wrote (by the system, with a number) have a computed Uid; a version a
+                // person made is a new record.
+                foreach (var (id, modality, number) in Db.Query(t, """
+                             SELECT v.ID, s.Modality, v.VersionNumber FROM TestSuiteVersions v JOIN TestSuites s ON s.ID = v.SuiteID
+                             WHERE v.Uid IS NULL AND v.CreatedBy = $sys AND v.VersionNumber IS NOT NULL
+                             """, r => (r.GetInt64(0), r.GetString(1), r.GetInt32(2)), ("$sys", SuiteSeeder.SystemUser)))
+                    Db.Execute(t, "UPDATE TestSuiteVersions SET Uid = $uid WHERE ID = $id", ("$uid", SuiteVersionUid(modality, number)), ("$id", id));
+                break;
+            case "Releases":
+                Db.Execute(t, "UPDATE Releases SET Uid = $uid WHERE Uid IS NULL AND Name = $n AND CreatedBy = $sys",
+                    ("$uid", Seeded("Releases", SuiteSeeder.ImportedReleaseName)), ("$n", SuiteSeeder.ImportedReleaseName),
+                    ("$sys", SuiteSeeder.SystemUser));
+                break;
+            case "TestIssues":
+                foreach (var (id, sessionId, testId) in Db.Query(t, "SELECT ID, SessionID, TestID FROM TestIssues WHERE Uid IS NULL ORDER BY ID",
+                             r => (r.GetInt64(0), r.GetInt32(1), r.GetString(2))))
+                {
+                    var uid = TestIssueUid(t, sessionId, testId);
+                    Db.Execute(t, "UPDATE TestIssues SET Uid = $uid WHERE ID = $id AND NOT EXISTS (SELECT 1 FROM TestIssues WHERE Uid = $uid)",
+                        ("$uid", uid), ("$id", id));
+                }
+
+                break;
+        }
+    }
+
+    // ------------------------------------------------------------------ AuditLog.EntityUid (design §4.3)
+
+    /// <summary>Points each audit entry at its record by Uid, where the record still exists.</summary>
+    private static void BackfillAuditEntityUid(SqliteConnection connection)
+    {
+        if (!Db.TableExists(connection, "AuditLog") || !Db.HasColumn(connection, "AuditLog", "EntityUid")) return;
+        foreach (var (entity, table) in SyncSchema.AuditEntities)
+        {
+            if (!Db.TableExists(connection, table) || !Db.HasColumn(connection, table, SyncSchema.UidColumn)) continue;
+            Db.Execute(connection, $"""
+                                    UPDATE AuditLog SET EntityUid = (SELECT t.Uid FROM {table} t WHERE CAST(t.ID AS TEXT) = AuditLog.EntityID)
+                                    WHERE Entity = $e AND EntityUid IS NULL
+                                    """, ("$e", entity));
+        }
+    }
+
+    // ------------------------------------------------------------------ joined state and the safety backup
+
+    /// <summary>
+    /// True when this database has joined a sync server (<c>SyncState.Joined</c>). A joined database seeds no
+    /// <c>Admin</c> (design §4.5): its accounts come from the server. The table exists from Stage 1c.
+    /// </summary>
+    public static bool IsJoined(SqliteConnection connection)
+    {
+        if (!Db.TableExists(connection, "SyncState")) return false;
+        var value = Db.Query(connection, "SELECT Value FROM SyncState WHERE Key = 'Joined'", r => r.Str(0)).FirstOrDefault();
+        return value is "1" or "true" or "True";
+    }
+
+    private static long UserVersion(SqliteConnection connection) => Db.ScalarLong(connection, "PRAGMA user_version");
+
+    private static bool HasUserData(SqliteConnection connection) =>
+        UserDataTables.Any(t => Db.TableExists(connection, t) && Db.ScalarLong(connection, $"SELECT COUNT(*) FROM (SELECT 1 FROM {t} LIMIT 1)") > 0);
+
+    /// <summary>
+    /// The copy taken before the first sync-schema change. It is a manual-kind backup, so pruning keeps it. A
+    /// failed backup is logged and the upgrade goes on: it only adds columns and indexes, one transaction per table.
+    /// </summary>
+    private static void TryBackupBeforeUpgrade()
+    {
+        try
+        {
+            if (!System.IO.File.Exists(GlobalConfig.currentDBPath)) return;
+            BackupService.CreateBackup(PreUpgradePrefix, DateTime.Now);
+        }
+        catch (Exception e) when (e is SqliteException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            LogService.Error("Could not back up the database before adding sync identifiers; continuing with the upgrade", e);
+        }
+    }
+
+    /// <summary>Name of the pre-upgrade backup (manual kind: <see cref="BackupService.ManualPrefix"/> plus a label).</summary>
+    public static string PreUpgradePrefix => BackupService.ManualPrefix + "before sync upgrade ";
+}
