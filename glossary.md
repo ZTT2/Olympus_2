@@ -27,7 +27,9 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
-| Practice | The medical physics practice that runs Olympus and looks after client sites. | | |
+| Practice | The medical physics practice that runs Olympus and looks after client sites. | | `PracticeBrand` (its identity on reports) |
+| Practice brand | The practice's name, up to three contact lines and logo, entered on the Admin page and printed as the report letterhead. Only an administrator changes it; one per installation. *Avoid:* company settings, branding (alone). | Admin › Practice Brand | `PracticeBrand`, `PracticeBrandManager`; table `PracticeBrand`; `Assets/Practice/` |
+| Report letterhead | The practice brand block at the top of the first page of a test, visit, shielding or dose report (in a visit report, at the start of each test); absent when no practice brand is set. *Avoid:* report header (that is the line repeated on every page). | | `ReportLetterhead`; `TestReportData.Letterhead`, `ShieldingReportData.Letterhead`, `DoseReportDisplay.Letterhead` |
 | Site | A client location where units are installed and tested. *Avoid:* facility, location, client. | Site, Sites | `Sites` class; table `Sites`; `SiteID` |
 | Parent facility | The hospital or organisation a site belongs to. | Parent Facility | `Sites.FacilityName`; `EquipmentManagerViewModel.ParentFacility` |
 | Shortcode | A short abbreviation that identifies a site. | Shortcode | `Sites.Shortcode` |
@@ -323,6 +325,7 @@ Words that mean several things. Always qualify them.
 | Word | Use instead |
 |---|---|
 | report | attached report · test report · visit report · dose report · shielding report · (page) Client Report Viewer |
+| brand | practice brand (on client PDF reports) · Olympus brand (the app's own logo, icon and colours, OLY-31) |
 | status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status · verification status (Draft/Complete/Signed; its outcome is the verification result) |
 | test | test (one protocol check) · test session (one run) · QC check (never "test") · unit tests (the xUnit suite) |
 | protocol | test protocol · CT default protocol |

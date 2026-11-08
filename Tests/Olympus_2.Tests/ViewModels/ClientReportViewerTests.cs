@@ -129,6 +129,9 @@ public class ClientReportViewerTests
             Assert.Throws<UnauthorizedAccessException>(() =>
                 new UnitReportManager().AddReport(new UnitReport { UnitID = unit.id, Title = "R" }, report));
             Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south }));
+            Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("Practice", Array.Empty<string>()));
+            Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.SetLogo("logo.png"));
+            Assert.Throws<UnauthorizedAccessException>(PracticeBrandManager.RemoveLogo);
 
             var reference = new ReferenceDataManager();                   // reference models and resources
             Assert.Throws<UnauthorizedAccessException>(() => reference.AddReferenceModel(XRayModel("Client", "Model")));

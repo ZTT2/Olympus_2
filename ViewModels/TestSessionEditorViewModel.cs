@@ -517,7 +517,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 async () =>
                 {
                     var withImages = _sessionId is { } id ? data with { Images = await ReportImages.ForSessionAsync(id, default) } : data;
-                    return await Task.Run(() => TestReportService.GeneratePdf(withImages));
+                    return await Task.Run(() => TestReportService.GeneratePdf(withImages with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
                 });
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
         }
