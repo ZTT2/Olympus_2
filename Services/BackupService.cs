@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
@@ -34,6 +35,11 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
     public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : "Manual";
     public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture);
     public string SizeDisplay => BackupService.FormatSize(Size);
+
+    /// <summary>The asset files saved with this backup (verification photos), beside the database copy.</summary>
+    public string AssetsPath => BackupService.AssetsPathFor(Path);
+
+    public bool HasAssets => File.Exists(AssetsPath);
 }
 
 /// <summary>The result of checking a backup file before restoring it.</summary>
@@ -114,16 +120,93 @@ public static class BackupService
 
     // ------------------------------------------------------------------ making backups
 
-    /// <summary>Writes a consistent copy of the current database to <paramref name="path"/> (replacing it).</summary>
+    /// <summary>
+    /// Writes a consistent copy of the current database to <paramref name="path"/> (replacing it), and the asset files
+    /// backups include (<see cref="IncludedAssetFolders"/>) to a ZIP beside it (<see cref="AssetsPathFor"/>).
+    /// </summary>
     public static void BackupTo(string path)
     {
         if (Path.GetDirectoryName(Path.GetFullPath(path)) is { } folder) Directory.CreateDirectory(folder);
         if (File.Exists(path)) File.Delete(path);
-        using var source = new SqliteConnection(GlobalConfig.ConnectionString);
-        using var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
-        source.Open();
-        target.Open();
-        source.BackupDatabase(target);
+        using (var source = new SqliteConnection(GlobalConfig.ConnectionString))
+        using (var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+        {
+            source.Open();
+            target.Open();
+            source.BackupDatabase(target);
+        }
+
+        try
+        {
+            WriteAssets(AssetsPathFor(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Error($"The database was backed up to {Path.GetFileName(path)}, but its asset files (verification photos) could not be saved", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ asset files
+
+    /// <summary>Suffix of the ZIP of asset files written beside each backup ("Olympus backup … assets.zip").</summary>
+    public const string AssetsSuffix = " assets.zip";
+
+    /// <summary>
+    /// Folders under Assets (portable, '/'-separated) that backups include: shielding verification photos
+    /// (architecture.md §6.6, D27). Staging folders (names starting with '_') are left out.
+    /// </summary>
+    public static IReadOnlyList<string> IncludedAssetFolders { get; } = new[] { VerificationPhotoStore.AssetSubfolder };
+
+    /// <summary>The assets ZIP that goes with a backup file.</summary>
+    public static string AssetsPathFor(string backupPath) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(backupPath)) ?? "", Path.GetFileNameWithoutExtension(backupPath) + AssetsSuffix);
+
+    /// <summary>Writes the included asset files to a ZIP (entries relative to Assets); returns how many. No files, no ZIP.</summary>
+    public static int WriteAssets(string zipPath)
+    {
+        if (File.Exists(zipPath)) File.Delete(zipPath);
+        var files = IncludedAssetFolders
+            .Select(f => Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.Split('/')).ToArray()))
+            .Where(Directory.Exists)
+            .SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories))
+            .Where(f => !Path.GetRelativePath(GlobalConfig.assetsRoot, f).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                .Any(part => part.StartsWith('_')))
+            .ToList();
+        if (files.Count == 0) return 0;
+
+        using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
+        foreach (var file in files)
+        {
+            var entry = Path.GetRelativePath(GlobalConfig.assetsRoot, file).Replace(Path.DirectorySeparatorChar, '/');
+            zip.CreateEntryFromFile(file, entry, CompressionLevel.Fastest);
+        }
+
+        return files.Count;
+    }
+
+    /// <summary>
+    /// Copies a backup's asset files back into Assets (same-named files are replaced; nothing is deleted). Entries
+    /// outside the included folders are ignored. Returns how many files were restored.
+    /// </summary>
+    public static int RestoreAssets(string zipPath)
+    {
+        if (!File.Exists(zipPath)) return 0;
+        var root = Path.GetFullPath(GlobalConfig.assetsRoot);
+        var restored = 0;
+        using var zip = ZipFile.OpenRead(zipPath);
+        foreach (var entry in zip.Entries)
+        {
+            if (string.IsNullOrEmpty(entry.Name)) continue;
+            var relative = entry.FullName.Replace('\\', '/');
+            if (!IncludedAssetFolders.Any(f => relative.StartsWith(f + "/", StringComparison.OrdinalIgnoreCase))) continue;
+            var target = Path.GetFullPath(Path.Combine(new[] { root }.Concat(relative.Split('/')).ToArray()));
+            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            entry.ExtractToFile(target, overwrite: true);
+            restored++;
+        }
+
+        return restored;
     }
 
     /// <summary>A new backup in the Backups folder named with the prefix and time; returns it.</summary>
@@ -216,6 +299,7 @@ public static class BackupService
             try
             {
                 File.Delete(backup.Path);
+                if (backup.HasAssets) File.Delete(backup.AssetsPath);
                 removed++;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -299,6 +383,17 @@ public static class BackupService
         }
 
         SqliteConnection.ClearAllPools();
+
+        // The photos saved with the backup (older backups have none).
+        try
+        {
+            var assets = RestoreAssets(AssetsPathFor(path));
+            if (assets > 0) LogService.Info($"Restored {assets.ToString(CultureInfo.InvariantCulture)} asset files with the backup");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            LogService.Error("Could not restore the backup's asset files", e);
+        }
 
         // An older backup may be missing tables and columns added since: bring it up to date.
         DatabaseSchema.EnsureCreated();

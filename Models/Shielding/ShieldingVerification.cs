@@ -238,6 +238,15 @@ public sealed class ShieldingVerification
     public List<ShieldingVerificationBarrier> Barriers { get; set; } = new();
     public List<ShieldingVerificationPoint> Points { get; set; } = new();
 
+    /// <summary>Answered inspection items of every barrier (Phase 8).</summary>
+    public List<ShieldingInspectionItem> InspectionItems { get; set; } = new();
+
+    /// <summary>Voids found in every barrier (Phase 8).</summary>
+    public List<ShieldingVoid> Voids { get; set; } = new();
+
+    /// <summary>Photos of the verification, its points, inspection items and voids (Phase 8).</summary>
+    public List<ShieldingVerificationPhoto> Photos { get; set; } = new();
+
     public bool IsCheckSource => Method == VerificationMethods.CheckSource;
     public bool IsXRay => Method == VerificationMethods.XRayBeam;
     public bool IsSigned => SignedDate is not null;
@@ -290,6 +299,18 @@ public sealed class ShieldingVerification
     /// <summary>Points belonging to one barrier, in order.</summary>
     public IEnumerable<ShieldingVerificationPoint> PointsFor(ShieldingVerificationBarrier barrier) =>
         Points.Where(p => p.BarrierKey == barrier.BarrierKey).OrderBy(p => p.SortOrder).ThenBy(p => p.Id ?? int.MaxValue);
+
+    /// <summary>A barrier's answered inspection items, in checklist order.</summary>
+    public IEnumerable<ShieldingInspectionItem> InspectionFor(ShieldingVerificationBarrier barrier) =>
+        InspectionItems.Where(i => i.BarrierKey == barrier.BarrierKey).OrderBy(i => i.SortOrder);
+
+    /// <summary>A barrier's voids, in order.</summary>
+    public IEnumerable<ShieldingVoid> VoidsFor(ShieldingVerificationBarrier barrier) =>
+        Voids.Where(x => x.BarrierKey == barrier.BarrierKey).OrderBy(x => x.SortOrder).ThenBy(x => x.Id ?? int.MaxValue);
+
+    /// <summary>Photos of one owner, in order.</summary>
+    public IEnumerable<ShieldingVerificationPhoto> PhotosFor(string kind, string? barrierKey = null, string? ownerKey = null) =>
+        Photos.Where(p => p.BelongsTo(kind, barrierKey, ownerKey)).OrderBy(p => p.SortOrder);
 }
 
 /// <summary>
@@ -320,6 +341,55 @@ public sealed class ShieldingVerificationBarrier
     public string? ResultReason { get; set; }
     public string? Notes { get; set; }
 
+    // ---- Sections (Phase 8). The barrier result is the worst of its tested sections.
+    /// <summary>Worst point result (the Thickness section); filled by the calculator.</summary>
+    public string? ThicknessResult { get; set; }
+
+    /// <summary>See <see cref="InspectionStages"/>.</summary>
+    public string? InspectionStage { get; set; }
+
+    /// <summary>Height the shielding must reach, metres (2.1 m for x-ray and CT by default); ignored when <see cref="InspectionFullHeight"/>.</summary>
+    public double? InspectionHeight { get; set; }
+
+    /// <summary>The shielding must run floor to deck (the default for nuclear medicine and PET).</summary>
+    public bool InspectionFullHeight { get; set; }
+
+    /// <summary>The inspection checklist's result; filled by the calculator (Not tested when nothing is answered).</summary>
+    public string? InspectionResult { get; set; }
+
+    /// <summary>See <see cref="VoidTestResults"/>, as entered. Any recorded void makes the void test Fail whatever this says.</summary>
+    public string? VoidTestResult { get; set; }
+
+    /// <summary>See <see cref="VoidTestMethods"/>.</summary>
+    public string? VoidTestMethod { get; set; }
+
+    /// <summary>See <see cref="VoidTestCoverages"/>.</summary>
+    public string? VoidTestCoverage { get; set; }
+
+    /// <summary>The intact-barrier reading the void scan is compared with; null = the median shielded reading of the points.</summary>
+    public double? VoidBaseline { get; set; }
+
+    /// <summary>Multiple of the baseline above which a reading suggests a void; null = 2.</summary>
+    public double? VoidThresholdFactor { get; set; }
+
+    /// <summary>The threshold in use (the lower of factor × baseline and the expected reading for the specification + 10 %); filled by the calculator.</summary>
+    public double? VoidThreshold { get; set; }
+
+    /// <summary>Default inspection height for x-ray and CT rooms, metres (7 ft).</summary>
+    public const double DefaultInspectionHeight = 2.1;
+
+    /// <summary>The inspection height as text: "2.1 m" or "full height (floor to deck)".</summary>
+    public string InspectionHeightText => InspectionFullHeight
+        ? "full height (floor to deck)"
+        : (InspectionHeight ?? DefaultInspectionHeight).ToString("0.##", CultureInfo.CurrentCulture) + " m";
+
+    /// <summary>Sets the default inspection height for the design's room: full height for nuclear medicine, else 2.1 m.</summary>
+    public void UseDefaultInspectionHeight(bool nuclearMedicine)
+    {
+        InspectionFullHeight = nuclearMedicine;
+        InspectionHeight = nuclearMedicine ? null : DefaultInspectionHeight;
+    }
+
     /// <summary>The key a design barrier is stored under.</summary>
     public static string KeyFor(ShieldingBarrier barrier) =>
         !string.IsNullOrWhiteSpace(barrier.WallId) ? barrier.WallId! : barrier.Name?.Trim() ?? string.Empty;
@@ -344,6 +414,10 @@ public sealed class ShieldingVerificationPoint
     public int? Id { get; set; }
     public int VerificationId { get; set; }
     public string BarrierKey { get; set; } = string.Empty;
+
+    /// <summary>Stable across saves (rows are replaced): the point's photos refer to it.</summary>
+    public string PointKey { get; set; } = ShieldingVoid.NewKey();
+
     public string? Label { get; set; }
 
     /// <summary>Floorplan position of the marker, metres (null when not placed).</summary>

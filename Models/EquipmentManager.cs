@@ -170,13 +170,14 @@ public class EquipmentManager
         Imaging.ImageSeriesManager.DeleteForUnit(unitId.Value);
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, unitId.Value);
+        var verificationIds = Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, unitId.Value);
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID IN (SELECT ID FROM TestSessions WHERE UnitID = $id)", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", unitId));
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", unitId));
         AuditTrail.Record(transaction, "Unit", unitId.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
         transaction.Commit();
+        Services.VerificationPhotoStore.DeleteFolders(verificationIds);
     }
 
     /// <summary>Creates and upgrades every table (see <see cref="DatabaseSchema"/>).</summary>

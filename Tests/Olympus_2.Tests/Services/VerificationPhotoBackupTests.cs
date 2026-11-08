@@ -1,0 +1,102 @@
+using Avalonia.Headless.XUnit;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+
+namespace Olympus_2.Tests.Services;
+
+/// <summary>Shielding verification photos travel with automatic and manual backups (an assets ZIP beside each copy).</summary>
+public class VerificationPhotoBackupTests
+{
+    private static void Reset()
+    {
+        SqliteConnection.ClearAllPools();
+        if (Directory.Exists(BackupService.Folder))
+            foreach (var file in Directory.GetFiles(BackupService.Folder)) File.Delete(file);
+        if (Directory.Exists(VerificationPhotoStore.Root)) Directory.Delete(VerificationPhotoStore.Root, recursive: true);
+        BackupService.Settings.AutomaticBackups = true;
+        BackupService.Settings.KeepCount = 10;
+    }
+
+    private static string AddPhoto(int verificationId, string name)
+    {
+        var folder = VerificationPhotoStore.FolderFor(verificationId);
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, name);
+        File.WriteAllBytes(path, new byte[] { 1, 2, 3, 4 });
+        return path;
+    }
+
+    [Fact]
+    public void Backups_write_the_verification_photos_beside_the_database_but_not_staged_ones()
+    {
+        using var db = TestDatabase.Create();
+        Reset();
+        AddPhoto(5, "a.jpg");
+        AddPhoto(6, "b.png");
+        var staging = VerificationPhotoStore.StagingFolder("open-editor");
+        Directory.CreateDirectory(staging);
+        File.WriteAllBytes(Path.Combine(staging, "c.jpg"), new byte[] { 9 });
+
+        var backup = BackupService.CreateBackup(BackupService.ManualPrefix, new DateTime(2026, 11, 7, 10, 0, 0));
+        Assert.True(backup.HasAssets);
+        Assert.EndsWith(" assets.zip", backup.AssetsPath);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath))
+            Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png" },
+                zip.Entries.Select(e => e.FullName).OrderBy(n => n));
+        Assert.Single(BackupService.GetBackups());                                    // the ZIP isn't listed as a backup
+        Reset();
+    }
+
+    [Fact]
+    public void A_backup_without_photos_has_no_assets_file_and_pruning_removes_the_assets_with_their_backup()
+    {
+        using var db = TestDatabase.Create();
+        Reset();
+        BackupService.Settings.KeepCount = 1;
+        var bare = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 1));
+        Assert.False(bare.HasAssets);
+
+        AddPhoto(1, "a.jpg");
+        var old = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 2));
+        var newest = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 3));
+        Assert.True(old.HasAssets);
+        BackupService.Prune();
+        Assert.False(File.Exists(old.AssetsPath));
+        Assert.True(newest.HasAssets);
+        Reset();
+    }
+
+    [AvaloniaFact]
+    public void Restoring_a_backup_brings_back_its_photos()
+    {
+        using var db = TestDatabase.Create();
+        Reset();
+        var photo = AddPhoto(3, "seam.jpg");
+        var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+        File.Delete(photo);
+
+        BackupService.Restore(backup.Path, DateTime.Now);
+        Assert.True(File.Exists(photo));
+        Reset();
+    }
+
+    [Fact]
+    public void Restoring_assets_ignores_entries_outside_the_included_folders()
+    {
+        Reset();
+        var zipPath = Path.Combine(TestEnvironment.Root, $"assets_{Guid.NewGuid():N}.zip");
+        using (var zip = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            zip.CreateEntry("Shielding/Verifications/9/ok.jpg");
+            zip.CreateEntry("Sites/logo.png");
+            zip.CreateEntry("Shielding/Verifications/../../../escape.txt");
+        }
+
+        Assert.Equal(1, BackupService.RestoreAssets(zipPath));
+        Assert.True(File.Exists(Path.Combine(VerificationPhotoStore.FolderFor(9), "ok.jpg")));
+        Assert.False(File.Exists(Path.Combine(GlobalConfig.assetsRoot, "Sites", "logo.png")));
+        Reset();
+    }
+}

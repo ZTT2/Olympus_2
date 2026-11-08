@@ -303,8 +303,9 @@ public class ShieldingManager
             command.ExecuteNonQuery();
         }
 
-        Shielding.ShieldingVerificationManager.DeleteForDesign(transaction, designId.Value);
+        var verificationIds = Shielding.ShieldingVerificationManager.DeleteForDesign(transaction, designId.Value);
         transaction.Commit();
+        Services.VerificationPhotoStore.DeleteFolders(verificationIds);
     }
 
     /// <summary>Deletes every shielding design of a unit (with barriers, verifications and image files).</summary>

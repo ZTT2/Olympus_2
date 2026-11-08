@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models.Shielding;
 
@@ -99,11 +100,72 @@ public static class ShieldingVerificationManager
                                """);
         if (!Db.HasColumn(connection, "ShieldingVerifications", "SourceCalibrationDue"))
             Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN SourceCalibrationDue TEXT"); // phase 6
+
+        // Phase 8: barrier sections, stable point keys, inspection items, voids and photos (architecture.md D27).
+        foreach (var (column, type) in BarrierSectionColumns)
+            if (!Db.HasColumn(connection, "ShieldingVerificationBarriers", column))
+                Db.Execute(connection, $"ALTER TABLE ShieldingVerificationBarriers ADD COLUMN {column} {type}");
+        if (!Db.HasColumn(connection, "ShieldingVerificationPoints", "PointKey"))
+            Db.Execute(connection, "ALTER TABLE ShieldingVerificationPoints ADD COLUMN PointKey TEXT");
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS ShieldingInspectionItems (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   VerificationID  INTEGER NOT NULL,
+                                   BarrierKey  TEXT NOT NULL,
+                                   ItemCode  TEXT NOT NULL,
+                                   ItemName  TEXT,
+                                   Result  TEXT,
+                                   Notes  TEXT,
+                                   SortOrder  INTEGER NOT NULL DEFAULT 0);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS ShieldingVoids (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   VerificationID  INTEGER NOT NULL,
+                                   VoidKey  TEXT NOT NULL,
+                                   BarrierKey  TEXT NOT NULL,
+                                   Label  TEXT,
+                                   X  REAL,
+                                   Y  REAL,
+                                   HeightAboveFloor  REAL,
+                                   Description  TEXT,
+                                   Reading  REAL,
+                                   ApproximateSize  TEXT,
+                                   Notes  TEXT,
+                                   SortOrder  INTEGER NOT NULL DEFAULT 0);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS ShieldingVerificationPhotos (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   VerificationID  INTEGER NOT NULL,
+                                   OwnerKind  TEXT NOT NULL,
+                                   BarrierKey  TEXT,
+                                   OwnerKey  TEXT,
+                                   FilePath  TEXT NOT NULL,
+                                   Caption  TEXT,
+                                   SortOrder  INTEGER NOT NULL DEFAULT 0,
+                                   AddedDate  TEXT);
+                               """);
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerifications_DesignID ON ShieldingVerifications(DesignID)");
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerifications_UnitID ON ShieldingVerifications(UnitID)");
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationBarriers_VerificationID ON ShieldingVerificationBarriers(VerificationID)");
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationPoints_VerificationID ON ShieldingVerificationPoints(VerificationID)");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingInspectionItems_VerificationID ON ShieldingInspectionItems(VerificationID)");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVoids_VerificationID ON ShieldingVoids(VerificationID)");
+        Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationPhotos_VerificationID ON ShieldingVerificationPhotos(VerificationID)");
+
+        // Photos staged by an editor that never saved (a crash) are removed after a week.
+        try { VerificationPhotoStore.CleanStaleStaging(TimeSpan.FromDays(7)); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { LogService.Warn("Could not clean staged verification photos", e); }
     }
+
+    /// <summary>Nullable section columns added to <c>ShieldingVerificationBarriers</c> in Phase 8.</summary>
+    internal static readonly (string Column, string Type)[] BarrierSectionColumns =
+    {
+        ("ThicknessResult", "TEXT"), ("InspectionStage", "TEXT"), ("InspectionHeight", "REAL"), ("InspectionFullHeight", "INTEGER"),
+        ("InspectionResult", "TEXT"), ("VoidTestResult", "TEXT"), ("VoidTestMethod", "TEXT"), ("VoidTestCoverage", "TEXT"),
+        ("VoidBaseline", "REAL"), ("VoidThresholdFactor", "REAL"), ("VoidThreshold", "REAL")
+    };
 
     // ------------------------------------------------------------------ reading
 
@@ -131,19 +193,50 @@ public static class ShieldingVerificationManager
     };
 
     private const string BarrierColumns =
-        "ID, VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness, RequiredLeadEquivalent, Result, ResultReason, Notes";
+        "ID, VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness, RequiredLeadEquivalent, Result, ResultReason, Notes, " +
+        "ThicknessResult, InspectionStage, InspectionHeight, InspectionFullHeight, InspectionResult, VoidTestResult, VoidTestMethod, " +
+        "VoidTestCoverage, VoidBaseline, VoidThresholdFactor, VoidThreshold";
 
     private static ShieldingVerificationBarrier ReadBarrier(SqliteDataReader r) => new()
     {
         Id = r.Int(0), VerificationId = r.Int(1) ?? 0, BarrierKey = r.Str(2) ?? string.Empty, BarrierName = r.Str(3),
         Material = r.Str(4), SpecifiedThickness = r.Str(5), RequiredLeadEquivalent = r.Real(6), Result = r.Str(7),
-        ResultReason = r.Str(8), Notes = r.Str(9)
+        ResultReason = r.Str(8), Notes = r.Str(9),
+        ThicknessResult = r.Str(10), InspectionStage = r.Str(11), InspectionHeight = r.Real(12), InspectionFullHeight = r.Bool(13) ?? false,
+        InspectionResult = r.Str(14), VoidTestResult = r.Str(15), VoidTestMethod = r.Str(16), VoidTestCoverage = r.Str(17),
+        VoidBaseline = r.Real(18), VoidThresholdFactor = r.Real(19), VoidThreshold = r.Real(20)
+    };
+
+    private const string InspectionColumns = "ID, VerificationID, BarrierKey, ItemCode, ItemName, Result, Notes, SortOrder";
+
+    private static ShieldingInspectionItem ReadInspection(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), VerificationId = r.Int(1) ?? 0, BarrierKey = r.Str(2) ?? string.Empty, ItemCode = r.Str(3) ?? string.Empty,
+        ItemName = r.Str(4), Result = r.Str(5), Notes = r.Str(6), SortOrder = r.Int(7) ?? 0
+    };
+
+    private const string VoidColumns =
+        "ID, VerificationID, VoidKey, BarrierKey, Label, X, Y, HeightAboveFloor, Description, Reading, ApproximateSize, Notes, SortOrder";
+
+    private static ShieldingVoid ReadVoid(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), VerificationId = r.Int(1) ?? 0, VoidKey = r.Str(2) ?? ShieldingVoid.NewKey(), BarrierKey = r.Str(3) ?? string.Empty,
+        Label = r.Str(4), X = r.Real(5), Y = r.Real(6), HeightAboveFloor = r.Real(7), Description = r.Str(8), Reading = r.Real(9),
+        ApproximateSize = r.Str(10), Notes = r.Str(11), SortOrder = r.Int(12) ?? 0
+    };
+
+    private const string PhotoColumns = "ID, VerificationID, OwnerKind, BarrierKey, OwnerKey, FilePath, Caption, SortOrder, AddedDate";
+
+    private static ShieldingVerificationPhoto ReadPhoto(SqliteDataReader r) => new()
+    {
+        Id = r.Int(0), VerificationId = r.Int(1) ?? 0, OwnerKind = r.Str(2) ?? PhotoOwnerKinds.Verification, BarrierKey = r.Str(3),
+        OwnerKey = r.Str(4), FilePath = r.Str(5) ?? string.Empty, Caption = r.Str(6), SortOrder = r.Int(7) ?? 0, AddedDate = r.Date(8)
     };
 
     private const string PointColumns =
         "ID, VerificationID, BarrierKey, Label, X, Y, SourceDistance, DetectorDistance, OpenDistance, OpenReading, ShieldedReading, " +
         "PointBackground, CountTimeSeconds, Notes, SortOrder, Transmission, InferredLeadEquivalent, SpecifiedLeadEquivalent, " +
-        "BelowDetection, MeetsRequired, Result, ResultReason";
+        "BelowDetection, MeetsRequired, Result, ResultReason, PointKey";
 
     private static ShieldingVerificationPoint ReadPoint(SqliteDataReader r) => new()
     {
@@ -152,7 +245,7 @@ public static class ShieldingVerificationManager
         OpenReading = r.Real(9), ShieldedReading = r.Real(10), PointBackground = r.Real(11), CountTimeSeconds = r.Real(12),
         Notes = r.Str(13), SortOrder = r.Int(14) ?? 0, Transmission = r.Real(15), InferredLeadEquivalent = r.Real(16),
         SpecifiedLeadEquivalent = r.Real(17), BelowDetection = r.Bool(18) ?? false, MeetsRequired = r.Bool(19),
-        Result = r.Str(20), ResultReason = r.Str(21)
+        Result = r.Str(20), ResultReason = r.Str(21), PointKey = r.Str(22) ?? ShieldingVoid.NewKey()
     };
 
     /// <summary>Every verification of a design (without barriers and points), newest survey first.</summary>
@@ -176,16 +269,30 @@ public static class ShieldingVerificationManager
             ReadBarrier, ("$id", id));
         v.Points = Db.Query(connection, $"SELECT {PointColumns} FROM ShieldingVerificationPoints WHERE VerificationID = $id ORDER BY SortOrder, ID",
             ReadPoint, ("$id", id));
+        v.InspectionItems = Db.Query(connection, $"SELECT {InspectionColumns} FROM ShieldingInspectionItems WHERE VerificationID = $id ORDER BY SortOrder, ID",
+            ReadInspection, ("$id", id));
+        v.Voids = Db.Query(connection, $"SELECT {VoidColumns} FROM ShieldingVoids WHERE VerificationID = $id ORDER BY SortOrder, ID",
+            ReadVoid, ("$id", id));
+        v.Photos = Db.Query(connection, $"SELECT {PhotoColumns} FROM ShieldingVerificationPhotos WHERE VerificationID = $id ORDER BY SortOrder, ID",
+            ReadPhoto, ("$id", id));
         return v;
     }
 
-    /// <summary>Verification barriers seeded from a design's barriers (one per design barrier, keyed by wall id or name).</summary>
-    public static List<ShieldingVerificationBarrier> BarriersFromDesign(ShieldingDesign design) =>
-        design.Barriers
+    /// <summary>
+    /// Verification barriers seeded from a design's barriers (one per design barrier, keyed by wall id or name), with
+    /// the default inspection height: full height for nuclear medicine (the design's method, or
+    /// <paramref name="nuclearMedicine"/> when given), else 2.1 m.
+    /// </summary>
+    public static List<ShieldingVerificationBarrier> BarriersFromDesign(ShieldingDesign design, bool? nuclearMedicine = null)
+    {
+        var barriers = design.Barriers
             .Select(ShieldingVerificationBarrier.From)
             .Where(b => b.BarrierKey.Length > 0)
             .GroupBy(b => b.BarrierKey).Select(g => g.First())
             .ToList();
+        foreach (var b in barriers) b.UseDefaultInspectionHeight(nuclearMedicine ?? design.IsNm);
+        return barriers;
+    }
 
     // ------------------------------------------------------------------ writing
 
@@ -267,8 +374,7 @@ public static class ShieldingVerificationManager
                                         Version = $version, SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, ModifiedDate = $modified
                                     WHERE ID = $id
                                     """, parameters.Append(("$id", (object?)v.Id)).ToArray());
-            Db.Execute(transaction, "DELETE FROM ShieldingVerificationBarriers WHERE VerificationID = $id", ("$id", v.Id));
-            Db.Execute(transaction, "DELETE FROM ShieldingVerificationPoints WHERE VerificationID = $id", ("$id", v.Id));
+            DeleteRows(transaction, "VerificationID = $id", ("$id", v.Id));
         }
 
         v.ModifiedDate = now;
@@ -278,11 +384,17 @@ public static class ShieldingVerificationManager
             b.VerificationId = id;
             Db.Execute(transaction, """
                                     INSERT INTO ShieldingVerificationBarriers (VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness,
-                                        RequiredLeadEquivalent, Result, ResultReason, Notes)
-                                    VALUES ($v, $key, $name, $mat, $spec, $req, $result, $reason, $notes)
+                                        RequiredLeadEquivalent, Result, ResultReason, Notes, ThicknessResult, InspectionStage, InspectionHeight,
+                                        InspectionFullHeight, InspectionResult, VoidTestResult, VoidTestMethod, VoidTestCoverage, VoidBaseline,
+                                        VoidThresholdFactor, VoidThreshold)
+                                    VALUES ($v, $key, $name, $mat, $spec, $req, $result, $reason, $notes, $thick, $stage, $height,
+                                        $full, $insp, $vres, $vmethod, $vcover, $vbase, $vfactor, $vthresh)
                                     """,
                 ("$v", id), ("$key", b.BarrierKey), ("$name", b.BarrierName), ("$mat", b.Material), ("$spec", b.SpecifiedThickness),
-                ("$req", b.RequiredLeadEquivalent), ("$result", b.Result), ("$reason", b.ResultReason), ("$notes", b.Notes));
+                ("$req", b.RequiredLeadEquivalent), ("$result", b.Result), ("$reason", b.ResultReason), ("$notes", b.Notes),
+                ("$thick", b.ThicknessResult), ("$stage", b.InspectionStage), ("$height", b.InspectionHeight), ("$full", b.InspectionFullHeight),
+                ("$insp", b.InspectionResult), ("$vres", b.VoidTestResult), ("$vmethod", b.VoidTestMethod), ("$vcover", b.VoidTestCoverage),
+                ("$vbase", b.VoidBaseline), ("$vfactor", b.VoidThresholdFactor), ("$vthresh", b.VoidThreshold));
             b.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
 
@@ -294,16 +406,59 @@ public static class ShieldingVerificationManager
             Db.Execute(transaction, """
                                     INSERT INTO ShieldingVerificationPoints (VerificationID, BarrierKey, Label, X, Y, SourceDistance, DetectorDistance,
                                         OpenDistance, OpenReading, ShieldedReading, PointBackground, CountTimeSeconds, Notes, SortOrder, Transmission,
-                                        InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, Result, ResultReason)
+                                        InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, Result, ResultReason, PointKey)
                                     VALUES ($v, $key, $label, $x, $y, $sd, $dd, $od, $open, $shielded, $bkg, $count, $notes, $order, $b,
-                                        $inferred, $spec, $below, $meets, $result, $reason)
+                                        $inferred, $spec, $below, $meets, $result, $reason, $pkey)
                                     """,
                 ("$v", id), ("$key", p.BarrierKey), ("$label", p.Label), ("$x", p.X), ("$y", p.Y), ("$sd", p.SourceDistance),
                 ("$dd", p.DetectorDistance), ("$od", p.OpenDistance), ("$open", p.OpenReading), ("$shielded", p.ShieldedReading),
                 ("$bkg", p.PointBackground), ("$count", p.CountTimeSeconds), ("$notes", p.Notes), ("$order", p.SortOrder),
                 ("$b", p.Transmission), ("$inferred", p.InferredLeadEquivalent), ("$spec", p.SpecifiedLeadEquivalent),
-                ("$below", p.BelowDetection), ("$meets", p.MeetsRequired), ("$result", p.Result), ("$reason", p.ResultReason));
+                ("$below", p.BelowDetection), ("$meets", p.MeetsRequired), ("$result", p.Result), ("$reason", p.ResultReason),
+                ("$pkey", p.PointKey));
             p.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        }
+
+        // Inspection items with an answer or a note; one row per barrier and item.
+        v.InspectionItems = v.InspectionItems.Where(i => i.HasContent)
+            .GroupBy(i => (i.BarrierKey, i.ItemCode)).Select(g => g.Last()).ToList();
+        foreach (var item in v.InspectionItems)
+        {
+            item.VerificationId = id;
+            item.ItemName ??= InspectionItems.Find(item.ItemCode)?.Name;
+            item.SortOrder = InspectionItems.All.Select(i => i.Code).ToList().IndexOf(item.ItemCode) is var index and >= 0 ? index : 99;
+            Db.Execute(transaction, """
+                                    INSERT INTO ShieldingInspectionItems (VerificationID, BarrierKey, ItemCode, ItemName, Result, Notes, SortOrder)
+                                    VALUES ($v, $key, $code, $name, $result, $notes, $order)
+                                    """,
+                ("$v", id), ("$key", item.BarrierKey), ("$code", item.ItemCode), ("$name", item.ItemName), ("$result", item.Result),
+                ("$notes", item.Notes), ("$order", item.SortOrder));
+            item.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        }
+
+        order = 0;
+        foreach (var x in v.Voids)
+        {
+            x.VerificationId = id;
+            x.SortOrder = order++;
+            Db.Execute(transaction, """
+                                    INSERT INTO ShieldingVoids (VerificationID, VoidKey, BarrierKey, Label, X, Y, HeightAboveFloor, Description, Reading,
+                                        ApproximateSize, Notes, SortOrder)
+                                    VALUES ($v, $vk, $key, $label, $x, $y, $h, $desc, $reading, $size, $notes, $order)
+                                    """,
+                ("$v", id), ("$vk", x.VoidKey), ("$key", x.BarrierKey), ("$label", x.Label), ("$x", x.X), ("$y", x.Y),
+                ("$h", x.HeightAboveFloor), ("$desc", x.Description), ("$reading", x.Reading), ("$size", x.ApproximateSize),
+                ("$notes", x.Notes), ("$order", x.SortOrder));
+            x.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+        }
+
+        order = 0;
+        foreach (var photo in v.Photos)
+        {
+            photo.VerificationId = id;
+            photo.SortOrder = order++;
+            photo.AddedDate ??= now;
+            InsertPhoto(transaction, photo);
         }
 
         var entityId = id.ToString(CultureInfo.InvariantCulture);
@@ -327,6 +482,10 @@ public static class ShieldingVerificationManager
                 ("Background", Num(stored.Background), Num(v.Background)),
                 ("XrayKvp", Num(stored.XrayKvp), Num(v.XrayKvp)),
                 ("Points", Num(stored.Points.Count), Num(v.Points.Count)),
+                ("Voids", Num(stored.Voids.Count), Num(v.Voids.Count)),
+                ("Photos", Num(stored.Photos.Count), Num(v.Photos.Count)),
+                ("FailedInspectionItems", FailedItems(stored), FailedItems(v)),
+                ("BarrierResults", BarrierSummary(stored), BarrierSummary(v)),
                 ("Notes", stored.Notes, v.Notes)
             }, now);
             if (stored.IsSigned)
@@ -340,9 +499,52 @@ public static class ShieldingVerificationManager
         transaction.Commit();
         v.AmendmentReason = null;
 
-        // Every failed barrier of a completed verification is followed up until it is resolved (architecture.md D26).
+        PlacePhotos(v);
+
+        // Every failed barrier and every void of a completed verification is followed up until it is resolved
+        // (architecture.md D26, D27).
         if (v.IsComplete) TestIssues.OpenForVerification(v, now);
     }
+
+    private static void InsertPhoto(SqliteTransaction transaction, ShieldingVerificationPhoto photo)
+    {
+        Db.Execute(transaction, """
+                                INSERT INTO ShieldingVerificationPhotos (VerificationID, OwnerKind, BarrierKey, OwnerKey, FilePath, Caption, SortOrder, AddedDate)
+                                VALUES ($v, $kind, $key, $owner, $path, $caption, $order, $added)
+                                """,
+            ("$v", photo.VerificationId), ("$kind", photo.OwnerKind), ("$key", photo.BarrierKey), ("$owner", photo.OwnerKey),
+            ("$path", photo.FilePath), ("$caption", photo.Caption), ("$order", photo.SortOrder), ("$added", photo.AddedDate));
+        photo.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+    }
+
+    /// <summary>
+    /// After a save: moves staged photos into the verification's folder (updating their stored paths) and, unless
+    /// the verification is signed, deletes files no photo refers to any more. Signed verifications keep removed photos'
+    /// files, so an amendment never destroys what an earlier version showed.
+    /// </summary>
+    private static void PlacePhotos(ShieldingVerification v)
+    {
+        var moved = VerificationPhotoStore.MoveIntoPlace(v);
+        if (moved.Count > 0)
+        {
+            using var connection = Db.Open();
+            using var transaction = connection.BeginTransaction();
+            foreach (var photo in moved)
+                Db.Execute(transaction, "UPDATE ShieldingVerificationPhotos SET FilePath = $path WHERE ID = $id", ("$path", photo.FilePath), ("$id", photo.Id));
+            transaction.Commit();
+        }
+
+        if (!v.IsSigned) VerificationPhotoStore.RemoveUnreferenced(v);
+    }
+
+    private static string? FailedItems(ShieldingVerification v)
+    {
+        var failed = v.InspectionItems.Where(i => i.Result == InspectionItemResults.Fail).Select(i => $"{i.BarrierKey}:{i.ItemCode}").ToList();
+        return failed.Count == 0 ? null : string.Join(", ", failed);
+    }
+
+    private static string? BarrierSummary(ShieldingVerification v) =>
+        v.Barriers.Count == 0 ? null : string.Join("; ", v.Barriers.Select(b => $"{b.Label}={b.Result}"));
 
     private static void Validate(ShieldingVerification v)
     {
@@ -356,6 +558,30 @@ public static class ShieldingVerificationManager
         if (v.ReferenceTolerancePercent < 0) throw new ArgumentException("The reference tolerance can't be negative.");
         foreach (var p in v.Points)
             if (string.IsNullOrWhiteSpace(p.BarrierKey)) throw new ArgumentException("Every point belongs to a barrier.");
+        foreach (var item in v.InspectionItems)
+        {
+            if (string.IsNullOrWhiteSpace(item.BarrierKey)) throw new ArgumentException("Every inspection item belongs to a barrier.");
+            if (InspectionItems.Find(item.ItemCode) is null) throw new ArgumentException($"Unknown inspection item '{item.ItemCode}'.");
+            if (item.Result is { } r && !InspectionItemResults.All.Contains(r)) throw new ArgumentException($"Unknown inspection answer '{r}'.");
+        }
+
+        foreach (var b in v.Barriers)
+        {
+            if (b.InspectionStage is { } stage && !InspectionStages.All.Contains(stage)) throw new ArgumentException($"Unknown inspection stage '{stage}'.");
+            if (b.VoidTestResult is { } vr && !VoidTestResults.All.Contains(vr)) throw new ArgumentException($"Unknown void test result '{vr}'.");
+            if (b.VoidTestMethod is { } vm && !VoidTestMethods.All.Contains(vm)) throw new ArgumentException($"Unknown void test method '{vm}'.");
+            if (b.VoidTestCoverage is { } vc && !VoidTestCoverages.All.Contains(vc)) throw new ArgumentException($"Unknown void test coverage '{vc}'.");
+            if (b.InspectionHeight is <= 0) throw new ArgumentException($"{b.Label}: the inspection height must be above zero.");
+            if (b.VoidThresholdFactor is <= 1) throw new ArgumentException($"{b.Label}: the void threshold must be more than 1 × the baseline.");
+        }
+
+        foreach (var x in v.Voids)
+            if (string.IsNullOrWhiteSpace(x.BarrierKey)) throw new ArgumentException("Every void belongs to a barrier.");
+        foreach (var photo in v.Photos)
+        {
+            if (!PhotoOwnerKinds.All.Contains(photo.OwnerKind)) throw new ArgumentException($"Unknown photo owner '{photo.OwnerKind}'.");
+            if (string.IsNullOrWhiteSpace(photo.FilePath)) throw new ArgumentException("A photo needs a file.");
+        }
     }
 
     private static string? Num(double? d) => d?.ToString("0.####", CultureInfo.InvariantCulture);
@@ -390,31 +616,54 @@ public static class ShieldingVerificationManager
         if (v is null) return;
         if (v.IsSigned) throw new InvalidOperationException("A signed verification can't be deleted.");
 
-        using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
-        DeleteRows(transaction, "VerificationID = $id", ("$id", id));
-        Db.Execute(transaction, "DELETE FROM ShieldingVerifications WHERE ID = $id", ("$id", id));
-        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
-        transaction.Commit();
+        using (var connection = Db.Open())
+        using (var transaction = connection.BeginTransaction())
+        {
+            DeleteRows(transaction, "VerificationID = $id", ("$id", id));
+            Db.Execute(transaction, "DELETE FROM ShieldingVerifications WHERE ID = $id", ("$id", id));
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
+            transaction.Commit();
+        }
+
+        VerificationPhotoStore.DeleteFolder(id);
     }
 
-    /// <summary>Removes every verification of a design (when the design is deleted), inside the caller's transaction.</summary>
-    public static void DeleteForDesign(SqliteTransaction transaction, int designId) =>
+    /// <summary>
+    /// Removes every verification of a design (when the design is deleted), inside the caller's transaction. Returns
+    /// their IDs: once the caller has committed, pass them to <see cref="VerificationPhotoStore.DeleteFolders"/>.
+    /// </summary>
+    public static List<int> DeleteForDesign(SqliteTransaction transaction, int designId) =>
         DeleteWhere(transaction, "DesignID = $d", ("$d", designId));
 
-    /// <summary>Removes every verification of a unit (when the unit is deleted), inside the caller's transaction.</summary>
-    public static void DeleteForUnit(SqliteTransaction transaction, int unitId) =>
+    /// <summary>
+    /// Removes every verification of a unit (when the unit is deleted), inside the caller's transaction. Returns
+    /// their IDs: once the caller has committed, pass them to <see cref="VerificationPhotoStore.DeleteFolders"/>.
+    /// </summary>
+    public static List<int> DeleteForUnit(SqliteTransaction transaction, int unitId) =>
         DeleteWhere(transaction, "UnitID = $u", ("$u", unitId));
 
-    private static void DeleteWhere(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
+    private static List<int> DeleteWhere(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
     {
+        var ids = new List<int>();
+        using (var command = Db.Command(transaction.Connection!, $"SELECT ID FROM ShieldingVerifications WHERE {where}", parameter))
+        {
+            command.Transaction = transaction;
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) ids.Add(reader.GetInt32(0));
+        }
+
         DeleteRows(transaction, $"VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
         Db.Execute(transaction, $"DELETE FROM ShieldingVerifications WHERE {where}", parameter);
+        return ids;
     }
 
     private static void DeleteRows(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
     {
-        Db.Execute(transaction, $"DELETE FROM ShieldingVerificationBarriers WHERE {where}", parameter);
-        Db.Execute(transaction, $"DELETE FROM ShieldingVerificationPoints WHERE {where}", parameter);
+        foreach (var table in new[]
+                 {
+                     "ShieldingVerificationBarriers", "ShieldingVerificationPoints", "ShieldingInspectionItems", "ShieldingVoids",
+                     "ShieldingVerificationPhotos"
+                 })
+            Db.Execute(transaction, $"DELETE FROM {table} WHERE {where}", parameter);
     }
 }

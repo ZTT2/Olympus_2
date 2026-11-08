@@ -121,8 +121,9 @@ public static class TestIssues
     }
 
     /// <summary>
-    /// Opens a follow-up for each failed barrier of a completed shielding verification that doesn't have one yet
-    /// (SessionID 0, <see cref="VerificationTestId"/>). Returns how many were opened.
+    /// Opens a follow-up for each void and each failed barrier of a completed shielding verification that doesn't
+    /// have one yet (SessionID 0, <see cref="VerificationVoidTestId"/> / <see cref="VerificationTestId"/>). A barrier
+    /// that fails only because of voids gets no barrier follow-up of its own. Returns how many were opened.
     /// </summary>
     public static int OpenForVerification(Shielding.ShieldingVerification verification, DateTime now)
     {
@@ -132,13 +133,28 @@ public static class TestIssues
         using var transaction = connection.BeginTransaction();
         foreach (var barrier in verification.Barriers)
         {
+            var voids = verification.VoidsFor(barrier).ToList();
+            for (var i = 0; i < voids.Count; i++)
+                if (Open(VerificationVoidTestId(verificationId, voids[i].VoidKey),
+                        $"Shielding verification · {barrier.Label} · void {voids[i].DisplayName(i)}"))
+                    opened++;
+
+            // A barrier that fails only because of voids is followed up through the voids' own follow-ups.
             if (barrier.Result != Shielding.VerificationResults.Fail) continue;
-            var testId = VerificationTestId(verificationId, barrier.BarrierKey);
+            var onlyVoids = voids.Count > 0 && barrier.ThicknessResult != Shielding.VerificationResults.Fail &&
+                            barrier.InspectionResult != Shielding.VerificationResults.Fail;
+            if (onlyVoids) continue;
+            if (Open(VerificationTestId(verificationId, barrier.BarrierKey), $"Shielding verification · {barrier.Label}")) opened++;
+        }
+
+        transaction.Commit();
+        return opened;
+
+        bool Open(string testId, string name)
+        {
             var existing = Db.ScalarLong(transaction,
                 "SELECT COUNT(*) FROM TestIssues WHERE SessionID = 0 AND TestID = $t", ("$t", testId));
-            if (existing > 0) continue;
-
-            var name = $"Shielding verification · {barrier.Label}";
+            if (existing > 0) return false;
             Db.Execute(transaction, """
                                     INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate, VerificationID)
                                     VALUES (0, $t, $n, $sev, $opened, $v)
@@ -147,12 +163,13 @@ public static class TestIssues
             var issueId = Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "TestName", null, name, now);
-            opened++;
+            return true;
         }
-
-        transaction.Commit();
-        return opened;
     }
+
+    /// <summary>The TestID of a void's follow-up (unique with SessionID 0; the void key survives saves).</summary>
+    public static string VerificationVoidTestId(int verificationId, string voidKey) =>
+        $"verification:{verificationId.ToString(CultureInfo.InvariantCulture)}:void:{voidKey}";
 
     /// <summary>Records who is responsible, when the site was told, and the severity. Blank values clear the field.</summary>
     public static void Update(int issueId, string severity, string? responsible, DateTime? notifiedDate)

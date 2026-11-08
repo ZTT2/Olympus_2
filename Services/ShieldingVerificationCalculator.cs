@@ -300,9 +300,10 @@ public static class ShieldingVerificationCalculator
     // ------------------------------------------------------------------ the whole verification
 
     /// <summary>
-    /// Evaluates every point, then each barrier (the worst of its points; none = Not tested) and the verification
-    /// (the worst barrier; an untested barrier or no barriers makes it Incomplete). <paramref name="design"/>
-    /// supplies the tube output for the x-ray cross-check.
+    /// Evaluates every point, then each barrier's sections — Thickness (the worst of its points; none = Not tested),
+    /// Inspection and Void test (<see cref="ShieldingVerificationSections"/>) — and the barrier as the worst of its
+    /// tested sections (any void fails it), then the verification (the worst barrier; an untested barrier or no
+    /// barriers makes it Incomplete). <paramref name="design"/> supplies the tube output for the x-ray cross-check.
     /// </summary>
     public static void Evaluate(ShieldingVerification v, ShieldingDesign? design = null)
     {
@@ -315,16 +316,27 @@ public static class ShieldingVerificationCalculator
             foreach (var p in points)
                 Apply(p, EvaluatePoint(v, barrier, p, energy, problem, tubeOutput));
 
+            SectionResult thickness;
             if (points.Count == 0)
             {
-                barrier.Result = VerificationResults.NotTested;
-                barrier.ResultReason = "No points measured.";
-                continue;
+                thickness = new SectionResult(VerificationResults.NotTested, "No points measured.");
+            }
+            else
+            {
+                var worst = points.OrderBy(p => VerificationResults.Rank(p.Result)).ThenBy(p => p.InferredLeadEquivalent ?? double.MaxValue).First();
+                thickness = new SectionResult(worst.Result ?? VerificationResults.Incomplete,
+                    points.Count == 1 ? worst.ResultReason ?? "" : $"{PointName(worst, points)}: {worst.ResultReason}");
             }
 
-            var worst = points.OrderBy(p => VerificationResults.Rank(p.Result)).ThenBy(p => p.InferredLeadEquivalent ?? double.MaxValue).First();
-            barrier.Result = worst.Result;
-            barrier.ResultReason = points.Count == 1 ? worst.ResultReason : $"{PointName(worst, points)}: {worst.ResultReason}";
+            var inspection = ShieldingVerificationSections.EvaluateInspection(barrier, v.InspectionFor(barrier));
+            var voidTest = ShieldingVerificationSections.EvaluateVoidTest(v, barrier, points, v.VoidsFor(barrier).ToList(), energy, tubeOutput);
+            barrier.ThicknessResult = thickness.Result;
+            barrier.InspectionResult = inspection.Result;
+            barrier.VoidThreshold = voidTest.Threshold;
+
+            var combined = ShieldingVerificationSections.Combine(thickness, inspection, voidTest.Section);
+            barrier.Result = combined.Result;
+            barrier.ResultReason = combined.Reason;
         }
 
         foreach (var orphan in v.Points.Where(p => v.Barriers.All(b => b.BarrierKey != p.BarrierKey)))
