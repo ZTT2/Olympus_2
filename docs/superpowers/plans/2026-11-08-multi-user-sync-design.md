@@ -1,9 +1,11 @@
 # Multi-user sync — replacement design (Stage 0)
 
-**Status:** draft 2 by Daedalus, 8 Nov 2026. Revised from Baboogash's difficulty and risk review (OLY-20,
-3 blockers, 7 majors) and Mohammed's testability review (OLY-21, 5 blockers). Both reviews were *accept
-with changes*. Every finding is accepted; §21 maps each finding to the section that answers it, and
-lists the two places where draft 2 chose differently from a reviewer's suggestion. Replaces the lost
+**Status:** draft 3 by Daedalus, 8 Nov 2026 — **accepted for Stage 1** by both reviewers once the draft 3
+additions are in. Draft 2 was revised from Baboogash's difficulty and risk review (OLY-20, 3 blockers,
+7 majors) and Mohammed's testability review (OLY-21, 5 blockers); both were *accept with changes*. Draft
+3 adds the conditions from their confirmation passes (OLY-25, OLY-26). Every finding is accepted; §21
+maps each finding to the section that answers it, and lists the two places where draft 2 chose
+differently from a reviewer's suggestion. Replaces the lost
 "multi-user plan". Builds on Atticus's implementation plan (OLY-16 `plan`). No application code is
 written in Stage 0.
 
@@ -140,8 +142,8 @@ links) and path columns that a name search can't find are all declared on purpos
 | Table | Columns | Purpose |
 |---|---|---|
 | `SyncOutbox` | TableName, RowUid (PK pair), ChangedAt (UTC text, ms), LocalVersion, BaseSeq, State (`Pending` / `Blocked`), BlockReason | One row per changed record (or aggregate root) not yet accepted; coalesces repeated edits. `BaseSeq` = the server sequence number the edit was based on, captured at the first change. `LocalVersion` is incremented by every trigger hit (§6.2). `Blocked`: held, not sent (duplicate, parent duplicate, upgrade required). |
-| `SyncDeleteMarkers` | TableName, RowUid (PK pair), ParentTable, ParentUid, DeletedAt, BaseSeq, PushedSeq | A deleted record that the server knows. `ParentUid` (looked up by the trigger while the parent still exists) lets the push packer form delete groups (§8.4). Removed when `LastPulledSeq ≥ PushedSeq` (§6.3). |
-| `SyncRowState` | TableName, RowUid (PK pair), Seq, UpdatedAt, UpdatedBy | The server version this installation has for each record. No row = never accepted by the server. |
+| `SyncDeleteMarkers` | TableName, RowUid (PK pair), LocalRowId, ParentTable, ParentUid, DeletedAt, BaseSeq, PushedSeq | A deleted record that the server knows. `ParentUid` (found from the deleted row's own foreign-key value, §5.1) lets the push packer form delete groups (§8.4). `LocalRowId` lets a child deleted after its parent find the parent's Uid. Removed when `LastPulledSeq ≥ PushedSeq` (§6.3). |
+| `SyncRowState` | TableName, RowUid (PK pair), Seq, UpdatedAt, UpdatedBy, AcceptedHash | The server version this installation has for each record. No row = never accepted by the server. `AcceptedHash` = SHA-256 of the canonical payload (the §16.4 projection) last accepted, lost to or pulled; the packer uses it to drop no-op changes (§6.2). |
 | `SyncApplying` | one row, only inside the applier's transaction | Triggers check `NOT EXISTS (SELECT 1 FROM SyncApplying)`, so pulled changes are not echoed back. Rules in §5.1. |
 | `SyncInbox` | Seq, TableName, RowUid, Payload, Reason | Pulled changes that can't be applied yet (missing required parent) — retried after each batch. |
 | `SyncUnresolvedLinks` | TableName, RowUid, Column, TargetUid | Optional links to rows this installation doesn't have (e.g. a client device and `TestInstruments`); resolved when the target arrives. |
@@ -197,7 +199,18 @@ databases; the migration test reports the time for a 50 k-row audit log (loose b
     `verification:<uid>:…`, never the local row ID form; F3), so two installations opening the same
     follow-up make one record.
 * Because both installations compute the same Uid, the second seeded copy **is** the same record: a
-  pulled row whose Uid matches a local row updates it. Nothing else is needed.
+  pulled row whose Uid matches a local row updates it.
+* **Deterministic seed payloads (Stage 1b).** A seed writes fixed values in its audit-style columns:
+  `CreatedBy` / `PublishedBy` = `'system'`, `CreatedDate` / `PublishedDate` = a fixed date per seed (the
+  date of the commit that adds it). Two installations that seed the same row then push the same payload,
+  and the server answers `accepted` without a new `Seq` (§6.2). Databases seeded **before** Stage 1b
+  still hold real dates under the backfilled deterministic Uid, so the payloads can differ; §8.3 defines
+  that case (the first copy on the server wins).
+* **`Admin` is seeded only into an empty `Users` table on a database that is not joined.** Today
+  `SeedDefaultAdministrator` (`DatabaseSchema.cs:188`) seeds `Admin` with the default password whenever
+  no user is named `Admin`, so a database whose `Admin` was renamed gets a new default `Admin` at every
+  start. From Stage 3a that row would be pushed to every installation. Stage 1b changes the condition;
+  a guard test uses the hand-written fixture's renamed `Admin` (§16.6) and asserts that no user is added.
 * **No adoption by natural key.** Draft 1 let a pulled row take over a never-pushed local row with the
   same natural key. That pre-empted the duplicate rule (§8.5): an offline site "North" could be taken
   over silently, without a conflict row. A natural-key match with a **different** Uid is always a
@@ -230,8 +243,16 @@ Per synced table, generated from the catalogue:
 * **Roots: `AFTER DELETE`** (`sync_<T>_ad`), guarded, with the two marker rules:
   * **M1 — never accepted:** no `SyncRowState` row → delete the outbox row only; **no marker**. A
     record that the server never saw needs no delete.
-  * Otherwise: delete the outbox row and insert a marker with `BaseSeq` and `ParentUid` (looked up
-    through the catalogue's parent link while the parent still exists).
+  * Otherwise: delete the outbox row and insert a marker with `BaseSeq`, `LocalRowId = OLD.ID` and
+    `ParentUid`.
+  * **`ParentUid` comes from the deleted row's `OLD.<FkColumn>`**, never from a search for a parent row
+    that may be gone: an `ON DELETE CASCADE` foreign key deletes the parent before the child, so the
+    child's trigger can't find the parent row. The generated lookup is
+    `COALESCE((SELECT Uid FROM <Parent> WHERE ID = OLD.<Fk>), (SELECT RowUid FROM SyncDeleteMarkers WHERE
+    TableName = '<Parent>' AND LocalRowId = OLD.<Fk> ORDER BY DeletedAt DESC LIMIT 1))`. The catalogue
+    lists which links have `ON DELETE CASCADE`.
+  * A marker with a NULL `ParentUid` while `OLD.<Fk>` is not NULL/0 is a bug. The Stage 1c test deletes
+    every aggregate in both orders (parent first, children first) and asserts that no such marker exists.
 * **Rule M2 — same-Uid re-insert:** a manager that deletes and re-inserts the same logical record with
   the same Uid (`TestIssues`, `ImageAnnotations` per slice, `TestIntervals` after a reset) must end
   with an upsert, not a delete. The insert trigger removes the marker for that Uid (step 2 above), so
@@ -241,6 +262,10 @@ Per synced table, generated from the catalogue:
   triggers that mark the **root** changed (root Uid looked up through the parent link; skipped if the
   root is already gone — children are deleted before the root in every manager read, and a test
   covers the reverse order).
+* **No-op saves of aggregates and re-inserted rows.** Replace-on-save children (F2) fire their insert and
+  delete triggers on every save, and an M2 re-insert fires the insert trigger, so no `WHEN` clause can
+  see that nothing changed. The trigger still makes the outbox row; the push packer then drops it when
+  the packed payload's hash equals `SyncRowState.AcceptedHash` (§6.2). Only a real change is sent.
 * **Path columns:** upsert `SyncAttachments` with `Sha256 = NULL` (hashed later, off the UI thread).
 * **Times:** `ChangedAt` comes only from the trigger, as `strftime('%Y-%m-%dT%H:%M:%fZ','now')` (UTC,
   milliseconds), never from manager dates (`CalendarTaskRepository` uses local `DateTime.Now`). No custom
@@ -303,21 +328,37 @@ so; local work goes on). The engine stores `ClockOffsetMs` = server time − dev
   local-only columns and old app versions work).
 * **Delete groups are never split across batches.** The packer groups delete markers by their
   `ParentUid` chain and sends each group whole in one batch, even if that batch goes over 200 changes.
+  A marker is small (Uid and `BaseSeq`), so the upper limit is **2,000 markers per group**. On a joined
+  database, `DeleteUnit`, `DeleteSite` and `DeleteUser` count the markers the delete would make (from the
+  catalogue) before they start; above 2,000 the delete is refused with a message that tells the user to
+  delete the units (or sessions) first. So the server never holds the push lock for a larger group.
+* **No-op filter.** Before it sends an upsert, the packer computes the canonical payload hash; if it
+  equals `SyncRowState.AcceptedHash`, it drops the outbox row and sends nothing (§5.1). The server keeps
+  its own hash check below.
 * `Blocked` outbox rows are not sent.
 * Server, in one transaction per batch, **serialised** (one push at a time — a single-row counter
   updated in the transaction, so sequence numbers are assigned in commit order; otherwise a pull can
   skip a lower number that commits later): per change, check catalogue version (§6.6), access
   (§10.2), lock rules (§8.2), natural keys (§8.5), then resolve (§8) and assign the next `Seq`. If the
   resolved payload is identical to the current one (payload hash), the server keeps the current `Seq`
-  and answers `accepted` (no new version, no pull traffic).
+  and answers `accepted` (no new version, no pull traffic). **This never applies to a restore** (§8.4):
+  the payload is the same but `Deleted` changes, so every restored row always gets a new `Seq`.
 * **Responses per change:**
 
   | Response | Carries | Installation does |
   |---|---|---|
-  | `accepted {seq}` | — | Drop the outbox row (or set `PushedSeq` on the marker); set `SyncRowState.Seq`. |
-  | `lost {seq, payload}` | the winner's full payload and `Seq` | Apply the payload as a pulled change (`SyncApplying` set), drop the outbox row, set `SyncRowState.Seq`, store the losing local payload in `SyncConflicts`. |
-  | `rejected {reason, seq?, payload?}` | for `amendment conflict`, `signed conflict`, `stale delete`: the server's current payload and `Seq` (for a delete, the whole restored group, §8.4) | As `lost`. For a rejected delete: re-insert the record and its group, files included (§9.3), remove the markers. |
+  | `accepted {seq}` | — | Drop the outbox row (or set `PushedSeq` on the marker); set `SyncRowState.Seq` and `AcceptedHash`. |
+  | `lost {seq, payload}` | the winner's full payload and `Seq` | Apply the payload as a pulled change (`SyncApplying` set), drop the outbox row, set `SyncRowState.Seq` and `AcceptedHash`, store the losing local payload in `SyncConflicts`. **Unless `LocalVersion` moved** (see below). |
+  | `rejected {reason, seq?, payload?}` | for `amendment conflict`, `signed conflict`, `stale delete`, `seed conflict` (§8.3): the server's current payload and `Seq` (for a delete, the whole restored group, §8.4) | As `lost`. For a rejected delete: re-insert the record and its group, files included (§9.3), remove the markers. |
   | `rejected {duplicate \| upgrade required}` | the existing record's Uid (duplicate) | Set the outbox row to `Blocked`; children whose parent is blocked become `Blocked (parent duplicate)`; conflict row (§8.5). |
+
+  **`lost` or `rejected` with a payload while the user saved again during the push** (`LocalVersion`
+  moved since the batch was packed): do **not** apply the winner's payload, because that would
+  overwrite the newer local edit without a trace. Instead set `SyncRowState.Seq` and the outbox row's
+  `BaseSeq` to the winner's `Seq`, keep the outbox row `Pending`, and store the pushed payload in
+  `SyncConflicts`. The next push is then judged against the winner by the normal rules (§8.1, §8.2).
+  For a rejected delete in this state the same applies to each group member whose `LocalVersion` moved;
+  the other members are re-inserted.
   | `retry {missing parent}` | the missing parent's Uid | Keep pending; the parent is in a later batch of the same run. If the parent is `Blocked`, block the child instead of retrying. |
 
   Draft 1 said a lost or rejected record "comes back on the next pull". That is false: its `Seq` can be
@@ -344,7 +385,10 @@ most **100 changes** (or a time cap of 1 s), so it never holds the write lock lo
      descendant** (catalogue child relations) for pending or blocked outbox rows. If there are any,
      do not delete: keep the root and its pending descendants, leave them pending, and write a local
      conflict row. The next push reaches the server, which restores the group (§8.4). A signed record
-     that is not yet on the server is never deleted by a pull.
+     that is not yet on the server is never deleted by a pull. A **`Blocked`** descendant (for example a
+     duplicate) keeps the root until the user resolves it, and the conflict row names that descendant.
+     A pending **delete marker** on a descendant is not a reason to keep the root: it agrees with the
+     pulled delete.
    * Update `SyncRowState`.
 2. If the record itself has a pending local change (`SyncOutbox` or an unpushed marker), keep the local
    version and leave the pending change: the server decides at the next push, and its answer carries
@@ -456,6 +500,18 @@ delete if the user keeps today's behaviour (§20 D-6).
 Insert only. A changed payload for an existing Uid is `rejected`. Duplicates of the same Uid with the
 same payload are ignored (`accepted`, no new `Seq`).
 
+**Seeded rows in group C** (Stage A suites, published suite versions, releases, §4.5) can reach the
+server with different payloads under the same Uid when they were seeded before Stage 1b. The **first
+copy on the server wins**: a later different copy gets `rejected {seed conflict}` with the server's
+payload and `Seq`, and the installation applies it as for `lost` (§6.2), so its outbox empties. This is
+not shown to the user as a conflict (both copies are the same seed); it is recorded in `SyncConflicts`
+with `Dismissed = 1`.
+
+**An insert that the server never accepted (no `BaseSeq`) for a Uid the server already holds** — a seed,
+or a record re-pushed after a restore (§14.4) — is judged as `BaseSeq = 0`, so it is a conflict: last
+write wins for groups B and D (for example `TestIntervals`), §8.2 for group A, and the first copy wins
+for group C as above.
+
 ### 8.4 Deletes
 
 **Atomic deletes first (Stage 1a).** `DeleteUnit`, `DeleteSite` and `DeleteUser` each run in **one
@@ -480,6 +536,13 @@ live descendants from `Rows.ParentUid` and judges the group as a whole:
   edit on a deleted unit brings back the unit and, if it went in the same group, its site) and every
   member of the group. The server **re-stamps** each restored row with a new `Seq`, so every
   installation that applied the delete pulls the rows back.
+  * **Ancestor in another delete group** (for example the site was deleted later than the unit, in its
+    own group): restore only the **chain** — that ancestor and its own required ancestors — not the other
+    members of its group. One session edit never brings back a whole site with all its other units.
+  * **Restore against natural keys (§8.5):** if a restored member collides with a live record created
+    after the delete (the same serial number or shortcode), nothing is restored. The upsert that caused
+    the restore gets `rejected {duplicate}` for the whole group, with the existing record's Uid, and stays
+    `Blocked` on its installation (§8.5).
 * *On the deleting installation:* a rejected delete returns the restored group in the push response
   (§6.2); the installation re-inserts it, files included, and removes its markers. It does not wait for
   a pull, because the group's old `Seq` values can be below its cursor.
@@ -766,7 +829,8 @@ database < 8 s, server < 8 s, harness and convergence < 12 s.
 ### 16.1 Pure tests (`Olympus.Sync.Contracts`)
 
 The conflict resolver as a table of cases with one expected answer each: every row of §8.1 (UTC ms
-comparison, clock offset, clamping, incoming wins a tie), §8.2's table, §8.3, §8.4 (group accepted /
+comparison, clock offset, clamping, incoming wins a tie), §8.2's table, §8.3 (including the seed
+conflict and a no-`BaseSeq` insert over an existing Uid), §8.4 (group accepted /
 rejected, restore with ancestors, marker versus restore by `Seq`), §8.5 (new and edited natural keys,
 blocked children). Uid generator (deterministic seeds, `TestIssues` over the translated `TestID`).
 Payload mapping; folder rules.
@@ -780,10 +844,18 @@ Payload mapping; folder rules.
   from a small per-table factory) → assert the outbox row, the marker (or none, rule M1), the root
   marked for a child, and: Uid fill gives exactly one outbox row; an unchanged update gives none; a
   same-Uid re-insert ends as an upsert (M2); nothing while `SyncApplying` is set; derived-column writes
-  give none. This test covers new tables automatically.
+  give none. Inserting a row without a `Uid` gives exactly one outbox row, holding the generated `Uid`;
+  the `sync_<T>_au` column list never contains `Uid`. This test covers new tables automatically.
+* **Delete order:** every aggregate deleted parent first and children first (`ON DELETE CASCADE`
+  included) → every marker of a table with a parent link has a `ParentUid` (§5.1).
 * **Manager-level aggregate tests:** one root entry per save for each replace-on-save aggregate (F2);
   `last_insert_rowid()` unchanged after a tracked insert (F16); saving an unchanged record through a
-  manager leaves the outbox empty.
+  manager — **roots and aggregates** — leaves the outbox empty **after a packer pass** (roots: no entry
+  at all, by the `WHEN` clause; aggregates and M2 re-inserts: the entry is dropped by the
+  `AcceptedHash` check, §6.2). Re-saving an unchanged annotation slice gives nothing to push (needs the
+  Stage 1c `SaveAnnotations` change, §17).
+* **Seeding:** re-seeding on a database whose `Admin` was renamed adds no user; seeds write the fixed
+  `'system'` values (§4.5).
 * **`SyncApplying` start-up:** empty after start-up; a stale row is removed.
 * **Locking:** the §11.1 stress test.
 * **Migration tests, one per migration**, on fixtures (§16.6): same row counts, every `Uid` non-null and
@@ -802,8 +874,10 @@ every access level × every catalogue table × push / pull / file download, incl
 can't pull or download another site's records or files** (with file content unique to that site,
 because blobs are shared by hash) and **can't push**. Also: sign-in and tokens (expiry, revocation,
 *password change required*); the resolver table driven through the HTTP API; duplicate detection;
-idempotent batch replay; ≥ 4 parallel pushers with no gap in the pull sequence; scope reset after
-reassignment; an `AccessLog` row per request; no patient values in server logs.
+idempotent batch replay; ≥ 4 parallel pushers with no gap in the pull sequence; a restore always gets a
+new `Seq` even with an unchanged payload hash; restore with an ancestor in another delete group (chain
+only); restore that collides with a natural key (`rejected {duplicate}`, nothing restored); group C seed
+conflict (first copy wins); scope reset after reassignment; an `AccessLog` row per request; no patient values in server logs.
 
 ### 16.4 Two-installation simulation
 
@@ -821,12 +895,16 @@ reassignment; an `AccessLog` row per request; no patient values in server logs.
   `harness.SetChangedAt`. Clock skew is simulated that way, never with a custom SQLite clock.
 * **Scenarios** (each a test; ★ = needed before Stage 3a is accepted):
   * *Conflicts:* offline edits of different units on A and B; the same unit (last write wins + conflict
-    row); ★ pull while pending, then the push loses → local equals the winner; signed on A while draft
+    row); ★ pull while pending, then the push loses → local equals the winner; ★ an edit made during a
+    push that loses → the newer edit survives, is pushed on the winner's `Seq`, and the pushed payload is
+    in `SyncConflicts` (§6.2); signed on A while draft
     edited on B; ★ both sign the same draft offline; two amendments of one signed session; delete on A,
     edit on B (both orders); ★ delete rejected → the record, its group and its files come back to the
     deleter; then a later real delete is not blocked by the marker; unit delete with a session added
     elsewhere (group rejected); ★ child root edited while its parent unit is deleted elsewhere (the group
     is restored everywhere); ★ a pulled delete over a local unpushed signed session keeps the session;
+    a pulled delete over a `Blocked` descendant keeps the root and the conflict row names the
+    descendant; a pulled delete over a descendant with only a pending delete marker deletes the root;
     an aggregate last-write-wins that drops a child (B adds a result, A edits session notes — the
     expected outcome is asserted); natural key changed by an edit to an existing value; saving an
     unchanged record → no outbox entry, no conflict; *Use this version* pushes the loser and it wins;
@@ -839,7 +917,9 @@ reassignment; an `AccessLog` row per request; no patient values in server logs.
     `TestIssues.TestID` and `FloorplanData` JSON paths translated both ways; follow-up opened on both
     (deterministic Uid, one record).
   * *Joining, restore, lifecycle:* ★ join from empty with seeding suppressed, and later seeding on two
-    installations (Stage A suites, `TestIntervals`, `Admin`) converges by deterministic Uid; founding
+    installations (Stage A suites, `TestIntervals`, `Admin`) converges by deterministic Uid, **including
+    two databases seeded before Stage 1b with different seed dates** (first copy wins, outboxes empty);
+    a joined database with a renamed `Admin` never seeds `Admin`; founding
     upload interrupted and retried; restore of a backup; restore older than the join → refused;
     ★ cancellation by sign-out, restore and the Design/Prod switch during a run → no partial batch, and
     the next run completes; echo check: after a full sync a second run pushes 0 and pulls 0; an older
@@ -871,7 +951,8 @@ reassignment; an `AccessLog` row per request; no patient values in server logs.
      `SyncConflicts` (blocked duplicates), and one more pull returns nothing. Otherwise the test fails and
      prints the seed.
   3. **No silent loss:** the generator logs every write; each logged write is either the current server
-     version or present in `RowHistory` / `Conflicts`.
+     version or present in `RowHistory`, the server `Conflicts`, or the writer's `SyncConflicts` (a
+     blocked duplicate and a rejected stale delete are recorded only on the installation).
 
   The generator draws from a weighted list of operations built from the catalogue (edit, add, delete,
   sign, amend per table group) and runs each as an account that may do it, so access rules don't refuse
@@ -908,9 +989,9 @@ the count reported, and the time added to the suite. In addition:
 |---|---|
 | **1a** | Per entity (site, unit, session, verification, user, design, reference model, instrument, calendar task): a delete test asserting no row points to the deleted ID; atomic delete tests; one audit test per newly audited action; no new audit text with local row IDs; the cascade-or-refuse decision recorded per entity. |
 | **1b** | Coverage test classifies every column of all 39 tables. Migration fixture tests green for `640dd9b` and the post-OLY-17 schema (§16.2 list). 50 k audit-log migration time reported. Fresh and migrated schema dumps equal. |
-| **1c** | Catalogue-driven trigger test; aggregate tests; `SyncApplying` suppression and start-up cleanup; no-op save → empty outbox; Uid fill → one outbox row; `last_insert_rowid()` test; lock stress test; `TestDatabase.Create` cost measured. |
-| **2** | The §16.3 access theory; idempotent replay; ≥ 4 parallel pushers without pull gaps; the resolver table through the HTTP API; `AccessLog` per request; no patient values in logs. |
-| **3a** | Every ★ scenario and the rest of §16.4; fault injection; convergence with the three-part oracle (default seeds plus one long run with its log attached); the `GlobalConfig` isolation test (§11.1). Checkpoint (§17) first. |
+| **1c** | Catalogue-driven trigger test; aggregate tests; `SyncApplying` suppression and start-up cleanup; no-op save of a root and of an aggregate → nothing to push (`AcceptedHash`); unchanged annotation slice re-saved → nothing to push; Uid fill → one outbox row; delete in both orders → no NULL `ParentUid`; `last_insert_rowid()` test; lock stress test; `TestDatabase.Create` cost measured. |
+| **2** | The §16.3 access theory; idempotent replay; ≥ 4 parallel pushers without pull gaps; the resolver table through the HTTP API; restore rules (new `Seq`, chain-only ancestors, natural-key collision); group C seed conflict; `AccessLog` per request; no patient values in logs. |
+| **3a** | Every ★ scenario and the rest of §16.4 (including edit during a losing push, `Blocked` and marker-only descendants on a pulled delete, pre-1b seeds converging); fault injection; convergence with the three-part oracle (default seeds plus one long run with its log attached); the `GlobalConfig` isolation test (§11.1). Checkpoint (§17) first. |
 | **3b** | `PageOpeningTests` entry for the new Admin section; view-model tests for the conflicts list (*Keep*, *Use this version*, *Rename*), status indicator states, editor banner on `RecordsChanged`; user guide page; one screen check of the running app. |
 | **3c** | *Use the existing record*: after re-pointing, no link column, embedded ID or folder holds the duplicate's local row ID (catalogue-driven); convergence still green. |
 | **4** | File scenarios: hash identity across installations, same name with different content, staging folder empty after a run, interrupted download restarts, image series policy (D-5) as decided, 10 MB limit, unreferenced-blob pruning with a fake 90-day clock. |
@@ -931,8 +1012,8 @@ working days); draft 1's are in brackets.
 | **0. Design** | This document, reviewed. | Daedalus | Baboogash, Mohammed | — | — |
 | **0b. Decisions** | §20 user decisions (D-1 to D-7). | User | Atticus prepares | — | 0 |
 | **1a. Orphans, audit, atomic deletes** | Fix F4/§12 orphan cases (cascade or refuse, recorded per entity); `DeleteUnit`, `DeleteSite`, `DeleteUser` in one transaction (F5); audit sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments, calendar tasks; audit text without local row IDs. | Baboogash | §16.7 1a | 5–6 d (3–4) | 0 |
-| **1b. Uid and catalogue** | `Olympus.Sync.Contracts` with `SyncSchema` (every column classified) and `PasswordHasher`; `Uid` on 22 tables; deterministic seeds; `AuditLog.EntityUid`; deterministic `LinkUnitsToReferenceModels`; `CalendarTaskRepository.EnsureTables` into `EnsureCreated`; pre-upgrade backup; fixtures and fixture script; coverage test. | Baboogash | §16.7 1b | 5–6 d (3–4) | 0 (after OLY-17's tables land) |
-| **1c. Change tracking** | Trigger generator, `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments` + background hasher; `Db.BeginWrite`, `Db.Open(string)`, managers that read before they write moved to `BeginWrite`; `UpdateUnitStatus` internal; annotation Uids kept by the viewer (F17); CODEBASE §14.3 note. | Baboogash | §16.7 1c | 6–8 d (3–4) | 1b |
+| **1b. Uid and catalogue** | `Olympus.Sync.Contracts` with `SyncSchema` (every column classified) and `PasswordHasher`; `Uid` on 22 tables; deterministic seeds with fixed seed payloads; `Admin` seeded only into an empty, unjoined `Users`; `AuditLog.EntityUid`; deterministic `LinkUnitsToReferenceModels`; `CalendarTaskRepository.EnsureTables` into `EnsureCreated`; pre-upgrade backup; fixtures and fixture script; coverage test. | Baboogash | §16.7 1b | 5–6 d (3–4) | 0 (after OLY-17's tables land) |
+| **1c. Change tracking** | Trigger generator, `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments` + background hasher; `Db.BeginWrite`, `Db.Open(string)`, managers that read before they write moved to `BeginWrite`; `UpdateUnitStatus` internal; annotation Uids kept by the viewer (F17) and `SaveAnnotations` keeps `CreatedAt` / `CreatedBy` for an existing Uid; `ParentUid` from `OLD` foreign keys; `AcceptedHash`; CODEBASE §14.3 note. | Baboogash | §16.7 1c | 6–8 d (3–4) | 1b |
 | **2. Sync service** | Project, row store, accounts and devices, tokens, push/pull, lock, delete-group and access rules, blob store, access log. | Second engineer or Baboogash | §16.7 2 | 3 weeks (2) | 1b (catalogue), 0b (hosting only for deploy) |
 | **3a. Sync engine + harness** | Push, pull, applier, ID / embedded-ID / path translation, inbox, unresolved links, delete handling (§8.4), scope reset, founding upload, joining, scheduler, cancellation, `UseDataFolder` and harness, convergence test. **Checkpoint:** two installations converge on sites and units only; then aggregates, files and deletes. | Baboogash | §16.7 3a | 4–5 weeks (2–2.5) | 1c, 2 |
 | **3b. Sync UI** | Admin section, status indicator, conflicts list with *Keep*, *Use this version* and *Rename*, editor banners for four editors, user guide. | Baboogash | §16.7 3b | 1.5–2 weeks (1) | 3a |
@@ -1079,6 +1160,23 @@ duplicate → §4.5 (adoption removed), §8.5 · 4 convergence oracle → §16.4
 classify every column → §4.2, §16.2 · 14 `CurrentTestStatus`, `Make`/`Model` → F9, §4.2 · 15 notifier →
 §11.3 · 16 `TestIssues` Uid over the translated form → §4.5 · 17 "local ID" → Words, §19 · 18 suite cost →
 §16.6 · 19 server test details → §10.1, §16.3. Missing scenarios and evidence per stage → §16.4, §16.7.
+
+**Confirmation passes on draft 2 (OLY-25 Baboogash, OLY-26 Mohammed), answered in draft 3.** Both found
+no new data-loss issue; neither asks for another round once these are in.
+
+* Baboogash 1 Uid fill → one outbox row, `Uid` never in the update column list → §16.2 · 2 a restore
+  always gets a new `Seq` → §6.2, §16.3 · 3 `Blocked` descendant keeps the root; a descendant's delete
+  marker does not → §6.3, §16.4 · 4 `ParentUid` from `OLD.<FkColumn>` (cascade deletes the parent first),
+  NULL `ParentUid` is a bug, both delete orders tested → §4.3, §5.1, §16.2 · 6 `SaveAnnotations` keeps
+  `CreatedAt` / `CreatedBy`, unchanged slice re-save test → §16.2, §17 1c · 7 ancestor in another group:
+  chain only; restore against natural keys → `rejected {duplicate}` → §8.4, §16.3 · extra: delete group
+  limit 2,000 markers, larger deletes refused up front → §6.2.
+* Mohammed 1 `lost` / `rejected` while `LocalVersion` moved → keep pending on the winner's `Seq` → §6.2,
+  §16.4 ★ · 3a group C seeds: fixed seed payloads **and** `rejected {seed conflict}` (first copy wins),
+  because databases seeded before Stage 1b keep real dates; a no-`BaseSeq` insert over an existing Uid is
+  judged as `BaseSeq = 0` → §4.5, §6.2, §8.3 · 3b `Admin` seeded only into an empty, unjoined `Users`
+  → §4.5, §16.2 · 4 oracle part 3 includes the writer's `SyncConflicts` → §16.4 · 6 no-op aggregate
+  saves dropped by `SyncRowState.AcceptedHash` → §4.3, §5.1, §6.2, §16.2.
 
 **Where draft 2 differs from a reviewer's suggestion:**
 
