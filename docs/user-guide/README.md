@@ -1,0 +1,50 @@
+# Olympus user guide
+
+How to use each page of Olympus. One guide per sidebar page; each says what the page is for, who
+can see it, the main tasks step by step, and the messages you may meet. Words follow the
+[glossary](../../glossary.md): on screen a test session is called a **test**.
+
+## Sign in and out
+
+1. Start Olympus. Enter your **Username** and **Password** and click **Sign In** (or press Enter;
+   Esc exits).
+2. If your account must change its password, the screen asks you to **Choose a new password**:
+   enter **New password** and **Confirm new password** and click **Save and Sign In**. The password
+   needs at least 5 characters, no spaces at the start or end, and must differ from the current one.
+   **Back** returns to the sign-in step without changing anything.
+3. To sign out, open the menu at the bottom of the sidebar (tooltip "Log out or exit Olympus") and
+   choose **Log out**.
+
+Administrators and physicists start on the [Dashboard](dashboard.md); client accounts start on the
+[Client Report Viewer](client-report-viewer.md). The header search box ("Search sites, units, serial
+numbers, tests… (Ctrl+K)") finds sites, units and tests in the sites you can see.
+
+| Message | What to do |
+|---|---|
+| The new passwords don't match. | Type the same new password in both boxes. |
+| The new password could not be saved. Please try again. | Try again; if it repeats, ask an administrator. |
+
+## Pages
+
+| Sidebar page | Guide | Who sees it |
+|---|---|---|
+| Dashboard | [dashboard.md](dashboard.md) — counts, due dates, calibrations, QC and the schedule | Administrator, Physicist |
+| Equipment Manager | [equipment-manager.md](equipment-manager.md) — sites, units, tests, reports, images, site visits | Administrator, Physicist |
+| Shielding | [shielding.md](shielding.md) — shielding designs and shielding verifications | Administrator, Physicist |
+| Daily QC | [daily-qc.md](daily-qc.md) — daily and weekly QC checks | Administrator, Physicist |
+| Follow-ups | [follow-ups.md](follow-ups.md) — failed results and barriers until resolved | Administrator, Physicist |
+| Dosimetry | [dosimetry.md](dosimetry.md) — patient dose reports | Administrator, Physicist |
+| DICOM Viewer | [dicom-viewer.md](dicom-viewer.md) — view, measure and save image series | Administrator, Physicist |
+| Test Equipment | [test-equipment.md](test-equipment.md) — instruments, calibrations, check sources | Administrator, Physicist |
+| Resources | [resources.md](resources.md) — reference models and resources | Administrator, Physicist |
+| Client Report Viewer | [client-report-viewer.md](client-report-viewer.md) — read-only view of sites and units | Everyone (clients: assigned sites only) |
+| Settings | [settings.md](settings.md) — theme, display, own profile and password | Everyone |
+| Admin | [admin.md](admin.md) — accounts, backups, test intervals, audit trail, demonstration data | Administrator |
+
+The sidebar groups the first nine pages under PHYSICIST APPLICATIONS and the Client Report Viewer
+under CLIENT APPLICATIONS. Client accounts can't change anything.
+
+---
+
+Guides were written from the code on 8 November 2026. When a page changes, update its guide in the
+same change.
