@@ -12,18 +12,6 @@
 
     <!-- Read-only: tabulated from every unit of the same modality, make and model. -->
     <UserControl.Styles>
-        <Style Selector="TextBlock.TileValue">
-            <Setter Property="FontSize" Value="26" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-        </Style>
-        <Style Selector="Grid.MetricRow">
-            <Setter Property="Margin" Value="0,7" />
-        </Style>
-        <Style Selector="Grid.MetricRow > TextBlock">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
     </UserControl.Styles>
 
     <Panel>

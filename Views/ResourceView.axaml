@@ -14,9 +14,6 @@
         <Style Selector="Grid.DetailRow">
             <Setter Property="Margin" Value="0,3" />
         </Style>
-        <Style Selector="TextBlock.FieldValue.Empty">
-            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
-        </Style>
     </UserControl.Styles>
 
     <Grid>

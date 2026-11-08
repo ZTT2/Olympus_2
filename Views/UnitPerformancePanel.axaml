@@ -11,18 +11,6 @@
              x:DataType="vm:UnitTestingViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.TileValue">
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-        </Style>
-        <Style Selector="Grid.MetricRow">
-            <Setter Property="Margin" Value="0,6" />
-        </Style>
-        <Style Selector="Grid.MetricRow > TextBlock">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
     </UserControl.Styles>
 
     <!-- The selected unit's results over time (completed tests only). -->

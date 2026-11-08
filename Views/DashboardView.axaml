@@ -107,21 +107,6 @@
         <Style Selector="Border.Pill.awaiting TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" /></Style>
 
         <!-- Assignee avatar -->
-        <Style Selector="Border.Avatar">
-            <Setter Property="Width" Value="22" />
-            <Setter Property="Height" Value="22" />
-            <Setter Property="CornerRadius" Value="11" />
-            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="Border.Avatar TextBlock">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
-        </Style>
 
         <!-- Task cards in the day agenda -->
         <!-- ShadUI buttons have a fixed height; task cards size to their content and fill the column. -->

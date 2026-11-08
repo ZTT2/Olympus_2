@@ -38,13 +38,6 @@
         <Style Selector="Border.Badge.Pending > TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
         </Style>
-        <Style Selector="Border.Callout">
-            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
-            <Setter Property="Padding" Value="12,8" />
-        </Style>
         <Style Selector="TextBlock.Number">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
             <Setter Property="FontWeight" Value="SemiBold" />

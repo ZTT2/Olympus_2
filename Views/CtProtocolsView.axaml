@@ -36,9 +36,6 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         </Style>
-        <Style Selector="TextBlock.FieldValue.Empty">
-            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
-        </Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="{DynamicResource SpaceLg}">
