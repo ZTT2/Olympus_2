@@ -203,14 +203,17 @@ public class CheckSourceInventoryTests
             using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
             {
                 c.Open();
-                foreach (var column in new[] { "Nuclide", "Activity", "ActivityUnit", "ActivityReferenceDate", "MaxReading", "ReadingUnit" })
+                foreach (var column in new[] { "Nuclide", "Activity", "ActivityUnit", "ActivityReferenceDate", "ActivityReferenceTime", "MaxReading", "ReadingUnit" })
                     Assert.True(Db.HasColumn(c, "TestInstruments", column), column);
                 Assert.True(Db.HasColumn(c, "ShieldingVerifications", "SourceCalibrationDue"));
+                Assert.True(Db.HasColumn(c, "ShieldingVerifications", "SourceReferenceTime"));
+                Assert.True(Db.HasColumn(c, "ShieldingVerifications", "SurveyTime"));
             }
 
             var legacy = Assert.Single(InstrumentManager.GetInstruments());
             Assert.Equal("Legacy meter", legacy.Name);
             Assert.Null(legacy.Nuclide);
+            Assert.Null(legacy.ActivityReferenceTime);                               // an old row reads as "not recorded"
             Assert.Equal(string.Empty, legacy.InventoryDetail);
         }
         finally
@@ -283,5 +286,55 @@ public class CheckSourceInventoryTests
         Assert.False(phantom.ShowMeterFields);
         phantom.SaveCommand.Execute(null);
         Assert.Null(InstrumentManager.GetInstrument(saved.Id!.Value)!.MaxReading);
+    }
+
+    [Fact]
+    public void Reference_time_round_trips_null_stays_null_and_is_audited()
+    {
+        using var db = TestDatabase.Create();
+        var source = CheckSource("Tc-99m vial");
+        source.Nuclide = "Tc-99m";
+        InstrumentManager.Save(source);
+        Assert.Null(InstrumentManager.GetInstrument(source.Id!.Value)!.ActivityReferenceTime);
+
+        source.ActivityReferenceTime = new TimeSpan(8, 5, 0);
+        InstrumentManager.Save(source);
+        var loaded = InstrumentManager.GetInstrument(source.Id.Value)!;
+        Assert.Equal(new TimeSpan(8, 5, 0), loaded.ActivityReferenceTime);
+        Assert.Equal(new DateTime(2020, 1, 1, 8, 5, 0), loaded.ActivityReferenceMoment);
+        Assert.Contains(Olympus_2.Models.Audit.AuditTrail.For(InstrumentManager.Entity, source.Id.Value.ToString()),
+            e => e.Field == "ActivityReferenceTime" && e.NewValue == "08:05");
+
+        source.ActivityReferenceTime = TimeSpan.Zero;                           // recorded as 00:00 is not "not recorded"
+        InstrumentManager.Save(source);
+        Assert.Equal(TimeSpan.Zero, InstrumentManager.GetInstrument(source.Id.Value)!.ActivityReferenceTime);
+        source.ActivityReferenceTime = null;
+        InstrumentManager.Save(source);
+        Assert.Null(InstrumentManager.GetInstrument(source.Id.Value)!.ActivityReferenceTime);
+    }
+
+    [Theory]
+    [InlineData(24, 0)]
+    [InlineData(0, -1)]
+    public void A_reference_time_outside_00_00_to_23_59_is_refused(int hours, int minutes)
+    {
+        using var db = TestDatabase.Create();
+        var source = CheckSource();
+        source.ActivityReferenceTime = new TimeSpan(hours, minutes, 0);
+        Assert.NotNull(InstrumentManager.FieldProblem(source));
+        Assert.Throws<ArgumentException>(() => InstrumentManager.Save(source));
+    }
+
+    [Fact]
+    public void Activity_uses_the_reference_time_and_a_Tc99m_source_halves_in_one_half_life()
+    {
+        var tc = new TestInstrument
+        {
+            Activity = 100, ActivityUnit = ActivityUnits.MegaBecquerel, Nuclide = "Tc-99m", ActivityReferenceDate = Survey,
+            ActivityReferenceTime = new TimeSpan(8, 0, 0)
+        };
+        var halfLife = RadionuclideDataService.Get("Tc-99m")!.HalfLifeHours;
+        Assert.Equal(50, tc.ActivityOn(Survey.AddHours(8 + halfLife))!.Value, 6);
+        Assert.Equal(100, tc.ActivityOn(Survey.AddHours(8))!.Value, 9);
     }
 }

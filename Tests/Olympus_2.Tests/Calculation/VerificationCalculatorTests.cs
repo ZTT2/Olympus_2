@@ -328,4 +328,60 @@ public class VerificationCalculatorTests
             VerificationResults.Worst(new[] { VerificationResults.Pass, VerificationResults.Inconclusive, null }));
         Assert.Null(VerificationResults.Worst(Array.Empty<string?>()));
     }
+
+    [Fact]
+    public void Same_day_Tc99m_source_decays_between_its_reference_time_and_the_survey_time()
+    {
+        var v = CheckSource("Tc-99m");
+        v.SourceActivity = 740;
+        v.SourceActivityUnit = ActivityUnits.MegaBecquerel;
+        v.SourceReferenceDate = v.Date;
+        v.SourceReferenceTime = new TimeSpan(8, 0, 0);
+        v.SurveyTime = TimeSpan.FromHours(14.015);
+        var halfLife = RadionuclideDataService.Get("Tc-99m")!.HalfLifeHours;
+        var expected = 740 * Math.Pow(0.5, (14.015 - 8) / halfLife);
+        Assert.Equal(expected, ShieldingVerificationCalculator.DecayCorrectedActivityMBq(v)!.Value, 6);
+        Assert.InRange(expected, 369, 371);
+    }
+
+    [Fact]
+    public void Without_times_the_decay_is_the_same_as_before_the_times_existed()
+    {
+        var cs = CheckSource();
+        cs.SourceActivity = 10;
+        cs.SourceActivityUnit = ActivityUnits.MicroCurie;
+        cs.SourceReferenceDate = new DateTime(2020, 1, 1);
+        var n = RadionuclideDataService.Get("Cs-137")!;
+        Assert.Equal(n.ActivityAt(0.37, new DateTime(2020, 1, 1), cs.Date), ShieldingVerificationCalculator.DecayCorrectedActivityMBq(cs)!.Value, 12);
+        cs.SourceReferenceTime = new TimeSpan(8, 0, 0);
+        cs.SurveyTime = new TimeSpan(14, 0, 0);                                // 6 h of a 30-year half-life
+        Assert.Equal(n.ActivityAt(0.37, new DateTime(2020, 1, 1, 8, 0, 0), cs.Date.AddHours(14)),
+            ShieldingVerificationCalculator.DecayCorrectedActivityMBq(cs)!.Value, 12);
+
+        var tc = CheckSource("Tc-99m");
+        tc.SourceActivity = 740;
+        tc.SourceActivityUnit = ActivityUnits.MegaBecquerel;
+        tc.SourceReferenceDate = tc.Date.AddHours(-6.015);                      // a time inside the date, as before
+        Assert.Equal(370, ShieldingVerificationCalculator.DecayCorrectedActivityMBq(tc)!.Value, 6);
+    }
+
+    [Fact]
+    public void A_short_lived_check_source_without_a_time_warns_that_decay_is_corrected_to_the_day_only()
+    {
+        var v = CheckSource("Tc-99m");
+        v.SourceActivity = 740;
+        v.SourceActivityUnit = ActivityUnits.MegaBecquerel;
+        v.SourceReferenceDate = v.Date;
+        var point = Point(100, 50);
+        Assert.Contains(ReferenceTimes.DayOnlyWarning, Eval(v, Barrier(), point).Warnings);
+
+        v.SourceReferenceTime = new TimeSpan(8, 0, 0);
+        Assert.Contains(ReferenceTimes.DayOnlyWarning, Eval(v, Barrier(), point).Warnings);   // survey time still missing
+        v.SurveyTime = new TimeSpan(9, 0, 0);
+        Assert.DoesNotContain(ReferenceTimes.DayOnlyWarning, Eval(v, Barrier(), point).Warnings);
+
+        var cs = CheckSource();
+        cs.SourceReferenceDate = cs.Date.AddYears(-5);
+        Assert.DoesNotContain(ReferenceTimes.DayOnlyWarning, Eval(cs, Barrier(), point).Warnings);   // long-lived: no new noise
+    }
 }

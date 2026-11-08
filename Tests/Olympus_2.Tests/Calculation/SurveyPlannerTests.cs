@@ -177,4 +177,46 @@ public class SurveyPlannerTests
         Assert.Equal(0.37, source.ActivityMBq!.Value, 9);
         Assert.Single(SurveyPlanner.PlanAll(new[] { Barrier() }, source, settings));
     }
+
+    [Fact]
+    public void Same_day_Tc99m_source_is_decayed_to_the_survey_moment()
+    {
+        var tc = RadionuclideDataService.Get("Tc-99m")!;
+        var source = new PlannerSource("Tc-99m vial", "Tc-99m", 740, Survey, null, new TimeSpan(8, 0, 0));
+        var at = Survey.AddHours(8 + tc.HalfLifeHours);
+        Assert.Equal(370, source.ActivityMBqOn(at)!.Value, 6);
+
+        var settings = new PlannerSettings { Date = Survey, SurveyTime = new TimeSpan(14, 0, 54), ReadingUnit = ReadingUnits.MicroGrayPerHour, Background = 0.1 };
+        Assert.Equal(Survey.AddHours(14).AddSeconds(54), settings.SurveyMoment);
+        var plan = SurveyPlanner.Plan(Barrier(), source, settings);
+        Assert.Equal(source.ActivityMBqOn(settings.SurveyMoment)!.Value, plan.ActivityMBq!.Value, 9);
+        Assert.InRange(plan.ActivityMBq!.Value, 369, 371);
+        Assert.DoesNotContain(ReferenceTimes.DayOnlyWarning, plan.Warnings);
+    }
+
+    [Fact]
+    public void Planner_warns_for_a_short_lived_source_without_a_time_and_is_unchanged_for_Cs137()
+    {
+        var withoutTime = new PlannerSource("Tc-99m vial", "Tc-99m", 740, Survey);
+        Assert.Contains(ReferenceTimes.DayOnlyWarning, SurveyPlanner.Plan(Barrier(), withoutTime, Rate()).Warnings);
+        Assert.Equal(740, withoutTime.ActivityMBqOn(Survey)!.Value, 9);        // reference and survey at midnight: no decay
+
+        var cs = Cs137(370, new DateTime(2020, 1, 1));
+        var plan = SurveyPlanner.Plan(Barrier(), cs, Rate());
+        Assert.DoesNotContain(ReferenceTimes.DayOnlyWarning, plan.Warnings);
+        Assert.Equal(RadionuclideDataService.Get("Cs-137")!.ActivityAt(370, new DateTime(2020, 1, 1), Survey), plan.ActivityMBq!.Value, 12);
+    }
+
+    [Fact]
+    public void Planner_source_and_settings_carry_the_verifications_times()
+    {
+        var v = new ShieldingVerification
+        {
+            Date = Survey, SurveyTime = new TimeSpan(14, 30, 0), SourceNuclide = "Tc-99m", SourceActivity = 740,
+            SourceActivityUnit = ActivityUnits.MegaBecquerel, SourceReferenceDate = Survey, SourceReferenceTime = new TimeSpan(8, 15, 0)
+        };
+        Assert.Equal(new TimeSpan(8, 15, 0), PlannerSource.From(v).ReferenceTime);
+        Assert.Equal(Survey.AddHours(14.5), PlannerSettings.From(v).SurveyMoment);
+        Assert.Equal(new TimeSpan(9, 0, 0), PlannerSource.From(new TestInstrument { ActivityReferenceTime = new TimeSpan(9, 0, 0) }).ReferenceTime);
+    }
 }

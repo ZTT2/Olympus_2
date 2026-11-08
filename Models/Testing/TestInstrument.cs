@@ -74,6 +74,12 @@ public sealed class TestInstrument
     /// <summary>The date the source certificate gives the activity for (decay is corrected from it).</summary>
     public DateTime? ActivityReferenceDate { get; set; }
 
+    /// <summary>The local time of day the certificate gives the activity for; null = not recorded (decay is then corrected from the start of the day).</summary>
+    public TimeSpan? ActivityReferenceTime { get; set; }
+
+    /// <summary><see cref="ActivityReferenceDate"/> with <see cref="ActivityReferenceTime"/>; null without a date.</summary>
+    public DateTime? ActivityReferenceMoment => ActivityReferenceDate is { } d ? ReferenceTimes.Combine(d, ActivityReferenceTime) : null;
+
     // ---- Meters (null when not recorded)
     /// <summary>Full-scale reading in <see cref="ReadingUnit"/>; readings expected above it are flagged.</summary>
     public double? MaxReading { get; set; }
@@ -97,18 +103,19 @@ public sealed class TestInstrument
     public double? ActivityMBq => ActivityUnits.ToMegaBecquerel(Activity, ActivityUnit);
 
     /// <summary>
-    /// Activity on <paramref name="day"/> in the source's own unit, decay-corrected from the reference date (no
-    /// correction without one); null without an activity or when the nuclide isn't in the radionuclide data.
+    /// Activity at <paramref name="at"/> (local time; pass <see cref="DateTime.Now"/> for "now") in the source's own unit,
+    /// decay-corrected from <see cref="ActivityReferenceMoment"/> (no correction without a reference date); null without an
+    /// activity or when the nuclide isn't in the radionuclide data.
     /// </summary>
-    public double? ActivityOn(DateTime day)
+    public double? ActivityOn(DateTime at)
     {
         if (Activity is not { } a) return null;
-        if (ActivityReferenceDate is not { } reference) return a;
-        return RadionuclideDataService.Get(Nuclide) is { } n ? n.ActivityAt(a, reference, day) : null;
+        if (ActivityReferenceMoment is not { } reference) return a;
+        return RadionuclideDataService.Get(Nuclide) is { } n ? n.ActivityAt(a, reference, at) : null;
     }
 
-    /// <summary>Decay-corrected activity on <paramref name="day"/> in MBq.</summary>
-    public double? ActivityMBqOn(DateTime day) => ActivityUnits.ToMegaBecquerel(ActivityOn(day), ActivityUnit);
+    /// <summary>Decay-corrected activity at <paramref name="at"/> in MBq.</summary>
+    public double? ActivityMBqOn(DateTime at) => ActivityUnits.ToMegaBecquerel(ActivityOn(at), ActivityUnit);
 
     /// <summary>"10 µCi on 2020-01-01" (or "—").</summary>
     public string ActivityDisplay =>
@@ -123,7 +130,7 @@ public sealed class TestInstrument
         {
             if (IsCheckSource || !string.IsNullOrWhiteSpace(Nuclide))
             {
-                var today = ActivityOn(DateTime.Today);
+                var today = ActivityOn(DateTime.Now);
                 var activity = today is { } t ? FormatActivity(t, ActivityUnit) + " today" : null;
                 return string.Join(" · ", new[] { Nuclide, activity }.Where(x => !string.IsNullOrWhiteSpace(x)));
             }
