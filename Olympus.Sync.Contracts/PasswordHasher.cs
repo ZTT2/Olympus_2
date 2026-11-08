@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Olympus_2.Models;
+namespace Olympus.Sync.Contracts;
 
 /// <summary>
 /// Salted, slow password hashes for the Users table: PBKDF2 with HMAC-SHA256 (built into .NET, no packages).
@@ -28,7 +28,7 @@ public static class PasswordHasher
     private const int MaxIterations = 10_000_000;
 
     /// <summary>Work factor for new hashes. The test suite lowers it to keep tests fast.</summary>
-    internal static int Iterations { get; set; } = DefaultIterations;
+    public static int Iterations { get; set; } = DefaultIterations;
 
     /// <summary>A new salted hash of <paramref name="password"/>.</summary>
     public static string Hash(string password)
