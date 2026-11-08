@@ -8,6 +8,14 @@
              x:DataType="vm:TestEquipmentViewModel"
              x:Class="Olympus_2.Views.TestEquipmentView">
 
+    <UserControl.Styles>
+        <Style Selector="Border.EquipmentTypeHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="0,1,0,1" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid>
         <Border Classes="Panel">
             <Grid RowDefinitions="Auto,Auto,*">
