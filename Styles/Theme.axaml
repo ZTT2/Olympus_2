@@ -84,6 +84,17 @@
             <SolidColorBrush x:Key="ErrorColor10">#1A9D4042</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor5">#0D9D4042</SolidColorBrush>
 
+            <!-- Formulas: reference kinds and syntax colours (MathBlock, formula editor). Function = SystemAccentColorLight3, Error = ErrorColor. -->
+            <SolidColorBrush x:Key="FormulaInputColor">#FF6FA8DC</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaTestColor">#FFB38BE0</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaUnitColor">#FF5EC2B7</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaConstantColor">#FFE0A05C</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaFunctionColor">#FF85858B</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaNumberColor">#FF8FBF6A</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaStringColor">#FF9A9AA0</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaCommentColor">#FF6B6B70</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaErrorColor">#FF9D4042</SolidColorBrush>
+
             <!-- Specific controls -->
             <SolidColorBrush x:Key="SwitchBackgroundColor">#FF2A2A2D</SolidColorBrush>
             <SolidColorBrush x:Key="SwitchForegroundColor">#FFFAFAFA</SolidColorBrush>
@@ -172,6 +183,17 @@
             <SolidColorBrush x:Key="ErrorColor20">#33C0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor10">#1AC0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorColor5">#0DC0393C</SolidColorBrush>
+
+            <!-- Formulas: reference kinds and syntax colours (MathBlock, formula editor). Darkened for 4.5:1 on CardBackgroundColor; Function = SystemAccentColorDark3, Error = ErrorColor. -->
+            <SolidColorBrush x:Key="FormulaInputColor">#FF2E78BC</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaTestColor">#FF9157D2</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaUnitColor">#FF318179</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaConstantColor">#FFA76520</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaFunctionColor">#FF66666F</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaNumberColor">#FF567F37</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaStringColor">#FF5F5F66</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaCommentColor">#FF707075</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaErrorColor">#FFC0393C</SolidColorBrush>
 
             <!-- Specific controls -->
             <SolidColorBrush x:Key="SwitchBackgroundColor">#FFD4D4D8</SolidColorBrush>
