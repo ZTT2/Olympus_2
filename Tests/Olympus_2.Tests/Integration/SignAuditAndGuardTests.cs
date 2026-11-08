@@ -91,13 +91,13 @@ public class SignAuditAndGuardTests
     public void A_blank_name_or_blank_credentials_is_refused_and_the_test_stays_unsigned(string name, string credentials, string parameter)
     {
         using var db = TestDatabase.Create();
-        var session = CompleteSession(db);
+        var id = CompleteSession(db).Id!.Value;
 
-        var error = Assert.Throws<ArgumentException>(() => TestManager.Sign(session.Id!.Value, name, credentials));
+        var error = Assert.Throws<ArgumentException>(() => TestManager.Sign(id, name, credentials));
 
         Assert.Equal(parameter, error.ParamName);
-        Assert.False(TestManager.GetSession(session.Id.Value)!.IsSigned);
-        Assert.Empty(SignedRows(session.Id.Value));
+        Assert.False(TestManager.GetSession(id)!.IsSigned);
+        Assert.Empty(SignedRows(id));
     }
 
     [Fact]
