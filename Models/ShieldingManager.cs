@@ -311,7 +311,7 @@ public class ShieldingManager
     /// </summary>
     internal static void DeleteDesignsForUnit(SqliteTransaction transaction, int unitId, List<Action> afterCommit)
     {
-        var ids = Db.Query(transaction, "SELECT ID FROM ShieldingDesigns WHERE UnitID = $u", r => r.GetInt32(0), ("$u", unitId));
+        var ids = Olympus_2.Data.Db.Query(transaction, "SELECT ID FROM ShieldingDesigns WHERE UnitID = $u", r => r.GetInt32(0), ("$u", unitId));
         foreach (var id in ids) DeleteDesign(transaction, id, afterCommit);
     }
 
@@ -321,7 +321,7 @@ public class ShieldingManager
     /// </summary>
     internal static void DeleteDesign(SqliteTransaction transaction, int designId, List<Action> afterCommit)
     {
-        var rows = Db.Query(transaction, "SELECT Name, Revision, FloorplanImagePath, FloorplanData FROM ShieldingDesigns WHERE ID = $id",
+        var rows = Olympus_2.Data.Db.Query(transaction, "SELECT Name, Revision, FloorplanImagePath, FloorplanData FROM ShieldingDesigns WHERE ID = $id",
             r => (Name: r.Str(0), Revision: r.Int(1), Image: r.Str(2), Data: r.Str(3)), ("$id", designId));
         if (rows.Count == 0) return;
         var existing = rows[0];
@@ -345,8 +345,8 @@ public class ShieldingManager
                 catch (Exception e) { Console.WriteLine($"[Olympus] Could not delete {file}: {e.Message}"); }
             });
 
-        Db.Execute(transaction, "DELETE FROM ShieldingBarriers WHERE DesignID=$id", ("$id", designId));
-        Db.Execute(transaction, "DELETE FROM ShieldingDesigns WHERE ID=$id", ("$id", designId));
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ShieldingBarriers WHERE DesignID=$id", ("$id", designId));
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ShieldingDesigns WHERE ID=$id", ("$id", designId));
         var verificationIds = Shielding.ShieldingVerificationManager.DeleteForDesign(transaction, designId);
         AuditTrail.Record(transaction, DesignEntity, designId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
             "Design", DesignLabel(existing.Name, existing.Revision), null);
