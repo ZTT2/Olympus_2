@@ -35,7 +35,7 @@
                                         Command="{Binding NewCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Plus" />
-                                        <TextBlock Text="New Report" />
+                                        <TextBlock Text="Add" />
                                     </StackPanel>
                                 </Button>
                                 <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected report"
@@ -52,8 +52,13 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" Margin="20,10" Text="{Binding Summary}" />
+                    <TextBlock Grid.Row="1" Classes="PanelIntro" Text="{Binding Summary}" />
                     <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" DoubleTapped="OnRowDoubleTapped" />
+                    <StackPanel Grid.Row="2" Classes="EmptyState"
+                                IsVisible="{Binding Items.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="No dosimetry reports to show. Choose a site, then add a report." />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -71,8 +76,10 @@
                             </Button>
                         </Grid>
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsVisible="{Binding !HasSelected}" Text="Select a report to see it" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="Select a report to see it" />
+                    </StackPanel>
                     <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
                     <Panel Grid.Row="1" IsVisible="{Binding HasSelected}">
                         <views:DoseReportPanel Margin="20" DataContext="{Binding Selected}" />
