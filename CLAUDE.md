@@ -73,8 +73,8 @@ Before writing or changing any code:
 - **Desktop:** the main chat is the lead software architect for the task.
 - **Paperclip roles:** **Atticus** (chief of staff) turns the board's requests into
   issues, assigns and tracks them; writes no app code. **The task lead** (usually
-  **Baboogash**) plans, implements, opens the PR and addresses review. **Mohammed** (QA
-  engineer) reviews every PR against the spec, this file, `architecture.md` and
+  **Baboogash**) plans, implements, opens the PR and addresses review. **Mohammed** (code
+  reviewer) reviews every PR against the spec, this file, `architecture.md` and
   `glossary.md`, checks CI and posts a verdict; doesn't merge. **The board** (the user)
   approves specs, merges, and does the human-only steps (§5, §6).
 - **The lead owns the design.** It inspects the repo, writes the plan, splits the work
