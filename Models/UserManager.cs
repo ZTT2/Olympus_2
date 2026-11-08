@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.Models;
 
@@ -251,6 +252,15 @@ public class UserManager
         using var transaction = connection.BeginTransaction();
         if (IsLastAdministrator(connection, userId, transaction))
             throw new InvalidOperationException("This is the only administrator account and can't be deleted.");
+        // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
+        using (var transaction = connection.BeginTransaction())
+        {
+            Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
+            ReleaseManager.DeletePin(transaction, userId.Value);
+            transaction.Commit();
+        }
+
+        ClientAccess.ForgetUser(connection, userId);
         var stored = Olympus_2.Data.Db.Query(transaction, "SELECT Username, AccessLevel FROM Users WHERE ID = $id",
             r => (Username: r.Str(0), Level: r.Str(1)), ("$id", userId));
         var tasks = CalendarTaskCount(transaction, userId);

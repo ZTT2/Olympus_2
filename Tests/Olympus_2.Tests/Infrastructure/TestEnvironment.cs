@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 
 // Tests share static state (GlobalConfig, the SQLite file, Avalonia's UI thread): run them one at a time.
@@ -86,19 +87,25 @@ public sealed class TestDatabase : IDisposable
 
     public string Path { get; }
 
-    private TestDatabase()
+    private TestDatabase(bool includeSuites)
     {
+        SuiteSeeder.ResetState();
         _previous = GlobalConfig.dbLocation_test;
         GlobalConfig.currentUser = null;   // each test starts signed out (a client left signed in can't write)
         Path = System.IO.Path.Combine(TestEnvironment.Root, $"test_{Guid.NewGuid():N}.db");
         GlobalConfig.appState = "Design";
         GlobalConfig.dbLocation_test = Path;
-        new EquipmentManager().createTables();
+        DatabaseSchema.EnsureCreated(includeSuites);   // suites passed explicitly: the default stays false until Step 5
         new ShieldingManager().CreateTables();
         new ReferenceDataManager().CreateTables();
     }
 
-    public static TestDatabase Create() => new();
+    /// <summary>
+    /// A fresh database as it was before the test-suites upgrade. With <paramref name="includeSuites"/> it is
+    /// seeded with the 14 test suites, like a real first start after the upgrade. Seeding is opt-in because it
+    /// added about 45 s (21 %) to the full run when every test database had it.
+    /// </summary>
+    public static TestDatabase Create(bool includeSuites = false) => new(includeSuites);
 
     public SqliteConnection Open()
     {
@@ -151,6 +158,7 @@ public sealed class TestDatabase : IDisposable
     public void Dispose()
     {
         GlobalConfig.dbLocation_test = _previous;
+        SuiteSeeder.ResetState();
         SqliteConnection.ClearAllPools();
     }
 }

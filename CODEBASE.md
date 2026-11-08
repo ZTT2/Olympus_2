@@ -1186,6 +1186,7 @@ Each of these caused a real build failure or crash.
 * **Register dialogs before opening them**: ShadUI throws if a view model has no registered view.
 * **ShadUI buttons have a fixed height**: card-style buttons need `Height="NaN"`.
 * **Tests:** `[InlineData]` for a `double?` parameter needs `100.0`, not `100`; `Assert.Contains(expected, actual)` takes the expected value first; pages for physicists need a signed-in user; view models that show a validation message should clear it at the start of `Save`.
+* **`TestDatabase.Create()` gives a database as before the test-suites upgrade; `TestDatabase.Create(includeSuites: true)` seeds the 14 test suites** (seeding every test database added about 45 s to the full run, so it is opt-in). `DatabaseSchema.EnsureCreated()` without arguments seeds nothing until Step 5 of the test-suites work. Tests that change the Backups folder or `TestProtocolService.Folder` restore them (see `Tests/Olympus_2.Tests/Suites/SuiteTestHelpers.cs`).
 * **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
 
 ---
