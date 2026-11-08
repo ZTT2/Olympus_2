@@ -194,6 +194,40 @@
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
+
+                            <!-- Asset backup: incremental copy of the asset folder (photos, attached reports, image series) -->
+                            <Rectangle Classes="HDivider" />
+                            <TextBlock Classes="FieldLabel" Text="Asset backup" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="The backups above hold the database only. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. Nothing in that folder is ever deleted." />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding AssetBackupFolderText}" ToolTip.Tip="{Binding AssetBackupFolder}" />
+                                <Button Grid.Column="1" Classes="Outline" Command="{Binding ChooseAssetBackupFolderCommand}"
+                                        CommandParameter="{Binding $self}" ToolTip.Tip="Choose where the asset backup goes">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Choose Folder…" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <CheckBox Content="Also back up the assets after each automatic backup" IsChecked="{Binding AssetBackupAfterAutomatic}"
+                                      IsEnabled="{Binding HasAssetBackupFolder}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssetBackupSummary}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssetStorageText}" />
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsAssetBackupRunning}">
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding AssetBackupProgress}" />
+                                <TextBlock Classes="Hint" Text="{Binding AssetBackupProgressText}" />
+                            </StackPanel>
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Classes="Outline" Margin="0,0,8,8" Command="{Binding BackUpAssetsNowCommand}"
+                                        ToolTip.Tip="Copy new and changed asset files to the asset backup folder now">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="HardDriveDownload" />
+                                        <TextBlock Text="Back up assets now" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

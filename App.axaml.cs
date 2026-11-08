@@ -101,8 +101,20 @@ public partial class App : Application
             // Automatic backup when the last one is older than the interval (Admin › Backups), and another on
             // exit if the database changed since.
             if (Services.BackupService.RunScheduledBackup(DateTime.Now) is { } backup)
+            {
                 Console.WriteLine($"[Olympus] Automatic backup: {backup.FileName}");
-            desktopLifetime.Exit += (_, _) => Services.BackupService.RunExitBackup(DateTime.Now);
+                // The asset backup (when ticked) copies files off the UI thread; it logs its own summary.
+                _ = Services.AssetBackupService.RunAfterAutomaticBackupAsync(System.Threading.CancellationToken.None);
+            }
+            desktopLifetime.Exit += (_, _) =>
+            {
+                if (Services.BackupService.RunExitBackup(DateTime.Now) is null) return;
+                // Closing waits at most ExitBudget; an unfinished run isn't marked complete and the next run copies the rest.
+                using var budget = new System.Threading.CancellationTokenSource(Services.AssetBackupService.ExitBudget);
+                // Run on the thread pool: blocking the UI thread on a task that resumes there would deadlock.
+                try { System.Threading.Tasks.Task.Run(() => Services.AssetBackupService.RunAfterAutomaticBackupAsync(budget.Token)).Wait(Services.AssetBackupService.ExitBudget + TimeSpan.FromSeconds(5)); }
+                catch (AggregateException e) { Console.WriteLine($"[Olympus] Asset backup on exit failed: {e.InnerException?.Message}"); }
+            };
         }
 
         try

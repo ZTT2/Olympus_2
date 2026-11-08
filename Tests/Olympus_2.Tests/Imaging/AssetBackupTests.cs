@@ -1,0 +1,274 @@
+using Avalonia.Headless.XUnit;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Audit;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.Imaging;
+
+/// <summary>Incremental asset backup (plan B, Task B13; spec §6 and §8).</summary>
+public class AssetBackupTests
+{
+    public AssetBackupTests() => TestEnvironment.UseInvariantNumbers();
+
+    /// <summary>A few files of this test's own under the asset folder, removed on dispose.</summary>
+    private sealed class Sample : IDisposable
+    {
+        public string Folder { get; } = Path.Combine(GlobalConfig.assetPath_Units, "backup-test-" + Guid.NewGuid().ToString("N")[..8]);
+        public string RelativeFolder => Path.GetRelativePath(GlobalConfig.assetsRoot, Folder);
+        public List<string> Files { get; } = new();
+
+        public Sample(int count = 3)
+        {
+            Directory.CreateDirectory(Folder);
+            for (var i = 0; i < count; i++) Files.Add(Write($"photo{i}.jpg", $"photo {i} " + new string('x', 100 * (i + 1))));
+        }
+
+        public string Write(string name, string content)
+        {
+            var path = Path.Combine(Folder, name);
+            File.WriteAllText(path, content);
+            return path;
+        }
+
+        public void Dispose()
+        {
+            try { Directory.Delete(Folder, true); } catch (IOException) { }
+        }
+    }
+
+    private static string Target(string destination, string source) =>
+        Path.Combine(destination, AssetBackupService.DestinationFolderName, Path.GetRelativePath(GlobalConfig.assetsRoot, source));
+
+    private static int SourceFileCount() => Directory.Exists(GlobalConfig.assetsRoot)
+        ? Directory.EnumerateFiles(GlobalConfig.assetsRoot, "*", SearchOption.AllDirectories)
+            .Count(f => !Path.GetRelativePath(GlobalConfig.assetsRoot, f).Replace('\\', '/').StartsWith("Images/.staging/", StringComparison.Ordinal))
+        : 0;
+
+    private static Task<AssetBackupResult> Run(string destination) =>
+        AssetBackupService.RunAsync(destination, null, TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task First_run_copies_everything()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        var before = DateTime.UtcNow.AddSeconds(-1);
+
+        var result = await Run(dest.Path);
+
+        Assert.True(result.Completed, string.Join("; ", result.Errors));
+        Assert.Empty(result.Errors);
+        Assert.Equal(SourceFileCount(), result.Copied + result.Skipped);
+        Assert.Equal(SourceFileCount(), result.Copied);
+        foreach (var f in sample.Files)
+        {
+            Assert.Equal(File.ReadAllBytes(f), File.ReadAllBytes(Target(dest.Path, f)));
+            Assert.Equal(File.GetLastWriteTimeUtc(f), File.GetLastWriteTimeUtc(Target(dest.Path, f)));
+        }
+        Assert.True(BackupService.Settings.LastAssetBackup >= before);
+    }
+
+    [Fact]
+    public async Task Second_run_copies_only_changed_files()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        await Run(dest.Path);
+
+        File.WriteAllText(sample.Files[1], "changed photo, a different size");
+        var added = sample.Write("new.jpg", "new");
+        var second = await Run(dest.Path);
+
+        Assert.True(second.Completed);
+        Assert.Equal(2, second.Copied);
+        Assert.Equal(SourceFileCount() - 2, second.Skipped);
+        Assert.Equal("changed photo, a different size", File.ReadAllText(Target(dest.Path, sample.Files[1])));
+        Assert.True(File.Exists(Target(dest.Path, added)));
+        Assert.Equal(0, (await Run(dest.Path)).Copied);
+    }
+
+    [Fact]
+    public async Task Nothing_is_deleted_at_the_destination()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        var own = Path.Combine(dest.Path, "someone else's file.txt");
+        File.WriteAllText(own, "keep me");
+        var stray = Path.Combine(dest.Path, AssetBackupService.DestinationFolderName, sample.RelativeFolder, "stray.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(stray)!);
+        File.WriteAllText(stray, "only at the destination");
+        await Run(dest.Path);
+
+        File.Delete(sample.Files[0]);
+        var result = await Run(dest.Path);
+
+        Assert.True(result.Completed);
+        Assert.True(File.Exists(own));
+        Assert.True(File.Exists(stray));
+        Assert.True(File.Exists(Target(dest.Path, sample.Files[0])), "A file deleted from the asset folder stays in the backup.");
+    }
+
+    [Fact]
+    public async Task Unavailable_destination_is_reported()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        var last = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        BackupService.Settings.LastAssetBackup = last;
+        var missing = Path.Combine(Path.GetTempPath(), "OlympusTests", "no-such-drive-" + Guid.NewGuid().ToString("N"), "Backups");
+
+        var result = await Run(missing);
+
+        Assert.False(result.Completed);
+        Assert.Equal(0, result.Copied);
+        Assert.Equal($"The backup folder isn't available: {missing}", Assert.Single(result.Errors));
+        Assert.Equal(last, BackupService.Settings.LastAssetBackup);
+        Assert.False(Directory.Exists(missing));
+        Assert.Contains(AuditTrail.For(AssetBackupService.Entity, "Run"), a => a.NewValue!.Contains("not complete"));
+    }
+
+    [Fact]
+    public async Task A_file_that_fails_leaves_the_run_incomplete()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        // A folder where a file must go: the copy of that one file fails, the rest are copied.
+        Directory.CreateDirectory(Target(dest.Path, sample.Files[2]));
+        var last = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        BackupService.Settings.LastAssetBackup = last;
+
+        var result = await Run(dest.Path);
+
+        Assert.False(result.Completed);
+        Assert.Contains(result.Errors, e => e.Contains("photo2.jpg"));
+        Assert.True(File.Exists(Target(dest.Path, sample.Files[0])));
+        Assert.Equal(last, BackupService.Settings.LastAssetBackup);
+    }
+
+    [Fact]
+    public async Task Staging_folder_is_skipped()
+    {
+        using var db = TestDatabase.Create();
+        using var dest = new TempFolder();
+        var staging = Path.Combine(GlobalConfig.assetPath_Images, ".staging", "backup-test-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(staging);
+        File.WriteAllText(Path.Combine(staging, "0001.dcm"), "half-saved");
+        try
+        {
+            await Run(dest.Path);
+            Assert.False(Directory.Exists(Path.Combine(dest.Path, AssetBackupService.DestinationFolderName, "Images", ".staging")));
+        }
+        finally
+        {
+            Directory.Delete(staging, true);
+        }
+    }
+
+    [Fact]
+    public async Task Partial_files_never_remain_after_success()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample(5);
+        using var dest = new TempFolder();
+
+        var result = await Run(dest.Path);
+
+        Assert.True(result.Completed);
+        Assert.Empty(Directory.EnumerateFiles(dest.Path, "*" + AssetBackupService.PartialSuffix, SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Run_is_audited_and_clients_are_refused()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+
+        var result = await Run(dest.Path);
+
+        var entry = Assert.Single(AuditTrail.For(AssetBackupService.Entity, "Run"));
+        Assert.Contains($"{result.Copied} copied", entry.NewValue);
+        Assert.DoesNotContain(dest.Path, entry.NewValue);   // destination paths may name people; the log has them
+
+        var users = new UserManager();
+        var client = users.GetUser(users.AddUser(new User { Username = "client.backup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+        GlobalConfig.currentUser = client;
+        try
+        {
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Run(dest.Path));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public async Task Runs_after_automatic_backup_only_when_ticked()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        BackupService.Settings.AssetBackupFolder = dest.Path;
+        BackupService.Settings.AssetBackupAfterAutomatic = false;
+        try
+        {
+            Assert.Null(await AssetBackupService.RunAfterAutomaticBackupAsync(TestContext.Current.CancellationToken));
+
+            BackupService.Settings.AssetBackupAfterAutomatic = true;
+            var result = await AssetBackupService.RunAfterAutomaticBackupAsync(TestContext.Current.CancellationToken);
+            Assert.True(result?.Completed);
+        }
+        finally
+        {
+            BackupService.Settings.AssetBackupFolder = null;
+            BackupService.Settings.AssetBackupAfterAutomatic = false;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Admin_backs_up_assets_now()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        BackupService.Settings.LastAssetBackup = null;
+        BackupService.Settings.AssetBackupFolder = null;
+        try
+        {
+            var admin = new AdminViewModel();
+            Assert.False(admin.BackUpAssetsNowCommand.CanExecute(null));
+            Assert.Contains("No asset backup yet", admin.AssetBackupSummary);
+            admin.AssetBackupFolder = dest.Path;
+            Assert.Equal(dest.Path, BackupService.Settings.AssetBackupFolder);
+            Assert.True(admin.BackUpAssetsNowCommand.CanExecute(null));
+
+            await admin.BackUpAssetsNowCommand.ExecuteAsync(null);
+
+            Assert.True(File.Exists(Target(dest.Path, sample.Files[0])));
+            Assert.Contains("Last asset backup", admin.AssetBackupSummary);
+            await admin.RefreshAssetStorageAsync();
+            Assert.Contains("Image series", admin.AssetStorageText);
+
+            var window = new Avalonia.Controls.Window { Width = 1400, Height = 1000, Content = new Olympus_2.Views.AdminView { DataContext = admin } };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.Close();
+        }
+        finally
+        {
+            BackupService.Settings.AssetBackupFolder = null;
+            BackupService.SaveSettings();
+            GlobalConfig.currentUser = null;
+        }
+    }
+}

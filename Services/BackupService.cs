@@ -24,6 +24,15 @@ public sealed class BackupSettings
 
     /// <summary>How many automatic backups to keep (older ones are deleted).</summary>
     public int KeepCount { get; set; } = 10;
+
+    /// <summary>Where the asset backup copies the asset folder (glossary: asset backup); none chosen by default.</summary>
+    public string? AssetBackupFolder { get; set; }
+
+    /// <summary>Run the asset backup after each automatic database backup.</summary>
+    public bool AssetBackupAfterAutomatic { get; set; }
+
+    /// <summary>When the last asset backup completed (UTC); a run that didn't finish leaves it unchanged.</summary>
+    public DateTime? LastAssetBackup { get; set; }
 }
 
 /// <summary>A backup file in the Backups folder.</summary>

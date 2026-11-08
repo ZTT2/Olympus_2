@@ -377,6 +377,7 @@ public partial class AdminViewModel : PageViewModel
         {
             _loadingBackupSettings = false;
         }
+        LoadAssetBackup();
 
         var selected = SelectedBackup?.Path;
         Backups.Clear();

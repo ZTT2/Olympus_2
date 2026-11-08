@@ -298,9 +298,11 @@ use the **canonical term**.
 | Data folder | The per-user folder holding the database, assets, protocols, logs and backups. | Open Data Folder | `GlobalConfig.appFolder`; `%APPDATA%\Olympus\Olympus2` |
 | Asset folder | `Assets/` inside the data folder: photos, attached reports, resources, shielding images. | | `GlobalConfig.assetsRoot` |
 | Portable path | A path stored relative to the asset folder. | | `ToStoredAssetPath`, `ResolveAssetPath` |
-| Backup | A copy of the database in `Backups/`: automatic (start-up, exit) or manual, with its assets file beside it when there are files to include. | Admin › Backups | `BackupService` |
+| Backup | A copy of the database in `Backups/`: automatic (start-up, exit) or manual, with its assets file beside it when there are files to include; the rest of the asset folder is copied by the asset backup. | Admin › Backups | `BackupService` |
 | Backup assets file | The ZIP written beside a backup (`<backup> assets.zip`) holding the asset folders backups include (shielding verification photos); restored with the backup, pruned with it. | | `BackupService.AssetsPathFor`, `WriteAssets`, `RestoreAssets`, `IncludedAssetFolders`; `BackupInfo.HasAssets` |
 | Safety copy | The backup of the current database taken just before a restore. | | `BackupService.Restore` |
+| Asset backup | Incremental copy of the asset folder into `<chosen folder>/Olympus Assets`: new or changed files only (size + modified time), via `.partial` files; never deletes at the destination; skips `Images/.staging`; audited and logged; optionally after each automatic backup (closing waits at most 60 s). Only a run that copied every file counts as the last asset backup. *Avoid:* asset sync. | Admin › Backups › Asset backup | `AssetBackupService`, `AssetBackupResult`; `BackupSettings.AssetBackupFolder`, `AssetBackupAfterAutomatic`, `LastAssetBackup`; audit entity `AssetBackup` |
+| *Back up assets now* | Runs the asset backup to the chosen folder now, with progress. | *Back up assets now* | `AdminViewModel.BackUpAssetsNowCommand` |
 | Log | Daily text log in `Logs/`, kept 14 days. | | `LogService` |
 | Audit trail | Append-only record of who changed what, when, with old and new values. One row is an audit entry. | Admin › Audit Trail | `AuditTrail`; table `AuditLog` |
 | Demonstration data | Sample units (serials starting `DEMO-`), reference models and test sessions that can be added and removed. *Avoid:* test data, demo data (in docs). | Demonstration Data | `DemoDataService` |
