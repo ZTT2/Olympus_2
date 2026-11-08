@@ -572,7 +572,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 ### 8.8 `Services/TestReportService.cs`
 
-`TestReportData(Site, Unit, Session, Protocol?)` → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+`TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
 
 ### 8.9 Due dates (`Models/Testing/TestSchedule.cs`)
 
@@ -629,9 +629,10 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 ### 8.17 DICOM Viewer (`Services/Dicom/`, `Models/Imaging/`)
 
-A sidebar page (Administrator, Physicist) for looking at and measuring on DICOM image series. Nothing is
-saved yet: imported files stay where they are (saving series to units is the next sub-project, see
-`docs/superpowers/specs/2026-11-07-dicom-viewer-image-series-design.md`).
+A sidebar page (Administrator, Physicist) for looking at and measuring on DICOM image series, and
+(sub-project B) image series saved anonymised to units. Imported files stay where they are until
+*Save to unit…*. Spec: `docs/superpowers/specs/2026-11-07-dicom-viewer-image-series-design.md`; decisions
+D22, D28–D30 in `architecture.md`.
 
 | Piece | Role |
 |---|---|
@@ -653,7 +654,24 @@ While a slice decodes, the pane keeps the previous image dimmed with "Loading sl
 Leaving the page disposes it (`HomeViewModel.OnCurrentViewChanged` disposes any `IDisposable` page), which
 frees decoded frames and deletes ZIP temporary folders. `Models.Imaging.PixelPoint` clashes with
 `Avalonia.PixelPoint`: alias it in files that use both. Synthetic DICOM for tests comes from
-`Services/Imaging/SyntheticDicom` (fake patient TEST^PHANTOM; never real patient files).
+`Services/Imaging/SyntheticDicom` (fake patient TEST^PHANTOM; never real patient files; `Disc`,
+`RingArtifact`, `WriteCtSeries`, `WriteMrSeries`).
+
+**Image series (sub-project B).** Saved, anonymised series belonging to a unit (glossary: image series,
+test series, artifact record).
+
+| Piece | Role |
+|---|---|
+| `ImageSeriesManager` (`Models/Imaging/`) | Owns `ImageSeries`, `ImageSeriesFiles` (relative path + SHA-256 + size), `ImageSeriesTests`, `ImageAnnotations`; every table has `Uid`. Every write calls `EnsureCanEdit` and audits in the same transaction (entity `ImageSeries`); reads for clients are filtered to their sites and to series whose test session is Complete or absent. Signed sessions lock links (amendment reason needed); unit delete removes rows and files (`DeleteForUnit`); draft delete unlinks (`UnlinkSession`). Baselines: one per unit and scan setting, history kept (`SetBaseline`, `BaselineFor`, `BaselineHistory`). |
+| `DicomAnonymiser` (`Services/Dicom/`) | PS3.15 basic profile on a copy: patient name `PHANTOM` (test series) or `ANON` (artifact record); dates, technique, device and geometry kept; private tags and leftover patient text removed; UIDs replaced consistently; `SourceUidHash` finds duplicates. |
+| `DicomBlackout` + black-out editor | `RequiresBlackout` (burned-in YES; US/XA/RF/SC/OT without the tag; secondary capture; SECONDARY/SCREEN image type); rectangles applied to an uncompressed copy. `BlackoutEditorViewModel` draws, suggests (ultrasound regions) and confirms them. |
+| `SeriesSaver` (`Services/Imaging/`) | Black-out → anonymise → write → hash into `Images/.staging/<uid>` on the thread pool, register rows, then move into `Images/<unit>/<uid>`; any failure or cancel leaves no rows and no files. Opened from *Save to unit…* (viewer) and *Add image series…* (`SaveSeriesViewModel`, `ImageSeriesPicker`, `SaveSeriesContext`). |
+| Viewer window | `DicomViewerWindow.OpenAsync(series, slice, compareWithBaseline)` hosts the viewer for saved series (`ViewerHostOptions`: read-only for clients); measurements are saved per slice 0.5 s after a change (`SavedAnnotationMapper`, JSON `{kind, points}`), not audited; key images (`ViewerPaneViewModel.KeyImages`, *Mark as key image*) are audited and ticked *Show in report*. |
+| Images tab | `UnitImagesViewModel` + `UnitImagesPanel` (Equipment Manager; read-only in the Client Report Viewer): groups by scan setting, baseline history, storage used, *Open*, *Compare with baseline*, *Mark as baseline*, *Edit details*, *Download DICOM (ZIP)* (`SeriesZipExporter`; client downloads logged), *Delete*. |
+| Links | Testing dialog › Images tab (`TestSessionEditorViewModel.Images.cs`: linked series, *Add from unit library…*, *Unlink*, test chips, key images with *Show in report*); follow-ups (*Link artifact record*); Daily QC records (`QcHistoryRow`, *Attach image series…*). |
+| Report images | `ReportImages.ForSessionAsync` renders the session's key images ticked *Show in report* (window/level, the slice's measurements, ≤ 1024 px, caption "scan setting · slice n/N · position · values"); `TestReportService` prints them two per row after Readings (`TestReportData.Images`); a missing file prints "Image file missing: …". Used by the Testing tab, the testing dialog's PDF and the site visit report. |
+| Asset backup | `AssetBackupService` (Admin › Backups › Asset backup, `AdminViewModel.AssetBackup.cs`): see `architecture.md` §6.6 and D30. |
+| Demonstration series | `DemoDataService.AddImages`: per test session of DEMO-CT-401/402/904 "ACR – Adult abdomen" (8 slices) and "Daily water" (4), first year the baseline, 401's latest +6 HU; DEMO-MR-501 "ACR – T1"/"ACR – T2"; a ring-artifact record on 402. Written to `%TEMP%/Olympus/DemoImages`, saved through `SeriesSaver`, removed with the units. |
 
 ## 9. Shielding design
 
@@ -1189,3 +1207,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-07 | Shielding verification, phase 6: check sources in the Test Equipment inventory (nuclide, activity, reference date, activity today; meter maximum reading) and the add/edit check-source dialog; expired meters and check sources block completed verifications; survey planner (architecture.md D25). Shielding page design-goals panel follows the calculation method; Escape anywhere in the design editor cancels temporary tools. | 831 → 861 |
 | 2026-11-07 | Shielding verification, phase 8: barrier sections (Thickness, Inspection, Void test; worst of tested sections), inspection checklist with stage and height, void test with threshold, suggested voids and ✕ markers, void follow-ups, barrier notes, photos per verification, point, inspection item and void (staged, portable, in backup assets ZIPs; architecture.md D27). | 993 → 1002 (with the DICOM work) |
 | 2026-11-07 | Shielding verification, phase 7: verification editor (Setup with inventory check source and meter, survey planner; Measurements with points placed on the floorplan, live expected values and results, coloured markers; Results), Verifications list on the Shielding page, Draft → Complete → Signed with amendments, failed barriers open follow-ups (architecture.md D26), general sign dialog. | 861 → 878 |
+| 2026-11-07 | Image series (sub-project B of the DICOM spec, plan B runs 1–3): viewer polish; anonymised image series saved to units (anonymiser, black-out editor, staging saver, SHA-256 registration; architecture.md D28); viewer window for saved series with saved measurements and key images; Images tab with baselines (D29) and DICOM ZIP; testing dialog, follow-up and Daily QC links; client Images tab; key images in test reports (*Show in report*); incremental asset backup (D30); demonstration series. | 1023 (21 added by the last run) |

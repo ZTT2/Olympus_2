@@ -57,7 +57,7 @@ flowchart LR
 | Single user at a time per installation | No concurrency control beyond SQLite's own locking (WAL + busy timeout). |
 | Local data only | Backups, integrity checks and restore are the app's job (§6.6). Moving the database to a shared drive is possible but not designed for. |
 | Clinical/regulated records | Audit trail, signed and locked test sessions, snapshots of limits and calibration (§5.4, §6.2, §7). |
-| Patient data only in dose reports | MRNs and names never leave the `DoseReports` table (not in the audit trail or logs). |
+| Patient data only in dose reports | MRNs and names never leave the `DoseReports` table (not in the audit trail or logs). DICOM files read to import values are never stored; image series are stored only anonymised, and blacked out where burned-in text is possible (D28). |
 | Three platforms | Windows is primary; macOS and Ubuntu supported (CROSS_PLATFORM.md). Paths are portable (§5.5). |
 
 ---
@@ -123,7 +123,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Audit | `Models/Audit/AuditTrail` | `AuditLog` | `AdminViewModel` (Audit Trail) | — |
 | Search | `GlobalSearch` | (reads others) | `HomeViewModel` | — |
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
-| Imaging (viewer) | `Models/Imaging/*` (`ImageFrame`, `WindowLevel`, `ImageGeometry`, `RoiStatistics`, `LineProfile`, `Annotation`, `FrameCache`) | — (nothing stored yet) | `DicomViewerViewModel`, `ViewerPaneViewModel` | `Services/Dicom/*` (`DicomSetup`, `DicomFileReader`, `DicomTagMap`, `DicomSeriesLoader`, `DicomPixelLoader`), `ImageRenderer`, `SyntheticDicom`; `Controls/DicomImageCanvas` |
+| Imaging (viewer and image series) | `Models/Imaging/*` (`ImageFrame`, `WindowLevel`, `ImageGeometry`, `RoiStatistics`, `LineProfile`, `Annotation`, `FrameCache`, `ImageSeries`, `SavedAnnotationMapper`, `ImageSeriesManager`) | `ImageSeries`, `ImageSeriesFiles`, `ImageSeriesTests`, `ImageAnnotations` | `DicomViewerViewModel`, `ViewerPaneViewModel`, `UnitImagesViewModel`, `SaveSeriesViewModel`, `BlackoutEditorViewModel`, `ImageSeriesDetailsViewModel`, `ImageSeriesLinkViewModel`, `KeyImageRow`; `DicomViewerWindow` | `Services/Dicom/*` (`DicomSetup`, `DicomFileReader`, `DicomTagMap`, `DicomSeriesLoader`, `DicomPixelLoader`, `DicomAnonymiser`, `DicomBlackout`), `ImageRenderer`, `SeriesSaver`, `SeriesZipExporter`, `ReportImages`, `SyntheticDicom`, `AssetBackupService`; `Controls/DicomImageCanvas` |
 | Appearance | — | — | `SettingsViewModel` | `ThemeService`, `UiScaleService`, `ChartStyle`, `ColorParser` |
 
 ---
@@ -173,7 +173,7 @@ accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 | Store | Location | Contents |
 |---|---|---|
 | SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
-| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports) | Photos, attached reports, resource library, floorplan images. |
+| Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
 | Test protocols | `TestProtocols/*.json` | Editable copies of the embedded defaults. |
 | Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json`, `radionuclide-data.json` | Per-installation settings and reference-data overrides. |
 | Backups / logs | `Backups/`, `Logs/` | §6.6. |
@@ -296,6 +296,13 @@ out (`DatabaseRestored`). Each backup also writes `<backup> assets.zip` beside i
 `BackupService.IncludedAssetFolders` (shielding verification photos; staging folders excluded); pruning removes
 it with its backup and restore extracts it into `Assets` (replacing same-named files, deleting nothing; D27).
 
+The rest of the asset folder (photos, attached reports, image series) is covered by the **asset backup**
+(`AssetBackupService`, D30): Admin › Backups › *Back up assets now*, or after each automatic backup when
+ticked. It copies new and changed files (size + modified time) into `<chosen folder>/Olympus Assets`
+through `.partial` files, never deletes at the destination, skips `Images/.staging`, runs on the thread
+pool with progress, is audited (entity `AssetBackup`) and logged, and records `LastAssetBackup` only when
+every file was copied. After the exit backup it gets at most 60 s; the next run copies the rest.
+
 ### 6.7 Global state
 
 * `GlobalConfig.currentUser` is the signed-in account and drives access everywhere.
@@ -315,6 +322,11 @@ The DICOM Viewer is the first feature built off the UI thread from the start: fi
 (`DicomSeriesLoader.ScanAsync`), decoding (`FrameCache`, at most two loads at once), thumbnails and header
 reads run on the thread pool; results are applied on the UI thread, and a superseded load is ignored
 (`LatestOnly<T>`). Use the same pattern for other heavy reads.
+
+Image series follow it: anonymising, black-out, writing and hashing (`SeriesSaver`), ZIP export, report
+images (`ReportImages`) and the asset backup run on the thread pool with progress; the database rows are
+written through `ImageSeriesManager` after the heavy part. Exceptions: Demonstration Data runs wholly on the
+pool (as before), and the asset backup after the exit backup blocks closing on a pool task.
 
 ---
 
@@ -407,6 +419,9 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D25 | Check sources live in the Test Equipment inventory (`TestInstruments`, category Check source, six nullable columns: nuclide, activity, unit, reference date, maximum reading, reading unit) rather than a table of their own; one editor (`InstrumentEditorViewModel`, `ForCheckSource`) adds and edits them from the Test Equipment page and the verification screen. A verification can't be completed with a meter or check source whose calibration had expired by its date (the test-session rule, `CalibrationProblem`). The survey planner (`SurveyPlanner`) is a pure calculation used as guidance only; nothing it produces is stored. | Check sources have calibrations (certificates, leak tests), retirement and history like other equipment, and a second inventory would split them. Shared expiry rule keeps tests and verifications consistent. Planner output depends on assumptions (distances, detection limit), so storing it would suggest it is a measurement. | 2026-11-07 |
 | D26 | Failed barriers of a completed shielding verification open follow-ups in the existing `TestIssues` table: a nullable `VerificationID` column, `SessionID` 0 and TestID `verification:{id}:{barrier key}` (keeps the table's uniqueness); `Get` LEFT JOINs test sessions and verifications for the unit, so follow-ups of deleted records drop out as before. Opened by `ShieldingVerificationManager.Save` when Complete, like `TestManager.SaveSession`. The verification editor is its own dialog view model with its own `DialogManager` for nested dialogs; the floorplan's marker layer is a separate renderer (`FloorplanMarkers.cs`) drawn by `FloorplanCanvas`, not a new tool mode. | One Follow-ups page for every failure the physicist must chase; no second issue table or page. A separate editor keeps the design editor from growing further; a few canvas properties were cheaper and safer than splitting the 1.8 k-line canvas now. | 2026-11-07 |
 | D27 | Shielding verification barriers have sections — Thickness (points), Inspection, Void test — and the barrier result is the worst of its *tested* sections (`ShieldingVerificationSections`, pure); any void fails the barrier. Inspection items, voids and photos are child tables of the verification (`ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`) replaced on every save like barriers and points, so signing, amendments and audit (counts and a per-barrier result summary) are unchanged. Children that others refer to carry stable keys (`PointKey`, `VoidKey`; inspection items by barrier + item code) because row IDs change on save. Each void opens its own follow-up (`verification:{id}:void:{key}`); a barrier failing only because of voids opens no barrier follow-up. Photo files sit under `Assets/Shielding/Verifications/<id>/` with portable paths, staged until the first save, deleted when unreferenced after an unsigned save (a signed verification keeps removed photos' files), and deleted with their verification, design or unit after the transaction commits. Backups write the photos to an assets ZIP beside each database copy. The editor's sections are child view models of the barrier row. | Row IDs aren't stable across saves, and photos and follow-ups must survive them. One worst-of rule keeps reasons traceable to a section. An amendment must never destroy what an earlier signed version showed. Backups were one `.db` file; a ZIP beside it is the smallest change that puts photos in every automatic and manual backup (it duplicates photos per kept backup; an incremental asset backup, as planned for DICOM originals, can replace it). Child view models keep the 0.8 k-line editor from growing. | 2026-11-07 |
+| D28 | Image series are stored in the asset folder (`Assets/Images/<unit>/<series uid>/`) only after anonymisation (PS3.15 basic profile; dates, technique and device kept; private tags and leftover patient text removed; UIDs replaced) and black-out where burned-in text is possible; files are registered with relative path, SHA-256 and size (the multi-user `Attachments` shape) and every table has a `Uid`. Saving writes to a staging folder, registers the rows, then moves the folder, so a failed save leaves nothing. This narrows the DICOM import plan's decision 6 ("files are never stored"): files read to import values are still never stored. | Artifacts and image-quality problems need the images as evidence, but no patient data may be kept; hashes let the multi-user sync and the asset backup check files. | 2026-11-07 |
+| D29 | One baseline series per unit and scan setting: marking a new one closes the previous one (`BaselineUntil`), nothing is deleted, every change audited. | The user's choice: baseline comparisons matter and the history must stay. | 2026-11-07 |
+| D30 | The asset folder has its own incremental backup (`AssetBackupService`) to a chosen folder; it never deletes at the destination and only a run that copied every file counts as complete. Database backups stay small (database plus verification photos). | Image series make the asset folder too large to copy with every database backup; never deleting means a mistake in Olympus can't empty the backup. | 2026-11-07 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -418,13 +433,14 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 
 | Area | Deviation | Risk | Direction |
 |---|---|---|---|
-| Backups | Each backup's assets ZIP holds every verification photo again (phase 8, D27), so ten automatic backups keep ten copies. | Backup folder grows with photo count. | An incremental asset backup (planned for DICOM originals) shared by both. |
+| Backups | Each backup's assets ZIP holds every verification photo again (phase 8, D27), so ten automatic backups keep ten copies. | Backup folder grows with photo count. | The asset backup (D30) now copies photos incrementally; drop them from the per-backup ZIP once a restore can take them from there. |
 | Data access | `AdminViewModel` opens a `SqliteConnection` directly for record counts, bypassing `Db.Open` (no busy timeout) and the manager layer. | Inconsistent; lock errors possible during a backup. | Move counts to a manager or `Db`. |
 | Schema | Calendar tables are created by `CalendarTaskRepository.EnsureTables()` from `App`, not from `DatabaseSchema.EnsureCreated()`; tests must call it separately. | Restored or test databases can lack the tables. | Call it from `EnsureCreated`. |
 | Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
 | Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
 | Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
 | Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.9 k; rows in `ShieldingVerificationRows.cs`, barrier sections and photos in `ShieldingVerificationSections.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
+| Unit and session deletion | `EquipmentManager.DeleteUnit` doesn't remove the unit's follow-ups (`TestIssues`), QC checks and records (`QcChecks`, `QcRecords`) or dose report links (`DoseReportUnits`); `TestManager.DeleteSession` doesn't remove the session's follow-ups. Found while planning image series; not fixed there. | Orphan rows (hidden by joins today) that a sync or export could pick up. | Delete or archive them with the unit/session, with tests. |
 | Audit coverage | Sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments and calendar tasks aren't audited. | Gaps for inspectors if those become regulated records. | Audit instruments and shielding designs first. |
 
 ---

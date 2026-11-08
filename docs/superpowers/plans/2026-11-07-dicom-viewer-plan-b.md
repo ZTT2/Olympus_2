@@ -256,8 +256,8 @@
 - `public sealed record ReportImage(byte[] Png, string Caption)`.
 - `static class ReportImages`: `Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct)` — for each series linked to the session, each `KeyImage` annotation: load the slice (`DicomPixelLoader`), render with `ImageRenderer.RenderPng(frame, window, false, slice annotations, corners, scale: 1)`, cap width at 1024 px; caption `"<scan setting> · slice n/N · <position> · <ROI values>"`. Missing files → skipped with a caption "Image file missing: <scan setting> slice n".
 
-- [ ] **Step 1: Failing tests:** `Key_images_render_with_captions`; `Report_pdf_contains_images_section` (no new dependency: `GeneratePdf` succeeds and its length grows by more than half the PNG bytes compared with the same report without images); `Missing_file_gives_a_caption_not_an_exception`; `No_key_images_no_section`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Key_images_render_with_captions`; `Report_pdf_contains_images_section` (no new dependency: `GeneratePdf` succeeds and its length grows by more than half the PNG bytes compared with the same report without images); `Missing_file_gives_a_caption_not_an_exception`; `No_key_images_no_section`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B13: Asset backup
 
@@ -267,8 +267,8 @@
 - `public sealed record AssetBackupResult(int Copied, int Skipped, long Bytes, IReadOnlyList<string> Errors, bool Completed)`.
 - `static class AssetBackupService`: `Task<AssetBackupResult> RunAsync(string destination, IProgress<(int Done, int Total)>? progress, CancellationToken ct)` — walks `GlobalConfig.assetsRoot` (skips `Images/.staging`), copies a file when the destination copy is missing or differs in size or last-write time (copies to `<name>.partial` then renames; sets last-write time); never deletes; destination missing/unwritable → `Completed=false`, error "The backup folder isn't available: <path>"; `Settings.LastAssetBackup` set only when `Completed`.
 
-- [ ] **Step 1: Failing tests:** `First_run_copies_everything`; `Second_run_copies_only_changed_files`; `Nothing_is_deleted_at_the_destination`; `Unavailable_destination_is_reported`; `Staging_folder_is_skipped`; `Partial_files_never_remain_after_success`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `First_run_copies_everything`; `Second_run_copies_only_changed_files`; `Nothing_is_deleted_at_the_destination`; `Unavailable_destination_is_reported`; `Staging_folder_is_skipped`; `Partial_files_never_remain_after_success`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `Image series: key images in reports and asset backup`.
 
@@ -278,16 +278,16 @@
 
 **Interfaces:** `DemoDataResult` gains `int ImageSeries`. `Add` (after sessions): for DEMO-CT-401, -402, -904: per year's session, synthetic CT series "ACR – Adult abdomen" (8 slices, 256 matrix) and "Daily water" (4 slices), linked to that session; the first year's marked baseline; DEMO-CT-401's latest year has +6 HU drift in the disc; DEMO-MR-501: "ACR – T1" and "ACR – T2" MR series (`MonoSlice` grid-based) per year; one artifact record on DEMO-CT-402 (ring artifact, description "Ring artifact at the isocentre", linked to an open follow-up if DEMO-CT-402 has one). All saved through `SeriesSaver` (so they are anonymised like real data). `Remove` is unchanged in shape: `DeleteUnit` → `DeleteForUnit` removes rows and folders. Ruling R2: ACR-geometry phantoms arrive with sub-project C; B uses the existing disc phantom labelled with ACR scan settings.
 
-- [ ] **Step 1: Failing tests:** `Demo_add_creates_series_and_baselines`; `Demo_remove_deletes_series_rows_and_folders`; `Demo_series_are_anonymised`; extend existing `Demonstration_data_is_added_once_and_removed_cleanly` to assert `ImageSeries` count returns to 0 and `Assets/Images/<unit>` folders are gone.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Demo_add_creates_series_and_baselines`; `Demo_remove_deletes_series_rows_and_folders`; `Demo_series_are_anonymised`; extend existing `Demonstration_data_is_added_once_and_removed_cleanly` to assert `ImageSeries` count returns to 0 and `Assets/Images/<unit>` folders are gone.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B15: Documentation and final checks
 
-- [ ] `glossary.md`: spec §3 rows not yet added; Known drift: none expected.
-- [ ] `architecture.md`: decision rows (next free numbers): *image series stored anonymised in the asset folder; files registered with SHA-256 (narrows the DICOM import plan's decision 6)*; *baseline per unit and scan setting, history kept*; *incremental asset backup, never deletes at the destination*. §1 system context: patient-data line states the anonymisation rule. §3 module row *Imaging*: add tables and view models. §5.1 storage: `Assets/Images/`. §6.6: asset backup. §12 debt: new row "`DeleteUnit`/`DeleteSession` don't remove `TestIssues`, `QcChecks`, `QcRecords`, dose reports or shielding designs of the unit" (found while planning; not fixed here).
-- [ ] `CODEBASE.md`: §8.17 extended (saving, anonymisation, black-out, Images tab, links, key images, asset backup), §15 row; spec §13 batches B1–B4 marked done.
-- [ ] `--no-incremental` build 0 warnings; full suite green; check `Logs/olympus-<today>.log` for new `[ERROR]` lines if the app was run; delete temp folders created by tests.
-- [ ] **Commit** `Image series: documentation`. Update `claude/dicom-import-plan.md` shared section (decision 6 narrowing recorded as Dn).
+- [x] `glossary.md`: spec §3 rows not yet added; Known drift: none expected.
+- [x] `architecture.md`: decision rows (next free numbers): *image series stored anonymised in the asset folder; files registered with SHA-256 (narrows the DICOM import plan's decision 6)*; *baseline per unit and scan setting, history kept*; *incremental asset backup, never deletes at the destination*. §1 system context: patient-data line states the anonymisation rule. §3 module row *Imaging*: add tables and view models. §5.1 storage: `Assets/Images/`. §6.6: asset backup. §12 debt: new row "`DeleteUnit`/`DeleteSession` don't remove `TestIssues`, `QcChecks`, `QcRecords`, dose reports or shielding designs of the unit" (found while planning; not fixed here).
+- [x] `CODEBASE.md`: §8.17 extended (saving, anonymisation, black-out, Images tab, links, key images, asset backup), §15 row; spec §13 batches B1–B4 marked done.
+- [x] `--no-incremental` build 0 warnings; full suite green; check `Logs/olympus-<today>.log` for new `[ERROR]` lines if the app was run; delete temp folders created by tests.
+- [x] **Commit** `Image series: documentation`. Update `claude/dicom-import-plan.md` shared section (decision 6 narrowing recorded as Dn).
 
 ---
 

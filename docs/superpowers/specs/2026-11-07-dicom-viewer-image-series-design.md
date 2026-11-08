@@ -341,10 +341,10 @@ Build (`--no-incremental` for the last check) and run the full suite after every
 | A1 | fo-dicom.Codecs; `DicomPixelLoader`, `DicomSeriesLoader`; `Models/Imaging` core (frame, W/L, geometry, ROI stats, profile) |
 | A2 | `ImageRenderer`, `DicomImageCanvas`, viewer page with one pane, header tab, W/L, navigation |
 | A3 | Measurement tools, profile tab, 2–4 panes with sync, PNG export |
-| B1 | Tables + `ImageSeriesManager` + migrations; anonymiser; save dialog; asset files |
-| B2 | Black-out editor; Images tab; baselines; comparison with baseline |
-| B3 | Testing dialog Images tab, follow-up and QC links, key images in the PDF, client Images tab + ZIP |
-| B4 | Asset backup; Demonstration Data series; glossary/architecture/CODEBASE updates |
+| B1 | Tables + `ImageSeriesManager` + migrations; anonymiser; save dialog; asset files — **done** (plan B, 2026-11-07) |
+| B2 | Black-out editor; Images tab; baselines; comparison with baseline — **done** (plan B, 2026-11-07) |
+| B3 | Testing dialog Images tab, follow-up and QC links, key images in the PDF, client Images tab + ZIP — **done** (plan B, 2026-11-07) |
+| B4 | Asset backup; Demonstration Data series; glossary/architecture/CODEBASE updates — **done** (plan B, 2026-11-07) |
 | C1 | Analysis framework, synthetic phantom generator, water analysis |
 | C2 | ACR CT analysis |
 | C3 | Analysis window, accept into readings/QC, protocol `analysis` keys, report images |

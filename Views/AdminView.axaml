@@ -199,7 +199,7 @@
                             <Rectangle Classes="HDivider" />
                             <TextBlock Classes="FieldLabel" Text="Asset backup" />
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                       Text="The backups above hold the database only. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. Nothing in that folder is ever deleted." />
+                                       Text="The backups above hold the database and verification photos. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. Nothing in that folder is ever deleted." />
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Text="{Binding AssetBackupFolderText}" ToolTip.Tip="{Binding AssetBackupFolder}" />

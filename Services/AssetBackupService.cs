@@ -19,7 +19,7 @@ public sealed record AssetBackupResult(int Copied, int Skipped, long Bytes, IRea
 /// copied when its backup copy is missing or differs in size or modified time. Copies go to a <c>.partial</c> file first
 /// and are renamed when complete. Nothing at the destination is ever deleted, so a file removed from the asset folder
 /// stays in the backup. The half-saved series in <c>Images/.staging</c> are skipped. Files are copied on the thread
-/// pool; each run is audited and logged. Automatic database backups stay database-only (spec U4).
+/// pool; each run is audited and logged. Database backups stay small: the database and verification photos only (spec U4).
 /// </summary>
 public static class AssetBackupService
 {
