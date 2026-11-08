@@ -11,7 +11,7 @@ namespace Olympus_2.Tests.Services;
 
 public class ThemeServiceTests
 {
-    private static readonly string[] BuiltIn = ["Dark", "Light", "Nord Dark", "Nord Light"];
+    private static readonly string[] BuiltIn = ["Dark", "Light", "Aurora Dark", "Aurora Light", "Nord Dark", "Nord Light", "Synthwave Dark", "Synthwave Light"];
 
     /// <summary>Theme is app-wide; put it back after each test.</summary>
     private sealed class RestoreTheme : IDisposable
@@ -47,6 +47,8 @@ public class ThemeServiceTests
     [Theory]
     [InlineData("nord dark", "Nord Dark")]
     [InlineData(" Nord Light ", "Nord Light")]
+    [InlineData("AURORA DARK", "Aurora Dark")]
+    [InlineData("synthwave light", "Synthwave Light")]
     [InlineData("Solarized", "Dark")]
     public void Theme_names_are_normalised(string input, string expected) =>
         Assert.Equal(expected, ThemeService.Normalize(input));
@@ -56,6 +58,8 @@ public class ThemeServiceTests
     {
         Assert.Equal(ThemeVariant.Dark, ThemeService.ToVariant("Nord Dark"));
         Assert.Equal(ThemeVariant.Light, ThemeService.ToVariant("Nord Light"));
+        Assert.Equal(ThemeVariant.Dark, ThemeService.ToVariant("Synthwave Dark"));
+        Assert.Equal(ThemeVariant.Light, ThemeService.ToVariant("Aurora Light"));
         Assert.Equal(ThemeVariant.Default, ThemeService.ToVariant("System"));
     }
 

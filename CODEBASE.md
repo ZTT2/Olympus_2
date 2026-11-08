@@ -740,7 +740,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | `ChartStyle` | Shared LiveCharts look: colours (`Primary`, `Secondary`, `Limit`, `Palette`), `Axis(labels, labeler)`, `Line`, `LimitLine`, `Columns`, `Rows`, `AddLimits(series, key, min, max, count)`, `ShortName`; and `ChartKey` (legend entries). |
 | `ColorParser` | Hex / rgb() / hsl() / named colours for the colour picker. |
 | `UiScaleService` / `DisplaySettings` | Fits the UI to the screen (one uniform scale against a reference size), user multiplier or fixed scale, full screen; `display-settings.json`; `OLYMPUS_UI_SCALE` override. |
-| `ThemeService` | Dark / Light / System themes (`Apply`, `Normalize`, `ToVariant`). |
+| `ThemeService` | JSON colour themes (`Themes/*.json`: Dark, Light, Aurora, Nord and Synthwave in dark and light) plus System (`Apply`, `Normalize`, `ToVariant`). |
 | `DemoDataService` | `Add(today, seed)` creates reference models, 17 `DEMO-` units at "Prov Test" and "Providence Imaging Center" and several years of completed tests generated from each protocol's `sample` settings; `Remove()` deletes exactly those (units by serial prefix, models by the "[Demonstration data]" note); `IsInstalled()`. |
 | `TestReportService` / `ShieldingReportService` | PDF reports (see §8.8, §9.4). |
 | `LogService` | Daily log files in the data folder's `Logs` folder (`olympus-yyyy-MM-dd.log`, `DaysToKeep` = 14). `Start()` (desktop app only) copies everything written to the console into the log; `Info` / `Warn` / `Error(message, exception)`; `Prune`, `Files`. |
