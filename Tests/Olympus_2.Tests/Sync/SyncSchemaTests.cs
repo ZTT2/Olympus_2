@@ -1,0 +1,183 @@
+using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
+using Olympus_2.Data;
+using Olympus_2.Tests.Infrastructure;
+
+namespace Olympus_2.Tests.Sync;
+
+/// <summary>The sync catalogue (design OLY-19 §4.2, §16.2): shape, and that it names every table and column.</summary>
+public class SyncSchemaTests
+{
+    /// <summary>The tables and columns of a new, fully migrated database, as the app creates them.</summary>
+    private static Dictionary<string, List<string>> DatabaseColumns(TestDatabase db)
+    {
+        using var connection = db.Open();
+        var tables = Db.Query(connection,
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name", r => r.GetString(0));
+        return tables.ToDictionary(t => t, t => Db.Query(connection, $"PRAGMA table_info({t})", r => r.GetString(1)));
+    }
+
+    [Fact]
+    public void Every_table_and_column_in_a_new_database_is_classified()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var problems = new List<string>();
+        foreach (var (table, columns) in DatabaseColumns(db))
+        {
+            if (SyncSchema.IsLocalTable(table)) continue;
+            var def = SyncSchema.Find(table);
+            if (def is null)
+            {
+                problems.Add($"table {table} has no entry in SyncSchema");
+                continue;
+            }
+
+            problems.AddRange(columns.Where(c => def.Column(c) is null).Select(c => $"column {table}.{c} is not classified"));
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void Every_classified_column_exists_in_a_new_database()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var actual = DatabaseColumns(db);
+        var problems = new List<string>();
+        foreach (var table in SyncSchema.Tables)
+        {
+            if (!actual.TryGetValue(table.Name, out var columns))
+            {
+                problems.Add($"table {table.Name} is in SyncSchema but not in the database");
+                continue;
+            }
+
+            problems.AddRange(table.Columns.Where(c => !columns.Contains(c.Name, StringComparer.OrdinalIgnoreCase))
+                .Select(c => $"column {table.Name}.{c.Name} is in SyncSchema but not in the database"));
+            if (table.IsRecord && !columns.Contains(SyncSchema.UidColumn, StringComparer.OrdinalIgnoreCase))
+                problems.Add($"table {table.Name} has no Uid column");
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void The_catalogue_has_the_shape_of_the_design()
+    {
+        Assert.Equal(40, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50)
+        Assert.Equal(15, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1)
+        Assert.Equal(25, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand
+        Assert.Equal(23, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand; ImageSeries and ImageAnnotations have one
+        Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations");
+        Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void Every_table_is_declared_consistently()
+    {
+        foreach (var table in SyncSchema.Tables)
+        {
+            var keys = table.Columns.Count(c => c.Kind == ColumnKind.LocalKey);              // ID, Key, Modality or Id
+            if (table.IsRecord) Assert.Equal(1, keys);
+            else Assert.True(keys <= 1, $"{table.Name} has {keys} local keys");              // a child may have a composite key
+            Assert.Equal(table.Columns.Count, table.Columns.Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            if (table.IsChild)
+            {
+                var parent = SyncSchema.Find(table.Parent!);
+                Assert.True(parent is { IsChild: false }, $"{table.Name}: parent {table.Parent} is not a record");
+                Assert.True(table.Column(table.ParentColumn!) is { Kind: ColumnKind.Link } link && link.Target == table.Parent,
+                    $"{table.Name}.{table.ParentColumn} must link to {table.Parent}");
+                Assert.Equal(parent!.Group, table.Group);
+                Assert.NotNull(table.SortKey);
+                Assert.NotNull(table.Column(table.SortKey!));
+            }
+
+            foreach (var link in table.Columns.Where(c => c.Kind == ColumnKind.Link))
+                Assert.True(SyncSchema.Find(link.Target!) is not null, $"{table.Name}.{link.Name} links to unknown table {link.Target}");
+            foreach (var path in table.Columns.Where(c => c.Kind == ColumnKind.Path))
+                Assert.False(string.IsNullOrEmpty(path.Rule), $"{table.Name}.{path.Name} needs a folder rule");
+            foreach (var key in table.NaturalKey ?? Array.Empty<string>())
+                Assert.True(table.Column(key) is not null, $"{table.Name}: natural key column {key} is not declared");
+            if (table.SitePath is { } site)
+                Assert.True(table.Column(Regex.Match(site, @"^\w+").Value) is not null, $"{table.Name}: site path {site} starts with an unknown column");
+            if (table.VersionColumn is { } version) Assert.NotNull(table.Column(version));
+            Assert.Equal(table.LockPredicate is null, table.VersionColumn is null);          // a locked root has both
+        }
+    }
+
+    [Fact]
+    public void A_local_only_column_is_nullable_or_has_a_placeholder()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        using var connection = db.Open();
+        foreach (var table in SyncSchema.Tables)
+            foreach (var column in table.Columns.Where(c => c.Kind == ColumnKind.LocalOnly))
+            {
+                var notNull = Db.Query(connection, $"PRAGMA table_info({table.Name})", r => (Name: r.GetString(1), NotNull: r.GetInt32(3) == 1))
+                    .Single(c => c.Name == column.Name).NotNull;
+                Assert.True(!notNull || column.Placeholder is not null, $"{table.Name}.{column.Name} is NOT NULL and local only: it needs a placeholder");
+            }
+    }
+
+    [Fact]
+    public void Board_decisions_D1_and_D7_are_in_the_catalogue()
+    {
+        var dose = SyncSchema.Find("DoseReports")!;
+        foreach (var name in new[] { "PatientMRN", "PatientName", "PatientDOB", "Notes" })
+            Assert.Equal(ColumnKind.LocalOnly, dose.Column(name)!.Kind);
+        Assert.Equal("", dose.Column("PatientMRN")!.Placeholder);                          // NOT NULL: the applier writes ""
+        Assert.Equal("year", dose.Column("ExamDate")!.Transform);
+
+        Assert.Equal("Kind = 'Artifact'", SyncSchema.Find("ImageSeries")!.LocalOnlyRows);
+        Assert.NotNull(SyncSchema.Find("ImageAnnotations")!.LocalOnlyRows);
+        Assert.Equal(ColumnKind.LocalOnly, SyncSchema.Find("Users")!.Column("LastLoggedIn")!.Kind);
+        Assert.Equal(PushLevel.AdministratorOnly, SyncSchema.Find("Users")!.Column("AccessLevel")!.Push);
+        Assert.Equal(new[] { "DefaultReleaseID" }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
+        Assert.Equal(SyncGroup.LockedRecords, SyncSchema.Find("TestResults")!.Group);      // a child follows its root
+    }
+
+    [Fact]
+    public void Entity_names_in_the_audit_log_point_at_record_tables()
+    {
+        Assert.Equal("Sites", SyncSchema.AuditEntityTable("Site"));
+        Assert.Null(SyncSchema.AuditEntityTable("TestResult"));                            // a child: no Uid
+        Assert.Null(SyncSchema.AuditEntityTable("AssetBackup"));
+        foreach (var (entity, table) in SyncSchema.AuditEntities)
+            Assert.True(SyncSchema.Find(table) is { IsRecord: true }, $"{entity} → {table}");
+    }
+}
+
+public class SyncUidTests
+{
+    [Fact]
+    public void A_new_uid_is_32_lowercase_hex_characters()
+    {
+        var uid = SyncUid.New();
+        Assert.True(SyncUid.IsValid(uid));
+        Assert.Equal(32, uid.Length);
+        Assert.NotEqual(uid, SyncUid.New());
+        Assert.False(SyncUid.IsValid(uid.ToUpperInvariant()));
+        Assert.False(SyncUid.IsValid(uid[..31]));
+        Assert.False(SyncUid.IsValid(null));
+    }
+
+    [Fact]
+    public void A_deterministic_uid_is_the_first_32_hex_characters_of_sha256()
+    {
+        // sha256("olympus:Users:Admin") and friends, computed outside the app (python3 hashlib).
+        Assert.Equal("c20f1b5eaba7e027e260e65eba577aa6", SyncUid.Deterministic("Users", "Admin"));
+        Assert.Equal("b0f263b2bb8c706925740d2e7241f369", SyncUid.Deterministic("TestIntervals", "ct"));
+        Assert.Equal("b95b21a2745b00ae15e342527e9d1e9b", SyncUid.Deterministic("AppSettings", "DefaultReleaseID"));
+        Assert.Equal("df4693bff5d6b408f681202ecb77eb44", SyncUid.Deterministic("TestSuites", "CT"));
+        Assert.Equal(SyncUid.Deterministic("Users", "Admin"), SyncUid.Deterministic("Users", "Admin"));
+        Assert.NotEqual(SyncUid.Deterministic("Users", "Admin"), SyncUid.Deterministic("Sites", "Admin"));
+    }
+
+    [Fact]
+    public void The_interval_uid_ignores_case_and_spaces_of_the_modality()
+    {
+        Assert.Equal(SyncStore.IntervalUid("CT"), SyncStore.IntervalUid(" ct "));
+        Assert.Equal("b0f263b2bb8c706925740d2e7241f369", SyncStore.IntervalUid("CT"));
+    }
+}

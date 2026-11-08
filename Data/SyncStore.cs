@@ -51,7 +51,8 @@ public static class SyncStore
         var upgrading = UserVersion(connection) < SchemaVersion;
         var pending = SyncSchema.UidTables.Where(t => Db.TableExists(connection, t.Name) && !Db.HasColumn(connection, t.Name, SyncSchema.UidColumn))
             .Select(t => t.Name).ToList();
-        if (pending.Count > 0 && HasUserData(connection)) TryBackupBeforeUpgrade();
+        // Once per database: tables created later (the test suites) hold no data of the user's yet.
+        if (upgrading && pending.Count > 0 && HasUserData(connection)) TryBackupBeforeUpgrade();
 
         foreach (var table in SyncSchema.UidTables)
         {
@@ -181,8 +182,8 @@ public static class SyncStore
         {
             if (!Db.TableExists(connection, table) || !Db.HasColumn(connection, table, SyncSchema.UidColumn)) continue;
             Db.Execute(connection, $"""
-                                    UPDATE AuditLog SET EntityUid = (SELECT t.Uid FROM {table} t WHERE CAST(t.ID AS TEXT) = AuditLog.EntityID)
-                                    WHERE Entity = $e AND EntityUid IS NULL
+                                    UPDATE AuditLog SET EntityUid = (SELECT t.Uid FROM {table} t WHERE t.ID = CAST(AuditLog.EntityID AS INTEGER))
+                                    WHERE Entity = $e AND EntityUid IS NULL AND CAST(CAST(EntityID AS INTEGER) AS TEXT) = EntityID
                                     """, ("$e", entity));
         }
     }

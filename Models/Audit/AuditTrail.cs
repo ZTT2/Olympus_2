@@ -93,7 +93,7 @@ public static class AuditTrail
                 Db.Execute(transaction, $"""
                                          INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue, EntityUid)
                                          VALUES ($at, $user, $entity, $id, $action, $field, $old, $new,
-                                                 (SELECT Uid FROM {table} WHERE CAST(ID AS TEXT) = $id))
+                                                 (SELECT Uid FROM {table} WHERE ID = CAST($id AS INTEGER) AND CAST(CAST($id AS INTEGER) AS TEXT) = $id))
                                          """, parameters);
                 return;
             }
