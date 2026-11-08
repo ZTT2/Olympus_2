@@ -167,6 +167,7 @@ public class EquipmentManager
         ClientAccess.EnsureCanEdit();
         new UnitReportManager().DeleteReportsForUnit(unitId);
         new ShieldingManager().DeleteDesignsForUnit(unitId);
+        Imaging.ImageSeriesManager.DeleteForUnit(unitId.Value);
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, unitId.Value);

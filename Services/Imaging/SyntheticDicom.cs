@@ -25,6 +25,7 @@ public static class SyntheticDicom
     private const string MrImageStorage = "1.2.840.10008.5.1.4.1.1.4";
     private const string UsMultiframeStorage = "1.2.840.10008.5.1.4.1.1.3.1";
     private const string SecondaryCapture = "1.2.840.10008.5.1.4.1.1.7";
+    private const string UsImageStorage = "1.2.840.10008.5.1.4.1.1.6.1";
 
     /// <summary>
     /// One axial CT slice, <paramref name="size"/>² pixels, centred on the isocentre. <paramref name="hu"/>
@@ -147,6 +148,39 @@ public static class SyntheticDicom
         for (var i = 0; i < rows * cols; i++)
             all[f * rows * cols + i] = (ushort)(f * 10);
         SetGrey16(ds, rows, cols, all, signed: false, frames: frames);
+        return ds;
+    }
+
+    /// <summary>
+    /// A 32 × 32 8-bit ultrasound image (every pixel 100). <paramref name="burnedIn"/> sets Burned In Annotation
+    /// (omitted when null); <paramref name="withRegions"/> adds a Sequence of Ultrasound Regions covering x, y = 8…23.
+    /// </summary>
+    public static DicomDataset UltrasoundSlice(string? burnedIn, bool withRegions)
+    {
+        const int size = 32;
+        var ds = Base(UsImageStorage, "US", null, null, null);
+        if (burnedIn is not null) ds.AddOrUpdate(DicomTag.BurnedInAnnotation, burnedIn);
+        if (withRegions)
+        {
+            var region = new DicomDataset
+            {
+                new DicomUnsignedLong(DicomTag.RegionLocationMinX0, 8u),
+                new DicomUnsignedLong(DicomTag.RegionLocationMinY0, 8u),
+                new DicomUnsignedLong(DicomTag.RegionLocationMaxX1, 23u),
+                new DicomUnsignedLong(DicomTag.RegionLocationMaxY1, 23u),
+            };
+            ds.AddOrUpdate(new DicomSequence(DicomTag.SequenceOfUltrasoundRegions, region));
+        }
+        ds.AddOrUpdate(DicomTag.Rows, (ushort)size);
+        ds.AddOrUpdate(DicomTag.Columns, (ushort)size);
+        ds.AddOrUpdate(DicomTag.BitsAllocated, (ushort)8);
+        ds.AddOrUpdate(DicomTag.BitsStored, (ushort)8);
+        ds.AddOrUpdate(DicomTag.HighBit, (ushort)7);
+        ds.AddOrUpdate(DicomTag.PixelRepresentation, (ushort)0);
+        ds.AddOrUpdate(DicomTag.SamplesPerPixel, (ushort)1);
+        ds.AddOrUpdate(DicomTag.PhotometricInterpretation, "MONOCHROME2");
+        var pd = DicomPixelData.Create(ds, true);
+        pd.AddFrame(new MemoryByteBuffer(Enumerable.Repeat((byte)100, size * size).ToArray()));
         return ds;
     }
 

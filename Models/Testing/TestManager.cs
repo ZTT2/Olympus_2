@@ -344,6 +344,7 @@ public static class TestManager
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
+        Imaging.ImageSeriesManager.UnlinkSession(transaction, sessionId);
         if (existing is not null)
             AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
                 null, $"Unit {existing.UnitId}, {existing.TestType}, {existing.TestDateDisplay}", null);

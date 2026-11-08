@@ -25,6 +25,12 @@ public sealed record DicomHeader
     public string? StationName { get; init; }
     public string? DeviceSerial { get; init; }
     public string? SeriesDescription { get; init; }
+
+    /// <summary>Burned In Annotation (0028,0301): "YES", "NO" or null when absent.</summary>
+    public string? BurnedInAnnotation { get; init; }
+
+    /// <summary>Image Type (0008,0008) values joined with a backslash, e.g. "ORIGINAL\PRIMARY\AXIAL".</summary>
+    public string? ImageType { get; init; }
     public string? StudyDescription { get; init; }
     public DateTime? StudyDate { get; init; }
     public int? SeriesNumber { get; init; }

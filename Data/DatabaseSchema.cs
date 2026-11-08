@@ -115,6 +115,7 @@ public static class DatabaseSchema
         TestManager.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
+        Models.Imaging.ImageSeriesManager.CreateTables();
 
         LinkUnitsToReferenceModels();
     }

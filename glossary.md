@@ -226,9 +226,18 @@ use the **canonical term**.
 | Quantity (DICOM) | A canonical value Olympus reads from DICOM (kVp, mAs, CTDIvol, KAP …), converted to Olympus units. | | `DicomTagMap.Quantities` |
 | Window/level | The grey-scale mapping of an image: window width and centre (level), DICOM linear function. *Avoid:* contrast/brightness. | W / L | `WindowLevel` |
 | Window/level preset | A named window for a modality (CT: soft tissue, lung, bone, brain, ACR phantom, ACR low contrast). Keys 1–6. | toolbar buttons | `WindowPresets` |
-| Imported series | A series read by the DICOM Viewer from files the user picked; not saved anywhere. Not an image series (saved, next sub-project). | Series list | `ImportedSeries`, `ImportedSeriesItem` |
+| Imported series | A series read by the DICOM Viewer from files the user picked; not saved anywhere. Not an image series (saved). | Series list | `ImportedSeries`, `ImportedSeriesItem` |
 | Pane | One image view in the DICOM Viewer; 1, 2 or 4 per page, optionally synchronised by slice position, window/level and zoom. *Avoid:* viewport, window (for a pane). | Panes 1 / 2 / 4 | `ViewerPaneViewModel`, `DicomImageCanvas` |
-| Annotation | A measurement or note drawn on one slice: distance, angle, ellipse/rectangle/freehand ROI, profile, probe, text. | Measurements tab | `Annotation`, `AnnotationKind` |
+| Annotation | A measurement or note drawn on one slice: distance, angle, ellipse/rectangle/freehand ROI, profile, probe, text. On an image series it is saved per slice (working notes, not audited). | Measurements tab | `Annotation`, `AnnotationKind`; saved: `SavedAnnotation`, table `ImageAnnotations` |
+| Image series | One saved, anonymised DICOM series belonging to a unit, its files under `Assets/Images/<unit>/<uid>/`. *Avoid:* study, scan (alone), images (alone). | Images tab | `ImageSeries`, `ImageSeriesManager`; tables `ImageSeries`, `ImageSeriesFiles`, `ImageSeriesTests`; `GlobalConfig.assetPath_Images` |
+| Series kind | Whether an image series is a test series or an artifact record. | Kind | `ImageSeries.Kind`, `SeriesKinds` |
+| Test series | An image series of a phantom/QA acquisition, optionally linked to a test session and its tests; patient name saved as PHANTOM. | Test series | `SeriesKinds.Test` (`Kind = "Test"`) |
+| Artifact record | An anonymised clinical or QA series kept as evidence of an artifact or image quality problem, optionally linked to an existing follow-up; patient name saved as ANON. | Artifact record | `SeriesKinds.Artifact` (`Kind = "Artifact"`), `ImageSeries.TestIssueId` |
+| Scan setting | Label for what an image series acquired, e.g. "ACR – Adult abdomen", "Daily water". Not a test protocol or a CT default protocol. | Scan setting | `ImageSeries.ScanSetting` |
+| Baseline series | The image series marked as the reference for a unit and scan setting; marking a new one closes the previous one, history kept. *Avoid:* baseline (alone). | Baseline, *Mark as baseline* | `ImageSeries.IsBaseline`, `BaselineSince`, `BaselineUntil`; `ImageSeriesManager.SetBaseline` |
+| Key image | A slice of an image series, with its window/level, marked for the test report; changes are audited. | *Mark as key image* | `SavedAnnotation.IsKeyImage` (`Kind = "KeyImage"`), `ImageAnnotations.IsKeyImage` |
+| Anonymisation | Removing patient identifiers from the saved copy of a series (PS3.15 basic profile; dates, technique and device kept; private tags removed; leftover patient text removed; UIDs replaced consistently). | Anonymisation preview | `DicomAnonymiser`, `AnonymisationPreview`; `ImageSeries.SourceUidHash` |
+| Black-out | Pixels covered (set to the minimum stored value) in the saved copy to remove burned-in text; required for US, burned-in YES, secondary capture and similar. | Black-out | `DicomBlackout`, `BlackoutRect`, `BlackoutPlan` |
 | Mirrored ROI | A copy of an ROI placed in the other panes at the same patient position while slices are synchronised, showing Δ mean from the original. | Δ in the value | `Annotation.MirrorOf` |
 
 ## Accounts and access
@@ -297,7 +306,8 @@ Words that mean several things. Always qualify them.
 | source | floorplan source (radiation source on a shielding floorplan) · check source (shielding verification and the Test Equipment inventory) · data source / citation (`DataSource`, reference values) |
 | session | test session; time signed in is a "sign-in" |
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
-| series | imported series (DICOM Viewer, not saved) · image series (saved to a unit); never a test session |
+| series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
+| baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model; keep them distinct |
 
 ---
 

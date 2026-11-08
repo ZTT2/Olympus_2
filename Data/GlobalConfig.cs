@@ -33,6 +33,9 @@ public static class GlobalConfig
     /// <summary>Publications, manuals and other documents copied in from the Resources page (one folder per modality).</summary>
     public static string assetPath_Resources = Path.Combine(assetsRoot, "Resources");
     public static string assetPath_Reports = Path.Combine(assetsRoot, "Reports");
+
+    /// <summary>Saved, anonymised image series: <c>Images/&lt;unitId&gt;/&lt;series uid&gt;/0001.dcm …</c>.</summary>
+    public static string assetPath_Images = Path.Combine(assetsRoot, "Images");
     public static string dbLocation_prod = Path.Combine(appFolder, "Olympus2.db");
     public static string dbLocation_test = Path.Combine(appFolder, "Olympus2_Test.db");
 
@@ -45,7 +48,7 @@ public static class GlobalConfig
     public static string ConnectionString =>
         new SqliteConnectionStringBuilder { DataSource = currentDBPath }.ToString();
 
-    private static readonly string[] AssetSubfolders = { "Sites", "Units", "Personnel", "Shielding", "Resources" };
+    private static readonly string[] AssetSubfolders = { "Sites", "Units", "Personnel", "Shielding", "Resources", "Images" };
 
     private static string ResolveBaseDataFolder()
     {
@@ -83,6 +86,7 @@ public static class GlobalConfig
         Directory.CreateDirectory(assetPath_Shielding);
         Directory.CreateDirectory(assetPath_Resources);
         Directory.CreateDirectory(assetPath_Reports);
+        Directory.CreateDirectory(assetPath_Images);
     }
 
     /// <summary>

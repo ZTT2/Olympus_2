@@ -1,0 +1,520 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models.Audit;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+
+namespace Olympus_2.Models.Imaging;
+
+/// <summary>
+/// Stores image series (glossary: image series) and owns <c>ImageSeries</c>, <c>ImageSeriesFiles</c>,
+/// <c>ImageSeriesTests</c> and <c>ImageAnnotations</c>. Every write calls <see cref="ClientAccess.EnsureCanEdit"/>
+/// and audits in the same transaction; reads for client accounts are filtered to their sites here, so no
+/// caller can show a client another site's images. Files are written by <c>SeriesSaver</c>; this class only
+/// registers and deletes them.
+/// </summary>
+public static class ImageSeriesManager
+{
+    public const string Entity = "ImageSeries";
+    public const string SignedLinkMessage = "This test is signed. Enter an amendment reason to change its images.";
+    public const string SignedDeleteMessage = "Images linked to a signed test can't be deleted.";
+
+    private static readonly JsonSerializerOptions Json = new();
+
+    public static void CreateTables()
+    {
+        using var c = Db.Open();
+        Db.Execute(c, """
+                      CREATE TABLE IF NOT EXISTS ImageSeries (
+                          ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                          Uid  TEXT NOT NULL UNIQUE,
+                          UnitID  INTEGER NOT NULL,
+                          Kind  TEXT NOT NULL,
+                          ScanSetting  TEXT NOT NULL,
+                          Modality  TEXT NOT NULL,
+                          SeriesDescription  TEXT,
+                          AcquisitionDate  TEXT,
+                          TechniqueJson  TEXT NOT NULL DEFAULT '{}',
+                          Manufacturer  TEXT,
+                          Model  TEXT,
+                          DeviceSerial  TEXT,
+                          StationName  TEXT,
+                          ImageCount  INTEGER NOT NULL,
+                          SizeBytes  INTEGER NOT NULL,
+                          Folder  TEXT NOT NULL,
+                          Anonymised  INTEGER NOT NULL,
+                          BlackedOut  INTEGER NOT NULL DEFAULT 0,
+                          SourceUidHash  TEXT NOT NULL,
+                          IsBaseline  INTEGER NOT NULL DEFAULT 0,
+                          BaselineSince  TEXT,
+                          BaselineUntil  TEXT,
+                          TestSessionID  INTEGER,
+                          TestIssueID  INTEGER,
+                          QcRecordID  INTEGER,
+                          Description  TEXT,
+                          Notes  TEXT,
+                          CreatedBy  TEXT NOT NULL,
+                          CreatedAt  TEXT NOT NULL,
+                          ModifiedAt  TEXT NOT NULL);
+                      """);
+        Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeries_Unit ON ImageSeries(UnitID)");
+        Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeries_UnitSetting ON ImageSeries(UnitID, ScanSetting)");
+        Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeries_Session ON ImageSeries(TestSessionID)");
+        Db.Execute(c, """
+                      CREATE TABLE IF NOT EXISTS ImageSeriesFiles (
+                          ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                          Uid  TEXT NOT NULL UNIQUE,
+                          ImageSeriesID  INTEGER NOT NULL,
+                          FileIndex  INTEGER NOT NULL,
+                          RelativePath  TEXT NOT NULL,
+                          Sha256  TEXT NOT NULL,
+                          SizeBytes  INTEGER NOT NULL);
+                      """);
+        Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeriesFiles_Series ON ImageSeriesFiles(ImageSeriesID)");
+        Db.Execute(c, """
+                      CREATE TABLE IF NOT EXISTS ImageSeriesTests (
+                          ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                          Uid  TEXT NOT NULL UNIQUE,
+                          ImageSeriesID  INTEGER NOT NULL,
+                          TestSessionID  INTEGER NOT NULL,
+                          TestID  TEXT NOT NULL,
+                          UNIQUE(ImageSeriesID, TestID));
+                      """);
+        Db.Execute(c, """
+                      CREATE TABLE IF NOT EXISTS ImageAnnotations (
+                          ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                          Uid  TEXT NOT NULL UNIQUE,
+                          ImageSeriesID  INTEGER NOT NULL,
+                          SliceIndex  INTEGER NOT NULL,
+                          Kind  TEXT NOT NULL,
+                          GeometryJson  TEXT NOT NULL,
+                          Label  TEXT NOT NULL DEFAULT '',
+                          WindowCentre  REAL,
+                          WindowWidth  REAL,
+                          IsKeyImage  INTEGER NOT NULL DEFAULT 0,
+                          ShowInReport  INTEGER NOT NULL DEFAULT 0,
+                          CreatedBy  TEXT NOT NULL,
+                          CreatedAt  TEXT NOT NULL);
+                      """);
+        Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageAnnotations_Series ON ImageAnnotations(ImageSeriesID, SliceIndex)");
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    private const string Columns =
+        "s.ID, s.Uid, s.UnitID, s.Kind, s.ScanSetting, s.Modality, s.SeriesDescription, s.AcquisitionDate, s.TechniqueJson, " +
+        "s.Manufacturer, s.Model, s.DeviceSerial, s.StationName, s.ImageCount, s.SizeBytes, s.Folder, s.Anonymised, s.BlackedOut, " +
+        "s.SourceUidHash, s.IsBaseline, s.BaselineSince, s.BaselineUntil, s.TestSessionID, s.TestIssueID, s.QcRecordID, " +
+        "s.Description, s.Notes, s.CreatedBy, s.CreatedAt, s.ModifiedAt, CAST(u.SiteID AS INTEGER), t.Status";
+
+    private const string From =
+        "FROM ImageSeries s LEFT JOIN Units u ON u.ID = s.UnitID LEFT JOIN TestSessions t ON t.ID = s.TestSessionID";
+
+    private sealed record Row(ImageSeries Series, int? SiteId, string? SessionStatus);
+
+    private static Row ReadRow(SqliteDataReader r)
+    {
+        IReadOnlyDictionary<string, string> technique;
+        try { technique = JsonSerializer.Deserialize<Dictionary<string, string>>(r.Str(8) ?? "{}", Json) ?? new(); }
+        catch (JsonException) { technique = new Dictionary<string, string>(); }
+        var s = new ImageSeries
+        {
+            Id = r.Int(0) ?? 0, Uid = r.Str(1) ?? string.Empty, UnitId = r.Int(2) ?? 0, Kind = r.Str(3) ?? SeriesKinds.Test,
+            ScanSetting = r.Str(4) ?? string.Empty, Modality = r.Str(5) ?? string.Empty, SeriesDescription = r.Str(6),
+            AcquisitionDate = r.Date(7), Technique = technique, Manufacturer = r.Str(9), Model = r.Str(10), DeviceSerial = r.Str(11),
+            StationName = r.Str(12), ImageCount = r.Int(13) ?? 0, SizeBytes = r.IsDBNull(14) ? 0 : r.GetInt64(14), Folder = r.Str(15) ?? string.Empty,
+            Anonymised = r.Bool(16) ?? false, BlackedOut = r.Bool(17) ?? false, SourceUidHash = r.Str(18) ?? string.Empty,
+            IsBaseline = r.Bool(19) ?? false, BaselineSince = r.Date(20), BaselineUntil = r.Date(21), TestSessionId = r.Int(22),
+            TestIssueId = r.Int(23), QcRecordId = r.Int(24), Description = r.Str(25), Notes = r.Str(26), CreatedBy = r.Str(27) ?? string.Empty,
+            CreatedAt = r.Date(28) ?? DateTime.MinValue, ModifiedAt = r.Date(29) ?? DateTime.MinValue,
+        };
+        return new Row(s, r.Int(30), r.Str(31));
+    }
+
+    /// <summary>
+    /// The sites the signed-in account may see; null means all (physicists, administrators, and nobody signed in:
+    /// start-up, demonstration data and the test suite, which <see cref="ClientAccess.EnsureCanEdit"/> also lets write).
+    /// </summary>
+    private static IReadOnlySet<int>? Visible() =>
+        GlobalConfig.currentUser is null ? null : ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
+
+    private static bool IsVisible(Row r, IReadOnlySet<int>? visible) =>
+        visible is null
+        || (r.SiteId is { } site && visible.Contains(site)
+            && (r.Series.Kind == SeriesKinds.Artifact || r.Series.TestSessionId is null || r.SessionStatus == TestSession.Complete));
+
+    private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters)
+    {
+        var visible = Visible();
+        return Db.Query(c, $"SELECT {Columns} {From} WHERE {where} ORDER BY {order}", ReadRow, parameters)
+            .Where(r => IsVisible(r, visible))
+            .Select(r => r.Series with { FilesMissing = !Directory.Exists(FullFolder(r.Series)) })
+            .ToList();
+    }
+
+    private static List<ImageSeries> Read(string where, string order, params (string, object?)[] parameters)
+    {
+        using var c = Db.Open();
+        return Read(c, where, order, parameters);
+    }
+
+    private const string Newest = "COALESCE(s.AcquisitionDate, s.CreatedAt) DESC, s.ID DESC";
+
+    /// <summary>The full path of a series folder on this computer.</summary>
+    public static string FullFolder(ImageSeries s) =>
+        Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(s.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
+
+    /// <summary>A series, or null when it doesn't exist or the signed-in client may not see it.</summary>
+    public static ImageSeries? Get(int id) => Read("s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault();
+
+    /// <summary>The unit's series, newest first.</summary>
+    public static List<ImageSeries> ForUnit(int unitId) => Read("s.UnitID = $u", Newest, ("$u", unitId));
+
+    public static List<ImageSeries> ForSession(int sessionId) => Read("s.TestSessionID = $id", Newest, ("$id", sessionId));
+
+    public static List<ImageSeries> ForIssue(int issueId) => Read("s.TestIssueID = $id", Newest, ("$id", issueId));
+
+    public static List<ImageSeries> ForQcRecord(int recordId) => Read("s.QcRecordID = $id", Newest, ("$id", recordId));
+
+    /// <summary>A series of this unit saved from the same original series (found by the hash of its UID).</summary>
+    public static ImageSeries? FindBySourceHash(int unitId, string hash) =>
+        Read("s.UnitID = $u AND s.SourceUidHash = $h", "s.ID", ("$u", unitId), ("$h", hash)).FirstOrDefault();
+
+    /// <summary>The current baseline for a unit and scan setting.</summary>
+    public static ImageSeries? BaselineFor(int unitId, string scanSetting) =>
+        Read("s.UnitID = $u AND s.ScanSetting = $set AND s.IsBaseline = 1", "s.ID DESC", ("$u", unitId), ("$set", scanSetting)).FirstOrDefault();
+
+    /// <summary>Every series that has been the baseline for this unit and scan setting, latest first.</summary>
+    public static List<ImageSeries> BaselineHistory(int unitId, string scanSetting) =>
+        Read("s.UnitID = $u AND s.ScanSetting = $set AND s.BaselineSince IS NOT NULL", "s.BaselineSince DESC, s.ID DESC",
+            ("$u", unitId), ("$set", scanSetting));
+
+    public static List<ImageSeriesFile> Files(int seriesId)
+    {
+        if (Get(seriesId) is null) return new List<ImageSeriesFile>();
+        return Db.Query("SELECT ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes FROM ImageSeriesFiles WHERE ImageSeriesID = $id ORDER BY FileIndex",
+            r => new ImageSeriesFile(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "", r.GetInt64(6)),
+            ("$id", seriesId));
+    }
+
+    /// <summary>The ids of the protocol tests a series is linked to.</summary>
+    public static IReadOnlyList<string> LinkedTests(int seriesId)
+    {
+        if (Get(seriesId) is null) return Array.Empty<string>();
+        return Db.Query("SELECT TestID FROM ImageSeriesTests WHERE ImageSeriesID = $id ORDER BY ID", r => r.Str(0) ?? "", ("$id", seriesId));
+    }
+
+    public static List<SavedAnnotation> Annotations(int seriesId)
+    {
+        if (Get(seriesId) is null) return new List<SavedAnnotation>();
+        return Db.Query("""
+                        SELECT ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport
+                        FROM ImageAnnotations WHERE ImageSeriesID = $id ORDER BY SliceIndex, ID
+                        """,
+            r => new SavedAnnotation(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "{}",
+                r.Str(6) ?? "", r.Real(7), r.Real(8), r.Bool(9) ?? false, r.Bool(10) ?? false),
+            ("$id", seriesId));
+    }
+
+    public static long TotalSizeBytes() => Db.Query("SELECT COALESCE(SUM(SizeBytes), 0) FROM ImageSeries", r => r.GetInt64(0)).Single();
+
+    public static long SizeForUnit(int unitId) => ForUnit(unitId).Sum(s => s.SizeBytes);
+
+    // ------------------------------------------------------------------ writing
+
+    private static string IdText(int id) => id.ToString(CultureInfo.InvariantCulture);
+
+    private static bool IsSignedSession(SqliteConnection c, int? sessionId) =>
+        sessionId is { } id && Db.Query(c, "SELECT SignedDate FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault() is { Length: > 0 };
+
+    private static ImageSeries Existing(SqliteConnection c, int id) =>
+        Read(c, "s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("That image series no longer exists.");
+
+    /// <summary>
+    /// Registers a saved series, its files and the tests it is linked to in one transaction, and returns its id.
+    /// A series saved straight into a signed test needs <paramref name="amendmentReason"/>.
+    /// </summary>
+    public static int Register(ImageSeries s, IReadOnlyList<ImageSeriesFile> files, IReadOnlyList<string> testIds, string? amendmentReason = null)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (!SeriesKinds.IsKnown(s.Kind)) throw new ArgumentException($"Unknown series kind: {s.Kind}", nameof(s));
+        if (string.IsNullOrWhiteSpace(s.ScanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(s));
+        using var c = Db.Open();
+        var signed = IsSignedSession(c, s.TestSessionId);
+        if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
+        var now = DateTime.UtcNow;
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, """
+                       INSERT INTO ImageSeries (Uid, UnitID, Kind, ScanSetting, Modality, SeriesDescription, AcquisitionDate, TechniqueJson,
+                           Manufacturer, Model, DeviceSerial, StationName, ImageCount, SizeBytes, Folder, Anonymised, BlackedOut, SourceUidHash,
+                           IsBaseline, TestSessionID, TestIssueID, QcRecordID, Description, Notes, CreatedBy, CreatedAt, ModifiedAt)
+                       VALUES ($uid, $unit, $kind, $set, $mod, $desc, $acq, $tech, $man, $model, $serial, $station, $count, $size, $folder,
+                           $anon, $black, $hash, 0, $session, $issue, $qc, $d, $notes, $by, $now, $now)
+                       """,
+            ("$uid", s.Uid), ("$unit", s.UnitId), ("$kind", s.Kind), ("$set", s.ScanSetting.Trim()), ("$mod", s.Modality),
+            ("$desc", s.SeriesDescription), ("$acq", s.AcquisitionDate), ("$tech", JsonSerializer.Serialize(s.Technique, Json)),
+            ("$man", s.Manufacturer), ("$model", s.Model), ("$serial", s.DeviceSerial), ("$station", s.StationName),
+            ("$count", s.ImageCount), ("$size", s.SizeBytes), ("$folder", s.Folder), ("$anon", s.Anonymised), ("$black", s.BlackedOut),
+            ("$hash", s.SourceUidHash), ("$session", s.TestSessionId), ("$issue", s.TestIssueId), ("$qc", s.QcRecordId),
+            ("$d", Blank(s.Description)), ("$notes", Blank(s.Notes)),
+            ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now));
+        var id = (int)Db.ScalarLong(tx, "SELECT last_insert_rowid()");
+        foreach (var f in files)
+            Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes) VALUES ($uid, $s, $i, $p, $h, $n)",
+                ("$uid", string.IsNullOrEmpty(f.Uid) ? Guid.NewGuid().ToString("N") : f.Uid), ("$s", id), ("$i", f.Index),
+                ("$p", f.RelativePath), ("$h", f.Sha256), ("$n", f.SizeBytes));
+        if (s.TestSessionId is { } session) InsertTests(tx, id, session, testIds);
+
+        var key = IdText(id);
+        AuditTrail.Record(tx, Entity, key, AuditTrail.Created, "Kind", null, s.Kind, now);
+        AuditTrail.Record(tx, Entity, key, AuditTrail.Created, "ScanSetting", null, s.ScanSetting.Trim(), now);
+        AuditTrail.Record(tx, Entity, key, AuditTrail.Created, "ImageCount", null, s.ImageCount.ToString(CultureInfo.InvariantCulture), now);
+        if (s.TestSessionId is { } linked)
+            AuditTrail.Record(tx, Entity, key, signed ? AuditTrail.Amended : AuditTrail.Changed, signed ? "Images" : "TestSession", null,
+                signed ? amendmentReason!.Trim() : linked.ToString(CultureInfo.InvariantCulture), now);
+        if (s.IsBaseline) MarkBaseline(tx, s with { Id = id }, now);
+        tx.Commit();
+        return id;
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static void InsertTests(SqliteTransaction tx, int seriesId, int sessionId, IReadOnlyList<string> testIds)
+    {
+        foreach (var test in testIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.Ordinal))
+            Db.Execute(tx, "INSERT INTO ImageSeriesTests (Uid, ImageSeriesID, TestSessionID, TestID) VALUES ($uid, $s, $session, $t)",
+                ("$uid", Guid.NewGuid().ToString("N")), ("$s", seriesId), ("$session", sessionId), ("$t", test));
+    }
+
+    /// <summary>Changes the scan setting, description and notes.</summary>
+    public static void UpdateDetails(int id, string scanSetting, string? description, string? notes)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (string.IsNullOrWhiteSpace(scanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(scanSetting));
+        using var c = Db.Open();
+        var before = Existing(c, id);
+        var now = DateTime.UtcNow;
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, "UPDATE ImageSeries SET ScanSetting = $set, Description = $d, Notes = $n, ModifiedAt = $now WHERE ID = $id",
+            ("$set", scanSetting.Trim()), ("$d", Blank(description)), ("$n", Blank(notes)), ("$now", now), ("$id", id));
+        AuditTrail.RecordChanges(tx, Entity, IdText(id), new (string, string?, string?)[]
+        {
+            ("ScanSetting", before.ScanSetting, scanSetting.Trim()),
+            ("Description", before.Description, Blank(description)),
+            ("Notes", before.Notes, Blank(notes)),
+        }, now);
+        // A baseline moved to another scan setting becomes that setting's baseline.
+        if (before.IsBaseline && before.ScanSetting != scanSetting.Trim())
+            CloseOtherBaselines(tx, before.UnitId, scanSetting.Trim(), id, now);
+        tx.Commit();
+    }
+
+    /// <summary>
+    /// Links a series to a test session and its tests (null unlinks). Changing the images of a signed test (either
+    /// the old or the new session) needs an amendment reason, recorded in the audit trail.
+    /// </summary>
+    public static void LinkSession(int id, int? sessionId, IReadOnlyList<string> testIds, string? amendmentReason)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        var before = Existing(c, id);
+        var signed = IsSignedSession(c, before.TestSessionId) || IsSignedSession(c, sessionId);
+        if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
+        var oldTests = string.Join(", ", Db.Query(c, "SELECT TestID FROM ImageSeriesTests WHERE ImageSeriesID = $id ORDER BY TestID", r => r.Str(0), ("$id", id)));
+        var newTests = string.Join(", ", sessionId is null ? Array.Empty<string>() : testIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().OrderBy(t => t, StringComparer.Ordinal));
+        var now = DateTime.UtcNow;
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, "UPDATE ImageSeries SET TestSessionID = $session, ModifiedAt = $now WHERE ID = $id", ("$session", sessionId), ("$now", now), ("$id", id));
+        Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE ImageSeriesID = $id", ("$id", id));
+        if (sessionId is { } session) InsertTests(tx, id, session, testIds);
+        var key = IdText(id);
+        if (signed) AuditTrail.Record(tx, Entity, key, AuditTrail.Amended, "Images", null, amendmentReason!.Trim(), now);
+        AuditTrail.RecordChanges(tx, Entity, key, new (string, string?, string?)[]
+        {
+            ("TestSession", before.TestSessionId?.ToString(CultureInfo.InvariantCulture), sessionId?.ToString(CultureInfo.InvariantCulture)),
+            ("Tests", oldTests, newTests),
+        }, now);
+        tx.Commit();
+    }
+
+    /// <summary>Links an artifact record to an existing follow-up (null unlinks).</summary>
+    public static void LinkIssue(int id, int? issueId) => LinkColumn(id, "TestIssueID", "FollowUp", issueId);
+
+    /// <summary>Links a series to a Daily QC record (null unlinks).</summary>
+    public static void LinkQcRecord(int id, int? recordId) => LinkColumn(id, "QcRecordID", "QcRecord", recordId);
+
+    private static void LinkColumn(int id, string column, string field, int? value)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        var before = Existing(c, id);
+        var old = column == "TestIssueID" ? before.TestIssueId : before.QcRecordId;
+        var now = DateTime.UtcNow;
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, $"UPDATE ImageSeries SET {column} = $v, ModifiedAt = $now WHERE ID = $id", ("$v", value), ("$now", now), ("$id", id));
+        AuditTrail.RecordChanges(tx, Entity, IdText(id), new (string, string?, string?)[]
+        {
+            (field, old?.ToString(CultureInfo.InvariantCulture), value?.ToString(CultureInfo.InvariantCulture)),
+        }, now);
+        tx.Commit();
+    }
+
+    /// <summary>
+    /// Makes a series the baseline for its unit and scan setting. The previous baseline is closed
+    /// (<c>BaselineUntil</c> = <paramref name="now"/>), never deleted, so the history stays.
+    /// </summary>
+    public static void SetBaseline(int id, DateTime now)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        var s = Existing(c, id);
+        if (s.IsBaseline) return;
+        using var tx = c.BeginTransaction();
+        MarkBaseline(tx, s, now);
+        tx.Commit();
+    }
+
+    private static void MarkBaseline(SqliteTransaction tx, ImageSeries s, DateTime now)
+    {
+        CloseOtherBaselines(tx, s.UnitId, s.ScanSetting.Trim(), s.Id, now);
+        Db.Execute(tx, "UPDATE ImageSeries SET IsBaseline = 1, BaselineSince = $now, BaselineUntil = NULL, ModifiedAt = $now WHERE ID = $id",
+            ("$now", now), ("$id", s.Id));
+        AuditTrail.Record(tx, Entity, IdText(s.Id), AuditTrail.Changed, "Baseline", "No", "Yes", now);
+    }
+
+    private static void CloseOtherBaselines(SqliteTransaction tx, int unitId, string scanSetting, int exceptId, DateTime now)
+    {
+        using var cmd = Db.Command(tx.Connection!, "SELECT ID FROM ImageSeries WHERE UnitID = $u AND ScanSetting = $set AND IsBaseline = 1 AND ID <> $id",
+            ("$u", unitId), ("$set", scanSetting), ("$id", exceptId));
+        cmd.Transaction = tx;
+        var previous = new List<int>();
+        using (var r = cmd.ExecuteReader())
+            while (r.Read()) previous.Add(r.GetInt32(0));
+        foreach (var p in previous)
+        {
+            Db.Execute(tx, "UPDATE ImageSeries SET IsBaseline = 0, BaselineUntil = $now, ModifiedAt = $now WHERE ID = $id", ("$now", now), ("$id", p));
+            AuditTrail.Record(tx, Entity, IdText(p), AuditTrail.Changed, "Baseline", "Yes", "No", now);
+        }
+    }
+
+    /// <summary>
+    /// Deletes a series, its rows and then its files. Refused when it is linked to a signed test.
+    /// </summary>
+    public static void Delete(int id)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        var s = Existing(c, id);
+        if (IsSignedSession(c, s.TestSessionId)) throw new InvalidOperationException(SignedDeleteMessage);
+        using (var tx = c.BeginTransaction())
+        {
+            DeleteRows(tx, id);
+            AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Deleted, null,
+                $"Unit {s.UnitId}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
+            tx.Commit();
+        }
+        DeleteFolder(FullFolder(s));
+    }
+
+    private static void DeleteRows(SqliteTransaction tx, int id)
+    {
+        Db.Execute(tx, "DELETE FROM ImageSeriesFiles WHERE ImageSeriesID = $id", ("$id", id));
+        Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE ImageSeriesID = $id", ("$id", id));
+        Db.Execute(tx, "DELETE FROM ImageAnnotations WHERE ImageSeriesID = $id", ("$id", id));
+        Db.Execute(tx, "DELETE FROM ImageSeries WHERE ID = $id", ("$id", id));
+    }
+
+    private static void DeleteFolder(string folder)
+    {
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn("[Olympus] Could not delete the image series folder " + folder, e);
+        }
+    }
+
+    /// <summary>
+    /// Removes the rows of a series whose files could not be put in place (<c>SeriesSaver</c>), audited as a save
+    /// that did not complete. The caller deletes its staging folder.
+    /// </summary>
+    internal static void DeleteForSeries(int id)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        using var tx = c.BeginTransaction();
+        DeleteRows(tx, id);
+        AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Deleted, null, "Save did not complete", null);
+        tx.Commit();
+    }
+
+    /// <summary>Deletes every series of a unit with its rows and files (unit deletion and demonstration data removal).</summary>
+    internal static void DeleteForUnit(int unitId)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        var ids = Db.Query(c, "SELECT ID, Kind, ScanSetting, ImageCount FROM ImageSeries WHERE UnitID = $u",
+            r => (Id: r.GetInt32(0), Kind: r.Str(1), Setting: r.Str(2), Count: r.Int(3) ?? 0), ("$u", unitId));
+        using (var tx = c.BeginTransaction())
+        {
+            foreach (var s in ids)
+            {
+                DeleteRows(tx, s.Id);
+                AuditTrail.Record(tx, Entity, IdText(s.Id), AuditTrail.Deleted, null,
+                    $"Unit {unitId}, {(s.Kind == SeriesKinds.Artifact ? "Artifact record" : "Test series")}, {s.Setting}, {s.Count} images", null);
+            }
+            tx.Commit();
+        }
+        DeleteFolder(Path.Combine(GlobalConfig.assetPath_Images, unitId.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>Called inside <c>TestManager.DeleteSession</c>: a deleted draft's series are kept, unlinked.</summary>
+    internal static void UnlinkSession(SqliteTransaction tx, int sessionId)
+    {
+        using var cmd = Db.Command(tx.Connection!, "SELECT ID FROM ImageSeries WHERE TestSessionID = $s", ("$s", sessionId));
+        cmd.Transaction = tx;
+        var ids = new List<int>();
+        using (var r = cmd.ExecuteReader())
+            while (r.Read()) ids.Add(r.GetInt32(0));
+        var now = DateTime.UtcNow;
+        Db.Execute(tx, "UPDATE ImageSeries SET TestSessionID = NULL, ModifiedAt = $now WHERE TestSessionID = $s", ("$now", now), ("$s", sessionId));
+        Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE TestSessionID = $s", ("$s", sessionId));
+        foreach (var id in ids)
+            AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Changed, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), null, now);
+    }
+
+    /// <summary>
+    /// Replaces the saved annotations of one slice. Measurements are working notes and aren't audited; adding or
+    /// removing a key image is, because key images go into test reports.
+    /// </summary>
+    public static void SaveAnnotations(int seriesId, int sliceIndex, IReadOnlyList<SavedAnnotation> annotations)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        Existing(c, seriesId);
+        var hadKey = Db.ScalarLong(c, "SELECT COUNT(*) FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i AND IsKeyImage = 1",
+            ("$s", seriesId), ("$i", sliceIndex)) > 0;
+        var hasKey = annotations.Any(a => a.IsKeyImage);
+        var now = DateTime.UtcNow;
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, "DELETE FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i", ("$s", seriesId), ("$i", sliceIndex));
+        foreach (var a in annotations)
+            Db.Execute(tx, """
+                           INSERT INTO ImageAnnotations (Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth,
+                               IsKeyImage, ShowInReport, CreatedBy, CreatedAt)
+                           VALUES ($uid, $s, $i, $k, $g, $l, $wc, $ww, $key, $show, $by, $now)
+                           """,
+                ("$uid", string.IsNullOrEmpty(a.Uid) ? Guid.NewGuid().ToString("N") : a.Uid), ("$s", seriesId), ("$i", sliceIndex),
+                ("$k", a.Kind), ("$g", a.GeometryJson), ("$l", a.Label ?? string.Empty), ("$wc", a.WindowCentre), ("$ww", a.WindowWidth),
+                ("$key", a.IsKeyImage), ("$show", a.ShowInReport), ("$by", AuditTrail.CurrentUserName), ("$now", now));
+        if (hadKey != hasKey)
+            AuditTrail.Record(tx, Entity, IdText(seriesId), AuditTrail.Changed, "KeyImage",
+                hadKey ? $"Slice {sliceIndex + 1}" : null, hasKey ? $"Slice {sliceIndex + 1}" : null, now);
+        tx.Commit();
+    }
+}

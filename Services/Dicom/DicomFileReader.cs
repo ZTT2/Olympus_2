@@ -105,6 +105,8 @@ public static class DicomFileReader
             StationName = Text(ds, DicomTag.StationName),
             DeviceSerial = Text(ds, DicomTag.DeviceSerialNumber),
             SeriesDescription = Text(ds, DicomTag.SeriesDescription),
+            BurnedInAnnotation = Text(ds, DicomTag.BurnedInAnnotation),
+            ImageType = Text(ds, DicomTag.ImageType),
             StudyDescription = Text(ds, DicomTag.StudyDescription),
             StudyDate = Date(ds, DicomTag.StudyDate),
             SeriesNumber = Int(ds, DicomTag.SeriesNumber),
@@ -159,7 +161,8 @@ public static class DicomFileReader
             Technique: Technique(ds));
     }
 
-    private static readonly (string Name, DicomTag Tag)[] TechniqueTags =
+    /// <summary>Technique values shown in the viewer and kept by <see cref="DicomAnonymiser"/>.</summary>
+    internal static readonly (string Name, DicomTag Tag)[] TechniqueTags =
     {
         ("kVp", DicomTag.KVP),
         ("mA", DicomTag.XRayTubeCurrent),
