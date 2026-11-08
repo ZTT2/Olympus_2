@@ -1,6 +1,18 @@
 # Versioned test suites — Stage A design spec
 
-Date: 2026-11-08 · Status: **Revision 3, awaiting short check (OLY-11)** · Stage A step 1 of 6
+Date: 2026-11-08 · Status: **Revision 4, awaiting board approval (short check OLY-14, R1 fixed in OLY-15)** · Stage A step 1 of 6
+
+## Revision 4 changelog
+
+The short check of Revision 3 (OLY-14) found one blocking item. Revision 4 (OLY-15) changes only what is
+listed here; everything else is as in Revision 3.
+
+| Item | What changed | Where |
+|---|---|---|
+| R1 (blocking) N2 must hold in code | Until Step 5, `DatabaseSchema.EnsureCreated(bool includeSuites)` defaults to **false**, so the existing callers (`App.axaml.cs:89`, `BackupService.cs:408`, `Models/EquipmentManager.cs:184` via `createTables` / `TestEnvironment.cs:96`) create no suite table and no marker. Step 2 tests and `TestDatabase` pass `true` explicitly. Step 5 flips the default to true and wires the hook. New Step 2 test for parameterless `EnsureCreated()` | §2.3, §9 Step 2, §11, §12 (Q8) |
+| R2 status line | Status line now says Revision 4, awaiting board approval | Header |
+| R3 duplicate heading | Empty duplicate "Revision 2 changelog" heading removed | Changelogs |
+| R4 two details carried to Step 2 | (i) how **Try again** detects an existing before-upgrade backup after a restart; (ii) clearing the cached `SuiteSeedPending()` / `State.Pending` in the same run after Try again succeeds. Listed with N3 | Carried forward list |
 
 ## Revision 3 changelog
 
@@ -15,8 +27,6 @@ everything else is as in Revision 2.
 | N4 seed cost in `TestDatabase.Create()` | Carried forward to Step 2 | Carried forward list |
 | N5 propagated vs. marked "Not performed" | Rule written here (propagated E307 never sets `NotPerformed`); test and wording carried to Step 3/5 | Carried forward list |
 | N6 wrong issue references | Status line corrected (re-review is OLY-9; the old text said OLY-5) | Header |
-
-## Revision 2 changelog
 
 ## Revision 2 changelog
 
@@ -52,6 +62,8 @@ step are in the "Carried forward" list below.
 | Exact admin-banner wording and placement for seed failure / fallback (§2.3) | Step 6 (admin screens); Step 2 stores the state it reads | Needs the admin page layout |
 | JSON Schema file (`docs/specs/olympus-suite.schema.json`) generated from the §8.1.1 table | Step 4 | Written with `SuiteJson`, and tested against it |
 | N3: the before-upgrade backup is listed as "Manual" in Admin › Backups; copies pile up while the seed keeps failing (one per start). Show it as "Before upgrade" and keep at most one unpruned copy per pending upgrade (reuse the existing one instead of taking another) | Step 2 | Belongs with `SuiteSeeder.TryBackupBeforeUpgrade` and its tests |
+| R4 (i): how **Try again** detects an existing before-upgrade backup after an app restart (the in-memory state is gone; for example, find the newest `"Olympus before upgrade "` backup file newer than the pending upgrade). Settle together with N3 | Step 2 | Belongs with `SuiteSeeder.TryBackupBeforeUpgrade` and its tests |
+| R4 (ii): after **Try again** succeeds, clear the cached `SuiteSeedPending()` result and `State.Pending` in the same run, so the banner and the disabled suite actions update without a restart. Settle together with N3 | Step 2 | Belongs with `SuiteSeeder` state and its tests |
 | N4: seed cost in `TestDatabase.Create()` (14 mapped suites per test database). Measure it; if the suite slows noticeably, seed once into a template database file and copy it, or let tests opt in | Step 2 | Needs the real seeder to measure |
 | N5: a test that is only *propagated* Incomplete (E307, an upstream test failed) versus one the physicist marked "Not performed". **Rule:** a propagated E307 never sets the physicist's `NotPerformed` flag and is never stored as "Not performed"; it is shown and stored as Incomplete with its reason. Wording of the dialog text and the retest/report display | Step 3 (rule tests), Step 5 (display) | Needs the evaluator and the dialog |
 
@@ -147,7 +159,7 @@ the top of the storage `try`):
 
 ```csharp
 GlobalConfig.EnsureFolders();
-var includeSuites = true;
+var includeSuites = true;   // Step 5 only; until then the call below is EnsureCreated(false), see "Default until Step 5"
 if (desktopLifetime is not null && DatabaseSchema.SuiteSeedPending())   // result cached for this run
     includeSuites = SuiteSeeder.TryBackupBeforeUpgrade(DateTime.Now);   // false when the backup failed
 DatabaseSchema.EnsureCreated(includeSuites);
@@ -167,12 +179,21 @@ CalendarTaskRepository.EnsureTables();
   logs `[ERROR] Backup before the test-suite upgrade failed; the upgrade is postponed` and returns
   false.
 * The backup therefore runs **before any schema change**, and only in the desktop lifetime (D10).
-  Headless runs and unit tests call `EnsureCreated()` (`includeSuites` defaults to true) and seed
-  without a backup. `TestDatabase.Create()` gets seeded suites like a real first start.
-* **`DatabaseSchema.EnsureCreated(bool includeSuites = true)`** runs today's steps unchanged, then,
+  Headless runs and unit tests (from Step 5) call `EnsureCreated()` (`includeSuites` defaults to true
+  then) and seed without a backup. `TestDatabase.Create()` gets seeded suites like a real first start;
+  until Step 5 it passes `true` explicitly.
+* **`DatabaseSchema.EnsureCreated(bool includeSuites)`** (default `false` until Step 5, see below) runs today's steps unchanged, then,
   only when `includeSuites` is true, the suite steps below as its **last** step, inside
   `SuiteSeeder.Run()`. When false, no suite table or column is created; the database is as before
   the upgrade plus today's migrations, and the next start tries again. See "Postponed state" below.
+
+**Default until Step 5 (board Q8; makes N2 hold in code).** Until Step 5, `includeSuites` defaults to
+**`false`**, so every existing caller seeds nothing and creates no suite table or `SuiteSeedCompleted`
+marker: `App.axaml.cs:89` (start-up; the Step 5 hook is not written yet), `BackupService.cs:408`
+(`Restore`) and `Models/EquipmentManager.cs:184` (`createTables`, also used by `TestEnvironment.cs:96`).
+Only Step 2's tests and `TestDatabase` pass `true` explicitly. **Step 5** flips the default to `true`
+(or passes `true` at each caller) and wires the start-up hook behind the `SuiteSeedPending` →
+`TryBackupBeforeUpgrade` gate, so no caller can seed without the backup gate in a real run.
 
 **Postponed state (backup failed, suite tables don't exist).** While the seed is postponed there is
 no suite table and, to keep the database exactly as before, no `AppSettings` table either, so nothing
@@ -845,10 +866,10 @@ the next. Estimated new unit tests in brackets (suite today: 529).
 
 | Step | Delivers | Spec | Tests |
 |---|---|---|---|
-| **2. Model and persistence** | `Models/Testing/Suites/` (`TestSuite`, `SuiteVersion`, `SuiteDefinition`, `SuiteTest`, `SuiteInput`, `SuiteLimits`, `SuiteConstant`, `OverrideLayer`, `OverrideOp`, `Release`, `ReleaseItem`, `UserReleasePin`); `SuiteManager`, `ReleaseManager`, `Data/AppSettings.cs` with their tables, indexes and columns; `LegacyProtocolMapper` (incl. fallback reasons); `SuiteSeeder` (`SuiteSeedPending`, `TryBackupBeforeUpgrade`, `EnsureCreated(includeSuites)` as callable functions, seed failure and postponed state, back-fill), **tested against `TestDatabase` only; the `App` start-up hook is not wired in this step, so no real database is seeded**; pin deletion in `UserManager.DeleteUser`; glossary rows and architecture decision rows for the new concepts. Nothing in the UI changes yet. | §1, §2, §8.3 | migration (fresh, old DB, idempotent, re-run), `SuiteSeedPending` cases, backup failure postpones, seed failure rolls back and retries, restore of a pre-upgrade DB re-seeds, seed of all 14 files, back-fill incl. unknown `UnitType`, mapper per method, each fallback reason, one-draft index, pin deleted with user (~35) |
+| **2. Model and persistence** | `Models/Testing/Suites/` (`TestSuite`, `SuiteVersion`, `SuiteDefinition`, `SuiteTest`, `SuiteInput`, `SuiteLimits`, `SuiteConstant`, `OverrideLayer`, `OverrideOp`, `Release`, `ReleaseItem`, `UserReleasePin`); `SuiteManager`, `ReleaseManager`, `Data/AppSettings.cs` with their tables, indexes and columns; `LegacyProtocolMapper` (incl. fallback reasons); `SuiteSeeder` (`SuiteSeedPending`, `TryBackupBeforeUpgrade`, `EnsureCreated(includeSuites)` as callable functions, seed failure and postponed state, back-fill), **tested against `TestDatabase` only (passing `includeSuites: true` explicitly); `EnsureCreated(includeSuites)` defaults to `false` and every existing caller (`App.axaml.cs:89`, `BackupService.cs:408`, `EquipmentManager.cs:184`) keeps today's behaviour; the `App` start-up hook is not wired in this step, so no real database is seeded**; pin deletion in `UserManager.DeleteUser`; glossary rows and architecture decision rows for the new concepts. Nothing in the UI changes yet. | §1, §2, §8.3 | migration (fresh, old DB, idempotent, re-run), **parameterless `EnsureCreated()` on an old database creates no suite table and no `SuiteSeedCompleted` marker**, `SuiteSeedPending` cases, backup failure postpones, seed failure rolls back and retries, restore of a pre-upgrade DB re-seeds, seed of all 14 files, back-fill incl. unknown `UnitType`, mapper per method, each fallback reason, one-draft index, pin deleted with user (~35) |
 | **3. Formula engine** | §4 in `Models/Testing/Formulas/` incl. `SuiteDependencyGraph` and cross-test results; `SuiteTestEvaluator` returning today's `TestEvaluation` and evaluating a resolved suite in dependency order. | §4 | lexer/parser/validator/evaluator per construct and error code; rounding (compare at `d`, store at `d+2`, ToEven midpoints, 1e-9 boundary, default 2); known QC values: kVp accuracy, HVL by log interpolation, CTDIw/CTDIvol (CTDIvol via `{test.ctdiW.result}`), CT noise, timer, reproducibility; **cross-test**: order, cycles (direct, indirect, through limits), self-reference, checklist target, Incomplete/Failed/Not performed propagation, stored-value rounding; **differential test**: every shipped test × seeded random readings, old `TestEvaluator` vs mapped formula, equal value (1e-9) and status, plus a cross-test differential (generated suites where B uses `{test.a.result}`, checked against direct computation); parser/validator **fuzz** with random reference graphs incl. cycles: never throws, never loops, every cycle reported (~90) |
 | **4. Versioning, diff, import/export** | Lifecycle and immutability in `SuiteManager` (one draft, publish, retire, hash over stored definition); `SuiteValidator` incl. override conflicts and cross-test checks per scope (§3.2); `SuiteResolver`; `SuiteDiff` (incl. `dependsOn`), `ReleaseDiff`; `SuiteJson` import/export + legacy import; JSON Schema file from §8.1.1. | §3, §5, §7, §8 | state transitions and refusals, published-is-immutable, hash (incl. schema-upgrade stability), each override op and conflict incl. S407 and I506, layer removing a referenced test, diff categories, JSON round-trip (export → import → diff empty), schema-version refusal, unknown-property errors, every §8.1.1 default (~40) |
-| **5. Releases and assignment** | Release lifecycle, practice default (coverage warning), pins, `ResolveFor`; Start from last (§6.1), retest with dependants; testing dialog (dependants re-evaluate), report, previous-readings copy, demo data and `UnitTestingViewModel` on `ResolvedSuite`; session stamping; migration self-check; **wires the `App` start-up hook (§2.3: backup → `EnsureCreated` → seed), only after the Step 3 differential test is green (board Q8)**; every `TestProtocolService.For` caller moved to the session's stamped version or the suite assignment: `UnitTestingViewModel` (lines 80, 221, 314, 336), `DemoDataService.cs:287`, **`SaveSeriesViewModel.cs:294`** (image-series test picker), **`SiteViewModels.cs:253`** (site batch reports); `TestEvaluator`/`TestProtocolService` left only as legacy mapper/reader. | §5 (releases), §6, §2.3 step 7 | every row of §6's edge-case table; Start from last across versions (removed test, removed/added input, changed limits, changed unit); retest with dependants; golden: demo-data sessions re-evaluate identically; self-check at stored precision; existing `TestingTests` moved onto suites (~40) |
+| **5. Releases and assignment** | Release lifecycle, practice default (coverage warning), pins, `ResolveFor`; Start from last (§6.1), retest with dependants; testing dialog (dependants re-evaluate), report, previous-readings copy, demo data and `UnitTestingViewModel` on `ResolvedSuite`; session stamping; migration self-check; **flips the `EnsureCreated` default to `true` and wires the `App` start-up hook (§2.3: backup → `EnsureCreated` → seed), only after the Step 3 differential test is green (board Q8)**; every `TestProtocolService.For` caller moved to the session's stamped version or the suite assignment: `UnitTestingViewModel` (lines 80, 221, 314, 336), `DemoDataService.cs:287`, **`SaveSeriesViewModel.cs:294`** (image-series test picker), **`SiteViewModels.cs:253`** (site batch reports); `TestEvaluator`/`TestProtocolService` left only as legacy mapper/reader. | §5 (releases), §6, §2.3 step 7 | every row of §6's edge-case table; Start from last across versions (removed test, removed/added input, changed limits, changed unit); retest with dependants; golden: demo-data sessions re-evaluate identically; self-check at stored precision; existing `TestingTests` moved onto suites (~40) |
 | **6. Admin screens and docs** | Admin-only **Test Suites** page (tabs Suites, Releases): versions list, new draft from…, a simple form-based draft editor (header, tests list with add/remove/move, test form incl. inputs grid, formula and limit text boxes, live problems list), override layers (pick make/model, then per test remove / replace / patch selected fields with base values shown), publish (problems, warnings to acknowledge, diff, change note), retire, diff dialog, import/export; Releases tab (items per modality, template "Standard", publish, retire, set as practice default with coverage warning); Admin › Users release pin; seed failure / fallback banner with Try again. `PageOpeningTests`; glossary, architecture, CODEBASE §8 rewrite, `formula-language.md` Stage A markers; final `--no-incremental` build and full test run. | all | view-model tests for the done walkthrough (create suite → add tests incl. a cross-test result → override → publish → release → default → pin → diff → export/import), banner states (~18) |
 
 Step 2 builds the seeder and the mapper but never runs them on a real database; Step 3's
@@ -908,7 +929,7 @@ propagation, tests) and half a day to Step 5 (dialog re-evaluation, retest depen
 | Rename data-folder `TestProtocols/` | Leave files untouched | Never alter user files in a migration |
 | **Plan Step 5:** "existing test sessions switch from placeholder tests to the assigned suite version"; completed sessions "as-is, **read-only**" | Completed sessions keep stored results, linked to v1, never re-evaluated; **amendments stay allowed**; pre-upgrade Draft test sessions finish on v1 (board Q2, OLY-3 #14) | D14 amendments are a clinical need; v1 is identical to today's protocols, so nothing changes for those sessions |
 | Today: a newer embedded protocol shipped with the app replaces the data-folder copy | **App updates no longer change tests.** After the seed, test changes arrive only as a new suite version (import or editor) and a release (OLY-3 #15) | Published versions are immutable and sessions are stamped; silent test changes on update would break both. New sample protocols ship as importable files |
-| Plan: seed on first start-up as soon as the model exists (Step 2) | Step 2 builds and tests the seeder on `TestDatabase` only; **Step 5** wires the `App` start-up hook, after the Step 3 differential test is green (board Q8, OLY-13) | No real database is seeded with formulas the engine hasn't proven; no versioned seed marker needed |
+| Plan: seed on first start-up as soon as the model exists (Step 2) | Step 2 builds and tests the seeder on `TestDatabase` only (`EnsureCreated` defaults to `false` until then); **Step 5** flips the default and wires the `App` start-up hook, after the Step 3 differential test is green (board Q8, OLY-13) | No real database is seeded with formulas the engine hasn't proven; no versioned seed marker needed |
 | `previousIds` rename, test library, release notes panel, sandbox try, images | Deferred to B/C | Designer features |
 
 ---
@@ -926,7 +947,7 @@ propagation, tests) and half a day to Step 5 (dialog re-evaluation, retest depen
 | Q5 | Manufacturer notes: walkthrough content or override ops at seed? | Keep as walkthrough content; revisit in Stage C. |
 | Q6 | Match overrides on make/model text or reference-model link? | The unit's make/model text. |
 | Q7 | Seed publishes "Imported protocols" and makes it the default automatically? | Yes. |
-| Q8 | When is the start-up seed connected (OLY-9 N2)? | **Step 5**, after the Step 3 differential test is green. Step 2 builds and tests `SuiteSeeder` on `TestDatabase` only and does not wire the `App` hook. The versioned-seed-marker alternative was not chosen (board, OLY-13). |
+| Q8 | When is the start-up seed connected (OLY-9 N2)? | **Step 5**, after the Step 3 differential test is green. Step 2 builds and tests `SuiteSeeder` on `TestDatabase` only and does not wire the `App` hook; until then `EnsureCreated` defaults to `false` for all existing callers (OLY-14 R1). The versioned-seed-marker alternative was not chosen (board, OLY-13). |
 
 **Risks**
 
