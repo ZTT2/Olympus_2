@@ -25,6 +25,11 @@
                     <TextBlock Grid.Row="1" Classes="Hint" Margin="20,10" TextWrapping="Wrap"
                                Text="Every failed result from a completed test is listed here until it is resolved. Use Retest Failed on the unit's Test Results tab to re-measure only those items; the retest is linked here." />
                     <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" />
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
+                        <LucideIcon Kind="CircleCheck" />
+                        <TextBlock Text="No open follow-ups" />
+                        <TextBlock Classes="Hint" Text="Failed test results appear here until they are resolved." />
+                    </StackPanel>
                 </Grid>
             </Border>
 

@@ -264,6 +264,7 @@ public partial class ShieldingViewModel : PageViewModel
             SiteFilterString = _siteFilterString;
 
         UpdateSelectedSite();
+        OnPropertyChanged(nameof(HasNoSites));
 
         Source.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedSite();
         SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
@@ -280,7 +281,14 @@ public partial class ShieldingViewModel : PageViewModel
         else
             SourceUnit.Filter(u => u.SiteID == siteId);
         SourceUnit.RefreshFilter();
+        SiteHasNoUnits = siteId is not null && SourceUnit.Rows.Count == 0;
+        OnPropertyChanged(nameof(SiteHasNoUnits));
     }
+
+    /// <summary>A site is selected but no unit passes the unit filter (the empty state over the units grid).</summary>
+    public bool SiteHasNoUnits { get; private set; }
+
+    public bool HasNoSites => SiteList.Count == 0;
 
     private void UpdateSelectedSite()
     {

@@ -53,6 +53,10 @@
                 </Button>
             </Grid>
 
+            <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
+                <LucideIcon Kind="User" />
+                <TextBlock Text="Select a contact" />
+            </StackPanel>
             <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
                   ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}"
                   IsVisible="{Binding HasSelected}">

@@ -42,6 +42,7 @@ public sealed partial class DicomViewerViewModel
     [ObservableProperty] private ToolOption? _selectedToolOption;
 
     public ObservableCollection<DicomTagRow> HeaderRows { get; } = new();
+    public bool HasNoHeaderRows => HeaderRows.Count == 0;
 
     [ObservableProperty] private string _headerFilter = string.Empty;
 

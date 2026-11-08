@@ -225,6 +225,11 @@
                                   Name="SiteDataGrid"
                                   Source="{Binding Source}"
                                   SelectionMode="Row" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                        <LucideIcon Kind="Hospital" />
+                        <TextBlock Text="No sites yet" />
+                        <TextBlock Classes="Hint" Text="Use + to add one." />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -290,6 +295,10 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                IsVisible="{Binding !FacilitySelected}"
                                Text="Select a site to list its units" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
+                        <LucideIcon Kind="Monitor" />
+                        <TextBlock Text="This site has no units yet" />
+                    </StackPanel>
                 </Grid>
             </Border>
 

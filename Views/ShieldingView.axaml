@@ -132,6 +132,11 @@
                         </Grid>
                     </Border>
                     <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                        <LucideIcon Kind="Hospital" />
+                        <TextBlock Text="No sites yet" />
+                        <TextBlock Classes="Hint" Text="Add sites on the Equipment Manager page." />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -153,6 +158,11 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                IsVisible="{Binding !FacilitySelected}"
                                Text="Select a site to list its units" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
+                        <LucideIcon Kind="Monitor" />
+                        <TextBlock Text="No units to list" />
+                        <TextBlock Classes="Hint" Text="Add units on the Equipment Manager page, or clear the Shielded modalities filter." />
+                    </StackPanel>
                 </Grid>
             </Border>
 

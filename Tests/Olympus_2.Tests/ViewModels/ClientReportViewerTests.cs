@@ -190,6 +190,7 @@ public class ClientReportViewerTests
         var northIndex = vm.SiteList.ToList().FindIndex(s => s.SiteID == north);
         vm.Source.RowSelection!.SelectedIndex = new IndexPath(northIndex);
         Assert.True(vm.FacilitySelected);
+        Assert.False(vm.SiteHasNoUnits);
         Assert.Equal("North Clinic", vm.SiteName);
         Assert.Equal(2, vm.TotalUnitCount);
         Assert.Equal(1, vm.CTCount);

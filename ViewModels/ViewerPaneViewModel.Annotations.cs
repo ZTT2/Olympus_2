@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models.Imaging;
@@ -15,6 +16,19 @@ public sealed partial class ViewerPaneViewModel
     private Annotation? _pendingAngle;
 
     [ObservableProperty] private ObservableCollection<Annotation> _annotations = new();
+
+    /// <summary>The current slice has no measurements (the empty state in the Measurements tab).</summary>
+    public bool HasNoAnnotations => Annotations.Count == 0;
+
+    partial void OnAnnotationsChanged(ObservableCollection<Annotation>? oldValue, ObservableCollection<Annotation> newValue)
+    {
+        if (oldValue is not null) oldValue.CollectionChanged -= OnAnnotationCountChanged;
+        newValue.CollectionChanged += OnAnnotationCountChanged;
+        OnPropertyChanged(nameof(HasNoAnnotations));
+    }
+
+    private void OnAnnotationCountChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        OnPropertyChanged(nameof(HasNoAnnotations));
     [ObservableProperty] private Annotation? _selected;
 
     /// <summary>Raised when an annotation is added, moved, removed or re-measured, so the canvas redraws.</summary>

@@ -26,6 +26,11 @@
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0" Height="500">
             <TextBox Grid.Row="0" PlaceholderText="Filter by user, record, field or value" Text="{Binding FilterText}" />
             <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding CountText}" />
+            <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoEntries}">
+                <LucideIcon Kind="ScrollText" />
+                <TextBlock Text="No changes to show" />
+                <TextBlock Classes="Hint" Text="Try a different filter." />
+            </StackPanel>
             <ListBox Grid.Row="2" ItemsSource="{Binding Entries}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="a:AuditEntry">

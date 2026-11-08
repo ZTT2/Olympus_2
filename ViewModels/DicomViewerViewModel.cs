@@ -62,6 +62,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     public DicomViewerViewModel()
     {
         PageName = ApplicationPageNames.DicomViewer;
+        HeaderRows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHeaderRows));
         var first = new ViewerPaneViewModel { IsActive = true };
         Panes.Add(first);
         Attach(first);

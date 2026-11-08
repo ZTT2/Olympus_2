@@ -54,6 +54,11 @@
                     </Border>
                     <TextBlock Grid.Row="1" Classes="Hint" Margin="20,10" Text="{Binding Summary}" />
                     <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" DoubleTapped="OnRowDoubleTapped" />
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="No dosimetry reports for this site yet" />
+                        <TextBlock Classes="Hint" Text="Use New Report to add one." />
+                    </StackPanel>
                 </Grid>
             </Border>
 

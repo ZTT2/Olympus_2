@@ -48,6 +48,11 @@
                            Text="Meters, chambers, phantoms, check sources and other equipment used for testing. Check sources show their decay-corrected activity today and are offered for shielding verifications. Tick the ones used in the testing dialog's Test Equipment tab: they are printed on the report with their calibration, and one whose calibration had expired by the test date can't be used to complete a test or shielding verification. Calibrations due within 30 days are listed on the Dashboard." />
 
                 <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" />
+                <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
+                    <LucideIcon Kind="Gauge" />
+                    <TextBlock Text="No test equipment yet" />
+                    <TextBlock Classes="Hint" Text="Use + to add one." />
+                </StackPanel>
             </Grid>
         </Border>
 

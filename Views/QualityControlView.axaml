@@ -128,6 +128,11 @@
                     </Border>
                     <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
                                IsVisible="{Binding !HasCheck}" Text="Select a check" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHistory}">
+                        <LucideIcon Kind="ClipboardCheck" />
+                        <TextBlock Text="No results recorded yet" />
+                        <TextBlock Classes="Hint" Text="Results appear here once this check is performed." />
+                    </StackPanel>
                     <ListBox Grid.Row="1" ItemsSource="{Binding History}" IsVisible="{Binding HasCheck}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcHistoryRow">
