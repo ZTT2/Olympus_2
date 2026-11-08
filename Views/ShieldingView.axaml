@@ -264,7 +264,8 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="VERIFICATIONS" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <Button Classes="Outline IconButton" ToolTip.Tip="Start a new shielding verification of this design"
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Start a new shielding verification (the design needs barriers)"
+                                                IsEnabled="{Binding HasDesignBarriers}"
                                                 Command="{Binding NewVerificationCommand}">
                                             <LucideIcon Kind="Plus" />
                                         </Button>
@@ -279,7 +280,9 @@
                                         </Button>
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Classes="Hint" IsVisible="{Binding !HasVerifications}"
+                                <TextBlock Classes="Hint" IsVisible="{Binding !HasDesignBarriers}"
+                                           Text="Add barriers to the design before starting a verification." />
+                                <TextBlock Classes="Hint" IsVisible="{Binding ShowNoVerificationsHint}"
                                            Text="No verifications yet. Use + to survey the installed barriers against this design." />
                                 <ListBox ItemsSource="{Binding VerificationList}" SelectedItem="{Binding SelectedVerification}"
                                          IsVisible="{Binding HasVerifications}" MaxHeight="240"

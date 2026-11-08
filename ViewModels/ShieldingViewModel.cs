@@ -6,6 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -91,6 +94,7 @@ public partial class ShieldingViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
+        Dialog.Register<ShieldingVerificationStartView, ShieldingVerificationStartViewModel>();
         Toast = new ToastManager();
         LoadSource();
     }
@@ -110,6 +114,9 @@ public partial class ShieldingViewModel : PageViewModel
     public bool VerificationSelected => SelectedVerification is not null;
     public bool CanDeleteVerification => SelectedVerification is { Verification.IsSigned: false };
     public bool HasVerifications => VerificationList.Count > 0;
+
+    /// <summary>The "no verifications yet" hint shows only when there are barriers to verify.</summary>
+    public bool ShowNoVerificationsHint => HasDesignBarriers && !HasVerifications;
 
     public bool HasDesignBarriers => DesignBarriers.Count > 0;
 
@@ -143,8 +150,11 @@ public partial class ShieldingViewModel : PageViewModel
     private Units? SelectedUnit => SourceUnit?.RowSelection?.SelectedItem;
     private ShieldingDesign? SelectedDesign => SourceDesign?.RowSelection?.SelectedItem;
 
-    partial void OnDesignBarriersChanged(IReadOnlyList<ShieldingBarrier> value) =>
+    partial void OnDesignBarriersChanged(IReadOnlyList<ShieldingBarrier> value)
+    {
         OnPropertyChanged(nameof(HasDesignBarriers));
+        OnPropertyChanged(nameof(ShowNoVerificationsHint));
+    }
 
     partial void OnShieldedModalitiesOnlyChanged(bool value)
     {
@@ -215,12 +225,7 @@ public partial class ShieldingViewModel : PageViewModel
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
-            .WithTextColumn("Model", u => u.Model, o =>
-            {
-                o.CanUserResize = false;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
+            .WithTemplateColumn<Units>("Model", new FuncDataTemplate<Units>((unit, _) => ModelCell(unit)))
             .WithTextColumn("Room", u => u.Room, o =>
             {
                 o.CanUserResize = false;
@@ -380,6 +385,7 @@ public partial class ShieldingViewModel : PageViewModel
 
         SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == select);
         OnPropertyChanged(nameof(HasVerifications));
+        OnPropertyChanged(nameof(ShowNoVerificationsHint));
     }
 
     private void RefreshCountsAndDesigns()
@@ -499,7 +505,17 @@ public partial class ShieldingViewModel : PageViewModel
             return;
         }
 
-        OpenVerificationEditor(site, unit, design, null);
+        // Ask for the date and surveyor first; the full-page editor opens only after Start, and nothing is saved yet.
+        var start = new ShieldingVerificationStartViewModel(Dialog, site.Name ?? "Unnamed site",
+            SelectedUnitTitle ?? unit.Model ?? "Unit", design.Name ?? "Untitled design", design.Barriers.Count);
+        Dialog.CreateDialog(start)
+            .WithSuccessCallback(_ => OpenVerificationEditor(site, unit, design, null, editor =>
+            {
+                editor.Date = start.ChosenDate;
+                editor.Surveyor = start.ChosenSurveyor;
+            }))
+            .Dismissible()
+            .Show();
     }
 
     [RelayCommand(CanExecute = nameof(VerificationSelected))]
@@ -547,12 +563,27 @@ public partial class ShieldingViewModel : PageViewModel
             .Show();
     }
 
-    private void OpenVerificationEditor(Sites site, Units unit, ShieldingDesign design, ShieldingVerification? verification)
+    private void OpenVerificationEditor(Sites site, Units unit, ShieldingDesign design, ShieldingVerification? verification,
+        Action<ShieldingVerificationEditorViewModel>? prepare = null)
     {
         var editor = new ShieldingVerificationEditorViewModel(Dialog, site, unit, design, verification);
+        prepare?.Invoke(editor);
         Dialog.CreateDialog(editor)
             .WithSuccessCallback(_ => RefreshVerifications(design.DesignID, editor.Verification.Id))
             .Show();
+    }
+
+    /// <summary>Model name cell: full text in a tooltip, trimmed with an ellipsis when the column is narrow.</summary>
+    private static Control ModelCell(Units? unit)
+    {
+        var text = new TextBlock
+        {
+            Text = unit?.Model,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        ToolTip.SetTip(text, unit?.Model);
+        return text;
     }
 
     private ShieldingDesign? LoadSelectedDesign()

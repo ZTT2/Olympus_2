@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="460"
+             x:Class="Olympus_2.Views.ShieldingVerificationStartView"
+             x:DataType="viewmodel:ShieldingVerificationStartViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding StartCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="New shielding verification" />
+                </shadUi:CardTitle>
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Survey the installed barriers against this design. Nothing is saved until you save in the editor." />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="8">
+                <TextBlock Grid.Row="0" Grid.Column="0" Classes="Secondary" Text="Site" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SiteName}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Classes="Secondary" Text="Unit" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UnitTitle}" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Classes="Secondary" Text="Design" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DesignName}" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Classes="Secondary" Text="Scope" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding BarrierSummary}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Classes="Secondary" Text="Date *" />
+                    <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding Date}" />
+                </StackPanel>
+                <TextBox Grid.Column="1" VerticalAlignment="Bottom" shadUi:ControlAssist.Label="Surveyor"
+                         PlaceholderText="Who is surveying" Text="{Binding Surveyor}" />
+            </Grid>
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding StartCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ClipboardCheck" />
+                        <TextBlock Text="Start verification" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
