@@ -141,13 +141,13 @@
                                 <Button Classes="Outline" Command="{Binding ChooseLogoCommand}" CommandParameter="{Binding $self}"
                                         ToolTip.Tip="PNG or JPEG, at most 2 MB. At least 600 px wide, with a transparent or white background. A new logo is saved at once.">
                                     <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Image" />
+                                        <LucideIcon Kind="ImagePlus" />
                                         <TextBlock Text="Choose logo…" />
                                     </StackPanel>
                                 </Button>
                                 <Button Classes="Outline" Command="{Binding RemoveLogoCommand}">
                                     <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Trash2" />
+                                        <LucideIcon Kind="Trash" />
                                         <TextBlock Text="Remove logo" />
                                     </StackPanel>
                                 </Button>
