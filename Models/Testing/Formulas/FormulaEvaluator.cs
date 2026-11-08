@@ -12,7 +12,7 @@ namespace Olympus_2.Models.Testing.Formulas;
 /// </summary>
 public static class FormulaEvaluator
 {
-    private const string NotANumber = "The result is not a number (division by zero?)";
+    private const string NotANumber = FormulaFunctions.NotANumber;
 
     /// <summary>Index-variable bindings of the enclosing sum / product operators (innermost first).</summary>
     private sealed record Env(string Name, int Value, Env? Parent)
@@ -81,7 +81,8 @@ public static class FormulaEvaluator
         ArgumentNullException.ThrowIfNull(property);
         try
         {
-            return new FormulaResult(new NumberValue(PropertyValue(v, property, inputId)), null);
+            var value = PropertyValue(v, property, inputId);
+            return double.IsFinite(value) ? new FormulaResult(new NumberValue(value), null) : Fail(NotANumber);
         }
         catch (EvalProblem p)
         {
@@ -218,13 +219,126 @@ public static class FormulaEvaluator
         }
     }
 
-    // Task 4 fills these two in. env is the index-variable environment; bind a variable with
-    // new Env(name, value, env) and pass it to Eval for the body.
-    private static FormulaValue EvaluateCall(CallNode node, IFormulaScope scope, Env? env) =>
-        throw new EvalProblem($"\"{node.Name}\" is not available yet");
+    private const int MaxBigOperatorTerms = 100000;
 
-    private static FormulaValue EvaluateBigOperator(BigOperatorNode node, IFormulaScope scope, Env? env) =>
-        throw new EvalProblem($"\"{node.Name}\" is not available yet");
+    private static FormulaValue EvaluateCall(CallNode node, IFormulaScope scope, Env? env)
+    {
+        if (!FormulaFunctions.TryGet(node.Name, out _))
+            throw new EvalProblem(FormulaFunctions.UnknownFunctionMessage(node.Name));
+
+        var values = new List<FormulaValue>(node.Args.Count);
+        var names = new List<string?>(node.Args.Count);
+        foreach (var arg in node.Args)
+        {
+            values.Add(Eval(arg, scope, env));
+            names.Add(arg is ReferenceNode { Path: { Kind: ReferenceKind.Input, Property: null } } r ? r.Path.Id : null);
+        }
+
+        var result = FormulaFunctions.InvokeNamed(node.Name, values, names);
+        if (!result.Ok)
+            throw new EvalProblem(result.Problem!);
+        return result.Value!;
+    }
+
+    private static FormulaValue EvaluateBigOperator(BigOperatorNode node, IFormulaScope scope, Env? env)
+    {
+        var isSum = node.Name == "sum";
+        ScanBigOperator(node, scope, out var inputCount, out var usesN);
+
+        var limitsEnv = env;
+        if (usesN)
+        {
+            if (inputCount is null)
+                throw new EvalProblem($"\"n\" needs an input inside the {node.Name}");
+            limitsEnv = new Env("n", inputCount.Value, env);
+        }
+
+        var first = ToLimit(Eval(node.From, scope, limitsEnv), "start", node.Name);
+        var last = ToLimit(Eval(node.To, scope, limitsEnv), "end", node.Name);
+        if (last < first)
+            return new NumberValue(isSum ? 0 : 1);
+        if ((long)last - first + 1 > MaxBigOperatorTerms)
+        {
+            throw new EvalProblem(
+                $"The {node.Name} has too many terms (the limit is {MaxBigOperatorTerms.ToString(CultureInfo.InvariantCulture)})");
+        }
+
+        var acc = isSum ? 0.0 : 1.0;
+        for (var i = first; i <= last; i++)
+        {
+            var term = ToNumber(Eval(node.Body, scope, new Env(node.IndexVariable, i, limitsEnv)));
+            acc = isSum ? acc + term : acc * term;
+            if (!double.IsFinite(acc))
+                throw new EvalProblem(NotANumber);
+        }
+        return new NumberValue(acc);
+    }
+
+    private static int ToLimit(FormulaValue value, string which, string operatorName)
+    {
+        var v = ToNumber(value);
+        if (!double.IsFinite(v) || Math.Abs(v) > 1e9 || Math.Abs(v - Math.Round(v)) > 1e-9)
+            throw new EvalProblem($"The {which} of the {operatorName} must be a whole number");
+        return (int)Math.Round(v);
+    }
+
+    /// <summary>
+    /// Walks a big operator's body, then its limits, without recursion: finds the first input referenced
+    /// (its reading count is what <c>n</c> means) and whether the bare symbol <c>n</c> is used.
+    /// </summary>
+    private static void ScanBigOperator(BigOperatorNode op, IFormulaScope scope, out int? inputCount, out bool usesN)
+    {
+        inputCount = null;
+        usesN = false;
+        var nIsFree = op.IndexVariable != "n";
+        var stack = new Stack<FormulaNode>();
+        stack.Push(op.To);
+        stack.Push(op.From);
+        stack.Push(op.Body);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            switch (node)
+            {
+                case SymbolNode { Name: "n" } when nIsFree:
+                    usesN = true;
+                    break;
+                case ReferenceNode { Path.Kind: ReferenceKind.Input } r when inputCount is null:
+                    if (scope.TryGetInput(r.Path.Id, out var input))
+                        inputCount = input.Readings.Count;
+                    break;
+                case UnaryNode u:
+                    stack.Push(u.Operand);
+                    break;
+                case BinaryNode b:
+                    stack.Push(b.Right);
+                    stack.Push(b.Left);
+                    break;
+                case CallNode c:
+                    for (var k = c.Args.Count - 1; k >= 0; k--) stack.Push(c.Args[k]);
+                    break;
+                case ScriptNode sc:
+                    if (sc.Sup is not null) stack.Push(sc.Sup);
+                    if (sc.Sub is not null) stack.Push(sc.Sub);
+                    stack.Push(sc.Base);
+                    break;
+                case BigOperatorNode bo:
+                    stack.Push(bo.Body);
+                    stack.Push(bo.To);
+                    stack.Push(bo.From);
+                    break;
+                case CasesNode cs:
+                    for (var k = cs.Branches.Count - 1; k >= 0; k--)
+                    {
+                        if (cs.Branches[k].Condition is { } cond) stack.Push(cond);
+                        stack.Push(cs.Branches[k].Value);
+                    }
+                    break;
+            }
+            if (usesN && inputCount is not null)
+                break;
+        }
+    }
 
     private static FormulaValue Num(double value)
     {
