@@ -24,6 +24,8 @@ public static class ImageSeriesManager
     public const string Entity = "ImageSeries";
     public const string SignedLinkMessage = "This test is signed. Enter an amendment reason to change its images.";
     public const string SignedDeleteMessage = "Images linked to a signed test can't be deleted.";
+    public const string OnlyTestSeriesBaseline = "Only test series can be baselines.";
+    public const string SignedKeyImageMessage = "This test is signed: its key images can't be changed here. Use Show in report on the testing dialog's Images tab, with an amendment reason.";
 
     private static readonly JsonSerializerOptions Json = new();
 
@@ -237,6 +239,16 @@ public static class ImageSeriesManager
     private static bool IsSignedSession(SqliteConnection c, int? sessionId) =>
         sessionId is { } id && Db.Query(c, "SELECT SignedDate FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault() is { Length: > 0 };
 
+    private static bool IsLinkedToSignedSession(SqliteConnection c, int seriesId) =>
+        IsSignedSession(c, Db.Query(c, "SELECT TestSessionID FROM ImageSeries WHERE ID = $id", r => r.Int(0), ("$id", seriesId)).FirstOrDefault());
+
+    /// <summary>True when the series is linked to a signed test session (its links and key images are locked).</summary>
+    public static bool IsLinkedToSignedSession(int seriesId)
+    {
+        using var c = Db.Open();
+        return IsLinkedToSignedSession(c, seriesId);
+    }
+
     private static ImageSeries Existing(SqliteConnection c, int id) =>
         Read(c, "s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("That image series no longer exists.");
 
@@ -378,6 +390,7 @@ public static class ImageSeriesManager
         ClientAccess.EnsureCanEdit();
         using var c = Db.Open();
         var s = Existing(c, id);
+        if (s.Kind != SeriesKinds.Test) throw new InvalidOperationException(OnlyTestSeriesBaseline);
         if (s.IsBaseline) return;
         using var tx = c.BeginTransaction();
         MarkBaseline(tx, s, now);
@@ -504,6 +517,8 @@ public static class ImageSeriesManager
         var hadKey = Db.ScalarLong(c, "SELECT COUNT(*) FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i AND IsKeyImage = 1",
             ("$s", seriesId), ("$i", sliceIndex)) > 0;
         var hasKey = annotations.Any(a => a.IsKeyImage);
+        // Key images print in the test report, so a signed test's key images stay as signed (Show in report needs a reason).
+        if (hadKey != hasKey && IsLinkedToSignedSession(c, seriesId)) throw new InvalidOperationException(SignedKeyImageMessage);
         var now = DateTime.UtcNow;
         using var tx = c.BeginTransaction();
         Db.Execute(tx, "DELETE FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i", ("$s", seriesId), ("$i", sliceIndex));

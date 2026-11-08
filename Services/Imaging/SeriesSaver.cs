@@ -96,7 +96,8 @@ public static class SeriesSaver
                 ImageSeriesManager.DeleteForSeries(id);
                 throw;
             }
-            if (r.MarkBaseline) ImageSeriesManager.SetBaseline(id, now ?? DateTime.UtcNow);
+            // Only test series are baselines (D29); an artifact record ticked by mistake is saved without it.
+            if (r.MarkBaseline && r.Kind == SeriesKinds.Test) ImageSeriesManager.SetBaseline(id, now ?? DateTime.UtcNow);
             LogService.Info($"[Olympus] Saved image series {uid} to unit {r.UnitId}: {files.Count} files, {series.SizeBytes} bytes.");
             return new SaveSeriesResult(id, files.Count, series.SizeBytes, staged.LeftoverHits);
         }

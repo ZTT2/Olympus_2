@@ -35,7 +35,10 @@ public sealed partial class SaveSeriesRow : ObservableObject
         Title = $"{series.Modality} · {series.Description}";
         Detail = $"{series.FrameCount} image{(series.FrameCount == 1 ? "" : "s")}";
         NeedsBlackout = series.Slices.Any(DicomBlackout.RequiresBlackout);
-        _scanSetting = series.Description;
+        // The scan setting is stored and audited: never pre-fill it with header text that names the patient.
+        _scanSetting = DicomAnonymiser.ContainsPatientText(series.Description, series.PatientName, series.Slices.FirstOrDefault()?.PatientId)
+            ? string.Empty
+            : series.Description;
     }
 
     public ImportedSeries Series { get; }
@@ -128,6 +131,9 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
         if (context?.TestSessionId is { } sessionId) SelectedSession = Sessions.FirstOrDefault(s => s.Id == sessionId) ?? SelectedSession;
         UpdatePreview();
     }
+
+    private static SessionOption SessionOptionFor(TestSession s) =>
+        new(s.Id, $"{s.TestDateDisplay} · {s.TestType} · {(s.IsSigned ? "Signed" : s.Status)}", s.IsSigned, s.UnitType);
 
     public string DialogTitle => _context is null ? "Save to unit" : "Add image series";
 
@@ -268,7 +274,11 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
 
             var sessions = TestManager.GetSessions(unitId);
             foreach (var s in sessions.Where(s => s.Status == TestSession.Draft).Concat(sessions.Where(s => s.Status != TestSession.Draft).Take(10)))
-                Sessions.Add(new SessionOption(s.Id, $"{s.TestDateDisplay} · {s.TestType} · {(s.IsSigned ? "Signed" : s.Status)}", s.IsSigned, s.UnitType));
+                Sessions.Add(SessionOptionFor(s));
+            // The testing dialog's own test is always offered, however old (it is locked when the dialog opens from it).
+            if (_context?.TestSessionId is { } contextSession && Sessions.All(o => o.Id != contextSession)
+                && sessions.FirstOrDefault(s => s.Id == contextSession) is { } own)
+                Sessions.Add(SessionOptionFor(own));
 
             foreach (var issue in TestIssues.Get(unitId).Where(i => i.IsOpen))
                 Issues.Add(new IssueOption(issue.Id, $"{issue.TestName} · opened {issue.OpenedDate.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}"));

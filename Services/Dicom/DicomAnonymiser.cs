@@ -137,14 +137,25 @@ public sealed class DicomAnonymiser
     private static string Text(DicomDataset ds, DicomTag tag) => ds.TryGetString(tag, out var v) ? v ?? string.Empty : string.Empty;
 
     /// <summary>Name parts of 3+ characters and the patient ID (3+ characters), to search for in leftover text.</summary>
-    private static List<string> PatientPatterns(DicomDataset source)
+    private static List<string> PatientPatterns(DicomDataset source) =>
+        PatientPatterns(source.TryGetString(DicomTag.PatientName, out var name) ? name : null,
+            source.TryGetString(DicomTag.PatientID, out var id) ? id : null);
+
+    private static List<string> PatientPatterns(string? name, string? id)
     {
         var patterns = new List<string>();
-        if (source.TryGetString(DicomTag.PatientName, out var name) && !string.IsNullOrWhiteSpace(name))
+        if (!string.IsNullOrWhiteSpace(name))
             patterns.AddRange(name.Split(new[] { '^', ' ', '=', ',' }, StringSplitOptions.RemoveEmptyEntries).Where(p => p.Length >= 3));
-        if (source.TryGetString(DicomTag.PatientID, out var id) && id?.Trim() is { Length: >= 3 } trimmed) patterns.Add(trimmed);
+        if (id?.Trim() is { Length: >= 3 } trimmed) patterns.Add(trimmed);
         return patterns.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>
+    /// True when <paramref name="text"/> contains a part of the patient's name or ID (the leftover check), e.g. before
+    /// header text is used as a default that would be stored or audited.
+    /// </summary>
+    public static bool ContainsPatientText(string? text, string? patientName, string? patientId) =>
+        !string.IsNullOrWhiteSpace(text) && PatientPatterns(patientName, patientId).Any(p => text.Contains(p, StringComparison.OrdinalIgnoreCase));
 
     private static void RemovePrivate(DicomDataset ds)
     {

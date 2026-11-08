@@ -201,6 +201,11 @@ public sealed partial class DicomViewerViewModel
             StatusText = "Open a saved image series to mark key images.";
             return;
         }
+        if (ImageSeriesManager.IsLinkedToSignedSession(s.Id))
+        {
+            StatusText = ImageSeriesManager.SignedKeyImageMessage;
+            return;
+        }
         FlushAnnotations();
         var slice = pane.SliceIndex;
         var wasKey = pane.IsKeyImage;
