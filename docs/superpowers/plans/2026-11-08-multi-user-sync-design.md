@@ -7,7 +7,8 @@ additions are in. Draft 2 was revised from Baboogash's difficulty and risk revie
 maps each finding to the section that answers it, and lists the two places where draft 2 chose
 differently from a reviewer's suggestion. Replaces the lost
 "multi-user plan". Builds on Atticus's implementation plan (OLY-16 `plan`). No application code is
-written in Stage 0.
+written in Stage 0. **Stage 0b answered** by the board on 8 Nov 2026 (OLY-16): the answers are in §20.1
+and applied in §8.2, §8.4, F5, §9, §10.1, §12, §13, §14.3, §17 and §18.
 
 **Repo state this is based on:** `master` at `640dd9b` (33 tables) plus the 6 Stage A test-suite tables
 in progress on OLY-17 (`AppSettings`, `Releases`, `ReleaseItems`, `UserReleasePins`, `TestSuites`,
@@ -46,7 +47,7 @@ Atticus's §2 holds. These facts are new or correct it:
 | F2 | 11 child tables are **deleted and re-inserted when their parent is saved**, so their row IDs change each save: `TestResults`, `TestSessionInstruments`, `ShieldingBarriers`, the five verification child tables, `DoseReportUnits`, `ImageSeriesTests` (deleted by series *and* by session, `ImageSeriesManager.cs:350,503`), `ImageAnnotations` (per **slice**, `:524`, not per series save), and `ClientSites` (per account). | e.g. `TestManager.cs:213`, `ShieldingManager.cs:258`, `ClientAccess.cs:62` | Syncing these row by row would churn delete markers and merge two saves into a union. Most sync as part of their parent: an **aggregate** (§4.2). `ImageAnnotations` is the exception (§4.2, §21 deviation 2). |
 | F3 | Local row IDs are embedded outside link columns: `TestIssues.TestID` = `verification:{id}:{barrierKey}` / `verification:{id}:void:{voidKey}`; asset paths contain local row IDs (`Reports/<unit>/`, `Images/<unit>/<series uid>/`, `Shielding/Verifications/<verification id>/`); audit text (`"Unit {UnitId}, …"`, the `Instruments` field lists instrument IDs); `AppSettings.DefaultReleaseID`. Site and unit photo file names are built from the site name (`ImageService.SavePng(…, "{Site.Name}_{Site.State}")`), so two installations can make the same file name with different bytes. | `TestIssues.cs:128`, `TestManager.cs:247,261`, D27, D28 | ID translation must cover embedded IDs and paths, not just link columns (§7). The same-name rule in §7 covers the photo names. |
 | F4 | More orphan cases than §12 lists: deleting a **site** leaves its units, site contacts and dose reports; deleting a **user** leaves calendar tasks; deleting a unit leaves `QcChecks`, `QcRecords`, `TestIssues`, `DoseReportUnits`; deleting a session leaves `TestIssues`. | `EquipmentManager.DeleteSite` :76, `UserManager.DeleteUser` :240 | Stage 1a fixes all of them; an orphan would sync with a link to a Uid that never arrives. |
-| F5 | `DeleteUnit` deletes **signed** verifications (and their designs) through `ShieldingVerificationManager.DeleteForUnit` / `DeleteForDesign`, and **signed test sessions** with their results (`EquipmentManager.cs:174–177`). It is **not one transaction**: `DeleteReportsForUnit`, `DeleteDesignsForUnit` and `ImageSeriesManager.DeleteForUnit` each open and commit their own connection before the final transaction for verifications, sessions and the unit (`:163–181`). | `ShieldingVerificationManager.cs:635,642` | A delete on one installation can remove signed records everywhere (§8.4, §20 D-6). A crash or sync run between the steps sends a half-deleted unit; Stage 1a makes it atomic (§8.4). |
+| F5 | `DeleteUnit` deletes **signed** verifications (and their designs) through `ShieldingVerificationManager.DeleteForUnit` / `DeleteForDesign`, and **signed test sessions** with their results (`EquipmentManager.cs:174–177`). It is **not one transaction**: `DeleteReportsForUnit`, `DeleteDesignsForUnit` and `ImageSeriesManager.DeleteForUnit` each open and commit their own connection before the final transaction for verifications, sessions and the unit (`:163–181`). | `ShieldingVerificationManager.cs:635,642` | A delete on one installation could remove signed records everywhere; D-6 answer: the delete is refused while signed records exist (§8.4, §20 D-6). A crash or sync run between the steps sends a half-deleted unit; Stage 1a makes it atomic (§8.4). |
 | F6 | Seeded rows are created independently on every installation: the default `Admin` account (only when no user named `Admin` exists, `DatabaseSchema.cs:148`), `TestIntervals` defaults, Stage A suites and releases (`SuiteSeeder`, including the "Imported protocols" release). | `DatabaseSchema`, `SuiteSeeder.cs` | Two installations seed the same thing. Seeded rows get **deterministic Uids**, so both copies are the same record (§4.5). |
 | F7 | Natural keys are unique **in code only**: `Users.Username`, `Sites.SiteName`, `Units.SerialNumber`, reference model make + model per modality group, and the `Resources` key in `ReferenceDataManager` (to be confirmed in 1b). | `EquipmentManager.AddSite` :49, `AddUnit` :118, `EnsureUniqueUsername` | Two offline installations can create the "same" site or unit. The server detects it (§8.5). |
 | F8 | `Units.SiteID` is declared `TEXT`; every other `SiteID` is `INTEGER`. | `DatabaseSchema.cs:37` | The link translator converts by value, not by declared type. |
@@ -492,8 +493,8 @@ The server and the resolver tests use the same definition.
 | Signed, any other version or stale `BaseSeq` (e.g. Version 1 after Version 2 was accepted, or two amendments of Version n) | Signed | `rejected (amendment conflict)`: the physicist enters the amendment again on top of the newer version. |
 
 Nothing signed is overwritten automatically. Every accepted version is kept in `RowHistory`, so the
-server holds every signed version (F1). Delete of a signed record: refused, except as part of a unit
-delete if the user keeps today's behaviour (§20 D-6).
+server holds every signed version (F1). Delete of a signed record: refused, also as part of a unit
+delete (§20 D-6 answer: refuse the delete while signed records exist; §8.4).
 
 ### 8.3 Append-only (group C)
 
@@ -518,6 +519,14 @@ for group C as above.
 transaction**, with transaction-taking overloads of `DeleteReportsForUnit`, `DeleteDesignsForUnit` and
 `ImageSeriesManager.DeleteForUnit` (F5). Each entity's orphan decision (cascade or refuse, F4) is
 recorded in Stage 1a before Stage 3a starts.
+
+**Signed records block a unit delete (§20 D-6).** `DeleteUnit` refuses, before it deletes anything,
+while the unit has a signed test session or a signed shielding verification (the catalogue's lock
+predicate, §8.2), and tells the user which signed records exist. Drafts are still deleted with the
+unit. If Stage 1a chooses *cascade* for sites, `DeleteSite` applies the same check to each of its
+units. The server enforces the same rule: a delete group that contains a signed group A member is
+rejected (§8.2), so an older or modified client can't remove signed records everywhere. This rule ships
+in Stage 1a, with the atomic delete, and is useful without sync.
 
 **Delete groups.** A delete marker and every marker whose `ParentUid` chain leads to it form a group
 under the top-most record; the push sends a group in one batch (§6.2). The server finds the record's
@@ -600,7 +609,10 @@ its children as `Blocked (parent duplicate)` (not retried), and shows a conflict
    pattern); `State` = Present. A hash mismatch sets `Missing` (no crash). Screens show "missing" until
    then (§5.5 rule). Resume: restart the file (files are small except image series; HTTP range requests
    are a Stage 4 option).
-4. **Image series** (large): download on first open, or all eagerly — §20 D-5.
+4. **Image series** (large): **downloaded when opened** (§20 D-5 answer). The rows and their
+   `SyncAttachments` entries sync as usual; the files stay `Missing` until a user opens the series, then
+   download through the staging folder as in step 3, with progress shown in the viewer. A series that
+   isn't downloaded is not available offline.
 5. **`CalendarTaskAttachments`:** the BLOB travels base64 in the row payload, limit 10 MB per
    attachment (server-enforced); larger ones are refused with a message.
 6. **Server store:** content-addressed (`blobs/ab/cd/<sha256>`), never modified; a file is downloadable
@@ -633,6 +645,14 @@ descendants when a unit moves (§6.5). Engine: **SQLite first behind `IRowStore`
 connection for pushes, a busy timeout for concurrent requests, nightly `VACUUM INTO` backup. The SQL
 stays ANSI-simple (no `INSERT OR`, no `json_extract` in hot paths), so a PostgreSQL port is mechanical if
 hosting needs it (§13).
+
+**Launch size (§20 D-4 answer: 4 physicists, 100 client accounts).** This does not change Q-B3. Pushes
+come almost only from the 4 physicists' installations, which one serialised writer handles easily; the
+100 client accounts mostly pull and download, which are reads that WAL serves in parallel with the
+writer. Stage 2 adds two things for this size: the pull schedule spreads client pulls with a random
+offset (no 100 requests on the same minute), and the parallel-pusher and pull tests (§16.3, §16.7 2)
+also run ≥ 100 concurrent pulling clients against one pusher. `IRowStore` on PostgreSQL stays a hosting
+choice (§13 option 3), not a load requirement, until the practice grows well beyond this size.
 
 ### 10.2 Access rules (server, again)
 
@@ -755,7 +775,10 @@ Two related findings for the human HIPAA review, whatever the option:
 * **Artifact-record image series** may come from patient scans. D28 anonymises them but **keeps study
   dates**; under Safe Harbor those dates are identifiers. Syncing them puts limited patient data on the
   server even with option A. Options: shift or truncate dates for artifact records before sync, or treat
-  image series like option B.
+  image series like option B. **Answer (§20 D-7): treat them as patient data.** With D-1 = A, the rest
+  of the server holds no patient data, but artifact image series do; so the server needs the option B
+  safeguards (BAA, encryption at rest, access log of reads) for them, unless artifact image series stay
+  local-only. This is an input to the hosting decision (§13, §20 D-2).
 * Laptops already hold PHI today. Full-disk encryption (BitLocker) on every installation is advisable
   regardless of sync.
 
@@ -772,6 +795,18 @@ Two related findings for the human HIPAA review, whatever the option:
 
 Recommendation for the pilot: option 1 or 2 with a test server and no real patient data (Design data
 copied from a Prod backup without dose reports).
+
+**Consequence of the Stage 0b answers (input to D-2).** D-1 = A keeps dose-report patient fields off
+the server, but D-7 treats artifact image series as patient data. So **option 4 (plain hosting, no BAA)
+is possible only if artifact image series stay local-only** (catalogue: artifact-record image series
+and their files don't sync; other installations show *Images are on the computer of <physicist>*).
+If they sync, the server needs a BAA: option 1, 2 or 3. The board decides this together with D-2
+before the pilot.
+
+**Server size (§20 D-4).** For 4 physicists and 100 client accounts, one small server is enough for
+options 1 and 2 (for example 2 vCPU, 4 GB memory). Storage is mostly blobs: image series, photos and
+report PDFs, plus `RowHistory`; size it from the practice's current `Assets` folder × 2, with backups
+on top. Downloading image series when opened (D-5) keeps client devices small, not the server.
 
 ---
 
@@ -792,9 +827,24 @@ old database stays as a backup.
 
 ### 14.3 Two databases with real data
 
-The design does not merge two separately filled databases automatically. If another installation
-holds records the founding one doesn't (§20 D-3), options: enter them again; or a later one-off
-"import from backup" tool that pushes that database's records and resolves duplicates through §8.5.
+The design does not merge two separately filled databases automatically during joining. Today there is
+no real data, and test data is on one computer only (§20 D-3 answer), so the founding upload covers the
+launch. The board also asked for an import tool, so it is **in scope as Stage 3d, *Import from another
+database*** (§17):
+
+* An Admin action on a joined installation picks another Olympus database file (a backup or another
+  computer's copy). It is opened read-only through `Db.Open(string)`, migrated in a temporary copy if
+  its schema is older (§4.4), and given Uids like any unjoined database (§4.5).
+* Its syncable records are pushed in catalogue order, as new records from this installation, with files
+  after (§9); the installation then pulls them like any other change. The founding-upload batching and
+  retry rules apply (§14.1). Seeded rows are matched by their deterministic Uids, so they are not
+  imported twice.
+* Records that match an existing record's natural key go through the normal duplicate path (§8.5):
+  `rejected {duplicate}`, then *Keep* or *Rename* in the conflicts list (*Use the existing record* once
+  Stage 3c ships).
+  Children of a blocked record wait as blocked children (§8.5).
+* A summary shows the counts: imported, duplicates waiting, refused (for example signed-record
+  conflicts, §8.2). Running it again on the same file skips records already imported (same Uid).
 
 ### 14.4 Restore
 
@@ -987,14 +1037,15 @@ the count reported, and the time added to the suite. In addition:
 
 | Stage | Pass/fail evidence |
 |---|---|
-| **1a** | Per entity (site, unit, session, verification, user, design, reference model, instrument, calendar task): a delete test asserting no row points to the deleted ID; atomic delete tests; one audit test per newly audited action; no new audit text with local row IDs; the cascade-or-refuse decision recorded per entity. |
+| **1a** | Per entity (site, unit, session, verification, user, design, reference model, instrument, calendar task): a delete test asserting no row points to the deleted ID; atomic delete tests; `DeleteUnit` refused (nothing deleted) while a signed session or signed verification exists, drafts deleted with the unit (D-6); one audit test per newly audited action; no new audit text with local row IDs; the cascade-or-refuse decision recorded per entity. |
 | **1b** | Coverage test classifies every column of all 39 tables. Migration fixture tests green for `640dd9b` and the post-OLY-17 schema (§16.2 list). 50 k audit-log migration time reported. Fresh and migrated schema dumps equal. |
 | **1c** | Catalogue-driven trigger test; aggregate tests; `SyncApplying` suppression and start-up cleanup; no-op save of a root and of an aggregate → nothing to push (`AcceptedHash`); unchanged annotation slice re-saved → nothing to push; Uid fill → one outbox row; delete in both orders → no NULL `ParentUid`; `last_insert_rowid()` test; lock stress test; `TestDatabase.Create` cost measured. |
-| **2** | The §16.3 access theory; idempotent replay; ≥ 4 parallel pushers without pull gaps; the resolver table through the HTTP API; restore rules (new `Seq`, chain-only ancestors, natural-key collision); group C seed conflict; `AccessLog` per request; no patient values in logs. |
+| **2** | The §16.3 access theory; idempotent replay; ≥ 4 parallel pushers without pull gaps, with ≥ 100 concurrent pulling clients (D-4); a delete group with a signed member rejected (D-6); the resolver table through the HTTP API; restore rules (new `Seq`, chain-only ancestors, natural-key collision); group C seed conflict; `AccessLog` per request; no patient values in logs. |
 | **3a** | Every ★ scenario and the rest of §16.4 (including edit during a losing push, `Blocked` and marker-only descendants on a pulled delete, pre-1b seeds converging); fault injection; convergence with the three-part oracle (default seeds plus one long run with its log attached); the `GlobalConfig` isolation test (§11.1). Checkpoint (§17) first. |
 | **3b** | `PageOpeningTests` entry for the new Admin section; view-model tests for the conflicts list (*Keep*, *Use this version*, *Rename*), status indicator states, editor banner on `RecordsChanged`; user guide page; one screen check of the running app. |
 | **3c** | *Use the existing record*: after re-pointing, no link column, embedded ID or folder holds the duplicate's local row ID (catalogue-driven); convergence still green. |
-| **4** | File scenarios: hash identity across installations, same name with different content, staging folder empty after a run, interrupted download restarts, image series policy (D-5) as decided, 10 MB limit, unreferenced-blob pruning with a fake 90-day clock. |
+| **3d** | Import from a frozen fixture database into a joined installation: every syncable record arrives once on a second installation; duplicates by natural key land in the conflicts list with their children blocked; seeded rows not doubled; a second import of the same file adds nothing; an older-schema file is migrated in a temporary copy and the source file is unchanged; signed records are never overwritten. |
+| **4** | File scenarios: hash identity across installations, same name with different content, staging folder empty after a run, interrupted download restarts, image series downloaded only when opened (D-5), 10 MB limit, unreferenced-blob pruning with a fake 90-day clock. |
 | **5** | Abuse tests (Mohammed): expired, revoked or forged token → 401; a client pushing another account or site → rejected and logged; a client pulling or downloading outside its scope → nothing; replay of another device's `batchId` → no effect; oversized payloads → refused; TLS-only check on the deployed server; the human HIPAA sign-off recorded on the issue. |
 | **6** | §16.5. |
 
@@ -1010,7 +1061,7 @@ working days); draft 1's are in brackets.
 | Stage | What | Owner | Review / tests | Size | Depends on |
 |---|---|---|---|---|---|
 | **0. Design** | This document, reviewed. | Daedalus | Baboogash, Mohammed | — | — |
-| **0b. Decisions** | §20 user decisions (D-1 to D-7). | User | Atticus prepares | — | 0 |
+| **0b. Decisions** | §20 user decisions (D-1 to D-7). Answered 8 Nov 2026, except D-2 (before the pilot). | User | Atticus prepares | — | 0 |
 | **1a. Orphans, audit, atomic deletes** | Fix F4/§12 orphan cases (cascade or refuse, recorded per entity); `DeleteUnit`, `DeleteSite`, `DeleteUser` in one transaction (F5); audit sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments, calendar tasks; audit text without local row IDs. | Baboogash | §16.7 1a | 5–6 d (3–4) | 0 |
 | **1b. Uid and catalogue** | `Olympus.Sync.Contracts` with `SyncSchema` (every column classified) and `PasswordHasher`; `Uid` on 22 tables; deterministic seeds with fixed seed payloads; `Admin` seeded only into an empty, unjoined `Users`; `AuditLog.EntityUid`; deterministic `LinkUnitsToReferenceModels`; `CalendarTaskRepository.EnsureTables` into `EnsureCreated`; pre-upgrade backup; fixtures and fixture script; coverage test. | Baboogash | §16.7 1b | 5–6 d (3–4) | 0 (after OLY-17's tables land) |
 | **1c. Change tracking** | Trigger generator, `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments` + background hasher; `Db.BeginWrite`, `Db.Open(string)`, managers that read before they write moved to `BeginWrite`; `UpdateUnitStatus` internal; annotation Uids kept by the viewer (F17) and `SaveAnnotations` keeps `CreatedAt` / `CreatedBy` for an existing Uid; `ParentUid` from `OLD` foreign keys; `AcceptedHash`; CODEBASE §14.3 note. | Baboogash | §16.7 1c | 6–8 d (3–4) | 1b |
@@ -1018,12 +1069,14 @@ working days); draft 1's are in brackets.
 | **3a. Sync engine + harness** | Push, pull, applier, ID / embedded-ID / path translation, inbox, unresolved links, delete handling (§8.4), scope reset, founding upload, joining, scheduler, cancellation, `UseDataFolder` and harness, convergence test. **Checkpoint:** two installations converge on sites and units only; then aggregates, files and deletes. | Baboogash | §16.7 3a | 4–5 weeks (2–2.5) | 1c, 2 |
 | **3b. Sync UI** | Admin section, status indicator, conflicts list with *Keep*, *Use this version* and *Rename*, editor banners for four editors, user guide. | Baboogash | §16.7 3b | 1.5–2 weeks (1) | 3a |
 | **3c. *Use the existing record*** | Re-pointing links, embedded IDs, folders and audit entries; blocked children. After pilot feedback. | Baboogash | §16.7 3c | 1–1.5 weeks (in 3b) | 3b |
+| **3d. Import from another database** | Admin action that pushes another Olympus database's records (read-only source, older schema migrated in a temporary copy, Uids as §4.5), files after; duplicates resolved through §8.5 and the conflicts list; summary counts; idempotent (§14.3). Added by the board's D-3 answer. | Baboogash | §16.7 3d | 1–1.5 weeks (new) | 3a, 3b (3c for *Use the existing record*) |
 | **4. File sync** | Upload/download by hash, staging, image series policy, calendar BLOB limit. | Second engineer or Baboogash | §16.7 4 | 1–1.5 weeks (1) | 2, 3a |
 | **5. Security and compliance** | TLS, token expiry and revocation, abuse tests, PHI handling as decided, server backups, keychain decision, human HIPAA review. | Daedalus (review), human | Mohammed (abuse tests) | 1 week (3–5 d) | 2–4 |
 | **6. Pilot** | Test server, two laptops, one week, rollout guide. | Atticus, Clio | Mohammed | 1–2 weeks | 5 |
 
-**Estimate:** about **16–19 weeks with one engineer; 11–13 weeks with a second engineer on stages 2
-and 4** (draft 1: 9–11 and 6–7). Stages 1a–1c (about 4 weeks) are useful without sync and can ship
+**Estimate:** about **17–20.5 weeks with one engineer; 12–14.5 weeks with a second engineer on stages 2
+and 4**, including Stage 3d (draft 3 without 3d: 16–19 and 11–13; draft 1: 9–11 and 6–7). There is no
+real data yet (D-3), so Stage 3d is not on the pilot's path and can ship before or after the pilot. Stages 1a–1c (about 4 weeks) are useful without sync and can ship
 between roadmap features. Stage 3c can ship after the pilot. Stage 3a is the schedule risk; its
 checkpoint is the first point to re-estimate.
 
@@ -1033,18 +1086,19 @@ checkpoint is the first point to re-estimate.
 
 | Risk | Likelihood / impact | Mitigation |
 |---|---|---|
-| Patient data on a server | decision-dependent / high | §12 option A to start; human review; access log. |
+| Patient data on a server | medium / high | D-1 = A: dose-report patient fields stay local. D-7: artifact image series are patient data, so they stay local-only or the server has a BAA (§13; decided with D-2 before the pilot); human review; access log. |
 | Data loss from delete handling on either side | medium / high | Atomic deletes (1a); delete groups never split; restore by re-stamp and push response; the applier never cascades over pending descendants (§8.4); ★ scenarios and the no-silent-loss oracle. |
 | Local lock errors (`SQLITE_BUSY_SNAPSHOT`) after the engine starts | medium / medium | `Db.BeginWrite` immediate transactions; apply batches ≤ 100 changes / 1 s; stress test (§11.1). |
 | Trigger approach misses a write or echoes pulled changes | medium / high | Generated from one catalogue; catalogue-driven trigger test; every column classified; `SyncApplying` rules and start-up check. |
 | A saved editor overwrites a change pulled while it was open (§8.6) | medium / medium | Editor banners for the main editors; superseded versions kept on the server; baseline test. |
 | *Use the existing record* is wrong | medium / high | Own Stage 3c after pilot feedback; *Rename* covers the pilot; catalogue-driven; convergence test; backup before. |
-| Unit delete removes signed records everywhere (F5) | low / high | Server group rule; user decision D-6. |
+| Unit delete removes signed records everywhere (F5) | low / high | D-6 answer: `DeleteUnit` refuses while signed records exist (Stage 1a, §8.4); the server rejects a delete group with a signed member; tests in §16.7 1a and 2. |
 | An older app version erases new data | low / high | Partial root payloads; minimum catalogue per aggregate for pushes (§6.6). |
 | Sequence-number gaps lose changes | low if serialised / high | Serialised pushes; parallel-pusher test. |
 | Migration on real databases | low / high | Additive, idempotent, pre-upgrade backup, frozen fixtures, fresh-vs-migrated schema test. |
 | OLY-17 schema changes during Stage 1 | high / low | Stage 1b starts after Stage A's tables are on `master`; coverage test catches the rest. |
 | Stage 3a takes longer than planned | high / schedule | Checkpoint after sites and units converge; re-estimate there. |
+| Import from another database makes duplicates or overwrites (Stage 3d) | medium / medium | Duplicates go through §8.5, never merged silently; signed records never overwritten (§8.2); source opened read-only; backup before; §16.7 3d tests. |
 | Engineer bottleneck | high / schedule | As Atticus's §5: second engineer on the server after 0b. |
 
 ---
@@ -1090,7 +1144,8 @@ local row IDs (`TestManager.cs:247,261`) until 1a.
 
 ### 20.1 Decisions for the user (Stage 0b)
 
-Each decision says what you need to know and what each choice does.
+Each decision says what you need to know and what each choice does. The board answered on 8 Nov 2026
+(OLY-16); each answer is under its decision.
 
 * **D-1. Patient data in dose reports.** Patient names, record numbers and birth dates are in dose
   reports. Choose A, B or C in §12.
@@ -1099,22 +1154,37 @@ Each decision says what you need to know and what each choice does.
   * B: Patient details go to the server. The server must meet HIPAA. You need a BAA and a human
     compliance check.
   * C: Patient details go to the server encrypted. This needs more work. Do this later, if at all.
+  * **Answer (8 Nov 2026):** **A**, patient fields stay local (§12 option A).
 * **D-2. Hosting.** Choose where the server runs (§13): an office computer, a cloud computer with a BAA,
   or managed cloud hosting. If you choose A in D-1, plain hosting is possible.
+  * **Answer (8 Nov 2026):** **decide before the pilot** (Stage 6). Input: with D-1 = A and D-7 = patient data, plain
+    hosting without a BAA (§13 option 4) is possible only if artifact image series stay local-only;
+    otherwise option 1, 2 or 3 with a BAA (§13).
 * **D-3. Existing databases.** Tell us how many computers have real data now. One computer uploads its
   data first. The other computers start from the server copy. Data that exists only on another
   computer must be entered again, or we build an import tool later.
+  * **Answer (8 Nov 2026):** no real data yet; test data is on one computer only, so one founding upload covers
+    the launch. The board also asked for an import tool: it is in scope as **Stage 3d, *Import from
+    another database*** (§14.3, §17; 1–1.5 weeks).
 * **D-4. Number of users at launch.** Tell us how many physicists and client accounts will sync. This
   sets the server size and the pilot.
+  * **Answer (8 Nov 2026):** **4 physicists and 100 client accounts** at launch. Q-B3 (SQLite first behind `IRowStore`)
+    is unchanged; one small server is enough; Stage 2 tests ≥ 100 pulling clients (§10.1, §13).
 * **D-5. Image series download.** Choose "download when opened" or "download all". "Download when
   opened" saves disk space. "Download all" makes images available offline.
+  * **Answer (8 Nov 2026):** **download when opened** (§9 step 4).
 * **D-6. Deleting a unit that has signed records.** Today this deletes the signed tests and surveys.
   With multi-user sync it deletes them on all computers. Choose "keep as today" or "refuse the delete
   while signed records exist".
+  * **Answer (8 Nov 2026):** **refuse the delete while signed records exist** (§8.2, §8.4, F5, §18; Stage 1a).
 * **D-7. Image series from patient scans.** Artifact records keep scan dates. Choose "remove or shift
   the dates before sync" or "treat them as patient data" (D-1 option B rules).
+  * **Answer (8 Nov 2026):** **treat artifact image series as patient data**. With D-1 = A, this means plain hosting
+    without a BAA (§13 option 4) is possible only if artifact image series stay local-only; if they sync,
+    the server needs a BAA (§13 option 1, 2 or 3). **Input to D-2** (§12, §13).
 
-The total time also changed: about 16–19 weeks with one engineer, or 11–13 weeks with two (§17).
+The total time also changed: about 16–19 weeks with one engineer, or 11–13 weeks with two (§17). With
+Stage 3d (D-3 answer) it is about 17–20.5 weeks with one engineer, or 12–14.5 weeks with two.
 
 ### 20.2 Answers from the reviews (closed questions)
 
