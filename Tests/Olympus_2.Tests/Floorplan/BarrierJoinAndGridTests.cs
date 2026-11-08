@@ -341,10 +341,24 @@ public class ZoomAndGridCommandTests
         var canvas = ShowCanvas();
         var model = canvas.Model!;
         model.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 1, Y2 = 0 });
-        canvas.ZoomBy(3, new Point(200, 150));
-        canvas.ZoomBy(1 / 3.0, new Point(200, 150));
-        canvas.ZoomBy(2.5, new Point(400, 300));
-        Assert.True(canvas.Scale > 0);
+        var world = new Point(1, 0);
+        var startScale = canvas.Scale;
+
+        var anchor = canvas.WorldToScreen(world);
+        canvas.ZoomBy(3, anchor);
+        Assert.Equal(anchor.X, canvas.WorldToScreen(world).X, 6);
+        Assert.Equal(anchor.Y, canvas.WorldToScreen(world).Y, 6);
+
+        canvas.ZoomBy(1 / 3.0, anchor);
+        Assert.Equal(startScale, canvas.Scale, 6);
+        Assert.Equal(anchor.X, canvas.WorldToScreen(world).X, 6);
+
+        var other = new Point(400, 300);
+        var worldUnderOther = new Point((other.X - canvas.WorldToScreen(new Point(0, 0)).X) / canvas.Scale,
+            (other.Y - canvas.WorldToScreen(new Point(0, 0)).Y) / canvas.Scale);
+        canvas.ZoomBy(2.5, other);
+        Assert.Equal(other.X, canvas.WorldToScreen(worldUnderOther).X, 6);
+        Assert.Equal(other.Y, canvas.WorldToScreen(worldUnderOther).Y, 6);
     }
 
     [AvaloniaFact]
