@@ -17,6 +17,7 @@
                         BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="0,0,1,0"
                         CurrentRoute="{Binding CurrentRoute}"
+                        MinWidth="{DynamicResource SidebarCollapsedWidth}"
                         Expanded="{Binding #Toggler.IsChecked}">
 
             <shadUi:Sidebar.Header>

@@ -1184,7 +1184,7 @@ Each of these caused a real build failure or crash.
 * **Register dialogs before opening them**: ShadUI throws if a view model has no registered view.
 * **ShadUI buttons have a fixed height**: card-style buttons need `Height="NaN"`.
 * **Tests:** `[InlineData]` for a `double?` parameter needs `100.0`, not `100`; `Assert.Contains(expected, actual)` takes the expected value first; pages for physicists need a signed-in user; view models that show a validation message should clear it at the start of `Save`.
-* **Sidebar highlight and themes**: ShadUI paints a checked `SidebarItem` with `GhostColor`, which several JSON themes make equal to `SidebarBackgroundColor` (Nord, Aurora and Synthwave Light), so the current-page highlight was invisible. `Styles/Controls.axaml` paints `SidebarItem:checked /template/ Border#PART_BorderContainer` with `SelectionColor` instead; keep that colour distinct from the sidebar in new themes. The sidebar has no `MinWidth`, so collapsing it hides it completely (no icon strip).
+* **Sidebar highlight and themes**: ShadUI paints a checked `SidebarItem` with `GhostColor`, which several JSON themes make equal to `SidebarBackgroundColor` (Nord, Aurora and Synthwave Light), so the current-page highlight was invisible. `Styles/Controls.axaml` paints `SidebarItem:checked /template/ Border#PART_BorderContainer` with `SelectionColor` instead; keep that colour distinct from the sidebar in new themes. Collapsed, the sidebar shrinks to its `MinWidth` (`SidebarCollapsedWidth`, 56): without it ShadUI hides the sidebar completely.
 * **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
 
 ---

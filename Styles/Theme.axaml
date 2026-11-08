@@ -232,6 +232,8 @@
     <x:Double x:Key="IconSizeSm">16</x:Double>
     <x:Double x:Key="IconSizeMd">20</x:Double>
     <x:Double x:Key="IconButtonSize">36</x:Double>
+    <!-- Width of the sidebar when collapsed: a strip of page and page group icons (names in tooltips) -->
+    <x:Double x:Key="SidebarCollapsedWidth">56</x:Double>
     <!-- Sidebar footer (exit, settings, admin): 1.5× the usual icon buttons -->
     <x:Double x:Key="SidebarFooterButtonSize">54</x:Double>
     <x:Double x:Key="SidebarFooterIconSize">24</x:Double>
