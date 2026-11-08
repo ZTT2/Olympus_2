@@ -90,7 +90,7 @@ use the **canonical term**.
 | Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
 | Last tested | The test date of a unit's latest Complete test session. | Last Tested | `Units.LastTested` |
 | Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Test Status | `Sites.CurrentTestStatus` |
-| Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary and Test Equipment tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
+| Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary, Test Equipment and Images tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
 | Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
 | Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote` |
 | Previous value | A test's result from the unit's newest other Complete test session, shown for comparison. | Previous | `TestManager.GetPreviousCompleted` |
@@ -227,7 +227,7 @@ use the **canonical term**.
 | Void baseline / void threshold | The reading through intact shielding (default: the median shielded reading of the barrier's points; editable) and the reading above which a void is suspected: the lower of factor × baseline (factor 2, editable) and the expected reading through the specification + 10 % plus background. *Avoid:* baseline (alone); see Overloaded words. | Baseline reading; × baseline; Threshold | `VoidBaseline`, `VoidThresholdFactor`, `VoidThreshold`; `ShieldingVerificationSections.EvaluateVoidTest`, `VoidTestEvaluation` |
 | Suggested void | A measurement point whose shielded reading is above the void threshold, offered to record as a void. | Suggested voids; Record as Void | `VoidTestEvaluation.SuggestedPoints`, `SuggestedVoidViewModel` |
 | Place Voids | The Measurements-tab mode in which clicking a wall records a void there; listed barriers use Add Void. | Place Voids; Add Void | `ShieldingVerificationEditorViewModel.IsPlacingVoids`, `AddVoidTo` |
-| Start verification dialog | The small dialog opened by + on a design: shows site, unit, design and barrier count and asks for the date and surveyor. Start opens the full-page editor; nothing is saved until the editor saves. | New verification | `ShieldingVerificationStartViewModel`, `ShieldingVerificationStartView` |
+| Start verification dialog | The small dialog opened by + on a design: shows site, unit, design and barrier count and asks for the date and surveyor. Start opens the full-page editor; nothing is saved until the editor saves. | New shielding verification (title); Survey date *; Start verification | `ShieldingVerificationStartViewModel`, `ShieldingVerificationStartView` |
 | No-barriers hint | Inline text on the Verifications panel when a design has no barriers; + is disabled while it shows. | Add barriers to the design before starting a verification | `ShieldingViewModel.HasDesignBarriers`, `ShowNoVerificationsHint` |
 | Void marker | A red ✕ on the floorplan with the void's label. *Avoid:* pin. | | `FloorplanMarkerState.Void`, `FloorplanMarkerRenderer` |
 | Verification photo | A photo of a verification, a measurement point, an inspection item or a void, copied into `Assets/Shielding/Verifications/<id>/` (portable path) and saved with backups. *Avoid:* image (that is DICOM), picture. | Photos; Add Photos | `ShieldingVerificationPhoto` (`OwnerKind`, `OwnerKey`), `PhotoOwnerKinds`, `VerificationPhotoStore`, `PhotoListViewModel`; table `ShieldingVerificationPhotos` |
@@ -287,7 +287,7 @@ use the **canonical term**.
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
 | Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
-| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
+| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
 | Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
@@ -357,3 +357,6 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | "Default Manufacturer Protocols" tab | Holds the ACR CT accreditation protocols. | Consider "CT Default Protocols". |
 | Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
 | Serial No. / Model No. | Short forms of Serial Number / Model Number in grids. | Acceptable abbreviations. |
+| "Survey" in shielding verification labels | The start dialog and editor say "Survey date *", "Surveyor", "SURVEY", "barriers to survey", while the glossary avoids "shielding survey" for a verification; the editor's method label is "Verification method", glossary "Method". | Keep "survey" only for the act of measuring (date, surveyor); call the record a shielding verification. Align the method label when next touched. |
+| "dosimetry report" | Dosimetry page and Client Report Viewer text says "dosimetry report" (New button tooltip, delete title, empty-list hints, export title); the canonical term is dose report. | "dose report" on screen. |
+| "issue" in follow-up messages | `TestIssues` errors shown to users say "That issue no longer exists." / "That issue is already resolved or no longer exists." | "follow-up" in the messages. |
