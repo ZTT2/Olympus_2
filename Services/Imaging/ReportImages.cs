@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services.Dicom;
+using SkiaSharp;
+
+namespace Olympus_2.Services.Imaging;
+
+/// <summary>
+/// One image in a test report: PNG bytes and the caption printed under it. <see cref="Png"/> is empty when the
+/// image's file is missing; the caption then says so.
+/// </summary>
+public sealed record ReportImage(byte[] Png, string Caption);
+
+/// <summary>
+/// Builds the report images of a test session (glossary: report images): every key image marked
+/// <i>Show in report</i> on the image series linked to the session, rendered with its window/level and the slice's
+/// measurements like the viewer's PNG export. Database reads run on the caller's thread; decoding and rendering
+/// run on the thread pool.
+/// </summary>
+public static class ReportImages
+{
+    /// <summary>Report images are never wider than this (pixels).</summary>
+    public const int MaxWidth = 1024;
+
+    private sealed record Wanted(ImageSeries Series, string Folder, IReadOnlyList<(SavedAnnotation Key, IReadOnlyList<Annotation> Shapes)> Keys);
+
+    public static async Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct)
+    {
+        var wanted = new List<Wanted>();
+        // Oldest series first, so the report reads in acquisition order.
+        foreach (var s in ImageSeriesManager.ForSession(sessionId).OrderBy(s => s.AcquisitionDate ?? s.CreatedAt).ThenBy(s => s.Id))
+        {
+            var saved = ImageSeriesManager.Annotations(s.Id);
+            var keys = saved.Where(a => a.IsKeyImage && a.ShowInReport)
+                .Select(k => (k, (IReadOnlyList<Annotation>)saved.Where(a => !a.IsKeyImage && a.SliceIndex == k.SliceIndex)
+                    .Select(SavedAnnotationMapper.FromSaved).OfType<Annotation>().ToList()))
+                .ToList();
+            if (keys.Count > 0) wanted.Add(new Wanted(s, ImageSeriesManager.FullFolder(s), keys));
+        }
+        if (wanted.Count == 0) return Array.Empty<ReportImage>();
+
+        var images = new List<ReportImage>();
+        foreach (var w in wanted)
+        {
+            ImportedSeries? series = null;
+            if (Directory.Exists(w.Folder))
+            {
+                var scan = await DicomSeriesLoader.ScanAsync(new[] { w.Folder }, null, ct).ConfigureAwait(false);
+                series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
+            }
+            foreach (var (key, shapes) in w.Keys)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (series is null || key.SliceIndex >= series.FrameCount)
+                {
+                    images.Add(Missing(w.Series, key.SliceIndex));
+                    continue;
+                }
+                var slice = series;
+                var image = await Task.Run(() => Render(w.Series, slice, key, shapes), ct).ConfigureAwait(false);
+                images.Add(image ?? Missing(w.Series, key.SliceIndex));
+            }
+        }
+        return images;
+    }
+
+    /// <summary><paramref name="data"/> with its session's report images (unchanged for a test not saved yet).</summary>
+    public static async Task<TestReportData> AttachAsync(TestReportData data, CancellationToken ct = default) =>
+        data.Session.Id is { } id ? data with { Images = await ForSessionAsync(id, ct).ConfigureAwait(false) } : data;
+
+    private static ReportImage Missing(ImageSeries s, int slice) =>
+        new(Array.Empty<byte>(), $"Image file missing: {s.ScanSetting} slice {(slice + 1).ToString(CultureInfo.CurrentCulture)}");
+
+    /// <summary>Decodes and renders one key image (thread pool); null when its file can't be read.</summary>
+    private static ReportImage? Render(ImageSeries s, ImportedSeries series, SavedAnnotation key, IReadOnlyList<Annotation> shapes)
+    {
+        ImageFrame frame;
+        try
+        {
+            var (header, index) = series.FrameAt(key.SliceIndex);
+            frame = DicomPixelLoader.Load(header, index);
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or NotSupportedException
+                                       or FellowOakDicom.DicomException)
+        {
+            LogService.Warn($"[Olympus] Report image of series {s.Uid}, slice {key.SliceIndex + 1} could not be read.", e);
+            return null;
+        }
+        var window = key is { WindowCentre: { } c, WindowWidth: { } w } && w > 0 ? new WindowLevel(c, w) : WindowLevel.Default(frame);
+        foreach (var a in shapes) a.Measure(frame);
+
+        var c0 = CultureInfo.CurrentCulture;
+        var sliceText = $"slice {(key.SliceIndex + 1).ToString(c0)}/{series.FrameCount.ToString(c0)}";
+        var position = ImageGeometry.PositionLabel(frame);
+        var values = shapes.Where(a => !string.IsNullOrWhiteSpace(a.ValueText))
+            .Select(a => string.IsNullOrWhiteSpace(a.Label) || a.Kind == AnnotationKind.Text ? a.ValueText : $"{a.Label}: {a.ValueText}")
+            .ToList();
+        var parts = new List<string> { s.ScanSetting, sliceText };
+        if (position.Length > 0) parts.Add(position);
+        parts.AddRange(values);
+        var caption = string.Join(" · ", parts);
+
+        var corners = new[] { s.ScanSetting, $"Slice {(key.SliceIndex + 1).ToString(c0)} / {series.FrameCount.ToString(c0)}", WindowText(window) };
+        var png = ImageRenderer.RenderPng(frame, window, false, shapes, corners, scale: 1);
+        return new ReportImage(CapWidth(png, MaxWidth), caption);
+    }
+
+    private static string WindowText(WindowLevel w) =>
+        $"W {w.Width.ToString("0", CultureInfo.CurrentCulture)}  L {w.Centre.ToString("0", CultureInfo.CurrentCulture)}";
+
+    /// <summary>Scales a PNG down to <paramref name="maxWidth"/> pixels wide (never up).</summary>
+    internal static byte[] CapWidth(byte[] png, int maxWidth)
+    {
+        using var bitmap = SKBitmap.Decode(png);
+        if (bitmap is null || bitmap.Width <= maxWidth) return png;
+        var height = Math.Max(1, (int)Math.Round(bitmap.Height * (double)maxWidth / bitmap.Width));
+        using var scaled = bitmap.Resize(new SKImageInfo(maxWidth, height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        using var image = SKImage.FromBitmap(scaled);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+}

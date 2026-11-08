@@ -204,7 +204,7 @@ public sealed partial class DicomViewerViewModel
         FlushAnnotations();
         var slice = pane.SliceIndex;
         var wasKey = pane.IsKeyImage;
-        pane.SetKeyImage(slice, wasKey ? null : SavedAnnotationMapper.KeyImage(s.Id, slice, pane.Window));
+        pane.SetKeyImage(slice, wasKey ? null : SavedAnnotationMapper.KeyImage(s.Id, slice, pane.Window, showInReport: true));
         SaveSlice(pane, slice);
         StatusText = wasKey ? $"Slice {slice + 1} is no longer a key image." : $"Slice {slice + 1} marked as a key image.";
     }

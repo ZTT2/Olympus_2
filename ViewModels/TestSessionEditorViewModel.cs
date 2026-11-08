@@ -12,6 +12,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using Olympus_2.Services.Imaging;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -513,7 +514,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             var data = new TestReportData(Site, Unit, session, Protocol);
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
-                () => Task.Run(() => TestReportService.GeneratePdf(data)));
+                async () =>
+                {
+                    var withImages = _sessionId is { } id ? data with { Images = await ReportImages.ForSessionAsync(id, default) } : data;
+                    return await Task.Run(() => TestReportService.GeneratePdf(withImages));
+                });
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
         }
         catch (Exception e)

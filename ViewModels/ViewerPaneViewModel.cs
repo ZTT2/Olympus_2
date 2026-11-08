@@ -181,13 +181,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// The slice position for the corner overlay, named after the patient axis the slice normal points along
     /// (x sagittal, y coronal, z axial); "pos" for oblique slices.
     /// </summary>
-    internal static string PositionLabel(ImageFrame frame)
-    {
-        if (ImageGeometry.SlicePosition(frame) is not { } position) return string.Empty;
-        var n = ImageGeometry.Normal(frame.Orientation!);
-        var axis = Math.Abs(n[0]) > 0.8 ? "x" : Math.Abs(n[1]) > 0.8 ? "y" : Math.Abs(n[2]) > 0.8 ? "z" : "pos";
-        return $"{axis} = {position.ToString("0.0", CultureInfo.CurrentCulture)} mm";
-    }
+    internal static string PositionLabel(ImageFrame frame) => ImageGeometry.PositionLabel(frame);
 
     /// <summary>Shows the decoded frame of slice <paramref name="index"/> and measures that slice's annotations on it.</summary>
     private void ApplyFrame(int index, ImageFrame? frame, string? error)

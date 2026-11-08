@@ -12,6 +12,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using Olympus_2.Services.Imaging;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -252,7 +253,12 @@ public partial class SiteVisitViewModel : ViewModelBase
             var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestProtocolService.For(d.Session.UnitType))).ToList();
             var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
                 $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day:yyyy-MM-dd}.pdf", ExportService.PdfFile,
-                () => Task.Run(() => TestReportService.GenerateCombinedPdf(reports, $"Site visit – {Site.Name} – {DayText}")));
+                async () =>
+                {
+                    var withImages = new List<TestReportData>();
+                    foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
+                    return await Task.Run(() => TestReportService.GenerateCombinedPdf(withImages, $"Site visit – {Site.Name} – {DayText}"));
+                });
             if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
         }
         catch (Exception e)

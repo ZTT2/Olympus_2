@@ -521,4 +521,28 @@ public static class ImageSeriesManager
                 hadKey ? $"Slice {sliceIndex + 1}" : null, hasKey ? $"Slice {sliceIndex + 1}" : null, now);
         tx.Commit();
     }
+    /// <summary>
+    /// Ticks or clears <i>Show in report</i> on a key image. Key images change test reports, so this is audited, and on a
+    /// series linked to a signed test it needs <paramref name="amendmentReason"/> (recorded as an amendment).
+    /// </summary>
+    public static void SetShowInReport(int annotationId, bool show, string? amendmentReason)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var c = Db.Open();
+        var row = Db.Query(c, "SELECT ImageSeriesID, SliceIndex, ShowInReport FROM ImageAnnotations WHERE ID = $id AND IsKeyImage = 1",
+                r => (SeriesId: r.GetInt32(0), Slice: r.GetInt32(1), Show: r.Bool(2) ?? false), ("$id", annotationId)).FirstOrDefault();
+        if (row.SeriesId == 0) throw new InvalidOperationException("That key image no longer exists.");
+        if (row.Show == show) return;
+        var series = Existing(c, row.SeriesId);
+        var signed = IsSignedSession(c, series.TestSessionId);
+        if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
+        var now = DateTime.UtcNow;
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, "UPDATE ImageAnnotations SET ShowInReport = $show WHERE ID = $id", ("$show", show), ("$id", annotationId));
+        var key = IdText(row.SeriesId);
+        if (signed) AuditTrail.Record(tx, Entity, key, AuditTrail.Amended, "Images", null, amendmentReason!.Trim(), now);
+        AuditTrail.Record(tx, Entity, key, AuditTrail.Changed, "ShowInReport", $"Slice {row.Slice + 1}: {(row.Show ? "Yes" : "No")}",
+            show ? "Yes" : "No", now);
+        tx.Commit();
+    }
 }

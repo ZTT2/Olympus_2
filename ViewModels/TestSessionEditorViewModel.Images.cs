@@ -26,6 +26,11 @@ public partial class TestSessionEditorViewModel
 
     public bool HasLinkedSeries => LinkedSeries.Count > 0;
 
+    /// <summary>Key images of the linked series, each with its <i>Show in report</i> tick.</summary>
+    public ObservableCollection<KeyImageRow> KeyImages { get; } = new();
+
+    public bool HasKeyImages => KeyImages.Count > 0;
+
     private void InitImages()
     {
         if (!IsReadOnly)
@@ -40,6 +45,7 @@ public partial class TestSessionEditorViewModel
     public void RefreshImages()
     {
         LinkedSeries.Clear();
+        KeyImages.Clear();
         var perTest = new Dictionary<string, List<ImageSeries>>(StringComparer.OrdinalIgnoreCase);
         if (_sessionId is { } id)
         {
@@ -48,6 +54,8 @@ public partial class TestSessionEditorViewModel
                 foreach (var s in ImageSeriesManager.ForSession(id))
                 {
                     LinkedSeries.Add(s);
+                    foreach (var key in ImageSeriesManager.Annotations(s.Id).Where(a => a.IsKeyImage))
+                        KeyImages.Add(new KeyImageRow(this, s, key));
                     var tests = ImageSeriesManager.LinkedTests(s.Id);
                     foreach (var t in tests)
                     {
@@ -64,6 +72,7 @@ public partial class TestSessionEditorViewModel
         foreach (var entry in Tests)
             entry.SetImages(perTest.TryGetValue(entry.Definition.Id, out var list) ? list : Array.Empty<ImageSeries>());
         OnPropertyChanged(nameof(HasLinkedSeries));
+        OnPropertyChanged(nameof(HasKeyImages));
     }
 
     /// <summary>
@@ -79,6 +88,22 @@ public partial class TestSessionEditorViewModel
     }
 
     private string? ReasonForLinks => IsSigned ? AmendmentReason : null;
+
+    /// <summary>Saves a key image's <i>Show in report</i> tick; false (with a message) when it can't be changed.</summary>
+    internal bool SetShowInReport(KeyImageRow row, bool show)
+    {
+        if (IsReadOnly) return false;
+        try
+        {
+            ImageSeriesManager.SetShowInReport(row.AnnotationId, show, ReasonForLinks);
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
+        {
+            ValidationMessage = e.Message;
+            return false;
+        }
+        return true;
+    }
 
     /// <summary>The unit's test series not linked to any test session (*Add from unit library…*).</summary>
     public List<ImageSeries> LibraryCandidates() =>
@@ -180,6 +205,43 @@ public partial class TestEntryViewModel
     /// <summary>Opens the first image series linked to this test.</summary>
     [RelayCommand]
     private Task OpenImages() => _images.Count == 0 ? Task.CompletedTask : DicomViewerWindow.OpenAsync(_images[0]);
+}
+
+/// <summary>One key image on the testing dialog's Images tab: its caption, <i>Show in report</i> tick and <i>Open</i>.</summary>
+public sealed partial class KeyImageRow : ObservableObject
+{
+    private readonly TestSessionEditorViewModel _owner;
+    private readonly ImageSeries _series;
+    private readonly int _slice;
+    private bool _reverting;
+
+    public KeyImageRow(TestSessionEditorViewModel owner, ImageSeries series, SavedAnnotation key)
+    {
+        _owner = owner;
+        _series = series;
+        _slice = key.SliceIndex;
+        AnnotationId = key.Id;
+        _showInReport = key.ShowInReport;
+        Caption = $"{series.ScanSetting} · slice {key.SliceIndex + 1}";
+    }
+
+    public int AnnotationId { get; }
+    public string Caption { get; }
+    public bool CanEdit => _owner.CanEdit;
+
+    /// <summary>Whether this key image is printed in the test report's Images section.</summary>
+    [ObservableProperty] private bool _showInReport;
+
+    partial void OnShowInReportChanged(bool value)
+    {
+        if (_reverting || _owner.SetShowInReport(this, value)) return;
+        _reverting = true;
+        ShowInReport = !value;
+        _reverting = false;
+    }
+
+    [RelayCommand]
+    private Task Open() => DicomViewerWindow.OpenAsync(_series, _slice);
 }
 
 /// <summary>*Add from unit library…*: choose one of the unit's unlinked test series and the tests it belongs to.</summary>

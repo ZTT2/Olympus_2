@@ -76,4 +76,13 @@ public static class ImageGeometry
         o[2] * o[3] - o[0] * o[5],
         o[0] * o[4] - o[1] * o[3],
     };
+
+    /// <summary>The slice position for captions, e.g. "z = 12.5 mm" (axis named when the normal is close to one); empty without geometry.</summary>
+    public static string PositionLabel(ImageFrame frame)
+    {
+        if (SlicePosition(frame) is not { } position) return string.Empty;
+        var n = Normal(frame.Orientation!);
+        var axis = Math.Abs(n[0]) > 0.8 ? "x" : Math.Abs(n[1]) > 0.8 ? "y" : Math.Abs(n[2]) > 0.8 ? "z" : "pos";
+        return $"{axis} = {position.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)} mm";
+    }
 }

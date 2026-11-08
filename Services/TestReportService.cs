@@ -6,6 +6,7 @@ using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Imaging;
 using QuestPDF;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -14,7 +15,11 @@ using QuestPDF.Infrastructure;
 namespace Olympus_2.Services;
 
 /// <summary>Everything the test report needs. The protocol (when available) supplies input labels and criteria.</summary>
-public sealed record TestReportData(Sites Site, Units Unit, TestSession Session, TestProtocol? Protocol);
+public sealed record TestReportData(Sites Site, Units Unit, TestSession Session, TestProtocol? Protocol)
+{
+    /// <summary>Key images for the optional Images section (<see cref="ReportImages.ForSessionAsync"/>); none by default.</summary>
+    public IReadOnlyList<ReportImage> Images { get; init; } = Array.Empty<ReportImage>();
+}
 
 /// <summary>Builds the PDF report of a test session with QuestPDF (same look as the shielding report).</summary>
 public static class TestReportService
@@ -106,6 +111,8 @@ public static class TestReportService
                     col.Item().Element(c => InstrumentsTable(c, data));
                 col.Item().Element(c => ResultsTable(c, data));
                 col.Item().Element(c => Readings(c, data));
+                if (data.Images.Count > 0)
+                    col.Item().Element(c => ImagesSection(c, data.Images));
                 if (!string.IsNullOrWhiteSpace(data.Session.Notes))
                     col.Item().Element(c => Section(c, "Notes", inner => inner.Text(data.Session.Notes!)));
                 col.Item().Element(c => SignOff(c, data));
@@ -374,6 +381,31 @@ public static class TestReportService
         TestStatus.Fail => FailColor,
         _ => Muted
     };
+
+    /// <summary>Key images, two per row, each with its caption underneath; a missing file prints only its caption.</summary>
+    private static void ImagesSection(IContainer c, IReadOnlyList<ReportImage> images)
+    {
+        Section(c, "Images", body => body.Column(col =>
+        {
+            col.Spacing(10);
+            for (var i = 0; i < images.Count; i += 2)
+            {
+                var pair = images.Skip(i).Take(2).ToList();
+                col.Item().ShowEntire().Row(row =>
+                {
+                    row.Spacing(10);
+                    foreach (var image in pair)
+                        row.RelativeItem().Column(cell =>
+                        {
+                            cell.Spacing(3);
+                            if (image.Png.Length > 0) cell.Item().Image(image.Png).FitWidth();
+                            cell.Item().Text(image.Caption).FontSize(8).FontColor(image.Png.Length > 0 ? Muted : FailColor);
+                        });
+                    if (pair.Count == 1) row.RelativeItem();
+                });
+            }
+        }));
+    }
 
     private static void Section(IContainer c, string title, Action<IContainer> body)
     {

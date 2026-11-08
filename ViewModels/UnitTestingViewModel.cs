@@ -13,6 +13,7 @@ using LiveChartsCore.SkiaSharpView;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using Olympus_2.Services.Imaging;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -313,7 +314,11 @@ public partial class UnitTestingViewModel : ViewModelBase
             var data = new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType));
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(_site, _unit, session), ExportService.PdfFile,
-                () => Task.Run(() => TestReportService.GeneratePdf(data)));
+                async () =>
+                {
+                    var withImages = await ReportImages.AttachAsync(data);
+                    return await Task.Run(() => TestReportService.GeneratePdf(withImages));
+                });
             if (saved is not null) _notify("Testing", $"Report saved to {saved}", true);
         }
         catch (Exception e)
@@ -328,7 +333,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         try
         {
             var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
-            var data = new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType));
+            var data = await ReportImages.AttachAsync(new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType)));
             var pdf = await Task.Run(() => TestReportService.GeneratePdf(data));
             return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(_site, _unit, session), pdf);
         }

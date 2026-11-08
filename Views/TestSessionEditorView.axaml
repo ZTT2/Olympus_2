@@ -548,6 +548,23 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,8,0,0" IsVisible="{Binding HasKeyImages}">
+                                    <TextBlock Classes="FieldLabel" Text="Key images" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Ticked key images are printed in the test report's Images section. Mark key images in the viewer." />
+                                    <ItemsControl ItemsSource="{Binding KeyImages}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:KeyImageRow">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,4">
+                                                    <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Caption}" />
+                                                    <CheckBox Grid.Column="1" Content="Show in report" IsChecked="{Binding ShowInReport}"
+                                                              IsEnabled="{Binding CanEdit}" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="2" Classes="Ghost" Command="{Binding OpenCommand}" Content="Open" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
