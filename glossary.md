@@ -105,6 +105,26 @@ use the **canonical term**.
 | Severity | How serious a follow-up is: Minor, Major or Critical. | Severity | `TestIssues.Severity` |
 | Site summary | Dialog comparing the units of one unit modality at a site. | chart button in the Units panel | `SiteSummaryViewModel` |
 | Reference comparison | A unit's average results compared with its fleet, as z-scores; unusual at \|z\| ≥ 2. | Reference Comparisons tab; Unusual for this model | `UnitTestingViewModel`, `ComparisonRow`, `TestStatistics.ZScore` |
+| Test suite | The tests for one unit modality; exactly one per modality (14). Replaces the *test protocol*. The xUnit project is "unit tests", never a suite. *Avoid:* protocol, test set. | | `TestSuite`; table `TestSuites` |
+| Suite version | One revision of a test suite: draft, published (immutable) or retired, holding a complete suite definition. Numbered at publish. *Avoid:* revision. | | `SuiteVersion`; table `TestSuiteVersions` (`VersionNumber`, `State`, `ContentHash`, `Source`) |
+| Suite definition | The JSON document of a suite version: header, ordered tests, suite constants, override layers. | | `SuiteDefinition`; `TestSuiteVersions.Definition` |
+| Draft / Published / Retired | The state of a suite version or of a release (not of a test session; see Overloaded words). A suite has at most one draft suite version. | | `SuiteStates`; `State` columns |
+| Suite test | One check inside a suite definition: stable `id`, kind (numeric or checklist), inputs, formula, limits. The "test" of a test suite. | | `SuiteTest`, `SuiteInput`, `SuiteLimits`, `SuiteSample` |
+| Formula | The text that works out a suite test's result or one of its limits (Typst math subset). Replaces the test method for suite tests. *Avoid:* expression, equation. | | `SuiteTest.Formula`, `SuiteLimits.Min/Max/Pass`; mapped from methods by `LegacyProtocolMapper` |
+| Formula variable | A name in braces in a formula, e.g. `{kv80}`, `{kv80.target}`, `{const.name}`, `{test.hvl.result}`. *Avoid:* reference (already overloaded). | | |
+| Suite constant | A suite-level named number, `{const.name}`. Not a shielding constant or dose rate constant. | | `SuiteConstant`; `SuiteDefinition.Constants` |
+| Cross-test result | A formula's use of another test's stored result in the same session, `{test.<id>.result}`. Derived from formulas, never stored. | | Step 3: `FormulaScope`, `SuiteDependencyGraph` |
+| Override layer | Changes for one make, or one make + model, as delta ops over the base tests of a suite version. Not an interval override. | | `OverrideLayer`; `SuiteDefinition.Overrides` |
+| Override op | One change in an override layer: add, replace, remove or patch a test. | | `OverrideOp` |
+| Resolved suite | The tests a unit actually gets: base, then make layer, then make + model layer. Never stored. | | Step 4: `ResolvedSuite`, `SuiteResolver` |
+| Release | A bundle: per modality one published suite version, plus a report-template reference. Draft, published or retired. | | `Release`, `ReleaseItem`; tables `Releases`, `ReleaseItems` |
+| Practice default release | The one published release every user gets unless they have a release pin. The seed creates "Imported protocols" and makes it the default. | | `ReleaseManager.DefaultRelease`; `AppSettings['DefaultReleaseID']` |
+| Release pin | A published release assigned to one user, overriding the practice default. Not a floorplan marker. | | `UserReleasePin`; table `UserReleasePins` |
+| Report-template reference | Text naming the report layout a release uses; Stage A has one value, `standard`. | | `Release.ReportTemplate` |
+| Suite assignment | The outcome of resolving which suite version and layers a new test session runs on. Not an assigned site. | | Step 5; stamped on `TestSessions` (`SuiteVersionID`, `ReleaseID`, `OverrideMake`, `OverrideModel`, `AssignmentSource`, `ReportTemplate`) |
+| Suite seed | The first start-up after the upgrade: imports the 14 effective test protocols as published version 1 of each suite, creates the "Imported protocols" release and links existing test sessions (back-fill). Marker `SuiteSeedCompleted`. | | `SuiteSeeder`, `DatabaseSchema.EnsureCreated(includeSuites)`, `AppSettings` |
+| Before-upgrade backup | The database copy taken before the suite seed changes anything; kept until deleted, one per pending upgrade. | Before upgrade (Admin › Backups) | `BackupService.BeforeUpgradePrefix`, `SuiteSeeder.TryBackupBeforeUpgrade` |
+| App setting | A key/value pair kept in the database so it travels with backups. Not a settings-file option. | | `AppSettings` (`Data/AppSettings.cs`); table `AppSettings` |
 
 ## Due dates, visits and the schedule
 
@@ -319,8 +339,8 @@ Words that mean several things. Always qualify them.
 |---|---|
 | report | attached report · test report · visit report · dose report · shielding report · (page) Client Report Viewer |
 | status | unit status · site test status · Draft/Complete · result status · overall result · due state · calibration state · QC due state · shielding design status · verification status (Draft/Complete/Signed; its outcome is the verification result) |
-| test | test (one protocol check) · test session (one run) · QC check (never "test") · unit tests (the xUnit suite) |
-| protocol | test protocol · CT default protocol |
+| test | test (one check in a test suite) · test session (one run) · test suite (the tests for a modality) · QC check (never "test") · unit tests (the xUnit project; never a "suite") |
+| protocol | test protocol (legacy name of a test suite) · CT default protocol |
 | modality | unit modality · modality group |
 | model | model (text) · reference model · view model (MVVM) |
 | physicist | Physicist access level · primary physicist · test session's physicist |
@@ -334,6 +354,13 @@ Words that mean several things. Always qualify them.
 | window | window/level (image grey scale) · the app window; a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
+| version | suite version · release (no version number) · test session version (amendment) · protocol version (legacy `TestProtocol.Version`) · `schemaVersion` (suite definition format) |
+| draft | Draft test session · draft suite version · draft release; always qualify |
+| retired | retired suite version · retired release · retired test instrument |
+| override | override layer · interval override · radionuclide data-folder override; a changed target is not an override |
+| constant | suite constant · shielding constant · dose rate constant |
+| pin | release pin; floorplan markers are never "pins" |
+| assignment / assigned | suite assignment · assigned site |
 
 ---
 
@@ -355,5 +382,6 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | "Daily QC" page | Also covers weekly QC checks; code says `QualityControl`. | Consider "QC" as the page label. |
 | Test type "Quarterly QC" | A test session type that sounds like a QC check. | Consider "Quarterly test". |
 | "Default Manufacturer Protocols" tab | Holds the ACR CT accreditation protocols. | Consider "CT Default Protocols". |
+| `TestProtocol` / "Protocol:" label | The legacy name of a test suite; `TestSessions.ProtocolName` / `ProtocolVersion` hold the suite name and version number. | Test suite, once the legacy names go (Step 5 and later). |
 | Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
 | Serial No. / Model No. | Short forms of Serial Number / Model Number in grids. | Acceptable abbreviations. |
