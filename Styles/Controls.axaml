@@ -249,28 +249,52 @@
         <Setter Property="Background" Value="{DynamicResource SuccessColor20}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor60}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pass TextBlock, Border.StatusBadge.Pass LucideIcon, Border.StatusBadge.Warning TextBlock, Border.StatusBadge.Warning LucideIcon">
+    <Style Selector="Border.StatusBadge.Pass TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pass LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Warning TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Warning LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Fail">
         <Setter Property="Background" Value="{DynamicResource ErrorColor20}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Fail TextBlock, Border.StatusBadge.Fail LucideIcon">
+    <Style Selector="Border.StatusBadge.Fail TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Fail LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Warning">
         <Setter Property="Background" Value="{DynamicResource WarningColor20}" />
         <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pending TextBlock, Border.StatusBadge.Pending LucideIcon, Border.StatusBadge.Neutral TextBlock, Border.StatusBadge.Neutral LucideIcon">
+    <Style Selector="Border.StatusBadge.Pending TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pending LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Accent">
         <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Accent TextBlock, Border.StatusBadge.Accent LucideIcon">
+    <Style Selector="Border.StatusBadge.Accent TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Accent LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
     </Style>
 
