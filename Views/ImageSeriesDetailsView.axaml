@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="420"
+             x:Class="Olympus_2.Views.ImageSeriesDetailsView"
+             x:DataType="vm:ImageSeriesDetailsViewModel">
+    <shadUi:Card Width="520" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle Content="Image series details" />
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Subtitle}" />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,16,0,0">
+            <AutoCompleteBox shadUi:ControlAssist.Label="Scan setting *" ItemsSource="{Binding ScanSettingOptions}"
+                             Text="{Binding ScanSetting}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0" />
+            <TextBox shadUi:ControlAssist.Label="Description" Text="{Binding Description}" />
+            <TextBox shadUi:ControlAssist.Label="Notes" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" Height="90" />
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ErrorColor}"
+                           Text="{Binding ValidationMessage}" />
+                <Button Grid.Column="1" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

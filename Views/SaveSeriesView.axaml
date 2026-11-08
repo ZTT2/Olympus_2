@@ -58,7 +58,7 @@
 
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="GroupLabel" Text="KIND" />
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" IsEnabled="{Binding CanChooseUnit}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" IsEnabled="{Binding CanChooseKind}">
                         <RadioButton GroupName="SeriesKind" Content="Test series" IsChecked="{Binding IsTestSeries}" />
                         <RadioButton GroupName="SeriesKind" Content="Artifact record" IsChecked="{Binding IsArtifactRecord}" />
                     </StackPanel>
@@ -108,7 +108,7 @@
                     <TextBlock Classes="GroupLabel" Text="LINKS" />
                     <StackPanel IsVisible="{Binding IsTestSeries}" Spacing="{DynamicResource SpaceSm}">
                         <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test session"
-                                  IsEnabled="{Binding CanChooseUnit}"
+                                  IsEnabled="{Binding CanChooseSession}"
                                   ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SessionOption">

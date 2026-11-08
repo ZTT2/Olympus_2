@@ -26,6 +26,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public const int TestsTab = 0;
     public const int WalkthroughTab = 1;
     public const int SummaryTab = 2;
+    public const int EquipmentTab = 3;
+    public const int ImagesTab = 4;
 
     private readonly DialogManager _dialog;
     private readonly TestSession? _existing;
@@ -88,6 +90,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _sessionId = existing?.Id;
         LoadInstruments(existing);
         UpdateSummary();
+        InitImages();
 
         // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
         if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
@@ -443,24 +446,32 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     private void Save(string status)
     {
-        if (IsReadOnly) return;
+        if (!Persist(status)) return;
+        CrashHandler.UnregisterDraftSaver(this);
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    /// <summary>Validates and stores the session without closing the dialog; false (with a message) when it can't be saved.</summary>
+    private bool Persist(string status)
+    {
+        if (IsReadOnly) return false;
         ValidationMessage = null;   // a message from an earlier attempt must not outlive the problem it described
         if (Unit.id is null)
         {
             ValidationMessage = "The unit has not been saved.";
-            return;
+            return false;
         }
 
         if (TestDate is null)
         {
             ValidationMessage = "Enter the test date as yyyy-mm-dd.";
-            return;
+            return false;
         }
 
         if (IsSigned && string.IsNullOrWhiteSpace(AmendmentReason))
         {
             ValidationMessage = "This test is signed. Enter the reason for the change to save it as an amendment.";
-            return;
+            return false;
         }
 
         try
@@ -475,11 +486,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or InvalidOperationException)
         {
             ValidationMessage = $"Could not save the test: {e.Message}";
-            return;
+            return false;
         }
-
-        CrashHandler.UnregisterDraftSaver(this);
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        return true;
     }
 
     /// <summary>

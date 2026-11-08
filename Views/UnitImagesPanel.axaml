@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.UnitImagesPanel"
+             x:DataType="vm:UnitImagesViewModel">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+
+        <!-- Actions -->
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
+                   IsVisible="{Binding UnitSelected}">
+            <Button Classes="Outline" IsVisible="{Binding CanEdit}" ToolTip.Tip="Save anonymised DICOM images to this unit">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ImagePlus" />
+                    <TextBlock Text="Add image series…" />
+                </StackPanel>
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuItem Header="From DICOM files or a ZIP…" Command="{Binding AddImageSeriesCommand}" CommandParameter="files" />
+                        <MenuItem Header="From a folder…" Command="{Binding AddImageSeriesCommand}" CommandParameter="folder" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <Button Classes="Outline" IsEnabled="{Binding HasSelected}" Command="{Binding OpenCommand}" ToolTip.Tip="Open the series in the viewer">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Eye" />
+                    <TextBlock Text="Open" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsEnabled="{Binding SelectedIsTestSeries}" Command="{Binding CompareWithBaselineCommand}"
+                    ToolTip.Tip="Open the series with the baseline of its scan setting beside it">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Columns2" />
+                    <TextBlock Text="Compare with baseline" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding SelectedIsTestSeries}" Command="{Binding MarkAsBaselineCommand}"
+                    ToolTip.Tip="Make this series the baseline for its scan setting (the previous one stays in the history)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="CircleCheck" />
+                    <TextBlock Text="Mark as baseline" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding EditDetailsCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Pencil" />
+                    <TextBlock Text="Edit details" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsEnabled="{Binding HasSelected}" Command="{Binding DownloadZipCommand}"
+                    ToolTip.Tip="Save the anonymised DICOM files as a ZIP">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FileDown" />
+                    <TextBlock Text="Download DICOM (ZIP)" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Destructive IconButton" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}"
+                    ToolTip.Tip="Delete the selected series and its files">
+                <LucideIcon Kind="Trash" />
+            </Button>
+        </WrapPanel>
+
+        <!-- Series and baseline history -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,320" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSeries}">
+            <ListBox Grid.Column="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" DoubleTapped="OnRowDoubleTapped">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ImageSeriesRow">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="0,6,0,2" />
+                            <Grid ColumnDefinitions="100,*,120,90,80,220,150" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Hint" Foreground="OrangeRed" Text="Some files are missing" IsVisible="{Binding FilesMissing}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Classes="Secondary" Text="{Binding KindText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Classes="Secondary" Text="{Binding ImagesText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Classes="Secondary" Text="{Binding SizeText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="5" Classes="Secondary" Text="{Binding SessionText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="6" Classes="Secondary" Text="{Binding BaselineText}" VerticalAlignment="Center"
+                                           FontWeight="{Binding BaselineWeight}" />
+                            </Grid>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="BASELINE HISTORY" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasBaselineHistory}"
+                           Text="Select a test series to see the baselines of its scan setting." />
+                <ItemsControl ItemsSource="{Binding BaselineHistory}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ImageSeriesRow">
+                            <StackPanel Margin="0,0,0,6">
+                                <TextBlock Classes="Body" Text="{Binding DateText}" />
+                                <TextBlock Classes="Hint" Text="{Binding BaselineText}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel IsVisible="{Binding HasSelected}" Spacing="2" Margin="0,8,0,0">
+                    <TextBlock Classes="GroupLabel" Text="DETAILS" />
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.Series.Description}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Selected.Series.Notes}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding !UnitSelected}" Text="Select a unit to see its images" />
+        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                   IsVisible="{Binding ShowEmpty}"
+                   Text="No image series yet. Use Add image series… here, or Save to unit… in the DICOM Viewer." />
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding UnitSelected}">
+            <TextBlock Classes="Hint" Text="{Binding StorageText}" />
+            <ProgressBar Grid.Column="1" Width="120" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+        </Grid>
+    </Grid>
+</UserControl>

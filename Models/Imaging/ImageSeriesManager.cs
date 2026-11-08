@@ -170,6 +170,10 @@ public static class ImageSeriesManager
     public static string FullFolder(ImageSeries s) =>
         Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(s.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
 
+    /// <summary>The full path of a registered file on this computer.</summary>
+    public static string FullPath(ImageSeriesFile f) =>
+        Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.RelativePath.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
+
     /// <summary>A series, or null when it doesn't exist or the signed-in client may not see it.</summary>
     public static ImageSeries? Get(int id) => Read("s.ID = $id", "s.ID", ("$id", id)).FirstOrDefault();
 

@@ -210,8 +210,8 @@
 - `public sealed partial class UnitImagesViewModel : ViewModelBase` — ctor `(DialogManager dialog, bool readOnly, Action<string,string,bool> notify)`; `Load(Units? unit, Sites? site)`; `Groups` (`ImageSeriesGroup(ScanSetting, Items)`, artifact records last under "Artifact records"); `Selected`; `BaselineHistory` (for the selected item's scan setting); `StorageText` ("This unit's images use 1.2 GB"); commands `Open`, `CompareWithBaseline`, `MarkAsBaseline`, `EditDetails` (small dialog: scan setting, description, notes), `Delete` (confirm; signed refusal shown as toast), `DownloadZip`, `AddImageSeries` (pick files/folder → scan → `SaveSeriesViewModel` with context unit).
 - `SeriesZipExporter.ExportAsync(ImageSeries s, Stream destination, IProgress<int>?, CancellationToken)` — entries `<scan setting>/<0001.dcm>…` + `README.txt` ("Anonymised by Olympus <date>; dates and technique kept."); refused for series outside `VisibleSiteIds`.
 
-- [ ] **Step 1: Failing tests:** `Groups_by_scan_setting_with_artifacts_last`; `Mark_as_baseline_updates_badge_and_history`; `Delete_refused_for_signed_link_shows_message`; `Zip_contains_all_files_and_readme`; `Storage_text_sums_sizes`; page-open test: `EquipmentManagerViewModel` still opens (existing `PageOpeningTests`).
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Groups_by_scan_setting_with_artifacts_last`; `Mark_as_baseline_updates_badge_and_history`; `Delete_refused_for_signed_link_shows_message`; `Zip_contains_all_files_and_readme`; `Storage_text_sums_sizes`; page-open test: `EquipmentManagerViewModel` still opens (existing `PageOpeningTests`).
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ### Task B9: Testing dialog › Images tab
 
@@ -221,8 +221,8 @@
 - Editor: `ImagesTab = 4` (after Test Equipment); `ObservableCollection<ImageSeries> LinkedSeries`; commands `AddImageSeries` (picker → scan → `SaveSeriesViewModel` with `SaveSeriesContext(unit, session, Test)`; a new unsaved session is saved as Draft first, with the message "Saved as a draft so the images can be linked."), `AddFromUnitLibrary` (pick from `ForUnit` not linked), `Unlink`, `OpenSeries` (viewer window, test's linked slice if any). Signed session: unlink/add require `AmendmentReason` (existing field) and call `LinkSession(…, reason)`; the amendment is completed by the existing *Save Amendment*.
 - `TestEntryViewModel.ImageCount`, `HasImages`, `OpenImagesCommand` — chip "🖼 n" beside the test name opens the first linked series.
 
-- [ ] **Step 1: Failing tests:** `Images_tab_lists_linked_series`; `Add_from_library_links_series_and_tests`; `Unlink_on_signed_test_needs_reason`; `New_test_is_saved_as_draft_before_linking`; `Test_entry_shows_image_count`.
-- [ ] **Step 2–4:** FAIL → implement → PASS.
+- [x] **Step 1: Failing tests:** `Images_tab_lists_linked_series`; `Add_from_library_links_series_and_tests`; `Unlink_on_signed_test_needs_reason`; `New_test_is_saved_as_draft_before_linking`; `Test_entry_shows_image_count`.
+- [x] **Step 2–4:** FAIL → implement → PASS.
 
 ⏹ **Build and full suite; commit** `Image series: Images tab and testing dialog links`.
 

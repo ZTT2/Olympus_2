@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:sys="using:System"
+             xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TestSessionEditorView"
              x:DataType="vm:TestSessionEditorViewModel">
@@ -59,6 +60,7 @@
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding CompleteCommand}" />
     </UserControl.KeyBindings>
 
+    <Panel>
     <shadUi:Card Width="1280" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
@@ -137,7 +139,13 @@
                                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                     <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number}" />
                                                     <StackPanel Grid.Column="1" Spacing="2">
-                                                        <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                            <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
+                                                            <Button Classes="Ghost" Padding="6,0" Height="NaN" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding HasImages}" Content="{Binding ImageChipText}"
+                                                                    ToolTip.Tip="Open the image series linked to this test"
+                                                                    Command="{Binding OpenImagesCommand}" />
+                                                        </StackPanel>
                                                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Criteria}" />
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Top"
@@ -473,6 +481,77 @@
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
+
+                <!-- ================= Images ================= -->
+                <TabItem Header="Images">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Height="560" Margin="0,8,0,0">
+                        <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
+                                   IsVisible="{Binding CanEdit}">
+                            <Button Classes="Outline" ToolTip.Tip="Save anonymised phantom images and link them to this test">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ImagePlus" />
+                                    <TextBlock Text="Add image series…" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuItem Header="From DICOM files or a ZIP…" Command="{Binding AddImageSeriesCommand}" CommandParameter="files" />
+                                        <MenuItem Header="From a folder…" Command="{Binding AddImageSeriesCommand}" CommandParameter="folder" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button Classes="Outline" Command="{Binding AddFromUnitLibraryCommand}"
+                                    ToolTip.Tip="Link a test series already saved to this unit">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Layers" />
+                                    <TextBlock Text="Add from unit library…" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding NeedsAmendmentReason}"
+                                       Text="This test is signed: enter the reason for amendment below before adding or unlinking images." />
+                        </WrapPanel>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,14,0">
+                                <TextBlock Classes="Hint" IsVisible="{Binding !HasLinkedSeries}" TextWrapping="Wrap"
+                                           Text="No image series linked to this test yet. Linked series appear on the unit's Images tab too." />
+                                <ItemsControl ItemsSource="{Binding LinkedSeries}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="img:ImageSeries">
+                                            <StackPanel>
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,8">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Classes="FieldValue" Text="{Binding ScanSetting}" />
+                                                        <TextBlock Classes="Hint">
+                                                            <TextBlock.Text>
+                                                                <MultiBinding StringFormat="{}{0} · {1} images · {2}">
+                                                                    <Binding Path="KindText" />
+                                                                    <Binding Path="ImageCount" />
+                                                                    <Binding Path="SizeText" />
+                                                                </MultiBinding>
+                                                            </TextBlock.Text>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="Outline"
+                                                            Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).OpenSeriesCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="Eye" />
+                                                            <TextBlock Text="Open" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Grid.Column="2" Classes="Ghost"
+                                                            IsVisible="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).CanEdit}"
+                                                            Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).UnlinkCommand}"
+                                                            CommandParameter="{Binding}" Content="Unlink" />
+                                                </Grid>
+                                                <Rectangle Classes="HDivider" Opacity="0.6" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </TabItem>
             </TabControl>
         </Grid>
 
@@ -520,4 +599,7 @@
             </Grid>
         </shadUi:Card.Footer>
     </shadUi:Card>
+    <!-- Add image series / Add from unit library open over the testing dialog. -->
+    <shadUi:DialogHost Manager="{Binding InnerDialog}" />
+    </Panel>
 </UserControl>

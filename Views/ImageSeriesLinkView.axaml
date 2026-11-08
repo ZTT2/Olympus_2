@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
+             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.ImageSeriesLinkView"
+             x:DataType="vm:ImageSeriesLinkViewModel">
+    <shadUi:Card Width="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle Content="Add from unit library" />
+                <shadUi:CardDescription>
+                    <TextBlock TextWrapping="Wrap" Text="Test series saved to this unit that aren't linked to a test yet." />
+                </shadUi:CardDescription>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceMd}" Margin="0,16,0,0">
+            <ListBox Grid.Row="0" MaxHeight="220" ItemsSource="{Binding Candidates}" SelectedItem="{Binding Selected}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="img:ImageSeries">
+                        <StackPanel>
+                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding ScanSetting}" />
+                            <TextBlock Classes="Hint">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="{}{0:yyyy-MM-dd} · {1} images · {2}">
+                                        <Binding Path="CreatedAt" />
+                                        <Binding Path="ImageCount" />
+                                        <Binding Path="SizeText" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Grid.Row="1" Classes="GroupLabel" Text="TESTS THESE IMAGES BELONG TO (OPTIONAL)" />
+            <ScrollViewer Grid.Row="2" MaxHeight="200">
+                <ItemsControl ItemsSource="{Binding Tests}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SelectableTest">
+                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
+                <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="Primary" Command="{Binding LinkCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Layers" />
+                        <TextBlock Text="Link" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -74,7 +74,7 @@ public sealed partial class DicomViewerViewModel
         if (ReferenceEquals(pane, ActivePane)) HostTitle = TitleFor(s);
         var folder = ImageSeriesManager.FullFolder(s);
         var files = ImageSeriesManager.Files(s.Id);
-        var missing = files.Count(f => !File.Exists(FullPath(f)));
+        var missing = files.Count(f => !File.Exists(ImageSeriesManager.FullPath(f)));
         ImportedSeries? series = null;
         if (Directory.Exists(folder))
         {
@@ -92,8 +92,6 @@ public sealed partial class DicomViewerViewModel
         StatusText = missing > 0 ? MissingFilesMessage : null;
     }
 
-    private static string FullPath(ImageSeriesFile f) =>
-        Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.RelativePath.Split('/', StringSplitOptions.RemoveEmptyEntries)).ToArray());
 
     private static string TitleFor(ImageSeries s)
     {

@@ -108,6 +108,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly, Notify);
         Testing.Changed += RefreshSelectedUnitStatus;
         Testing.Changed += ContinueVisit;
+        Images = new UnitImagesViewModel(Dialog, IsReadOnly, Notify);
+        Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
             .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -586,6 +588,9 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// <summary>The selected unit's Testing, Performance and Reference Comparisons tabs.</summary>
     public UnitTestingViewModel Testing { get; }
 
+    /// <summary>The selected unit's Images tab (saved image series).</summary>
+    public UnitImagesViewModel Images { get; }
+
     /// <summary>The selected unit tab (Details, Testing, Performance, Reference Comparisons, Reports).</summary>
     [ObservableProperty] private int _selectedUnitTabIndex;
 
@@ -669,6 +674,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         UnitPhoto = ImageService.TryLoad(unit?.PhotoPath);
         LoadReportsAndDesigns(unit);
         Testing.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
+        Images.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
     }
 
     // ------------------------------------------------------------- reports and shielding designs

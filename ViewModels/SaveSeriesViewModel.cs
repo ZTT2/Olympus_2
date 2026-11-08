@@ -148,6 +148,11 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
 
     public bool CanChooseUnit => !IsContextLocked;
 
+    /// <summary>A context without a kind (the unit's Images tab) locks only the unit.</summary>
+    public bool CanChooseKind => !IsContextLocked || _context?.Kind is null;
+
+    public bool CanChooseSession => !IsContextLocked || (_context?.Kind is null && _context?.TestSessionId is null);
+
     [ObservableProperty] private Sites? _selectedSite;
     [ObservableProperty] private Units? _selectedUnit;
 
