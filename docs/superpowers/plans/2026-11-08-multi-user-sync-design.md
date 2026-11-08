@@ -8,7 +8,8 @@ maps each finding to the section that answers it, and lists the two places where
 differently from a reviewer's suggestion. Replaces the lost
 "multi-user plan". Builds on Atticus's implementation plan (OLY-16 `plan`). No application code is
 written in Stage 0. **Stage 0b answered** by the board on 8 Nov 2026 (OLY-16): the answers are in §20.1
-and applied in §8.2, §8.4, F5, §9, §10.1, §12, §13, §14.3, §17 and §18.
+and applied in §4.2, §6.2, §8.2, §8.4, F5, §9, §10.1, §12, §13, §14.3, §16.7, §17, §18 and §20.
+Mohammed's review of the docs PR (OLY-44) is applied too; §21 lists where.
 
 **Repo state this is based on:** `master` at `640dd9b` (33 tables) plus the 6 Stage A test-suite tables
 in progress on OLY-17 (`AppSettings`, `Releases`, `ReleaseItems`, `UserReleasePins`, `TestSuites`,
@@ -133,6 +134,16 @@ links) and path columns that a name search can't find are all declared on purpos
   option A (§12). A local-only column must be nullable or declare a placeholder that the applier
   writes on insert (`DoseReports.PatientMRN` is `NOT NULL`, `DoseReports.cs:58`: placeholder `""`,
   shown as *On another computer*). The coverage test checks this.
+* **Local-only rows: artifact records (§20 D-7; default until D-2).** From Stage 1b the catalogue
+  declares a **row filter** on `ImageSeries`: a row with `Kind = 'Artifact'` (an artifact record) is
+  local-only, and so are its children (`ImageSeriesFiles`, `ImageSeriesTests`), its `ImageAnnotations`
+  (filtered through `ImageAnnotations.ImageSeriesID`) and its files. The triggers make no pending change
+  and no `SyncAttachments` row for them, and the founding upload (§14.1) and the import (§14.3) skip
+  them. Other installations don't see these records; a follow-up's artifact count shows only the local
+  ones. They start to sync only when D-2 picks hosting with a BAA (§13 option 1, 2 or 3): a catalogue
+  version change removes the filter, and the next run pushes them as new records. `Kind` is written
+  only on insert (`ImageSeriesManager.cs:270`), so a row never crosses the filter; a guard test asserts
+  that no update changes `Kind`. Test series sync as usual.
 * **Derived columns** (not synced, recomputed, §5.3): `Units.LastTested`, `Units.CurrentStatus`.
 * **Accepted side-effect writes** (synced as ordinary edits, may cause conflicts nobody chose):
   `Units.Make`/`Model` after a reference model rename (each rewritten unit is an edit by the renaming
@@ -148,7 +159,7 @@ links) and path columns that a name search can't find are all declared on purpos
 | `SyncApplying` | one row, only inside the applier's transaction | Triggers check `NOT EXISTS (SELECT 1 FROM SyncApplying)`, so pulled changes are not echoed back. Rules in §5.1. |
 | `SyncInbox` | Seq, TableName, RowUid, Payload, Reason | Pulled changes that can't be applied yet (missing required parent) — retried after each batch. |
 | `SyncUnresolvedLinks` | TableName, RowUid, Column, TargetUid | Optional links to rows this installation doesn't have (e.g. a client device and `TestInstruments`); resolved when the target arrives. |
-| `SyncAttachments` | Uid, OwnerTable, OwnerUid, Column, RelativePath, Sha256, SizeBytes, State (Present/Missing/Uploading/Downloading) | The file registry ("the multi-user `Attachments` shape", D28) for every path column; filled by triggers on path columns, hashed lazily (§9). |
+| `SyncAttachments` | Uid, OwnerTable, OwnerUid, Column, RelativePath, Sha256, SizeBytes, State (Present/NotDownloaded/Missing/Uploading/Downloading) | The file registry ("the multi-user `Attachments` shape", D28) for every path column; filled by triggers on path columns, hashed lazily (§9). |
 | `SyncState` | key/value: DeviceUid, ServerUrl, AccountUid, LastPulledSeq, SchemaVersion, Joined, LastRun, LastError, ClockOffsetMs | Per-database sync state. |
 | `SyncConflicts` | Uid, TableName, RowUid, Kind, LocalPayload, ServerSeq, Winner, CreatedAt, Dismissed | Local copy of this installation's lost or rejected changes (with the losing payload, so *Use this version* can push it again) plus the conflicts pulled for administrators (§8.6). |
 
@@ -337,6 +348,12 @@ so; local work goes on). The engine stores `ClockOffsetMs` = server time − dev
   equals `SyncRowState.AcceptedHash`, it drops the outbox row and sends nothing (§5.1). The server keeps
   its own hash check below.
 * `Blocked` outbox rows are not sent.
+* **Insert-only changes (Stage 3d import, §14.3).** A change can carry `"insertOnly": true`. The server
+  then first checks whether the Uid is in `Rows`, live or `Deleted`: if it is, it answers
+  `skipped {already present}` and changes nothing (no last write wins, no restore of a delete group,
+  no new `Seq`). A new record whose required parent is `Deleted` on the server gets
+  `skipped {parent deleted}`; it never restores the parent. Any other insert-only change is judged as a
+  new record by the normal rules (access, natural keys).
 * Server, in one transaction per batch, **serialised** (one push at a time — a single-row counter
   updated in the transaction, so sequence numbers are assigned in commit order; otherwise a pull can
   skip a lower number that commits later): per change, check catalogue version (§6.6), access
@@ -350,7 +367,7 @@ so; local work goes on). The engine stores `ClockOffsetMs` = server time − dev
   |---|---|---|
   | `accepted {seq}` | — | Drop the outbox row (or set `PushedSeq` on the marker); set `SyncRowState.Seq` and `AcceptedHash`. |
   | `lost {seq, payload}` | the winner's full payload and `Seq` | Apply the payload as a pulled change (`SyncApplying` set), drop the outbox row, set `SyncRowState.Seq` and `AcceptedHash`, store the losing local payload in `SyncConflicts`. **Unless `LocalVersion` moved** (see below). |
-  | `rejected {reason, seq?, payload?}` | for `amendment conflict`, `signed conflict`, `stale delete`, `seed conflict` (§8.3): the server's current payload and `Seq` (for a delete, the whole restored group, §8.4) | As `lost`. For a rejected delete: re-insert the record and its group, files included (§9.3), remove the markers. |
+  | `rejected {reason, seq?, payload?}` | for `amendment conflict`, `signed conflict`, `stale delete`, `signed delete` (§8.4), `seed conflict` (§8.3): the server's current payload and `Seq` (for a delete, the whole restored group, §8.4) | As `lost`. For a rejected delete: re-insert the record and its group, files included (§9.3), remove the markers. |
   | `rejected {duplicate \| upgrade required}` | the existing record's Uid (duplicate) | Set the outbox row to `Blocked`; children whose parent is blocked become `Blocked (parent duplicate)`; conflict row (§8.5). |
 
   **`lost` or `rejected` with a payload while the user saved again during the push** (`LocalVersion`
@@ -360,6 +377,7 @@ so; local work goes on). The engine stores `ClockOffsetMs` = server time − dev
   `SyncConflicts`. The next push is then judged against the winner by the normal rules (§8.1, §8.2).
   For a rejected delete in this state the same applies to each group member whose `LocalVersion` moved;
   the other members are re-inserted.
+  | `skipped {already present \| parent deleted}` | — | Insert-only changes only (import, §14.3): nothing changes locally; the import counts the record as *already present* or *skipped*. |
   | `retry {missing parent}` | the missing parent's Uid | Keep pending; the parent is in a later batch of the same run. If the parent is `Blocked`, block the child instead of retrying. |
 
   Draft 1 said a lost or rejected record "comes back on the next pull". That is false: its `Seq` can be
@@ -525,16 +543,18 @@ while the unit has a signed test session or a signed shielding verification (the
 predicate, §8.2), and tells the user which signed records exist. Drafts are still deleted with the
 unit. If Stage 1a chooses *cascade* for sites, `DeleteSite` applies the same check to each of its
 units. The server enforces the same rule: a delete group that contains a signed group A member is
-rejected (§8.2), so an older or modified client can't remove signed records everywhere. This rule ships
+`rejected {signed delete}` (§8.2, below), so an older or modified client can't remove signed records everywhere. This rule ships
 in Stage 1a, with the atomic delete, and is useful without sync.
 
 **Delete groups.** A delete marker and every marker whose `ParentUid` chain leads to it form a group
 under the top-most record; the push sends a group in one batch (§6.2). The server finds the record's
 live descendants from `Rows.ParentUid` and judges the group as a whole:
 
-* **Accepted** only if every member's `BaseSeq` equals its current `Seq` **and** the batch contains a
-  marker for every live descendant the server holds. All members are marked `Deleted = 1` with
+* **Accepted** only if every member's `BaseSeq` equals its current `Seq`, **and** the batch contains a
+  marker for every live descendant the server holds, **and** no member is signed (§8.2, D-6). All members are marked `Deleted = 1` with
   `DeleteGroup = <top-most Uid>:<batch>`.
+* **Rejected (signed delete)** if a member is signed. Nothing is deleted; the response carries the
+  group as for a stale delete, and the conflicts list shows *Not deleted: signed records* (§8.6).
 * **Rejected (stale delete)** otherwise — for example a test session that another physicist added to
   the unit. No half-deleted unit.
 
@@ -610,9 +630,11 @@ its children as `Blocked (parent duplicate)` (not retried), and shows a conflict
    then (§5.5 rule). Resume: restart the file (files are small except image series; HTTP range requests
    are a Stage 4 option).
 4. **Image series** (large): **downloaded when opened** (§20 D-5 answer). The rows and their
-   `SyncAttachments` entries sync as usual; the files stay `Missing` until a user opens the series, then
-   download through the staging folder as in step 3, with progress shown in the viewer. A series that
-   isn't downloaded is not available offline.
+   `SyncAttachments` entries sync as usual; the files are `NotDownloaded` (not `Missing`) until a user
+   opens the series, then download through the staging folder as in step 3, with progress shown in the
+   viewer. The Images tab shows such a series as *Not downloaded yet* (*Opens on first use*; offline:
+   *Not available offline*). `Missing` keeps its meaning: a failed or mismatched download, or a file
+   that is gone, shown as "missing". Artifact records don't sync until D-2 (§4.2).
 5. **`CalendarTaskAttachments`:** the BLOB travels base64 in the row payload, limit 10 MB per
    attachment (server-enforced); larger ones are refused with a message.
 6. **Server store:** content-addressed (`blobs/ab/cd/<sha256>`), never modified; a file is downloadable
@@ -778,7 +800,9 @@ Two related findings for the human HIPAA review, whatever the option:
   image series like option B. **Answer (§20 D-7): treat them as patient data.** With D-1 = A, the rest
   of the server holds no patient data, but artifact image series do; so the server needs the option B
   safeguards (BAA, encryption at rest, access log of reads) for them, unless artifact image series stay
-  local-only. This is an input to the hosting decision (§13, §20 D-2).
+  local-only. This is an input to the hosting decision (§13, §20 D-2). **Until D-2 is decided, artifact
+  records are local-only** (catalogue row filter, §4.2, from Stage 1b), so no artifact image series
+  reaches a server without a BAA.
 * Laptops already hold PHI today. Full-disk encryption (BitLocker) on every installation is advisable
   regardless of sync.
 
@@ -798,10 +822,10 @@ copied from a Prod backup without dose reports).
 
 **Consequence of the Stage 0b answers (input to D-2).** D-1 = A keeps dose-report patient fields off
 the server, but D-7 treats artifact image series as patient data. So **option 4 (plain hosting, no BAA)
-is possible only if artifact image series stay local-only** (catalogue: artifact-record image series
-and their files don't sync; other installations show *Images are on the computer of <physicist>*).
+is possible only if artifact image series stay local-only** (the catalogue row filter in §4.2:
+artifact records, their annotations and files don't sync, and other installations don't see them).
 If they sync, the server needs a BAA: option 1, 2 or 3. The board decides this together with D-2
-before the pilot.
+before the pilot. **Default until then:** local-only (§4.2); Stages 1b–3a build that.
 
 **Server size (§20 D-4).** For 4 physicists and 100 client accounts, one small server is enough for
 options 1 and 2 (for example 2 vCPU, 4 GB memory). Storage is mostly blobs: image series, photos and
@@ -833,18 +857,28 @@ launch. The board also asked for an import tool, so it is **in scope as Stage 3d
 database*** (§17):
 
 * An Admin action on a joined installation picks another Olympus database file (a backup or another
-  computer's copy). It is opened read-only through `Db.Open(string)`, migrated in a temporary copy if
-  its schema is older (§4.4), and given Uids like any unjoined database (§4.5).
-* Its syncable records are pushed in catalogue order, as new records from this installation, with files
-  after (§9); the installation then pulls them like any other change. The founding-upload batching and
-  retry rules apply (§14.1). Seeded rows are matched by their deterministic Uids, so they are not
-  imported twice.
+  computer's copy). It is opened read-only through `Db.Open(string)` and migrated in a temporary copy if
+  its schema is older (§4.4); the source file is never changed.
+* **Uids.** A source record that already has a Uid keeps it. A file without Uids (older schema) gets
+  **deterministic import Uids**, not the random backfill of §4.4 step 2: the first 32 hex characters of
+  SHA-256 of `"olympus-import:<source id>:<Table>:<local row ID>"`, where `<source id>` is the SHA-256
+  of the source file as picked (before migration). Seeded rows get their §4.5 Uids. So the same file
+  always gives the same Uids. A different file (a later backup) gives different Uids; its records then
+  meet the existing ones by natural key (§8.5).
+* **Insert-only.** Its syncable records are pushed in catalogue order as **insert-only** changes
+  (§6.2), with files after (§9); the installation then pulls them like any other change. The
+  founding-upload batching and retry rules apply (§14.1). A record whose Uid the server already holds,
+  live or deleted, is skipped and counted as *already present*: it is never upserted, never wins last
+  write wins over newer content on the server, and never restores a delete group (§8.4). This covers a
+  backup of a joined database (this installation's or another's). A new record whose required parent is
+  deleted on the server is skipped too. Artifact records are skipped while the §4.2 row filter applies.
 * Records that match an existing record's natural key go through the normal duplicate path (§8.5):
   `rejected {duplicate}`, then *Keep* or *Rename* in the conflicts list (*Use the existing record* once
   Stage 3c ships).
   Children of a blocked record wait as blocked children (§8.5).
-* A summary shows the counts: imported, duplicates waiting, refused (for example signed-record
-  conflicts, §8.2). Running it again on the same file skips records already imported (same Uid).
+* A summary shows the counts: imported, already present, skipped (parent deleted, artifact records),
+  duplicates waiting, refused (access rules, §10.2). Running it again on the same file adds nothing:
+  every Uid is already present.
 
 ### 14.4 Restore
 
@@ -1039,13 +1073,13 @@ the count reported, and the time added to the suite. In addition:
 |---|---|
 | **1a** | Per entity (site, unit, session, verification, user, design, reference model, instrument, calendar task): a delete test asserting no row points to the deleted ID; atomic delete tests; `DeleteUnit` refused (nothing deleted) while a signed session or signed verification exists, drafts deleted with the unit (D-6); one audit test per newly audited action; no new audit text with local row IDs; the cascade-or-refuse decision recorded per entity. |
 | **1b** | Coverage test classifies every column of all 39 tables. Migration fixture tests green for `640dd9b` and the post-OLY-17 schema (§16.2 list). 50 k audit-log migration time reported. Fresh and migrated schema dumps equal. |
-| **1c** | Catalogue-driven trigger test; aggregate tests; `SyncApplying` suppression and start-up cleanup; no-op save of a root and of an aggregate → nothing to push (`AcceptedHash`); unchanged annotation slice re-saved → nothing to push; Uid fill → one outbox row; delete in both orders → no NULL `ParentUid`; `last_insert_rowid()` test; lock stress test; `TestDatabase.Create` cost measured. |
-| **2** | The §16.3 access theory; idempotent replay; ≥ 4 parallel pushers without pull gaps, with ≥ 100 concurrent pulling clients (D-4); a delete group with a signed member rejected (D-6); the resolver table through the HTTP API; restore rules (new `Seq`, chain-only ancestors, natural-key collision); group C seed conflict; `AccessLog` per request; no patient values in logs. |
+| **1c** | An artifact record, its annotations and files make no pending change and no `SyncAttachments` row; no update changes `ImageSeries.Kind` (§4.2, D-7); catalogue-driven trigger test; aggregate tests; `SyncApplying` suppression and start-up cleanup; no-op save of a root and of an aggregate → nothing to push (`AcceptedHash`); unchanged annotation slice re-saved → nothing to push; Uid fill → one outbox row; delete in both orders → no NULL `ParentUid`; `last_insert_rowid()` test; lock stress test; `TestDatabase.Create` cost measured. |
+| **2** | The §16.3 access theory; idempotent replay; ≥ 4 parallel pushers without pull gaps, with ≥ 100 concurrent pulling clients (D-4); a delete group with a signed member → `rejected {signed delete}`, nothing deleted (D-6); insert-only changes: a known Uid (live or deleted) → `skipped {already present}`, nothing changed or restored, no new `Seq`; a new record under a deleted parent → `skipped {parent deleted}`; the resolver table through the HTTP API; restore rules (new `Seq`, chain-only ancestors, natural-key collision); group C seed conflict; `AccessLog` per request; no patient values in logs. |
 | **3a** | Every ★ scenario and the rest of §16.4 (including edit during a losing push, `Blocked` and marker-only descendants on a pulled delete, pre-1b seeds converging); fault injection; convergence with the three-part oracle (default seeds plus one long run with its log attached); the `GlobalConfig` isolation test (§11.1). Checkpoint (§17) first. |
 | **3b** | `PageOpeningTests` entry for the new Admin section; view-model tests for the conflicts list (*Keep*, *Use this version*, *Rename*), status indicator states, editor banner on `RecordsChanged`; user guide page; one screen check of the running app. |
 | **3c** | *Use the existing record*: after re-pointing, no link column, embedded ID or folder holds the duplicate's local row ID (catalogue-driven); convergence still green. |
-| **3d** | Import from a frozen fixture database into a joined installation: every syncable record arrives once on a second installation; duplicates by natural key land in the conflicts list with their children blocked; seeded rows not doubled; a second import of the same file adds nothing; an older-schema file is migrated in a temporary copy and the source file is unchanged; signed records are never overwritten. |
-| **4** | File scenarios: hash identity across installations, same name with different content, staging folder empty after a run, interrupted download restarts, image series downloaded only when opened (D-5), 10 MB limit, unreferenced-blob pruning with a fake 90-day clock. |
+| **3d** | Import from a frozen fixture database into a joined installation: every syncable record arrives once on a second installation; duplicates by natural key land in the conflicts list with their children blocked; seeded rows not doubled; a second import of the same file adds nothing, for a file with Uids and for an older-schema file without Uids (same import Uids both times); an older-schema file is migrated in a temporary copy and the source file is unchanged; a backup of a joined database taken before an edit and a delete on the server → no server record changed, nothing restored, those records counted *already present*; signed records are never overwritten; artifact records not imported while the §4.2 filter applies. |
+| **4** | File scenarios: hash identity across installations, same name with different content, staging folder empty after a run, interrupted download restarts, image series downloaded only when opened (D-5) and shown as *Not downloaded yet*, not "missing", until then, 10 MB limit, unreferenced-blob pruning with a fake 90-day clock. |
 | **5** | Abuse tests (Mohammed): expired, revoked or forged token → 401; a client pushing another account or site → rejected and logged; a client pulling or downloading outside its scope → nothing; replay of another device's `batchId` → no effect; oversized payloads → refused; TLS-only check on the deployed server; the human HIPAA sign-off recorded on the issue. |
 | **6** | §16.5. |
 
@@ -1063,13 +1097,13 @@ working days); draft 1's are in brackets.
 | **0. Design** | This document, reviewed. | Daedalus | Baboogash, Mohammed | — | — |
 | **0b. Decisions** | §20 user decisions (D-1 to D-7). Answered 8 Nov 2026, except D-2 (before the pilot). | User | Atticus prepares | — | 0 |
 | **1a. Orphans, audit, atomic deletes** | Fix F4/§12 orphan cases (cascade or refuse, recorded per entity); `DeleteUnit`, `DeleteSite`, `DeleteUser` in one transaction (F5); audit sites, unit and account creation, account deletion, reference models, resources, shielding designs, instruments, calendar tasks; audit text without local row IDs. | Baboogash | §16.7 1a | 5–6 d (3–4) | 0 |
-| **1b. Uid and catalogue** | `Olympus.Sync.Contracts` with `SyncSchema` (every column classified) and `PasswordHasher`; `Uid` on 22 tables; deterministic seeds with fixed seed payloads; `Admin` seeded only into an empty, unjoined `Users`; `AuditLog.EntityUid`; deterministic `LinkUnitsToReferenceModels`; `CalendarTaskRepository.EnsureTables` into `EnsureCreated`; pre-upgrade backup; fixtures and fixture script; coverage test. | Baboogash | §16.7 1b | 5–6 d (3–4) | 0 (after OLY-17's tables land) |
+| **1b. Uid and catalogue** | `Olympus.Sync.Contracts` with `SyncSchema` (every column classified) and `PasswordHasher`; `Uid` on 22 tables; deterministic seeds with fixed seed payloads; `Admin` seeded only into an empty, unjoined `Users`; `AuditLog.EntityUid`; artifact-record row filter (local-only until D-2, §4.2); deterministic `LinkUnitsToReferenceModels`; `CalendarTaskRepository.EnsureTables` into `EnsureCreated`; pre-upgrade backup; fixtures and fixture script; coverage test. | Baboogash | §16.7 1b | 5–6 d (3–4) | 0 (after OLY-17's tables land) |
 | **1c. Change tracking** | Trigger generator, `SyncOutbox`, `SyncDeleteMarkers`, `SyncRowState`, `SyncApplying`, `SyncAttachments` + background hasher; `Db.BeginWrite`, `Db.Open(string)`, managers that read before they write moved to `BeginWrite`; `UpdateUnitStatus` internal; annotation Uids kept by the viewer (F17) and `SaveAnnotations` keeps `CreatedAt` / `CreatedBy` for an existing Uid; `ParentUid` from `OLD` foreign keys; `AcceptedHash`; CODEBASE §14.3 note. | Baboogash | §16.7 1c | 6–8 d (3–4) | 1b |
-| **2. Sync service** | Project, row store, accounts and devices, tokens, push/pull, lock, delete-group and access rules, blob store, access log. | Second engineer or Baboogash | §16.7 2 | 3 weeks (2) | 1b (catalogue), 0b (hosting only for deploy) |
+| **2. Sync service** | Project, row store, accounts and devices, tokens, push/pull, lock, delete-group (including `signed delete`) and access rules, insert-only changes, blob store, access log. | Second engineer or Baboogash | §16.7 2 | 3 weeks (2) | 1b (catalogue), 0b (hosting only for deploy) |
 | **3a. Sync engine + harness** | Push, pull, applier, ID / embedded-ID / path translation, inbox, unresolved links, delete handling (§8.4), scope reset, founding upload, joining, scheduler, cancellation, `UseDataFolder` and harness, convergence test. **Checkpoint:** two installations converge on sites and units only; then aggregates, files and deletes. | Baboogash | §16.7 3a | 4–5 weeks (2–2.5) | 1c, 2 |
 | **3b. Sync UI** | Admin section, status indicator, conflicts list with *Keep*, *Use this version* and *Rename*, editor banners for four editors, user guide. | Baboogash | §16.7 3b | 1.5–2 weeks (1) | 3a |
 | **3c. *Use the existing record*** | Re-pointing links, embedded IDs, folders and audit entries; blocked children. After pilot feedback. | Baboogash | §16.7 3c | 1–1.5 weeks (in 3b) | 3b |
-| **3d. Import from another database** | Admin action that pushes another Olympus database's records (read-only source, older schema migrated in a temporary copy, Uids as §4.5), files after; duplicates resolved through §8.5 and the conflicts list; summary counts; idempotent (§14.3). Added by the board's D-3 answer. | Baboogash | §16.7 3d | 1–1.5 weeks (new) | 3a, 3b (3c for *Use the existing record*) |
+| **3d. Import from another database** | Admin action that pushes another Olympus database's records (read-only source, older schema migrated in a temporary copy, deterministic import Uids, insert-only push: never overwrites or restores), files after; duplicates resolved through §8.5 and the conflicts list; summary counts; idempotent (§14.3). Added by the board's D-3 answer. | Baboogash | §16.7 3d | 1–1.5 weeks (new) | 3a, 3b (3c for *Use the existing record*) |
 | **4. File sync** | Upload/download by hash, staging, image series policy, calendar BLOB limit. | Second engineer or Baboogash | §16.7 4 | 1–1.5 weeks (1) | 2, 3a |
 | **5. Security and compliance** | TLS, token expiry and revocation, abuse tests, PHI handling as decided, server backups, keychain decision, human HIPAA review. | Daedalus (review), human | Mohammed (abuse tests) | 1 week (3–5 d) | 2–4 |
 | **6. Pilot** | Test server, two laptops, one week, rollout guide. | Atticus, Clio | Mohammed | 1–2 weeks | 5 |
@@ -1098,7 +1132,7 @@ checkpoint is the first point to re-estimate.
 | Migration on real databases | low / high | Additive, idempotent, pre-upgrade backup, frozen fixtures, fresh-vs-migrated schema test. |
 | OLY-17 schema changes during Stage 1 | high / low | Stage 1b starts after Stage A's tables are on `master`; coverage test catches the rest. |
 | Stage 3a takes longer than planned | high / schedule | Checkpoint after sites and units converge; re-estimate there. |
-| Import from another database makes duplicates or overwrites (Stage 3d) | medium / medium | Duplicates go through §8.5, never merged silently; signed records never overwritten (§8.2); source opened read-only; backup before; §16.7 3d tests. |
+| Import from another database makes duplicates, overwrites newer data or restores deleted records (Stage 3d) | medium / medium | Insert-only push: a known Uid is skipped, never upserted or restored (§6.2, §14.3); deterministic import Uids, so a second run adds nothing; duplicates go through §8.5, never merged silently; source opened read-only; backup before; §16.7 3d tests. |
 | Engineer bottleneck | high / schedule | As Atticus's §5: second engineer on the server after 0b. |
 
 ---
@@ -1132,10 +1166,13 @@ use `Db.BeginWrite` for a transaction that reads before it writes.
 | Aggregate | A record with the child rows saved with it, synced and conflicted as one. | | `SyncSchema` aggregate root | |
 | Sequence number | The server's increasing number for each accepted change. | | `Seq`, `LastPulledSeq` | version (means amendment version) |
 | Sync conflict | Two installations changed or deleted the same record; one version won and the other is kept. | Sync conflicts | `Conflicts`, `SyncConflicts` | merge conflict |
+| Import from another database (Stage 3d) | An Admin action that pushes another Olympus database's records into the master database, insert-only. | Import from another database | Stage 3d import service | import (alone), merge |
+| Not downloaded | An image series file that syncs but is fetched only when the series is opened. | Not downloaded yet | `SyncAttachments.State = NotDownloaded` | missing (means a failed or lost file) |
 | Founding upload / join | The first installation uploading its database; another installation starting from the master database. | Upload this database / Join | `SyncEngine.FoundAsync`, `JoinAsync` | |
 
 **Overloaded words:** add "sync" (multi-user sync · pane synchronisation · `SyncLinkedSources`), "UID"
-(record Uid · DICOM UID) and "local ID" (`Units.LocalID` · local row ID). **Known drift:** audit text with
+(record Uid · DICOM UID), "local ID" (`Units.LocalID` · local row ID) and "import" (meter file import ·
+imported drawing · imported series · "Imported protocols" · import from another database). **Known drift:** audit text with
 local row IDs (`TestManager.cs:247,261`) until 1a.
 
 ---
@@ -1159,7 +1196,8 @@ Each decision says what you need to know and what each choice does. The board an
   or managed cloud hosting. If you choose A in D-1, plain hosting is possible.
   * **Answer (8 Nov 2026):** **decide before the pilot** (Stage 6). Input: with D-1 = A and D-7 = patient data, plain
     hosting without a BAA (§13 option 4) is possible only if artifact image series stay local-only;
-    otherwise option 1, 2 or 3 with a BAA (§13).
+    otherwise option 1, 2 or 3 with a BAA (§13). Until D-2 is decided, artifact records stay local-only
+    (§4.2).
 * **D-3. Existing databases.** Tell us how many computers have real data now. One computer uploads its
   data first. The other computers start from the server copy. Data that exists only on another
   computer must be entered again, or we build an import tool later.
@@ -1181,7 +1219,8 @@ Each decision says what you need to know and what each choice does. The board an
   the dates before sync" or "treat them as patient data" (D-1 option B rules).
   * **Answer (8 Nov 2026):** **treat artifact image series as patient data**. With D-1 = A, this means plain hosting
     without a BAA (§13 option 4) is possible only if artifact image series stay local-only; if they sync,
-    the server needs a BAA (§13 option 1, 2 or 3). **Input to D-2** (§12, §13).
+    the server needs a BAA (§13 option 1, 2 or 3). **Input to D-2** (§12, §13). Default until D-2:
+    artifact records are local-only from Stage 1b (§4.2).
 
 The total time also changed: about 16–19 weeks with one engineer, or 11–13 weeks with two (§17). With
 Stage 3d (D-3 answer) it is about 17–20.5 weeks with one engineer, or 12–14.5 weeks with two.
@@ -1247,6 +1286,13 @@ no new data-loss issue; neither asks for another round once these are in.
   judged as `BaseSeq = 0` → §4.5, §6.2, §8.3 · 3b `Admin` seeded only into an empty, unjoined `Users`
   → §4.5, §16.2 · 4 oracle part 3 includes the writer's `SyncConflicts` → §16.4 · 6 no-op aggregate
   saves dropped by `SyncRowState.AcceptedHash` → §4.3, §5.1, §6.2, §16.2.
+
+**Docs PR review (OLY-44, Mohammed), on the Stage 0b answers.** 1 import overwrites or restores →
+insert-only push, `skipped {already present | parent deleted}` → §6.2, §14.3, §16.7 3d, §18 · 2 import
+not idempotent without Uids → deterministic import Uids → §14.3, §16.7 3d · 3 artifact records' default
+before D-2 → local-only row filter → §4.2, §12, §13, §17 1b, §20 D-2/D-7 · 4 signed member in the delete
+group rule → `rejected {signed delete}` → §6.2, §8.4 · 5 `Missing` versus not yet opened → `NotDownloaded`
+→ §4.3, §9, §16.7 4 · 6 header list, glossary "import" rows → header, §19.
 
 **Where draft 2 differs from a reviewer's suggestion:**
 
