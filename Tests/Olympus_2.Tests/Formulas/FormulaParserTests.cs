@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Olympus_2.Models.Testing.Formulas;
 
 namespace Olympus_2.Tests.Formulas;
@@ -271,7 +270,7 @@ public class FormulaParserTests
             AssertWellFormed(sb.ToString());
         }
 
-        var examples = GuideExamples();
+        var examples = FormulaGuide.Examples;
         var mutate = new Random(2026);
         for (var n = 0; n < 200; n++)
         {
@@ -317,46 +316,5 @@ public class FormulaParserTests
         Assert.False(string.IsNullOrWhiteSpace(error.Message), source);
         Assert.InRange(error.Start, 0, length);
         Assert.InRange(error.Length, 0, length - error.Start);
-    }
-
-    // ---------------------------------------------------------------- the guide
-
-    [Fact]
-    public void Every_guide_example_parses()
-    {
-        var examples = GuideExamples();
-
-        Assert.True(examples.Count >= 15, $"Only {examples.Count} examples found in docs/formula-language.md");
-        foreach (var example in examples) ParseOk(example);
-    }
-
-    // Leading labels in the guide's code blocks; "min: … max: …" share one line.
-    private static readonly Regex LabelSplit =
-        new(@"(?:^|\s+)(?:formula|min|max):\s*", RegexOptions.CultureInvariant);
-
-    // Formula lines from the fenced blocks of docs/formula-language.md (replaced by FormulaGuide in Task 6).
-    private static List<string> GuideExamples()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Olympus_2.sln"))) dir = dir.Parent;
-        var root = dir ?? throw new DirectoryNotFoundException("Olympus_2.sln not found above the test output folder");
-
-        var examples = new List<string>();
-        var inFence = false;
-        foreach (var line in File.ReadAllLines(Path.Combine(root.FullName, "docs", "formula-language.md")))
-        {
-            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
-            {
-                inFence = !inFence;
-                continue;
-            }
-            if (!inFence || !(line.Contains('{') || line.Contains('('))) continue;
-            foreach (var part in LabelSplit.Split(line))
-            {
-                var example = part.Trim();
-                if (example.Length > 0) examples.Add(example);
-            }
-        }
-        return examples;
     }
 }
