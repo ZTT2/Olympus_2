@@ -52,6 +52,13 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
+    <!-- FormLabel: label stacked above a control that has no ControlAssist.Label (matches ShadUI's label) -->
+    <Style Selector=":is(TextBlock).FormLabel">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
     <Style Selector=":is(TextBlock).FieldValue">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="Medium" />
