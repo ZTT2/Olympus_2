@@ -65,8 +65,9 @@ and the same layout is used on screen, in exported PNGs and in test-report image
 | C2 | Image text in exported PNGs and report images | C1 |
 | D | Docs: glossary, `CODEBASE.md`, user guide, `architecture.md` decision row | A–C2 |
 
-Each part builds with 0 warnings and passes the full suite before the next starts, and is one commit
-(`Viewer: …`). Glossary rows are added in the part that introduces the term.
+The parts are built in waves of tasks that own separate files (see the implementation plan). Each
+wave builds with 0 warnings and passes the viewer's tests before the next starts, and is one commit
+(`Viewer: …`); the full suite runs at the end.
 
 ## 3. Glossary terms
 
@@ -76,12 +77,12 @@ New rows (DICOM Viewer section):
 |---|---|---|---|
 | Series tab (side panel) | The side panel's first tab: import buttons, import progress, the series list, skipped files. Not in a viewer window. | Series | `SidePanelTab.Series`, `ViewerSidePanelView` |
 | Header summary | The Header tab's default view: the values of the slice shown that are usually needed, in sections (Series, Device, Technique, Dose, Image), from the DICOM header in memory. | Header tab; "Back to summary" | `DicomHeaderSummary`, `HeaderSummarySection`, `HeaderSummaryRow`, `DicomViewerViewModel.HeaderSummary` |
-| Tag list | The Header tab's view of every element of the file, one line per tag under collapsible groups. Read from the file only while it is on screen. | "Show all N tags" | `DicomTagRow`, `HeaderItems`, `DicomViewerViewModel.ShowAllTags` |
+| Tag list | The Header tab's view of every element of the file, one line per tag under collapsible groups. Read from the file only while it is on screen. | "Show all tags" | `DicomTagRow`, `HeaderItems`, `DicomViewerViewModel.ShowAllTags` |
 | Image text | Everything written over an image in a pane or an exported image: corner text, measurement labels, orientation letters and the scale bar. *Avoid:* overlay (alone), annotations (for corner text). | Image text (ribbon switch) | `ImageTextContent`, `ImageTextLayout`, `ImageTextPlan`, `DicomViewerViewModel.ShowImageText` |
 | Corner text | The four blocks of image text in a pane's corners: what the image is, where the slice is, how it was acquired, how it is displayed. | | `ImageTextContent`, `CornerBlock` |
 | Measurement label | The block of image text beside an annotation: its name, if it has one, then its values on short lines. Not `Annotation.Label` (see Known drift). | | `Annotation.LabelLines`, `ImageTextLayout` |
 | Orientation letters | R, L, A, P, H, F at the middle of a pane's edges, from Image Orientation (Patient) or Patient Orientation. | | `ImageGeometry.EdgeLetters` |
-| Scale bar | A ruler with a round length in mm at the bottom centre of a pane; follows the zoom. | | `ScaleBar`, `ImageTextLayout.ScaleBarFor` |
+| Scale bar | A ruler with a round length in mm at the bottom centre of a pane; follows the zoom. | | `ScaleBar`, `ImageTextLayout.ScaleBarLengthMm` |
 
 Edited rows: **Side panel** (tabs are now Series, Measurements, Profile, Header; docked width
 400), **Side panel window** (title "<series> · Side panel"), **Imported series** (label
@@ -194,9 +195,8 @@ Style `TabControl.Strip` in `Styles/Controls.axaml`, used by the ribbon and the 
   inactive tabs use `ForegroundColor` in every theme and the active tab is told apart by its
   background and top edge.
 
-Before styling, read ShadUI's `TabItem` template. If it does not honour `Background`,
-`BorderBrush`, `BorderThickness` and `CornerRadius` from setters, `TabControl.Strip TabItem` gets
-its own small control template in `Controls.axaml`.
+`TabControl.Strip TabItem` has its own small control template in `Controls.axaml`, so the look does
+not depend on ShadUI's `TabItem` template.
 
 ### 4.6 Other changes in part A
 
@@ -221,7 +221,7 @@ its own small control template in `Controls.axaml`.
  IMAGE
   Matrix        512 × 512
  ───────────────────────────────────────      ───────────────────────────────────────
- [Copy summary]      [Show all 214 tags]                          [Back to summary]
+ [Copy summary]      [Show all tags]                              [Back to summary]
         summary view                                    tag list view
 ```
 
@@ -229,7 +229,7 @@ its own small control template in `Controls.axaml`.
 footer that does not scroll.
 
 - The tab opens on the **summary**.
-- Footer in the summary view: **Copy summary** (left) and **Show all N tags** (right). In the tag
+- Footer in the summary view: **Copy summary** (left) and **Show all tags** (right; no count, because the number of tags is known only once the file is read). In the tag
   list view: **Back to summary** (right).
 - Typing in the filter shows the tag list at once, filtered. Clearing the filter returns to the view
   chosen with the footer button.
@@ -324,16 +324,16 @@ New pure code in `Models/Imaging/` (no Avalonia, no SkiaSharp), beside `OverlayL
 
 - `ImageTextContent`: what to write for one image — the four corner blocks' lines, the orientation
   letters, millimetres per image pixel (or none), the widest slice counter text, and flags
-  (`ShowText`, `IncludeZoom`).
-- `ImageTextLayout.Arrange(content, annotations, viewport, imageToScreen, measure)`: returns an
+  (`ShowText`; `Zoom` is null in exports).
+- `ImageTextLayout.Arrange(content, labels, width, height, pixelsPerImagePixel, unit, measure)`: returns an
   `ImageTextPlan` in screen coordinates — positioned blocks (rectangle, lines, alignment, accent
   colour kind), leader lines, the scale bar and the letters.
   - `viewport` is the pane's size on screen, or the image's size × scale for an export.
   - `measure(text, fontSize, semibold)` returns the text's width and height. The canvas supplies it
     with Avalonia `FormattedText`; the renderer with `SKFont`.
 - `DicomImageCanvas.Render` and `ImageRenderer.RenderPng` draw the plan. Neither places text itself.
-- `OverlayLayout.Build` still returns the shapes. It gains: `OverlayCross` (a probe, §6.5) and a
-  `Dashed` flag on shape primitives (mirrored ROIs). It no longer returns `OverlayText`.
+- `OverlayLayout.Shapes` returns the shapes, with `OverlayCross` (a probe, §6.5) and a
+  `Dashed` flag on shape primitives (mirrored ROIs). `OverlayLayout.Build` and `OverlayText` are removed.
 
 `ViewerPaneViewModel` builds the `ImageTextContent` of its pane (`ImageText` property, raised with
 the properties the corner text depends on). `ReportImages` builds one for each report image.
@@ -458,7 +458,7 @@ annotations and existing tests use them).
 - `ImageRenderer.RenderPng(frame, window, invert, annotations, ImageTextContent content, scale)`
   replaces the `cornerText` list. It arranges with the same `ImageTextLayout`, viewport = image size
   × scale, font sizes and lengths × scale.
-- **Export PNG** passes the active pane's content with `IncludeZoom = false`; `ShowText` follows the
+- **Export PNG** passes the active pane's content with `Zoom = null`; `ShowText` follows the
   Image text switch (A4).
 - **Report images** (`ReportImages`): top-left the scan setting, top-right "Slice n / N",
   bottom-right the window; orientation letters and the scale bar when the header has the data;
@@ -469,7 +469,7 @@ annotations and existing tests use them).
 
 | File | Part | Change |
 |---|---|---|
-| `Views/ViewerSidePanelView.axaml(.cs)` | A, B | Series tab; buttons in the tab row; drag source and double-click; Header tab views. |
+| `Views/ViewerSidePanelView.axaml(.cs)`, `ViewerSeriesTab.axaml(.cs)` (new), `ViewerHeaderTab.axaml(.cs)` (new), `ViewerFileDrop.cs` (new) | A, B | Buttons in the tab row; the Series tab with the drag source and double-click; the Header tab; file drops. |
 | `Views/DicomViewerView.axaml(.cs)` | A, C1 | Remove the left panel; status line; remove the drag source; Image text button; key T. |
 | `Views/ViewerSidePanelWindow.axaml.cs` | A | File and folder drops. |
 | `Views/BlackoutEditorView.axaml` | C1 | Image text off on its canvas. |
@@ -480,7 +480,7 @@ annotations and existing tests use them).
 | `ViewModels/ViewerRibbonLayout.cs` | C1 | Image text in Layout › Panes. |
 | `Services/Dicom/DicomFileReader.cs`, `DicomHeader.cs` | B, C1 | Tag row depth, group, binary flag; `IsLossy`, `TransferSyntaxName`; `PatientOrientation`. |
 | `Services/Dicom/DicomHeaderSummary.cs`, `TechniqueFormat.cs` (new) | B | Summary sections; units and number format. |
-| `Models/Imaging/ImageTextLayout.cs` (new), `Annotation.cs`, `ImageGeometry.cs` | C1 | Shared layout; `LabelLines`; `OverlayCross`, `Dashed`; `EdgeLetters`. |
+| `Models/Imaging/ImageText.cs` (new), `ImageTextLayout.cs` (new), `Annotation.cs`, `ImageGeometry.cs` | C1 | Shared layout; `LabelLines`; `OverlayCross`, `Dashed`; `EdgeLetters`. |
 | `Controls/DicomImageCanvas*.cs`, `OverlayPalette.cs` | C1 | Draw the plan; `ShowImageText`. |
 | `Services/Imaging/ImageRenderer.cs`, `ReportImages.cs` | C2 | Draw the plan in exports. |
 | `glossary.md`, `CODEBASE.md` §8.17 and token line, `docs/user-guide/dicom-viewer.md`, `architecture.md` | D | §3 rows; viewer rows; guide steps; decision row "one image text layout for screen and exports". |
@@ -545,7 +545,7 @@ window onto a pane.
 
 | Risk | Handling |
 |---|---|
-| ShadUI's `TabItem` template may ignore the setters the joined look needs. | Read the template first; give `Strip` tabs their own template if so (§4.5). |
+| ShadUI's `TabItem` template may change in a later version. | `Strip` tabs have their own template (§4.5), and tests check the selected and unselected looks. |
 | A drag between two windows cannot be tested headless. | One check in the running app (§8). |
 | Report images change look. A signed report generated again later draws its images the new way; values do not change. | Accepted by the user (U8). Stated in the user guide. |
 | Avalonia and SkiaSharp measure text slightly differently, so a line may wrap a pixel apart on screen and in an export. | The rules are identical; tests assert rules, not pixels. |
