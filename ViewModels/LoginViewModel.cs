@@ -23,6 +23,9 @@ public partial class LoginViewModel : PageViewModel
 
     public string[] LoginParameters => new[] { UsernameText, PasswordText };
 
+    /// <summary>True while the sign-in password check runs (Sign In is disabled meanwhile).</summary>
+    [ObservableProperty] private bool _isCheckingPassword;
+
     // ------------------------------------------------------------- password change step
 
     /// <summary>The account whose password was accepted but must be changed before it can sign in.</summary>

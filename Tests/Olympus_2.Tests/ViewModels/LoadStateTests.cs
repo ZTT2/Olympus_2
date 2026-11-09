@@ -1,0 +1,244 @@
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Factories;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.ViewModels;
+
+public class LoadStateTests
+{
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    /// <summary>Pumps the UI thread until the task finishes (a pool read posts its result back to it).</summary>
+    private static void PumpUntil(Task task)
+    {
+        var deadline = DateTime.UtcNow + Patience;
+        while (!task.IsCompleted)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The load did not finish in time.");
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(1);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static string ReadLog()
+    {
+        using var stream = new FileStream(LogService.CurrentFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return new StreamReader(stream).ReadToEnd();
+    }
+
+    [AvaloniaFact]
+    public async Task Loader_reads_inline_by_default()
+    {
+        Assert.True(Loader.RunInline);
+        var caller = Environment.CurrentManagedThreadId;
+        var task = Loader.Read(() => Environment.CurrentManagedThreadId);
+        Assert.True(task.IsCompletedSuccessfully);
+        Assert.Equal(caller, await task);
+    }
+
+    [AvaloniaFact]
+    public async Task Loader_reads_on_the_pool_when_not_inline()
+    {
+        var caller = Environment.CurrentManagedThreadId;
+        Loader.RunInline = false;
+        try
+        {
+            var reader = await Loader.Read(() => Environment.CurrentManagedThreadId).WaitAsync(Patience);
+            Assert.NotEqual(caller, reader);
+        }
+        finally
+        {
+            Loader.RunInline = true;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Heavy_runs_on_the_pool_when_not_inline()
+    {
+        var caller = Environment.CurrentManagedThreadId;
+        Assert.Equal(caller, await Loader.Heavy(() => Environment.CurrentManagedThreadId));
+        Loader.RunHeavyInline = false;
+        try
+        {
+            var worker = await Loader.Heavy(() => Environment.CurrentManagedThreadId).WaitAsync(Patience);
+            Assert.NotEqual(caller, worker);
+        }
+        finally
+        {
+            Loader.RunHeavyInline = true;
+        }
+    }
+
+    [AvaloniaFact]
+    public void LoadState_applies_the_result_and_clears_IsLoading()
+    {
+        var state = new LoadState();
+        var applied = new List<int>();
+        var task = state.Run("units", () => 42, applied.Add);
+
+        Assert.True(task.IsCompleted);   // inline: finished before Run returns
+        Assert.Equal(new[] { 42 }, applied);
+        Assert.False(state.IsLoading);
+        Assert.Null(state.Error);
+        Assert.False(state.HasError);
+    }
+
+    [AvaloniaFact]
+    public void LoadState_failure_keeps_data_sets_Error_and_logs()
+    {
+        var state = new LoadState();
+        var applied = new List<int>();
+        var what = $"units {Guid.NewGuid():N}";
+
+        state.Run<int>(what, () => throw new InvalidOperationException("boom"), applied.Add);
+        Assert.Empty(applied);
+        Assert.Equal("boom", state.Error);
+        Assert.True(state.HasError);
+        Assert.False(state.IsLoading);
+        Assert.Contains($"[ERROR] Could not load {what}", ReadLog());
+
+        var other = new LoadState();
+        other.Run<int>("units", () => throw new Exception("x"), applied.Add);
+        Assert.Empty(applied);
+        Assert.Equal("Could not load units.", other.Error);
+    }
+
+    [AvaloniaFact]
+    public void LoadState_Retry_reruns_the_failed_load_and_clears_Error()
+    {
+        var state = new LoadState();
+        var applied = new List<int>();
+        var calls = 0;
+        state.Run("units", () => ++calls == 1 ? throw new InvalidOperationException("boom") : 7, applied.Add);
+        Assert.True(state.HasError);
+        Assert.Empty(applied);
+
+        state.RetryCommand.Execute(null);
+
+        Assert.Equal(new[] { 7 }, applied);
+        Assert.False(state.HasError);
+        Assert.Null(state.Error);
+        Assert.Equal(2, calls);
+    }
+
+    [AvaloniaFact]
+    public void LoadState_ignores_a_superseded_load()
+    {
+        var state = new LoadState();
+        var applied = new List<int>();
+        var applyThreads = new List<int>();
+        var caller = Environment.CurrentManagedThreadId;
+        using var gate = new ManualResetEventSlim(false);
+        Loader.RunInline = false;
+        try
+        {
+            var first = state.Run("units", () =>
+            {
+                gate.Wait(Patience);
+                return 1;
+            }, v =>
+            {
+                applied.Add(v);
+                applyThreads.Add(Environment.CurrentManagedThreadId);
+            });
+            var second = state.Run("units", () => 2, v =>
+            {
+                applied.Add(v);
+                applyThreads.Add(Environment.CurrentManagedThreadId);
+            });
+
+            PumpUntil(second);
+            Assert.Equal(new[] { 2 }, applied);
+            Assert.True(state.IsLoading);   // the first is still reading
+
+            gate.Set();
+            PumpUntil(first);
+
+            Assert.Equal(new[] { 2 }, applied);
+            Assert.All(applyThreads, id => Assert.Equal(caller, id));   // applied on the calling (UI) thread
+            Assert.False(state.IsLoading);
+            Assert.False(state.HasError);
+        }
+        finally
+        {
+            gate.Set();
+            Loader.RunInline = true;
+        }
+    }
+
+    public static TheoryData<Exception, string> Mappings() => new()
+    {
+        { new UnauthorizedAccessException("Not allowed."), "Not allowed." },
+        { new InvalidOperationException("Broken rule."), "Broken rule." },
+        { new ArgumentException("Bad value."), "Bad value." },
+        { new SqliteException("busy", 5), UserMessages.DatabaseBusy },
+        { new SqliteException("locked", 6), UserMessages.DatabaseBusy },
+        { new SqliteException("corrupt", 11), "Fallback." },
+        { new Exception("x"), "Fallback." },
+    };
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Mappings))]
+    public void UserMessages_For_maps_exceptions(Exception error, string expected)
+    {
+        Assert.Equal(expected, UserMessages.For(error, "Fallback."));
+        Assert.Equal("The database is busy. Try again in a moment.", UserMessages.DatabaseBusy);
+    }
+
+    private sealed class Probe : ViewModelBase
+    {
+        public string? Run(Action action) => Attempt(action);
+        public bool RunWithToast(Action action) => Try("Saving", action, "Saved.");
+    }
+
+    [AvaloniaFact]
+    public void Attempt_returns_null_on_success_and_the_message_on_failure()
+    {
+        var probe = new Probe();
+        Assert.Null(probe.Run(() => { }));
+        Assert.Equal("boom", probe.Run(() => throw new InvalidOperationException("boom")));
+        Assert.Equal("That didn't work. The details are in the log.", probe.Run(() => throw new Exception("x")));
+
+        // No ToastManager: Try still reports the outcome and shows nothing.
+        Assert.True(probe.RunWithToast(() => { }));
+        Assert.False(probe.RunWithToast(() => throw new Exception("x")));
+    }
+
+    [AvaloniaFact]
+    public void Sign_in_leaves_IsCheckingPassword_false()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var login = new LoginViewModel();
+        HomeViewModel? home = null;
+        PageFactory? factory = null;
+        factory = new PageFactory(name => name switch
+        {
+            ApplicationPageNames.Login => login,
+            ApplicationPageNames.Home => home ??= new HomeViewModel(factory!),
+            _ => new DashboardViewModel()
+        });
+        var main = new MainViewModel(factory);
+        var changes = new List<bool>();
+        login.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LoginViewModel.IsCheckingPassword)) changes.Add(login.IsCheckingPassword);
+        };
+
+        main.LoginCommand.Execute(new[] { "Admin", "Admin" });
+
+        Assert.Equal(new[] { true, false }, changes);
+        Assert.False(login.IsCheckingPassword);
+        Assert.IsType<HomeViewModel>(main.CurrentPage);
+        Assert.True(main.IsAdministrator);
+        Assert.Equal("Admin", GlobalConfig.currentUser?.Username);
+    }
+}

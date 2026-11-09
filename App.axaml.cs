@@ -68,6 +68,7 @@ public partial class App : Application
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
         // test runner has no desktop lifetime, so tests keep their own console and see errors directly).
         var desktopLifetime = ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        Loader.RunHeavyInline = desktopLifetime is null; // the app checks sign-in passwords on the pool; headless tests inline
         if (desktopLifetime is not null)
         {
             Services.LogService.Start();

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -133,7 +134,7 @@ public partial class MainViewModel : PageViewModel
     /// a "choose a new password" step and the same command then saves it and opens the app.
     /// </summary>
     [RelayCommand]
-    private void Login(object? Parameters)
+    private async Task Login(object? Parameters)
     {
         if (CurrentPage is LoginViewModel { IsPasswordChangeRequired: true } changing)
         {
@@ -167,7 +168,26 @@ public partial class MainViewModel : PageViewModel
             return;
         }
 
-        switch (UserAuthentication.SignIn(username, password, out var account))
+        // The password check (600,000 hash rounds) runs on the pool in the app, so the window stays responsive. It is
+        // the one write allowed off the UI thread: a successful sign-in records the account's last sign-in.
+        var loginPage = CurrentPage as LoginViewModel;
+        if (loginPage is not null) loginPage.IsCheckingPassword = true;
+        SignInResult result;
+        User? account;
+        try
+        {
+            (result, account) = await Loader.Heavy(() =>
+            {
+                var r = UserAuthentication.SignIn(username, password, out var a);
+                return (r, a);
+            });
+        }
+        finally
+        {
+            if (loginPage is not null) loginPage.IsCheckingPassword = false;
+        }
+
+        switch (result)
         {
             case SignInResult.Succeeded:
                 CurrentUser = GlobalConfig.currentUser;

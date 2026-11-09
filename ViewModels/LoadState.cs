@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Services;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// A view model's loads: whether one is running, the message of the last one that failed, and Retry. A failed load
+/// keeps the data already shown (apply is not called), logs the error and sets <see cref="Error"/>, so a failure no
+/// longer looks like an empty list. Pages show it with <c>LoadErrorBanner</c>.
+/// </summary>
+public sealed partial class LoadState : ObservableObject
+{
+    private readonly Dictionary<string, int> _versions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Message, Func<Task> Rerun)> _failed = new(StringComparer.Ordinal);
+    private int _running;
+    private bool _isLoading;
+    private string? _error;
+
+    public LoadState()
+    {
+        RetryCommand = new AsyncRelayCommand(RetryAsync);
+    }
+
+    /// <summary>True while any load is running.</summary>
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set => SetProperty(ref _isLoading, value);
+    }
+
+    /// <summary>What to tell the user about a failed load; null when none has failed.</summary>
+    public string? Error
+    {
+        get => _error;
+        private set
+        {
+            if (SetProperty(ref _error, value)) OnPropertyChanged(nameof(HasError));
+        }
+    }
+
+    public bool HasError => Error is not null;
+
+    /// <summary>Re-runs every load whose last attempt failed, with the same read and apply.</summary>
+    public IAsyncRelayCommand RetryCommand { get; }
+
+    /// <summary>
+    /// Reads through <see cref="Loader.Read{T}"/> and passes the result to <paramref name="apply"/> on the calling
+    /// thread. <paramref name="what"/> is a noun phrase ("test sessions"); a newer load with the same
+    /// <paramref name="what"/> supersedes an older one, whose result is dropped. Never throws. Inline (the default),
+    /// it has finished when it returns.
+    /// </summary>
+    public Task Run<T>(string what, Func<T> read, Action<T> apply)
+    {
+        ArgumentNullException.ThrowIfNull(what);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(apply);
+        return RunAsync(what, read, apply);
+    }
+
+    private async Task RunAsync<T>(string what, Func<T> read, Action<T> apply)
+    {
+        var version = _versions.TryGetValue(what, out var last) ? last + 1 : 1;
+        _versions[what] = version;
+        _running++;
+        IsLoading = true;
+        try
+        {
+            T value;
+            try
+            {
+                // Awaiting on the calling thread's context brings the result back to it (the UI thread) before apply.
+                value = await Loader.Read(read);
+            }
+            catch (Exception e)
+            {
+                if (IsCurrent(what, version)) Fail(what, e, () => Run(what, read, apply));
+                return;
+            }
+
+            if (!IsCurrent(what, version)) return;
+            try
+            {
+                apply(value);
+                Succeed(what);
+            }
+            catch (Exception e)
+            {
+                Fail(what, e, () => Run(what, read, apply));
+            }
+        }
+        finally
+        {
+            _running--;
+            IsLoading = _running > 0;
+        }
+    }
+
+    private bool IsCurrent(string what, int version) => _versions.TryGetValue(what, out var current) && current == version;
+
+    private void Fail(string what, Exception e, Func<Task> rerun)
+    {
+        LogService.Error($"Could not load {what}", e);
+        var message = UserMessages.For(e, $"Could not load {what}.");
+        _failed[what] = (message, rerun);
+        Error = message;
+    }
+
+    private void Succeed(string what)
+    {
+        if (!_failed.Remove(what)) return;
+        Error = _failed.Count == 0 ? null : _failed.Values.Last().Message;
+    }
+
+    private Task RetryAsync()
+    {
+        var reruns = _failed.Values.Select(f => f.Rerun).ToList();
+        return Task.WhenAll(reruns.Select(rerun => rerun()));
+    }
+}
