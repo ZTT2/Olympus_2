@@ -195,9 +195,6 @@
                                      Text="{Binding SiteFilterString, Mode=TwoWay}"
                                      PlaceholderText="Filter by name, shortcode, facility or state">
                                 <TextBox.InnerRightContent>
-                                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                              Opacity="0.6" Width="14" Margin="0,0,12,0"
-                                              IsVisible="{Binding !IsFiltering}" />
                                     <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
@@ -242,9 +239,6 @@
                                          PlaceholderText="Filter by modality, make, model or serial"
                                          IsEnabled="{Binding FacilitySelected}">
                                     <TextBox.InnerRightContent>
-                                        <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                                  Opacity="0.6" Width="14" Margin="0,0,12,0"
-                                                  IsVisible="{Binding !IsUnitFiltering}" />
                                         <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsUnitFiltering}" />
                                     </TextBox.InnerRightContent>
                                 </TextBox>
