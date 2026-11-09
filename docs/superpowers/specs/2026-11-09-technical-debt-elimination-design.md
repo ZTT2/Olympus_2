@@ -33,6 +33,7 @@ command of that class must have at least one test; a missing one is written firs
 | Where test time goes | 300 of 322 s in the five folders whose tests build a database (`ViewModels`, `Integration`, `Imaging`, `Sync`, `Suites`: 921 tests, about 0.3 s each); the 708 pure tests (`Calculation`, `Floorplan`, `Formulas`, `SuiteFormulas`) take 3 s in total |
 | Slowest test class | `Sync.FixtureMigrationTests`, 43 s for 20 tests |
 | **After wave 0** (template test database) | 1,893 tests pass (1,851 app + 42 sync service) in **2 min 1 s**; clean build 7 s |
+| **After wave 1** (file splits, shared read-only fixtures) | 1,893 tests pass in **1 min 43 s**; clean build 8 s; largest app `.cs` file 864 lines (`TestSessionEditorViewModel.cs`, left for test suites Step 5), next 786 |
 | Page loads on the stress database (3,000 units, 30,000 test sessions; view model and queries only) | Dashboard 47 ms · Equipment Manager 11 ms · Follow-ups 36 ms · select a site and a unit 14 ms |
 
 A simple database test (`WindowPresetManagerTests`: 20 tests, 7.1 s) costs 0.35 s per test, nearly all of
