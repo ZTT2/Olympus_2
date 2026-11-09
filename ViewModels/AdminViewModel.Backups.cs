@@ -24,7 +24,7 @@ public partial class AdminViewModel
 {
     // ------------------------------------------------------------- automatic backups and restore
 
-    public ObservableCollection<BackupInfo> Backups { get; } = new();
+    public BulkObservableCollection<BackupInfo> Backups { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelectedBackup))]
     private BackupInfo? _selectedBackup;
@@ -67,7 +67,7 @@ public partial class AdminViewModel
         settings.KeepCount = KeepCount;
         settings.IntervalHours = IntervalHours;
         if (!BackupService.SaveSettings())
-            Notify("Backups", "The backup settings could not be saved.", success: false);
+            NotifyUser("Backups", "The backup settings could not be saved.", success: false);
         UpdateBackupSummary();
     }
 
@@ -88,19 +88,14 @@ public partial class AdminViewModel
         }
         LoadAssetBackup();
 
-        var selected = SelectedBackup?.Path;
-        Backups.Clear();
-        try
+        _ = Loading.Run("the backups", () => BackupService.GetBackups(), backups =>
         {
-            foreach (var backup in BackupService.GetBackups()) Backups.Add(backup);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not list backups: {e.Message}");
-        }
+            var selected = SelectedBackup?.Path;
+            Backups.ReplaceAll(backups);
+            SelectedBackup = Backups.FirstOrDefault(b => b.Path == selected);
+            OnPropertyChanged(nameof(HasBackups));
+        });
 
-        SelectedBackup = Backups.FirstOrDefault(b => b.Path == selected);
-        OnPropertyChanged(nameof(HasBackups));
         // The check runs after the first frame, so it may have finished since the page opened.
         OnPropertyChanged(nameof(IntegrityWarning));
         OnPropertyChanged(nameof(HasIntegrityWarning));
@@ -121,17 +116,14 @@ public partial class AdminViewModel
     [RelayCommand]
     private void BackupNow()
     {
-        try
-        {
-            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now);
-            LoadBackups();
-            SelectedBackup = Backups.FirstOrDefault(b => b.Path == backup.Path);
-            Notify("Backups", $"Database backed up ({backup.FileName})");
-        }
-        catch (Exception e)
-        {
-            Notify("Backups", $"Backup failed: {e.Message}", success: false);
-        }
+        BackupInfo? backup = null;
+        if (!Try("Backups", () => backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now),
+                failure: "Backup failed."))
+            return;
+
+        LoadBackups();
+        SelectedBackup = Backups.FirstOrDefault(b => b.Path == backup!.Path);
+        NotifyUser("Backups", $"Database backed up ({backup!.FileName})");
     }
 
     [RelayCommand]
@@ -160,7 +152,7 @@ public partial class AdminViewModel
         var check = BackupService.Validate(path);
         if (!check.IsValid)
         {
-            Notify("Restore", $"This file can't be restored. {check.Message}", success: false);
+            NotifyUser("Restore", $"This file can't be restored. {check.Message}", success: false);
             return;
         }
 
@@ -171,17 +163,9 @@ public partial class AdminViewModel
             .WithPrimaryButton("Restore", () =>
                 {
                     Dialog.Close(true);
-                    try
-                    {
-                        // Signs out (MainViewModel listens for DatabaseRestored), which closes this page.
-                        BackupService.Restore(path, DateTime.Now);
-                    }
-                    catch (Exception e)
-                    {
-                        LogService.Error("Restore failed", e);
-                        Notify("Restore", $"Restore failed: {e.Message}", success: false);
+                    // Signs out (MainViewModel listens for DatabaseRestored), which closes this page.
+                    if (!Try("Restore", () => BackupService.Restore(path, DateTime.Now), failure: "Restore failed."))
                         LoadBackups();
-                    }
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
@@ -194,7 +178,7 @@ public partial class AdminViewModel
     {
         Directory.CreateDirectory(BackupFolder);
         if (!await LauncherService.OpenFolderAsync(anchor, BackupFolder))
-            Notify("Backups", "The backup folder could not be opened.", success: false);
+            NotifyUser("Backups", "The backup folder could not be opened.", success: false);
     }
 
     /// <summary>Shows the audit trail: every recorded change to units, tests, results, contacts, QC and accounts.</summary>
@@ -206,6 +190,6 @@ public partial class AdminViewModel
     {
         Directory.CreateDirectory(LogFolder);
         if (!await LauncherService.OpenFolderAsync(anchor, LogFolder))
-            Notify("Administration", "The log folder could not be opened.", success: false);
+            NotifyUser("Administration", "The log folder could not be opened.", success: false);
     }
 }

@@ -60,15 +60,9 @@ public partial class SetPasswordViewModel : ViewModelBase
             return;
         }
 
-        try
-        {
-            UserManager.SetPassword(_user.UserId, Password!, RequirePasswordChange);
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = e.Message;
-            return;
-        }
+        ValidationMessage = Attempt(() => UserManager.SetPassword(_user.UserId, Password!, RequirePasswordChange),
+            "Could not save the password.");
+        if (ValidationMessage is not null) return;
 
         Saved = true;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
