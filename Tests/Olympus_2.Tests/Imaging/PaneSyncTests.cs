@@ -49,6 +49,17 @@ public class PaneSyncTests
     }
 
     [AvaloniaFact]
+    public void Layout_flags_follow_the_layout()
+    {
+        using var vm = new DicomViewerViewModel();
+        Assert.True(vm.IsLayout1);
+        vm.Layout = 4;
+        Assert.True(vm.IsLayout4);
+        Assert.False(vm.IsLayout1);
+        Assert.False(vm.IsLayout2);
+    }
+
+    [AvaloniaFact]
     public async Task Slice_sync_uses_position_not_index()
     {
         using var t = new TempFolder();

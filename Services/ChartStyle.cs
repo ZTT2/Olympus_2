@@ -16,29 +16,62 @@ public sealed record ChartKey(string Name, string Color, bool Dashed = false)
 }
 
 /// <summary>
-/// The look shared by every chart in Olympus: a neutral palette that matches the app in light and dark
-/// themes, dashed red tolerance lines, and quiet axes.
+/// The look shared by every chart in Olympus: a palette read from the active theme's tokens (see
+/// the chart tokens in Styles/Theme.axaml), dashed tolerance lines, and quiet axes.
 /// </summary>
 public static class ChartStyle
 {
-    public static bool IsLight =>
-        Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light;
-
-    public static string Primary => IsLight ? "#27272A" : "#E8E8E8";
-    public static string Secondary => IsLight ? "#A1A1AA" : "#6C6C71";
-    public const string Limit = "#E5484D";
-    public const string Pass = "#30A46C";
-    public const string Label = "#A1A1AA";
-    public static string Grid => IsLight ? "#E4E4E7" : "#2A2A2E";
-    private static string Background => IsLight ? "#FFFFFF" : "#151516";
-
-    /// <summary>Distinct but calm colours for comparing several units.</summary>
-    public static readonly IReadOnlyList<string> Palette = new[]
+    /// <summary>
+    /// A theme colour as "#AARRGGBB" text, read from the running app's resources for the current theme variant
+    /// (so Nord, Aurora and Synthwave get their own colours). <paramref name="fallback"/> is used when there is
+    /// no app (unit tests without a window) or the key holds no solid colour.
+    /// </summary>
+    public static string Token(string key, string fallback)
     {
-        "#3E63DD", "#E54D2E", "#30A46C", "#F76B15", "#8E4EC6", "#12A594", "#D6409F", "#978365"
+        if (Avalonia.Application.Current is { } app &&
+            app.TryGetResource(key, app.ActualThemeVariant, out var value))
+        {
+            if (value is Avalonia.Media.ISolidColorBrush brush) return Hex(brush.Color);
+            if (value is Avalonia.Media.Color color) return Hex(color);
+        }
+
+        return fallback;
+    }
+
+    /// <summary>"#AARRGGBB" text; Avalonia's own ToString gives names such as "Black", which SkiaSharp cannot parse.</summary>
+    private static string Hex(Avalonia.Media.Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
+
+    /// <summary>A colour <paramref name="amount"/> (0 to 1) of the way from <paramref name="from"/> to <paramref name="to"/>.</summary>
+    public static string Blend(string from, string to, double amount)
+    {
+        var a = Avalonia.Media.Color.Parse(from);
+        var b = Avalonia.Media.Color.Parse(to);
+        byte Mix(byte x, byte y) => (byte)Math.Round(x + (y - x) * amount);
+        return Hex(Avalonia.Media.Color.FromArgb(Mix(a.A, b.A), Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B)));
+    }
+
+    public static string Primary => Token("ForegroundColor", "#FFEDEDED");
+    public static string Secondary => Token("MutedColor", "#FF7E7E84");
+    public static string Limit => Token("ChartLimitColor", "#FFF0787B");
+    public static string Pass => Token("SuccessColor", "#FF3E9B6A");
+    public static string Label => Token("MutedColor", "#FF7E7E84");
+    public static string Grid => Token("BorderColor", "#FF2A2A2D");
+
+    /// <summary>The card colour: hollow chart points and pie gaps use it so they blend into the card.</summary>
+    public static string Background => Token("CardBackgroundColor", "#FF151516");
+
+    private static readonly string[] PaletteFallback =
+    {
+        "#FF3E63DD", "#FFE54D2E", "#FF30A46C", "#FFF76B15", "#FF8E4EC6", "#FF12A594", "#FFD6409F", "#FF978365"
     };
 
-    public static string PaletteColor(int index) => Palette[((index % Palette.Count) + Palette.Count) % Palette.Count];
+    /// <summary>Distinct but calm colours for comparing several units (<c>ChartSeries1</c> to <c>ChartSeries8</c> of the theme).</summary>
+    public static IReadOnlyList<string> Palette =>
+        PaletteFallback.Select((fallback, i) => Token($"ChartSeries{i + 1}", fallback)).ToArray();
+
+    public static string PaletteColor(int index) =>
+        Token($"ChartSeries{(((index % PaletteFallback.Length) + PaletteFallback.Length) % PaletteFallback.Length) + 1}",
+            PaletteFallback[((index % PaletteFallback.Length) + PaletteFallback.Length) % PaletteFallback.Length]);
 
     public static Axis Axis(string[]? labels = null, Func<double, string>? labeler = null)
     {

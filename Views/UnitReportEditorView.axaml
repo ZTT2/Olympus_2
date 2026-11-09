@@ -4,10 +4,10 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
              x:Class="Olympus_2.Views.UnitReportEditorView"
              x:DataType="vm:UnitReportEditorViewModel">
-    <shadUi:Card Width="900" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
@@ -55,8 +55,46 @@
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
                              PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
                 </Grid>
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceXl}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="FILE" />
+                    <Border Classes="PhotoFrame" Padding="14,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <LucideIcon Grid.Column="0" Kind="FileText" Size="22"
+                                        Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />
+                            <Button Grid.Column="2" Classes="Outline"
+                                    Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Choose File" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="DETAILS" />
+                    <Grid ColumnDefinitions="2*,*,*" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                        <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Title *"
+                                 PlaceholderText="e.g. 2026 annual survey" Text="{Binding Title}" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+                                  shadUi:ControlAssist.Label="Type *"
+                                  ItemsSource="{Binding ReportTypes}" SelectedItem="{Binding ReportType}" />
+                        <TextBox Grid.Row="0" Grid.Column="2" shadUi:ControlAssist.Label="Report date"
+                                 PlaceholderText="yyyy-mm-dd" Text="{Binding ReportDate}" />
+                        <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Notes"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
+                                 PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
+                    </Grid>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+        </ScrollViewer>
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
@@ -69,7 +107,7 @@
                         <TextBlock Text="Cancel" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding SaveCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" />
                         <TextBlock Text="Add Report" />

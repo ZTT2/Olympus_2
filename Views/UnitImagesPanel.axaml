@@ -63,17 +63,32 @@
         </WrapPanel>
 
         <!-- Series and baseline history -->
-        <Grid Grid.Row="1" ColumnDefinitions="*,320" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSeries}">
-            <ListBox Grid.Column="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" DoubleTapped="OnRowDoubleTapped">
+        <Grid Grid.Row="1" ColumnDefinitions="*,0.35*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSeries}">
+            <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="12,0">
+                <TextBlock Grid.Column="0" Classes="GroupLabel" Text="DATE" />
+                <TextBlock Grid.Column="1" Classes="GroupLabel" Text="TITLE" />
+                <TextBlock Grid.Column="2" Classes="GroupLabel" Text="KIND" />
+                <TextBlock Grid.Column="3" Classes="GroupLabel" Text="IMAGES" />
+                <TextBlock Grid.Column="4" Classes="GroupLabel" Text="SIZE" />
+                <TextBlock Grid.Column="5" Classes="GroupLabel" Text="SESSION" />
+                <TextBlock Grid.Column="6" Classes="GroupLabel" Text="BASELINE" />
+            </Grid>
+            <ListBox Grid.Row="1" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" DoubleTapped="OnRowDoubleTapped">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ImageSeriesRow">
                         <StackPanel Spacing="4">
                             <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="0,6,0,2" />
-                            <Grid ColumnDefinitions="100,*,120,90,80,220,150" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="Hint" Foreground="OrangeRed" Text="Some files are missing" IsVisible="{Binding FilesMissing}" />
+                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding FilesMissing}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="TriangleAlert" />
+                                            <TextBlock Text="Some files are missing" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="Secondary" Text="{Binding KindText}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="3" Classes="Secondary" Text="{Binding ImagesText}" VerticalAlignment="Center" />
@@ -86,8 +101,9 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            </Grid>
 
-            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Grid.Column="1" MinWidth="260" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="BASELINE HISTORY" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasBaselineHistory}"
                            Text="Select a test series to see the baselines of its scan setting." />

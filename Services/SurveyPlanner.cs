@@ -8,20 +8,25 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Services;
 
 /// <summary>A check source the survey planner considers: from the inventory or from a verification's snapshot.</summary>
-public sealed record PlannerSource(string Name, string? Nuclide, double? ActivityMBq, DateTime? ReferenceDate, int? InstrumentId = null)
+public sealed record PlannerSource(string Name, string? Nuclide, double? ActivityMBq, DateTime? ReferenceDate, int? InstrumentId = null,
+    TimeSpan? ReferenceTime = null)
 {
     public static PlannerSource From(TestInstrument source) =>
-        new(source.Label, source.Nuclide, source.ActivityMBq, source.ActivityReferenceDate, source.Id);
+        new(source.Label, source.Nuclide, source.ActivityMBq, source.ActivityReferenceDate, source.Id, source.ActivityReferenceTime);
 
     public static PlannerSource From(ShieldingVerification v) =>
-        new(v.SourceName ?? v.SourceNuclide ?? "Check source", v.SourceNuclide, v.SourceActivityMBq, v.SourceReferenceDate, v.SourceInstrumentId);
+        new(v.SourceName ?? v.SourceNuclide ?? "Check source", v.SourceNuclide, v.SourceActivityMBq, v.SourceReferenceDate, v.SourceInstrumentId, v.SourceReferenceTime);
 
-    /// <summary>Activity on <paramref name="day"/>, MBq (decay-corrected when there is a reference date); null when unknown.</summary>
-    public double? ActivityMBqOn(DateTime day)
+    /// <summary><see cref="ReferenceDate"/> with <see cref="ReferenceTime"/>; null without a date.</summary>
+    public DateTime? ReferenceMoment => ReferenceDate is { } d ? ReferenceTimes.Combine(d, ReferenceTime) : null;
+
+    /// <summary>Activity at <paramref name="at"/>, MBq (decay-corrected when there is a reference date); null when unknown.</summary>
+    public double? ActivityMBqOn(DateTime at, bool hasSurveyTime = true)
     {
         if (ActivityMBq is not { } a) return null;
-        if (ReferenceDate is not { } reference) return a;
-        return RadionuclideDataService.Get(Nuclide) is { } n ? n.ActivityAt(a, reference, day) : null;
+        if (ReferenceMoment is not { } reference || ReferenceDate is not { } day) return a;
+        if (RadionuclideDataService.Get(Nuclide) is not { } n) return null;
+        return ReferenceTime is null || !hasSurveyTime ? n.ActivityAtDay(a, day, at.Date) : n.ActivityAt(a, reference, at);
     }
 }
 
@@ -29,6 +34,12 @@ public sealed record PlannerSource(string Name, string? Nuclide, double? Activit
 public sealed class PlannerSettings
 {
     public DateTime Date { get; init; } = DateTime.Today;
+
+    /// <summary>The local time of day of the survey; null = not recorded.</summary>
+    public TimeSpan? SurveyTime { get; init; }
+
+    /// <summary><see cref="Date"/> with <see cref="SurveyTime"/>.</summary>
+    public DateTime SurveyMoment => ReferenceTimes.Combine(Date, SurveyTime);
 
     /// <summary>See <see cref="ReadingUnits"/> (rate units or cpm; the planner is for check sources).</summary>
     public string ReadingUnit { get; init; } = ReadingUnits.MicroSievertPerHour;
@@ -59,7 +70,7 @@ public sealed class PlannerSettings
         double? countsPerMicroSievertPerHour = null,
         double sourceDistance = SurveyPlanner.DefaultSourceDistance, double detectorDistance = SurveyPlanner.DefaultDetectorDistance) => new()
     {
-        Date = v.Date, ReadingUnit = v.ReadingUnit, Background = v.Background, MeterMaxReading = v.MeterMaxReading,
+        Date = v.Date, SurveyTime = v.SurveyTime, ReadingUnit = v.ReadingUnit, Background = v.Background, MeterMaxReading = v.MeterMaxReading,
         CountTimeSeconds = countTimeSeconds, DetectionLimit = detectionLimit, CountsPerMicroSievertPerHour = countsPerMicroSievertPerHour,
         SourceDistance = sourceDistance, DetectorDistance = detectorDistance
     };
@@ -156,7 +167,7 @@ public static class SurveyPlanner
         if (string.IsNullOrWhiteSpace(source.Nuclide)) return Stop("Choose the check source's nuclide.");
         if (RadionuclideDataService.Get(source.Nuclide) is not { } nuclide) return Stop($"There is no data for {source.Nuclide}.");
         var energy = VerificationEnergy.ForNuclide(nuclide);
-        if (source.ActivityMBqOn(settings.Date) is not { } activity || activity <= 0)
+        if (source.ActivityMBqOn(settings.SurveyMoment, settings.SurveyTime is not null) is not { } activity || activity <= 0)
             return Stop("Enter the check source's activity.", energy.Label);
 
         var distance = settings.SourceDistance + settings.DetectorDistance;
@@ -184,6 +195,9 @@ public static class SurveyPlanner
         double? maxActivity = settings.MeterMaxReading is { } m && m > background ? activity * (m - background) / open.Value : null;
         if (overMaximum)
             warnings.Add($"The expected open reading ({Fmt(open.Value + background)} {settings.ReadingUnit}) is above the meter's maximum ({Fmt(settings.MeterMaxReading!.Value)})");
+
+        if (ReferenceTimes.DayOnlyProblem(source.Nuclide, source.ReferenceDate, source.ReferenceTime, settings.SurveyTime) is { } dayOnly)
+            warnings.Add(dayOnly);
 
         // The specification at the check energy.
         var specification = barrier.SpecifiedThickness;
