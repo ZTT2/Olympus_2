@@ -82,7 +82,7 @@
                     </StackPanel>
                     <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
                     <Panel Grid.Row="1" IsVisible="{Binding HasSelected}">
-                        <views:DoseReportPanel Margin="20" DataContext="{Binding Selected}" />
+                        <views:DoseReportPanel Margin="{DynamicResource PanelPadding}" DataContext="{Binding Selected}" />
                     </Panel>
                 </Grid>
             </Border>

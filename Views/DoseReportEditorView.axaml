@@ -26,7 +26,7 @@
         </shadUi:Card.Header>
 
         <ScrollViewer Height="560" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="0,0,14,0">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Patient, exam and units -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                     <TextBlock Classes="GroupLabel" Text="PATIENT" />
@@ -55,8 +55,8 @@
                     <ItemsControl ItemsSource="{Binding Units}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DoseUnitChoice">
-                                <CheckBox Margin="0,2" IsChecked="{Binding IsSelected}">
-                                    <StackPanel Spacing="1">
+                                <CheckBox Margin="0,4" IsChecked="{Binding IsSelected}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="Body" Text="{Binding Label}" />
                                         <TextBlock Classes="Hint" Text="{Binding Detail}" />
                                     </StackPanel>
@@ -84,21 +84,21 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Border Classes="Panel Padded">
-                        <StackPanel Spacing="6">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
                             <TextBlock Classes="GroupLabel" Text="RESULT" />
                             <TextBlock Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" IsVisible="{Binding HasProblem}"
                                        Text="{Binding Problem}" />
                             <ItemsControl ItemsSource="{Binding ResultLines}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="sys:String">
-                                        <TextBlock Classes="FieldValue" Margin="0,2" Text="{Binding}" />
+                                        <TextBlock Classes="FieldValue" Margin="0,4" Text="{Binding}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <ItemsControl ItemsSource="{Binding Steps}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="sys:String">
-                                        <TextBlock Classes="Hint" Margin="0,2" TextWrapping="Wrap" Text="{Binding}" />
+                                        <TextBlock Classes="Hint" Margin="0,4" TextWrapping="Wrap" Text="{Binding}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

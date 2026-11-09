@@ -30,7 +30,7 @@
                                 IsVisible="{Binding #Toggler.IsChecked}"
                                 VerticalAlignment="Center"
                                 Margin="{DynamicResource SidebarHeaderTextMargin}"
-                                Spacing="2">
+                                Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="PanelTitle"
                                    TextTrimming="CharacterEllipsis"
                                    Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />
@@ -305,7 +305,7 @@
                                                     <Border Grid.Column="0" Classes="StatusBadge Neutral">
                                                         <TextBlock Text="{Binding Kind}" />
                                                     </Border>
-                                                    <StackPanel Grid.Column="1" Spacing="1">
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                         <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
                                                     </StackPanel>

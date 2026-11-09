@@ -40,7 +40,7 @@
                     <ListBox Grid.Row="2" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcUnitRow">
-                                <StackPanel Spacing="2" Margin="0,4">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
                                     <TextBlock Classes="FieldValue" Text="{Binding Label}" />
                                     <TextBlock Classes="Hint" Text="{Binding Detail}" />
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -83,7 +83,7 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <StackPanel Grid.Row="1" Margin="20,12" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoChecks}">
+                    <StackPanel Grid.Row="1" Margin="16,12" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoChecks}">
                         <TextBlock Classes="PanelIntro" Margin="0"
                                    Text="This unit has no QC checklist yet. Add checks one by one, or start from the standard checks for its modality." />
                         <Button Classes="Primary" HorizontalAlignment="Left" IsVisible="{Binding CanAddStandard}"
@@ -98,7 +98,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcCheckRow">
                                 <Grid ColumnDefinitions="*,Auto,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
-                                    <StackPanel Grid.Column="0" Spacing="2">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
                                         <TextBlock Classes="Hint">
                                             <Run Text="{Binding FrequencyText}" />
@@ -186,7 +186,7 @@
                                         <TextBlock Text="{Binding Record.Status}" />
                                     </Border>
                                     <Panel Grid.Column="3">
-                                        <Button Classes="Ghost" Padding="6,0" Height="NaN" IsVisible="{Binding HasImages}"
+                                        <Button Classes="Ghost" Padding="8,0" Height="NaN" IsVisible="{Binding HasImages}"
                                                 ToolTip.Tip="Open the image series attached to this record"
                                                 Command="{Binding OpenImagesCommand}">
                                             <StackPanel Classes="ButtonContent">

@@ -22,7 +22,7 @@
                    Text="No completed tests yet. Results appear here once a test is completed on the Test Results tab." />
 
         <ScrollViewer IsVisible="{Binding HasPerformance}" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,14,4">
+            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,12,4">
                 <ItemsControl ItemsSource="{Binding PerformanceTiles}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -66,7 +66,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ChartKey">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                         <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                         <TextBlock Classes="Hint" Text="{Binding Name}" />
                                     </StackPanel>

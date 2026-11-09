@@ -37,7 +37,7 @@
                                          PlaceholderText="Filter accounts">
                                     <TextBox.InnerRightContent>
                                         <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                                  Opacity="0.6" Width="14" Margin="0,0,10,0" />
+                                                  Opacity="0.6" Width="14" Margin="{DynamicResource ScrollGutterMargin}" />
                                     </TextBox.InnerRightContent>
                                 </TextBox>
                             </StackPanel>
@@ -81,7 +81,7 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <TextBlock Classes="PanelTitle" Text="Database" />
                         </Border>
-                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
                             <StackPanel Spacing="4">
                                 <TextBlock Classes="GroupLabel" Text="{Binding AppStateLabel}" />
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
@@ -91,7 +91,7 @@
                             <ItemsControl ItemsSource="{Binding Counts}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SystemCount">
-                                        <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,4">
                                             <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" />
                                             <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Value}" />
                                         </Grid>
@@ -142,7 +142,7 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <TextBlock Classes="PanelTitle" Text="Practice Brand" />
                         </Border>
-                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="Shown at the top of test, visit, shielding and dose reports. Leave empty to print reports without a letterhead." />
                             <TextBox PlaceholderText="Practice name" MaxLength="120" Text="{Binding BrandName}" />
@@ -173,9 +173,9 @@
                             </WrapPanel>
                             <StackPanel Spacing="4">
                                 <TextBlock Classes="GroupLabel" Text="PREVIEW" />
-                                <Border Background="White" BorderBrush="#D4D4D8" BorderThickness="0,0,0,1" Padding="12,10"
+                                <Border Background="White" BorderBrush="#D4D4D8" BorderThickness="0,0,0,1" Padding="12,8"
                                         IsVisible="{Binding HasPreview}">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                                         <Image Source="{Binding BrandLogo}" IsVisible="{Binding HasLogo}"
                                                MaxHeight="36" MaxWidth="144" Stretch="Uniform" />
                                         <StackPanel VerticalAlignment="Center">
@@ -203,7 +203,7 @@
                                 </Button>
                             </Grid>
                         </Border>
-                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BackupSummary}" />
                             <CheckBox Content="Back up automatically when Olympus starts" IsChecked="{Binding AutomaticBackups}" />
                             <CheckBox Content="Also back up when Olympus closes, if anything changed"
@@ -221,12 +221,12 @@
                                      MaxHeight="240" IsVisible="{Binding HasBackups}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="services:BackupInfo">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2">
-                                            <StackPanel Grid.Column="0" Spacing="2">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                 <TextBlock Classes="FieldValue" Text="{Binding CreatedDisplay}" />
                                                 <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="1" Spacing="2" HorizontalAlignment="Right">
+                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Right">
                                                 <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding Kind}" />
                                                 <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding SizeDisplay}" />
                                             </StackPanel>
@@ -304,7 +304,7 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <TextBlock Classes="PanelTitle" Text="Test Intervals" />
                         </Border>
-                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="How often each modality is due for testing, counted from its latest completed test. A unit can have its own interval instead (Edit unit › Test interval). Units due within 30 days or overdue are listed on the Dashboard." />
                             <ItemsControl ItemsSource="{Binding Intervals}">
@@ -327,7 +327,7 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <TextBlock Classes="PanelTitle" Text="Demonstration Data" />
                         </Border>
-                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
                             <TextBlock Classes="Body" TextWrapping="Wrap"
                                        Text="Adds made-up units of several modalities at the Prov Test site (and a few at Providence Imaging Center), with reference models and several years of generated test results, to try out testing, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again." />
                             <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
@@ -354,7 +354,7 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <TextBlock Classes="PanelTitle" Text="Access Levels" />
                         </Border>
-                        <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceSm}" Grid.IsSharedSizeScope="True">
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}" Grid.IsSharedSizeScope="True">
                             <Grid ColumnSpacing="{DynamicResource SpaceLg}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" SharedSizeGroup="AccessLevel" />
