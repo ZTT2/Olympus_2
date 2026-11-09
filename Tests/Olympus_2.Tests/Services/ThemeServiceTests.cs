@@ -138,6 +138,8 @@ public class ThemeServiceTests
         window.Close();
     }
 
+    private static string Hex(Avalonia.Media.Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
+
     [AvaloniaFact]
     public void Chart_colours_follow_the_theme_tokens()
     {
@@ -148,13 +150,13 @@ public class ThemeServiceTests
         {
             ThemeService.Apply(name);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(BrushColour(probe, "CardBackgroundColor").ToString(), ChartStyle.Background);
-            Assert.Equal(BrushColour(probe, "ForegroundColor").ToString(), ChartStyle.Primary);
-            Assert.Equal(BrushColour(probe, "MutedColor").ToString(), ChartStyle.Secondary);
-            Assert.Equal(BrushColour(probe, "BorderColor").ToString(), ChartStyle.Grid);
-            Assert.Equal(BrushColour(probe, "ChartLimitColor").ToString(), ChartStyle.Limit);
+            Assert.Equal(Hex(BrushColour(probe, "CardBackgroundColor")), ChartStyle.Background);
+            Assert.Equal(Hex(BrushColour(probe, "ForegroundColor")), ChartStyle.Primary);
+            Assert.Equal(Hex(BrushColour(probe, "MutedColor")), ChartStyle.Secondary);
+            Assert.Equal(Hex(BrushColour(probe, "BorderColor")), ChartStyle.Grid);
+            Assert.Equal(Hex(BrushColour(probe, "ChartLimitColor")), ChartStyle.Limit);
             for (var i = 0; i < 8; i++)
-                Assert.Equal(BrushColour(probe, $"ChartSeries{i + 1}").ToString(), ChartStyle.PaletteColor(i));
+                Assert.Equal(Hex(BrushColour(probe, $"ChartSeries{i + 1}")), ChartStyle.PaletteColor(i));
         }
 
         window.Close();

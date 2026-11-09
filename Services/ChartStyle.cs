@@ -31,12 +31,15 @@ public static class ChartStyle
         if (Avalonia.Application.Current is { } app &&
             app.TryGetResource(key, app.ActualThemeVariant, out var value))
         {
-            if (value is Avalonia.Media.ISolidColorBrush brush) return brush.Color.ToString();
-            if (value is Avalonia.Media.Color color) return color.ToString();
+            if (value is Avalonia.Media.ISolidColorBrush brush) return Hex(brush.Color);
+            if (value is Avalonia.Media.Color color) return Hex(color);
         }
 
         return fallback;
     }
+
+    /// <summary>"#AARRGGBB" text; Avalonia's own ToString gives names such as "Black", which SkiaSharp cannot parse.</summary>
+    private static string Hex(Avalonia.Media.Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
 
     /// <summary>A colour <paramref name="amount"/> (0 to 1) of the way from <paramref name="from"/> to <paramref name="to"/>.</summary>
     public static string Blend(string from, string to, double amount)
@@ -44,7 +47,7 @@ public static class ChartStyle
         var a = Avalonia.Media.Color.Parse(from);
         var b = Avalonia.Media.Color.Parse(to);
         byte Mix(byte x, byte y) => (byte)Math.Round(x + (y - x) * amount);
-        return Avalonia.Media.Color.FromArgb(Mix(a.A, b.A), Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B)).ToString();
+        return Hex(Avalonia.Media.Color.FromArgb(Mix(a.A, b.A), Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B)));
     }
 
     public static string Primary => Token("ForegroundColor", "#FFEDEDED");
