@@ -73,7 +73,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: ASK: how slow (series size, seconds) and what target would feel fast enough? Agent suggestion: profile first, then try C# fixes (parallel decode, streaming); a Rust wrapper adds a native build per platform, see CROSS_PLATFORM.md, so treat it as the last resort.
+- Notes: DECIDED: acceptance is the test folder `Olympus2/TestImages` (about 2,324 files, 1.3 GB) fully loaded in under 500 ms. Agent note: 1.3 GB in 500 ms is about 2.6 GB/s, beyond typical disk and decode speed, so this needs lazy loading (headers and index first, pixel data on demand, progressive display) and "loaded" must mean first usable view. ASK: confirm that definition. Profile first, then C# fixes; a Rust wrapper adds a native build per platform (CROSS_PLATFORM.md), so last resort.
 
 ### ADD-001 · DICOM Viewer: right-click context menu and mouse-button mapping
 - Kind: ADD
@@ -88,7 +88,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends:
-- Notes: ASK: what are the current mouse bindings (they would change)? Right click and right hold share a button: agent suggestion is menu on release if the pointer barely moved, pan if it dragged past a small threshold. ASK: which tools in the menu, and which measurement actions besides delete?
+- Notes: DECIDED: right click opens the menu on release if the pointer barely moved; dragging past a small threshold pans instead. ASK: what are the current mouse bindings, which tools go in the menu, and which measurement actions besides delete?
 
 ### CHG-002 · Tables: flat tree grids become hierarchical (grouped)
 - Kind: CHG
@@ -103,7 +103,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: Split into one entry per table when planning; the first piece is a shared grouped-grid control. ASK: should groups start expanded or collapsed, show counts, and can the user still sort within a group? ASK: do the Sites and Units headers combine into one tree (State › Facility › Unit)?
+- Notes: DECIDED: groups start expanded, headers show counts, e.g. `MRI (6)`. Split into one entry per table when planning; the first piece is a shared grouped-grid control. ASK: can the user still sort within a group? Do the Sites and Units headers combine into one tree (State > Facility > Unit)?
 
 ### ADD-002 · Dashboard: cycling charts, including a unit-status pie chart
 - Kind: ADD
@@ -118,7 +118,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends: ADD-003
-- Notes: ASK: which other charts do you want besides the pie chart (or should the agent propose some)?
+- Notes: DECIDED: extra charts are tests completed per month, overdue units by site, open follow-ups by severity, plus any the agent proposes from available data.
 
 ### ADD-003 · Units: "in progress" sub-statuses
 - Kind: ADD
@@ -133,7 +133,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: Likely a schema change (migration risk). ASK: is the status set manually, or derived from existing data (calendar task = scheduled, open test session = being tested, unsigned session = finalizing)? Derived is safer; agent to check what the glossary and model already offer. ASK: full list of sub-statuses, "such as" suggests more.
+- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more.
 
 ### CHG-003 · Version number: bump on every commit
 - Kind: CHG
@@ -148,7 +148,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: small
 - Depends:
-- Notes: ASK: bump patch on every commit, or once per PR/merge? Parallel worktrees will conflict on the version line if it is per commit. ASK: do minor/major bumps stay manual? Needs a CLAUDE.md rule, and build settings changes need the board to merge (§4.2). Check that bumping does not drop below the sync service's MinimumAppVersion.
+- Notes: DECIDED: bump the patch number once per PR/merge, not per commit. Needs a CLAUDE.md rule, and build settings changes need the board to merge (section 4.2). Version lives in `Olympus_2.csproj`; check it does not drop below `SyncOptions.MinimumAppVersion`. ASK: do minor and major bumps stay manual?
 
 ### ADD-004 · Test intervals: custom interval per modality
 - Kind: ADD
@@ -163,7 +163,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends:
-- Notes: ASK: custom per modality (as written), or also per unit? ASK: how are intervals entered now (months only)? Possible schema change.
+- Notes: DECIDED: modality-level custom interval in months (mammography = 14) plus a per-unit override. Possible schema change. ASK: how are intervals entered now (months only)?
 
 ### CHG-004 · Test suite: full audit
 - Kind: CHG
@@ -178,7 +178,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: ASK: is deleting or merging tests allowed on the agent's judgement, or should it list proposed removals for approval first? Agent suggestion: record the baseline run time and slowest tests first, then audit by area in batches.
+- Notes: DECIDED: the agent may delete or merge tests on its own judgement and report the list afterwards. Record the baseline run time and slowest tests first, then audit by area in batches.
 
 ## Parked / won't do
 
