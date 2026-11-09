@@ -32,6 +32,8 @@ command of that class must have at least one test; a missing one is written firs
 | Full test run | 1,884 tests pass (1,842 app + 42 sync service) in **5 min 33 s** |
 | Where test time goes | 300 of 322 s in the five folders whose tests build a database (`ViewModels`, `Integration`, `Imaging`, `Sync`, `Suites`: 921 tests, about 0.3 s each); the 708 pure tests (`Calculation`, `Floorplan`, `Formulas`, `SuiteFormulas`) take 3 s in total |
 | Slowest test class | `Sync.FixtureMigrationTests`, 43 s for 20 tests |
+| **After wave 0** (template test database) | 1,893 tests pass (1,851 app + 42 sync service) in **2 min 1 s**; clean build 7 s |
+| Page loads on the stress database (3,000 units, 30,000 test sessions; view model and queries only) | Dashboard 47 ms · Equipment Manager 11 ms · Follow-ups 36 ms · select a site and a unit 14 ms |
 
 A simple database test (`WindowPresetManagerTests`: 20 tests, 7.1 s) costs 0.35 s per test, nearly all of
 it `DatabaseSchema.EnsureCreated`. The app pays the same schema cost at every start.
