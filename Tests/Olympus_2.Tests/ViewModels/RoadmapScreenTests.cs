@@ -230,7 +230,7 @@ public class RoadmapScreenTests
             var page = new EquipmentManagerViewModel();
             page.Reveal(site.SiteID, unit.id, 1);
             Assert.True(page.UnitSelected);
-            Assert.Equal("FIND-7731", page.SelectedUnitSerialNumber);
+            Assert.Equal("FIND-7731", page.SelectedUnit?.SerialNumber);
             Assert.Equal(1, page.SelectedUnitTabIndex);
 
             var hit = Assert.Single(GlobalSearch.Find("7731"), h => h.Kind == SearchHit.Unit);

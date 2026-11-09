@@ -27,10 +27,21 @@ public partial class EquipmentManagerViewModel
     /// <summary>The selected unit's Images tab (saved image series).</summary>
     public UnitImagesViewModel Images { get; }
 
-    /// <summary>The selected unit tab (Details, Testing, Performance, Reference Comparisons, Reports).</summary>
+    /// <summary>
+    /// The selected unit tab (Details, Test Results, Performance, Reference Comparisons, then Reports and Images; the
+    /// Client Report Viewer has Shielding Designs before Reports).
+    /// </summary>
     [ObservableProperty] private int _selectedUnitTabIndex;
 
-    partial void OnSelectedUnitTabIndexChanged(int value) => Testing.ActiveTab = value;
+    partial void OnSelectedUnitTabIndexChanged(int value)
+    {
+        Testing.ActiveTab = value;
+        if (value == ReportsTabIndex) ReportsTab.EnsureLoaded();
+        if (value == DesignsTabIndex) DesignsTab.EnsureLoaded();
+    }
+
+    /// <summary>What the Details tab shows about the selected unit; null when no unit is selected.</summary>
+    [ObservableProperty] private SelectedUnitDetails? _selectedUnit;
 
     /// <summary>After a test is saved: shows the unit's new last-tested date and status without reloading the list.</summary>
     private void RefreshSelectedUnitStatus()
@@ -42,8 +53,11 @@ public partial class EquipmentManagerViewModel
             if (fresh is null || SelectedUnitItem is not { } unit || unit.id != id) return;
             unit.LastTested = fresh.LastTested;
             unit.CurrentStatus = fresh.CurrentStatus;
-            SelectedUnitLastTestDate = unit.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
-            SelectedUnitCurrentTestStatus = unit.CurrentStatus;
+            if (SelectedUnit is { } details)
+                SelectedUnit = details with
+                {
+                    LastTestDate = SelectedUnitDetails.LastTestDateText(unit), CurrentTestStatus = unit.CurrentStatus
+                };
             UpdateSelectedUnitDue(unit);
         });
     }
@@ -57,8 +71,7 @@ public partial class EquipmentManagerViewModel
         if (unit is null || _dueUnitId != unitId)
         {
             _dueUnitId = unitId;   // the due date of another unit must never stay on screen
-            SelectedUnitNextDue = null;
-            SelectedUnitTestInterval = null;
+            if (SelectedUnit is { } details) SelectedUnit = details with { NextDue = null, TestInterval = null };
         }
 
         if (unit is null)
@@ -69,14 +82,17 @@ public partial class EquipmentManagerViewModel
 
         _ = Loading.Run("the test schedule", () => Olympus_2.Models.Testing.TestSchedule.GetIntervals(), intervals =>
         {
-            if (SelectedUnitItem is not { } current || current.id != unitId) return;
+            if (SelectedUnitItem is not { } current || current.id != unitId || SelectedUnit is not { } details) return;
             var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(current, intervals, DateTime.Today);
-            SelectedUnitTestInterval = due.IntervalText;
-            SelectedUnitNextDue = due.State switch
+            SelectedUnit = details with
             {
-                Olympus_2.Models.Testing.DueState.NotScheduled => "Not scheduled",
-                Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
-                _ => $"{due.NextDueDisplay} · {due.StateText}"
+                TestInterval = due.IntervalText,
+                NextDue = due.State switch
+                {
+                    Olympus_2.Models.Testing.DueState.NotScheduled => "Not scheduled",
+                    Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
+                    _ => $"{due.NextDueDisplay} · {due.StateText}"
+                }
             };
         });
     }
@@ -96,23 +112,29 @@ public partial class EquipmentManagerViewModel
         var unit = SourceUnit.RowSelection?.SelectedItem;
         Loading.Forget("the unit's last test");   // a failed refresh of the unit no longer selected is dropped
         UnitSelected = unit != null;
-        SelectedUnitModality = unit?.Modality;
-        SelectedUnitModel = unit?.Model;
-        SelectedUnitMake = unit?.Make;
-        SelectedUnitSerialNumber = unit?.SerialNumber;
-        SelectedUnitModelNumber = unit?.ModelNumber;
-        SelectedUnitLocalID = unit?.LocalID;
-        SelectedUnitDepartment = unit?.Department;
-        SelectedUnitLastTestDate = unit?.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
-        SelectedUnitCurrentTestStatus = unit?.CurrentStatus;
+        // The due text of the same unit stays until it is worked out again (UpdateSelectedUnitDue clears another unit's).
+        var sameUnitDue = unit is not null && _dueUnitId == unit.id ? SelectedUnit : null;
+        SelectedUnit = unit is null
+            ? null
+            : SelectedUnitDetails.For(unit) with { NextDue = sameUnitDue?.NextDue, TestInterval = sameUnitDue?.TestInterval };
         UpdateSelectedUnitDue(unit);
-        SelectedUnitNotes = unit?.Notes;
-        SelectedUnitRoomNumber = unit?.Room;
-        SelectedUnitOwner = unit?.Owner;
-        SelectedUnitPhotopath = unit?.PhotoPath;
-        UnitPhoto = ImageService.TryLoad(unit?.PhotoPath);
-        LoadReportsAndDesigns(unit);
-        Testing.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
-        Images.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
+        _ = ShowUnitPhotoAsync(unit?.PhotoPath);
+        var shown = unit is not null && IsVisible(unit.SiteID) ? unit : null;
+        ShowReportsAndDesigns(shown);
+        Testing.Load(shown, Source.RowSelection?.SelectedItem);
+        Images.Load(shown, Source.RowSelection?.SelectedItem);
+    }
+
+    /// <summary>Width the unit and site photos are decoded to (they are shown much smaller).</summary>
+    private const int PhotoWidth = 400;
+
+    private int _unitPhotoVersion;
+
+    /// <summary>Shows the unit's photo (none when it is missing or does not decode); a later selection's photo wins.</summary>
+    private async Task ShowUnitPhotoAsync(string? path)
+    {
+        var version = ++_unitPhotoVersion;
+        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth);
+        if (version == _unitPhotoVersion) UnitPhoto = photo;
     }
 }

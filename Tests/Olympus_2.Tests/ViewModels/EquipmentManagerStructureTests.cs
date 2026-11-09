@@ -107,18 +107,18 @@ public class EquipmentManagerStructureTests
             SelectSite(page, site.SiteID);
             SelectUnit(page, unit.id);
             page.SelectedUnitTabIndex = ManagerReportsTab;
-            Assert.Equal(0, page.ReportCount);
+            Assert.Equal(0, page.ReportsTab.ReportCount);
 
-            page.AddReportCommand.Execute(null);
+            page.ReportsTab.AddReportCommand.Execute(null);
             var editor = Assert.IsType<UnitReportEditorViewModel>(OpenDialog<UnitReportEditorViewModel>(host));
             editor.UseFile(TempFile(".pdf"));
             editor.Title = "Annual survey";
             editor.SaveCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal("Annual survey", Assert.Single(page.Reports).Title);
-            Assert.Equal(1, page.ReportCount);
-            Assert.False(page.ShowNoReports);
+            Assert.Equal("Annual survey", Assert.Single(page.ReportsTab.Reports).Title);
+            Assert.Equal(1, page.ReportsTab.ReportCount);
+            Assert.False(page.ReportsTab.ShowNoReports);
             Assert.Contains(("Reports", "Report added", true), page.Messages);
             Assert.Equal("Annual survey", Assert.Single(UnitReportManager.GetReports(unit.id)).Title);
             window.Close();
@@ -143,24 +143,24 @@ public class EquipmentManagerStructureTests
             SelectSite(page, site.SiteID);
             SelectUnit(page, unit.id);
             page.SelectedUnitTabIndex = ManagerReportsTab;
-            page.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
-            Assert.True(page.CanDeleteReport);
+            page.ReportsTab.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
+            Assert.True(page.ReportsTab.CanDeleteReport);
 
-            page.DeleteReportCommand.Execute(null);
+            page.ReportsTab.DeleteReportCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             Assert.Contains(host.GetVisualDescendants().OfType<Button>(), b => ButtonText(b).Trim() == "Delete");
             Press(host, "Cancel");
             Assert.Single(UnitReportManager.GetReports(unit.id));
-            Assert.Single(page.Reports);
+            Assert.Single(page.ReportsTab.Reports);
 
-            page.DeleteReportCommand.Execute(null);
+            page.ReportsTab.DeleteReportCommand.Execute(null);
             Press(host, "Delete");
 
             Assert.Empty(UnitReportManager.GetReports(unit.id));
-            Assert.Empty(page.Reports);
-            Assert.Equal(0, page.ReportCount);
-            Assert.True(page.ShowNoReports);
-            Assert.Null(page.SelectedReport);
+            Assert.Empty(page.ReportsTab.Reports);
+            Assert.Equal(0, page.ReportsTab.ReportCount);
+            Assert.True(page.ReportsTab.ShowNoReports);
+            Assert.Null(page.ReportsTab.SelectedReport);
             Assert.Contains(("Reports", "Report deleted", true), page.Messages);
             window.Close();
         }
@@ -184,11 +184,11 @@ public class EquipmentManagerStructureTests
             SelectSite(page, site.SiteID);
             SelectUnit(page, unit.id);
             page.SelectedUnitTabIndex = ManagerReportsTab;
-            page.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
-            Assert.True(page.HasSelectedReport);
-            var file = page.SelectedReport!.ResolvedFile!;
+            page.ReportsTab.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
+            Assert.True(page.ReportsTab.HasSelectedReport);
+            var file = page.ReportsTab.SelectedReport!.ResolvedFile!;
 
-            page.ViewReportCommand.Execute(null);
+            page.ReportsTab.ViewReportCommand.Execute(null);
             var viewer = Assert.IsType<DocumentViewerViewModel>(OpenDialog<DocumentViewerViewModel>(host));
             Assert.Equal("Old survey", viewer.Title);
             Assert.Equal(file, viewer.FilePath);
@@ -197,7 +197,7 @@ public class EquipmentManagerStructureTests
             Dispatcher.UIThread.RunJobs();
 
             File.Delete(file);
-            page.ViewReportCommand.Execute(null);
+            page.ReportsTab.ViewReportCommand.Execute(null);
             Assert.Contains(("Reports", "The report file could not be found.", false), page.Messages);
             window.Close();
         }
@@ -217,7 +217,8 @@ public class EquipmentManagerStructureTests
         string? pdf = null;
         try
         {
-            var (site, unit) = db.AddSiteAndUnit();
+            // A site name of its own: the report's file name comes from it, and other tests may write theirs meanwhile.
+            var (site, unit) = db.AddSiteAndUnit($"Design Report Clinic {Guid.NewGuid():N}");
             var designId = ShieldingManager.AddDesign(new ShieldingDesign
             {
                 UnitID = unit.id, Name = "Room 3", Revision = 2, Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0]
@@ -227,15 +228,15 @@ public class EquipmentManagerStructureTests
             SelectSite(page, site.SiteID);
             SelectUnit(page, unit.id);
             page.SelectedUnitTabIndex = ViewerDesignsTab;
-            page.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
-            Assert.True(page.HasSelectedDesign);
-            Assert.Equal(designId, page.SelectedDesign!.DesignID);
+            page.DesignsTab.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
+            Assert.True(page.DesignsTab.HasSelectedDesign);
+            Assert.Equal(designId, page.DesignsTab.SelectedDesign!.DesignID);
 
-            await page.ViewDesignReportCommand.ExecuteAsync(null);
+            await page.DesignsTab.ViewDesignReportCommand.ExecuteAsync(null);
 
             var viewer = Assert.IsType<DocumentViewerViewModel>(OpenDialog<DocumentViewerViewModel>(host));
             pdf = viewer.FilePath;
-            Assert.Equal($"Room 3 ({page.SelectedDesign.RevisionDisplay})", viewer.Title);
+            Assert.Equal($"Room 3 ({page.DesignsTab.SelectedDesign.RevisionDisplay})", viewer.Title);
             Assert.True(File.Exists(pdf));
             Assert.EndsWith(".pdf", pdf);
             page.Dialog.Close(viewer);
@@ -245,7 +246,12 @@ public class EquipmentManagerStructureTests
         finally
         {
             GlobalConfig.currentUser = null;
-            if (pdf is not null && File.Exists(pdf)) File.Delete(pdf);
+            // The viewer may still be reading the file for a moment after it is closed.
+            for (var attempt = 0; pdf is not null && File.Exists(pdf) && attempt < 50; attempt++)
+            {
+                try { File.Delete(pdf); }
+                catch (IOException) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(20); }
+            }
         }
     }
 
@@ -261,15 +267,15 @@ public class EquipmentManagerStructureTests
             {
                 UnitID = unit.id, Name = "Room 3", Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0]
             });
-            var page = new RecordingPage();
-            SelectSite(page, site.SiteID);
-            SelectUnit(page, unit.id);
-            page.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
+            var messages = new List<(string Title, string Message, bool Success)>();
+            var tab = new UnitDesignsViewModel(new DialogManager(), readOnly: true, (t, m, ok) => messages.Add((t, m, ok)), () => site);
+            tab.Load(unit);
+            tab.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
             ShieldingManager.DeleteDesign(designId);
 
-            await page.ViewDesignReportCommand.ExecuteAsync(null);
+            await tab.ViewDesignReportCommand.ExecuteAsync(null);
 
-            var (title, message, success) = Assert.Single(page.Messages);
+            var (title, message, success) = Assert.Single(messages);
             Assert.Equal("Shielding designs", title);
             Assert.False(success);
             Assert.False(string.IsNullOrWhiteSpace(message));
@@ -378,6 +384,481 @@ public class EquipmentManagerStructureTests
             Assert.Equal(Modalities.CT, summary.SelectedModality);
             Assert.Equal(new[] { Modalities.XRayRoom, Modalities.CT }.OrderBy(m => m), summary.ModalityOptions.OrderBy(m => m));
             window.Close();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ the selected unit's details and tabs
+
+    private const int ViewerReportsTab = 5;
+
+    private static Units AddUnit(Sites site, string serial, string modality = Modalities.CT)
+    {
+        EquipmentManager.AddUnit(new Units
+        {
+            SiteID = site.SiteID, Modality = modality, Make = "GE", Model = "Revolution", SerialNumber = serial
+        });
+        return EquipmentManager.GetUnits().Single(u => u.SerialNumber == serial);
+    }
+
+    private static int AddDesign(Units unit, string name) => ShieldingManager.AddDesign(new ShieldingDesign
+    {
+        UnitID = unit.id, Name = name, Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0]
+    });
+
+    [AvaloniaFact]
+    public void Selecting_a_unit_fills_SelectedUnit()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            EquipmentManager.AddUnit(new Units
+            {
+                SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution", SerialNumber = "CT-9",
+                ModelNumber = "R-100", LocalID = "CT2", Department = "Imaging", Room = "12", Owner = "Dr. Rao",
+                Notes = "Gantry cover cracked", CurrentStatus = "Pass"
+            });
+            var unit = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "CT-9");
+            var page = new EquipmentManagerViewModel();
+            Assert.Null(page.SelectedUnit);
+            SelectSite(page, site.SiteID);
+            SelectUnit(page, unit.id);
+
+            var d = page.SelectedUnit;
+            Assert.NotNull(d);
+            Assert.Equal(Modalities.CT, d.Modality);
+            Assert.Equal("GE", d.Make);
+            Assert.Equal("Revolution", d.Model);
+            Assert.Equal("CT-9", d.SerialNumber);
+            Assert.Equal("R-100", d.ModelNumber);
+            Assert.Equal("CT2", d.LocalID);
+            Assert.Equal("Imaging", d.Department);
+            Assert.Equal("12", d.RoomNumber);
+            Assert.Equal("Dr. Rao", d.Owner);
+            Assert.Equal("Gantry cover cracked", d.Notes);
+            Assert.Equal(unit.CurrentStatus, d.CurrentTestStatus);
+            Assert.Equal(unit.PhotoPath, d.Photopath);
+            Assert.Equal("Never", d.LastTestDate);
+            Assert.Equal("Now (never tested)", d.NextDue);
+            Assert.False(string.IsNullOrEmpty(d.TestInterval));
+            Assert.True(page.UnitSelected);
+
+            page.SourceUnit.RowSelection!.Clear();
+            Assert.Null(page.SelectedUnit);
+            Assert.False(page.UnitSelected);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Selecting_a_unit_loads_only_the_active_tab()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, unit) = db.AddSiteAndUnit();
+            AddReport(unit, "Survey");
+            AddDesign(unit, "Room 3");
+            var page = new ClientReportViewerViewModel();
+            SelectSite(page, site.SiteID);
+            SelectUnit(page, unit.id);
+
+            Assert.Equal(0, page.SelectedUnitTabIndex);
+            Assert.False(page.ReportsTab.IsLoaded);
+            Assert.False(page.DesignsTab.IsLoaded);
+            Assert.Empty(page.ReportsTab.Reports);
+            Assert.Empty(page.DesignsTab.Designs);
+            Assert.True(page.ReportsTab.UnitSelected);
+            Assert.True(page.DesignsTab.UnitSelected);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Reports_tab_loads_when_first_shown()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, unit) = db.AddSiteAndUnit();
+            AddReport(unit, "Survey");
+            var page = new EquipmentManagerViewModel();
+            SelectSite(page, site.SiteID);
+            SelectUnit(page, unit.id);
+            Assert.False(page.ReportsTab.IsLoaded);
+
+            page.SelectedUnitTabIndex = ManagerReportsTab;
+
+            Assert.True(page.ReportsTab.IsLoaded);
+            Assert.Equal("Survey", Assert.Single(page.ReportsTab.Reports).Title);
+            Assert.Equal(1, page.ReportsTab.ReportCount);
+            Assert.False(page.ReportsTab.ShowNoReports);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Designs_tab_loads_when_first_shown()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, unit) = db.AddSiteAndUnit();
+            AddDesign(unit, "Room 3");
+            var page = new ClientReportViewerViewModel();
+            SelectSite(page, site.SiteID);
+            SelectUnit(page, unit.id);
+            Assert.False(page.DesignsTab.IsLoaded);
+
+            page.SelectedUnitTabIndex = ViewerDesignsTab;
+
+            Assert.True(page.DesignsTab.IsLoaded);
+            Assert.Equal("Room 3", Assert.Single(page.DesignsTab.Designs).Name);
+            Assert.Equal(1, page.DesignsTab.DesignCount);
+            Assert.False(page.DesignsTab.ShowNoDesigns);
+            Assert.False(page.ReportsTab.IsLoaded);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Changing_the_unit_unloads_the_other_tabs()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, first) = db.AddSiteAndUnit();
+            var second = AddUnit(site, "CT-2");
+            AddReport(first, "First survey");
+            AddReport(second, "Second survey");
+            AddDesign(first, "First room");
+            AddDesign(second, "Second room");
+            var page = new ClientReportViewerViewModel();
+            SelectSite(page, site.SiteID);
+            SelectUnit(page, first.id);
+            page.SelectedUnitTabIndex = ViewerDesignsTab;
+            page.SelectedUnitTabIndex = ViewerReportsTab;
+            Assert.True(page.DesignsTab.IsLoaded);
+            Assert.True(page.ReportsTab.IsLoaded);
+
+            SelectUnit(page, second.id);
+
+            Assert.True(page.ReportsTab.IsLoaded);                       // the tab on show is read for the new unit
+            Assert.Equal("Second survey", Assert.Single(page.ReportsTab.Reports).Title);
+            Assert.False(page.DesignsTab.IsLoaded);                      // the other is read when next shown
+            Assert.Empty(page.DesignsTab.Designs);                       // and never shows the first unit's rows
+
+            page.SelectedUnitTabIndex = ViewerDesignsTab;
+            Assert.Equal("Second room", Assert.Single(page.DesignsTab.Designs).Name);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    /// <summary>Pumps the UI thread until <paramref name="done"/> holds (pool reads post their results back to it).</summary>
+    private static void PumpUntil(Func<bool> done)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The loads did not finish in time.");
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(1);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Rapid_selection_applies_only_the_last_unit()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        var page = default(EquipmentManagerViewModel);
+        Loader.RunInline = false;
+        try
+        {
+            var (site, first) = db.AddSiteAndUnit();
+            var second = AddUnit(site, "CT-2");
+            Olympus_2.Tests.Integration.TestingTestData.CompleteSession(first, new DateTime(2026, 3, 1));
+            Olympus_2.Tests.Integration.TestingTestData.CompleteSession(second, new DateTime(2026, 4, 1));
+            Olympus_2.Tests.Integration.TestingTestData.CompleteSession(second, new DateTime(2026, 5, 1));
+            AddReport(first, "First survey");
+            AddReport(second, "Second survey");
+            page = new EquipmentManagerViewModel();
+            bool Idle() => !page.Loading.IsLoading && !page.Testing.Loading.IsLoading && !page.Images.Loading.IsLoading &&
+                           !page.ReportsTab.Loading.IsLoading && !page.DesignsTab.Loading.IsLoading;
+            PumpUntil(Idle);
+            SelectSite(page, site.SiteID);
+            PumpUntil(Idle);
+            page.SelectedUnitTabIndex = ManagerReportsTab;
+
+            SelectUnit(page, first.id);
+            SelectUnit(page, second.id);
+            PumpUntil(Idle);
+
+            Assert.Equal("CT-2", page.SelectedUnit?.SerialNumber);
+            Assert.Equal(2, page.Testing.Sessions.Count);
+            Assert.All(page.Testing.Sessions, s => Assert.Equal(second.id, s.UnitId));
+            Assert.Equal("Second survey", Assert.Single(page.ReportsTab.Reports).Title);
+            Assert.False(page.Loading.HasError);
+            Assert.False(page.ReportsTab.Loading.HasError);
+        }
+        finally
+        {
+            Loader.RunInline = true;
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ the Reports tab's loads
+
+    private static UnitReportsViewModel ReportsTab() => new(new DialogManager(), readOnly: false, (_, _, _) => { });
+
+    [AvaloniaFact]
+    public void Unit_reports_tab_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (_, unit) = db.AddSiteAndUnit();
+            AddReport(unit, "First survey");
+            AddReport(unit, "Second survey");
+            var tab = ReportsTab();
+            tab.Load(unit);
+            Assert.Equal(2, tab.Reports.Count);
+
+            db.RenameTable("UnitReports", "UnitReports_x");
+            tab.Load(unit);
+
+            Assert.Equal(2, tab.Reports.Count);
+            Assert.Equal(2, tab.ReportCount);
+            Assert.True(tab.Loading.HasError);
+
+            db.RenameTable("UnitReports_x", "UnitReports");
+            tab.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(2, tab.Reports.Count);
+            Assert.True(tab.IsLoaded);
+            Assert.False(tab.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Unit_reports_tab_clears_the_reports_when_another_unit_fails_to_load()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, first) = db.AddSiteAndUnit();
+            var second = AddUnit(site, "CT-2");
+            AddReport(first, "First survey");
+            AddReport(second, "Second survey");
+            var tab = ReportsTab();
+            tab.Load(first);
+            tab.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
+            Assert.NotNull(tab.SelectedReport);
+
+            db.RenameTable("UnitReports", "UnitReports_x");
+            tab.Load(second);
+
+            Assert.Empty(tab.Reports);
+            Assert.Equal(0, tab.ReportCount);
+            Assert.Null(tab.SelectedReport);
+            Assert.True(tab.Loading.HasError);
+
+            db.RenameTable("UnitReports_x", "UnitReports");
+            tab.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal("Second survey", Assert.Single(tab.Reports).Title);
+            Assert.False(tab.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Unit_reports_tab_drops_a_failed_load_when_no_unit_is_selected()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (_, unit) = db.AddSiteAndUnit();
+            AddReport(unit, "Survey");
+            var tab = ReportsTab();
+
+            db.RenameTable("UnitReports", "UnitReports_x");
+            tab.Load(unit);
+            Assert.True(tab.Loading.HasError);
+
+            tab.Load(null);
+            Assert.False(tab.Loading.HasError);
+
+            db.RenameTable("UnitReports_x", "UnitReports");
+            tab.Loading.RetryCommand.Execute(null);
+            Assert.Empty(tab.Reports);   // the dropped load did not come back for a unit nobody has selected
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ the Shielding Designs tab's loads
+
+    private static UnitDesignsViewModel DesignsTab() => new(new DialogManager(), readOnly: true, (_, _, _) => { }, () => null);
+
+    [AvaloniaFact]
+    public void Unit_designs_tab_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (_, unit) = db.AddSiteAndUnit();
+            AddDesign(unit, "Room 3");
+            AddDesign(unit, "Room 4");
+            var tab = DesignsTab();
+            tab.Load(unit);
+            Assert.Equal(2, tab.Designs.Count);
+
+            db.RenameTable("ShieldingDesigns", "ShieldingDesigns_x");
+            tab.Load(unit);
+
+            Assert.Equal(2, tab.Designs.Count);
+            Assert.Equal(2, tab.DesignCount);
+            Assert.True(tab.Loading.HasError);
+
+            db.RenameTable("ShieldingDesigns_x", "ShieldingDesigns");
+            tab.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(2, tab.Designs.Count);
+            Assert.True(tab.IsLoaded);
+            Assert.False(tab.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    // Moved from EquipmentManagerLoadFailureTests (Equipment_Manager_clears_the_shielding_designs_when_another_unit_fails_to_load).
+    [AvaloniaFact]
+    public void Unit_designs_tab_clears_the_designs_when_another_unit_fails_to_load()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, first) = db.AddSiteAndUnit();
+            var second = AddUnit(site, "SN-B");
+            AddDesign(first, "First room");
+            AddDesign(second, "Second room");
+            var tab = DesignsTab();
+            tab.Load(first);
+            Assert.Equal("First room", Assert.Single(tab.Designs).Name);
+
+            db.RenameTable("ShieldingDesigns", "ShieldingDesigns_x");
+            tab.Load(second);
+
+            Assert.Empty(tab.Designs);
+            Assert.Equal(0, tab.DesignCount);
+            Assert.True(tab.Loading.HasError);
+
+            db.RenameTable("ShieldingDesigns_x", "ShieldingDesigns");
+            tab.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal("Second room", Assert.Single(tab.Designs).Name);
+            Assert.False(tab.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    // Moved from EquipmentManagerLoadFailureTests (Equipment_Manager_drops_a_failed_load_when_its_unit_is_no_longer_selected).
+    [AvaloniaFact]
+    public void Unit_designs_tab_drops_a_failed_load_when_no_unit_is_selected()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (_, unit) = db.AddSiteAndUnit();
+            AddDesign(unit, "First room");
+            var tab = DesignsTab();
+
+            db.RenameTable("ShieldingDesigns", "ShieldingDesigns_x");
+            tab.Load(unit);
+            Assert.True(tab.Loading.HasError);
+
+            tab.Load(null);
+            Assert.False(tab.Loading.HasError);
+
+            db.RenameTable("ShieldingDesigns_x", "ShieldingDesigns");
+            tab.Loading.RetryCommand.Execute(null);
+            Assert.Empty(tab.Designs);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_page_drops_a_tabs_failed_load_when_its_unit_is_no_longer_selected()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        try
+        {
+            var (site, unit) = db.AddSiteAndUnit();
+            AddDesign(unit, "First room");
+            var page = new ClientReportViewerViewModel();
+            SelectSite(page, site.SiteID);
+            page.SelectedUnitTabIndex = ViewerDesignsTab;
+
+            db.RenameTable("ShieldingDesigns", "ShieldingDesigns_x");
+            SelectUnit(page, unit.id);
+            Assert.True(page.DesignsTab.Loading.HasError);
+
+            page.SourceUnit.RowSelection!.Clear();
+            Assert.False(page.DesignsTab.Loading.HasError);
+
+            db.RenameTable("ShieldingDesigns_x", "ShieldingDesigns");
+            page.DesignsTab.Loading.RetryCommand.Execute(null);
+            Assert.Empty(page.DesignsTab.Designs);
         }
         finally
         {

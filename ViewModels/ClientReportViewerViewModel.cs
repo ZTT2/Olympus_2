@@ -24,6 +24,10 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 
     protected override IReadOnlySet<int>? VisibleSiteIds() => ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
 
+    // The unit tabs here: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
+    protected override int DesignsTabIndex => 4;
+    protected override int ReportsTabIndex => 5;
+
     /// <summary>True for client accounts (whose sites are limited); false for physicists and administrators.</summary>
     public bool IsClient => GlobalConfig.currentUser is { CanUsePhysicistApplications: false };
 
