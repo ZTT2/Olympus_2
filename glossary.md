@@ -140,6 +140,7 @@ use the **canonical term**.
 | Test interval | Months between test sessions for a unit. | Test interval | `TestSchedule` |
 | Standard interval | The test interval for a unit modality (12 months unless changed). | Admin › Test Intervals | table `TestIntervals` |
 | Interval override | A unit's own test interval; empty = standard interval, 0 = not scheduled. | Test interval (unit editor) | `Units.TestIntervalMonths` |
+| Custom interval | A test interval typed as a whole number of months (1–120) through the "Custom…" choice, for a standard interval or an interval override (e.g. mammography, 14 months). Stored like any other interval. | Custom… · Custom interval (months) | `TestSchedule.CustomChoice`, `TryParseCustom`; `IntervalChoice.IsCustom` |
 | Due date | Last tested plus the unit's test interval. *Avoid:* next test date. | Next Due | `DueItem` |
 | Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. *Avoid:* Testing Status (old Dashboard label). | Due State (Dashboard) | `DueState`, `TestSchedule.StateOf` |
 | Site visit | A day's testing at one site: the units due within 30 days, most urgent first. | Plan Visit | `Models/SiteVisit.cs` |

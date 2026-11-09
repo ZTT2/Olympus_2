@@ -44,26 +44,60 @@ public partial class SiteChoice : ObservableObject
 public partial class ModalityIntervalRow : ObservableObject
 {
     private readonly Action<ModalityIntervalRow, int> _changed;
-    private readonly bool _loading;
+    private bool _loading;
 
     public ModalityIntervalRow(string modality, int months, Action<ModalityIntervalRow, int> changed)
     {
         _changed = changed;
         Modality = modality;
-        Options = TestSchedule.ModalityChoices(months);
+        _options = TestSchedule.ModalityChoices(months);
         _loading = true;
         Choice = Options.FirstOrDefault(o => o.Months == months);
         _loading = false;
     }
 
     public string Modality { get; }
-    public IReadOnlyList<IntervalChoice> Options { get; }
 
-    [ObservableProperty] private IntervalChoice? _choice;
+    [ObservableProperty] private IReadOnlyList<IntervalChoice> _options;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustom))]
+    private IntervalChoice? _choice;
+
+    /// <summary>"Custom…" is chosen: the months field and Apply are shown, and nothing is saved until Apply.</summary>
+    public bool IsCustom => Choice?.IsCustom == true;
+
+    /// <summary>The months typed for a custom interval.</summary>
+    [ObservableProperty] private string? _customMonths;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCustomProblem))]
+    private string? _customProblem;
+
+    public bool HasCustomProblem => CustomProblem != null;
 
     partial void OnChoiceChanged(IntervalChoice? value)
     {
-        if (_loading || value?.Months is not { } months) return;
+        CustomProblem = null;
+        if (_loading || value is null || value.IsCustom || value.Months is not { } months) return;
         _changed(this, months);
+    }
+
+    /// <summary>Saves the typed custom interval and shows it as the row's choice.</summary>
+    [RelayCommand]
+    private void ApplyCustom()
+    {
+        if (!TestSchedule.TryParseCustom(CustomMonths, out var months))
+        {
+            CustomProblem = TestSchedule.CustomProblem;
+            return;
+        }
+
+        _changed(this, months);
+        _loading = true;
+        Options = TestSchedule.ModalityChoices(months);
+        Choice = Options.First(o => o.Months == months);
+        _loading = false;
+        CustomMonths = null;
     }
 }

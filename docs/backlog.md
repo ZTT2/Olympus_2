@@ -160,7 +160,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: A custom interval setting for modalities with odd exceptions, for example mammography at 14 months.
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: Admin › Test Intervals and the unit editor each offer Custom… and accept 1 to 120 months; 14 months for mammography gives a due date 14 months after the last test.
 - Size: small
 - Depends:
 - Notes: DECIDED: modality-level custom interval in months (mammography = 14) plus a per-unit override. Found: storage exists (`TestIntervals`, `Units.TestIntervalMonths`); only a Custom choice is missing, no schema change. PLAN: batch B3 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.

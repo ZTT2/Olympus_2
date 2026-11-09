@@ -85,12 +85,17 @@
                              PlaceholderText="Physicist responsible for this unit"
                              shadUi:ControlAssist.Label="Primary Physicist"
                              Text="{Binding Owner}" />
-                    <ComboBox Grid.Row="5" Grid.Column="1"
-                              HorizontalAlignment="Stretch"
-                              shadUi:ControlAssist.Label="Test interval"
-                              ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
-                              ItemsSource="{Binding IntervalOptions}"
-                              SelectedItem="{Binding SelectedInterval}" />
+                    <StackPanel Grid.Row="5" Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  shadUi:ControlAssist.Label="Test interval"
+                                  ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
+                                  ItemsSource="{Binding IntervalOptions}"
+                                  SelectedItem="{Binding SelectedInterval}" />
+                        <TextBox IsVisible="{Binding IsCustomInterval}"
+                                 PlaceholderText="Months, for example 14"
+                                 shadUi:ControlAssist.Label="Custom interval (months)"
+                                 Text="{Binding CustomIntervalMonths}" />
+                    </StackPanel>
                     <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
                              PlaceholderText="Anything worth knowing about this unit"
                              shadUi:ControlAssist.Label="Notes"

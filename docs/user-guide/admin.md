@@ -44,7 +44,7 @@ The section also shows the last asset backup time and how much storage image ser
 
 ## Set standard test intervals
 
-Under **Test Intervals**, choose how often each modality is due for testing, counted from its latest completed test. The default is every 12 months. Choose **Not scheduled** to stop a modality appearing as due. A unit can have its own interval in its editor. Units due within 30 days or overdue are listed on the [Dashboard](dashboard.md). Changes save as soon as you pick them.
+Under **Test Intervals**, choose how often each modality is due for testing, counted from its latest completed test. The default is every 12 months. Choose **Not scheduled** to stop a modality appearing as due. For an interval that is not in the list (for example 14 months for mammography), choose **Custom…**, type the number of months (1 to 120) and press **Apply**. A unit can have its own interval in its editor. Units due within 30 days or overdue are listed on the [Dashboard](dashboard.md). Changes save as soon as you pick them.
 
 ## Read the audit trail
 

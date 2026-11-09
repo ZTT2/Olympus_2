@@ -121,6 +121,117 @@ public class TestScheduleTests
         Assert.Contains("every 12 months", reopened.IntervalOptions[0].Label);
     }
 
+    [Theory]
+    [InlineData("14", true, 14)]
+    [InlineData(" 1 ", true, 1)]
+    [InlineData("120", true, 120)]
+    [InlineData("0", false, 0)]
+    [InlineData("121", false, 0)]
+    [InlineData("-3", false, 0)]
+    [InlineData("1.5", false, 0)]
+    [InlineData("soon", false, 0)]
+    [InlineData("", false, 0)]
+    [InlineData(null, false, 0)]
+    public void A_custom_interval_is_a_whole_number_of_months_from_1_to_120(string? typed, bool ok, int months)
+    {
+        Assert.Equal(ok, TestSchedule.TryParseCustom(typed, out var parsed));
+        if (ok) Assert.Equal(months, parsed);
+    }
+
+    [Fact]
+    public void Interval_choices_end_with_custom_and_list_a_stored_custom_interval()
+    {
+        var standard = TestSchedule.ModalityChoices(12);
+        Assert.True(standard[^1].IsCustom);
+        Assert.Equal(TestSchedule.CustomLabel, standard[^1].Label);
+        Assert.Single(standard, c => c.IsCustom);
+        Assert.DoesNotContain(standard, c => c.Months == 14);
+
+        var modality = TestSchedule.ModalityChoices(14);
+        Assert.Equal("Every 14 months", modality.Single(c => c.Months == 14).Label);
+        Assert.Equal(new int?[] { 1, 3, 6, 12, 14, 24, 36, 0, TestSchedule.CustomChoice }, modality.Select(c => c.Months));
+
+        var unit = TestSchedule.UnitChoices(12, 14);
+        Assert.Null(unit[0].Months);
+        Assert.Equal("Every 14 months (this unit)", unit.Single(c => c.Months == 14).Label);
+        Assert.True(unit[^1].IsCustom);
+
+        // The marker itself is never listed as an interval.
+        Assert.Single(TestSchedule.ModalityChoices(TestSchedule.CustomChoice), c => c.Months < 0);
+        Assert.Single(TestSchedule.UnitChoices(12, TestSchedule.CustomChoice), c => c.Months < 0);
+    }
+
+    [Fact]
+    public void A_14_month_interval_puts_the_due_date_14_months_after_the_last_test()
+    {
+        using var db = TestDatabase.Create();
+        TestSchedule.SetInterval(Modalities.MammoRoom, 14);
+        Assert.Equal(14, TestSchedule.StandardFor(Modalities.MammoRoom));
+        Assert.Equal(new DateTime(2026, 3, 10), TestSchedule.NextDue(Tested, 14));
+        Assert.Equal(DueState.UpToDate, TestSchedule.StateOf(Tested, 14, new DateTime(2026, 1, 11)));   // overdue at 12 months
+        Assert.Equal(DueState.Overdue, TestSchedule.StateOf(Tested, 14, new DateTime(2026, 3, 11)));
+    }
+
+    [Fact]
+    public void The_admin_row_saves_a_custom_interval_only_when_it_is_applied_and_valid()
+    {
+        var saved = new List<int>();
+        var row = new ModalityIntervalRow(Modalities.MammoRoom, 12, (_, months) => saved.Add(months));
+        Assert.False(row.IsCustom);
+
+        row.Choice = row.Options.Single(o => o.IsCustom);
+        Assert.True(row.IsCustom);
+        Assert.Empty(saved);                                            // choosing Customâ€¦ saves nothing yet
+
+        row.CustomMonths = "0";
+        row.ApplyCustomCommand.Execute(null);
+        Assert.Equal(TestSchedule.CustomProblem, row.CustomProblem);
+        Assert.True(row.HasCustomProblem);
+        Assert.Empty(saved);
+
+        row.CustomMonths = "14";
+        row.ApplyCustomCommand.Execute(null);
+        Assert.Equal(new[] { 14 }, saved);                              // saved once
+        Assert.False(row.HasCustomProblem);
+        Assert.False(row.IsCustom);
+        Assert.Equal(14, row.Choice?.Months);
+        Assert.Equal("Every 14 months", row.Choice?.Label);
+        Assert.Null(row.CustomMonths);
+
+        row.Choice = row.Options.Single(o => o.Months == 24);           // a standard choice still saves at once
+        Assert.Equal(new[] { 14, 24 }, saved);
+    }
+
+    [AvaloniaFact]
+    public void The_unit_editor_saves_a_custom_interval_and_refuses_an_invalid_one()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+
+        var editor = new UnitEditorViewModel(new DialogManager(), site, unit);
+        Assert.False(editor.IsCustomInterval);
+        editor.SelectedInterval = editor.IntervalOptions.Single(o => o.IsCustom);
+        Assert.True(editor.IsCustomInterval);
+
+        editor.CustomIntervalMonths = "200";
+        editor.SaveCommand.Execute(null);
+        Assert.Contains(TestSchedule.CustomProblem, editor.ValidationMessage);
+        Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.TestIntervalMonths);
+
+        editor.Modality = Modalities.CT;                                // Customâ€¦ survives a modality change
+        Assert.True(editor.IsCustomInterval);
+        editor.Modality = Modalities.XRayRoom;
+
+        editor.CustomIntervalMonths = "14";
+        editor.SaveCommand.Execute(null);
+        Assert.Equal(14, EquipmentManager.GetUnit(unit.id!.Value)!.TestIntervalMonths);
+
+        var reopened = new UnitEditorViewModel(new DialogManager(), site, EquipmentManager.GetUnit(unit.id!.Value));
+        Assert.Equal(14, reopened.SelectedInterval?.Months);
+        Assert.Equal("Every 14 months (this unit)", reopened.SelectedInterval?.Label);
+        Assert.False(reopened.IsCustomInterval);
+    }
+
     [AvaloniaFact]
     public void The_dashboard_counts_due_units_and_adds_a_test_to_the_schedule()
     {
