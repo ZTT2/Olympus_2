@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
@@ -66,7 +65,7 @@ public partial class QcCheckRow : ObservableObject
     public bool IsDone => Item.State == QcDueState.Done;
     public bool IsMissed => Item.State == QcDueState.Missed;
     public bool IsDue => Item.State == QcDueState.Due;
-    public string LastText => Item.LastPerformed is { } d ? $"Last {d:yyyy-MM-dd}" : "Never recorded";
+    public string LastText => Item.LastPerformed is { } d ? $"Last {d.ToIsoDay()}" : "Never recorded";
 
     /// <summary>The value to record (blank records the check as performed without a number).</summary>
     [ObservableProperty] private string? _value;
@@ -84,6 +83,8 @@ public partial class QualityControlViewModel : PageViewModel
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
 
+    protected override ToastManager? Toasts => Toast;
+
     public QualityControlViewModel()
     {
         History.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
@@ -92,28 +93,31 @@ public partial class QualityControlViewModel : PageViewModel
         Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         Toast = new ToastManager();
-        try
-        {
-            foreach (var site in EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load sites: {e.Message}");
-        }
-
-        SelectedSite = Sites.FirstOrDefault();
+        _ = Loading.Run("the sites",
+            () => EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            sites =>
+            {
+                Sites.ReplaceAll(sites);
+                SelectedSite = Sites.FirstOrDefault();
+            });
     }
 
-    public ObservableCollection<Sites> Sites { get; } = new();
-    public ObservableCollection<QcUnitRow> Units { get; } = new();
-    public ObservableCollection<QcCheckRow> Checks { get; } = new();
-    public ObservableCollection<QcHistoryRow> History { get; } = new();
+    public BulkObservableCollection<Sites> Sites { get; } = new();
+    public BulkObservableCollection<QcUnitRow> Units { get; } = new();
+    public BulkObservableCollection<QcCheckRow> Checks { get; } = new();
+    public BulkObservableCollection<QcHistoryRow> History { get; } = new();
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoSite), nameof(SiteHasNoUnits))]
     private Sites? _selectedSite;
-    partial void OnSelectedSiteChanged(Sites? value) => LoadUnits();
+    partial void OnSelectedSiteChanged(Sites? value)
+    {
+        // Another site: its units are not these, so none of these rows (nor the unit chosen among them) may stay if the load fails.
+        Units.Clear();
+        SelectedUnit = null;
+        LoadUnits();
+    }
 
     /// <summary>No site is chosen (the empty state over the units list).</summary>
     public bool HasNoSite => SelectedSite is null;
@@ -123,13 +127,31 @@ public partial class QualityControlViewModel : PageViewModel
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUnit), nameof(CanAddStandard))]
     private QcUnitRow? _selectedUnit;
-    partial void OnSelectedUnitChanged(QcUnitRow? value) => LoadChecks();
+    partial void OnSelectedUnitChanged(QcUnitRow? value)
+    {
+        // Another unit: its checks are not these (the same unit, reloaded, keeps its rows if the load fails).
+        if (Checks.Count > 0 && Checks[0].Check.UnitId != value?.Unit.id)
+        {
+            Checks.Clear();
+            SelectedCheck = null;
+            UnitSummary = string.Empty;
+            OnPropertyChanged(nameof(HasNoChecks));
+            OnPropertyChanged(nameof(CanAddStandard));
+        }
+
+        LoadChecks();
+    }
 
     public bool HasUnit => SelectedUnit is not null;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCheck), nameof(HasNoHistory))]
     private QcCheckRow? _selectedCheck;
-    partial void OnSelectedCheckChanged(QcCheckRow? value) => LoadHistory();
+    partial void OnSelectedCheckChanged(QcCheckRow? value)
+    {
+        // Another check: its history is not this (the same check, reloaded, keeps its rows if the load fails).
+        if (History.Count > 0 && History[0].Record.CheckId != value?.Check.Id) History.Clear();
+        LoadHistory();
+    }
 
     public bool HasCheck => SelectedCheck is not null;
 
@@ -146,77 +168,79 @@ public partial class QualityControlViewModel : PageViewModel
     public void LoadUnits()
     {
         var keep = SelectedUnit?.Unit.id;
-        Units.Clear();
         if (SelectedSite?.SiteID is not { } siteId)
         {
+            Units.Clear();
             SiteSummary = string.Empty;
             SelectedUnit = null;
             return;
         }
 
         var today = DateTime.Today;
-        int due = 0, missed = 0, failed = 0;
-        try
+        _ = Loading.Run("the units", () => ReadUnits(siteId, today), loaded =>
         {
-            foreach (var unit in EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
-                         .OrderBy(u => u.Modality).ThenBy(u => u.Room))
-            {
-                var items = QualityControl.DueFor(unit.id!.Value, today);
-                var f = QualityControl.OutOfLimit(unit.id!.Value, QualityControl.StartOfWeek(today)).Count;
-                var row = new QcUnitRow(unit, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed), f);
-                due += row.Due;
-                missed += row.Missed;
-                failed += row.Failed;
-                Units.Add(row);
-            }
-        }
-        catch (Exception e)
+            Units.ReplaceAll(loaded.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
+            SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
+            SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
+        });
+    }
+
+    /// <summary>The site's units with how many of their checks are due, missed and out of limit (plain data: no view model state).</summary>
+    private static List<(Units Unit, int Due, int Missed, int Failed)> ReadUnits(int siteId, DateTime today)
+    {
+        var rows = new List<(Units Unit, int Due, int Missed, int Failed)>();
+        foreach (var unit in EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
+                     .OrderBy(u => u.Modality).ThenBy(u => u.Room))
         {
-            Notify($"Could not load QC: {e.Message}", false);
+            var items = QualityControl.DueFor(unit.id!.Value, today);
+            var failed = QualityControl.OutOfLimit(unit.id!.Value, QualityControl.StartOfWeek(today)).Count;
+            rows.Add((unit, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed), failed));
         }
 
-        SiteSummary = $"{due} due today · {missed} missed · {failed} out of limit this week";
-        SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
+        return rows;
     }
 
     private void LoadChecks()
     {
         var keep = SelectedCheck?.Check.Id;
-        Checks.Clear();
-        if (SelectedUnit?.Unit.id is { } unitId)
+        var unit = SelectedUnit;
+        if (unit?.Unit.id is not { } unitId)
         {
-            try
-            {
-                foreach (var item in QualityControl.DueFor(unitId, DateTime.Today)) Checks.Add(new QcCheckRow(this, item));
-            }
-            catch (SqliteException e)
-            {
-                Notify($"Could not load the checklist: {e.Message}", false);
-            }
+            Checks.Clear();
+            UnitSummary = string.Empty;
+            OnPropertyChanged(nameof(HasNoChecks));
+            OnPropertyChanged(nameof(CanAddStandard));
+            SelectedCheck = null;
+            return;
         }
 
-        UnitSummary = SelectedUnit is null ? string.Empty : $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {SelectedUnit.StatusText}";
-        OnPropertyChanged(nameof(HasNoChecks));
-        OnPropertyChanged(nameof(CanAddStandard));
-        SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
+        var today = DateTime.Today;
+        _ = Loading.Run("the checklist", () => QualityControl.DueFor(unitId, today), items =>
+        {
+            Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item)));
+            UnitSummary = $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {unit.StatusText}";
+            OnPropertyChanged(nameof(HasNoChecks));
+            OnPropertyChanged(nameof(CanAddStandard));
+            SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
+        });
     }
 
     private void LoadHistory()
     {
-        History.Clear();
-        if (SelectedCheck?.Check.Id is not { } id) return;
-        try
+        if (SelectedCheck?.Check.Id is not { } id)
         {
-            var images = SelectedUnit?.Unit.id is { } unitId
-                ? ImageSeriesManager.ForUnit(unitId).Where(s => s.QcRecordId is not null).ToLookup(s => s.QcRecordId!.Value)
+            History.Clear();
+            return;
+        }
+
+        var unitId = SelectedUnit?.Unit.id;
+        _ = Loading.Run("the QC history", () =>
+        {
+            var images = unitId is { } u
+                ? ImageSeriesManager.ForUnit(u).Where(s => s.QcRecordId is not null).ToLookup(s => s.QcRecordId!.Value)
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
-            foreach (var r in QualityControl.History(id).AsEnumerable().Reverse().Take(60))
-                History.Add(new QcHistoryRow(r, images[r.Id].ToList(), this));
-        }
-        catch (SqliteException e)
-        {
-            Console.WriteLine($"[Olympus] Could not load QC history: {e.Message}");
-        }
+            return (Records: QualityControl.History(id).AsEnumerable().Reverse().Take(60).ToList(), Images: images);
+        }, loaded => History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this))));
     }
 
     /// <summary>Records a check for today with the value typed in its row.</summary>
@@ -228,7 +252,7 @@ public partial class QualityControlViewModel : PageViewModel
         {
             if (!Olympus_2.Models.Dosimetry.DoseWorksheet.TryNumber(row.Value.Trim(), out var v))
             {
-                Notify($"'{row.Value}' is not a number.", false);
+                NotifyUser("QC", $"'{row.Value}' is not a number.", false);
                 return;
             }
 
@@ -236,22 +260,19 @@ public partial class QualityControlViewModel : PageViewModel
         }
         else if (row.Check.HasLimits)
         {
-            Notify($"Enter the value for {row.Name} ({row.LimitText}).", false);
+            NotifyUser("QC", $"Enter the value for {row.Name} ({row.LimitText}).", false);
             return;
         }
 
-        try
-        {
-            var record = QualityControl.Record(id, DateTime.Today, value, GlobalConfig.currentUser?.DisplayName);
-            Notify(record.Status == QualityControl.Fail
-                ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit."
-                : $"{row.Name} recorded", record.Status != QualityControl.Fail);
-            LoadUnits();
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            Notify($"Could not record the check: {e.Message}", false);
-        }
+        QcRecord? record = null;
+        if (!Try("QC", () => record = QualityControl.Record(id, DateTime.Today, value, GlobalConfig.currentUser?.DisplayName),
+                failure: "Could not record the check.")) return;
+
+        var outOfLimit = record!.Status == QualityControl.Fail;
+        NotifyUser("QC", outOfLimit
+            ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit."
+            : $"{row.Name} recorded", !outOfLimit);
+        LoadUnits();
     }
 
     /// <summary>Adds the starting checklist for the unit's modality (limits from the ACR QC manuals where set).</summary>
@@ -259,7 +280,7 @@ public partial class QualityControlViewModel : PageViewModel
     private void AddStandardChecks()
     {
         if (!CanAddStandard || SelectedUnit?.Unit is not { id: { } unitId } unit) return;
-        try
+        var added = Try("QC", () =>
         {
             foreach (var check in QualityControl.StandardChecks(unit.Modality))
             {
@@ -267,14 +288,8 @@ public partial class QualityControlViewModel : PageViewModel
                 check.CreatedDate = DateTime.Today;
                 QualityControl.AddCheck(check);
             }
-
-            Notify("Standard checks added. Adjust limits to your QC manual where needed.");
-            LoadUnits();
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
-        {
-            Notify($"Could not add the checks: {e.Message}", false);
-        }
+        }, "Standard checks added. Adjust limits to your QC manual where needed.", "Could not add the checks.");
+        if (added) LoadUnits();
     }
 
     [RelayCommand]
@@ -304,27 +319,13 @@ public partial class QualityControlViewModel : PageViewModel
             .WithPrimaryButton("Retire", () =>
                 {
                     Dialog.Close(true);
-                    try
-                    {
-                        QualityControl.Retire(id);
-                        LoadUnits();
-                    }
-                    catch (Exception e)
-                    {
-                        Notify(e.Message, false);
-                    }
+                    if (!Try("QC", () => QualityControl.Retire(id), failure: "Could not retire the check.")) return;
+                    LoadUnits();
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
             .Dismissible()
             .Show();
-    }
-
-    private void Notify(string message, bool success = true)
-    {
-        var toast = Toast.CreateToast("QC").WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
     }
 }
 
@@ -380,16 +381,12 @@ public partial class QcCheckEditorViewModel : ViewModelBase
             return;
         }
 
-        try
+        ValidationMessage = Attempt(() =>
         {
             if (_check.Id is null) QualityControl.AddCheck(_check);
             else QualityControl.UpdateCheck(_check);
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {
-            ValidationMessage = $"Could not save the check: {e.Message}";
-            return;
-        }
+        }, "Could not save the check.");
+        if (ValidationMessage is not null) return;
 
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }

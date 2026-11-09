@@ -17,6 +17,8 @@
         </Style>
     </UserControl.Styles>
 
+    <DockPanel>
+    <controls:LoadErrorBanner DockPanel.Dock="Top" Margin="{DynamicResource SectionGap}" DataContext="{Binding Loading}" />
     <Grid>
         <Border Classes="Panel"
                 controls:ListShortcuts.AddCommand="{Binding AddCommand}"
@@ -99,4 +101,5 @@
         <shadUi:DialogHost Manager="{Binding Dialog}" />
         <shadUi:ToastHost Manager="{Binding Toast}" />
     </Grid>
+    </DockPanel>
 </UserControl>
