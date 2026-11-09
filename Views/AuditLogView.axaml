@@ -27,7 +27,7 @@
             <TextBox Grid.Row="0" PlaceholderText="Filter by user, record, field or value" Text="{Binding FilterText}">
                 <TextBox.InnerRightContent>
                     <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                              Opacity="0.6" Width="14" Margin="{DynamicResource ScrollGutterMargin}" />
+                              Opacity="0.6" Width="14" Margin="0,0,12,0" />
                 </TextBox.InnerRightContent>
             </TextBox>
             <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding CountText}" />
