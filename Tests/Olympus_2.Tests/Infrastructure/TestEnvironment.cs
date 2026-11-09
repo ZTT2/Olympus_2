@@ -96,9 +96,50 @@ public sealed class TestDatabase : IDisposable
         Path = System.IO.Path.Combine(TestEnvironment.Root, $"test_{Guid.NewGuid():N}.db");
         GlobalConfig.appState = "Design";
         GlobalConfig.dbLocation_test = Path;
-        DatabaseSchema.EnsureCreated(includeSuites);   // suites passed explicitly: the default stays false until Step 5
-        new ShieldingManager().CreateTables();
-        new ReferenceDataManager().CreateTables();
+        if (includeSuites)
+        {
+            // The suite seed reads the protocol folder and sets SuiteSeeder state per run, which a copied file
+            // cannot reproduce, so suite databases are still built per test (only a few tests ask for them).
+            DatabaseSchema.EnsureCreated(true);
+            new ShieldingManager().CreateTables();
+            new ReferenceDataManager().CreateTables();
+        }
+        else File.Copy(EnsureTemplate(), Path);
+    }
+
+    /// <summary>How many template databases have been built in this run (one per variant).</summary>
+    internal static int TemplateBuilds { get; private set; }
+
+    private static string? _plainTemplate;
+
+    /// <summary>
+    /// The ready-made database every plain test copies: built once because running the schema for each of
+    /// ~900 tests took about 300 s. Tests run serially, so no lock.
+    /// </summary>
+    private static string EnsureTemplate()
+    {
+        if (_plainTemplate != null) return _plainTemplate;
+        var template = System.IO.Path.Combine(TestEnvironment.Root, "template_plain.db");
+        var before = GlobalConfig.dbLocation_test;
+        try
+        {
+            GlobalConfig.dbLocation_test = template;
+            DatabaseSchema.EnsureCreated(false);
+            new ShieldingManager().CreateTables();
+            new ReferenceDataManager().CreateTables();
+            using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
+            {
+                c.Open();
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)";
+                cmd.ExecuteNonQuery();
+            }
+            SqliteConnection.ClearAllPools();   // only the .db file is copied, so nothing may stay in the -wal file
+        }
+        finally { GlobalConfig.dbLocation_test = before; }
+        TemplateBuilds++;
+        _plainTemplate = template;
+        return template;
     }
 
     /// <summary>
