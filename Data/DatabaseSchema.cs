@@ -84,7 +84,37 @@ public static class DatabaseSchema
                                       """;
 
     /// <summary>
-    /// Creates missing tables, applies upgrades and seeds the default administrator. With
+    /// Indexes for lookups that had none: a unit's dose reports and the calendar's day and month queries. They are
+    /// created after every manager has made its tables. (Follow-ups, test session instruments and client sites are
+    /// already found through the leading column of their table's own key.)
+    /// </summary>
+    private const string HotPathIndexesSql = """
+                                             CREATE INDEX IF NOT EXISTS IX_UnitReports_Unit ON UnitReports(UnitID);
+                                             CREATE INDEX IF NOT EXISTS IX_CalendarTasks_Start ON CalendarTasks(StartAt);
+                                             """;
+
+    /// <summary>
+    /// The schema this build creates, stored in <c>PRAGMA user_version</c>. A database stamped with it takes the
+    /// fast path at start-up. Any schema change (a table, column, index or trigger, including the sync schema)
+    /// raises it and <see cref="SchemaHash"/>. It starts above <see cref="SyncStore.SchemaVersion"/>, which earlier
+    /// builds stored in the same place.
+    /// </summary>
+    public const int Version = 2;
+
+    /// <summary>
+    /// SHA-256 of what <see cref="EnsureCreated"/> (default arguments) creates in a new database: every row of
+    /// <c>sqlite_master</c> except SQLite's own, as <c>type|name|tbl_name|sql</c> with whitespace collapsed. The
+    /// test-suite tables are not included: <see cref="SuiteSeeder.Run"/> creates them at every call that asks for them.
+    /// </summary>
+    internal const string SchemaHash = "81c5d8f647cbaf371667f3ef611706ee208d1ce5ad4ca2e842a720cc4ceb7ee4";
+
+    /// <summary>True when the latest <see cref="EnsureCreated"/> found the database at <see cref="Version"/>.</summary>
+    internal static bool LastRunWasFastPath { get; private set; }
+
+    /// <summary>
+    /// Creates missing tables, applies upgrades and seeds the default administrator. A database already stamped
+    /// with <see cref="Version"/> skips the schema steps and runs only the steps that depend on its rows: the
+    /// default administrator, linking units to reference models and the suite seed. With
     /// <paramref name="includeSuites"/> it also creates the test-suite tables and columns and runs
     /// <see cref="SuiteSeeder.Run"/> as the last step. It defaults to <c>false</c> until Step 5 of the
     /// test-suites work, so existing callers (start-up, restore, <c>createTables</c>) create no suite table and
@@ -92,10 +122,25 @@ public static class DatabaseSchema
     /// </summary>
     public static void EnsureCreated(bool includeSuites = false)
     {
+        long stored;
+        using (var connection = Db.Open())
+        {
+            stored = Db.ScalarLong(connection, "PRAGMA user_version");
+            LastRunWasFastPath = stored == Version;
+            // An empty Users table is seeded again at every start, so an installation is never locked out.
+            if (LastRunWasFastPath) SeedDefaultAdministrator(connection);
+        }
+
+        if (LastRunWasFastPath)
+        {
+            LinkUnitsToReferenceModels();
+            if (includeSuites) SuiteSeeder.Run();
+            return;
+        }
+
         using (var connection = Db.Open())
         {
             EnableWriteAheadLog(connection);
-            CheckIntegrity(connection);
             Db.Execute(connection, SitesSql);
             Db.Execute(connection, UnitsSql);
             Db.Execute(connection, UsersSql);
@@ -132,6 +177,16 @@ public static class DatabaseSchema
 
         // Last step of the schema: the Uid of every record table, then the data fixes that depend on it.
         SyncStore.EnsureSchema();
+
+        using (var connection = Db.Open())
+        {
+            Db.Execute(connection, HotPathIndexesSql);
+            // A database from a newer build keeps its number (this build may lack what that one added).
+            if (stored > Version)
+                LogService.Warn($"The database's schema version ({stored.ToString(System.Globalization.CultureInfo.InvariantCulture)}) is newer than this build's ({Version.ToString(System.Globalization.CultureInfo.InvariantCulture)}); it was checked in full and left at its own number.");
+            else
+                Db.Execute(connection, $"PRAGMA user_version = {Version.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        }
 
         LinkUnitsToReferenceModels();
 
@@ -230,17 +285,29 @@ public static class DatabaseSchema
     }
 
     /// <summary>
-    /// A quick structural check at start-up. A damaged file is logged so it is found before a backup is
-    /// needed; the app still opens so the user can restore from a backup.
+    /// A quick structural check, run after the first frame at start-up (<see cref="StartupTasks.RunDeferred"/>).
+    /// Returns null when the database is sound, otherwise SQLite's first finding (also logged), so the damage is
+    /// found before a backup is needed; the app still opens so the user can restore from a backup.
     /// </summary>
-    private static void CheckIntegrity(SqliteConnection connection)
+    public static string? CheckIntegrity()
     {
-        using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA quick_check";
-        using var reader = command.ExecuteReader();
-        var first = reader.Read() ? reader.GetString(0) : "no result";
-        if (!string.Equals(first, "ok", StringComparison.OrdinalIgnoreCase))
-            LogService.Error($"Database integrity check failed at start-up: {first}. Restore from a backup if the data looks wrong.");
+        string first;
+        try
+        {
+            using var connection = Db.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA quick_check";
+            using var reader = command.ExecuteReader();
+            first = reader.Read() ? reader.GetString(0) : "no result";
+        }
+        catch (SqliteException e)
+        {
+            first = e.Message;
+        }
+
+        if (string.Equals(first, "ok", StringComparison.OrdinalIgnoreCase)) return null;
+        LogService.Error($"Database integrity check failed at start-up: {first}. Restore from a backup if the data looks wrong.");
+        return first;
     }
 
     /// <summary>True when the error is SQLite's "no such table" (an older database being cleaned up).</summary>

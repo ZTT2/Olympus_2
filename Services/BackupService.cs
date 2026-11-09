@@ -84,6 +84,16 @@ public static class BackupService
 
     public static BackupSettings Settings { get; private set; } = LoadSettings();
 
+    /// <summary>
+    /// Serialises the backups themselves: the scheduled one runs on the thread pool after the first frame
+    /// (<see cref="StartupTasks.RunDeferred"/>) while the Admin › Backups page, a restore or the exit backup may start
+    /// another. Re-entrant (<see cref="Restore"/> takes its safety copy inside it).
+    /// </summary>
+    private static readonly System.Threading.Lock BackupGate = new();
+
+    /// <summary>Serialises writing backup-settings.json (the Admin page and the asset backup both save it).</summary>
+    private static readonly System.Threading.Lock SettingsGate = new();
+
     /// <summary>Raised after a restore so the app can sign out (the accounts may have changed).</summary>
     public static event EventHandler? DatabaseRestored;
 
@@ -110,11 +120,15 @@ public static class BackupService
 
     public static bool SaveSettings()
     {
-        Sanitize(Settings);
         try
         {
-            Directory.CreateDirectory(GlobalConfig.appFolder);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, JsonOptions));
+            lock (SettingsGate)
+            {
+                Sanitize(Settings);
+                Directory.CreateDirectory(GlobalConfig.appFolder);
+                File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, JsonOptions));
+            }
+
             return true;
         }
         catch (Exception e)
@@ -225,15 +239,18 @@ public static class BackupService
     /// <summary>A new backup in the Backups folder named with the prefix and time; returns it.</summary>
     public static BackupInfo CreateBackup(string prefix, DateTime now)
     {
-        Directory.CreateDirectory(Folder);
-        var stem = prefix + now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture);
-        var path = Path.Combine(Folder, stem + ".db");
-        for (var i = 2; File.Exists(path); i++) path = Path.Combine(Folder, $"{stem} ({i}).db");
-        BackupTo(path);
-        File.SetLastWriteTime(path, now);
-        var info = new FileInfo(path);
-        LogService.Info($"Database backed up to {info.Name} ({FormatSize(info.Length)})");
-        return new BackupInfo(path, now, info.Length);
+        lock (BackupGate)
+        {
+            Directory.CreateDirectory(Folder);
+            var stem = prefix + now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture);
+            var path = Path.Combine(Folder, stem + ".db");
+            for (var i = 2; File.Exists(path); i++) path = Path.Combine(Folder, $"{stem} ({i}).db");
+            BackupTo(path);
+            File.SetLastWriteTime(path, now);
+            var info = new FileInfo(path);
+            LogService.Info($"Database backed up to {info.Name} ({FormatSize(info.Length)})");
+            return new BackupInfo(path, now, info.Length);
+        }
     }
 
     /// <summary>Every backup in the Backups folder, newest first.</summary>
@@ -259,10 +276,13 @@ public static class BackupService
     {
         try
         {
-            if (!HasDatabase() || !IsDue(now)) return null;
-            var backup = CreateBackup(AutomaticPrefix, now);
-            Prune();
-            return backup;
+            lock (BackupGate)
+            {
+                if (!HasDatabase() || !IsDue(now)) return null;
+                var backup = CreateBackup(AutomaticPrefix, now);
+                Prune();
+                return backup;
+            }
         }
         catch (Exception e)
         {
@@ -279,12 +299,16 @@ public static class BackupService
     {
         try
         {
-            if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
-            var changed = File.GetLastWriteTime(GlobalConfig.currentDBPath);
-            if (LatestAutomatic() is { } last && changed <= last.Created) return null;
-            var backup = CreateBackup(AutomaticPrefix, now);
-            Prune();
-            return backup;
+            // Waits for a scheduled backup that is still running, then decides against the copy it made.
+            lock (BackupGate)
+            {
+                if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
+                var changed = File.GetLastWriteTime(GlobalConfig.currentDBPath);
+                if (LatestAutomatic() is { } last && changed <= last.Created) return null;
+                var backup = CreateBackup(AutomaticPrefix, now);
+                Prune();
+                return backup;
+            }
         }
         catch (Exception e)
         {
@@ -301,6 +325,11 @@ public static class BackupService
 
     /// <summary>Deletes automatic backups beyond the keep count and old safety copies; returns how many were removed.</summary>
     public static int Prune()
+    {
+        lock (BackupGate) return PruneLocked();
+    }
+
+    private static int PruneLocked()
     {
         var backups = GetBackups();
         var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
@@ -377,6 +406,12 @@ public static class BackupService
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("That is the database Olympus is using now.");
 
+        // No backup may read the database while it is being replaced.
+        lock (BackupGate) return RestoreLocked(path, now);
+    }
+
+    private static BackupInfo RestoreLocked(string path, DateTime now)
+    {
         var safety = CreateBackup(BeforeRestorePrefix, now);
 
         // Pooled connections would keep the old pages cached; close them before and after the copy.

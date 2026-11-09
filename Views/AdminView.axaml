@@ -204,6 +204,13 @@
                             </Grid>
                         </Border>
                         <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                            <Border Classes="Callout Warning" IsVisible="{Binding HasIntegrityWarning}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                               Text="{Binding IntegrityWarning}" />
+                                </Grid>
+                            </Border>
                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BackupSummary}" />
                             <CheckBox Content="Back up automatically when Olympus starts" IsChecked="{Binding AutomaticBackups}" />
                             <CheckBox Content="Also back up when Olympus closes, if anything changed"
