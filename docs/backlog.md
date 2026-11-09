@@ -167,7 +167,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-004 · Test suite: full audit
 - Kind: CHG
-- Status: planned
+- Status: fixed (c6320bd)
 - Priority: P2
 - Area: Testing
 - Where: `Tests/Olympus_2.Tests` (unit and integration tests)
@@ -175,10 +175,25 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Every test is important, accurate and still applicable, with complete coverage and the shortest possible full-suite run time.
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: Every test file audited; full suite green twice; run time and removed tests reported in `docs/test-audit-2026-11-09.md` (app tests 1 min 47 s to about 1 min, 2,164 to 2,220 tests).
 - Size: large
 - Depends:
 - Notes: DECIDED: the agent may delete or merge tests on its own judgement and report the list afterwards. Record the baseline run time and slowest tests first, then audit by area in batches. PLAN: batch B2 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### CHG-005 · Test suite: audit follow-ups
+- Kind: CHG
+- Status: open
+- Priority: P3
+- Area: Testing
+- Where: `Tests/Olympus_2.Tests` (Calculation, ViewModels, Services)
+- Observed: The 2026-11-09 audit left items it could not finish; see "Not done" in `docs/test-audit-2026-11-09.md`.
+- Expected: NCRP 147 table values checked against the published tables; the untested calculation paths covered; the "does nothing" guard tests and the remaining empty `catch` blocks fixed.
+- Repro: n/a
+- Evidence: `docs/test-audit-2026-11-09.md`
+- Acceptance:
+- Size: medium
+- Depends: CHG-004
+- Notes: ASK: can you supply NCRP 147 Tables A.1, 4.5 and 4.7 (PDF or typed values)? An agent must not fill them from memory. ASK: is the `round()` difference between the formula editor (half away from zero) and the suite engine (half to even) intended?
 
 ## Parked / won't do
 
