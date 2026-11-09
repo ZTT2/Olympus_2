@@ -57,7 +57,7 @@ public class WindowLevelAndGeometryTests
         Assert.Equal(new WindowLevel(400, 2000), p[2].Value);
         Assert.Equal(new WindowLevel(40, 80), p[3].Value);
         Assert.Equal(new WindowLevel(0, 400), p[4].Value);
-        Assert.Equal(new WindowLevel(0, 100), p[5].Value);
+        Assert.Equal(new WindowLevel(100, 100), p[5].Value);
         Assert.Empty(WindowPresets.For("MR"));
     }
 

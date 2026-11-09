@@ -65,7 +65,7 @@ public static class WindowPresets
         new WindowPreset("Bone", new WindowLevel(400, 2000)),
         new WindowPreset("Brain", new WindowLevel(40, 80)),
         new WindowPreset("ACR phantom", new WindowLevel(0, 400)),
-        new WindowPreset("ACR low contrast", new WindowLevel(0, 100)),
+        new WindowPreset("ACR low contrast", new WindowLevel(100, 100)),
     };
 
     /// <summary>Presets for a DICOM modality code; CT only for now (other modalities use the default window).</summary>
