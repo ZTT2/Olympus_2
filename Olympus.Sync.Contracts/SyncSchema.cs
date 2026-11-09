@@ -178,7 +178,7 @@ public static class SyncSchema
 
             Root("ShieldingVerifications", A,
                 "ID# DesignID>ShieldingDesigns UnitID>Units Date Surveyor Method Status Result ResultReason Notes " +
-                "SourceInstrumentID>?TestInstruments SourceName SourceNuclide SourceActivity SourceActivityUnit SourceReferenceDate " +
+                "SourceInstrumentID>?TestInstruments SourceName SourceNuclide SourceActivity SourceActivityUnit SourceReferenceDate SourceReferenceTime SurveyTime " +
                 "SourceCalibrationDue MeterInstrumentID>?TestInstruments MeterName MeterSerialNumber MeterCalibrationDue MeterMaxReading " +
                 "ReadingUnit DetectionMode Background ReferenceTolerancePercent PassFraction XrayKvp XrayMas XrayFiltration Version " +
                 "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate",

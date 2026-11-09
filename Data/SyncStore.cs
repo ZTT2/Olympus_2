@@ -145,7 +145,7 @@ public static class SyncStore
                 foreach (var (id, modality) in Db.Query(t, "SELECT ID, Modality FROM TestSuites WHERE Uid IS NULL", r => (r.GetInt64(0), r.GetString(1))))
                     Db.Execute(t, "UPDATE TestSuites SET Uid = $uid WHERE ID = $id", ("$uid", SuiteUid(modality)), ("$id", id));
                 break;
-            case "TestSuiteVersions":
+            case "TestSuiteVersions" when Db.HasColumn(t.Connection!, table, "CreatedBy"):
                 // Only the versions the seed wrote (by the system, with a number) have a computed Uid; a version a
                 // person made is a new record.
                 foreach (var (id, modality, number) in Db.Query(t, """
@@ -154,7 +154,7 @@ public static class SyncStore
                              """, r => (r.GetInt64(0), r.GetString(1), r.GetInt32(2)), ("$sys", SuiteSeeder.SystemUser)))
                     Db.Execute(t, "UPDATE TestSuiteVersions SET Uid = $uid WHERE ID = $id", ("$uid", SuiteVersionUid(modality, number)), ("$id", id));
                 break;
-            case "Releases":
+            case "Releases" when Db.HasColumn(t.Connection!, table, "CreatedBy"):
                 Db.Execute(t, "UPDATE Releases SET Uid = $uid WHERE Uid IS NULL AND Name = $n AND CreatedBy = $sys",
                     ("$uid", Seeded("Releases", SuiteSeeder.ImportedReleaseName)), ("$n", SuiteSeeder.ImportedReleaseName),
                     ("$sys", SuiteSeeder.SystemUser));

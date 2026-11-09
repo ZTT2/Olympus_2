@@ -19,10 +19,10 @@ public class UidTests
     private static long InsertMinimalRow(SqliteConnection c, string table)
     {
         var columns = Db.Query(c, $"PRAGMA table_info({table})",
-            r => (Name: r.GetString(1), Type: r.GetString(2).ToUpperInvariant(), NotNull: r.GetInt32(3) == 1, Default: r.Str(4)));
+            r => (Name: r.GetString(1), Type: r.GetString(2).ToUpperInvariant(), NotNull: r.GetInt32(3) == 1, Default: r.Str(4), Pk: r.GetInt32(5) > 0));
         var names = new List<string>();
         var values = new List<string>();
-        foreach (var column in columns.Where(col => col.NotNull && col.Default is null && col.Name != "Uid"))
+        foreach (var column in columns.Where(col => col.NotNull && col.Default is null && !col.Pk && col.Name != "Uid"))
         {
             names.Add(column.Name);
             values.Add(column.Type.Contains("INT") ? "1" : column.Type.Contains("REAL") ? "1.5" : column.Type.Contains("BLOB") ? "zeroblob(1)" : $"'{table}'");
@@ -44,9 +44,12 @@ public class UidTests
         foreach (var table in SyncSchema.Tables.Where(t => t.IsRecord))
         {
             Assert.True(Db.HasColumn(c, table.Name, "Uid"), $"{table.Name} has no Uid");
+        }
+
+        // ImageSeries and ImageAnnotations had a Uid before sync and keep their own index.
+        foreach (var table in SyncSchema.UidTables)
             Assert.Equal(1, Count(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = $n AND tbl_name = $t",
                 ("$n", $"UX_{table.Name}_Uid"), ("$t", table.Name)));
-        }
 
         foreach (var table in SyncSchema.UidTables)
             Assert.Equal(1, Count(c, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = $n",
