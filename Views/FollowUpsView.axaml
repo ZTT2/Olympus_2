@@ -22,13 +22,13 @@
                             </Button>
                         </Grid>
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" Margin="20,10" TextWrapping="Wrap"
+                    <TextBlock Grid.Row="1" Classes="PanelIntro"
                                Text="Every failed result from a completed test is listed here until it is resolved. Use Retest Failed on the unit's Test Results tab to re-measure only those items; the retest is linked here." />
                     <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" />
-                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
+                    <StackPanel Grid.Row="2" Classes="EmptyState"
+                                IsVisible="{Binding Items.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}">
                         <LucideIcon Kind="CircleCheck" />
-                        <TextBlock Text="No open follow-ups" />
-                        <TextBlock Classes="Hint" Text="Failed test results appear here until they are resolved." />
+                        <TextBlock Text="No open follow-ups. Failed results from completed tests appear here." />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -38,47 +38,71 @@
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <TextBlock Classes="PanelTitle" Text="Follow-up" />
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsVisible="{Binding !HasSelected}" Text="Select a follow-up" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
+                        <LucideIcon Kind="ClipboardList" />
+                        <TextBlock Text="Select a follow-up" />
+                    </StackPanel>
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="20">
                             <StackPanel Spacing="4">
                                 <TextBlock Classes="Title" TextWrapping="Wrap" Text="{Binding Selected.Issue.TestName}" />
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.UnitText}" />
                                 <TextBlock Classes="Hint" Text="{Binding Selected.SiteName}" />
-                                <TextBlock Classes="Hint" Text="{Binding Selected.Status}" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding Selected.IsCritical}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleX" />
+                                            <TextBlock Text="{Binding Selected.Issue.Severity}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding Selected.IsMajor}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="TriangleAlert" />
+                                            <TextBlock Text="{Binding Selected.Issue.Severity}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding Selected.IsMinor}">
+                                        <TextBlock Text="{Binding Selected.Issue.Severity}" />
+                                    </Border>
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Selected.Status}" />
+                                </StackPanel>
                             </StackPanel>
+                            <TextBlock Classes="GroupLabel" Text="Details" />
                             <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Severity" IsEnabled="{Binding CanChange}"
                                       ItemsSource="{Binding Severities}" SelectedItem="{Binding Severity}" />
-                            <TextBox shadUi:ControlAssist.Label="Responsible" PlaceholderText="Service engineer, site contact …"
+                            <TextBox shadUi:ControlAssist.Label="Responsible" PlaceholderText="e.g. service engineer, site contact"
                                      IsReadOnly="{Binding !CanChange}" Text="{Binding Responsible}" />
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Site told on" PlaceholderText="yyyy-mm-dd"
                                          IsReadOnly="{Binding !CanChange}" Text="{Binding NotifiedText}" />
                                 <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" IsEnabled="{Binding CanChange}"
                                         ToolTip.Tip="Record that the site was told today, and save" Command="{Binding NotifiedTodayCommand}">
-                                    <TextBlock Text="Today" />
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="CalendarCheck" />
+                                        <TextBlock Text="Today" />
+                                    </StackPanel>
                                 </Button>
                             </Grid>
                             <Button Classes="Outline" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}"
                                     Command="{Binding SaveDetailsCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Save" />
-                                    <TextBlock Text="Save" />
+                                    <TextBlock Text="Save Details" />
                                 </StackPanel>
                             </Button>
                             <Rectangle Classes="HDivider" />
-                            <TextBox shadUi:ControlAssist.Label="Resolution" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
-                                     PlaceholderText="What was done, and the retest result"
+                            <TextBlock Classes="GroupLabel" Text="Resolution" />
+                            <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                                     PlaceholderText="e.g. collimator recalibrated by service; retest passed"
                                      IsReadOnly="{Binding !CanChange}" Text="{Binding Resolution}" />
-                            <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}"
+                            <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}" ToolTip.Tip="Save the details above and close this follow-up"
                                     Command="{Binding ResolveCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="CircleCheck" />
                                     <TextBlock Text="Resolve" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                            <TextBlock Classes="ErrorText"
                                        IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
 
                             <Rectangle Classes="HDivider" />
@@ -101,13 +125,23 @@
                                                         </TextBlock.Text>
                                                     </TextBlock>
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Classes="Outline" Content="Open"
+                                                <Button Grid.Column="1" Classes="Outline"
                                                         Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenArtifactCommand}"
-                                                        CommandParameter="{Binding}" />
-                                                <Button Grid.Column="2" Classes="Ghost" Content="Unlink"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Eye" />
+                                                        <TextBlock Text="Open" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Grid.Column="2" Classes="Ghost"
                                                         IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
                                                         Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).UnlinkArtifactCommand}"
-                                                        CommandParameter="{Binding}" />
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Unlink" />
+                                                        <TextBlock Text="Unlink" />
+                                                    </StackPanel>
+                                                </Button>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

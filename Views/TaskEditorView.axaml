@@ -9,11 +9,6 @@
              x:Class="Olympus_2.Views.TaskEditorView"
              x:DataType="viewmodel:TaskEditorViewModel">
     <UserControl.Styles>
-        <Style Selector="TextBlock.RowLabel">
-            <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
         <Style Selector="CalendarDatePicker">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="SelectedDateFormat" Value="Custom" />
@@ -47,25 +42,24 @@
 
                 <!-- When -->
                 <Border Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
-                        BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="14,12">
+                        BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="{DynamicResource PanelHeaderPadding}">
                     <Grid ColumnDefinitions="64,*,150" RowDefinitions="Auto,Auto,Auto"
                           ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
                         <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
                             <LucideIcon Kind="CalendarClock" Size="16" VerticalAlignment="Center"
                                         Foreground="{DynamicResource ForegroundColor}" />
-                            <TextBlock Text="When" FontWeight="SemiBold" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource ForegroundColor}" />
+                            <TextBlock Classes="PanelTitle" Text="When" VerticalAlignment="Center" />
                         </StackPanel>
                         <CheckBox Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right"
                                   Content="All day" IsChecked="{Binding IsAllDay}" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="RowLabel" Text="Starts" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Starts" />
                         <CalendarDatePicker Grid.Row="1" Grid.Column="1" SelectedDate="{Binding StartDate}" />
                         <ComboBox Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
                                   IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
                                   ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding StartTimeOption}" />
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="RowLabel" Text="Ends" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Ends" />
                         <CalendarDatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding EndDate}" />
                         <ComboBox Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch"
                                   IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
@@ -97,8 +91,7 @@
                 <!-- Images -->
                 <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Images" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ForegroundColor}" />
+                        <TextBlock Classes="PanelTitle" Text="Images" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Classes="Outline"
                                 Command="{Binding AddImageCommand}"
                                 CommandParameter="{Binding $parent[TopLevel]}">
@@ -115,12 +108,12 @@
                     <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <WrapPanel />
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceMd}" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:TaskAttachment">
-                                <StackPanel Spacing="4" Width="128" Margin="0,0,10,10">
+                                <StackPanel Spacing="4" Width="128">
                                     <Grid>
                                         <Border CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True"
                                                 Background="{DynamicResource SurfaceInsetColor}"
@@ -146,9 +139,7 @@
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center"
                            IsVisible="{Binding HasErrorMessage}"
                            Text="{Binding ErrorMessage}" />
                 <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">

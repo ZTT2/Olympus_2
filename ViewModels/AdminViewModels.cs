@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,13 +39,14 @@ public partial class AdminViewModel : PageViewModel
         Dialog.Register<AuditLogView, AuditLogViewModel>();
         Toast = new ToastManager();
 
-        UserSource = new FlatTreeDataGridSource<User>(Users)
+        UserSource = new FlatTreeDataGridSource<User>(VisibleUsers)
             .WithTextColumn("Username", u => u.Username, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Name", u => u.DisplayName, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Title / role", u => TitleAndRole(u), o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Access", u => u.AccessLevelName, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Sites", u => SitesText(u), o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Last sign-in", u => u.LastLoginDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Last sign-in", u => u.LastLoginDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTemplateColumn<User>("Password", new FuncDataTemplate<User>((u, _) => PasswordCell(u)));
         UserSource.RowSelection!.SelectionChanged += (_, _) => SelectedUser = UserSource.RowSelection?.SelectedItem;
 
         IsAuthorised = HomeViewModel.CanOpenAdmin;
@@ -74,6 +76,45 @@ public partial class AdminViewModel : PageViewModel
     // ------------------------------------------------------------- users
 
     public ObservableCollection<User> Users { get; } = new();
+
+    /// <summary>The accounts that match <see cref="UserFilter"/>; the accounts grid shows these.</summary>
+    public ObservableCollection<User> VisibleUsers { get; } = new();
+
+    [ObservableProperty] private string? _userFilter;
+
+    partial void OnUserFilterChanged(string? value) => ApplyUserFilter();
+
+    private void ApplyUserFilter()
+    {
+        var selected = SelectedUser;
+        var filter = UserFilter?.Trim();
+        VisibleUsers.Clear();
+        foreach (var u in Users)
+        {
+            if (string.IsNullOrEmpty(filter) || UserMatches(u, filter)) VisibleUsers.Add(u);
+        }
+
+        Select(selected);
+    }
+
+    private static bool UserMatches(User u, string filter) =>
+        new[] { u.Username, u.DisplayName, TitleAndRole(u), u.AccessLevelName }
+            .Any(t => t?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) == true);
+
+    /// <summary>"Must change" badge for an account whose password is a default or temporary one.</summary>
+    private static Control PasswordCell(User? user)
+    {
+        if (user?.PasswordResetRequired != true) return new TextBlock();
+        var badge = new Border
+        {
+            Classes = { "StatusBadge", "Warning" },
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Child = new TextBlock { Text = "Must change" }
+        };
+        ToolTip.SetTip(badge, "This account uses a default or temporary password and must choose a new one at the next sign-in.");
+        return badge;
+    }
     public FlatTreeDataGridSource<User> UserSource { get; }
 
     [ObservableProperty]
@@ -114,6 +155,7 @@ public partial class AdminViewModel : PageViewModel
 
         var admins = Users.Count(u => u.IsAdministrator);
         UserSummary = $"{Users.Count} account{(Users.Count == 1 ? "" : "s")} · {admins} administrator{(admins == 1 ? "" : "s")}";
+        ApplyUserFilter();
         Select(Users.FirstOrDefault(u => u.UserId == selectedId));
         LoadSystemInfo();
         LoadBackups();

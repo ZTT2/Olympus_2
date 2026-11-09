@@ -187,9 +187,13 @@ public partial class QualityControlViewModel : PageViewModel
         SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
     }
 
+    /// <summary>True when a check is selected but nothing has been recorded for it yet.</summary>
+    [ObservableProperty] private bool _hasEmptyHistory;
+
     private void LoadHistory()
     {
         History.Clear();
+        HasEmptyHistory = false;
         if (SelectedCheck?.Check.Id is not { } id) return;
         try
         {
@@ -198,6 +202,7 @@ public partial class QualityControlViewModel : PageViewModel
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
             foreach (var r in QualityControl.History(id).AsEnumerable().Reverse().Take(60))
                 History.Add(new QcHistoryRow(r, images[r.Id].ToList(), this));
+            HasEmptyHistory = History.Count == 0;
         }
         catch (SqliteException e)
         {
