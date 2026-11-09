@@ -140,7 +140,7 @@ use the **canonical term**.
 | Standard interval | The test interval for a unit modality (12 months unless changed). | Admin › Test Intervals | table `TestIntervals` |
 | Interval override | A unit's own test interval; empty = standard interval, 0 = not scheduled. | Test interval (unit editor) | `Units.TestIntervalMonths` |
 | Due date | Last tested plus the unit's test interval. *Avoid:* next test date. | Next Due | `DueItem` |
-| Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. | Testing Status (old Dashboard label) | `DueState`, `TestSchedule.StateOf` |
+| Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. *Avoid:* Testing Status (old Dashboard label). | Due State (Dashboard) | `DueState`, `TestSchedule.StateOf` |
 | Site visit | A day's testing at one site: the units due within 30 days, most urgent first. | Plan Visit | `Models/SiteVisit.cs` |
 | Visit report | One PDF combining a day's test reports at a site. | Visit Report | `TestReportService.GenerateCombinedPdf` |
 | Schedule | The Dashboard's calendar panel of calendar tasks. *Avoid:* calendar (alone). | Schedule | `DashboardViewModel`, `CalendarDayCell` |
