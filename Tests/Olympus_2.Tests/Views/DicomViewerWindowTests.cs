@@ -16,9 +16,9 @@ public class DicomViewerWindowTests
     [Fact]
     public void InitialSize_never_exceeds_the_screen_working_area()
     {
-        // 1366 × 768 screen at 125 % scaling = 1092 × 614 device-independent pixels.
-        var (w, h) = DicomViewerWindow.InitialSize(new Size(1300, 700), new PixelSize(1366, 768), 1.25);
-        Assert.Equal(1366 / 1.25, w, 3);
-        Assert.Equal(768 / 1.25, h, 3);
+        // 1280 × 720 screen at 125 % scaling = 1024 × 576 device-independent pixels.
+        var (w, h) = DicomViewerWindow.InitialSize(new Size(1300, 700), new PixelSize(1280, 720), 1.25);
+        Assert.Equal(1280 / 1.25, w, 3);
+        Assert.Equal(720 / 1.25, h, 3);
     }
 }
