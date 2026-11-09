@@ -96,9 +96,10 @@ public partial class ShieldingDesignEditorViewModel
         // write their values back to it when they change.
         Floorplan = FloorplanModel.FromJson(design?.FloorplanData);
 
-        // The workload inputs recalculate the barriers when they change, as they did when they were the editor's own.
-        Workload = new ShieldingWorkloadViewModel();
-        Workload.Changed += (_, _) => Recalculate();
+        // The CT and nuclear medicine inputs recalculate the barriers when they change, as they did when they were
+        // the editor's own (the outside designer's record fields do not).
+        MethodInputs = new ShieldingMethodInputsViewModel();
+        MethodInputs.Changed += (_, _) => Recalculate();
         DrawingImport = new DrawingImportViewModel(
             isReadOnly: () => IsReadOnly,
             underlayWidth: () => Floorplan.UnderlayWidth,
@@ -141,16 +142,16 @@ public partial class ShieldingDesignEditorViewModel
                 ? KvpLabel(kvp)
                 : UseDistributionFits;
             TubeOutputText = design.TubeOutput?.ToString("0.######", CultureInfo.CurrentCulture);
-            Workload.HeadProceduresText = Format(design.HeadProceduresPerWeek);
-            Workload.BodyProceduresText = Format(design.BodyProceduresPerWeek);
-            Workload.HeadDlpText = Format(design.HeadDlp);
-            Workload.BodyDlpText = Format(design.BodyDlp);
-            Workload.CtContrastPercentText = Format(design.CtContrastRepeatPercent);
-            Workload.CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
-            Workload.NmHourlyCheck = design.NmHourlyCheck ?? true;
-            Workload.OutsideDesigner = design.OutsideDesigner;
-            Workload.OutsideCompany = design.OutsideCompany;
-            Workload.OutsideReportReference = design.OutsideReportReference;
+            MethodInputs.HeadProceduresText = Format(design.HeadProceduresPerWeek);
+            MethodInputs.BodyProceduresText = Format(design.BodyProceduresPerWeek);
+            MethodInputs.HeadDlpText = Format(design.HeadDlp);
+            MethodInputs.BodyDlpText = Format(design.BodyDlp);
+            MethodInputs.CtContrastPercentText = Format(design.CtContrastRepeatPercent);
+            MethodInputs.CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
+            MethodInputs.NmHourlyCheck = design.NmHourlyCheck ?? true;
+            MethodInputs.OutsideDesigner = design.OutsideDesigner;
+            MethodInputs.OutsideCompany = design.OutsideCompany;
+            MethodInputs.OutsideReportReference = design.OutsideReportReference;
             // Loading saved rows is not an edit: nothing is written back to the walls here.
             _suppressSync = true;
             try

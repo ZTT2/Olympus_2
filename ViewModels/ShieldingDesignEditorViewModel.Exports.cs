@@ -86,7 +86,7 @@ public partial class ShieldingDesignEditorViewModel
         int.TryParse(RevisionText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var r) ? r : _design.Revision;
 
     /// <summary>The design as currently entered, without changing the stored copy.</summary>
-    private ShieldingDesign CurrentDesignSnapshot()
+    internal ShieldingDesign CurrentDesignSnapshot()
     {
         if (!IsReadOnly) SyncBarriersFromFloorplan();
         return new ShieldingDesign
@@ -104,16 +104,16 @@ public partial class ShieldingDesignEditorViewModel
             WorkloadPerPatient = ParseNumber(WorkloadPerPatientText),
             BeamKvp = BeamKvp,
             TubeOutput = ParseNumber(TubeOutputText),
-            HeadProceduresPerWeek = ParseNumber(Workload.HeadProceduresText),
-            BodyProceduresPerWeek = ParseNumber(Workload.BodyProceduresText),
-            HeadDlp = ParseNumber(Workload.HeadDlpText),
-            BodyDlp = ParseNumber(Workload.BodyDlpText),
-            CtKvp = Workload.CtKvp,
-            CtContrastRepeatPercent = ParseNumber(Workload.CtContrastPercentText),
-            NmHourlyCheck = Workload.NmHourlyCheck,
-            OutsideDesigner = Workload.OutsideDesigner?.Trim(),
-            OutsideCompany = Workload.OutsideCompany?.Trim(),
-            OutsideReportReference = Workload.OutsideReportReference?.Trim(),
+            HeadProceduresPerWeek = ParseNumber(MethodInputs.HeadProceduresText),
+            BodyProceduresPerWeek = ParseNumber(MethodInputs.BodyProceduresText),
+            HeadDlp = ParseNumber(MethodInputs.HeadDlpText),
+            BodyDlp = ParseNumber(MethodInputs.BodyDlpText),
+            CtKvp = MethodInputs.CtKvp,
+            CtContrastRepeatPercent = ParseNumber(MethodInputs.CtContrastPercentText),
+            NmHourlyCheck = MethodInputs.NmHourlyCheck,
+            OutsideDesigner = MethodInputs.OutsideDesigner?.Trim(),
+            OutsideCompany = MethodInputs.OutsideCompany?.Trim(),
+            OutsideReportReference = MethodInputs.OutsideReportReference?.Trim(),
             Notes = Notes,
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate,
@@ -171,16 +171,16 @@ public partial class ShieldingDesignEditorViewModel
         _design.Notes = Notes;
         _design.BeamKvp = BeamKvp;
         _design.TubeOutput = ParseNumber(TubeOutputText);
-        _design.HeadProceduresPerWeek = ParseNumber(Workload.HeadProceduresText);
-        _design.BodyProceduresPerWeek = ParseNumber(Workload.BodyProceduresText);
-        _design.HeadDlp = ParseNumber(Workload.HeadDlpText);
-        _design.BodyDlp = ParseNumber(Workload.BodyDlpText);
-        _design.CtKvp = Workload.CtKvp;
-        _design.CtContrastRepeatPercent = ParseNumber(Workload.CtContrastPercentText);
-        _design.NmHourlyCheck = Workload.NmHourlyCheck;
-        _design.OutsideDesigner = Workload.OutsideDesigner?.Trim();
-        _design.OutsideCompany = Workload.OutsideCompany?.Trim();
-        _design.OutsideReportReference = Workload.OutsideReportReference?.Trim();
+        _design.HeadProceduresPerWeek = ParseNumber(MethodInputs.HeadProceduresText);
+        _design.BodyProceduresPerWeek = ParseNumber(MethodInputs.BodyProceduresText);
+        _design.HeadDlp = ParseNumber(MethodInputs.HeadDlpText);
+        _design.BodyDlp = ParseNumber(MethodInputs.BodyDlpText);
+        _design.CtKvp = MethodInputs.CtKvp;
+        _design.CtContrastRepeatPercent = ParseNumber(MethodInputs.CtContrastPercentText);
+        _design.NmHourlyCheck = MethodInputs.NmHourlyCheck;
+        _design.OutsideDesigner = MethodInputs.OutsideDesigner?.Trim();
+        _design.OutsideCompany = MethodInputs.OutsideCompany?.Trim();
+        _design.OutsideReportReference = MethodInputs.OutsideReportReference?.Trim();
 
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();

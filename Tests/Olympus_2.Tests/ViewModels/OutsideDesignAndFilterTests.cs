@@ -83,9 +83,9 @@ public class OutsideDesignAndFilterTests
         var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, site, unit, null, new DialogManager());
         vm.Name = "Architect's design";
         vm.CalculationMethod = ShieldingOptions.MethodOutside;
-        vm.Workload.OutsideDesigner = " J. Smith, DABR ";
-        vm.Workload.OutsideCompany = "Smith Physics";
-        vm.Workload.OutsideReportReference = "Report 24-117, 3 March 2026";
+        vm.MethodInputs.OutsideDesigner = " J. Smith, DABR ";
+        vm.MethodInputs.OutsideCompany = "Smith Physics";
+        vm.MethodInputs.OutsideReportReference = "Report 24-117, 3 March 2026";
         vm.AddBarrierCommand.Execute(null);
         var row = vm.Barriers.Single();
         row.Name = "North";
@@ -103,7 +103,7 @@ public class OutsideDesignAndFilterTests
         Assert.Equal(1.2, b.RequiredThickness!.Value, 9);
 
         var reopened = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Edit, site, unit, saved, new DialogManager());
-        Assert.Equal("Smith Physics", reopened.Workload.OutsideCompany);
+        Assert.Equal("Smith Physics", reopened.MethodInputs.OutsideCompany);
         Assert.Equal("1.2 mm Pb", reopened.Barriers.Single().RequiredByDesigner);
         Assert.True(reopened.Barriers.Single().IsOutsideMethod);
 

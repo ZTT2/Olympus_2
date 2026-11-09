@@ -22,9 +22,9 @@ public partial class ShieldingDesignEditorViewModel
 {
     /// <summary>
     /// The outside, nuclear medicine and CT workload inputs. The editor recalculates its barriers when one that feeds
-    /// the calculation changes (<see cref="ShieldingWorkloadViewModel.Changed"/>).
+    /// the calculation changes (<see cref="ShieldingMethodInputsViewModel.Changed"/>).
     /// </summary>
-    public ShieldingWorkloadViewModel Workload { get; }
+    public ShieldingMethodInputsViewModel MethodInputs { get; }
 
     // ----- Outside designs (no calculation)
     /// <summary>The design records an outside designer's specification: nothing is calculated.</summary>
@@ -81,10 +81,10 @@ public partial class ShieldingDesignEditorViewModel
         // Switching a design to CT pre-fills NCRP 147 Table 5.2 typical values where nothing is entered yet.
         if (IsCtMethod && !IsReadOnly)
         {
-            if (string.IsNullOrWhiteSpace(Workload.HeadDlpText)) Workload.HeadDlpText = Format(NcrpCtData.TypicalHeadDlp);
-            if (string.IsNullOrWhiteSpace(Workload.BodyDlpText)) Workload.BodyDlpText = Format(NcrpCtData.TypicalBodyDlp);
-            if (string.IsNullOrWhiteSpace(Workload.CtContrastPercentText)) Workload.CtContrastPercentText = Format(NcrpCtData.TypicalContrastRepeatPercent);
-            Workload.CtKvpChoice ??= KvpLabel(NcrpCtData.DefaultKvp);
+            if (string.IsNullOrWhiteSpace(MethodInputs.HeadDlpText)) MethodInputs.HeadDlpText = Format(NcrpCtData.TypicalHeadDlp);
+            if (string.IsNullOrWhiteSpace(MethodInputs.BodyDlpText)) MethodInputs.BodyDlpText = Format(NcrpCtData.TypicalBodyDlp);
+            if (string.IsNullOrWhiteSpace(MethodInputs.CtContrastPercentText)) MethodInputs.CtContrastPercentText = Format(NcrpCtData.TypicalContrastRepeatPercent);
+            MethodInputs.CtKvpChoice ??= KvpLabel(NcrpCtData.DefaultKvp);
         }
 
         foreach (var row in Barriers)

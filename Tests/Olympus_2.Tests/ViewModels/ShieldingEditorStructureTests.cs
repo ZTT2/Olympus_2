@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Reflection;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Controls;
 using Olympus_2.Data;
@@ -63,10 +62,7 @@ public class ShieldingEditorStructureTests
         return count;
     }
 
-    private static ShieldingDesign Snapshot(ShieldingDesignEditorViewModel vm) =>
-        (ShieldingDesign)typeof(ShieldingDesignEditorViewModel)
-            .GetMethod("CurrentDesignSnapshot", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .Invoke(vm, null)!;
+    private static ShieldingDesign Snapshot(ShieldingDesignEditorViewModel vm) => vm.CurrentDesignSnapshot();
 
     // ------------------------------------------------------------------ workload
 
@@ -75,13 +71,13 @@ public class ShieldingEditorStructureTests
     {
         var vm = NewEditor(CtUnit);
         var (_, row) = CtRoom(vm);
-        vm.Workload.HeadProceduresText = "100";
-        vm.Workload.BodyProceduresText = "150";
+        vm.MethodInputs.HeadProceduresText = "100";
+        vm.MethodInputs.BodyProceduresText = "150";
         var at100 = Required(row);
         Assert.Equal(CtExpected(100, 150, 1200, 550, 40, 120), at100, 9);
         Assert.Equal(1.0042, Math.Round(at100, 4));
 
-        vm.Workload.HeadProceduresText = "400";
+        vm.MethodInputs.HeadProceduresText = "400";
         var at400 = Required(row);
         Assert.NotEqual(at100, at400);
         Assert.Equal(CtExpected(400, 150, 1200, 550, 40, 120), at400, 9);
@@ -93,8 +89,8 @@ public class ShieldingEditorStructureTests
     {
         var vm = NewEditor(CtUnit);
         var (_, row) = CtRoom(vm);
-        vm.Workload.HeadProceduresText = "50";
-        vm.Workload.BodyProceduresText = "150";
+        vm.MethodInputs.HeadProceduresText = "50";
+        vm.MethodInputs.BodyProceduresText = "150";
         var last = Required(row);
         Assert.Equal(CtExpected(50, 150, 1200, 550, 40, 120), last, 9);
 
@@ -107,15 +103,15 @@ public class ShieldingEditorStructureTests
             last = now;
         }
 
-        Next(() => vm.Workload.HeadProceduresText = "80", CtExpected(80, 150, 1200, 550, 40, 120));
-        Next(() => vm.Workload.BodyProceduresText = "200", CtExpected(80, 200, 1200, 550, 40, 120));
-        Next(() => vm.Workload.HeadDlpText = "1000", CtExpected(80, 200, 1000, 550, 40, 120));
-        Next(() => vm.Workload.BodyDlpText = "700", CtExpected(80, 200, 1000, 700, 40, 120));
-        Next(() => vm.Workload.CtContrastPercentText = "10", CtExpected(80, 200, 1000, 700, 10, 120));
-        Next(() => vm.Workload.CtKvpChoice = "140 kVp", CtExpected(80, 200, 1000, 700, 10, 140));
-        Assert.Equal(140, vm.Workload.CtKvp);
+        Next(() => vm.MethodInputs.HeadProceduresText = "80", CtExpected(80, 150, 1200, 550, 40, 120));
+        Next(() => vm.MethodInputs.BodyProceduresText = "200", CtExpected(80, 200, 1200, 550, 40, 120));
+        Next(() => vm.MethodInputs.HeadDlpText = "1000", CtExpected(80, 200, 1000, 550, 40, 120));
+        Next(() => vm.MethodInputs.BodyDlpText = "700", CtExpected(80, 200, 1000, 700, 40, 120));
+        Next(() => vm.MethodInputs.CtContrastPercentText = "10", CtExpected(80, 200, 1000, 700, 10, 120));
+        Next(() => vm.MethodInputs.CtKvpChoice = "140 kVp", CtExpected(80, 200, 1000, 700, 10, 140));
+        Assert.Equal(140, vm.MethodInputs.CtKvp);
         Assert.Equal($"{CtShieldingCalculator.WeeklyKermaAt1m(80, 200, 1000, 700, 10)!.Value:0.###} mGy/wk at 1 m",
-            vm.Workload.CtWeeklyKermaDisplay);
+            vm.MethodInputs.CtWeeklyKermaDisplay);
     }
 
     [AvaloniaFact]
@@ -131,11 +127,11 @@ public class ShieldingEditorStructureTests
         vm.Floorplan.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North" });
         var row = vm.Barriers.Single();
         row.OccupancyText = "0.2";
-        Assert.True(vm.Workload.NmHourlyCheck);
+        Assert.True(vm.MethodInputs.NmHourlyCheck);
         var withHour = Required(row);
         Assert.Equal(7.7658, Math.Round(withHour, 4));
 
-        vm.Workload.NmHourlyCheck = false;
+        vm.MethodInputs.NmHourlyCheck = false;
         var without = Required(row);
         Assert.True(without < withHour);
         Assert.Equal(0, Math.Round(without, 4));                   // the weekly goal alone needs none
@@ -146,21 +142,21 @@ public class ShieldingEditorStructureTests
     {
         var vm = NewEditor(CtUnit);
         CtRoom(vm);
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.HeadProceduresText = "60"));
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.BodyProceduresText = "120"));
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.HeadDlpText = "1100"));
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.BodyDlpText = "500"));
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.CtContrastPercentText = "30"));
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.CtKvpChoice = "140 kVp"));
-        Assert.Equal(1, Recalculations(vm, () => vm.Workload.NmHourlyCheck = false));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.HeadProceduresText = "60"));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.BodyProceduresText = "120"));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.HeadDlpText = "1100"));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.BodyDlpText = "500"));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.CtContrastPercentText = "30"));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.CtKvpChoice = "140 kVp"));
+        Assert.Equal(1, Recalculations(vm, () => vm.MethodInputs.NmHourlyCheck = false));
 
         // The outside design's fields are records only: they never recalculated.
-        Assert.Equal(0, Recalculations(vm, () => vm.Workload.OutsideDesigner = "J. Smith"));
-        Assert.Equal(0, Recalculations(vm, () => vm.Workload.OutsideCompany = "Smith Physics"));
-        Assert.Equal(0, Recalculations(vm, () => vm.Workload.OutsideReportReference = "Report 1"));
+        Assert.Equal(0, Recalculations(vm, () => vm.MethodInputs.OutsideDesigner = "J. Smith"));
+        Assert.Equal(0, Recalculations(vm, () => vm.MethodInputs.OutsideCompany = "Smith Physics"));
+        Assert.Equal(0, Recalculations(vm, () => vm.MethodInputs.OutsideReportReference = "Report 1"));
 
         // Setting the same value again is not a change.
-        Assert.Equal(0, Recalculations(vm, () => vm.Workload.HeadProceduresText = "60"));
+        Assert.Equal(0, Recalculations(vm, () => vm.MethodInputs.HeadProceduresText = "60"));
     }
 
     [AvaloniaFact]
@@ -168,15 +164,15 @@ public class ShieldingEditorStructureTests
     {
         var vm = NewEditor(CtUnit);
         vm.Name = "CT room";
-        vm.Workload.HeadProceduresText = "many";
+        vm.MethodInputs.HeadProceduresText = "many";
         vm.SaveCommand.Execute(null);
         Assert.Equal("Head procedures per week must be a non-negative number.", vm.ValidationMessage);
-        vm.Workload.HeadProceduresText = "40";
-        vm.Workload.BodyProceduresText = "-1";
+        vm.MethodInputs.HeadProceduresText = "40";
+        vm.MethodInputs.BodyProceduresText = "-1";
         vm.SaveCommand.Execute(null);
         Assert.Equal("Body procedures per week must be a non-negative number.", vm.ValidationMessage);
-        vm.Workload.BodyProceduresText = "100";
-        vm.Workload.BodyDlpText = "x";
+        vm.MethodInputs.BodyProceduresText = "100";
+        vm.MethodInputs.BodyDlpText = "x";
         vm.SaveCommand.Execute(null);
         Assert.Equal("Body DLP must be a non-negative number.", vm.ValidationMessage);
     }
@@ -191,16 +187,16 @@ public class ShieldingEditorStructureTests
         GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
         var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, site, unit, null, new DialogManager());
         vm.Name = "CT room";
-        vm.Workload.HeadProceduresText = "35";
-        vm.Workload.BodyProceduresText = "125";
-        vm.Workload.HeadDlpText = "1150";
-        vm.Workload.BodyDlpText = "620";
-        vm.Workload.CtContrastPercentText = "15";
-        vm.Workload.CtKvpChoice = "140 kVp";
-        vm.Workload.NmHourlyCheck = false;
-        vm.Workload.OutsideDesigner = " J. Smith, DABR ";
-        vm.Workload.OutsideCompany = "Smith Physics";
-        vm.Workload.OutsideReportReference = "Report 24-117";
+        vm.MethodInputs.HeadProceduresText = "35";
+        vm.MethodInputs.BodyProceduresText = "125";
+        vm.MethodInputs.HeadDlpText = "1150";
+        vm.MethodInputs.BodyDlpText = "620";
+        vm.MethodInputs.CtContrastPercentText = "15";
+        vm.MethodInputs.CtKvpChoice = "140 kVp";
+        vm.MethodInputs.NmHourlyCheck = false;
+        vm.MethodInputs.OutsideDesigner = " J. Smith, DABR ";
+        vm.MethodInputs.OutsideCompany = "Smith Physics";
+        vm.MethodInputs.OutsideReportReference = "Report 24-117";
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
         var saved = ShieldingManager.GetDesign(Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id)).DesignID)!;
@@ -212,13 +208,13 @@ public class ShieldingEditorStructureTests
 
         var reopened = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Edit, site, unit, saved, new DialogManager());
         Assert.Equal(("35", "125", "1150", "620", "15", "140 kVp", 140),
-            (reopened.Workload.HeadProceduresText, reopened.Workload.BodyProceduresText, reopened.Workload.HeadDlpText, reopened.Workload.BodyDlpText,
-                reopened.Workload.CtContrastPercentText, reopened.Workload.CtKvpChoice, reopened.Workload.CtKvp));
-        Assert.Equal(vm.Workload.CtWeeklyKermaDisplay, reopened.Workload.CtWeeklyKermaDisplay);
-        Assert.False(reopened.Workload.NmHourlyCheck);
+            (reopened.MethodInputs.HeadProceduresText, reopened.MethodInputs.BodyProceduresText, reopened.MethodInputs.HeadDlpText, reopened.MethodInputs.BodyDlpText,
+                reopened.MethodInputs.CtContrastPercentText, reopened.MethodInputs.CtKvpChoice, reopened.MethodInputs.CtKvp));
+        Assert.Equal(vm.MethodInputs.CtWeeklyKermaDisplay, reopened.MethodInputs.CtWeeklyKermaDisplay);
+        Assert.False(reopened.MethodInputs.NmHourlyCheck);
         Assert.Equal(("J. Smith, DABR", "Smith Physics", "Report 24-117"),
-            (reopened.Workload.OutsideDesigner, reopened.Workload.OutsideCompany, reopened.Workload.OutsideReportReference));
-        Assert.Equal(vm.Workload.CtKvpOptions, reopened.Workload.CtKvpOptions);
+            (reopened.MethodInputs.OutsideDesigner, reopened.MethodInputs.OutsideCompany, reopened.MethodInputs.OutsideReportReference));
+        Assert.Equal(NcrpCtData.KvpValues.Select(k => $"{k} kVp"), reopened.MethodInputs.CtKvpOptions);
     }
 
     [AvaloniaFact]
@@ -227,19 +223,22 @@ public class ShieldingEditorStructureTests
         var vm = NewEditor(CtUnit);
         var (_, row) = CtRoom(vm);
         vm.Name = "CT room";
-        vm.Workload.HeadProceduresText = "45";
-        vm.Workload.BodyProceduresText = "170";
-        vm.Workload.HeadDlpText = "1100";
-        vm.Workload.BodyDlpText = "600";
-        vm.Workload.CtContrastPercentText = "20";
-        vm.Workload.CtKvpChoice = "140 kVp";
-        vm.Workload.NmHourlyCheck = false;
-        vm.Workload.OutsideDesigner = " A. Designer ";
+        vm.MethodInputs.HeadProceduresText = "45";
+        vm.MethodInputs.BodyProceduresText = "170";
+        vm.MethodInputs.HeadDlpText = "1100";
+        vm.MethodInputs.BodyDlpText = "600";
+        vm.MethodInputs.CtContrastPercentText = "20";
+        vm.MethodInputs.CtKvpChoice = "140 kVp";
+        vm.MethodInputs.NmHourlyCheck = false;
+        vm.MethodInputs.OutsideDesigner = " A. Designer ";
+        vm.MethodInputs.OutsideCompany = " Designer Physics ";
+        vm.MethodInputs.OutsideReportReference = " Report 9 ";
 
         var design = Snapshot(vm);
-        Assert.Equal((45.0, 170.0, 1100.0, 600.0, 140, 20.0, false, "A. Designer"),
+        Assert.Equal((45.0, 170.0, 1100.0, 600.0, 140, 20.0, false, "A. Designer", "Designer Physics", "Report 9"),
             (design.HeadProceduresPerWeek!.Value, design.BodyProceduresPerWeek!.Value, design.HeadDlp!.Value, design.BodyDlp!.Value,
-                design.CtKvp!.Value, design.CtContrastRepeatPercent!.Value, design.NmHourlyCheck!.Value, design.OutsideDesigner));
+                design.CtKvp!.Value, design.CtContrastRepeatPercent!.Value, design.NmHourlyCheck!.Value, design.OutsideDesigner,
+                design.OutsideCompany, design.OutsideReportReference));
 
         var report = ShieldingReportService.CalculateBarrier(design, design.Barriers.Single(), vm.Floorplan);
         Assert.Equal(Required(row), report.RequiredThickness!.Value, 9);
@@ -250,10 +249,10 @@ public class ShieldingEditorStructureTests
     public void Switching_to_ct_fills_the_typical_values_only_where_blank()
     {
         var vm = NewEditor(XrayUnit);
-        Assert.Null(vm.Workload.HeadDlpText);
-        vm.Workload.BodyDlpText = "700";
+        Assert.Null(vm.MethodInputs.HeadDlpText);
+        vm.MethodInputs.BodyDlpText = "700";
         vm.CalculationMethod = ShieldingOptions.MethodCt;
-        Assert.Equal(("1200", "700", "40", "120 kVp"), (vm.Workload.HeadDlpText, vm.Workload.BodyDlpText, vm.Workload.CtContrastPercentText, vm.Workload.CtKvpChoice));
+        Assert.Equal(("1200", "700", "40", "120 kVp"), (vm.MethodInputs.HeadDlpText, vm.MethodInputs.BodyDlpText, vm.MethodInputs.CtContrastPercentText, vm.MethodInputs.CtKvpChoice));
     }
 
     // ------------------------------------------------------------------ drawing import: Set Scale

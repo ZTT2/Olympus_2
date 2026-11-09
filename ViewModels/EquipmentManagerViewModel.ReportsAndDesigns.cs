@@ -1,18 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
-using Avalonia.Controls;
-using Avalonia.Media.Imaging;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Olympus_2.Data;
 using Olympus_2.Models;
-using Olympus_2.Services;
-using Olympus_2.Views;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -44,7 +32,7 @@ public partial class EquipmentManagerViewModel
     {
         if (SelectedUnitTabIndex == ReportsTabIndex) ReportsTab.Load(unit);
         else ReportsTab.SetUnit(unit);
-        if (SelectedUnitTabIndex == DesignsTabIndex) DesignsTab.Load(unit);
+        if (DesignsTabIndex >= 0 && SelectedUnitTabIndex == DesignsTabIndex) DesignsTab.Load(unit);
         else DesignsTab.SetUnit(unit);
     }
 

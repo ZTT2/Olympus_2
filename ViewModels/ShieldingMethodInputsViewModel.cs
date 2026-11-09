@@ -3,17 +3,17 @@ using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Data;
-using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The shielding design editor's workload inputs for outside designs, nuclear medicine (TG-108) and CT (NCRP 147 DLP
-/// method). The editor reads them for the barrier calculation, the saved design and the report, and recalculates its
-/// barriers on <see cref="Changed"/>.
+/// The shielding design editor's inputs that belong to one calculation method: the outside designer's record, the
+/// nuclear medicine (TG-108) hourly check, and the CT workload (NCRP 147 DLP method). The radiographic workload stays
+/// on the editor. The editor reads these for the barrier calculation, the saved design and the report, and
+/// recalculates its barriers on <see cref="Changed"/>.
 /// </summary>
-public sealed partial class ShieldingWorkloadViewModel : ViewModelBase
+public sealed partial class ShieldingMethodInputsViewModel : ViewModelBase
 {
     /// <summary>
     /// Raised when an input of the nuclear medicine or CT calculation changes, before its own PropertyChanged, so

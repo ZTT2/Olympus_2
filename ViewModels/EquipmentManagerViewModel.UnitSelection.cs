@@ -37,7 +37,7 @@ public partial class EquipmentManagerViewModel
     {
         Testing.ActiveTab = value;
         if (value == ReportsTabIndex) ReportsTab.EnsureLoaded();
-        if (value == DesignsTabIndex) DesignsTab.EnsureLoaded();
+        if (DesignsTabIndex >= 0 && value == DesignsTabIndex) DesignsTab.EnsureLoaded();   // -1: this page has no Designs tab
     }
 
     /// <summary>What the Details tab shows about the selected unit; null when no unit is selected.</summary>
@@ -126,7 +126,9 @@ public partial class EquipmentManagerViewModel
     }
 
     /// <summary>Width the unit and site photos are decoded to (they are shown much smaller).</summary>
-    private const int PhotoWidth = 400;
+    // The photo box is 280 px high and fills it (UniformToFill): a landscape photo at 200% display scaling needs
+    // about 750 px of width to stay sharp.
+    private const int PhotoWidth = 960;
 
     private int _unitPhotoVersion;
 

@@ -114,33 +114,33 @@
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 40"
                                          shadUi:ControlAssist.Label="Head Procedures per Week"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.HeadProceduresText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.HeadProceduresText}" />
                                 <TextBox Grid.Column="1" PlaceholderText="1200"
                                          shadUi:ControlAssist.Label="Head DLP per Procedure (mGy·cm)"
                                          ToolTip.Tip="NCRP 147 Table 5.2 typical head DLP: 1200 mGy·cm (CTDIvol 60 mGy × 20 cm)"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.HeadDlpText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.HeadDlpText}" />
                                 <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
                                           shadUi:ControlAssist.Label="CT kVp (transmission fits)"
                                           IsEnabled="{Binding IsEditable}"
-                                          ItemsSource="{Binding Workload.CtKvpOptions}"
-                                          SelectedItem="{Binding Workload.CtKvpChoice}" />
+                                          ItemsSource="{Binding MethodInputs.CtKvpOptions}"
+                                          SelectedItem="{Binding MethodInputs.CtKvpChoice}" />
                             </Grid>
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 160"
                                          shadUi:ControlAssist.Label="Body Procedures per Week"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.BodyProceduresText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.BodyProceduresText}" />
                                 <TextBox Grid.Column="1" PlaceholderText="550"
                                          shadUi:ControlAssist.Label="Body DLP per Procedure (mGy·cm)"
                                          ToolTip.Tip="NCRP 147 Table 5.2 typical body DLP: 550 mGy·cm (chest, abdomen, pelvis average)"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.BodyDlpText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.BodyDlpText}" />
                                 <TextBox Grid.Column="2" PlaceholderText="40"
                                          shadUi:ControlAssist.Label="Scanned With and Without Contrast (%)"
                                          ToolTip.Tip="Share of procedures repeated with contrast. NCRP 147's example uses 40 %, which multiplies the kerma by 1.4."
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.CtContrastPercentText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.CtContrastPercentText}" />
                             </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="FieldLabel" Text="Secondary kerma" />
-                                <TextBlock Classes="FieldValue" Text="{Binding Workload.CtWeeklyKermaDisplay}" />
+                                <TextBlock Classes="FieldValue" Text="{Binding MethodInputs.CtWeeklyKermaDisplay}" />
                             </StackPanel>
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="K¹sec = κ·DLP per procedure (κ_head 9×10⁻⁵ cm⁻¹; κ_body 3×10⁻⁴ cm⁻¹ × 1.2). Distances run from the CT isocentre. Lead and concrete use the NCRP 147 CT-scatter fits." />
@@ -152,13 +152,13 @@
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. J. Smith, DABR"
                                          shadUi:ControlAssist.Label="Outside Designer"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.OutsideDesigner}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.OutsideDesigner}" />
                                 <TextBox Grid.Column="1" PlaceholderText="Company or practice"
                                          shadUi:ControlAssist.Label="Company"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.OutsideCompany}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.OutsideCompany}" />
                                 <TextBox Grid.Column="2" PlaceholderText="Report title, number or date"
                                          shadUi:ControlAssist.Label="Design Report"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.OutsideReportReference}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding MethodInputs.OutsideReportReference}" />
                             </Grid>
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="Record each barrier's Specified shielding and the Required shielding from the outside report. Nothing is calculated; Additional compares Required with Existing." />
@@ -169,7 +169,7 @@
                             <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE (AAPM TG-108 METHOD)" />
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="The workload is entered on each source location on the Floorplan tab: nuclide, activity per patient, patients per week, the delay before arriving and the time spent there. Every barrier adds up all its source locations, each through its own nuclide's transmission curve. Design goals are in mSv/week." />
-                            <CheckBox IsEnabled="{Binding IsEditable}" IsChecked="{Binding Workload.NmHourlyCheck}"
+                            <CheckBox IsEnabled="{Binding IsEditable}" IsChecked="{Binding MethodInputs.NmHourlyCheck}"
                                       Content="Also limit uncontrolled areas to 0.02 mSv in any one hour"
                                       ToolTip.Tip="Each source location's busiest hour (its first hour, one patient at a time), summed, must stay under 0.02 mSv behind the barrier. No occupancy factor is applied." />
                         </StackPanel>
