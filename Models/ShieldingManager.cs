@@ -49,7 +49,7 @@ public class ShieldingManager
                                 CREATE INDEX IF NOT EXISTS IX_ShieldingBarriers_DesignID ON ShieldingBarriers(DesignID);
                                 """;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         foreach (var sql in new[] { designsSql, barriersSql, indexSql })
         {
             using var command = connection.CreateCommand();
@@ -108,7 +108,7 @@ public class ShieldingManager
         var designs = new List<ShieldingDesign>();
         if (unitId is null) return designs;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                                   SELECT * FROM ShieldingDesigns
@@ -126,7 +126,7 @@ public class ShieldingManager
     public Dictionary<int, int> GetDesignCountsByUnit()
     {
         var counts = new Dictionary<int, int>();
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT UnitID, COUNT(*) FROM ShieldingDesigns GROUP BY UnitID";
         using var reader = command.ExecuteReader();
@@ -140,7 +140,7 @@ public class ShieldingManager
     {
         if (designId is null) return null;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         ShieldingDesign? design = null;
         using (var command = connection.CreateCommand())
         {
@@ -193,7 +193,7 @@ public class ShieldingManager
     public int AddDesign(ShieldingDesign design)
     {
         ClientAccess.EnsureCanEdit();
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
 
         var now = DateTime.UtcNow;
@@ -233,7 +233,7 @@ public class ShieldingManager
         ClientAccess.EnsureCanEdit();
 
         var before = GetDesign(design.DesignID);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         design.ModifiedDate = DateTime.UtcNow;
 
@@ -299,7 +299,7 @@ public class ShieldingManager
         if (designId is null) return;
         ClientAccess.EnsureCanEdit();
         var afterCommit = new List<Action>();
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         DeleteDesign(transaction, designId.Value, afterCommit);
         transaction.Commit();
@@ -355,12 +355,6 @@ public class ShieldingManager
 
     // ---------------------------------------------------------------- helpers
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 
     private static void WriteBarriers(SqliteConnection connection, SqliteTransaction transaction, ShieldingDesign design)
     {

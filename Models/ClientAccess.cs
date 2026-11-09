@@ -21,7 +21,7 @@ public class ClientAccess
 {
     public void CreateTables()
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                               CREATE TABLE IF NOT EXISTS ClientSites (
@@ -37,7 +37,7 @@ public class ClientAccess
     {
         var ids = new HashSet<int>();
         if (userId is null) return ids;
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT SiteID FROM ClientSites WHERE UserID = $user";
         command.Parameters.AddWithValue("$user", userId);
@@ -50,7 +50,7 @@ public class ClientAccess
     public Dictionary<int, int> CountSitesByUser()
     {
         var counts = new Dictionary<int, int>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT UserID, COUNT(*) FROM ClientSites GROUP BY UserID";
         using var reader = command.ExecuteReader();
@@ -64,7 +64,7 @@ public class ClientAccess
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         EnsureAdministrator("Only an administrator can assign sites to client accounts.");
 
-        using var connection = Open();
+        using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         using (var delete = connection.CreateCommand())
         {
@@ -152,12 +152,6 @@ public class ClientAccess
         }
     }
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 }
 
 /// <summary>A report file attached to a unit (survey, acceptance test, service report …).</summary>
@@ -203,7 +197,7 @@ public class UnitReportManager
 {
     public void CreateTables()
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                               CREATE TABLE IF NOT EXISTS UnitReports (
@@ -225,7 +219,7 @@ public class UnitReportManager
     {
         var reports = new List<UnitReport>();
         if (unitId is null) return reports;
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                               SELECT ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate
@@ -254,7 +248,7 @@ public class UnitReportManager
     public Dictionary<int, int> CountReportsByUnit()
     {
         var counts = new Dictionary<int, int>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT UnitID, COUNT(*) FROM UnitReports GROUP BY UnitID";
         using var reader = command.ExecuteReader();
@@ -284,7 +278,7 @@ public class UnitReportManager
 
         try
         {
-            using var connection = Open();
+            using var connection = Db.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
                                   INSERT INTO UnitReports (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate)
@@ -314,7 +308,7 @@ public class UnitReportManager
     {
         ClientAccess.EnsureCanEdit();
         if (report.Id is null) return;
-        using (var connection = Open())
+        using (var connection = Db.Open())
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "DELETE FROM UnitReports WHERE ID = $id";
@@ -362,10 +356,4 @@ public class UnitReportManager
             ? d
             : null;
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 }

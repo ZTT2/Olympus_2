@@ -81,7 +81,7 @@ public static class GlobalSearch
             {
                 if (!unitsById.TryGetValue(s.UnitId, out var unit)) continue;
                 if (!canSeeDrafts && s.Status != TestSession.Complete) continue;
-                var date = s.Date?.ToString("yyyy-MM-dd") ?? "";
+                var date = s.Date?.ToIsoDay() ?? "";
                 index.Entries.Add((new SearchHit(SearchHit.Test, $"{s.Type} · {date}",
                         $"{ExportService.UnitLabel(unit)} · S/N {unit.SerialNumber} · {s.Status}{(s.Result is null ? "" : " · " + s.Result)}",
                         s.Id, unit.SiteID, unit.id),

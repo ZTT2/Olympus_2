@@ -132,6 +132,15 @@ public static class Db
     public static bool TableExists(SqliteConnection connection, string table) =>
         ScalarLong(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $n", ("$n", table)) > 0;
 
+    /// <summary>The number of rows in a table. The name is checked against the database's own table list, so it can't carry SQL.</summary>
+    /// <exception cref="ArgumentException">There is no table of that name.</exception>
+    public static long CountRows(string table)
+    {
+        using var connection = Open();
+        if (!TableExists(connection, table)) throw new ArgumentException($"No table named '{table}'.", nameof(table));
+        return ScalarLong(connection, $"SELECT COUNT(*) FROM \"{table}\"");
+    }
+
     /// <summary>True when the table has the column (used by schema migrations).</summary>
     public static bool HasColumn(SqliteConnection connection, string table, string column)
     {
