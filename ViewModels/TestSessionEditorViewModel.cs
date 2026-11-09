@@ -377,7 +377,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     [ObservableProperty] private int _failCount;
     [ObservableProperty] private int _incompleteCount;
     [ObservableProperty] private int _notPerformedCount;
-    [ObservableProperty] private string _overallResult = TestStatus.Incomplete;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallIsPass), nameof(OverallIsFail), nameof(OverallIsIncomplete))]
+    private string _overallResult = TestStatus.Incomplete;
+
+    public bool OverallIsPass => OverallResult == TestStatus.Pass;
+    public bool OverallIsFail => OverallResult == TestStatus.Fail;
+    public bool OverallIsIncomplete => !OverallIsPass && !OverallIsFail;
 
     public string ProgressText => $"{Tests.Count - IncompleteCount} of {Tests.Count} tests done";
 
@@ -825,8 +830,19 @@ public sealed partial class InstrumentChoiceViewModel : ObservableObject
 
     partial void OnIsSelectedChanged(bool value) => _owner.InstrumentsChanged();
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelect))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelect), nameof(IsPending))]
     private bool _isExpired;
+
+    /// <summary>Calibration due within <see cref="TestInstrument.DueSoonDays"/> days of the test date.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsPending))]
+    private bool _isDueSoon;
+
+    /// <summary>Calibration valid on the test date and not due soon.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsPending))]
+    private bool _isCurrent;
+
+    /// <summary>No calibration due date recorded (shown neutral).</summary>
+    public bool IsPending => !IsExpired && !IsDueSoon && !IsCurrent;
 
     [ObservableProperty] private string _statusText = string.Empty;
 
@@ -839,6 +855,8 @@ public sealed partial class InstrumentChoiceViewModel : ObservableObject
         var due = Snapshot.CalibrationDue;
         var state = TestInstrument.StateOf(due, testDate);
         IsExpired = state == CalibrationState.Expired;
+        IsDueSoon = state == CalibrationState.DueSoon;
+        IsCurrent = state == CalibrationState.Current;
         StatusText = TestInstrument.StateText(state, due, testDate) + (IsExpired ? " (before the test date)" : "");
     }
 

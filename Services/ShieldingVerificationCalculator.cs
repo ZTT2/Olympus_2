@@ -129,12 +129,16 @@ public static class ShieldingVerificationCalculator
         return null;
     }
 
-    /// <summary>The check source's activity on the survey date, MBq (decay-corrected from its reference date).</summary>
+    /// <summary>The check source's activity at the survey moment, MBq (decay-corrected from its reference moment).</summary>
     public static double? DecayCorrectedActivityMBq(ShieldingVerification v)
     {
         if (v.SourceActivityMBq is not { } a) return null;
-        if (v.SourceReferenceDate is not { } reference) return a;
-        return RadionuclideDataService.Get(v.SourceNuclide) is { } n ? n.ActivityAt(a, reference, v.Date) : null;
+        if (v.SourceReferenceMoment is not { } reference) return a;
+        if (RadionuclideDataService.Get(v.SourceNuclide) is not { } n) return null;
+        // Both times, or the old date-only calculation (no time zone, no partial-day shift).
+        return v.SourceReferenceTime is not null && v.SurveyTime is not null
+            ? n.ActivityAt(a, reference, v.SurveyMoment)
+            : n.ActivityAtDay(a, v.SourceReferenceDate!.Value, v.Date);
     }
 
     /// <summary>
@@ -184,6 +188,9 @@ public static class ShieldingVerificationCalculator
 
         if (v.MeterMaxReading is { } max && max > 0 && (open > max || shielded > max))
             warnings.Add("A reading is above the meter's maximum");
+
+        if (v.IsCheckSource && ReferenceTimes.DayOnlyProblem(v.SourceNuclide, v.SourceReferenceDate, v.SourceReferenceTime, v.SurveyTime) is { } dayOnly)
+            warnings.Add(dayOnly);
 
         var background = p.PointBackground ?? v.Background ?? 0;
         var netOpen = open - background;

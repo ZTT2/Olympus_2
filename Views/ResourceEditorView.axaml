@@ -23,9 +23,9 @@
             <!-- File -->
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="FILE" />
-                <Border Classes="PhotoFrame" Padding="14,10">
+                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <LucideIcon Grid.Column="0" Kind="FileText" Size="22"
+                        <LucideIcon Grid.Column="0" Kind="FileText" Size="{DynamicResource IconSizeMd}"
                                     Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />

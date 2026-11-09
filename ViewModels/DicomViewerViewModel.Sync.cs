@@ -24,6 +24,11 @@ public sealed partial class DicomViewerViewModel
     /// <summary>Columns of the pane grid: one pane fills the page, two sit side by side, four make a 2 × 2 grid.</summary>
     public int PaneColumns => Layout == 1 ? 1 : 2;
 
+    /// <summary>Which layout button is current, for the selected style in the toolbar.</summary>
+    public bool IsLayout1 => Layout == 1;
+    public bool IsLayout2 => Layout == 2;
+    public bool IsLayout4 => Layout == 4;
+
     partial void OnLayoutChanged(int value)
     {
         var count = value is 1 or 2 or 4 ? value : 1;
@@ -43,6 +48,9 @@ public sealed partial class DicomViewerViewModel
         }
         if (!Panes.Contains(ActivePane)) ActivePane = Panes[0];
         OnPropertyChanged(nameof(PaneColumns));
+        OnPropertyChanged(nameof(IsLayout1));
+        OnPropertyChanged(nameof(IsLayout2));
+        OnPropertyChanged(nameof(IsLayout4));
     }
 
     [RelayCommand]
