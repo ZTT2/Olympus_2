@@ -364,7 +364,7 @@ public static class ReferenceDataManager
             }
             catch (Exception e)
             {
-                Console.WriteLine($"[Olympus] Could not delete resource file '{file}': {e.Message}");
+                Services.LogService.Error($"Could not delete resource file '{file}'", e);
             }
         }
     }

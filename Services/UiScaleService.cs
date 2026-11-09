@@ -77,7 +77,7 @@ public static class UiScaleService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not save {SettingsPath}: {e.Message}");
+            LogService.Error($"Could not save {SettingsPath}", e);
             ok = false;
         }
 
@@ -188,7 +188,7 @@ public static class UiScaleService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not read {path}, using defaults: {e.Message}");
+            LogService.Warn($"Could not read {path}, using defaults", e);
             return new DisplaySettings();
         }
     }

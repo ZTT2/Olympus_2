@@ -342,7 +342,7 @@ public static class ShieldingManager
             {
                 if (GlobalConfig.ResolveAssetPath(path) is not { } file) return;
                 try { System.IO.File.Delete(file); }
-                catch (Exception e) { Console.WriteLine($"[Olympus] Could not delete {file}: {e.Message}"); }
+                catch (Exception e) { Services.LogService.Error($"Could not delete {file}", e); }
             });
 
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ShieldingBarriers WHERE DesignID=$id", ("$id", designId));

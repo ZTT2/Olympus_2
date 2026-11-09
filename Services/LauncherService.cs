@@ -63,7 +63,7 @@ public static class LauncherService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not open '{target}': {e.Message}");
+            LogService.Error($"Could not open '{target}'", e);
             return false;
         }
     }

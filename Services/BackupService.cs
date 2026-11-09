@@ -109,7 +109,7 @@ public static class BackupService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Using default backup settings ({SettingsFileName} unreadable: {e.Message})");
+            LogService.Warn($"Using default backup settings ({SettingsFileName} unreadable)", e);
         }
 
         return new BackupSettings();
@@ -133,7 +133,7 @@ public static class BackupService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not save {SettingsPath}: {e.Message}");
+            LogService.Error($"Could not save {SettingsPath}", e);
             return false;
         }
     }

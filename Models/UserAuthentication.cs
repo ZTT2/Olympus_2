@@ -56,7 +56,7 @@ public static class UserAuthentication
         }
         catch (SqliteException e)
         {
-            Console.WriteLine(e.Message);
+            Services.LogService.Error("The sign-in password check failed", e);
             return SignInResult.Failed;
         }
 

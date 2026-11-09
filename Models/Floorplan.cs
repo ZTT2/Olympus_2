@@ -75,7 +75,7 @@ public partial class FloorplanModel : ObservableObject
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not read floorplan data: {e.Message}");
+            Services.LogService.Error("Could not read floorplan data", e);
             return new FloorplanModel();
         }
     }
