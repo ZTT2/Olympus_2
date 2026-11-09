@@ -230,8 +230,8 @@ public static class SuiteResolver
 
         if (topLevel && Find(patch, "inputOrder") is { } orderKey && patch[orderKey] is JsonArray order && target["inputs"] is JsonArray inputs)
         {
-            var ids = order.Select(n => n?.GetValue<string>()).Where(s => s != null).ToList();
-            var items = inputs.Select(n => n!.AsObject()).ToList();
+            var ids = order.Select(n => (n as JsonValue)?.TryGetValue<string>(out var s) == true ? s : null).Where(s => s != null).ToList();
+            var items = inputs.OfType<JsonObject>().ToList();
             var ordered = new List<JsonObject>();
             foreach (var oid in ids)
             {
