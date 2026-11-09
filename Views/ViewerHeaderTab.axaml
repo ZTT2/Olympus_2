@@ -13,6 +13,11 @@
         <Style Selector="ListBox#TagRows > ListBoxItem:selected SelectableTextBlock.FullValue">
             <Setter Property="IsVisible" Value="True" />
         </Style>
+        <!-- One compact line per tag -->
+        <Style Selector="ListBox#TagRows > ListBoxItem">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
     </UserControl.Styles>
 
     <!-- The side panel's Header tab: the header summary of the slice shown, or the tag list. The page's data context flows in. -->
@@ -85,8 +90,8 @@
                     <DataTemplate DataType="vm:HeaderTagItem">
                         <StackPanel Spacing="{DynamicResource SpaceXs}"
                                     Margin="{Binding Row.Depth, Converter={x:Static views:ViewerHeaderTab.DepthIndent}}">
-                            <Grid ColumnDefinitions="Auto,Auto,2*,3*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <Panel Width="28">
+                            <Grid ColumnDefinitions="Auto,Auto,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Panel Width="24">
                                     <Button Classes="Ghost IconButton" IsVisible="{Binding Row.IsSequence}"
                                             ToolTip.Tip="Show or hide the items of this sequence"
                                             Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).ToggleHeaderSequenceCommand}"
@@ -100,7 +105,7 @@
                                 <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
                                            FontFamily="Cascadia Mono, Consolas, Menlo, monospace" Text="{Binding Row.Tag}" />
                                 <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" Text="{Binding Row.Name}" />
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Row.Name}" ToolTip.Tip="{Binding Row.Name}" />
                                 <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" Text="{Binding Row.Value}"
                                            Classes.Hint="{Binding Row.IsBinary}"

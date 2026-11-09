@@ -163,6 +163,25 @@ public class ImageTextLayoutTests
         Assert.Single(p.Leaders);
     }
 
+    [Theory]
+    [InlineData(135, 230)]   // four panes in a 720 px viewer window
+    [InlineData(199, 400)]
+    [InlineData(230, 400)]   // not tiny, but the position line leaves the title less than its minimum
+    public void In_a_small_pane_the_title_stops_before_the_slice_counter(double width, double height)
+    {
+        var p = Plan(Content(), width, height, new[] { Req(new TextRect(40, 80, 30, 30)) });
+        Assert.NotNull(p.TopRight);
+        if (p.TopLeft is { } title) Assert.True(title.Box.Right + 12 <= p.TopRight!.Box.X + 0.5, $"title ends {title.Box.Right}, counter starts {p.TopRight.Box.X}");
+    }
+
+    [Fact]
+    public void A_tiny_pane_has_no_measurement_labels()
+    {
+        var p = Plan(Content(), 135, 230, new[] { Req(new TextRect(40, 80, 30, 30)) });
+        Assert.Null(Assert.Single(p.Labels));
+        Assert.Empty(p.Leaders);
+    }
+
     [Fact]
     public void Second_label_avoids_the_first()
     {

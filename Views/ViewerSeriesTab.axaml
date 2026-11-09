@@ -44,7 +44,7 @@
                  DoubleTapped="OnSeriesDoubleTapped" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ImportedSeriesItem">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="3,*" ColumnSpacing="{DynamicResource SpaceSm}">
                         <!-- Accent left edge: the series in the active pane -->
                         <Rectangle Classes="PickerCurrentEdge">
                             <Rectangle.IsVisible>

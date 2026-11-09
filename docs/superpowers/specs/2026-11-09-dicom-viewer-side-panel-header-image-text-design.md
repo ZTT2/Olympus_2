@@ -371,7 +371,7 @@ the properties the corner text depends on). `ReportImages` builds one for each r
   ("N / N"), so it does not change width while slices change.
 - **Narrow panes.** If the left and right blocks of a row would come within 12 px of each other, or
   top and bottom blocks would overlap, these steps are applied in order until they fit:
-  1. Trim the title with an ellipsis, down to 96 px.
+  1. Trim the title with an ellipsis, down to 96 px (further only when the slice counter leaves less room, so the two never touch).
   2. Remove technique lines: 3 → 2 → 1 → none.
   3. Remove the preset name.
   4. Hide the scale bar.
@@ -432,7 +432,7 @@ annotations and existing tests use them).
 - **Leader line:** when the label is not at the first place, a 1 px line in the shape's colour, with
   the under-stroke, from the label's nearest edge to the nearest point of `B`.
 - A shape wholly outside the pane has no label.
-- **Small panes:** in a pane narrower than 320 px a label is its name (if any) and its first value
+- **Small panes:** a tiny pane (§6.2 step 6) has no measurement labels, only the shapes. In a pane narrower than 320 px a label is its name (if any) and its first value
   line.
 - **Probe:** `OverlayCross` is drawn in screen pixels: four 6 px arms with a 2 px gap at the centre,
   so the probed pixel stays visible at any zoom. In exports the lengths are multiplied by the scale.

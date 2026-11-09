@@ -150,7 +150,8 @@ public static class ImageTextLayout
             var leaders = new List<LeaderPlan>();
             if (labels != null)
                 foreach (var req in labels)
-                    labelPlans.Add(BuildLabel(req, obstacles, leaders));
+                    // A tiny pane has no room for measurement labels: the shapes stay, the values are in the side panel.
+                    labelPlans.Add(_st.Tiny ? null : BuildLabel(req, obstacles, leaders));
 
             return new ImageTextPlan
             {
@@ -321,7 +322,9 @@ public static class ImageTextLayout
                 {
                     if (c.TL == null || c.TR == null || string.IsNullOrEmpty(_c.Title)) return false;
                     double avail = c.TR.Box.X - _gap - _inset - 2 * _padX;
-                    double newMax = Math.Max(MinTitleWidth * _u, avail);
+                    // Down to the minimum title width while there is room for it; below it only when the
+                    // slice counter leaves less, so the two never run into each other.
+                    double newMax = avail >= MinTitleWidth * _u ? avail : Math.Max(24 * _u, avail);
                     if (_st.TitleMax is double cur && cur <= newMax) return false;
                     if (_m(_c.Title, _s13, true).Item1 <= newMax) return false;
                     _st.TitleMax = newMax;
