@@ -23,7 +23,7 @@
             </StackPanel>
         </shadUi:Card.Header>
 
-        <ScrollViewer Height="440" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
                 <TextBlock Classes="Hint" IsVisible="{Binding HasNoItems}" Text="Nothing is due at this site in the next 30 days." />
                 <ItemsControl ItemsSource="{Binding Items}">
@@ -31,16 +31,16 @@
                         <DataTemplate x:DataType="m:VisitItem">
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
-                                    <StackPanel Grid.Column="0" Spacing="2">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldValue" Text="{Binding Due.UnitLabel}" />
                                         <TextBlock Classes="Hint" Text="{Binding Due.Detail}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center" HorizontalAlignment="Right">
                                         <TextBlock Classes="Body" HorizontalAlignment="Right" Text="{Binding Due.StateText}" />
                                         <TextBlock Classes="Hint" HorizontalAlignment="Right"
                                                    Text="{Binding Due.NextDueDisplay, StringFormat='Due {0}'}" />
                                     </StackPanel>
-                                    <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Center"
+                                    <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center"
                                             ToolTip.Tip="Start this unit's test; the plan comes back when you complete it"
                                             Command="{Binding $parent[UserControl].((vm:SiteVisitViewModel)DataContext).StartTestCommand}"
                                             CommandParameter="{Binding}">

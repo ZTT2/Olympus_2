@@ -104,6 +104,7 @@ public sealed class CtProtocolsViewModel
 
     public bool IsEditable { get; }
     public IReadOnlyList<CtProtocolCard> Protocols { get; }
+    public bool IsEmpty => Protocols.Count == 0;
 
     public string Intro =>
         "The manufacturer's default settings for the four ACR CT accreditation protocols. The ACR assesses " +

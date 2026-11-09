@@ -19,7 +19,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The selected unit's testing in the Equipment Manager: its test sessions (Testing tab), its results
+/// The selected unit's testing in the Equipment Manager: its test sessions (Test Results tab), its results
 /// over time (Performance tab) and how it compares with every unit of the same make and model
 /// (Reference Comparisons tab). The two analysis tabs are worked out when first shown for a unit.
 /// </summary>
@@ -117,7 +117,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         }
     }
 
-    // ================================================================== Testing tab
+    // ================================================================== Test Results tab
 
     public ObservableCollection<TestSession> Sessions { get; } = new();
     public FlatTreeDataGridSource<TestSession> SessionSource { get; }

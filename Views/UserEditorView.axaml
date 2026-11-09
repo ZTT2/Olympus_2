@@ -42,9 +42,11 @@
             <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsClient}">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                     <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="SITES THIS CLIENT CAN VIEW" />
-                    <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding HasSiteChoices}"
+                    <Button Grid.Column="1" Classes="Ghost" FontSize="{DynamicResource FontSizeSmall}" MinHeight="0"
+                            IsVisible="{Binding HasSiteChoices}"
                             Command="{Binding SelectAllSitesCommand}" Content="Select all" />
-                    <Button Grid.Column="2" Classes="Ghost" IsVisible="{Binding HasSiteChoices}"
+                    <Button Grid.Column="2" Classes="Ghost" FontSize="{DynamicResource FontSizeSmall}" MinHeight="0"
+                            IsVisible="{Binding HasSiteChoices}"
                             Command="{Binding SelectNoSitesCommand}" Content="Clear" />
                 </Grid>
                 <Border Classes="PhotoFrame" Padding="12,8" IsVisible="{Binding HasSiteChoices}">
@@ -89,11 +91,7 @@
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Column="0"
                            IsVisible="{Binding HasValidationMessage}"
                            Text="{Binding ValidationMessage}" />
                 <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">

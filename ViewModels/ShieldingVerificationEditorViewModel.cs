@@ -364,10 +364,11 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
     [ObservableProperty] private string? _overallResult;
     [ObservableProperty] private string? _overallReason;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallBrush))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallBrush))] [NotifyPropertyChangedFor(nameof(OverallForegroundBrush))]
     private FloorplanMarkerState _overallState;
 
     public Avalonia.Media.IBrush OverallBrush => FloorplanMarkerRenderer.BrushFor(OverallState);
+    public Avalonia.Media.IBrush OverallForegroundBrush => FloorplanMarkerRenderer.ForegroundFor(OverallState);
 
     /// <summary>The check energy every lead equivalent is quoted at, or why there isn't one yet.</summary>
     [ObservableProperty] private string? _energyText;

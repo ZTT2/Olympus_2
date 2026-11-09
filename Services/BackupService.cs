@@ -410,7 +410,6 @@ public static class BackupService
 
         // An older backup may be missing tables and columns added since: bring it up to date.
         DatabaseSchema.EnsureCreated();
-        CalendarTaskRepository.EnsureTables();
         Prune();
 
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");

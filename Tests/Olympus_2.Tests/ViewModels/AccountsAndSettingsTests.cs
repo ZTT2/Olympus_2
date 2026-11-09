@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;

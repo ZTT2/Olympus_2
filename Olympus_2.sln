@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Olympus.SyncService", "Olym
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Olympus.SyncService.Tests", "Tests\Olympus.SyncService.Tests\Olympus.SyncService.Tests.csproj", "{9E4F2A6B-1C73-4D58-8B0A-5F6E3D1C7A92}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Olympus.Sync.Contracts", "Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj", "{3B8A6D14-7E52-4C9F-A0D1-6F2E9B4C5A73}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +32,9 @@ Global
 		{9E4F2A6B-1C73-4D58-8B0A-5F6E3D1C7A92}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9E4F2A6B-1C73-4D58-8B0A-5F6E3D1C7A92}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9E4F2A6B-1C73-4D58-8B0A-5F6E3D1C7A92}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3B8A6D14-7E52-4C9F-A0D1-6F2E9B4C5A73}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B8A6D14-7E52-4C9F-A0D1-6F2E9B4C5A73}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B8A6D14-7E52-4C9F-A0D1-6F2E9B4C5A73}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B8A6D14-7E52-4C9F-A0D1-6F2E9B4C5A73}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

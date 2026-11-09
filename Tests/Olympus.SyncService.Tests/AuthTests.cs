@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -16,10 +17,10 @@ public sealed class AuthTests : IDisposable
     {
         // Made with the app's PasswordHasher format: salt bytes 0..15, 1,000 iterations, password "correct horse".
         const string appHash = "pbkdf2-sha256$1000$AAECAwQFBgcICQoLDA0ODw==$yRTMTwbMbo9G0VfjobWqerzuuxe7BETNTErBbKKumGQ=";
-        Assert.True(PasswordHashing.Verify("correct horse", appHash));
-        Assert.False(PasswordHashing.Verify("wrong", appHash));
-        Assert.False(PasswordHashing.Verify("correct horse", "plain text"));
-        Assert.True(PasswordHashing.Verify("x", PasswordHashing.Hash("x", 1000)));
+        Assert.True(PasswordHasher.Verify("correct horse", appHash));
+        Assert.False(PasswordHasher.Verify("wrong", appHash));
+        Assert.False(PasswordHasher.Verify("correct horse", "plain text"));
+        Assert.True(PasswordHasher.Verify("x", PasswordHasher.Hash("x", 1000)));
     }
 
     [Fact]

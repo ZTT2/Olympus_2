@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -35,6 +36,10 @@ public sealed class IssueRow
     public string UnitText => Unit is null ? "(deleted unit)" : $"{ExportService.UnitLabel(Unit)} · {Unit.Modality}";
     public string Opened => Issue.OpenedDate.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     public string Notified => Issue.NotifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+    public bool IsCritical => Issue.Severity == TestIssues.Critical;
+    public bool IsMajor => Issue.Severity == TestIssues.Major;
+    public bool IsMinor => !IsCritical && !IsMajor;
+    public string SeverityBadgeClass => IsCritical ? "Fail" : IsMajor ? "Warning" : "Neutral";
     public string Status => Issue.IsOpen ? (Issue.RetestSessionId is null ? "Open" : "Open · retested") : "Resolved";
     public int DaysOpen => (int)((Issue.ResolvedDate ?? DateTime.UtcNow) - Issue.OpenedDate).TotalDays;
 }
@@ -54,7 +59,7 @@ public partial class FollowUpsViewModel : PageViewModel
             .WithTextColumn("Site", r => r.SiteName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Unit", r => r.UnitText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Failed test", r => r.Issue.TestName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Severity", r => r.Issue.Severity, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTemplateColumn<IssueRow>("Severity", new FuncDataTemplate<IssueRow>((row, _) => SeverityCell(row)))
             .WithTextColumn("Opened", r => r.Opened, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Days", r => r.DaysOpen, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Site told", r => r.Notified, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -62,10 +67,21 @@ public partial class FollowUpsViewModel : PageViewModel
             .WithTextColumn("Status", r => r.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Images", r => r.ArtifactCount, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
         Refresh();
     }
 
+    /// <summary>Severity as a <c>StatusBadge</c>: Critical = Fail, Major = Warning, Minor = Neutral.</summary>
+    private static Control SeverityCell(IssueRow? row)
+    {
+        var badge = new Border { Child = new TextBlock { Text = row?.Issue.Severity } };
+        badge.Classes.Add("StatusBadge");
+        badge.Classes.Add(row?.SeverityBadgeClass ?? "Neutral");
+        return badge;
+    }
+
     public ObservableCollection<IssueRow> Items { get; } = new();
+    public bool HasNoItems => Items.Count == 0;
     public FlatTreeDataGridSource<IssueRow> Source { get; }
     public IReadOnlyList<string> Severities => TestIssues.Severities;
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
@@ -182,8 +198,16 @@ public partial class FollowUpsViewModel : PageViewModel
             return;
         }
 
+        if (!InstrumentEditorViewModel.ParseDate(NotifiedText, out var notified))
+        {
+            ValidationMessage = "Enter the date the site was told as yyyy-mm-dd (or leave it empty).";
+            return;
+        }
+
         try
         {
+            // Resolve saves the details too, so nothing typed above is lost.
+            TestIssues.Update(row.Issue.Id, Severity, Responsible, notified);
             TestIssues.Resolve(row.Issue.Id, Resolution, DateTime.UtcNow);
             Notify("Follow-up resolved");
             Refresh();
@@ -224,6 +248,7 @@ public partial class AuditLogViewModel : ViewModelBase
     }
 
     public ObservableCollection<AuditEntry> Entries { get; } = new();
+    public bool HasNoEntries => Entries.Count == 0;
 
     [ObservableProperty] private string? _filterText;
     partial void OnFilterTextChanged(string? value) => ApplyFilter();
@@ -243,6 +268,7 @@ public partial class AuditLogViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasNoEntries));
     }
 
     [RelayCommand]

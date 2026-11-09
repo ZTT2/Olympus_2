@@ -167,6 +167,83 @@ public class RadionuclideTableTests
         Assert.Contains("Oumano", Nuclide("Tc-99m").DataSource("Gypsum Wallboard"));
         Assert.Contains("Smith & Stabin", Nuclide("Cs-137").DataSource("Lead"));
     }
+
+    private static TimeZoneInfo NewYork()
+    {
+        foreach (var id in new[] { "America/New_York", "Eastern Standard Time" })
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+            catch (TimeZoneNotFoundException) { }
+        throw new InvalidOperationException("No Eastern time zone on this machine.");
+    }
+
+    [Fact]
+    public void Short_lived_means_a_half_life_under_48_hours()
+    {
+        Assert.True(Nuclide("Tc-99m").IsShortLived);
+        Assert.True(Nuclide("F-18").IsShortLived);
+        Assert.False(Nuclide("Cs-137").IsShortLived);
+    }
+
+    [Fact]
+    public void Tc99m_decays_to_half_in_one_half_life_within_the_same_day()
+    {
+        var tc = Nuclide("Tc-99m");
+        var reference = new DateTime(2026, 11, 7, 8, 0, 0);
+        var at = reference.AddHours(tc.HalfLifeHours);
+        Assert.Equal(50, tc.ActivityAt(100, reference, at, TimeZoneInfo.Utc), 6);
+        Assert.Equal(100, tc.ActivityAt(100, reference, reference, TimeZoneInfo.Utc), 9);
+        Assert.Equal(100, tc.ActivityAt(100, new DateTime(2026, 11, 7), new DateTime(2026, 11, 7), TimeZoneInfo.Utc), 9);   // day only: no decay
+    }
+
+    [Fact]
+    public void An_interval_across_the_spring_daylight_saving_change_is_one_hour_shorter_in_utc()
+    {
+        var tc = Nuclide("Tc-99m");
+        var zone = NewYork();
+        var reference = new DateTime(2026, 3, 8, 0, 0, 0);                       // 2026-03-08 02:00 clocks go to 03:00
+        var at = new DateTime(2026, 3, 8, 12, 0, 0);                             // 11 h later, not 12
+        Assert.Equal(100 * tc.DecayFactor(11), tc.ActivityAt(100, reference, at, zone), 9);
+        Assert.Equal(100 * tc.DecayFactor(12), tc.ActivityAt(100, reference, at, TimeZoneInfo.Utc), 9);
+    }
+
+    [Fact]
+    public void The_day_only_decay_counts_whole_24_hour_days_across_a_daylight_saving_change()
+    {
+        var tc = Nuclide("Tc-99m");
+        Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 3, 7), new DateTime(2026, 3, 8)), 9);
+        Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 10, 31, 9, 0, 0), new DateTime(2026, 11, 1, 9, 0, 0)), 9);
+    }
+
+    [Fact]
+    public void A_local_time_that_does_not_exist_uses_the_standard_offset_and_one_that_repeats_is_standard_time()
+    {
+        var zone = NewYork();
+        var skipped = new DateTime(2026, 3, 8, 2, 30, 0);                        // never on the wall clock
+        Assert.Equal(new DateTime(2026, 3, 8, 7, 30, 0), Radionuclide.ToUtc(skipped, zone));
+        var repeated = new DateTime(2026, 11, 1, 1, 30, 0);                      // 01:00–02:00 happens twice
+        Assert.Equal(new DateTime(2026, 11, 1, 6, 30, 0), Radionuclide.ToUtc(repeated, zone));
+        Assert.Equal(new DateTime(2026, 7, 1, 16, 0, 0), Radionuclide.ToUtc(new DateTime(2026, 7, 1, 12, 0, 0), zone));
+        var tc = Nuclide("Tc-99m");
+        Assert.True(double.IsFinite(tc.ActivityAt(100, new DateTime(2026, 3, 8, 1, 0, 0), skipped, zone)));
+    }
+
+    [Fact]
+    public void Reference_times_combine_format_and_parse()
+    {
+        var day = new DateTime(2026, 11, 7, 13, 0, 0);
+        Assert.Equal(day, ReferenceTimes.Combine(day, null));                    // no time: the date as it is
+        Assert.Equal(new DateTime(2026, 11, 7, 8, 5, 0), ReferenceTimes.Combine(day, new TimeSpan(8, 5, 0)));
+        Assert.Equal("08:05", ReferenceTimes.Text(new TimeSpan(8, 5, 0)));
+        Assert.Null(ReferenceTimes.Text(null));
+        Assert.Equal(new TimeSpan(23, 59, 0), ReferenceTimes.Parse("23:59"));
+        Assert.Null(ReferenceTimes.Parse(null));
+        Assert.Null(ReferenceTimes.Parse("24:00"));
+        Assert.Null(ReferenceTimes.Parse("noon"));
+        Assert.True(ReferenceTimes.IsValid(null));
+        Assert.True(ReferenceTimes.IsValid(TimeSpan.Zero));
+        Assert.False(ReferenceTimes.IsValid(TimeSpan.FromHours(24)));
+        Assert.False(ReferenceTimes.IsValid(TimeSpan.FromMinutes(-1)));
+    }
 }
 
 /// <summary>radionuclide-data.json overrides and additions.</summary>

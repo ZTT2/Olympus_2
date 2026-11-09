@@ -86,6 +86,7 @@ public partial class QualityControlViewModel : PageViewModel
 
     public QualityControlViewModel()
     {
+        History.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
         Dialog = new DialogManager();
         Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
@@ -118,11 +119,14 @@ public partial class QualityControlViewModel : PageViewModel
 
     public bool HasUnit => SelectedUnit is not null;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCheck))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCheck), nameof(HasNoHistory))]
     private QcCheckRow? _selectedCheck;
     partial void OnSelectedCheckChanged(QcCheckRow? value) => LoadHistory();
 
     public bool HasCheck => SelectedCheck is not null;
+
+    /// <summary>A check is selected but has no recorded results (the empty state over the history list).</summary>
+    public bool HasNoHistory => HasCheck && History.Count == 0;
 
     [ObservableProperty] private string _siteSummary = string.Empty;
     [ObservableProperty] private string _unitSummary = string.Empty;
@@ -183,9 +187,13 @@ public partial class QualityControlViewModel : PageViewModel
         SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
     }
 
+    /// <summary>True when a check is selected but nothing has been recorded for it yet.</summary>
+    [ObservableProperty] private bool _hasEmptyHistory;
+
     private void LoadHistory()
     {
         History.Clear();
+        HasEmptyHistory = false;
         if (SelectedCheck?.Check.Id is not { } id) return;
         try
         {
@@ -194,6 +202,7 @@ public partial class QualityControlViewModel : PageViewModel
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
             foreach (var r in QualityControl.History(id).AsEnumerable().Reverse().Take(60))
                 History.Add(new QcHistoryRow(r, images[r.Id].ToList(), this));
+            HasEmptyHistory = History.Count == 0;
         }
         catch (SqliteException e)
         {

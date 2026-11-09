@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models.Shielding;
 
@@ -165,6 +166,12 @@ public sealed class ShieldingVerification
     public DateTime Date { get; set; } = DateTime.Today;
     public string? Surveyor { get; set; }
 
+    /// <summary>The local time of day of the survey; null = not recorded (decay is then corrected to the start of <see cref="Date"/>).</summary>
+    public TimeSpan? SurveyTime { get; set; }
+
+    /// <summary><see cref="Date"/> with <see cref="SurveyTime"/>: the moment the check source is decayed to.</summary>
+    public DateTime SurveyMoment => ReferenceTimes.Combine(Date, SurveyTime);
+
     /// <summary>See <see cref="VerificationMethods"/>.</summary>
     public string Method { get; set; } = VerificationMethods.CheckSource;
 
@@ -190,6 +197,12 @@ public sealed class ShieldingVerification
 
     /// <summary>When <see cref="SourceActivity"/> was true (decay is corrected to <see cref="Date"/>).</summary>
     public DateTime? SourceReferenceDate { get; set; }
+
+    /// <summary>The local time of day of <see cref="SourceReferenceDate"/> (snapshot of the inventory's reference time); null = not recorded.</summary>
+    public TimeSpan? SourceReferenceTime { get; set; }
+
+    /// <summary><see cref="SourceReferenceDate"/> with <see cref="SourceReferenceTime"/>; null without a date.</summary>
+    public DateTime? SourceReferenceMoment => SourceReferenceDate is { } d ? ReferenceTimes.Combine(d, SourceReferenceTime) : null;
 
     /// <summary>The check source's calibration (certificate or leak test) due date when used.</summary>
     public DateTime? SourceCalibrationDue { get; set; }
@@ -268,6 +281,7 @@ public sealed class ShieldingVerification
         SourceActivity = source?.Activity;
         SourceActivityUnit = source?.ActivityUnit;
         SourceReferenceDate = source?.ActivityReferenceDate;
+        SourceReferenceTime = source?.ActivityReferenceTime;
         SourceCalibrationDue = source?.CalibrationDue;
     }
 

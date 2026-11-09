@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
@@ -38,13 +39,13 @@ public sealed class TokenService
         _accounts = accounts;
         _options = options.Value;
         _time = time;
-        _dummyHash = PasswordHashing.Hash(Guid.NewGuid().ToString("N"), _options.PasswordIterations);
+        _dummyHash = PasswordHasher.Hash(Guid.NewGuid().ToString("N"), _options.PasswordIterations);
     }
 
     public SignInResult SignIn(string username, string password, string deviceName)
     {
         var account = _accounts.FindByUsername(username.Trim());
-        var passwordOk = PasswordHashing.Verify(password, account?.PasswordHash ?? _dummyHash);
+        var passwordOk = PasswordHasher.Verify(password, account?.PasswordHash ?? _dummyHash);
         if (account is null || account.Disabled || !passwordOk) return new SignInResult(SignInStatus.BadCredentials);
         if (account.PasswordChangeRequired) return new SignInResult(SignInStatus.PasswordChangeRequired);
 

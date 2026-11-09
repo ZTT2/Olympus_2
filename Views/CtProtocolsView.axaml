@@ -8,38 +8,14 @@
              x:Class="Olympus_2.Views.CtProtocolsView"
              x:DataType="vm:CtProtocolsViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="Border.StatusChip">
-            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
-            <Setter Property="Padding" Value="10,3" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-        </Style>
-        <Style Selector="Border.StatusChip TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <!-- The app's palette is neutral: pass and review are told apart by their icons; fail is red. -->
-        <Style Selector="Border.StatusChip.Pass">
-            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-        </Style>
-        <Style Selector="Border.StatusChip.Review">
-            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ForegroundColor}" />
-        </Style>
-        <Style Selector="Border.StatusChip.Fail">
-            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
-        </Style>
-        <Style Selector="Border.StatusChip.Missing">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Spacing="{DynamicResource SpaceLg}">
         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Intro}" />
+
+        <!-- No protocols -->
+        <StackPanel Classes="EmptyState" IsVisible="{Binding IsEmpty}">
+            <LucideIcon Kind="ClipboardList" />
+            <TextBlock Text="No default manufacturer protocols." />
+        </StackPanel>
 
         <ItemsControl ItemsSource="{Binding Protocols}">
             <ItemsControl.ItemsPanel>
@@ -54,7 +30,7 @@
                             <!-- Protocol and its ACR CTDIvol values -->
                             <Border Classes="PanelHeader">
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
-                                    <StackPanel Grid.Column="0" Spacing="2">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
                                         <TextBlock Classes="Hint" TextWrapping="Wrap">
                                             <Run Text="{Binding Patient}" />
@@ -62,43 +38,40 @@
                                             <Run Text="{Binding PhantomText}" />
                                         </TextBlock>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="FieldLabel" Text="ACR reference" />
                                         <TextBlock Classes="FieldValue" Text="{Binding ReferenceText}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="FieldLabel" Text="Pass/fail limit" />
                                         <TextBlock Classes="FieldValue" Text="{Binding PassFailText}" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <StackPanel Margin="20,14,20,16" Spacing="{DynamicResource SpaceMd}">
+                            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                 <!-- CTDIvol check -->
                                 <Panel>
-                                    <Border Classes="StatusChip Pass" IsVisible="{Binding IsBelowReference}">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <LucideIcon Kind="Check" Size="14" VerticalAlignment="Center"
-                                                        Foreground="{DynamicResource ForegroundColor}" />
+                                    <Border Classes="StatusBadge Pass" IsVisible="{Binding IsBelowReference}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="Check" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding StatusText}" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Classes="StatusChip Review" IsVisible="{Binding IsAboveReference}">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <LucideIcon Kind="TriangleAlert" Size="14" VerticalAlignment="Center"
-                                                        Foreground="{DynamicResource ForegroundColor}" />
+                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding IsAboveReference}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="TriangleAlert" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding StatusText}" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Classes="StatusChip Fail" IsVisible="{Binding ExceedsPassFail}">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <LucideIcon Kind="X" Size="14" VerticalAlignment="Center"
-                                                        Foreground="{DynamicResource ErrorColor}" />
+                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding ExceedsPassFail}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="X" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding StatusText}" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Classes="StatusChip Missing" IsVisible="{Binding IsNotEntered}">
-                                        <TextBlock Classes="Hint" Text="{Binding StatusText}" />
+                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding IsNotEntered}">
+                                        <TextBlock Text="{Binding StatusText}" />
                                     </Border>
                                 </Panel>
 
@@ -106,12 +79,12 @@
                                 <ItemsControl ItemsSource="{Binding Fields}" IsVisible="{Binding IsEditable}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <UniformGrid Columns="3" />
+                                            <UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:ReferenceFieldEditor">
-                                            <Panel Margin="0,0,16,12">
+                                            <Panel>
                                                 <TextBox IsVisible="{Binding IsTextEntry}"
                                                          shadUi:ControlAssist.Label="{Binding Label}"
                                                          PlaceholderText="{Binding Placeholder}"
@@ -129,14 +102,15 @@
                                 <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsReadOnly}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <UniformGrid Columns="2" />
+                                            <UniformGrid Columns="2" ColumnSpacing="{DynamicResource SpaceXl}" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:DetailRow">
-                                            <Grid ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource SpaceMd}"
-                                                  Margin="0,3,24,3">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}"
+                                                  Margin="0,4">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap"
+                                                           Width="{DynamicResource DetailLabelWidth}"
                                                            Text="{Binding Label}" />
                                                 <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
                                                            Classes.Empty="{Binding IsEmpty}" Text="{Binding Value}" />

@@ -87,9 +87,6 @@ public partial class App : Application
             // Creates missing tables and upgrades older databases; safe to run every time, and also
             // repairs an empty/zero-byte file.
             DatabaseSchema.EnsureCreated();
-
-            // Calendar task tables (CalendarTasks, CalendarTaskAttachments).
-            CalendarTaskRepository.EnsureTables();
         }
         catch (Exception e)
         {

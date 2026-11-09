@@ -4,10 +4,14 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="700"
              x:Class="Olympus_2.Views.UnitEditorView"
              x:DataType="viewmodel:UnitEditorViewModel">
-    <shadUi:Card Width="1000" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
@@ -21,120 +25,117 @@
             </StackPanel>
         </shadUi:Card.Header>
 
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}" Margin="0,16,0,0">
-            <!-- Fields -->
-            <Grid Grid.Column="0"
-                  ColumnDefinitions="*,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="{DynamicResource SpaceLg}"
-                  RowSpacing="{DynamicResource SpaceLg}">
-                <ComboBox Grid.Row="0" Grid.Column="0"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Select a modality"
-                          shadUi:ControlAssist.Label="Modality *"
-                          ItemsSource="{Binding ModalityOptions}"
-                          SelectedItem="{Binding Modality}" />
-                <ComboBox Grid.Row="0" Grid.Column="1"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Select a manufacturer"
-                          shadUi:ControlAssist.Label="Manufacturer *"
-                          IsEnabled="{Binding HasMakes}"
-                          ItemsSource="{Binding MakeOptions}"
-                          SelectedItem="{Binding Make}" />
-                <ComboBox Grid.Row="1" Grid.Column="0"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Select a model"
-                          shadUi:ControlAssist.Label="Model *"
-                          IsEnabled="{Binding HasMakes}"
-                          ItemsSource="{Binding ModelOptions}"
-                          SelectedItem="{Binding Model}" />
-                <TextBox Grid.Row="1" Grid.Column="1"
-                         PlaceholderText="Serial Number"
-                         shadUi:ControlAssist.Label="Serial Number *"
-                         Text="{Binding SerialNumber}" />
-                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding ShowReferenceHint}"
-                        Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
-                        BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="12,8">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <LucideIcon Grid.Column="0" Kind="Info" Size="16" VerticalAlignment="Top" Margin="0,2,0,0"
-                                    Foreground="{DynamicResource ForegroundColor}" />
-                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
-                    </Grid>
-                </Border>
-                <TextBox Grid.Row="3" Grid.Column="0"
-                         PlaceholderText="Model Number"
-                         shadUi:ControlAssist.Label="Model Number"
-                         Text="{Binding ModelNumber}" />
-                <TextBox Grid.Row="3" Grid.Column="1"
-                         PlaceholderText="Local ID"
-                         shadUi:ControlAssist.Label="Local ID"
-                         Text="{Binding LocalID}" />
-                <TextBox Grid.Row="4" Grid.Column="0"
-                         PlaceholderText="Department"
-                         shadUi:ControlAssist.Label="Department"
-                         Text="{Binding Department}" />
-                <TextBox Grid.Row="4" Grid.Column="1"
-                         PlaceholderText="Room"
-                         shadUi:ControlAssist.Label="Room"
-                         Text="{Binding Room}" />
-                <TextBox Grid.Row="5" Grid.Column="0"
-                         PlaceholderText="Physicist responsible for this unit"
-                         shadUi:ControlAssist.Label="Primary Physicist"
-                         Text="{Binding Owner}" />
-                <ComboBox Grid.Row="5" Grid.Column="1"
-                          HorizontalAlignment="Stretch"
-                          shadUi:ControlAssist.Label="Test interval"
-                          ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
-                          ItemsSource="{Binding IntervalOptions}"
-                          SelectedItem="{Binding SelectedInterval}" />
-                <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
-                         PlaceholderText="Anything worth knowing about this unit"
-                         shadUi:ControlAssist.Label="Notes"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         MinHeight="96"
-                         Text="{Binding Notes}" />
-            </Grid>
-
-            <!-- Photo -->
-            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="UNIT PHOTO" />
-                <Border Classes="PhotoFrame"
-                        Width="{DynamicResource PhotoSize}"
-                        Height="{DynamicResource PhotoSize}">
-                    <Button Classes="PhotoPicker"
-                            ToolTip.Tip="Choose a photo"
-                            Command="{Binding LoadImageCommand}"
-                            CommandParameter="{Binding $self}">
-                        <Grid>
-                            <Image Source="{Binding Photo}"
-                                   Stretch="UniformToFill"
-                                   IsVisible="{Binding HasPhoto}" />
-                            <StackPanel Spacing="8"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        IsVisible="{Binding !HasPhoto}">
-                                <LucideIcon Kind="ImagePlus" Size="48"
-                                            HorizontalAlignment="Center"
-                                            Foreground="{DynamicResource MutedColor}" />
-                                <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="Click to choose a photo" />
-                            </StackPanel>
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}">
+                <!-- Fields -->
+                <Grid Grid.Column="0"
+                      ColumnDefinitions="*,*"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      ColumnSpacing="{DynamicResource SpaceLg}"
+                      RowSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox Grid.Row="0" Grid.Column="0"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Select a modality"
+                              shadUi:ControlAssist.Label="Modality *"
+                              ItemsSource="{Binding ModalityOptions}"
+                              SelectedItem="{Binding Modality}" />
+                    <ComboBox Grid.Row="0" Grid.Column="1"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Select a manufacturer"
+                              shadUi:ControlAssist.Label="Manufacturer *"
+                              IsEnabled="{Binding HasMakes}"
+                              ItemsSource="{Binding MakeOptions}"
+                              SelectedItem="{Binding Make}" />
+                    <ComboBox Grid.Row="1" Grid.Column="0"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Select a model"
+                              shadUi:ControlAssist.Label="Model *"
+                              IsEnabled="{Binding HasMakes}"
+                              ItemsSource="{Binding ModelOptions}"
+                              SelectedItem="{Binding Model}" />
+                    <TextBox Grid.Row="1" Grid.Column="1"
+                             PlaceholderText="Serial Number"
+                             shadUi:ControlAssist.Label="Serial Number *"
+                             Text="{Binding SerialNumber}" />
+                    <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Grid.Column="0" Kind="Info" Size="16" VerticalAlignment="Top" Margin="0,2,0,0"
+                                        Foreground="{DynamicResource InfoForegroundColor}" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
                         </Grid>
-                    </Button>
-                </Border>
-                <TextBlock Classes="Hint" HorizontalAlignment="Center"
-                           IsVisible="{Binding HasPhoto}"
-                           Text="Click the photo to replace it" />
-            </StackPanel>
-        </Grid>
+                    </Border>
+                    <TextBox Grid.Row="3" Grid.Column="0"
+                             PlaceholderText="Model Number"
+                             shadUi:ControlAssist.Label="Model Number"
+                             Text="{Binding ModelNumber}" />
+                    <TextBox Grid.Row="3" Grid.Column="1"
+                             PlaceholderText="Local ID"
+                             shadUi:ControlAssist.Label="Local ID"
+                             Text="{Binding LocalID}" />
+                    <TextBox Grid.Row="4" Grid.Column="0"
+                             PlaceholderText="Department"
+                             shadUi:ControlAssist.Label="Department"
+                             Text="{Binding Department}" />
+                    <TextBox Grid.Row="4" Grid.Column="1"
+                             PlaceholderText="Room"
+                             shadUi:ControlAssist.Label="Room"
+                             Text="{Binding Room}" />
+                    <TextBox Grid.Row="5" Grid.Column="0"
+                             PlaceholderText="Physicist responsible for this unit"
+                             shadUi:ControlAssist.Label="Primary Physicist"
+                             Text="{Binding Owner}" />
+                    <ComboBox Grid.Row="5" Grid.Column="1"
+                              HorizontalAlignment="Stretch"
+                              shadUi:ControlAssist.Label="Test interval"
+                              ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
+                              ItemsSource="{Binding IntervalOptions}"
+                              SelectedItem="{Binding SelectedInterval}" />
+                    <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
+                             PlaceholderText="Anything worth knowing about this unit"
+                             shadUi:ControlAssist.Label="Notes"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="96"
+                             Text="{Binding Notes}" />
+                </Grid>
+
+                <!-- Photo -->
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="UNIT PHOTO" />
+                    <Border Classes="PhotoFrame"
+                            Width="{DynamicResource PhotoSize}"
+                            Height="{DynamicResource PhotoSize}">
+                        <Button Classes="PhotoPicker"
+                                ToolTip.Tip="Choose a photo"
+                                Command="{Binding LoadImageCommand}"
+                                CommandParameter="{Binding $self}">
+                            <Grid>
+                                <Image Source="{Binding Photo}"
+                                       Stretch="UniformToFill"
+                                       IsVisible="{Binding HasPhoto}" />
+                                <StackPanel Spacing="8"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding !HasPhoto}">
+                                    <LucideIcon Kind="ImagePlus" Size="48"
+                                                HorizontalAlignment="Center"
+                                                Foreground="{DynamicResource MutedColor}" />
+                                    <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="Click to choose a photo" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </Border>
+                    <TextBlock Classes="Hint" HorizontalAlignment="Center"
+                               IsVisible="{Binding HasPhoto}"
+                               Text="Click the photo to replace it" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Column="0"
                            IsVisible="{Binding HasValidationMessage}"
                            Text="{Binding ValidationMessage}" />
                 <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
@@ -143,7 +144,7 @@
                         <TextBlock Text="Cancel" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding SaveCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" IsVisible="{Binding IsNew}" />
                         <LucideIcon Kind="Save" IsVisible="{Binding !IsNew}" />

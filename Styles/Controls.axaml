@@ -52,6 +52,13 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
+    <!-- FormLabel: label stacked above a control that has no ControlAssist.Label (matches ShadUI's label) -->
+    <Style Selector=":is(TextBlock).FormLabel">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
     <Style Selector=":is(TextBlock).FieldValue">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -96,8 +103,9 @@
     <!-- Inline error message under a field or panel -->
     <Style Selector=":is(TextBlock).ErrorText">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- Metric rows (label left, value right) in performance panels -->
@@ -181,6 +189,25 @@
         <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
     </Style>
 
+    <!-- Reading box with an invalid value: ErrorColor border (pair with an ErrorText message) -->
+    <Style Selector="TextBox.Error">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+    </Style>
+
+    <!-- KeyChip: a keyboard shortcut key, e.g. Ctrl+S -->
+    <Style Selector="Border.KeyChip">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.KeyChip > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+
     <!-- EmptyState: centred message (icon, text, optional action) for a list or panel with nothing in it -->
     <Style Selector="StackPanel.EmptyState">
         <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
@@ -200,11 +227,25 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- SubTabs: underline tabs for a TabControl nested inside another TabControl, so the two strips differ -->
+    <Style Selector="TabControl.SubTabs TabItem">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="TabControl.SubTabs TabItem:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
     <!-- Search / filter icon inside a filter box -->
     <Style Selector="LucideIcon.FilterIcon">
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource FilterIconMargin}" />
     </Style>
 
     <!-- Initials circle (assignee) -->
@@ -336,7 +377,22 @@
          GhostColor, which several themes make the same as the sidebar background (Nord, Aurora and Synthwave
          Light), so the highlight vanished; SelectionColor is visible in every theme. -->
     <Style Selector="shadUi|SidebarItem:checked /template/ Border#PART_BorderContainer">
-        <Setter Property="Background" Value="{DynamicResource SelectionColor}" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+    </Style>
+    <Style Selector="shadUi|SidebarItem:checked">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Sidebar icons: muted, ForegroundColor on hover, AccentColor on the current page -->
+    <Style Selector="shadUi|SidebarItem Viewbox > LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+    <Style Selector="shadUi|SidebarItem:pointerover Viewbox > LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="shadUi|SidebarItem:checked Viewbox > LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
     </Style>
     <Style Selector="LucideIcon.SidebarGroupChevron">
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
@@ -378,5 +434,10 @@
     <Style Selector="TreeDataGrid">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <!-- Segment: one button of a group where one is current (set Classes.Active) -->
+    <Style Selector="Button.Segment.Active">
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
 </Styles>

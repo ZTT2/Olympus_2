@@ -61,6 +61,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
       <Folder Include="Assets\SubfacilityImages\" />
       <Folder Include="Data\Images\UserAvatars\" />
     </ItemGroup>
