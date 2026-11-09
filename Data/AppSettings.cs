@@ -16,6 +16,7 @@ public static class AppSettings
     public const string SuiteSeedLastError = "SuiteSeedLastError";
     public const string SuiteSeedFallbacks = "SuiteSeedFallbacks";
 
+    // The Uid of a setting is computed from its key (design OLY-19 §4.5): every installation names it the same.
     internal const string TableSql = """
                                      CREATE TABLE IF NOT EXISTS AppSettings (
                                          Key  TEXT NOT NULL PRIMARY KEY,
@@ -43,10 +44,10 @@ public static class AppSettings
     }
 
     public static void Set(SqliteConnection connection, string key, string? value) =>
-        Db.Execute(connection, Upsert, ("$k", key), ("$v", value));
+        Db.Execute(connection, Upsert, ("$k", key), ("$v", value), ("$uid", SyncStore.SettingUid(key)));
 
     public static void Set(SqliteTransaction transaction, string key, string? value) =>
-        Db.Execute(transaction, Upsert, ("$k", key), ("$v", value));
+        Db.Execute(transaction, Upsert, ("$k", key), ("$v", value), ("$uid", SyncStore.SettingUid(key)));
 
     public static void Remove(SqliteTransaction transaction, string key) =>
         Db.Execute(transaction, "DELETE FROM AppSettings WHERE Key = $k", ("$k", key));
@@ -55,7 +56,7 @@ public static class AppSettings
         Db.Execute(connection, "DELETE FROM AppSettings WHERE Key = $k", ("$k", key));
 
     private const string Upsert = """
-                                  INSERT INTO AppSettings (Key, Value) VALUES ($k, $v)
+                                  INSERT INTO AppSettings (Key, Value, Uid) VALUES ($k, $v, $uid)
                                   ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value
                                   """;
 }

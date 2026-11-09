@@ -200,10 +200,11 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 
 1. Creates `Sites`, `Units` and `Users` if missing.
 2. Adds `Units.ReferenceModelID` to older databases and creates the unit indexes.
-3. Seeds the default administrator (`EquipmentManager.DefaultAdminUsername`, password hashed, `PasswordResetFlag = 1`), only when it doesn't exist.
+3. Seeds the default administrator (`EquipmentManager.DefaultAdminUsername`, password hashed, `PasswordResetFlag = 1`), only into an empty `Users` table of a database that has not joined a sync server.
 4. Calls `UserManager.UpgradeStoredPasswords()` (hashes plain-text passwords from early builds).
 5. Calls the other modules' table creation: `ShieldingManager.CreateTables`, `ReferenceDataManager.CreateTables`, `ClientAccess.CreateTables`, `UnitReportManager.CreateTables`, `TestManager.CreateTables`.
-6. `LinkUnitsToReferenceModels()`: links unlinked units to the reference model with the same make and model (trimmed, case-insensitive).
+6. `CalendarTaskRepository.EnsureTables()`, then `SyncStore.EnsureSchema()`: the `Uid` column, index and fill trigger of every record table, computed Uids for seeded rows, `AuditLog.EntityUid` (see architecture §5.3, D36).
+7. `LinkUnitsToReferenceModels()`: links unlinked units to the reference model with the same make and model (trimmed, case-insensitive); when several match, the lowest `Uid` wins.
 
 `EquipmentManager.createTables()` simply calls `EnsureCreated()` (kept for existing callers and tests). `IsMissingTable(Exception)` recognises SQLite's "no such table" error.
 
@@ -319,7 +320,7 @@ A record `ModalityGroup(Name, Modalities)` groups unit modalities into the seven
 | 1 Physicist | Physicist applications (Dashboard, Equipment Manager, Shielding, Resources) and client applications. |
 | 2 Client | Client Report Viewer and their own Settings only. |
 
-### 5.2 `Models/PasswordHasher.cs`
+### 5.2 `Olympus.Sync.Contracts/PasswordHasher.cs`
 
 PBKDF2-HMAC-SHA256 with a random salt, stored as `pbkdf2-sha256$<iterations>$<salt>$<hash>`.
 

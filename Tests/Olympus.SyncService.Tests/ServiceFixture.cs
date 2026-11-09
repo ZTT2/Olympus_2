@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -55,7 +56,7 @@ public sealed class ServiceFixture : IDisposable
     public T Get<T>() where T : notnull => _factory.Services.GetRequiredService<T>();
 
     public Account AddAccount(string username, string level, bool passwordChangeRequired = false) =>
-        Get<AccountStore>().Create(username, PasswordHashing.Hash(Password, 1000), level, passwordChangeRequired)!;
+        Get<AccountStore>().Create(username, PasswordHasher.Hash(Password, 1000), level, passwordChangeRequired)!;
 
     public async Task<HttpResponseMessage> LoginAsync(string username, string password = Password, string device = "Test PC") =>
         await Client.PostAsJsonAsync("/auth/login", new { username, password, deviceName = device });

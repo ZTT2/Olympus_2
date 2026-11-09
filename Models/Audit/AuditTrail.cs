@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 
 namespace Olympus_2.Models.Audit;
@@ -51,6 +52,9 @@ public static class AuditTrail
                                    NewValue  TEXT);
                                """);
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_AuditLog_Entity ON AuditLog(Entity, EntityID)");
+        // The Uid of the record the entry is about (design OLY-19 §4.3); older entries are filled by SyncStore.
+        if (!Db.HasColumn(connection, "AuditLog", "EntityUid"))
+            Db.Execute(connection, "ALTER TABLE AuditLog ADD COLUMN EntityUid TEXT");
     }
 
     /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>
@@ -69,13 +73,37 @@ public static class AuditTrail
     public static void Record(SqliteTransaction transaction, string entity, string entityId, string action,
         string? field = null, string? oldValue = null, string? newValue = null, DateTime? at = null, string? user = null)
     {
-        Db.Execute(transaction, """
-                                INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue)
-                                VALUES ($at, $user, $entity, $id, $action, $field, $old, $new)
-                                """,
+        var parameters = new (string Name, object? Value)[]
+        {
             ("$at", (at ?? DateTime.UtcNow).ToString("O")), ("$user", user ?? CurrentUserName),
             ("$entity", entity), ("$id", entityId), ("$action", action), ("$field", field),
-            ("$old", oldValue), ("$new", newValue));
+            ("$old", oldValue), ("$new", newValue)
+        };
+        const string Plain = """
+                             INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue)
+                             VALUES ($at, $user, $entity, $id, $action, $field, $old, $new)
+                             """;
+        // The entry also names the record by Uid when the entity is a catalogue table that has one. The table
+        // comes from the fixed catalogue, never from the caller. A missing table or column (a database not yet
+        // upgraded) fails before anything is written, so the entry is then written without the Uid.
+        if (SyncSchema.AuditEntityTable(entity) is { } table)
+        {
+            try
+            {
+                Db.Execute(transaction, $"""
+                                         INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue, EntityUid)
+                                         VALUES ($at, $user, $entity, $id, $action, $field, $old, $new,
+                                                 (SELECT Uid FROM {table} WHERE ID = CAST($id AS INTEGER) AND CAST(CAST($id AS INTEGER) AS TEXT) = $id))
+                                         """, parameters);
+                return;
+            }
+            catch (SqliteException e) when (e.Message.Contains("no such", StringComparison.OrdinalIgnoreCase))
+            {
+                // fall through to the plain insert
+            }
+        }
+
+        Db.Execute(transaction, Plain, parameters);
     }
 
     /// <summary>

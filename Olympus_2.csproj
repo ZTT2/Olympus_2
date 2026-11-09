@@ -12,7 +12,7 @@
         <!-- The ViewLocator and EF Core use reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**</DefaultItemExcludes>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**</DefaultItemExcludes>
         <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
              are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
     </PropertyGroup>
@@ -58,6 +58,10 @@
         <PackageReference Include="QuestPDF" Version="2026.9.1" />
         <PackageReference Include="ShadUI" Version="0.2.4" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" Version="12.0.0.7" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
     </ItemGroup>
 
     <ItemGroup>
