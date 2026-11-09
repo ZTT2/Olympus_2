@@ -100,7 +100,6 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ChartKey">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                         <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                         <TextBlock Classes="Hint" Text="{Binding Name}" />

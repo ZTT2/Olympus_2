@@ -65,9 +65,7 @@
                                                      PlaceholderText="Filter"
                                                      Text="{Binding FilterText, Mode=TwoWay}">
                                                 <TextBox.InnerRightContent>
-                                                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                                              Opacity="0.6" Width="14" Margin="0,0,12,0" />
-                                                    <LucideIcon Classes="FilterIcon" Kind="Search" Margin="0,0,10,0" />
+                                                    <LucideIcon Classes="FilterIcon" Kind="Search" Margin="0,0,12,0" />
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
                                             <ComboBox Grid.Column="1" MinWidth="190"
@@ -232,11 +230,8 @@
                                         <StackPanel Spacing="{DynamicResource SpaceSm}">
                                             <TextBlock Classes="GroupLabel" Text="DETAILS" />
                                             <Rectangle Classes="HDivider" />
-                                            <Grid ColumnDefinitions="300,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-                                                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
-                                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Type" />
                                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-                                                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="6">
+                                                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                                                 <TextBlock Grid.Row="0" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Type" />
                                                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
                                                            Text="{Binding SelectedResource.SubType}" />
@@ -246,10 +241,8 @@
                                                 <TextBlock Grid.Row="2" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Year" />
                                                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
                                                            Text="{Binding SelectedResource.Year, TargetNullValue='—'}" />
-                                                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="File" />
-                                                <StackPanel Grid.Row="3" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                 <TextBlock Grid.Row="3" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="File" />
-                                                <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+                                                <StackPanel Grid.Row="3" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="FieldValue" TextWrapping="Wrap"
                                                                Text="{Binding SelectedResource.FileName}" />
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FileStatus}" />
