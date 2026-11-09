@@ -333,6 +333,8 @@
     <!-- Status badge (Border.StatusBadge): padding and icon size -->
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- Accent edge on top of a count card (Testing dialog Summary) -->
+    <Thickness x:Key="CountCardAccentThickness">0,3,0,0</Thickness>
     <!-- Dialog widths and the tallest scrolling body inside a dialog -->
     <x:Double x:Key="DialogWidthSm">420</x:Double>
     <x:Double x:Key="DialogWidthMd">560</x:Double>

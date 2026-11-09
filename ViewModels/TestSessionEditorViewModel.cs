@@ -377,7 +377,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     [ObservableProperty] private int _failCount;
     [ObservableProperty] private int _incompleteCount;
     [ObservableProperty] private int _notPerformedCount;
-    [ObservableProperty] private string _overallResult = TestStatus.Incomplete;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallIsPass), nameof(OverallIsFail), nameof(OverallIsIncomplete))]
+    private string _overallResult = TestStatus.Incomplete;
+
+    public bool OverallIsPass => OverallResult == TestStatus.Pass;
+    public bool OverallIsFail => OverallResult == TestStatus.Fail;
+    public bool OverallIsIncomplete => !OverallIsPass && !OverallIsFail;
 
     public string ProgressText => $"{Tests.Count - IncompleteCount} of {Tests.Count} tests done";
 
