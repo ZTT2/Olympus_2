@@ -91,6 +91,7 @@ use the **canonical term**.
 | Overall result | Session-level outcome: Fail if any test failed, Pass if every performed test passed, otherwise Incomplete. | Overall result | `TestSession.OverallResult`; `TestStatus.Overall` |
 | Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
 | Last tested | The test date of a unit's latest Complete test session. | Last Tested | `Units.LastTested` |
+| Site test status | The stored test status of a site. Not the Dashboard's Due State panel. | Test Status | `Sites.CurrentTestStatus` |
 | Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Site Test Status (site header) | `Sites.CurrentTestStatus` |
 | Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary, Test Equipment and Images tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
 | Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
@@ -140,7 +141,7 @@ use the **canonical term**.
 | Standard interval | The test interval for a unit modality (12 months unless changed). | Admin › Test Intervals | table `TestIntervals` |
 | Interval override | A unit's own test interval; empty = standard interval, 0 = not scheduled. | Test interval (unit editor) | `Units.TestIntervalMonths` |
 | Due date | Last tested plus the unit's test interval. *Avoid:* next test date. | Next Due | `DueItem` |
-| Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. | Testing Status (Dashboard) | `DueState`, `TestSchedule.StateOf` |
+| Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. *Avoid:* Testing Status (old Dashboard label). | Due State (Dashboard) | `DueState`, `TestSchedule.StateOf` |
 | Site visit | A day's testing at one site: the units due within 30 days, most urgent first. | Plan Visit | `Models/SiteVisit.cs` |
 | Visit report | One PDF combining a day's test reports at a site. | Visit Report | `TestReportService.GenerateCombinedPdf` |
 | Schedule | The Dashboard's calendar panel of calendar tasks. *Avoid:* calendar (alone). | Schedule | `DashboardViewModel`, `CalendarDayCell` |
