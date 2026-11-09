@@ -111,13 +111,13 @@ public partial class QualityControlViewModel : PageViewModel
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoSite), nameof(SiteHasNoUnits))]
     private Sites? _selectedSite;
-    partial void OnSelectedSiteChanged(Sites? value)
-    {
-        // Another site: its units are not these, so none of these rows (nor the unit chosen among them) may stay if the load fails.
-        Units.Clear();
-        SelectedUnit = null;
-        LoadUnits();
-    }
+    partial void OnSelectedSiteChanged(Sites? value) => LoadUnits();
+
+    // What the three lists below were last loaded for. A load for another parent clears its list first, so a failed
+    // load never leaves one parent's rows under another; a reload for the same parent keeps its rows if it fails.
+    private int? _unitsSiteId;
+    private int? _checksUnitId;
+    private int? _historyCheckId;
 
     /// <summary>No site is chosen (the empty state over the units list).</summary>
     public bool HasNoSite => SelectedSite is null;
@@ -127,31 +127,13 @@ public partial class QualityControlViewModel : PageViewModel
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUnit), nameof(CanAddStandard))]
     private QcUnitRow? _selectedUnit;
-    partial void OnSelectedUnitChanged(QcUnitRow? value)
-    {
-        // Another unit: its checks are not these (the same unit, reloaded, keeps its rows if the load fails).
-        if (Checks.Count > 0 && Checks[0].Check.UnitId != value?.Unit.id)
-        {
-            Checks.Clear();
-            SelectedCheck = null;
-            UnitSummary = string.Empty;
-            OnPropertyChanged(nameof(HasNoChecks));
-            OnPropertyChanged(nameof(CanAddStandard));
-        }
-
-        LoadChecks();
-    }
+    partial void OnSelectedUnitChanged(QcUnitRow? value) => LoadChecks();
 
     public bool HasUnit => SelectedUnit is not null;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCheck), nameof(HasNoHistory))]
     private QcCheckRow? _selectedCheck;
-    partial void OnSelectedCheckChanged(QcCheckRow? value)
-    {
-        // Another check: its history is not this (the same check, reloaded, keeps its rows if the load fails).
-        if (History.Count > 0 && History[0].Record.CheckId != value?.Check.Id) History.Clear();
-        LoadHistory();
-    }
+    partial void OnSelectedCheckChanged(QcCheckRow? value) => LoadHistory();
 
     public bool HasCheck => SelectedCheck is not null;
 
@@ -168,11 +150,18 @@ public partial class QualityControlViewModel : PageViewModel
     public void LoadUnits()
     {
         var keep = SelectedUnit?.Unit.id;
-        if (SelectedSite?.SiteID is not { } siteId)
+        var site = SelectedSite?.SiteID;
+        if (site != _unitsSiteId)
         {
+            _unitsSiteId = site;
             Units.Clear();
             SiteSummary = string.Empty;
             SelectedUnit = null;
+        }
+
+        if (site is not { } siteId)
+        {
+            Loading.Forget("the units");
             return;
         }
 
@@ -204,13 +193,19 @@ public partial class QualityControlViewModel : PageViewModel
     {
         var keep = SelectedCheck?.Check.Id;
         var unit = SelectedUnit;
-        if (unit?.Unit.id is not { } unitId)
+        if (unit?.Unit.id != _checksUnitId)
         {
+            _checksUnitId = unit?.Unit.id;
             Checks.Clear();
             UnitSummary = string.Empty;
             OnPropertyChanged(nameof(HasNoChecks));
             OnPropertyChanged(nameof(CanAddStandard));
             SelectedCheck = null;
+        }
+
+        if (unit?.Unit.id is not { } unitId)
+        {
+            Loading.Forget("the checklist");
             return;
         }
 
@@ -227,9 +222,16 @@ public partial class QualityControlViewModel : PageViewModel
 
     private void LoadHistory()
     {
-        if (SelectedCheck?.Check.Id is not { } id)
+        var check = SelectedCheck?.Check.Id;
+        if (check != _historyCheckId)
         {
+            _historyCheckId = check;
             History.Clear();
+        }
+
+        if (check is not { } id)
+        {
+            Loading.Forget("the QC history");
             return;
         }
 

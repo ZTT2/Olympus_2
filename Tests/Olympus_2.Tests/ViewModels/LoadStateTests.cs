@@ -153,6 +153,28 @@ public class LoadStateTests
     }
 
     [AvaloniaFact]
+    public void Forget_drops_a_failed_load_and_its_retry()
+    {
+        var state = new LoadState();
+        var applied = 0;
+        var fail = true;
+        state.Run("a", () => fail ? throw new InvalidOperationException("a failed") : 1, _ => applied++);
+        state.Run<int>("b", () => throw new InvalidOperationException("b failed"), _ => { });
+        Assert.Equal("b failed", state.Error);
+
+        state.Forget("b");
+        Assert.Equal("a failed", state.Error);   // the failure that remains
+
+        state.Forget("a");
+        state.Forget("never loaded");            // nothing to drop: no error
+        Assert.False(state.HasError);
+
+        fail = false;
+        state.RetryCommand.Execute(null);
+        Assert.Equal(0, applied);                // a forgotten load is not retried
+    }
+
+    [AvaloniaFact]
     public void LoadState_ignores_a_superseded_load()
     {
         var state = new LoadState();

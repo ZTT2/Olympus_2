@@ -28,7 +28,6 @@ ViewModels/EquipmentManagerViewModel.cs
 ViewModels/HomeViewModel.cs
 ViewModels/LoginViewModel.cs
 ViewModels/MainViewModel.cs
-ViewModels/QualityControlViewModels.cs
 ViewModels/ResourceViewModels.cs
 ViewModels/SettingsViewModel.cs
 ViewModels/ShieldingDesignEditorViewModel.DrawingImport.cs

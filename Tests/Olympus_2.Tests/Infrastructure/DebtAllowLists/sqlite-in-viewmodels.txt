@@ -8,13 +8,11 @@ ViewModels/FollowUpViewModels.Images.cs
 ViewModels/FollowUpViewModels.cs
 ViewModels/ImageSeriesDetailsViewModel.cs
 ViewModels/LoginViewModel.cs
-ViewModels/QualityControlViewModels.cs
 ViewModels/ShieldingDesignEditorViewModel.Exports.cs
 ViewModels/ShieldingVerificationEditorViewModel.Saving.cs
 ViewModels/ShieldingVerificationEditorViewModel.cs
 ViewModels/SiteViewModels.cs
 ViewModels/TaskEditorViewModel.cs
-ViewModels/TestEquipmentViewModels.cs
 ViewModels/TestSessionEditorViewModel.Images.cs
 ViewModels/TestSessionEditorViewModel.cs
 ViewModels/UnitEditorViewModel.cs

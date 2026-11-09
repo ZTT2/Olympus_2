@@ -73,9 +73,9 @@ public partial class TestEquipmentViewModel : PageViewModel
                     row => row.Children),
             }
         }
-            .WithTextColumn("Type", row => row.Type, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Make / model", row => row.MakeModel, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Serial number", row => row.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Type", row => row.Type)
+            .WithReadOnlyText("Make / model", row => row.MakeModel)
+            .WithReadOnlyText("Serial number", row => row.SerialNumber)
             .WithTextColumn("Source / range", row => row.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibrated", row => row.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibration due", row => row.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; });
@@ -129,7 +129,7 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     private static bool Contains(string? value, string text) =>
         value is not null && value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
-    public ObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
+    public BulkObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
     public HierarchicalTreeDataGridSource<TestEquipmentTreeRow> Source { get; }
 
     public bool CanEdit { get; }
@@ -182,12 +182,12 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     private void BuildGroups()
     {
-        Groups.Clear();
+        var groups = new List<TestEquipmentTreeRow>();
         var knownCategories = new HashSet<string>(TestInstrument.Categories, StringComparer.OrdinalIgnoreCase);
 
         foreach (var category in TestInstrument.Categories)
         {
-            AddGroup(category, Items.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase)));
+            AddGroup(groups, category, Items.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase)));
         }
 
         var otherCategories = Items.Select(item => item.Category?.Trim())
@@ -195,14 +195,15 @@ public partial class TestEquipmentViewModel : PageViewModel
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(category => category, StringComparer.OrdinalIgnoreCase);
         foreach (var category in otherCategories)
-            AddGroup(category!, Items.Where(item => string.Equals(item.Category?.Trim(), category, StringComparison.OrdinalIgnoreCase)));
+            AddGroup(groups, category!, Items.Where(item => string.Equals(item.Category?.Trim(), category, StringComparison.OrdinalIgnoreCase)));
 
-        AddGroup("Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
+        AddGroup(groups, "Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
+        Groups.ReplaceAll(groups);
         Source.ExpandAll();
         OnPropertyChanged(nameof(NoMatches));
     }
 
-    private void AddGroup(string category, IEnumerable<TestInstrument> instruments)
+    private void AddGroup(List<TestEquipmentTreeRow> groups, string category, IEnumerable<TestInstrument> instruments)
     {
         var items = instruments.Where(MatchesFilter).ToList();
         if (items.Count == 0) return;
@@ -210,7 +211,7 @@ public partial class TestEquipmentViewModel : PageViewModel
         var group = new TestEquipmentTreeRow(category);
         foreach (var instrument in items)
             group.Children.Add(new TestEquipmentTreeRow(instrument.Name, instrument));
-        Groups.Add(group);
+        groups.Add(group);
     }
 
     [RelayCommand]

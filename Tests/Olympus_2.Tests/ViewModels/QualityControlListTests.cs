@@ -184,6 +184,35 @@ public class QualityControlListTests
     }
 
     [AvaloniaFact]
+    public void Daily_QC_drops_a_failed_load_when_its_site_is_no_longer_selected()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            db.AddSiteAndUnit();
+            SignIn(AccessLevels.Physicist);
+            var page = new QualityControlViewModel();
+            Assert.Single(page.Units);
+
+            Rename(db, "QcChecks", "QcChecks_x");
+            page.LoadUnitsCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+
+            page.SelectedSite = null;
+            Assert.Empty(page.Units);
+            Assert.False(page.Loading.HasError);     // nothing is selected, so there is nothing left to report
+
+            Rename(db, "QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+            Assert.Empty(page.Units);                // and Retry does not bring back the units of a site no longer chosen
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void Daily_QC_clears_the_units_when_another_site_fails_to_load()
     {
         using var db = TestDatabase.Create();

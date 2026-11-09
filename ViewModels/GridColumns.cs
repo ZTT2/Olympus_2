@@ -19,4 +19,14 @@ public static class GridColumns
             o.IsReadOnly = true;
             o.CanUserSortColumn = true;
         });
+
+    /// <summary>The same column for a grouped (hierarchical) grid.</summary>
+    public static HierarchicalTreeDataGridSource<T> WithReadOnlyText<T, TValue>(
+        this HierarchicalTreeDataGridSource<T> source, string header, Expression<Func<T, TValue?>> value) where T : class
+        => source.WithTextColumn(header, value, o =>
+        {
+            o.CanUserResize = true;
+            o.IsReadOnly = true;
+            o.CanUserSortColumn = true;
+        });
 }

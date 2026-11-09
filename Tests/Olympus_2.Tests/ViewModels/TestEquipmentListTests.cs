@@ -169,6 +169,7 @@ public class TestEquipmentListTests
             var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
             var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));
             Assert.False(callout.IsVisible);
+            Assert.Equal(0, banner.DesiredSize.Height);   // and it takes no room from the page (DesiredSize counts a margin)
 
             Rename(db, "TestInstruments", "TestInstruments_x");
             page.RefreshCommand.Execute(null);

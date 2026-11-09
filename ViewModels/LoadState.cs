@@ -63,6 +63,17 @@ public sealed partial class LoadState : ObservableObject
         return RunAsync(what, read, apply);
     }
 
+    /// <summary>
+    /// Drops the load of <paramref name="what"/> because it no longer applies (what it was for is no longer
+    /// selected): a running one is superseded, and a failed one is no longer shown or retried.
+    /// </summary>
+    public void Forget(string what)
+    {
+        ArgumentNullException.ThrowIfNull(what);
+        if (_versions.TryGetValue(what, out var last)) _versions[what] = last + 1;
+        Succeed(what);
+    }
+
     private async Task RunAsync<T>(string what, Func<T> read, Action<T> apply)
     {
         var version = _versions.TryGetValue(what, out var last) ? last + 1 : 1;
