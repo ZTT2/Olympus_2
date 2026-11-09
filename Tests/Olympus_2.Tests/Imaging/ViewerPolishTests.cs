@@ -175,6 +175,41 @@ public class ViewerPolishTests
     }
 
     [AvaloniaFact]
+    public async Task Dropped_series_loads_into_the_target_pane_and_makes_it_active()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var a = vm.Series.Single(s => s.Title == "CT · A");
+        Assert.True(vm.DropSeries(a, vm.Panes[1]));
+        Assert.Same(a.Series, vm.Panes[1].Series);
+        Assert.Same(vm.Panes[1], vm.ActivePane);
+    }
+
+    [AvaloniaFact]
+    public async Task A_stale_item_changes_nothing()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var stale = vm.Series.Single(s => s.Title == "CT · B");
+        vm.Series.Remove(stale);
+        var before = vm.ActivePane.Series;
+        Assert.False(vm.DropSeries(stale, vm.ActivePane));
+        Assert.Same(before, vm.ActivePane.Series);
+    }
+
+    [AvaloniaFact]
+    public async Task A_pane_that_is_not_on_the_page_changes_nothing()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var other = vm.Series.Single(s => s.Title == "CT · B");
+        using var orphan = new ViewerPaneViewModel();
+        Assert.False(vm.DropSeries(other, orphan));
+        Assert.Null(orphan.Series);
+        Assert.Same(vm.Panes[0], vm.ActivePane);
+    }
+
+    [AvaloniaFact]
     public async Task Pan_syncs_when_sync_zoom_is_on()
     {
         using var t = new TempFolder();

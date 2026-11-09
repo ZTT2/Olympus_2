@@ -37,6 +37,12 @@ internal static class OverlayPalette
     /// <summary>The active pane's border; differs from <see cref="Selection"/> so the two never read as the same thing.</summary>
     public static readonly IPen ActivePaneBorder = new Pen(new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80)), 2);
 
+    /// <summary>The outline of a pane while a series from the series list is dragged over it.</summary>
+    public static readonly IPen DropTargetBorder = new Pen(new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80)), 2);
+
+    /// <summary>The wash over a pane while a series from the series list is dragged over it (accent at about 20 %).</summary>
+    public static readonly IBrush DropTargetWash = new SolidColorBrush(Color.FromArgb(0x33, 0x4A, 0xDE, 0x80));
+
     /// <summary>Black-out editor outline of rectangles that will be blacked out.</summary>
     public static readonly IPen BlackoutOutline = new Pen(new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80)), 1.5, new DashStyle(new double[] { 4, 3 }, 0));
 }

@@ -61,13 +61,18 @@ public partial class DicomViewerView : UserControl
         _seriesPressItem = null;
     }
 
-    private static void OnDragOver(object? sender, DragEventArgs e) =>
+    /// <summary>A series drag is left to the pane under the pointer; file drags are copied only when they carry files.</summary>
+    private static void OnDragOver(object? sender, DragEventArgs e)
+    {
+        if (SeriesDrag.TryGet(e.DataTransfer) is not null) return;
         e.DragEffects = e.DataTransfer.TryGetFiles() is { Length: > 0 } ? DragDropEffects.Copy : DragDropEffects.None;
+    }
 
-    /// <summary>Files or folders dropped anywhere on the page are imported.</summary>
+    /// <summary>Files or folders dropped anywhere on the page are imported; a series drop is handled by its pane.</summary>
     private async void OnDrop(object? sender, DragEventArgs e)
     {
-        if (Vm is not { } vm || e.DataTransfer.TryGetFiles() is not { Length: > 0 } items) return;
+        if (Vm is not { } vm || SeriesDrag.TryGet(e.DataTransfer) is not null) return;
+        if (e.DataTransfer.TryGetFiles() is not { Length: > 0 } items) return;
         e.Handled = true;
         await vm.ImportDroppedAsync(items.Select(i => i.TryGetLocalPath()).OfType<string>());
     }

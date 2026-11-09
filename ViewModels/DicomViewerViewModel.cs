@@ -211,6 +211,17 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         ActivePane = pane;
     }
 
+    /// <summary>
+    /// Opens a series dragged from the series list into <paramref name="pane"/>. Returns false and changes nothing when
+    /// the series is no longer imported (it was removed or re-imported during the drag) or the pane is no longer on the page.
+    /// </summary>
+    public bool DropSeries(ImportedSeriesItem item, ViewerPaneViewModel pane)
+    {
+        if (!Series.Contains(item) || !Panes.Contains(pane)) return false;
+        OpenInPane(item, pane);
+        return true;
+    }
+
     [RelayCommand]
     private void OpenSelected()
     {
