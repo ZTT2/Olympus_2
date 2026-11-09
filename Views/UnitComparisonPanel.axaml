@@ -23,7 +23,7 @@
         </StackPanel>
 
         <ScrollViewer IsVisible="{Binding HasComparison}" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,14,4">
+            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,12,4">
                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ComparisonSummary}" />
 
                 <ItemsControl ItemsSource="{Binding ComparisonTiles}">
@@ -70,7 +70,7 @@
                                         <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding UnitMean}" />
                                         <TextBlock Grid.Column="3" Classes="Body" Text="{Binding FleetMean}" />
                                         <TextBlock Grid.Column="4" Classes="Body" Text="{Binding FleetSd}" />
-                                        <StackPanel Grid.Column="5" Spacing="2" VerticalAlignment="Center">
+                                        <StackPanel Grid.Column="5" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                             <TextBlock Classes="Body" Text="{Binding DifferenceText}" />
                                             <Border Classes="StatusBadge Warning" IsVisible="{Binding IsUnusual}">
                                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -123,7 +123,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ChartKey">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                         <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                         <TextBlock Classes="Hint" Text="{Binding Name}" />
                                     </StackPanel>
