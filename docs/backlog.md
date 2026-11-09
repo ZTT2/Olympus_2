@@ -62,7 +62,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-001 · DICOM Viewer: series import is slow
 - Kind: CHG
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer › opening / importing a series
@@ -70,14 +70,14 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Noticeably faster import, by optimising the C# code or by a C# wrapper around Rust code.
 - Repro: always (series size not given)
 - Evidence:
-- Acceptance:
+- Acceptance: The test folder `Olympus2/TestImages` (2,324 files, 1.3 GB) fully loads in under 500 ms with every pixel decoded.
 - Size: large
 - Depends:
-- Notes: DECIDED: acceptance is the test folder `Olympus2/TestImages` (about 2,324 files, 1.3 GB) fully loaded in under 500 ms. Agent note: 1.3 GB in 500 ms is about 2.6 GB/s, beyond typical disk and decode speed, so this needs lazy loading (headers and index first, pixel data on demand, progressive display) and "loaded" must mean first usable view. ASK: confirm that definition. Profile first, then C# fixes; a Rust wrapper adds a native build per platform (CROSS_PLATFORM.md), so last resort.
+- Notes: DECIDED: every pixel decoded inside the 500 ms, no lazy loading; a C# wrapper around Rust code is allowed if C# cannot reach it. Found: all files are uncompressed (Explicit VR Little Endian). PLAN: batch B4 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### ADD-001 · DICOM Viewer: right-click context menu and mouse-button mapping
 - Kind: ADD
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer › image pane
@@ -88,11 +88,11 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends:
-- Notes: DECIDED: right click opens the menu on release if the pointer barely moved; dragging past a small threshold pans instead. ASK: what are the current mouse bindings, which tools go in the menu, and which measurement actions besides delete?
+- Notes: DECIDED: right click opens the menu on release if the pointer barely moved; dragging past a small threshold pans instead. Found: today right-drag is window/level and middle-drag is pan, so both swap. ASK: which menu items and measurement actions besides the tool list and Delete? PLAN: batch B5 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### CHG-002 · Tables: flat tree grids become hierarchical (grouped)
 - Kind: CHG
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: App structure
 - Where: Equipment Manager (sites, units), follow-ups, test equipment, shielding designs, dosimetry, and the same lists in the Client Report Viewer
@@ -103,11 +103,11 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: DECIDED: groups start expanded, headers show counts, e.g. `MRI (6)`. Split into one entry per table when planning; the first piece is a shared grouped-grid control. ASK: can the user still sort within a group? Do the Sites and Units headers combine into one tree (State > Facility > Unit)?
+- Notes: DECIDED: groups start expanded, headers show counts, e.g. `MRI (6)`. Split into one entry per table when planning; the first piece is a shared grouped-grid control. ASK: can the user still sort within a group? Do the Sites and Units headers combine into one tree (State > Facility > Unit)? PLAN: batch B6 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### ADD-002 · Dashboard: cycling charts, including a unit-status pie chart
 - Kind: ADD
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: App structure
 - Where: Dashboard › the section currently showing equipment by modality
@@ -118,11 +118,11 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends: ADD-003
-- Notes: DECIDED: extra charts are tests completed per month, overdue units by site, open follow-ups by severity, plus any the agent proposes from available data.
+- Notes: DECIDED: extra charts are tests completed per month, overdue units by site, open follow-ups by severity, plus any the agent proposes from available data. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### ADD-003 · Units: "in progress" sub-statuses
 - Kind: ADD
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: Due dates, visits and the schedule
 - Where: Units (status shown on Dashboard and Equipment Manager)
@@ -133,11 +133,11 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more.
+- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### CHG-003 · Version number: bump on every commit
 - Kind: CHG
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: App structure
 - Where: Settings page › About Olympus (version label)
@@ -148,26 +148,26 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: small
 - Depends:
-- Notes: DECIDED: bump the patch number once per PR/merge, not per commit. Needs a CLAUDE.md rule, and build settings changes need the board to merge (section 4.2). Version lives in `Olympus_2.csproj`; check it does not drop below `SyncOptions.MinimumAppVersion`. ASK: do minor and major bumps stay manual?
+- Notes: DECIDED: bump the patch number once per PR/merge, not per commit. Needs a CLAUDE.md rule, and build settings changes need the board to merge (section 4.2). Version lives in `Olympus_2.csproj`; check it does not drop below `SyncOptions.MinimumAppVersion`. ASK: do minor and major bumps stay manual? PLAN: batch B1 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### ADD-004 · Test intervals: custom interval per modality
 - Kind: ADD
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: Due dates, visits and the schedule
 - Where: Admin page › test intervals
-- Observed: Modalities cannot take an irregular interval.
+- Observed: Modality and per-unit intervals can be stored as any number of months, but both lists only offer the standard choices, so 14 months cannot be picked.
 - Expected: A custom interval setting for modalities with odd exceptions, for example mammography at 14 months.
 - Repro: n/a
 - Evidence:
 - Acceptance:
-- Size: medium
+- Size: small
 - Depends:
-- Notes: DECIDED: modality-level custom interval in months (mammography = 14) plus a per-unit override. Possible schema change. ASK: how are intervals entered now (months only)?
+- Notes: DECIDED: modality-level custom interval in months (mammography = 14) plus a per-unit override. Found: storage exists (`TestIntervals`, `Units.TestIntervalMonths`); only a Custom choice is missing, no schema change. PLAN: batch B3 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ### CHG-004 · Test suite: full audit
 - Kind: CHG
-- Status: open
+- Status: planned
 - Priority: P2
 - Area: Testing
 - Where: `Tests/Olympus_2.Tests` (unit and integration tests)
@@ -178,7 +178,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: DECIDED: the agent may delete or merge tests on its own judgement and report the list afterwards. Record the baseline run time and slowest tests first, then audit by area in batches.
+- Notes: DECIDED: the agent may delete or merge tests on its own judgement and report the list afterwards. Record the baseline run time and slowest tests first, then audit by area in batches. PLAN: batch B2 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
 
 ## Parked / won't do
 
