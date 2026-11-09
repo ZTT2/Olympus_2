@@ -62,7 +62,7 @@ public sealed class PerformanceAveragesViewModel
         if (!summary.HasMetrics)
             return new PerformanceAveragesViewModel(null,
                 $"{summary.UnitCount} {Plural(summary.UnitCount, "unit")} of this make and model, but no completed tests yet. " +
-                "Averages appear once tests are completed on the units' Testing tab.");
+                "Averages appear once tests are completed on the units' Test Results tab.");
         return new PerformanceAveragesViewModel(summary, null);
     }
 

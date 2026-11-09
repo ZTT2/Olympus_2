@@ -310,6 +310,10 @@
     <Thickness x:Key="PanelPadding">20</Thickness>
     <Thickness x:Key="PanelHeaderPadding">16,10</Thickness>
     <Thickness x:Key="SectionGap">0,0,0,16</Thickness>
+    <!-- Top inset of every tab of the selected unit (Equipment Manager, Client Report Viewer) -->
+    <Thickness x:Key="UnitTabInset">0,12,0,0</Thickness>
+    <!-- Gap between a filter box's search icon and its right edge -->
+    <Thickness x:Key="FilterIconMargin">0,0,8,0</Thickness>
 
     <!-- ================= Component sizes ================= -->
     <x:Double x:Key="IconSizeSm">16</x:Double>

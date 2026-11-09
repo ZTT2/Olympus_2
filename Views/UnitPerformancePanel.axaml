@@ -19,7 +19,7 @@
                    IsVisible="{Binding ShowNoUnit}" Text="Select a unit to see its performance" />
         <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                    TextWrapping="Wrap" MaxWidth="460" IsVisible="{Binding ShowNoPerformance}"
-                   Text="No completed tests yet. Results appear here once a test is completed on the Testing tab." />
+                   Text="No completed tests yet. Results appear here once a test is completed on the Test Results tab." />
 
         <ScrollViewer IsVisible="{Binding HasPerformance}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,14,4">

@@ -224,6 +224,7 @@
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource FilterIconMargin}" />
     </Style>
 
     <!-- Initials circle (assignee) -->
