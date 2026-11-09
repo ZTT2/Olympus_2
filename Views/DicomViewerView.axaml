@@ -7,308 +7,390 @@
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
-             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+    <UserControl.Styles>
+        <!-- Series list rows: how to open the series (the series picker shares the row but not the drag) -->
+        <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">
+            <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+        </Style>
+    </UserControl.Styles>
 
-        <!-- Series list (not in a viewer window for saved series) -->
-        <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding !IsHosted}">
-            <Grid RowDefinitions="Auto,Auto,*,Auto">
-                <Border Grid.Row="0" Classes="PanelHeader">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="PanelTitle" Text="Series" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <Button Classes="Outline IconButton" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
-                                <LucideIcon Kind="FilePlus" />
-                            </Button>
-                            <Button Classes="Outline IconButton" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
-                                <LucideIcon Kind="FolderOpen" />
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                </Border>
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
-                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXs}">
-                    <Panel IsVisible="{Binding IsImporting}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
-                            <Button Grid.Column="1" Classes="Ghost" Content="Cancel" Command="{Binding CancelImportCommand}" />
-                        </Grid>
+        <!-- Ribbon: tabs across the whole page; each tab is one fixed-height row of ribbon groups (ViewerRibbonLayout
+             lists the same tabs, groups and commands). The row never wraps, so the panes keep their height. -->
+        <Border Grid.Row="0" Classes="Panel">
+            <Grid>
+                <TabControl x:Name="Ribbon" Classes="Strip" Padding="0"
+                            SelectedIndex="{Binding SelectedRibbonTab, Mode=TwoWay}" Tapped="OnRibbonTapped">
+                    <TabItem Header="Home">
+                        <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
+                            <StackPanel Classes="RibbonGroups">
+                                <controls:RibbonGroup Header="Tools">
+                                    <ListBox x:Name="ToolList" Classes="RibbonTools" ItemsSource="{Binding ToolOptions}"
+                                             SelectedItem="{Binding SelectedToolOption}" Tapped="OnToolTapped">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ToolOption">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <Rectangle Classes="VDivider" IsVisible="{Binding StartsGroup}" />
+                                                    <Border Classes="RibbonTool"
+                                                            ToolTip.Tip="{Binding Tip}">
+                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                            <LucideIcon Kind="{Binding Icon}" />
+                                                            <TextBlock Text="{Binding Label}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </controls:RibbonGroup>
+                                <controls:RibbonGroup Header="Window">
+                                    <StackPanel Classes="RibbonControls">
+                                        <!-- Preset dropdown, W and L with fine-tuning: disabled with no series in the active pane -->
+                                        <StackPanel Classes="RibbonControls" IsEnabled="{Binding ActivePane.HasSeries}">
+                                            <Button x:Name="PresetButton" Classes="Outline" Width="160" HorizontalContentAlignment="Stretch"
+                                                    ToolTip.Tip="Window/level presets (keys 1–6), and your own presets">
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                                        <Border Classes="DropdownSurface" Width="280">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                <ItemsControl ItemsSource="{Binding BuiltInPresets}" IsVisible="{Binding HasBuiltInPresets}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:PresetChoice">
+                                                                            <Button Classes="Ghost PresetRow" Click="OnPresetChosen">
+                                                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Key}" />
+                                                                                    <Panel Grid.Column="1" Width="{DynamicResource IconSizeSm}">
+                                                                                        <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
+                                                                                    </Panel>
+                                                                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Preset.Name}" TextTrimming="CharacterEllipsis" />
+                                                                                    <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Preset.ValueText}" />
+                                                                                </Grid>
+                                                                            </Button>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <Rectangle Classes="HDivider" IsVisible="{Binding HasCustomPresets}" />
+                                                                <ItemsControl ItemsSource="{Binding CustomPresets}" IsVisible="{Binding HasCustomPresets}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:PresetChoice">
+                                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                                                <Button Classes="Ghost PresetRow" Click="OnPresetChosen">
+                                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                                        <Panel Width="{DynamicResource IconSizeSm}">
+                                                                                            <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
+                                                                                        </Panel>
+                                                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Preset.Name}" TextTrimming="CharacterEllipsis" />
+                                                                                        <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Preset.ValueText}" />
+                                                                                    </Grid>
+                                                                                </Button>
+                                                                                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this preset"
+                                                                                        Click="OnPresetDeleteClick">
+                                                                                    <LucideIcon Kind="Trash" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoPresets}"
+                                                                           Text="No presets for this modality yet. Set the window, then save it here." />
+                                                                <Rectangle Classes="HDivider" />
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                                    <TextBox Text="{Binding NewPresetName}" MaxLength="40" PlaceholderText="Name for the current window">
+                                                                        <TextBox.KeyBindings>
+                                                                            <KeyBinding Gesture="Enter" Command="{Binding SavePresetCommand}" />
+                                                                        </TextBox.KeyBindings>
+                                                                    </TextBox>
+                                                                    <Button Grid.Column="1" Classes="Outline" Content="Save" Command="{Binding SavePresetCommand}"
+                                                                            ToolTip.Tip="Save the current window as your own preset for this modality" />
+                                                                </Grid>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                                                           Text="{Binding PresetError}" IsVisible="{Binding PresetError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                    <TextBlock VerticalAlignment="Center" Text="{Binding PresetButtonText}" TextTrimming="CharacterEllipsis" />
+                                                    <LucideIcon Grid.Column="1" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="W" ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Narrower window (1 %)" Command="{Binding NudgeWindowCommand}" CommandParameter="W-">
+                                                    <LucideIcon Kind="Minus" />
+                                                </Button>
+                                                <NumericUpDown Width="76" ShowButtonSpinner="False" Minimum="1" Maximum="1000000000" Increment="10" FormatString="0.##"
+                                                               Value="{Binding ActivePane.WindowWidthEditor}"
+                                                               ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Wider window (1 %)" Command="{Binding NudgeWindowCommand}" CommandParameter="W+">
+                                                    <LucideIcon Kind="Plus" />
+                                                </Button>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="L" ToolTip.Tip="Window level: the centre of the image intensity range." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Lower level (1 % of the width)" Command="{Binding NudgeWindowCommand}" CommandParameter="L-">
+                                                    <LucideIcon Kind="Minus" />
+                                                </Button>
+                                                <NumericUpDown Width="76" ShowButtonSpinner="False" Minimum="-1000000000" Maximum="1000000000" Increment="10" FormatString="0.##"
+                                                               Value="{Binding ActivePane.WindowLevelEditor}"
+                                                               ToolTip.Tip="Window level: the centre of the image intensity range." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Higher level (1 % of the width)" Command="{Binding NudgeWindowCommand}" CommandParameter="L+">
+                                                    <LucideIcon Kind="Plus" />
+                                                </Button>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Rectangle Classes="VDivider" />
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Invert grey scale" Command="{Binding ToggleInvertCommand}">
+                                            <LucideIcon Kind="Contrast" />
+                                        </Button>
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Reset zoom, pan and window (fit to pane)" Command="{Binding ResetViewCommand}">
+                                            <LucideIcon Kind="Maximize" />
+                                        </Button>
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Play or stop cine (Space)" Command="{Binding ToggleCineCommand}">
+                                            <Panel>
+                                                <LucideIcon Kind="Play" IsVisible="{Binding !ActivePane.IsPlaying}" />
+                                                <LucideIcon Kind="Square" IsVisible="{Binding ActivePane.IsPlaying}" />
+                                            </Panel>
+                                        </Button>
+                                    </StackPanel>
+                                </controls:RibbonGroup>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Header="Series" IsVisible="{Binding !IsHosted}">
+                        <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
+                            <StackPanel Classes="RibbonGroups">
+                                <controls:RibbonGroup Header="Import">
+                                    <StackPanel Classes="RibbonControls">
+                                        <Button Classes="Outline" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FilePlus" />
+                                                <TextBlock Text="Import files" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FolderOpen" />
+                                                <TextBlock Text="Import folder" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </controls:RibbonGroup>
+                                <controls:RibbonGroup Header="Series">
+                                    <controls:SeriesPicker />
+                                </controls:RibbonGroup>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Header="Layout">
+                        <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
+                            <StackPanel Classes="RibbonGroups">
+                                <controls:RibbonGroup Header="Panes">
+                                    <StackPanel Classes="RibbonControls">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout1}" Content="1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
+                                            <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout2}" Content="2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
+                                            <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout4}" Content="4" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
+                                        </StackPanel>
+                                        <CheckBox VerticalAlignment="Center" Content="Sync slices" IsChecked="{Binding SyncSlices}"
+                                                  ToolTip.Tip="Panes follow each other by slice position; new ROIs are copied to the other panes with the difference" />
+                                        <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
+                                        <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
+                                    </StackPanel>
+                                </controls:RibbonGroup>
+                                <controls:RibbonGroup Header="Side panel">
+                                    <StackPanel Classes="RibbonControls">
+                                        <Button Classes="Outline" ToolTip.Tip="Widen the side panel beside the panes" IsVisible="{Binding IsSidePanelDocked}"
+                                                Command="{Binding ToggleExpandSidePanelCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ChevronLeft" />
+                                                <TextBlock Text="Expand" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" ToolTip.Tip="Restore the side panel's width" IsVisible="{Binding IsSidePanelExpanded}"
+                                                Command="{Binding ToggleExpandSidePanelCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ChevronRight" />
+                                                <TextBlock Text="Restore width" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" ToolTip.Tip="Show the side panel in its own window" IsVisible="{Binding !IsSidePanelPoppedOut}"
+                                                Command="{Binding PopOutSidePanelCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ExternalLink" />
+                                                <TextBlock Text="Pop out" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" ToolTip.Tip="Put the side panel back beside the panes" IsVisible="{Binding IsSidePanelPoppedOut}"
+                                                Command="{Binding DockSidePanelCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="AppWindow" />
+                                                <TextBlock Text="Dock back" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </controls:RibbonGroup>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Header="Image">
+                        <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
+                            <StackPanel Classes="RibbonGroups">
+                                <controls:RibbonGroup Header="Saved image">
+                                    <StackPanel Classes="RibbonControls">
+                                        <Button Classes="Outline" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}"
+                                                IsVisible="{Binding !IsHosted}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Save" />
+                                                <TextBlock Text="Save to unit…" />
+                                            </StackPanel>
+                                        </Button>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ActivePane.HasSavedSeries}">
+                                            <Button Classes="Outline" Command="{Binding CompareWithBaselineCommand}"
+                                                    ToolTip.Tip="Open the baseline series of this unit and scan setting beside this one">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Columns2" />
+                                                    <TextBlock Text="Compare with baseline" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="Outline" Command="{Binding MarkAsKeyImageCommand}" IsVisible="{Binding CanEdit}"
+                                                    ToolTip.Tip="Mark the slice shown, with its window/level, for the test report (click again to clear)">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Star" />
+                                                    <TextBlock Text="Mark as key image" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Border Classes="StatusBadge Accent" IsVisible="{Binding ActivePane.IsKeyImage}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="Star" />
+                                                    <TextBlock Text="Key image" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Button Classes="Outline" Command="{Binding MarkAsBaselineCommand}" IsVisible="{Binding CanEdit}"
+                                                    ToolTip.Tip="Make this series the baseline for its unit and scan setting (the previous one is kept in the history)">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="CircleCheck" />
+                                                    <TextBlock Text="Mark as baseline" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </controls:RibbonGroup>
+                                <controls:RibbonGroup Header="Export">
+                                    <StackPanel Classes="RibbonControls">
+                                        <Button Classes="Outline" ToolTip.Tip="Save the active pane's image with its measurements as PNG" Command="{Binding ExportPngCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ImageDown" />
+                                                <TextBlock Text="Export PNG" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </controls:RibbonGroup>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+
+                <!-- Hide or show the row of ribbon groups (the tabs stay) -->
+                <Button Classes="Ghost IconButton" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        ToolTip.Tip="{Binding RibbonToggleTip}" Command="{Binding ToggleRibbonCommand}">
+                    <Panel>
+                        <LucideIcon Kind="ChevronUp" IsVisible="{Binding !IsRibbonMinimised}" />
+                        <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsRibbonMinimised}" />
                     </Panel>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" />
-                </StackPanel>
-
-                <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
-                         DoubleTapped="OnSeriesDoubleTapped">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ImportedSeriesItem">
-                            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding WarningText}">
-                                <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
-                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
-                                </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
-                                    <TextBlock Classes="Secondary" Text="{Binding Detail}" />
-                                    <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
-                                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
-                                        <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="Sorted by instance number" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
-                    <Grid RowDefinitions="*,Auto">
-                        <ListBox MaxHeight="220" ItemsSource="{Binding Skipped}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="dicom:SkippedFile">
-                                    <StackPanel>
-                                        <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
-                                        <TextBlock Classes="Hint" Text="{Binding Reason}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <Button Grid.Row="1" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
-                    </Grid>
-                </Expander>
+                </Button>
             </Grid>
         </Border>
 
-        <!-- Toolbar + panes -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
-            <Border Grid.Row="0" Classes="Panel Padded">
-                <WrapPanel x:Name="Toolbar" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
-                    <ListBox x:Name="ToolList" ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedToolOption}"
-                             Background="Transparent" Padding="0">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ToolOption">
-                                <TextBlock Classes="Body" Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" Padding="8,4" />
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <Rectangle Classes="VDivider" Margin="4,4" />
-                    <ItemsControl ItemsSource="{Binding ActivePane.Presets}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="img:WindowPreset">
-                                <Button Classes="Outline" Content="{Binding Name}"
-                                        Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ApplyPresetCommand}"
-                                        CommandParameter="{Binding}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="Hint" Text="W" ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
-                        <NumericUpDown Width="96" Minimum="1" Maximum="1000000000" Increment="10" FormatString="0.##"
-                                        Value="{Binding ActivePane.WindowWidthEditor}"
-                                        ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="Hint" Text="L" ToolTip.Tip="Window level: the centre of the image intensity range." />
-                        <NumericUpDown Width="96" Minimum="-1000000000" Maximum="1000000000" Increment="10" FormatString="0.##"
-                                        Value="{Binding ActivePane.WindowLevelEditor}"
-                                        ToolTip.Tip="Window level: the centre of the image intensity range." />
-                    </StackPanel>
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Invert grey scale" Command="{Binding ToggleInvertCommand}">
-                        <LucideIcon Kind="Contrast" />
-                    </Button>
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Reset zoom, pan and window (fit to pane)" Command="{Binding ResetViewCommand}">
-                        <LucideIcon Kind="Maximize" />
-                    </Button>
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Play or stop cine (Space)" Command="{Binding ToggleCineCommand}">
-                        <Panel>
-                            <LucideIcon Kind="Play" IsVisible="{Binding !ActivePane.IsPlaying}" />
-                            <LucideIcon Kind="Square" IsVisible="{Binding ActivePane.IsPlaying}" />
+        <Grid x:Name="PageBody" Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+
+            <!-- Series list (not in a viewer window for saved series) -->
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding !IsHosted}">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="PanelTitle" Text="Series" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+                                    <LucideIcon Kind="FilePlus" />
+                                </Button>
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
+                                    <LucideIcon Kind="FolderOpen" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXs}">
+                        <Panel IsVisible="{Binding IsImporting}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
+                                <Button Grid.Column="1" Classes="Ghost" Content="Cancel" Command="{Binding CancelImportCommand}" />
+                            </Grid>
                         </Panel>
-                    </Button>
-                    <Rectangle Classes="VDivider" Margin="4,4" />
-                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Panes" />
-                    <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout1}" Content="1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
-                    <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout2}" Content="2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
-                    <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout4}" Content="4" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
-                    <CheckBox VerticalAlignment="Center" Content="Sync slices" IsChecked="{Binding SyncSlices}"
-                              ToolTip.Tip="Panes follow each other by slice position; new ROIs are copied to the other panes with the difference" />
-                    <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
-                    <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
-                    <Rectangle Classes="VDivider" Margin="4,4" />
-                    <Button Classes="Outline" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}"
-                            IsVisible="{Binding !IsHosted}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Save" />
-                            <TextBlock Text="Save to unit…" />
-                        </StackPanel>
-                    </Button>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ActivePane.HasSavedSeries}">
-                        <Button Classes="Outline" Command="{Binding CompareWithBaselineCommand}"
-                                ToolTip.Tip="Open the baseline series of this unit and scan setting beside this one">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Columns2" />
-                                <TextBlock Text="Compare with baseline" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" Command="{Binding MarkAsKeyImageCommand}" IsVisible="{Binding CanEdit}"
-                                ToolTip.Tip="Mark the slice shown, with its window/level, for the test report (click again to clear)">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Star" />
-                                <TextBlock Text="Mark as key image" />
-                            </StackPanel>
-                        </Button>
-                        <Border Classes="StatusBadge Accent" IsVisible="{Binding ActivePane.IsKeyImage}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="Star" />
-                                <TextBlock Text="Key image" />
-                            </StackPanel>
-                        </Border>
-                        <Button Classes="Outline" Command="{Binding MarkAsBaselineCommand}" IsVisible="{Binding CanEdit}"
-                                ToolTip.Tip="Make this series the baseline for its unit and scan setting (the previous one is kept in the history)">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="CircleCheck" />
-                                <TextBlock Text="Mark as baseline" />
-                            </StackPanel>
-                        </Button>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" />
                     </StackPanel>
-                    <Button Classes="Outline" ToolTip.Tip="Save the active pane's image with its measurements as PNG" Command="{Binding ExportPngCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="ImageDown" />
-                            <TextBlock Text="Export PNG" />
-                        </StackPanel>
-                    </Button>
-                </WrapPanel>
+
+                    <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
+                             DoubleTapped="OnSeriesDoubleTapped" ItemTemplate="{DynamicResource ImportedSeriesRowTemplate}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+
+                    <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
+                        <Grid RowDefinitions="*,Auto">
+                            <ListBox MaxHeight="220" ItemsSource="{Binding Skipped}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="dicom:SkippedFile">
+                                        <StackPanel>
+                                            <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                            <TextBlock Classes="Hint" Text="{Binding Reason}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <Button Grid.Row="1" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
+                        </Grid>
+                    </Expander>
+                </Grid>
             </Border>
 
-            <ItemsControl Grid.Row="1" ItemsSource="{Binding Panes}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="{Binding $parent[ItemsControl].((vm:DicomViewerViewModel)DataContext).PaneColumns}" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ViewerPaneViewModel">
-                        <controls:DicomImageCanvas Margin="4" Pane="{Binding}"
-                                                   Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- Panes -->
+            <Grid x:Name="PanesColumn" Grid.Column="1">
+                <ItemsControl ItemsSource="{Binding Panes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding $parent[ItemsControl].((vm:DicomViewerViewModel)DataContext).PaneColumns}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ViewerPaneViewModel">
+                            <controls:DicomImageCanvas Margin="4" Pane="{Binding}"
+                                                       Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+
+            <!-- Side panel: Measurements, Profile, Header (moves to the side panel window when popped out) -->
+            <Border x:Name="SidePanelHost" Grid.Column="2" Classes="Panel">
+                <views:ViewerSidePanelView x:Name="SidePanel" />
+            </Border>
         </Grid>
 
-        <!-- Measurements, header, profile -->
-        <Border Grid.Column="2" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
-            <TabControl x:Name="SideTabs">
-                <TabControl.Styles>
-                    <Style Selector="TabControl#SideTabs">
-                        <Setter Property="ItemsPanel">
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </Setter>
-                        <Setter Property="Template">
-                            <ControlTemplate>
-                                <Border BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="{TemplateBinding CornerRadius}"
-                                        Background="{TemplateBinding Background}"
-                                        HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
-                                    <DockPanel>
-                                        <ScrollViewer DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                                                      HorizontalScrollBarVisibility="Auto"
-                                                      VerticalScrollBarVisibility="Disabled">
-                                            <ItemsPresenter Name="PART_ItemsPresenter"
-                                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
-                                        </ScrollViewer>
-                                        <Panel ClipToBounds="True">
-                                            <ContentPresenter Name="PART_SelectedContentHost2"
-                                                              Margin="{TemplateBinding Padding}"
-                                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                              IsVisible="False" />
-                                            <ContentPresenter Name="PART_SelectedContentHost"
-                                                              Margin="{TemplateBinding Padding}"
-                                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                        </Panel>
-                                    </DockPanel>
-                                </Border>
-                            </ControlTemplate>
-                        </Setter>
-                    </Style>
-                </TabControl.Styles>
-                <TabItem Header="Measurements">
-                    <Grid RowDefinitions="*,Auto">
-                        <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="img:Annotation">
-                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
-                                        <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding Label}" PlaceholderText="{Binding Kind}" />
-                                        <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this measurement"
-                                                Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).DeleteAnnotationCommand}"
-                                                CommandParameter="{Binding}">
-                                            <LucideIcon Kind="Trash" />
-                                        </Button>
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
-                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding DetailText}"
-                                                   IsVisible="{Binding DetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding ActivePane.HasNoAnnotations}">
-                            <LucideIcon Kind="Ruler" />
-                            <TextBlock Text="No measurements on this slice" />
-                            <TextBlock Classes="Hint" Text="Choose a tool, then draw on the image." />
-                        </StackPanel>
-                        <TextBlock Grid.Row="1" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
-                                   Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one." />
-                    </Grid>
-                </TabItem>
-                <TabItem Header="Profile">
-                    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
-                        <lvc:CartesianChart Grid.Row="1" MinHeight="240" Series="{Binding ProfileSeries}"
-                                            XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
-                    </Grid>
-                </TabItem>
-                <TabItem Header="Header">
-                    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
-                        <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
-                        <ListBox Grid.Row="1" ItemsSource="{Binding HeaderRows}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="dicom:DicomTagRow">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="Hint" Text="{Binding Tag}" />
-                                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" />
-                                        <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Value}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
-                            <LucideIcon Kind="FileText" />
-                            <TextBlock Text="No header tags to show" />
-                            <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
-                        </StackPanel>
-                    </Grid>
-                </TabItem>
-            </TabControl>
-        </Border>
-        <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
     </Grid>
 </UserControl>

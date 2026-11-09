@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Imaging;
 using Olympus_2.ViewModels;
@@ -27,6 +28,13 @@ public partial class DicomImageCanvas : Control
     public static readonly StyledProperty<ViewerTool> ToolProperty =
         AvaloniaProperty.Register<DicomImageCanvas, ViewerTool>(nameof(Tool));
 
+    /// <summary>True while a series from the series list is dragged over this pane; the pane then shows the drop target.</summary>
+    public static readonly StyledProperty<bool> IsDropTargetProperty =
+        AvaloniaProperty.Register<DicomImageCanvas, bool>(nameof(IsDropTarget));
+
+    static DicomImageCanvas() =>
+        IsDropTargetProperty.Changed.AddClassHandler<DicomImageCanvas>((canvas, _) => canvas.InvalidateVisual());
+
     private static readonly IBrush CornerBrush = OverlayPalette.CornerText;
     private static readonly Typeface Face = new(FontFamily.Default);
 
@@ -39,6 +47,11 @@ public partial class DicomImageCanvas : Control
     {
         Focusable = true;
         ClipToBounds = true;
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragEnterEvent, OnSeriesDragEnter);
+        AddHandler(DragDrop.DragOverEvent, OnSeriesDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnSeriesDragLeave);
+        AddHandler(DragDrop.DropEvent, OnSeriesDrop);
     }
 
     public ViewerPaneViewModel? Pane
@@ -51,6 +64,12 @@ public partial class DicomImageCanvas : Control
     {
         get => GetValue(ToolProperty);
         set => SetValue(ToolProperty, value);
+    }
+
+    public bool IsDropTarget
+    {
+        get => GetValue(IsDropTargetProperty);
+        set => SetValue(IsDropTargetProperty, value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -154,7 +173,14 @@ public partial class DicomImageCanvas : Control
         }
         else if (pane.Series is null)
         {
-            DrawCenteredMessage(context, "Double-click a series in the list to show it here.", OverlayPalette.HintText);
+            DrawCenteredMessage(context, "Drag a series here, or double-click it in the list.", OverlayPalette.HintText);
+        }
+
+        if (IsDropTarget)
+        {
+            context.FillRectangle(OverlayPalette.DropTargetWash, new Rect(Bounds.Size));
+            context.DrawRectangle(null, OverlayPalette.DropTargetBorder, new Rect(Bounds.Size).Deflate(1));
+            DrawCenteredMessage(context, "Drop to open here", OverlayPalette.CornerText);
         }
 
         DrawCorners(context, pane);
@@ -251,6 +277,36 @@ public partial class DicomImageCanvas : Control
             pane.Step(e.Delta.Y < 0 ? 1 : -1);
         }
         e.Handled = true;
+    }
+
+    // ------------------------------------------------------------------ series drop target
+
+    /// <summary>The page's view model, which opens a dropped series.</summary>
+    private DicomViewerViewModel? Viewer => this.FindAncestorOfType<UserControl>()?.DataContext as DicomViewerViewModel;
+
+    private void OnSeriesDragEnter(object? sender, DragEventArgs e) =>
+        IsDropTarget = SeriesDrag.TryGet(e.DataTransfer) is not null;
+
+    /// <summary>
+    /// Offers a copy for a series and claims the event, so the page does not change the effect. It runs on every mouse
+    /// move, so it does not redraw.
+    /// </summary>
+    private void OnSeriesDragOver(object? sender, DragEventArgs e)
+    {
+        if (SeriesDrag.TryGet(e.DataTransfer) is null) return;
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void OnSeriesDragLeave(object? sender, DragEventArgs e) => IsDropTarget = false;
+
+    private void OnSeriesDrop(object? sender, DragEventArgs e)
+    {
+        IsDropTarget = false;
+        if (SeriesDrag.TryGet(e.DataTransfer) is not { } item || Pane is not { } pane) return;
+        e.Handled = true;
+        Viewer?.DropSeries(item, pane);
+        Focus();   // so the wheel and the keys act on the new series at once
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

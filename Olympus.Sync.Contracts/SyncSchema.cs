@@ -116,7 +116,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 1;
+    public const int Version = 2;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets)
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -265,6 +265,8 @@ public static class SyncSchema
                 note: "BLOB column: Stage 4 sets the size limit."),
             Root("PracticeBrand", B, "Id# Name ContactLines LogoPath@Practice/logo-{n} UpdatedAt UpdatedBy",
                 note: "Singleton (Id = 1), added by OLY-50 after the design. Its Uid is deterministic by table."),
+            Root("WindowLevelPresets", B, "ID# UserID>Users Modality Name Centre Width CreatedAt", clientPush: true,
+                note: "Custom window/level presets of the DICOM Viewer; each row belongs to one account (UserID) and is written by that account, client accounts included."),
 
             // ---- group C
             Root("AuditLog", C,
