@@ -167,18 +167,8 @@ public partial class HomeViewModel : PageViewModel
     public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0;
 
     /// <summary>Re-reads what can be searched (called when the box gets focus, so new units and tests are found).</summary>
-    public void RefreshSearchIndex()
-    {
-        try
-        {
-            _searchIndex = GlobalSearch.BuildIndex();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not prepare the search: {e.Message}");
-            _searchIndex = new SearchIndex();
-        }
-    }
+    public void RefreshSearchIndex() =>
+        _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index => _searchIndex = index);
 
     partial void OnSearchTextChanged(string? value)
     {
@@ -186,7 +176,9 @@ public partial class HomeViewModel : PageViewModel
         if (!string.IsNullOrWhiteSpace(value))
         {
             if (_searchIndex is null) RefreshSearchIndex();
-            foreach (var hit in GlobalSearch.Find(_searchIndex!, value, 12)) SearchResults.Add(hit);
+            // A failed index load leaves no index: the search finds nothing until the next focus or Retry.
+            if (_searchIndex is not null)
+                foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
         }
 
         SelectedHit = SearchResults.FirstOrDefault();

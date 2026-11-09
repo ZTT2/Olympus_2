@@ -9,7 +9,6 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using ShadUI;
@@ -288,20 +287,10 @@ public partial class TaskEditorViewModel : PageViewModel
         _task.AssignedUserId = AssignedUser.UserId.Value;
 
         var addedAttachments = Attachments.Where(a => a.Id == 0).ToList();
-        try
-        {
-            SavedTaskId = CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, CurrentUser);
-        }
-        catch (SqliteException ex)
-        {
-            ErrorMessage = $"Could not save the task: {ex.Message}";
-            return;
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            ErrorMessage = ex.Message;
-            return;
-        }
+        ErrorMessage = Attempt(
+            () => SavedTaskId = CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, CurrentUser),
+            "Could not save the task.");
+        if (ErrorMessage is not null) return;
 
         SavedStartAt = start;
         _dialogManager.Close(this, new CloseDialogOptions { Success = true });
