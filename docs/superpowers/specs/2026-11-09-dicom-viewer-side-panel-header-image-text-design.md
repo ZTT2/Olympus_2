@@ -343,7 +343,7 @@ the properties the corner text depends on). `ReportImages` builds one for each r
 ```
 ┌───────────────────────────────────────────────────┐
 │ CT · Head 5 mm             A              12 / 40 │
-│ 2026-11-03  ★ Key image               z −42.5 mm  │
+│ 2026-11-03  Key image               z −42.5 mm  │
 │                                                   │
 │ R                                               L │
 │                                                   │
@@ -354,7 +354,7 @@ the properties the corner text depends on). `ReportImages` builds one for each r
 
 | Corner | Lines |
 |---|---|
-| Top-left: what it is | 1. Title (`Modality · Description`), 13 px semibold. 2. Study date, then the markers "★ Key image" (`IsKeyImage`) and "Baseline" (the pane's saved series is the baseline). |
+| Top-left: what it is | 1. Title (`Modality · Description`), 13 px semibold. 2. Study date, then the markers "Key image" (`IsKeyImage`) and "Baseline" (the pane's saved series is the baseline). |
 | Top-right: where | 1. Slice counter "n / N". 2. Position text. |
 | Bottom-left: how acquired | Technique items in priority order, joined with " · ", packed into at most 3 lines, each at most 45 % of the pane's width. Items that do not fit are left out (they are in the header summary). |
 | Bottom-right: how displayed | 1. "W w  L l", then " · <preset name>" when the window matches a preset. 2. "Zoom z %" (not in exports). |
@@ -369,7 +369,7 @@ the properties the corner text depends on). `ReportImages` builds one for each r
   6 × 4, 8 px from the pane's edges. Text white, 12 px. Right-hand corners are right-aligned.
 - **Steady counter:** the top-right block is at least as wide as the widest counter of the series
   ("N / N"), so it does not change width while slices change.
-- **Narrow panes.** If the left and right blocks of a row would come within 12 px of each other, or
+- **Narrow panes.** Steps apply only to the row that collides: the top row uses steps 1 and 5, then trims its second line; the bottom row uses steps 2 to 4. Beside a scale bar the technique lines are no wider than the space left of the bar, so they wrap before any is removed. If the left and right blocks of a row would come within 12 px of each other, or
   top and bottom blocks would overlap, these steps are applied in order until they fit:
   1. Trim the title with an ellipsis, down to 96 px (further only when the slice counter leaves less room, so the two never touch).
   2. Remove technique lines: 3 → 2 → 1 → none.
