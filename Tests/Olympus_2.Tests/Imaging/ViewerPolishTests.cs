@@ -267,6 +267,47 @@ public class ViewerPolishTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Expand_widens_the_side_panel_in_place_and_restores_it()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, view) = Show(vm);
+        try
+        {
+            view.Measure(new Avalonia.Size(1200, 800));
+            view.Arrange(new Avalonia.Rect(0, 0, 1200, 800));
+            var host = view.FindControl<Border>("SidePanelHost")!;
+            Assert.Equal(SidePanelLayout.Docked, host.Width);
+
+            vm.ToggleExpandSidePanelCommand.Execute(null);
+            Assert.Equal(SidePanelMode.Expanded, vm.SidePanelMode);
+            var shared = view.FindControl<Grid>("PanesColumn")!.Bounds.Width + host.Bounds.Width;
+            Assert.Equal(SidePanelLayout.ExpandedWidth(shared), host.Width, 3);
+            Assert.True(host.Width > SidePanelLayout.Docked);
+
+            vm.ToggleExpandSidePanelCommand.Execute(null);
+            Assert.Equal(SidePanelMode.Docked, vm.SidePanelMode);
+            Assert.Equal(SidePanelLayout.Docked, host.Width);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Expand_toggles_between_docked_and_expanded()
+    {
+        using var vm = new DicomViewerViewModel();
+        vm.ToggleExpandSidePanelCommand.Execute(null);
+        Assert.Equal(SidePanelMode.Expanded, vm.SidePanelMode);
+        Assert.True(vm.IsSidePanelExpanded);
+        vm.ToggleExpandSidePanelCommand.Execute(null);
+        Assert.Equal(SidePanelMode.Docked, vm.SidePanelMode);
+        Assert.False(vm.IsSidePanelExpanded);
+    }
+
     private static (Window Window, DicomViewerView View) Show(DicomViewerViewModel vm)
     {
         var view = new DicomViewerView { DataContext = vm };

@@ -10,7 +10,19 @@
              x:Class="Olympus_2.Views.ViewerSidePanelView">
 
     <!-- Measurements, profile and header tabs. The page's data context flows in; the selected tab is kept on the view model. -->
-    <TabControl x:Name="SideTabs" SelectedIndex="{Binding SelectedSideTab, Mode=TwoWay}">
+    <Grid RowDefinitions="Auto,*">
+        <!-- Expand: the panel widens in place (the page sets its width). Pop out joins this row later. -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceXs}">
+            <Button Classes="Ghost IconButton" ToolTip.Tip="Expand the panel" IsVisible="{Binding !IsSidePanelExpanded}"
+                    Command="{Binding ToggleExpandSidePanelCommand}">
+                <LucideIcon Kind="ChevronLeft" />
+            </Button>
+            <Button Classes="Ghost IconButton" ToolTip.Tip="Restore the panel width" IsVisible="{Binding IsSidePanelExpanded}"
+                    Command="{Binding ToggleExpandSidePanelCommand}">
+                <LucideIcon Kind="ChevronRight" />
+            </Button>
+        </StackPanel>
+    <TabControl Grid.Row="1" x:Name="SideTabs" SelectedIndex="{Binding SelectedSideTab, Mode=TwoWay}">
         <TabControl.Styles>
             <Style Selector="TabControl#SideTabs">
                 <Setter Property="ItemsPanel">
@@ -107,4 +119,5 @@
             </Grid>
         </TabItem>
     </TabControl>
+    </Grid>
 </UserControl>

@@ -49,6 +49,25 @@ public sealed partial class DicomViewerViewModel
     /// <summary>The side panel's selected tab: 0 Measurements, 1 Profile, 2 Header.</summary>
     [ObservableProperty] private int _selectedSideTab;
 
+    /// <summary>Docked, expanded in place, or popped out into its own window.</summary>
+    [ObservableProperty] private SidePanelMode _sidePanelMode = SidePanelMode.Docked;
+
+    public bool IsSidePanelExpanded => SidePanelMode == SidePanelMode.Expanded;
+    public bool IsSidePanelPoppedOut => SidePanelMode == SidePanelMode.PoppedOut;
+
+    partial void OnSidePanelModeChanged(SidePanelMode value)
+    {
+        OnPropertyChanged(nameof(IsSidePanelExpanded));
+        OnPropertyChanged(nameof(IsSidePanelPoppedOut));
+    }
+
+    /// <summary>Expands the side panel in place, or restores its docked width. Has no effect while it is popped out.</summary>
+    [RelayCommand]
+    private void ToggleExpandSidePanel()
+    {
+        if (SidePanelMode == SidePanelMode.PoppedOut) return;
+        SidePanelMode = SidePanelMode == SidePanelMode.Expanded ? SidePanelMode.Docked : SidePanelMode.Expanded;
+    }
 
     /// <summary>Reads a file's header rows (replaceable, e.g. to count reads).</summary>
     public Func<string, IReadOnlyList<DicomTagRow>> HeaderReader { get; set; } = DicomFileReader.ReadTags;

@@ -84,7 +84,7 @@
         </Border>
 
         <!-- Toolbar + panes -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <Grid x:Name="PanesColumn" Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
             <Border Grid.Row="0" Classes="Panel Padded">
                 <WrapPanel x:Name="Toolbar" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                     <ListBox x:Name="ToolList" ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedToolOption}"
@@ -211,7 +211,7 @@
         </Grid>
 
         <!-- Measurements, header, profile -->
-        <Border Grid.Column="2" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
+        <Border x:Name="SidePanelHost" Grid.Column="2" Classes="Panel">
             <views:ViewerSidePanelView />
         </Border>
         <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="3" Manager="{Binding Dialog}" />

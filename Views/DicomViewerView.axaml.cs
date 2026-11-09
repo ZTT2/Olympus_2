@@ -1,3 +1,5 @@
+using System;
+using System.ComponentModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -6,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
+using Olympus_2.Models.Imaging;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -29,6 +32,37 @@ public partial class DicomViewerView : UserControl
         SeriesList.AddHandler(PointerMovedEvent, OnSeriesPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         SeriesList.AddHandler(PointerReleasedEvent, OnSeriesPointerEnded, RoutingStrategies.Tunnel, handledEventsToo: true);
         SeriesList.AddHandler(InputElement.PointerCaptureLostEvent, OnSeriesPointerEnded, RoutingStrategies.Direct);
+        LayoutUpdated += (_, _) => UpdateSidePanelWidth();
+    }
+
+    private DicomViewerViewModel? _watchedVm;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_watchedVm is not null) _watchedVm.PropertyChanged -= OnViewModelPropertyChanged;
+        _watchedVm = Vm;
+        if (_watchedVm is not null) _watchedVm.PropertyChanged += OnViewModelPropertyChanged;
+        UpdateSidePanelWidth();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(DicomViewerViewModel.SidePanelMode) or nameof(DicomViewerViewModel.IsSidePanelExpanded))
+            UpdateSidePanelWidth();
+    }
+
+    /// <summary>
+    /// Sets the side column's width: the docked width, or, when expanded, the width of the space that the panes and the
+    /// side panel share (so the panes keep their minimum). Applied at once, not animated: each step would re-fit every pane.
+    /// </summary>
+    private void UpdateSidePanelWidth()
+    {
+        if (Vm is not { } vm) return;
+        var width = vm.IsSidePanelExpanded
+            ? SidePanelLayout.ExpandedWidth(PanesColumn.Bounds.Width + SidePanelHost.Bounds.Width)
+            : SidePanelLayout.Docked;
+        if (SidePanelHost.Width != width) SidePanelHost.Width = width;
     }
 
     /// <summary>
