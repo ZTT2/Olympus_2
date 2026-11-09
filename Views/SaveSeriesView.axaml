@@ -153,8 +153,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
                 <ProgressBar Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,8" IsVisible="{Binding IsSaving}"
                              Maximum="{Binding ProgressMaximum}" Value="{Binding Progress}" />
-                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Row="1" Grid.Column="0"
                            IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
                 <Button Grid.Row="1" Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
                     <StackPanel Classes="ButtonContent">

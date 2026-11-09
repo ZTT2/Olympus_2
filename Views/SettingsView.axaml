@@ -10,7 +10,7 @@
 
     <Grid>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,0,8,0">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
                 <!-- ================= Left: this computer ================= -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
@@ -99,8 +99,8 @@
                                 <TextBlock Classes="PanelTitle" Text="About Olympus" />
                             </Border>
                             <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
-                                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto"
-                                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="6">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
                                     <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Version" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding Version}" />
                                     <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Data folder" />
@@ -159,7 +159,7 @@
                                              Text="{Binding Office}" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Classes="ErrorText" Grid.Column="0"
+                                    <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center"
                                                IsVisible="{Binding HasProfileMessage}"
                                                Text="{Binding ProfileMessage}" />
                                     <Button Grid.Column="1" Classes="Primary" Command="{Binding SaveProfileCommand}">
@@ -199,7 +199,7 @@
                                              Text="{Binding ConfirmPassword}" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Classes="ErrorText" Grid.Column="0"
+                                    <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center"
                                                IsVisible="{Binding HasPasswordMessage}"
                                                Text="{Binding PasswordMessage}" />
                                     <Button Grid.Column="1" Classes="Primary" Command="{Binding ChangePasswordCommand}">

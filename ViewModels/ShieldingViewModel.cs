@@ -66,7 +66,11 @@ public partial class ShieldingViewModel : PageViewModel
     // Selected design preview
     [ObservableProperty] private string? _designName;
     [ObservableProperty] private string? _designRevision;
-    [ObservableProperty] private string? _designStatus;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(DesignIsApproved))]
+    private string? _designStatus;
+
+    /// <summary>The design status is "Approved" (Accent badge); any other status shows the Neutral badge.</summary>
+    public bool DesignIsApproved => string.Equals(DesignStatus, "Approved", StringComparison.OrdinalIgnoreCase);
     [ObservableProperty] private string? _designType;
     [ObservableProperty] private string? _designDesigner;
     [ObservableProperty] private string? _designWorkloadDistribution;
@@ -123,6 +127,15 @@ public partial class ShieldingViewModel : PageViewModel
     /// <summary>A unit is selected but has no designs yet: show the "create" empty state.</summary>
     public bool ShowEmptyDesigns => UnitSelected && UnitDesignCount == 0;
 
+    /// <summary>The site filter matches no site: show the empty state over the sites list.</summary>
+    [ObservableProperty] private bool _noSitesMatch;
+
+    /// <summary>A site is selected but no unit passes the unit filter: show the empty state over the units list.</summary>
+    [ObservableProperty] private bool _showEmptyUnits;
+
+    /// <summary>Text of the units empty state; mentions the Shielded modalities filter when it is on.</summary>
+    [ObservableProperty] private string _emptyUnitsText = "No units at this site";
+
     public string SiteFilterString
     {
         get => _siteFilterString;
@@ -142,6 +155,8 @@ public partial class ShieldingViewModel : PageViewModel
             }
 
             Source.RefreshFilter();
+            NoSitesMatch = IsFiltering && !SiteList.Any(x => Matches(x.Name, value!) || Matches(x.Shortcode, value!) ||
+                                                              Matches(x.FacilityName, value!) || Matches(x.State, value!));
             OnPropertyChanged();
         }
     }
@@ -280,6 +295,13 @@ public partial class ShieldingViewModel : PageViewModel
         else
             SourceUnit.Filter(u => u.SiteID == siteId);
         SourceUnit.RefreshFilter();
+
+        var visible = siteId is null ? 0
+            : UnitList.Count(u => u.SiteID == siteId && (!ShieldedModalitiesOnly || ShieldingOptions.IsShielded(u.Modality)));
+        ShowEmptyUnits = siteId is not null && visible == 0;
+        EmptyUnitsText = ShieldedModalitiesOnly
+            ? "No shielded units at this site. Untick Shielded modalities to see all."
+            : "No units at this site";
     }
 
     private void UpdateSelectedSite()
@@ -630,6 +652,8 @@ public sealed class VerificationListRow
     public string StatusText => Verification.IsSigned
         ? $"Signed{(Verification.Version > 1 ? $" · v{Verification.Version.ToString(CultureInfo.CurrentCulture)}" : "")}"
         : Verification.Status;
+    /// <summary>Draft shows the Neutral badge; Complete and Signed show the Accent badge.</summary>
+    public bool StatusIsFinal => !string.Equals(Verification.Status, "Draft", StringComparison.OrdinalIgnoreCase);
     public string ResultText => Verification.Result ?? "—";
     public string? ResultReason => Verification.ResultReason;
     public Controls.FloorplanMarkerState State => VerificationText.StateFor(Verification.Result, Verification.Points.Count > 0 || Verification.Result is not null);
