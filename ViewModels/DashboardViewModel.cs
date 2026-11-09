@@ -12,6 +12,7 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
 using SkiaSharp;
@@ -26,15 +27,16 @@ public sealed record ModalitySlice(string Name, int Count, string Color)
 
 public partial class DashboardViewModel : PageViewModel
 {
-    // Grayscale ramp for chart slices, lightest first, to stay within the dark grayscale theme.
-    private static readonly string[] SliceColors =
-        { "#E8E8E8", "#C6C6CA", "#A6A6AB", "#88888D", "#6C6C71", "#545458", "#404044" };
+    private const int SliceShades = 7;
+
+    /// <summary>Slice colour ramp, strongest first: the theme's text colour fading toward its card colour.</summary>
+    private static string SliceColor(int index) =>
+        ChartStyle.Blend(ChartStyle.Primary, ChartStyle.Background, 0.7 * index / (SliceShades - 1));
 
     public ISeries[] Series { get; set; } = Array.Empty<ISeries>();
 
     /// <summary>Gap colour between pie slices: the card background of the current theme.</summary>
-    private static string SliceSeparatorColor =>
-        Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? "#FFFFFF" : "#151516";
+    private static string SliceSeparatorColor => ChartStyle.Background;
 
     public IReadOnlyList<ModalitySlice> ModalityBreakdown { get; private set; } = Array.Empty<ModalitySlice>();
 
@@ -468,15 +470,15 @@ public partial class DashboardViewModel : PageViewModel
                 .ToList();
 
             // Keep the chart readable: show the largest groups and fold the rest into "Other".
-            if (groups.Count > SliceColors.Length)
+            if (groups.Count > SliceShades)
             {
-                var head = groups.Take(SliceColors.Length - 1).ToList();
-                head.Add(("Other", groups.Skip(SliceColors.Length - 1).Sum(g => g.Count)));
+                var head = groups.Take(SliceShades - 1).ToList();
+                head.Add(("Other", groups.Skip(SliceShades - 1).Sum(g => g.Count)));
                 groups = head;
             }
 
             ModalityBreakdown = groups
-                .Select((g, i) => new ModalitySlice(g.Name, g.Count, SliceColors[i]))
+                .Select((g, i) => new ModalitySlice(g.Name, g.Count, SliceColor(i)))
                 .ToList();
 
             // The dark outline separates slices; with a single slice it would only draw a stray

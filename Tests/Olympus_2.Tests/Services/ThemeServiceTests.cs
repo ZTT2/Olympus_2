@@ -166,6 +166,38 @@ public class ThemeServiceTests
         window.Close();
     }
 
+    private static string Hex(Avalonia.Media.Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
+
+    [AvaloniaFact]
+    public void Chart_colours_follow_the_theme_tokens()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        foreach (var name in BuiltIn)
+        {
+            ThemeService.Apply(name);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Hex(BrushColour(probe, "CardBackgroundColor")), ChartStyle.Background);
+            Assert.Equal(Hex(BrushColour(probe, "ForegroundColor")), ChartStyle.Primary);
+            Assert.Equal(Hex(BrushColour(probe, "MutedColor")), ChartStyle.Secondary);
+            Assert.Equal(Hex(BrushColour(probe, "BorderColor")), ChartStyle.Grid);
+            Assert.Equal(Hex(BrushColour(probe, "ChartLimitColor")), ChartStyle.Limit);
+            for (var i = 0; i < 8; i++)
+                Assert.Equal(Hex(BrushColour(probe, $"ChartSeries{i + 1}")), ChartStyle.PaletteColor(i));
+        }
+
+        window.Close();
+    }
+
+    [Fact]
+    public void Blend_moves_between_two_colours()
+    {
+        Assert.Equal("#FF000000", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0));
+        Assert.Equal("#FFFFFFFF", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 1));
+        Assert.Equal("#FF808080", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0.5));
+    }
+
     [AvaloniaFact]
     public void Missing_alpha_variants_are_derived_and_missing_colours_fall_back()
     {

@@ -787,7 +787,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | `ImageService` | `TryLoad(storedPath)` (never throws), `PickImageAsync(anchor, title)`, `SavePng(bitmap, folder, name)` → portable path. |
 | `LauncherService` | `OpenFileAsync`, `OpenFolderAsync`, `OpenUrlAsync`, `TryMakeWebUri`. |
 | `DocumentReaders` | `DocumentTypes.KindOf(path)` (Pdf, Word, Image, Text, Unsupported), `PdfRenderer` (PDFium page rendering on white), `DocxReader.Read` (paragraphs, headings, lists, tables, images) → `DocxDocument`. Used by `DocumentViewerViewModel`. |
-| `ChartStyle` | Shared LiveCharts look: colours (`Primary`, `Secondary`, `Limit`, `Palette`), `Axis(labels, labeler)`, `Line`, `LimitLine`, `Columns`, `Rows`, `AddLimits(series, key, min, max, count)`, `ShortName`; and `ChartKey` (legend entries). |
+| `ChartStyle` | Shared LiveCharts look: colours read from the theme tokens (`Primary`, `Secondary`, `Limit`, `Palette`, `Background`, `Token(key, fallback)`, `Blend`), `Axis(labels, labeler)`, `Line`, `LimitLine`, `Columns`, `Rows`, `AddLimits(series, key, min, max, count)`, `ShortName`; and `ChartKey` (legend entries). |
 | `ColorParser` | Hex / rgb() / hsl() / named colours for the colour picker. |
 | `UiScaleService` / `DisplaySettings` | Fits the UI to the screen (one uniform scale against a reference size), user multiplier or fixed scale, full screen; `display-settings.json`; `OLYMPUS_UI_SCALE` override. |
 | `ThemeService` | JSON colour themes (`Themes/*.json`: Dark, Light, Aurora, Nord and Synthwave in dark and light) plus System (`Apply`, `Normalize`, `ToVariant`). |
