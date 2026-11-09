@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:ShieldingViewModel"
@@ -109,12 +110,14 @@
         <Grid Grid.Row="1" ColumnDefinitions="6*,6*,7*,9*" ColumnSpacing="{DynamicResource SpaceLg}">
 
             <!-- Sites -->
-            <Border Grid.Column="0" Classes="Panel">
+            <Border Grid.Column="0" Classes="Panel"
+                    controls:ListShortcuts.ReloadCommand="{Binding LoadSourceCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #SiteFilter}">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Sites" />
-                            <TextBox Grid.Column="1"
+                            <TextBox Grid.Column="1" x:Name="SiteFilter"
                                      MinWidth="{DynamicResource FilterBoxMinWidth}"
                                      VerticalContentAlignment="Center"
                                      Text="{Binding SiteFilterString, Mode=TwoWay}"
@@ -123,7 +126,7 @@
                                     <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
-                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload"
+                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
                                     Command="{Binding LoadSourceCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
@@ -133,6 +136,17 @@
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoSitesMatch}">
                         <LucideIcon Kind="Search" />
                         <TextBlock Text="No sites match the filter" />
+                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearSiteFilterCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="Clear Filter" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                        <LucideIcon Kind="Hospital" />
+                        <TextBlock Text="No sites yet" />
+                        <TextBlock Classes="Hint" Text="Add sites in the Equipment Manager." />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -163,18 +177,22 @@
             </Border>
 
             <!-- Shielding designs for the selected unit -->
-            <Border Grid.Column="2" Classes="Panel">
+            <Border Grid.Column="2" Classes="Panel"
+                    controls:ListShortcuts.AddCommand="{Binding NewDesignCommand}"
+                    controls:ListShortcuts.EditCommand="{Binding EditDesignCommand}"
+                    controls:ListShortcuts.DeleteCommand="{Binding DeleteDesignCommand}"
+                    controls:ListShortcuts.OpenCommand="{Binding ViewDesignCommand}">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Shielding Designs" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Create a new shielding design"
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Create a new shielding design (Ctrl+N)"
                                         IsEnabled="{Binding UnitSelected}"
                                         Command="{Binding NewDesignCommand}">
                                     <LucideIcon Kind="Plus" />
                                 </Button>
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected design"
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected design (F2)"
                                         IsEnabled="{Binding DesignSelected}"
                                         Command="{Binding EditDesignCommand}">
                                     <LucideIcon Kind="Pencil" />
@@ -185,7 +203,7 @@
                                     <LucideIcon Kind="FileText" />
                                 </Button>
                                 <Rectangle Classes="VDivider Toolbar" />
-                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected design"
+                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected design (Delete)"
                                         IsEnabled="{Binding DesignSelected}"
                                         Command="{Binding DeleteDesignCommand}">
                                     <LucideIcon Kind="Trash" />
@@ -278,7 +296,7 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="VERIFICATIONS" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <Button Classes="Outline IconButton" ToolTip.Tip="Start a new shielding verification (the design needs barriers)"
+                                        <Button Classes="Outline IconButton" ToolTip.Tip="Start a new shielding verification (the design needs barriers) (Ctrl+N)"
                                                 IsEnabled="{Binding HasDesignBarriers}"
                                                 Command="{Binding NewVerificationCommand}">
                                             <LucideIcon Kind="Plus" />
@@ -297,7 +315,7 @@
                                             <LucideIcon Kind="FileDown" />
                                         </Button>
                                         <Rectangle Classes="VDivider Toolbar" />
-                                        <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected verification (not when signed)"
+                                        <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected verification (not when signed) (Delete)"
                                                 IsEnabled="{Binding CanDeleteVerification}"
                                                 Command="{Binding DeleteVerificationCommand}">
                                             <LucideIcon Kind="Trash" />
@@ -312,7 +330,9 @@
                                 <ListBox ItemsSource="{Binding VerificationList}" SelectedItem="{Binding SelectedVerification}"
                                          IsVisible="{Binding HasVerifications}"
                                          BorderThickness="0"
-                                         DoubleTapped="OnVerificationDoubleTapped">
+                                         controls:ListShortcuts.AddCommand="{Binding NewVerificationCommand}"
+                                         controls:ListShortcuts.DeleteCommand="{Binding DeleteVerificationCommand}"
+                                         controls:ListShortcuts.OpenCommand="{Binding OpenVerificationCommand}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:VerificationListRow">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" ToolTip.Tip="{Binding ResultReason}">

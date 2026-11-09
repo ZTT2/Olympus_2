@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:DosimetryViewModel"
@@ -14,7 +15,13 @@
     </UserControl.KeyBindings>
     <Grid>
         <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
-            <Border Grid.Column="0" Classes="Panel">
+            <Border Grid.Column="0" Classes="Panel"
+                    controls:ListShortcuts.AddCommand="{Binding NewCommand}"
+                    controls:ListShortcuts.EditCommand="{Binding EditCommand}"
+                    controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
+                    controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
+                    controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #DosimetryFilter}">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -29,11 +36,11 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                             <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
-                            <TextBox Grid.Column="3" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                            <TextBox Grid.Column="3" x:Name="DosimetryFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
                                      PlaceholderText="Filter by MRN, name or exam"
                                      IsEnabled="{Binding HasSite}" Text="{Binding FilterText}">
                                 <TextBox.InnerRightContent>
-                                    <LucideIcon Kind="Search" Classes="FilterIcon" />
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -44,26 +51,52 @@
                                         <TextBlock Text="Add" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected report"
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected report (F2)"
                                         IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
                                     <LucideIcon Kind="Pencil" />
                                 </Button>
                                 <Rectangle Classes="VDivider Toolbar" />
-                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report"
+                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report (Delete)"
                                         IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
                                     <LucideIcon Kind="Trash" />
                                 </Button>
-                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshCommand}">
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                     <LucideIcon Kind="RefreshCw" />
                                 </Button>
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" DoubleTapped="OnRowDoubleTapped" />
-                    <StackPanel Grid.Row="1" Classes="EmptyState"
-                                IsVisible="{Binding Items.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}">
+                    <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" />
+
+                    <!-- No site chosen -->
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSite}">
+                        <LucideIcon Kind="Hospital" />
+                        <TextBlock Text="Choose a site to see its dosimetry reports" />
+                    </StackPanel>
+
+                    <!-- The site has no dose reports at all -->
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
                         <LucideIcon Kind="FileText" />
-                        <TextBlock Text="No dosimetry reports to show. Choose a site, then add a report." />
+                        <TextBlock Text="No dosimetry reports for this site yet" />
+                        <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
+                                Command="{Binding NewCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- No match -->
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Text="Nothing matches the filter" />
+                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="Clear Filter" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>

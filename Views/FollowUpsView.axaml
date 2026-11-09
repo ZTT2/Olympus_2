@@ -5,20 +5,29 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:FollowUpsViewModel"
              x:Class="Olympus_2.Views.FollowUpsView">
     <Grid>
         <Grid ColumnDefinitions="3*,1.2*" ColumnSpacing="{DynamicResource SpaceLg}">
-            <Border Grid.Column="0" Classes="Panel">
+            <Border Grid.Column="0" Classes="Panel"
+                    controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #FollowUpFilter}">
                 <Grid RowDefinitions="Auto,Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Follow-ups" />
                             <Border Grid.Column="1" Classes="HelpTip" ToolTip.Tip="Use Retest Failed on the unit's Test Results tab to re-measure only the failed items; the retest is linked here."><LucideIcon Kind="Info" /></Border>
                             <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Summary}" />
-                            <CheckBox Grid.Column="3" VerticalAlignment="Center" Content="Show resolved" IsChecked="{Binding ShowResolved}" />
-                            <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshCommand}">
+                            <TextBox Grid.Column="3" x:Name="FollowUpFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                     PlaceholderText="Filter by site, unit, test or responsible" Text="{Binding FilterText, Mode=TwoWay}">
+                                <TextBox.InnerRightContent>
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <CheckBox Grid.Column="4" VerticalAlignment="Center" Content="Show resolved" IsChecked="{Binding ShowResolved}" />
+                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>
@@ -30,6 +39,16 @@
                                 IsVisible="{Binding HasNoItems}">
                         <LucideIcon Kind="CircleCheck" />
                         <TextBlock Text="No open follow-ups. Failed results from completed tests appear here." />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Text="Nothing matches the filter" />
+                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="Clear Filter" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>

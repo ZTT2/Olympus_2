@@ -326,6 +326,7 @@ use the **canonical term**.
 | Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
+| List shortcuts | The keys and the double-click shared by the lists of the list pages: Ctrl+N add, F2 edit, Delete delete, F5 reload, Enter or double-click open, Ctrl+F filter box. *Avoid:* hotkeys, accelerators. | key in the button's tooltip, e.g. "Reload (F5)" | `Controls/ListShortcuts.cs` (attached properties) |
 | Toast | A short notification shown on a page. | | ShadUI `ToastManager` |
 | Logo (Peak O) | The Olympus brand mark: the badge plus the outlined word OLYMPUS and the tagline MEDICAL PHYSICS SOLUTIONS. Versions: on dark, on light, one colour. *Avoid:* emblem, crest. Rules: `brand-guide` on OLY-31. | login page | `Assets/Logos/Olympus Logo-on-dark.*`, `…-on-light.*`; masters in `design/peak-o/` |
 | Badge · app icon | Badge: the ring with the Gaussian peak, without text. App icon: the badge on a dark rounded tile (exe, taskbar, window). *Avoid:* symbol, avatar (for the badge). | sidebar header | `Assets/Logos/Olympus Badge-on-dark.png`, `…-on-light.png`; `Assets/Icons/Olympus Icon.ico` |

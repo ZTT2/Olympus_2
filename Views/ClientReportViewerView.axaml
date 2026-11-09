@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:svc="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:ClientReportViewerViewModel"
@@ -184,12 +185,14 @@
         <Grid Grid.Row="1" ColumnDefinitions="7*,7*,10*" ColumnSpacing="{DynamicResource SpaceLg}">
 
             <!-- Sites -->
-            <Border Grid.Column="0" Classes="Panel">
+            <Border Grid.Column="0" Classes="Panel"
+                    controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #SiteFilter}">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Sites" />
-                            <TextBox Grid.Column="1"
+                            <TextBox Grid.Column="1" x:Name="SiteFilter"
                                      MinWidth="{DynamicResource FilterBoxMinWidth}"
                                      VerticalContentAlignment="Center"
                                      Text="{Binding SiteFilterString, Mode=TwoWay}"
@@ -198,7 +201,7 @@
                                     <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
-                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload"
+                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
                                     Command="{Binding ReloadCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
@@ -215,6 +218,16 @@
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
                             <LucideIcon Kind="Lock" />
                             <TextBlock Text="No sites to show" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoSitesMatch}">
+                            <LucideIcon Kind="Search" />
+                            <TextBlock Text="No sites match the filter" />
+                            <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearSiteFilterCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="X" />
+                                    <TextBlock Text="Clear Filter" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Grid>
@@ -251,6 +264,16 @@
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
                             <LucideIcon Kind="Monitor" />
                             <TextBlock Text="This site has no units yet" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoUnitsMatch}">
+                            <LucideIcon Kind="Search" />
+                            <TextBlock Text="No units match the filter" />
+                            <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearUnitFilterCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="X" />
+                                    <TextBlock Text="Clear Filter" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -465,6 +488,7 @@
                                     </Button>
                                 </Grid>
                                 <TreeDataGrid Grid.Row="1" Source="{Binding ReportSource}" SelectionMode="Row"
+                                              controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}"
                                               IsVisible="{Binding UnitSelected}" />
                                 <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                                     <LucideIcon Kind="FileText" />

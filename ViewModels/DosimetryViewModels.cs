@@ -42,7 +42,11 @@ public partial class DosimetryViewModel : PageViewModel
             .WithTextColumn("Result", r => r.ResultSummary, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Physicist", r => r.Report.Physicist, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
-        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
+        Items.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasNoItems));
+            OnPropertyChanged(nameof(NoMatches));
+        };
 
         try
         {
@@ -62,7 +66,7 @@ public partial class DosimetryViewModel : PageViewModel
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite), nameof(HasNoItems))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite), nameof(HasNoItems), nameof(NoMatches))]
     private Sites? _selectedSite;
 
     public bool HasSite => SelectedSite is not null;
@@ -70,10 +74,27 @@ public partial class DosimetryViewModel : PageViewModel
     /// <summary>A site is chosen but has no dosimetry reports (the empty state over the list).</summary>
     public bool HasNoItems => HasSite && Items.Count == 0;
 
+    /// <summary>The site has reports but the filter hides all of them.</summary>
+    public bool NoMatches
+    {
+        get
+        {
+            var f = FilterText?.Trim();
+            return HasSite && Items.Count > 0 && !string.IsNullOrEmpty(f) && !Items.Any(r => Matches(r, f));
+        }
+    }
+
+    /// <summary>The filter box holds text.</summary>
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
+
     partial void OnSelectedSiteChanged(Sites? value) => Refresh();
 
     /// <summary>Narrows the site's reports by MRN, patient name or exam type.</summary>
-    [ObservableProperty] private string? _filterText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsFiltering), nameof(NoMatches))]
+    private string? _filterText;
+
+    [RelayCommand]
+    private void ClearFilter() => FilterText = string.Empty;
 
     partial void OnFilterTextChanged(string? value) => ApplyFilter();
 
@@ -116,11 +137,15 @@ public partial class DosimetryViewModel : PageViewModel
         var f = FilterText?.Trim();
         if (string.IsNullOrEmpty(f)) Source.Filter(null);
         else
-            Source.Filter(r => r.Report.PatientMrn.Contains(f, StringComparison.OrdinalIgnoreCase) ||
-                               (r.Report.PatientName?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                               r.Report.ExamType.Contains(f, StringComparison.OrdinalIgnoreCase));
+            Source.Filter(r => Matches(r, f));
         Source.RefreshFilter();
+        OnPropertyChanged(nameof(NoMatches));
     }
+
+    private static bool Matches(DoseReportDisplay r, string f) =>
+        r.Report.PatientMrn.Contains(f, StringComparison.OrdinalIgnoreCase) ||
+        (r.Report.PatientName?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        r.Report.ExamType.Contains(f, StringComparison.OrdinalIgnoreCase);
 
     private void Select(DoseReportDisplay? item)
     {

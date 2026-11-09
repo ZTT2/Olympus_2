@@ -12,6 +12,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
+using Olympus_2.Controls;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -75,8 +76,16 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithTextColumn("Serial number", row => row.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Source / range", row => row.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibrated", row => row.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Calibration due", row => row.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Status", row => row.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Calibration due", row => row.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; });
+        Source.Columns.Add(new TemplateColumn<TestEquipmentTreeRow>("Status",
+            new FuncDataTemplate<TestEquipmentTreeRow>((row, _) => StatusBadgeCell.Create(row?.StatusText, row?.StatusBadgeClass)), null!, null,
+            new TemplateColumnOptions<TestEquipmentTreeRow>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(left?.StatusText, right?.StatusText, StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(right?.StatusText, left?.StatusText, StringComparison.CurrentCultureIgnoreCase)
+            }));
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection.SelectedItem?.Instrument;
 
         Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
@@ -87,6 +96,37 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     public ObservableCollection<TestInstrument> Items { get; } = new();
     public bool HasNoItems => Items.Count == 0;
+
+    /// <summary>Case-insensitive "contains" match on an instrument's name, type, make/model and serial number.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFiltering), nameof(NoMatches))]
+    private string _filterText = string.Empty;
+
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
+
+    /// <summary>Filtering, instruments are loaded, and none match.</summary>
+    public bool NoMatches => IsFiltering && Items.Count > 0 && Groups.Count == 0;
+
+    partial void OnFilterTextChanged(string value)
+    {
+        BuildGroups();
+        if (Selected is { } selected && !Groups.Any(group => group.Children.Any(child => child.Instrument?.Id == selected.Id)))
+            Selected = null;
+    }
+
+    [RelayCommand]
+    private void ClearFilter() => FilterText = string.Empty;
+
+    private bool MatchesFilter(TestInstrument instrument)
+    {
+        if (!IsFiltering) return true;
+        var text = FilterText.Trim();
+        return Contains(instrument.Name, text) || Contains(instrument.Category, text) || Contains(instrument.MakeModel, text)
+               || Contains(instrument.SerialNumber, text);
+    }
+
+    private static bool Contains(string? value, string text) =>
+        value is not null && value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
     public ObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
     public HierarchicalTreeDataGridSource<TestEquipmentTreeRow> Source { get; }
 
@@ -161,11 +201,12 @@ public partial class TestEquipmentViewModel : PageViewModel
 
         AddGroup("Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
         Source.ExpandAll();
+        OnPropertyChanged(nameof(NoMatches));
     }
 
     private void AddGroup(string category, IEnumerable<TestInstrument> instruments)
     {
-        var items = instruments.ToList();
+        var items = instruments.Where(MatchesFilter).ToList();
         if (items.Count == 0) return;
 
         var group = new TestEquipmentTreeRow(category);
@@ -285,6 +326,23 @@ public sealed class TestEquipmentTreeRow(string name, TestInstrument? instrument
     public string CalibrationDateDisplay => Instrument?.CalibrationDateDisplay ?? string.Empty;
     public string CalibrationDueDisplay => Instrument?.CalibrationDueDisplay ?? string.Empty;
     public string StatusText => Instrument?.StatusText ?? string.Empty;
+
+    /// <summary>The status pill's colour class (a <see cref="StatusBadgeCell"/> constant); null for a category header.</summary>
+    public string? StatusBadgeClass
+    {
+        get
+        {
+            if (Instrument is not { } instrument) return null;
+            if (instrument.IsRetired) return StatusBadgeCell.Neutral;
+            return instrument.StateOn(DateTime.Today) switch
+            {
+                CalibrationState.Expired => StatusBadgeCell.Fail,
+                CalibrationState.DueSoon => StatusBadgeCell.Warning,
+                CalibrationState.Current => StatusBadgeCell.Pass,
+                _ => StatusBadgeCell.Neutral
+            };
+        }
+    }
 }
 
 /// <summary>

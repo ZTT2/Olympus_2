@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:TestEquipmentViewModel"
@@ -17,24 +18,36 @@
     </UserControl.Styles>
 
     <Grid>
-        <Border Classes="Panel">
+        <Border Classes="Panel"
+                controls:ListShortcuts.AddCommand="{Binding AddCommand}"
+                controls:ListShortcuts.EditCommand="{Binding EditCommand}"
+                controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
+                controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
+                controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
+                controls:ListShortcuts.FilterBox="{Binding #InstrumentFilter}">
             <Grid RowDefinitions="Auto,Auto,*">
                 <Border Grid.Row="0" Classes="PanelHeader">
-                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Test Equipment" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Classes="HelpTip" ToolTip.Tip="Check sources show their decay-corrected activity today and are offered for shielding verifications. Tick the equipment used in the testing dialog's Test Equipment tab: it is printed on the report with its calibration. Equipment whose calibration had expired by the test date can't be used to complete a test or shielding verification. Calibrations due within 30 days are listed on the Dashboard."><LucideIcon Kind="Info" /></Border>
                         <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Summary}" />
-                        <CheckBox Grid.Column="3" VerticalAlignment="Center" Content="Show retired"
+                        <TextBox Grid.Column="3" x:Name="InstrumentFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                 PlaceholderText="Filter by name, type, make, model or serial" Text="{Binding FilterText, Mode=TwoWay}">
+                            <TextBox.InnerRightContent>
+                                <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <CheckBox Grid.Column="4" VerticalAlignment="Center" Content="Show retired"
                                   IsChecked="{Binding ShowRetired}" />
-                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <Button Classes="Primary" ToolTip.Tip="Add an instrument"
+                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
                                     IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Plus" />
                                     <TextBlock Text="Add" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected instrument (or record a new calibration)"
+                            <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected instrument (or record a new calibration) (F2)"
                                     IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
                                 <LucideIcon Kind="Pencil" />
                             </Button>
@@ -46,11 +59,11 @@
                                 </StackPanel>
                             </Button>
                             <Rectangle Classes="VDivider Toolbar" />
-                            <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected instrument (only if it was never used)"
+                            <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected instrument (only if it was never used) (Delete)"
                                     IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
                                 <LucideIcon Kind="Trash" />
                             </Button>
-                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshCommand}">
+                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </StackPanel>
@@ -67,6 +80,16 @@
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Plus" />
                             <TextBlock Text="Add" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                    <LucideIcon Kind="Search" />
+                    <TextBlock Text="Nothing matches the filter" />
+                    <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="X" />
+                            <TextBlock Text="Clear Filter" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

@@ -24,6 +24,25 @@ numbers, tests… (Ctrl+K)") finds sites, units and tests in the sites you can s
 | The new passwords don't match. | Type the same new password in both boxes. |
 | The new password could not be saved. Please try again. | Try again; if it repeats, ask an administrator. |
 
+## Keys and filters in lists
+
+The lists on the Equipment Manager, Shielding, Dosimetry, Test Equipment, Daily QC, Resources and
+Follow-ups pages share the same keys. They act on the list you last clicked in, and only where the
+matching toolbar button is available to you:
+
+| Key | What it does |
+|---|---|
+| Ctrl+N | Add (the **Add** or **+** button) |
+| F2 | Edit the selected row |
+| Delete | Delete the selected row (you are asked to confirm) |
+| F5 | Reload the list |
+| Enter, or a double-click on a row | Open the row: edit it, or view it where the row is a report or resource |
+| Ctrl+F | Go to the list's filter box |
+
+Type in a filter box to narrow a list; the placeholder names what it searches. If nothing matches,
+the list says so and offers **Clear Filter**. Drag the edge of a column header to change a column's
+width, and click a header to sort by it.
+
 ## Pages
 
 | Sidebar page | Guide | Who sees it |

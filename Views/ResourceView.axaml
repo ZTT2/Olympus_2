@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:ResourceViewModel"
@@ -31,7 +32,11 @@
                     <Grid ColumnDefinitions="5*,7*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,12,0,0">
 
                         <!-- ================= Selector ================= -->
-                        <Border Grid.Column="0" Classes="Panel">
+                        <Border Grid.Column="0" Classes="Panel"
+                                controls:ListShortcuts.AddCommand="{Binding CreateCommand}"
+                                controls:ListShortcuts.EditCommand="{Binding EditCommand}"
+                                controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
+                                controls:ListShortcuts.FilterBox="{Binding #ResourceFilter}">
                             <Grid RowDefinitions="Auto,*">
                                 <Border Grid.Row="0" Classes="PanelHeader">
                                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto"
@@ -63,8 +68,8 @@
 
                                         <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto"
                                               ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <TextBox Grid.Column="0" VerticalContentAlignment="Center"
-                                                     PlaceholderText="Filter by make, model, title or type"
+                                            <TextBox Grid.Column="0" x:Name="ResourceFilter" VerticalContentAlignment="Center"
+                                                     PlaceholderText="{Binding FilterPlaceholder}"
                                                      Text="{Binding FilterText, Mode=TwoWay}">
                                                 <TextBox.InnerRightContent>
                                                     <LucideIcon Classes="FilterIcon" Kind="Search" />
@@ -80,11 +85,24 @@
                                 </Border>
 
                                 <TreeDataGrid Grid.Row="1" Source="{Binding ModelSource}" SelectionMode="Row"
-                                              IsVisible="{Binding IsModelsView}" />
+                                              IsVisible="{Binding IsModelsView}"
+                                              controls:ListShortcuts.OpenCommand="{Binding EditCommand}" />
                                 <TreeDataGrid Grid.Row="1" Source="{Binding ResourceSource}" SelectionMode="Row"
                                               IsVisible="{Binding IsResourcesView}"
                                               ToolTip.Tip="Double-click a resource to view it"
-                                              DoubleTapped="OnResourceDoubleTapped" />
+                                              controls:ListShortcuts.OpenCommand="{Binding ViewCommand}" />
+
+                                <!-- No match -->
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                                    <LucideIcon Kind="Search" />
+                                    <TextBlock Text="Nothing matches the filter" />
+                                    <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="X" />
+                                            <TextBlock Text="Clear Filter" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
 
                                 <!-- Empty list -->
                                 <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowEmptyList}">
