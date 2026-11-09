@@ -50,13 +50,13 @@
                                 <TextBlock Classes="Hint" Text="{Binding Selected.SiteName}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <Border Classes="StatusBadge Fail" IsVisible="{Binding Selected.IsCritical}">
-                                        <StackPanel Classes="ButtonContent">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                             <LucideIcon Kind="CircleX" />
                                             <TextBlock Text="{Binding Selected.Issue.Severity}" />
                                         </StackPanel>
                                     </Border>
                                     <Border Classes="StatusBadge Warning" IsVisible="{Binding Selected.IsMajor}">
-                                        <StackPanel Classes="ButtonContent">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                             <LucideIcon Kind="TriangleAlert" />
                                             <TextBlock Text="{Binding Selected.Issue.Severity}" />
                                         </StackPanel>
@@ -87,7 +87,7 @@
                                     Command="{Binding SaveDetailsCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Save" />
-                                    <TextBlock Text="Save details" />
+                                    <TextBlock Text="Save Details" />
                                 </StackPanel>
                             </Button>
                             <Rectangle Classes="HDivider" />
@@ -95,11 +95,11 @@
                             <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
                                      PlaceholderText="e.g. collimator recalibrated by service; retest passed"
                                      IsReadOnly="{Binding !CanChange}" Text="{Binding Resolution}" />
-                            <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}"
+                            <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}" ToolTip.Tip="Save the details above and close this follow-up"
                                     Command="{Binding ResolveCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="CircleCheck" />
-                                    <TextBlock Text="Resolve (also saves details)" />
+                                    <TextBlock Text="Resolve" />
                                 </StackPanel>
                             </Button>
                             <TextBlock Classes="ErrorText"

@@ -110,19 +110,19 @@
                                     </StackPanel>
                                     <Panel Grid.Column="1" VerticalAlignment="Center">
                                         <Border Classes="StatusBadge Pass" IsVisible="{Binding IsDone}">
-                                            <StackPanel Classes="ButtonContent">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <LucideIcon Kind="CircleCheck" />
                                                 <TextBlock Text="{Binding StateText}" />
                                             </StackPanel>
                                         </Border>
                                         <Border Classes="StatusBadge Fail" IsVisible="{Binding IsMissed}">
-                                            <StackPanel Classes="ButtonContent">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <LucideIcon Kind="CircleX" />
                                                 <TextBlock Text="{Binding StateText}" />
                                             </StackPanel>
                                         </Border>
                                         <Border Classes="StatusBadge Pending" IsVisible="{Binding IsDue}">
-                                            <StackPanel Classes="ButtonContent">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <LucideIcon Kind="Clock" />
                                                 <TextBlock Text="{Binding StateText}" />
                                             </StackPanel>
@@ -171,13 +171,13 @@
                                     <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Record.Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
                                     <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Record.Value, TargetNullValue='—'}" />
                                     <Border Grid.Column="2" Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
-                                        <StackPanel Classes="ButtonContent">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                             <LucideIcon Kind="CircleCheck" />
                                             <TextBlock Text="{Binding Record.Status}" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="2" Classes="StatusBadge Fail" IsVisible="{Binding IsFail}">
-                                        <StackPanel Classes="ButtonContent">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                             <LucideIcon Kind="CircleX" />
                                             <TextBlock Text="{Binding Record.Status}" />
                                         </StackPanel>

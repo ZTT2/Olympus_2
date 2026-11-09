@@ -163,6 +163,30 @@ public class ImageLinksTests
         Render(new Olympus_2.Views.FollowUpsView { DataContext = page });
     }
 
+    [AvaloniaFact]
+    public void Resolve_also_saves_the_details()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var issue = OpenIssue(unit);
+        SignInPhysicist();
+        var page = new FollowUpsViewModel();
+        page.Selected = page.Items.Single(r => r.Issue.Id == issue.Id);
+
+        page.Severity = TestIssues.Critical;
+        page.Responsible = "Service engineer";
+        page.NotifiedText = "2026-11-08";
+        page.Resolution = "Collimator recalibrated; retest passed";
+        page.ResolveCommand.Execute(null);
+
+        var saved = TestIssues.Get(unit.id!.Value, includeResolved: true).Single(i => i.Id == issue.Id);
+        Assert.False(saved.IsOpen);
+        Assert.Equal(TestIssues.Critical, saved.Severity);
+        Assert.Equal("Service engineer", saved.Responsible);
+        Assert.Equal(new DateTime(2026, 11, 8), saved.NotifiedDate);
+        Assert.Equal("Collimator recalibrated; retest passed", saved.Resolution);
+    }
+
     /// <summary>Shows a view headlessly so runtime binding and TreeDataGrid pitfalls (CODEBASE.md §14.3) surface in tests.</summary>
     private static void Render(Avalonia.Controls.Control view)
     {
