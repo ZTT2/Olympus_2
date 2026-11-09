@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -35,8 +34,8 @@ public partial class UnitReportEditorViewModel : ViewModelBase
 
     [ObservableProperty] private string? _title;
     [ObservableProperty] private string _reportType = UnitReportTypes.All[0];
-    /// <summary>The report's date as typed (year-month-day); blank for none.</summary>
-    [ObservableProperty] private string? _reportDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    /// <summary>The report's date; null for none.</summary>
+    [ObservableProperty] private DateTime? _reportDate = DateTime.Today;
     [ObservableProperty] private string? _notes;
 
     [ObservableProperty]
@@ -89,25 +88,12 @@ public partial class UnitReportEditorViewModel : ViewModelBase
             return;
         }
 
-        DateTime? date = null;
-        if (!string.IsNullOrWhiteSpace(ReportDate))
-        {
-            if (!DateTime.TryParseExact(ReportDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var exact) &&
-                !DateTime.TryParse(ReportDate.Trim(), CultureInfo.CurrentCulture, DateTimeStyles.None, out exact))
-            {
-                ValidationMessage = "Enter the report date as year-month-day, e.g. 2026-11-06.";
-                return;
-            }
-
-            date = exact.Date;
-        }
-
         var report = new UnitReport
         {
             UnitID = _unit.id,
             Title = Title?.Trim(),
             ReportType = ReportType,
-            ReportDate = date,
+            ReportDate = ReportDate?.Date,
             Notes = Notes
         };
 

@@ -78,7 +78,7 @@
                     </Button>
                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
                 </StackPanel>
-                <TextBlock TextWrapping="Wrap" Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}"
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ForegroundColor}"
                            IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Message}" />
             </StackPanel>
         </DataTemplate>
@@ -102,10 +102,11 @@
                         </TextBlock>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Right">
-                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                            <Ellipse Width="12" Height="12" Fill="{Binding OverallBrush}" VerticalAlignment="Center" />
-                            <TextBlock Classes="Title" Text="{Binding OverallResult, TargetNullValue='—'}" />
-                        </StackPanel>
+                        <Border Classes="StatusBadge" HorizontalAlignment="Right" Padding="{DynamicResource BadgePaddingLg}"
+                                Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
+                            <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
+                                       Text="{Binding OverallResult, TargetNullValue='—'}" />
+                        </Border>
                         <TextBlock Classes="Secondary" HorizontalAlignment="Right" Text="{Binding StatusText}" />
                     </StackPanel>
                 </Grid>
@@ -115,7 +116,7 @@
 
                 <!-- ================================ SETUP ================================ -->
                 <TabItem Header="Setup">
-                    <ScrollViewer Height="740" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}">
 
@@ -213,7 +214,7 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding MeterText}" />
-                                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                                    <TextBlock Classes="ErrorText"
                                                IsVisible="{Binding HasInstrumentWarning}" Text="{Binding InstrumentWarning}" />
                                 </StackPanel>
                             </Grid>
@@ -234,7 +235,7 @@
                                              Text="{Binding PlannerCountsPerUnitText}" />
                                 </Grid>
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasPlannerMessage}" Text="{Binding PlannerMessage}" />
-                                <Grid Classes="TableHeader" ColumnDefinitions="160,110,110,110,110,110,140,120,*" ColumnSpacing="10">
+                                <Grid Classes="TableHeader" ColumnDefinitions="160,110,110,110,110,110,140,120,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Text="Barrier" />
                                     <TextBlock Grid.Column="1" Text="Specified Pb-eq" />
                                     <TextBlock Grid.Column="2" Text="Expected open" />
@@ -250,7 +251,7 @@
                                         <DataTemplate x:DataType="vm:PlannerRow">
                                             <Border Classes="PhotoFrame" Padding="10,6" Margin="0,0,0,4">
                                                 <StackPanel Spacing="2">
-                                                    <Grid Classes="TableRow" ColumnDefinitions="160,110,110,110,110,110,140,120,*" ColumnSpacing="10">
+                                                    <Grid Classes="TableRow" ColumnDefinitions="160,110,110,110,110,110,140,120,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                         <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding Barrier}" />
                                                         <TextBlock Grid.Column="1" Text="{Binding Specified}" />
                                                         <TextBlock Grid.Column="2" Text="{Binding ExpectedOpen}" />
@@ -288,7 +289,7 @@
 
                 <!-- ============================= MEASUREMENTS ============================= -->
                 <TabItem Header="Measurements">
-                    <Grid Height="790" Margin="0,12,0,0" RowDefinitions="380,*" ColumnDefinitions="*,440"
+                    <Grid Height="{DynamicResource VerificationTabBodyHeight}" Margin="0,12,0,0" RowDefinitions="380,*" ColumnDefinitions="*,440"
                           RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}">
 
                         <!-- Floorplan with point markers -->
@@ -406,7 +407,7 @@
                                                 </StackPanel>
 
                                                 <Grid Grid.Row="1" Classes="TableHeader" Margin="6,0,6,0"
-                                                      ColumnDefinitions="28,150,78,78,78,88,88,78,70,120,80,170,*" ColumnSpacing="8">
+                                                      ColumnDefinitions="28,150,96,96,96,96,96,96,96,120,96,170,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                     <TextBlock Grid.Column="0" Text="#" />
                                                     <TextBlock Grid.Column="1" Text="Point" />
                                                     <TextBlock Grid.Column="2" Text="Source → barrier (m)" />
@@ -427,10 +428,11 @@
                                                     <ListBox.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:VerificationPointViewModel">
                                                             <StackPanel Spacing="4">
-                                                                <Grid Classes="TableRow" ColumnDefinitions="28,150,78,78,78,88,88,78,70,120,80,170,*" ColumnSpacing="8">
+                                                                <Grid Classes="TableRow" ColumnDefinitions="28,150,96,96,96,96,96,96,96,120,96,170,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                     <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{Binding ResultBrush}"
                                                                             VerticalAlignment="Center" ToolTip.Tip="{Binding PositionText}">
-                                                                        <TextBlock Text="{Binding Number}" Foreground="White" FontSize="11"
+                                                                        <TextBlock Text="{Binding Number}" Foreground="{Binding ResultForegroundBrush}"
+                                                                                   FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold"
                                                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                                     </Border>
                                                                     <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Label}" />
@@ -446,15 +448,15 @@
                                                                     <TextBlock Grid.Column="9" Text="{Binding ExpectedOpenText}" />
                                                                     <TextBlock Grid.Column="10" Text="{Binding TransmissionText}" />
                                                                     <TextBlock Grid.Column="11" Text="{Binding InferredText}" />
-                                                                    <TextBlock Grid.Column="12" FontWeight="SemiBold" Foreground="{Binding ResultBrush}"
+                                                                    <TextBlock Grid.Column="12" FontWeight="SemiBold"
                                                                                Text="{Binding Result, TargetNullValue='—'}" />
                                                                 </Grid>
-                                                                <Grid ColumnDefinitions="28,*,*" ColumnSpacing="8">
+                                                                <Grid ColumnDefinitions="28,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                     <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Notes (seam, penetration, height…)"
                                                                              Text="{Binding Notes}" />
                                                                     <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
                                                                         <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ResultReason}" />
-                                                                        <TextBlock TextWrapping="Wrap" Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}"
+                                                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ForegroundColor}"
                                                                                    IsVisible="{Binding HasWarnings}" Text="{Binding WarningsText}" />
                                                                     </StackPanel>
                                                                 </Grid>
@@ -580,7 +582,7 @@
                                                                         <DataTemplate x:DataType="vm:SuggestedVoidViewModel">
                                                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,4">
                                                                                 <TextBlock Grid.Column="0" TextWrapping="Wrap" VerticalAlignment="Center"
-                                                                                           Foreground="{x:Static ctl:FloorplanMarkerRenderer.WarningBrush}" Text="{Binding Text}" />
+                                                                                           Foreground="{DynamicResource ForegroundColor}" Text="{Binding Text}" />
                                                                                 <Button Grid.Column="1" Classes="Outline" Command="{Binding Record}"
                                                                                         ToolTip.Tip="Record this point as a void">
                                                                                     <StackPanel Classes="ButtonContent">
@@ -617,8 +619,8 @@
                                                                    Text="Every void fails the barrier and opens a follow-up when the verification is completed." />
                                                     </StackPanel>
                                                     <Grid Grid.Row="1" Classes="TableHeader" Margin="6,0,6,0"
-                                                          ColumnDefinitions="40,110,90,100,130,*" ColumnSpacing="8">
-                                                        <TextBlock Grid.Column="0" Text="✕" />
+                                                          ColumnDefinitions="40,110,96,100,130,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <TextBlock Grid.Column="0" Text="Void" />
                                                         <TextBlock Grid.Column="1" Text="Label" />
                                                         <TextBlock Grid.Column="2" Text="Height above floor (m)" />
                                                         <TextBlock Grid.Column="3" Text="Reading" />
@@ -631,9 +633,9 @@
                                                             <ListBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:VoidViewModel">
                                                                     <StackPanel Spacing="4">
-                                                                        <Grid Classes="TableRow" ColumnDefinitions="40,110,90,100,130,*" ColumnSpacing="8">
+                                                                        <Grid Classes="TableRow" ColumnDefinitions="40,110,96,100,130,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                             <TextBlock Grid.Column="0" FontWeight="SemiBold" ToolTip.Tip="{Binding PositionText}"
-                                                                                       Foreground="{x:Static ctl:FloorplanMarkerRenderer.FailBrush}" Text="{Binding DisplayName}" />
+                                                                                       Foreground="{DynamicResource ErrorColor}" Text="{Binding DisplayName}" />
                                                                             <TextBox Grid.Column="1" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="V#" Text="{Binding Label}" />
                                                                             <TextBox Grid.Column="2" IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeightText}" />
                                                                             <TextBox Grid.Column="3" IsReadOnly="{Binding IsReadOnly}" Text="{Binding ReadingText}" />
@@ -675,14 +677,15 @@
 
                 <!-- ================================ RESULTS ================================ -->
                 <TabItem Header="Results">
-                    <ScrollViewer Height="740" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
                             <Border Classes="PhotoFrame" Padding="16">
                                 <StackPanel Spacing="6">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <Ellipse Width="16" Height="16" Fill="{Binding OverallBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Classes="Title" Text="{Binding OverallResult, TargetNullValue='No result yet'}" />
-                                    </StackPanel>
+                                    <Border Classes="StatusBadge" HorizontalAlignment="Left" Padding="{DynamicResource BadgePaddingLg}"
+                                            Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
+                                        <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
+                                                   Text="{Binding OverallResult, TargetNullValue='No result yet'}" />
+                                    </Border>
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding OverallReason}" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EnergyText}" />
                                 </StackPanel>
@@ -725,7 +728,10 @@
                         <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Reason for the amendment *"
                                  PlaceholderText="What changed and why" Text="{Binding AmendmentReason}" />
                         <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding CancelAmendmentCommand}">
-                            <TextBlock Text="Cancel Amendment" />
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="Cancel Amendment" />
+                            </StackPanel>
                         </Button>
                         <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding SaveAmendmentCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -736,7 +742,7 @@
                     </Grid>
 
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                        <TextBlock Classes="ErrorText" Grid.Column="0"
                                    IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
                         <SelectableTextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
                                              IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
@@ -753,24 +759,24 @@
                                 <TextBlock Text="Save Draft" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="3" Classes="Primary" IsVisible="{Binding CanComplete}" Command="{Binding CompleteCommand}"
+                        <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
+                                ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FilePen" />
+                                <TextBlock Text="Amend" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="4" Classes="Primary" IsVisible="{Binding CanComplete}" Command="{Binding CompleteCommand}"
                                 ToolTip.Tip="Save as complete; failed barriers are added to Follow-ups">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="CircleCheck" />
                                 <TextBlock Text="Complete" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="4" Classes="Primary" IsVisible="{Binding CanSign}" Command="{Binding SignCommand}">
+                        <Button Grid.Column="5" Classes="Primary" IsVisible="{Binding CanSign}" Command="{Binding SignCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Signature" />
                                 <TextBlock Text="Sign" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="5" Classes="Outline" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
-                                ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="FilePen" />
-                                <TextBlock Text="Amend" />
                             </StackPanel>
                         </Button>
                     </Grid>

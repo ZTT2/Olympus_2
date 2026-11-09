@@ -58,12 +58,10 @@
                              PlaceholderText="Serial Number"
                              shadUi:ControlAssist.Label="Serial Number *"
                              Text="{Binding SerialNumber}" />
-                    <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding ShowReferenceHint}"
-                            Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
-                            BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="12,8">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                             <LucideIcon Grid.Column="0" Kind="Info" Size="16" VerticalAlignment="Top" Margin="0,2,0,0"
-                                        Foreground="{DynamicResource ForegroundColor}" />
+                                        Foreground="{DynamicResource InfoForegroundColor}" />
                             <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
                         </Grid>
                     </Border>
