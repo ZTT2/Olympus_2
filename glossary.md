@@ -327,7 +327,7 @@ use the **canonical term**.
 | Page | A sidebar destination. *Avoid:* screen, view (for a page). | sidebar entries | `ApplicationPageNames`, `PageViewModel` |
 | Dashboard | Start page for physicists: counts, due dates, calibrations, QC and the schedule. | Dashboard | `DashboardViewModel` |
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
-| Unit tab view model | The child view model of one tab of the selected unit, with its own load state and banner; a tab reads when it is first shown for the unit. | Test Results, Performance, Reference Comparisons, Images, Reports, Shielding Designs tabs | `UnitTestingViewModel`, `UnitImagesViewModel`, `UnitReportsViewModel`, `UnitDesignsViewModel` |
+| Unit tab view model | The child view model of one tab of the selected unit, with its own load state and banner. The Reports and Shielding Designs tabs read when first shown for the unit; the Testing and Images tabs read when the unit is selected. | Test Results, Performance, Reference Comparisons, Images, Reports, Shielding Designs tabs | `UnitTestingViewModel`, `UnitImagesViewModel`, `UnitReportsViewModel`, `UnitDesignsViewModel` |
 | Selected unit details | The values the Unit Details panel shows for the selected unit, as one record; null when no unit is selected. | Unit Details | `SelectedUnitDetails`, `EquipmentManagerViewModel.SelectedUnit` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
 | Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
