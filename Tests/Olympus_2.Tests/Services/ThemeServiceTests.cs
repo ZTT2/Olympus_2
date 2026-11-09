@@ -139,6 +139,36 @@ public class ThemeServiceTests
     }
 
     [AvaloniaFact]
+    public void Chart_colours_follow_the_theme_tokens()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        foreach (var name in BuiltIn)
+        {
+            ThemeService.Apply(name);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(BrushColour(probe, "CardBackgroundColor").ToString(), ChartStyle.Background);
+            Assert.Equal(BrushColour(probe, "ForegroundColor").ToString(), ChartStyle.Primary);
+            Assert.Equal(BrushColour(probe, "MutedColor").ToString(), ChartStyle.Secondary);
+            Assert.Equal(BrushColour(probe, "BorderColor").ToString(), ChartStyle.Grid);
+            Assert.Equal(BrushColour(probe, "ChartLimitColor").ToString(), ChartStyle.Limit);
+            for (var i = 0; i < 8; i++)
+                Assert.Equal(BrushColour(probe, $"ChartSeries{i + 1}").ToString(), ChartStyle.PaletteColor(i));
+        }
+
+        window.Close();
+    }
+
+    [Fact]
+    public void Blend_moves_between_two_colours()
+    {
+        Assert.Equal("#FF000000", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0));
+        Assert.Equal("#FFFFFFFF", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 1));
+        Assert.Equal("#FF808080", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0.5));
+    }
+
+    [AvaloniaFact]
     public void Missing_alpha_variants_are_derived_and_missing_colours_fall_back()
     {
         var theme = new ThemeDefinition
