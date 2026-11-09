@@ -25,78 +25,6 @@
             </StackPanel>
         </shadUi:Card.Header>
 
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}" Margin="0,16,0,0">
-            <!-- Fields -->
-            <Grid Grid.Column="0"
-                  ColumnDefinitions="*,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="{DynamicResource SpaceLg}"
-                  RowSpacing="{DynamicResource SpaceLg}">
-                <ComboBox Grid.Row="0" Grid.Column="0"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Select a modality"
-                          shadUi:ControlAssist.Label="Modality *"
-                          ItemsSource="{Binding ModalityOptions}"
-                          SelectedItem="{Binding Modality}" />
-                <ComboBox Grid.Row="0" Grid.Column="1"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Select a manufacturer"
-                          shadUi:ControlAssist.Label="Manufacturer *"
-                          IsEnabled="{Binding HasMakes}"
-                          ItemsSource="{Binding MakeOptions}"
-                          SelectedItem="{Binding Make}" />
-                <ComboBox Grid.Row="1" Grid.Column="0"
-                          HorizontalAlignment="Stretch"
-                          PlaceholderText="Select a model"
-                          shadUi:ControlAssist.Label="Model *"
-                          IsEnabled="{Binding HasMakes}"
-                          ItemsSource="{Binding ModelOptions}"
-                          SelectedItem="{Binding Model}" />
-                <TextBox Grid.Row="1" Grid.Column="1"
-                         PlaceholderText="Serial Number"
-                         shadUi:ControlAssist.Label="Serial Number *"
-                         Text="{Binding SerialNumber}" />
-                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <LucideIcon Grid.Column="0" Kind="Info" Size="16" VerticalAlignment="Top" Margin="0,2,0,0"
-                                    Foreground="{DynamicResource InfoForegroundColor}" />
-                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
-                    </Grid>
-                </Border>
-                <TextBox Grid.Row="3" Grid.Column="0"
-                         PlaceholderText="Model Number"
-                         shadUi:ControlAssist.Label="Model Number"
-                         Text="{Binding ModelNumber}" />
-                <TextBox Grid.Row="3" Grid.Column="1"
-                         PlaceholderText="Local ID"
-                         shadUi:ControlAssist.Label="Local ID"
-                         Text="{Binding LocalID}" />
-                <TextBox Grid.Row="4" Grid.Column="0"
-                         PlaceholderText="Department"
-                         shadUi:ControlAssist.Label="Department"
-                         Text="{Binding Department}" />
-                <TextBox Grid.Row="4" Grid.Column="1"
-                         PlaceholderText="Room"
-                         shadUi:ControlAssist.Label="Room"
-                         Text="{Binding Room}" />
-                <TextBox Grid.Row="5" Grid.Column="0"
-                         PlaceholderText="Physicist responsible for this unit"
-                         shadUi:ControlAssist.Label="Primary Physicist"
-                         Text="{Binding Owner}" />
-                <ComboBox Grid.Row="5" Grid.Column="1"
-                          HorizontalAlignment="Stretch"
-                          shadUi:ControlAssist.Label="Test interval"
-                          ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
-                          ItemsSource="{Binding IntervalOptions}"
-                          SelectedItem="{Binding SelectedInterval}" />
-                <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
-                         PlaceholderText="Anything worth knowing about this unit"
-                         shadUi:ControlAssist.Label="Notes"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         MinHeight="96"
-                         Text="{Binding Notes}" />
-            </Grid>
         <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
                       HorizontalScrollBarVisibility="Disabled">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}">
@@ -130,12 +58,10 @@
                              PlaceholderText="Serial Number"
                              shadUi:ControlAssist.Label="Serial Number *"
                              Text="{Binding SerialNumber}" />
-                    <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding ShowReferenceHint}"
-                            Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
-                            BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="12,8">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                             <LucideIcon Grid.Column="0" Kind="Info" Size="16" VerticalAlignment="Top" Margin="0,2,0,0"
-                                        Foreground="{DynamicResource ForegroundColor}" />
+                                        Foreground="{DynamicResource InfoForegroundColor}" />
                             <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
                         </Grid>
                     </Border>

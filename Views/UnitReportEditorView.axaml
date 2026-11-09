@@ -18,51 +18,14 @@
             </StackPanel>
         </shadUi:Card.Header>
 
-        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,16,0,0">
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="FILE" />
-                <Border Classes="PhotoFrame" Padding="12,8">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <LucideIcon Grid.Column="0" Kind="FileText" Size="{DynamicResource IconSizeMd}"
-                                    Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />
-                        <Button Grid.Column="2" Classes="Outline"
-                                Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="FolderOpen" />
-                                <TextBlock Text="Choose File" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-                </Border>
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="DETAILS" />
-                <Grid ColumnDefinitions="2*,*,*" RowDefinitions="Auto,Auto"
-                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-                    <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Title *"
-                             PlaceholderText="e.g. 2026 annual survey" Text="{Binding Title}" />
-                    <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
-                              shadUi:ControlAssist.Label="Type *"
-                              ItemsSource="{Binding ReportTypes}" SelectedItem="{Binding ReportType}" />
-                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Report date" />
-                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ReportDate}" />
-                    </StackPanel>
-                    <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Notes"
-                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
-                             PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
-                </Grid>
         <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceXl}">
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="GroupLabel" Text="FILE" />
-                    <Border Classes="PhotoFrame" Padding="14,10">
+                    <Border Classes="PhotoFrame" Padding="12,8">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <LucideIcon Grid.Column="0" Kind="FileText" Size="22"
+                            <LucideIcon Grid.Column="0" Kind="FileText" Size="{DynamicResource IconSizeMd}"
                                         Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />
@@ -86,8 +49,10 @@
                         <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
                                   shadUi:ControlAssist.Label="Type *"
                                   ItemsSource="{Binding ReportTypes}" SelectedItem="{Binding ReportType}" />
-                        <TextBox Grid.Row="0" Grid.Column="2" shadUi:ControlAssist.Label="Report date"
-                                 PlaceholderText="yyyy-mm-dd" Text="{Binding ReportDate}" />
+                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="4">
+                            <TextBlock Classes="FieldLabel" Text="Report date" />
+                            <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ReportDate}" />
+                        </StackPanel>
                         <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Notes"
                                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
                                  PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
