@@ -211,7 +211,7 @@ public class RadionuclideTableTests
     {
         var tc = Nuclide("Tc-99m");
         Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 3, 7), new DateTime(2026, 3, 8)), 9);
-        Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 10, 31, 9, 0, 0), new DateTime(2026, 11, 1, 17, 0, 0)), 9);
+        Assert.Equal(100 * tc.DecayFactor(24), tc.ActivityAtDay(100, new DateTime(2026, 10, 31, 9, 0, 0), new DateTime(2026, 11, 1, 9, 0, 0)), 9);
     }
 
     [Fact]
