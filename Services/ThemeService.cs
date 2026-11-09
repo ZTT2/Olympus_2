@@ -123,6 +123,9 @@ public static class ThemeService
         return (Find(name)?.IsLight ?? name == Light) ? ThemeVariant.Light : ThemeVariant.Dark;
     }
 
+    /// <summary>Raised on the UI thread after <see cref="Apply" /> has swapped in a theme's colours, even when the variant stays the same (Dark to Nord Dark).</summary>
+    public static event Action? Changed;
+
     /// <summary>Switches the running app to a theme (does not save it). Call on the UI thread.</summary>
     public static void Apply(string? theme)
     {
@@ -154,6 +157,7 @@ public static class ThemeService
         if (index >= 0) merged[index] = overlay;
         else merged.Add(overlay);
         _overlay = overlay;
+        Changed?.Invoke();
     }
 
     /// <summary>

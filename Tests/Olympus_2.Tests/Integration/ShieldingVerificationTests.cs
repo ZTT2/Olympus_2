@@ -321,4 +321,53 @@ public class ShieldingVerificationTests
         cmd.CommandText = $"SELECT COUNT(*) FROM {table}";
         return (long)cmd.ExecuteScalar()!;
     }
+
+    [Fact]
+    public void Survey_and_source_reference_times_round_trip_null_stays_null_and_are_audited()
+    {
+        using var db = TestDatabase.Create();
+        var (unitId, design) = AddDesign(db);
+        var v = NewVerification(unitId, design);
+        ShieldingVerificationManager.Save(v);
+        var plain = ShieldingVerificationManager.Get(v.Id!.Value)!;
+        Assert.Null(plain.SurveyTime);
+        Assert.Null(plain.SourceReferenceTime);
+        Assert.Equal(plain.Date, plain.SurveyMoment);
+
+        v.SurveyTime = new TimeSpan(14, 30, 0);
+        v.SourceReferenceTime = new TimeSpan(8, 5, 0);
+        ShieldingVerificationManager.Save(v);
+        var loaded = ShieldingVerificationManager.Get(v.Id.Value)!;
+        Assert.Equal(new TimeSpan(14, 30, 0), loaded.SurveyTime);
+        Assert.Equal(new TimeSpan(8, 5, 0), loaded.SourceReferenceTime);
+        Assert.Equal(new DateTime(2026, 11, 7, 14, 30, 0), loaded.SurveyMoment);
+        Assert.Equal(new DateTime(2020, 1, 1, 8, 5, 0), loaded.SourceReferenceMoment);
+        Assert.Equal(new DateTime(2026, 11, 7), loaded.Date);                    // the day column keeps its meaning
+        var audit = AuditTrail.For(ShieldingVerificationManager.Entity, v.Id.Value.ToString());
+        Assert.Contains(audit, e => e.Field == "SurveyTime" && e.NewValue == "14:30");
+        Assert.Contains(audit, e => e.Field == "SourceReferenceTime" && e.NewValue == "08:05");
+
+        v.SurveyTime = null;
+        ShieldingVerificationManager.Save(v);
+        Assert.Null(ShieldingVerificationManager.Get(v.Id.Value)!.SurveyTime);
+    }
+
+    [Fact]
+    public void Using_a_check_source_copies_its_reference_time_and_a_bad_time_is_refused()
+    {
+        using var db = TestDatabase.Create();
+        var (unitId, design) = AddDesign(db);
+        var v = NewVerification(unitId, design);
+        v.UseCheckSource(new Olympus_2.Models.Testing.TestInstrument
+        {
+            Name = "Tc-99m vial", Nuclide = "Tc-99m", Activity = 740, ActivityUnit = ActivityUnits.MegaBecquerel,
+            ActivityReferenceDate = new DateTime(2026, 11, 7), ActivityReferenceTime = new TimeSpan(8, 0, 0)
+        });
+        Assert.Equal(new TimeSpan(8, 0, 0), v.SourceReferenceTime);
+        v.UseCheckSource(null);
+        Assert.Null(v.SourceReferenceTime);
+
+        v.SurveyTime = TimeSpan.FromHours(24);
+        Assert.Throws<ArgumentException>(() => ShieldingVerificationManager.Save(v));
+    }
 }

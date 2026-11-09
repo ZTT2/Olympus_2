@@ -37,6 +37,34 @@ public class ThemeServiceTests
 
     private static Color BrushColour(Control probe, string key) => ((ISolidColorBrush)Find(probe, key)!).Color;
 
+    [AvaloniaFact]
+    public void Floorplan_palette_follows_theme_tokens_and_Changed_fires_when_the_variant_stays()
+    {
+        using var _ = new RestoreTheme();
+        ThemeService.Apply("Dark");
+        var (window, probe) = Probe();
+        var changes = 0;
+        void Count() => changes++;
+        ThemeService.Changed += Count;
+        try
+        {
+            var dark = Olympus_2.Controls.FloorplanPalette.FromTheme(probe);
+            Assert.Equal(BrushColour(probe, "SurfaceInsetColor"), ((ISolidColorBrush)dark.Background).Color);
+
+            ThemeService.Apply("Nord Dark");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, changes);
+            var nord = Olympus_2.Controls.FloorplanPalette.FromTheme(probe);
+            Assert.Equal(BrushColour(probe, "SurfaceInsetColor"), ((ISolidColorBrush)nord.Background).Color);
+            Assert.NotEqual(((ISolidColorBrush)dark.Background).Color, ((ISolidColorBrush)nord.Background).Color);
+        }
+        finally
+        {
+            ThemeService.Changed -= Count;
+            window.Close();
+        }
+    }
+
     [Fact]
     public void Built_in_themes_are_listed_with_system_last()
     {
@@ -136,6 +164,38 @@ public class ThemeServiceTests
         Assert.Equal(Color.Parse("#FF0C0C0D"), ((ISolidColorBrush)dark!).Color);
         Assert.Equal(Color.Parse("#FFF7F7F8"), ((ISolidColorBrush)light!).Color);
         window.Close();
+    }
+
+    private static string Hex(Avalonia.Media.Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
+
+    [AvaloniaFact]
+    public void Chart_colours_follow_the_theme_tokens()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        foreach (var name in BuiltIn)
+        {
+            ThemeService.Apply(name);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Hex(BrushColour(probe, "CardBackgroundColor")), ChartStyle.Background);
+            Assert.Equal(Hex(BrushColour(probe, "ForegroundColor")), ChartStyle.Primary);
+            Assert.Equal(Hex(BrushColour(probe, "MutedColor")), ChartStyle.Secondary);
+            Assert.Equal(Hex(BrushColour(probe, "BorderColor")), ChartStyle.Grid);
+            Assert.Equal(Hex(BrushColour(probe, "ChartLimitColor")), ChartStyle.Limit);
+            for (var i = 0; i < 8; i++)
+                Assert.Equal(Hex(BrushColour(probe, $"ChartSeries{i + 1}")), ChartStyle.PaletteColor(i));
+        }
+
+        window.Close();
+    }
+
+    [Fact]
+    public void Blend_moves_between_two_colours()
+    {
+        Assert.Equal("#FF000000", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0));
+        Assert.Equal("#FFFFFFFF", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 1));
+        Assert.Equal("#FF808080", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0.5));
     }
 
     [AvaloniaFact]

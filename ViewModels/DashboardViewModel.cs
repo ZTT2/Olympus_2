@@ -12,6 +12,7 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
 using SkiaSharp;
@@ -41,12 +42,16 @@ public partial class DashboardViewModel : PageViewModel
             return brush.Color.ToString();
         return FallbackSliceColors[index];
     }
+    private const int SliceShades = 7;
+
+    /// <summary>Slice colour ramp, strongest first: the theme's text colour fading toward its card colour.</summary>
+    private static string SliceColor(int index) =>
+        ChartStyle.Blend(ChartStyle.Primary, ChartStyle.Background, 0.7 * index / (SliceShades - 1));
 
     public ISeries[] Series { get; set; } = Array.Empty<ISeries>();
 
     /// <summary>Gap colour between pie slices: the card background of the current theme.</summary>
-    private static string SliceSeparatorColor =>
-        Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? "#FFFFFF" : "#151516";
+    private static string SliceSeparatorColor => ChartStyle.Background;
 
     public IReadOnlyList<ModalitySlice> ModalityBreakdown { get; private set; } = Array.Empty<ModalitySlice>();
 
@@ -484,6 +489,10 @@ public partial class DashboardViewModel : PageViewModel
             {
                 var head = groups.Take(SliceCount - 1).ToList();
                 head.Add(("Other", groups.Skip(SliceCount - 1).Sum(g => g.Count)));
+            if (groups.Count > SliceShades)
+            {
+                var head = groups.Take(SliceShades - 1).ToList();
+                head.Add(("Other", groups.Skip(SliceShades - 1).Sum(g => g.Count)));
                 groups = head;
             }
 

@@ -92,6 +92,7 @@ use the **canonical term**.
 | Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
 | Last tested | The test date of a unit's latest Complete test session. | Last Tested | `Units.LastTested` |
 | Site test status | The stored test status of a site. Not the Dashboard's Due State panel. | Test Status | `Sites.CurrentTestStatus` |
+| Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Site Test Status (site header) | `Sites.CurrentTestStatus` |
 | Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary, Test Equipment and Images tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
 | Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
 | Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote` |
@@ -155,7 +156,7 @@ use the **canonical term**.
 | Calibration state | Not recorded, Expired, Due soon (within 30 days) or Current. | | `CalibrationState` |
 | Retired instrument | An instrument kept for history but no longer offered for test sessions. | Show retired | `TestInstruments.Retired` |
 | Session instrument | The copy of an instrument's calibration kept with a test session that used it. | | `SessionInstrument`; table `TestSessionInstruments` |
-| Check source (inventory) | An instrument of category Check source: nuclide, activity and the certificate's reference date; its activity is decay-corrected to any day. Its calibration due date is the next certificate or leak-test date. | Check source; Activity today | `TestInstrument.CheckSourceCategory`, `IsCheckSource`, `Nuclide`, `Activity`, `ActivityUnit`, `ActivityReferenceDate`, `ActivityOn`, `InventoryDetail`; `InstrumentManager.GetCheckSources`; `InstrumentEditorViewModel.ForCheckSource` |
+| Check source (inventory) | An instrument of category Check source: nuclide, activity and the certificate's reference date; its activity is decay-corrected to any day. Its calibration due date is the next certificate or leak-test date. | Check source; Activity today | `TestInstrument.CheckSourceCategory`, `IsCheckSource`, `Nuclide`, `Activity`, `ActivityUnit`, `ActivityReferenceDate`, `ActivityReferenceTime` (optional local time of day, `HH:mm`), `ActivityReferenceMoment`, `ActivityOn`, `InventoryDetail`; `InstrumentManager.GetCheckSources`; `InstrumentEditorViewModel.ForCheckSource` |
 | Maximum reading | A meter's full-scale reading on its highest range, in its reading unit; readings expected or entered above it are flagged. *Avoid:* range (alone). | Maximum Reading | `TestInstruments.MaxReading`, `ReadingUnit`; `ShieldingVerification.MeterMaxReading` |
 
 ## Daily and weekly QC
@@ -223,7 +224,9 @@ use the **canonical term**.
 | Lead layers | Lead thicknesses giving transmission 1/2, 1/4, 1/10, 1/100 and 1/1000 for a nuclide (HVL, QVL, TVL, CVL, MVL). | | `RadionuclideTable.LeadLayers` |
 | Shielding verification | A survey of an installed room against its shielding design: each barrier's transmission measured, its lead equivalent inferred and compared with the specification. Draft → Complete → Signed. *Avoid:* shielding survey, verification survey (that is a design type), verification (alone) outside shielding. | Shielding Verification | `ShieldingVerification`, `ShieldingVerificationManager`; table `ShieldingVerifications` |
 | Verification method | How transmission is measured: Check source or X-ray beam. *Avoid:* method (alone). | Method | `ShieldingVerification.Method`, `VerificationMethods` |
-| Check source | A sealed radioactive source used to measure barrier transmission (decay-corrected from its reference date). Kept in the Test Equipment inventory (see Check source (inventory)); its details, including its calibration due date, are kept on the verification as they were when used. *Avoid:* source (alone). | Check source | `ShieldingVerification.SourceNuclide`, `SourceActivity`, `SourceActivityUnit`, `SourceReferenceDate`, `SourceCalibrationDue`, `SourceActivityMBq`, `UseCheckSource`, `UseMeter`; `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` |
+| Check source | A sealed radioactive source used to measure barrier transmission (decay-corrected from its reference date). Kept in the Test Equipment inventory (see Check source (inventory)); its details, including its calibration due date, are kept on the verification as they were when used. *Avoid:* source (alone). | Check source | `ShieldingVerification.SourceNuclide`, `SourceActivity`, `SourceActivityUnit`, `SourceReferenceDate`, `SourceReferenceTime`, `SourceReferenceMoment`, `SourceCalibrationDue`, `SourceActivityMBq`, `UseCheckSource`, `UseMeter`; `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` |
+| Survey time | The optional local time of day of a verification's survey, kept with the survey date; decay is corrected to this moment. Empty = not recorded (decay to the start of the day). No screen field yet (phase 2). *Avoid:* reading time (a per-point time is not built). | Survey time (phase 2) | `ShieldingVerification.SurveyTime`, `SurveyMoment`; `PlannerSettings.SurveyTime`; column `ShieldingVerifications.SurveyTime` |
+| Short-lived nuclide | A radionuclide with a half-life under 48 hours (Tc-99m, F-18, I-123, In-111, Ga-67), for which the time of day changes the decayed activity. A check source of one without a reference time or survey time gets the warning "Decay corrected to the day only…". | Warning text | `Radionuclide.IsShortLived`, `ShortLivedHours`; `ReferenceTimes.DayOnlyWarning`, `DayOnlyProblem` |
 | Verification barrier | A design barrier as recorded on a verification, keyed by its floorplan wall id or name, with a snapshot of the specification. | Barrier | `ShieldingVerificationBarrier`, `BarrierKey`; table `ShieldingVerificationBarriers` |
 | Measurement point | One place on a barrier where open and shielded readings were taken. *Avoid:* survey point, reading (alone). | Point | `ShieldingVerificationPoint`; table `ShieldingVerificationPoints` |
 | Open / shielded reading | The meter reading without the barrier between source and detector, and with it. | Open, Shielded | `OpenReading`, `ShieldedReading`, `OpenDistance` |
@@ -318,7 +321,7 @@ use the **canonical term**.
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
 | Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
-| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
+| Unit tab | A tab of the selected unit: Details, Test Results, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | Test Results (both views) | `SelectedUnitTabIndex` |
 | Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
@@ -393,8 +396,8 @@ code and on screen when the area is next touched (it needs a build and tests), t
 
 | Where | Problem | Canonical fix |
 |---|---|---|
-| Unit tab names | The same tab is "Testing" in the Equipment Manager and "Test Results" in the Client Report Viewer. | Pick one label for both. |
 | Dashboard "Total Facility Count" | Counts sites (`SubfacilityCount`), but "facility" means parent facility. | "Sites" / `SiteCount`. |
+| "Test Status" vs "Testing Status" | Site test status (site details, labelled "Site Test Status") and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
 | Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
 | `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
 | `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |
