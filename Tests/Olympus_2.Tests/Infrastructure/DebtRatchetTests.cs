@@ -138,10 +138,15 @@ public class DebtRatchetTests
     public void No_long_files() =>
         AssertMatchesList("long-files.txt", "No_long_files", Offenders(f => f.LineCount > MaxLines));
 
+    /// <summary>The one error path: these files are where a view model's exceptions are meant to be caught.</summary>
+    private static readonly string[] ErrorPathFiles =
+        { "ViewModels/LoadState.cs", "ViewModels/Loader.cs", "ViewModels/ViewModelBase.cs" };
+
     [Fact]
     public void Catch_count_only_falls()
     {
-        var count = Files.Value.Where(f => f.Path.StartsWith("ViewModels/", StringComparison.Ordinal))
+        var count = Files.Value.Where(f => f.Path.StartsWith("ViewModels/", StringComparison.Ordinal)
+                                           && !ErrorPathFiles.Contains(f.Path, StringComparer.Ordinal))
             .Sum(f => CountOccurrences(f.Text, "catch (Exception"));
         var file = System.IO.Path.Combine(ListsFolder, "catch-count.txt");
         if (UpdateMode)

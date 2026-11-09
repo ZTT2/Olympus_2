@@ -36,7 +36,7 @@ public static class StartupTasks
                 scheduledBackup = BackupService.RunScheduledBackup(now);
             if (scheduledBackup is { } backup)
             {
-                Console.WriteLine($"[Olympus] Automatic backup: {backup.FileName}");
+                LogService.Info($"Automatic backup: {backup.FileName}");
                 // The asset backup (when ticked) copies files on the thread pool; it logs its own summary.
                 _ = AssetBackupService.RunAfterAutomaticBackupAsync(CancellationToken.None);
             }

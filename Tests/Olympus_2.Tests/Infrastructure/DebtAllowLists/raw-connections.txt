@@ -1,6 +1,0 @@
-Models/CalendarTaskRepository.cs
-Models/ClientAccess.cs
-Models/ReferenceDataManager.cs
-Models/ShieldingManager.cs
-Models/UserManager.cs
-ViewModels/AdminViewModel.cs
