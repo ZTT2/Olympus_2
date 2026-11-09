@@ -189,17 +189,9 @@ public partial class AdminViewModel : PageViewModel
         Counts = counts;
     }
 
-    private static string CountRows(string table)
-    {
-        try
-        {
-            return Db.CountRows(table).ToString("N0", CultureInfo.CurrentCulture);
-        }
-        catch (ArgumentException)
-        {
-            return "—"; // table not created on this database yet
-        }
-    }
+    // "—" when the table isn't there yet or can't be counted right now (busy or damaged), so one table never hides the rest.
+    private static string CountRows(string table) =>
+        Db.TryCountRows(table, out var count) ? count.ToString("N0", CultureInfo.CurrentCulture) : "—";
 
     internal static string FormatSize(long bytes) => bytes switch
     {

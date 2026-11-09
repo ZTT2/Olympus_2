@@ -53,7 +53,7 @@ public class UserManager
     /// once it has done so.
     /// </para>
     /// </summary>
-    public User? Authenticate(string? username, string? password)
+    public User? Authenticate(string? username, string? password, bool recordSignIn = true)
     {
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password)) return null;
         using var connection = Olympus_2.Data.Db.Open();
@@ -86,7 +86,7 @@ public class UserManager
         if (PasswordHasher.NeedsRehash(stored)) StorePassword(connection, id.Value, password, transaction: null);
 
         var user = GetUser(id);
-        if (user is { PasswordResetRequired: false }) user = RecordSignIn(id);
+        if (recordSignIn && user is { PasswordResetRequired: false }) user = RecordSignIn(id);
         return user;
     }
 

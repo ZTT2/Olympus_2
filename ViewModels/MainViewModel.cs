@@ -168,8 +168,8 @@ public partial class MainViewModel : PageViewModel
             return;
         }
 
-        // The password check (600,000 hash rounds) runs on the pool in the app, so the window stays responsive. It is
-        // the one write allowed off the UI thread: a successful sign-in records the account's last sign-in.
+        // The password check (600,000 hash rounds) runs on the pool in the app, so the window stays responsive.
+        // Nothing is written off the UI thread: the sign-in itself is completed below, after the await.
         var loginPage = CurrentPage as LoginViewModel;
         if (loginPage is not null) loginPage.IsCheckingPassword = true;
         SignInResult result;
@@ -178,7 +178,7 @@ public partial class MainViewModel : PageViewModel
         {
             (result, account) = await Loader.Heavy(() =>
             {
-                var r = UserAuthentication.SignIn(username, password, out var a);
+                var r = UserAuthentication.CheckPassword(username, password, out var a);
                 return (r, a);
             });
         }
@@ -186,6 +186,8 @@ public partial class MainViewModel : PageViewModel
         {
             if (loginPage is not null) loginPage.IsCheckingPassword = false;
         }
+
+        if (result == SignInResult.Succeeded) UserAuthentication.CompleteSignIn(account!);
 
         switch (result)
         {

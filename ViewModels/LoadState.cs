@@ -17,6 +17,7 @@ public sealed partial class LoadState : ObservableObject
 {
     private readonly Dictionary<string, int> _versions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Message, Func<Task> Rerun)> _failed = new(StringComparer.Ordinal);
+    private readonly List<string> _failedOrder = new(); // the keys in _failed, oldest failure first
     private int _running;
     private bool _isLoading;
     private string? _error;
@@ -107,13 +108,16 @@ public sealed partial class LoadState : ObservableObject
         LogService.Error($"Could not load {what}", e);
         var message = UserMessages.For(e, $"Could not load {what}.");
         _failed[what] = (message, rerun);
+        _failedOrder.Remove(what);
+        _failedOrder.Add(what);
         Error = message;
     }
 
     private void Succeed(string what)
     {
         if (!_failed.Remove(what)) return;
-        Error = _failed.Count == 0 ? null : _failed.Values.Last().Message;
+        _failedOrder.Remove(what);
+        Error = _failedOrder.Count == 0 ? null : _failed[_failedOrder[^1]].Message;
     }
 
     private Task RetryAsync()
