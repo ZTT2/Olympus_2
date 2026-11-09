@@ -152,7 +152,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-004 · Test intervals: custom interval per modality
 - Kind: ADD
-- Status: planned
+- Status: fixed (c90de83)
 - Priority: P2
 - Area: Due dates, visits and the schedule
 - Where: Admin page › test intervals
