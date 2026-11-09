@@ -344,6 +344,7 @@ use the **canonical term**.
 | Toast | A short notification shown on a page. | | ShadUI `ToastManager` |
 | Logo (Peak O) | The Olympus brand mark: the badge plus the outlined word OLYMPUS and the tagline MEDICAL PHYSICS SOLUTIONS. Versions: on dark, on light, one colour. *Avoid:* emblem, crest. Rules: `brand-guide` on OLY-31. | login page | `Assets/Logos/Olympus Logo-on-dark.*`, `…-on-light.*`; masters in `design/peak-o/` |
 | Badge · app icon | Badge: the ring with the Gaussian peak, without text. App icon: the badge on a dark rounded tile (exe, taskbar, window). *Avoid:* symbol, avatar (for the badge). | sidebar header | `Assets/Logos/Olympus Badge-on-dark.png`, `…-on-light.png`; `Assets/Icons/Olympus Icon.ico` |
+| Backlog | The user's living list of bugs, layout errors and wanted changes; entries have a Kind (BUG, LAY, CHG, ADD, REM) and an ID such as LAY-014. *Avoid:* issue list, bug list (Paperclip issues are a different system). | | `docs/backlog.md`, `docs/backlog-archive.md` |
 | Accent colour | The one brand colour (teal). Only for the primary button, focus ring, selected sidebar item, selected grid row or list item (architecture.md D39) and the logo's peak. Never a status colour. | | `AccentColor*` in `Styles/Theme.axaml` (added with the OLY-31 wiring spec) |
 
 ## Data and operations

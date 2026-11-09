@@ -51,6 +51,9 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
   - `CODEBASE.md`: §0 + §14, then only the sections the change touches (`grep -n "^##"`).
   - `glossary.md`: the feature-area section(s) + "Overloaded words" (+ "Known drift").
   - `architecture.md`: §13 "Where new code goes" + the section a decision concerns.
+- **Backlog:** `docs/backlog.md` is the user's living list of bugs, layout errors and
+  wanted changes. When asked to triage, plan or fix from it, read its "How to use this
+  file" block first; archive finished entries to `docs/backlog-archive.md`.
 - **Task tiers:**
   - **Small** (≤ 3 files, no schema, access-rule or page change): one line (in chat, or
     in the start comment under Paperclip) saying what you'll touch, then do it directly —
