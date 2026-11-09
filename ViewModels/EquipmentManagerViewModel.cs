@@ -144,6 +144,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /* Site Subinfo */
     public ObservableCollection<Sites> SiteList { get; set; } = new();
 
+    public bool HasSites => SiteList.Count > 0;
+    public bool HasNoSites => SiteList.Count == 0;
+
+    /// <summary>The selected site has no units at all (the empty state over the units grid).</summary>
+    public bool SiteHasNoUnits => Source?.RowSelection?.SelectedItem is { } site && UnitList.All(u => u.SiteID != site.SiteID);
+
     public string SiteFilterString
     {
         get => _siteFilterString;
@@ -329,6 +335,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
             UnitList = new ObservableCollection<Units>();
         }
 
+        SiteList.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasSites));
+            OnPropertyChanged(nameof(HasNoSites));
+        };
+
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
             .WithTextColumn("State", s => s.State, o =>
             {
@@ -393,12 +405,15 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
         Source.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedSite();
         SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
+        OnPropertyChanged(nameof(HasSites));
+        OnPropertyChanged(nameof(HasNoSites));
     }
 
     private void UpdateSelectedSite()
     {
         var site = Source.RowSelection?.SelectedItem;
         FacilitySelected = site != null;
+        OnPropertyChanged(nameof(SiteHasNoUnits));
         Shortcode = site?.Shortcode;
         TestStatus = site?.CurrentTestStatus;
         SiteName = site?.Name ?? "No site selected";

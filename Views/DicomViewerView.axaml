@@ -218,6 +218,11 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding ActivePane.HasNoAnnotations}">
+                            <LucideIcon Kind="Ruler" />
+                            <TextBlock Text="No measurements on this slice" />
+                            <TextBlock Classes="Hint" Text="Choose a tool, then draw on the image." />
+                        </StackPanel>
                         <TextBlock Grid.Row="1" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
                                    Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one." />
                     </Grid>
@@ -243,6 +248,11 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="No header tags to show" />
+                            <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
+                        </StackPanel>
                     </Grid>
                 </TabItem>
             </TabControl>

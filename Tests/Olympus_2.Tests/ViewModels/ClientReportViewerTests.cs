@@ -169,6 +169,33 @@ public class ClientReportViewerTests
     }
 
     [AvaloniaFact]
+    public void Empty_states_follow_the_site_and_unit_lists()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+
+        var equipment = new EquipmentManager();
+        var page = new EquipmentManagerViewModel();
+        Assert.True(page.HasNoSites);
+        Assert.False(page.HasSites);
+
+        var changes = new List<string?>();
+        page.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        equipment.AddSite(NewSite("Lonely Clinic"));
+        page.SiteList.Add(equipment.GetSites().Single());
+        Assert.Contains(nameof(EquipmentManagerViewModel.HasNoSites), changes);
+        Assert.True(page.HasSites);
+        Assert.False(page.HasNoSites);
+
+        // A selected site with no units shows the "no units" empty state.
+        page.Source.RowSelection!.SelectedIndex = new IndexPath(0);
+        Assert.True(page.SiteHasNoUnits);
+
+        page.SiteList.Clear();
+        Assert.True(page.HasNoSites);
+    }
+
+    [AvaloniaFact]
     public void The_viewer_is_read_only_and_limited_to_the_clients_sites()
     {
         using var db = TestDatabase.Create();
@@ -190,6 +217,7 @@ public class ClientReportViewerTests
         var northIndex = vm.SiteList.ToList().FindIndex(s => s.SiteID == north);
         vm.Source.RowSelection!.SelectedIndex = new IndexPath(northIndex);
         Assert.True(vm.FacilitySelected);
+        Assert.False(vm.SiteHasNoUnits);
         Assert.Equal("North Clinic", vm.SiteName);
         Assert.Equal(2, vm.TotalUnitCount);
         Assert.Equal(1, vm.CTCount);

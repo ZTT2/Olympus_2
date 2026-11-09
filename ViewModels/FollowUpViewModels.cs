@@ -67,6 +67,7 @@ public partial class FollowUpsViewModel : PageViewModel
             .WithTextColumn("Status", r => r.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Images", r => r.ArtifactCount, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
         Refresh();
     }
 
@@ -80,6 +81,7 @@ public partial class FollowUpsViewModel : PageViewModel
     }
 
     public ObservableCollection<IssueRow> Items { get; } = new();
+    public bool HasNoItems => Items.Count == 0;
     public FlatTreeDataGridSource<IssueRow> Source { get; }
     public IReadOnlyList<string> Severities => TestIssues.Severities;
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
@@ -246,13 +248,12 @@ public partial class AuditLogViewModel : ViewModelBase
     }
 
     public ObservableCollection<AuditEntry> Entries { get; } = new();
+    public bool HasNoEntries => Entries.Count == 0;
 
     [ObservableProperty] private string? _filterText;
     partial void OnFilterTextChanged(string? value) => ApplyFilter();
 
     [ObservableProperty] private string? _message;
-
-    public bool HasNoEntries => Entries.Count == 0;
 
     public string CountText => $"{Entries.Count} of the latest {_all.Count} changes";
 

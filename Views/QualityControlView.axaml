@@ -209,6 +209,11 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHistory}">
+                        <LucideIcon Kind="ClipboardCheck" />
+                        <TextBlock Text="No results recorded yet" />
+                        <TextBlock Classes="Hint" Text="Results appear here once this check is performed." />
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>

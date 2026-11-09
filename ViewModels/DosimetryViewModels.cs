@@ -42,6 +42,7 @@ public partial class DosimetryViewModel : PageViewModel
             .WithTextColumn("Result", r => r.ResultSummary, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Physicist", r => r.Report.Physicist, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
 
         try
         {
@@ -61,10 +62,13 @@ public partial class DosimetryViewModel : PageViewModel
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite), nameof(HasNoItems))]
     private Sites? _selectedSite;
 
     public bool HasSite => SelectedSite is not null;
+
+    /// <summary>A site is chosen but has no dosimetry reports (the empty state over the list).</summary>
+    public bool HasNoItems => HasSite && Items.Count == 0;
 
     partial void OnSelectedSiteChanged(Sites? value) => Refresh();
 
@@ -102,7 +106,7 @@ public partial class DosimetryViewModel : PageViewModel
             Notify($"Could not load the reports: {e.Message}", false);
         }
 
-        Summary = Items.Count switch { 0 => "No dosimetry reports for this site yet", 1 => "1 report", var n => $"{n} reports" };
+        Summary = Items.Count switch { 0 => "0 reports", 1 => "1 report", var n => $"{n} reports" };
         ApplyFilter();
         Select(Items.FirstOrDefault(i => i.Report.Id == keep));
     }

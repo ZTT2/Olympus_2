@@ -252,6 +252,10 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    IsVisible="{Binding !FacilitySelected}"
                                    Text="Select a site to list its units" />
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
+                            <LucideIcon Kind="Monitor" />
+                            <TextBlock Text="This site has no units yet" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 
