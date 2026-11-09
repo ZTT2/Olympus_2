@@ -87,6 +87,7 @@ public partial class QualityControlViewModel : PageViewModel
     public QualityControlViewModel()
     {
         History.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
+        Units.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SiteHasNoUnits));
         Dialog = new DialogManager();
         Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
@@ -110,8 +111,15 @@ public partial class QualityControlViewModel : PageViewModel
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
-    [ObservableProperty] private Sites? _selectedSite;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoSite), nameof(SiteHasNoUnits))]
+    private Sites? _selectedSite;
     partial void OnSelectedSiteChanged(Sites? value) => LoadUnits();
+
+    /// <summary>No site is chosen (the empty state over the units list).</summary>
+    public bool HasNoSite => SelectedSite is null;
+
+    /// <summary>A site is chosen but has no units (the empty state over the units list).</summary>
+    public bool SiteHasNoUnits => SelectedSite is not null && Units.Count == 0;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUnit), nameof(CanAddStandard))]
     private QcUnitRow? _selectedUnit;
@@ -139,7 +147,13 @@ public partial class QualityControlViewModel : PageViewModel
     {
         var keep = SelectedUnit?.Unit.id;
         Units.Clear();
-        if (SelectedSite?.SiteID is not { } siteId) return;
+        if (SelectedSite?.SiteID is not { } siteId)
+        {
+            SiteSummary = string.Empty;
+            SelectedUnit = null;
+            return;
+        }
+
         var today = DateTime.Today;
         int due = 0, missed = 0, failed = 0;
         try
@@ -187,13 +201,9 @@ public partial class QualityControlViewModel : PageViewModel
         SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
     }
 
-    /// <summary>True when a check is selected but nothing has been recorded for it yet.</summary>
-    [ObservableProperty] private bool _hasEmptyHistory;
-
     private void LoadHistory()
     {
         History.Clear();
-        HasEmptyHistory = false;
         if (SelectedCheck?.Check.Id is not { } id) return;
         try
         {
@@ -202,7 +212,6 @@ public partial class QualityControlViewModel : PageViewModel
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
             foreach (var r in QualityControl.History(id).AsEnumerable().Reverse().Take(60))
                 History.Add(new QcHistoryRow(r, images[r.Id].ToList(), this));
-            HasEmptyHistory = History.Count == 0;
         }
         catch (SqliteException e)
         {

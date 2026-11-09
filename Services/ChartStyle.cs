@@ -55,7 +55,7 @@ public static class ChartStyle
     public static string Limit => Token("ChartLimitColor", "#FFF0787B");
     public static string Pass => Token("SuccessColor", "#FF3E9B6A");
     public static string Label => Token("MutedColor", "#FF7E7E84");
-    public static string Grid => Token("BorderColor", "#FF2A2A2D");
+    public static string Grid => Token("BorderColor", "#FF333337");
 
     /// <summary>The card colour: hollow chart points and pie gaps use it so they blend into the card.</summary>
     public static string Background => Token("CardBackgroundColor", "#FF151516");

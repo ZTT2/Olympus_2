@@ -6,12 +6,14 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Shielding;
@@ -72,7 +74,14 @@ public partial class ShieldingViewModel : PageViewModel
     private string? _designStatus;
 
     /// <summary>The design status is "Approved" (Accent badge); any other status shows the Neutral badge.</summary>
-    public bool DesignIsApproved => string.Equals(DesignStatus, "Approved", StringComparison.OrdinalIgnoreCase);
+    public bool DesignIsApproved => IsApprovedStatus(DesignStatus);
+
+    /// <summary>The "Approved" rule shared by the details pane and the designs grid.</summary>
+    public static bool IsApprovedStatus(string? status) => string.Equals(status, "Approved", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Badge class of a design status: Accent when approved, otherwise Neutral.</summary>
+    public static string DesignStatusBadgeClass(string? status) =>
+        IsApprovedStatus(status) ? StatusBadgeCell.Accent : StatusBadgeCell.Neutral;
     [ObservableProperty] private string? _designType;
     [ObservableProperty] private string? _designDesigner;
     [ObservableProperty] private string? _designWorkloadDistribution;
@@ -133,6 +142,15 @@ public partial class ShieldingViewModel : PageViewModel
 
     /// <summary>The site filter matches no site: show the empty state over the sites list.</summary>
     [ObservableProperty] private bool _noSitesMatch;
+
+    /// <summary>There are no sites at all (and no filter is hiding any): show the "no sites yet" empty state.</summary>
+    public bool HasNoSites => SiteList.Count == 0 && !NoSitesMatch;
+
+    partial void OnNoSitesMatchChanged(bool value) => OnPropertyChanged(nameof(HasNoSites));
+
+    /// <summary>Clears the site filter text.</summary>
+    [RelayCommand]
+    private void ClearSiteFilter() => SiteFilterString = string.Empty;
 
     /// <summary>A site is selected but no unit passes the unit filter: show the empty state over the units list.</summary>
     [ObservableProperty] private bool _showEmptyUnits;
@@ -208,25 +226,25 @@ public partial class ShieldingViewModel : PageViewModel
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
             .WithTextColumn("State", s => s.State, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Facility", s => s.FacilityName, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Site", s => s.Name, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Shortcode", s => s.Shortcode, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
@@ -234,50 +252,57 @@ public partial class ShieldingViewModel : PageViewModel
         SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
             .WithTextColumn("Modality", u => u.Modality, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Make", u => u.Make, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTemplateColumn<Units>("Model", new FuncDataTemplate<Units>((unit, _) => ModelCell(unit)))
             .WithTextColumn("Room", u => u.Room, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
 
         DesignList.Clear();
-        SourceDesign = new FlatTreeDataGridSource<ShieldingDesign>(DesignList)
+        var designs = new FlatTreeDataGridSource<ShieldingDesign>(DesignList)
             .WithTextColumn("Design", d => d.Name, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Revision", d => d.RevisionDisplay, o =>
             {
-                o.CanUserResize = false;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Status", d => d.Status, o =>
-            {
-                o.CanUserResize = false;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Modified", d => d.ModifiedDisplay, o =>
-            {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
+        designs.Columns.Add(new TemplateColumn<ShieldingDesign>("Status",
+            new FuncDataTemplate<ShieldingDesign>((design, _) =>
+                StatusBadgeCell.Create(design?.Status, DesignStatusBadgeClass(design?.Status))), null!, null,
+            new TemplateColumnOptions<ShieldingDesign>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(left?.Status, right?.Status, StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
+            }));
+        SourceDesign = designs
+            .WithTextColumn("Modified", d => d.ModifiedDisplay, o =>
+            {
+                o.CanUserResize = true;
+                o.IsReadOnly = true;
+                o.CanUserSortColumn = true;
+            });
+
+        OnPropertyChanged(nameof(HasNoSites));
 
         if (!string.IsNullOrWhiteSpace(_siteFilterString))
             SiteFilterString = _siteFilterString;

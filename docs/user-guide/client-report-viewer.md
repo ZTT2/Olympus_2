@@ -11,14 +11,14 @@ The Client Report Viewer lets you look at your sites, their units, completed tes
 ## Find your site
 1. Look at the **Sites** panel. The line under the title says how many sites you can see: "Showing the site assigned to your account." or "Showing the n sites assigned to your account."
 2. Use the filter box ("Filter by name, shortcode, facility or state") if the list is long. The reload button (tooltip "Reload") refreshes the list.
-3. Click a site. The top of the page shows its name and address, **Parent Facility**, **Shortcode**, **Test Status**, **Primary Physicist**, the number of units by type, and the **POINT OF CONTACT**.
+3. Click a site. The top of the page shows its name and address, **Parent facility**, **Shortcode**, **Site test status**, **Primary physicist**, the number of units by type, and the **POINT OF CONTACT**.
 4. Click **All** (tooltip "See every contact for this site") to see all contacts for the site.
 
 ## Look at a unit's details and results
 1. Make sure the drop-down above the Units panel says **Units**.
 2. In the **Units** panel, filter by "modality, make, model or serial" if you like, then click a unit.
 3. In **Unit Details**, use the tabs:
-   - **Details**: make, model, **Serial No.**, **Room**, **Model No.**, **Last Tested**, **Local ID**, **Status**, **Department**, **Physicist** and **NOTES**.
+   - **Details**: make, model, **Serial no.**, **Room**, **Model no.**, **Last tested**, **Local ID**, **Status**, **Department**, **Physicist** and **NOTES**.
    - **Test Results**: the unit's completed tests. Select one and click **Open** to read the results, or use the eye button ("View the selected test's report") or the download button ("Export the selected test's report as a PDF"). (In the [Equipment Manager](equipment-manager.md) this tab is called Testing.)
    - **Performance**: how the unit's results change over time, with a **Results over time** chart for the test you pick and a **RESULTS BY TEST** table.
    - **Reference Comparisons**: compares this unit with other units of the same make and model. Results flagged "Unusual for this model" are 2 or more standard deviations from the model average.

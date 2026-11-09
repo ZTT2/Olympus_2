@@ -4,10 +4,12 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Templates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
+using Olympus_2.Controls;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing;
@@ -41,6 +43,8 @@ public sealed class IssueRow
     public bool IsMinor => !IsCritical && !IsMajor;
     public string SeverityBadgeClass => IsCritical ? "Fail" : IsMajor ? "Warning" : "Neutral";
     public string Status => Issue.IsOpen ? (Issue.RetestSessionId is null ? "Open" : "Open · retested") : "Resolved";
+    /// <summary>Status as a <c>StatusBadge</c>: Resolved = Pass, still open = Neutral.</summary>
+    public string StatusBadgeClass => Issue.IsOpen ? StatusBadgeCell.Neutral : StatusBadgeCell.Pass;
     public int DaysOpen => (int)((Issue.ResolvedDate ?? DateTime.UtcNow) - Issue.OpenedDate).TotalDays;
 }
 
@@ -55,7 +59,16 @@ public partial class FollowUpsViewModel : PageViewModel
     public FollowUpsViewModel()
     {
         Toast = new ToastManager();
-        Source = new FlatTreeDataGridSource<IssueRow>(Items)
+        var statusColumn = new TemplateColumn<IssueRow>("Status",
+            new FuncDataTemplate<IssueRow>((row, _) => StatusBadgeCell.Create(row?.Status, row?.StatusBadgeClass)), null!, null,
+            new TemplateColumnOptions<IssueRow>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(left?.Status, right?.Status, StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
+            });
+        var source = new FlatTreeDataGridSource<IssueRow>(Items)
             .WithTextColumn("Site", r => r.SiteName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Unit", r => r.UnitText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Failed test", r => r.Issue.TestName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -64,24 +77,37 @@ public partial class FollowUpsViewModel : PageViewModel
             .WithTextColumn("Days", r => r.DaysOpen, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Site told", r => r.Notified, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Responsible", r => r.Issue.Responsible, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Status", r => r.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            ;
+        source.Columns.Add(statusColumn);
+        Source = source
             .WithTextColumn("Images", r => r.ArtifactCount, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
-        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
         Refresh();
     }
 
     /// <summary>Severity as a <c>StatusBadge</c>: Critical = Fail, Major = Warning, Minor = Neutral.</summary>
-    private static Control SeverityCell(IssueRow? row)
-    {
-        var badge = new Border { Child = new TextBlock { Text = row?.Issue.Severity } };
-        badge.Classes.Add("StatusBadge");
-        badge.Classes.Add(row?.SeverityBadgeClass ?? "Neutral");
-        return badge;
-    }
+    private static Control SeverityCell(IssueRow? row) => StatusBadgeCell.Create(row?.Issue.Severity, row?.SeverityBadgeClass);
+
+    /// <summary>Every loaded follow-up; <see cref="Items"/> holds the ones that match the filter.</summary>
+    private List<IssueRow> _all = new();
 
     public ObservableCollection<IssueRow> Items { get; } = new();
-    public bool HasNoItems => Items.Count == 0;
+
+    /// <summary>No follow-ups loaded at all (drives the empty state).</summary>
+    public bool HasNoItems => _all.Count == 0;
+
+    /// <summary>A filter is typed in.</summary>
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
+
+    /// <summary>The filter hides every loaded follow-up.</summary>
+    public bool NoMatches => IsFiltering && _all.Count > 0 && Items.Count == 0;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsFiltering))]
+    private string _filterText = string.Empty;
+    partial void OnFilterTextChanged(string value) => ApplyFilter();
+
+    [RelayCommand]
+    private void ClearFilter() => FilterText = string.Empty;
     public FlatTreeDataGridSource<IssueRow> Source { get; }
     public IReadOnlyList<string> Severities => TestIssues.Severities;
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
@@ -121,7 +147,7 @@ public partial class FollowUpsViewModel : PageViewModel
     public void Refresh()
     {
         var keep = Selected?.Issue.Id;
-        Items.Clear();
+        var loaded = new List<IssueRow>();
         try
         {
             var manager = new EquipmentManager();
@@ -133,7 +159,7 @@ public partial class FollowUpsViewModel : PageViewModel
             {
                 units.TryGetValue(issue.UnitId, out var unit);
                 var site = unit?.SiteID is { } sid && sites.TryGetValue(sid, out var n) ? n : null;
-                Items.Add(new IssueRow(issue, unit, site, artifacts.GetValueOrDefault(issue.Id)));
+                loaded.Add(new IssueRow(issue, unit, site, artifacts.GetValueOrDefault(issue.Id)));
             }
         }
         catch (Exception e)
@@ -141,10 +167,25 @@ public partial class FollowUpsViewModel : PageViewModel
             Notify($"Could not load the follow-ups: {e.Message}", false);
         }
 
-        var open = Items.Count(i => i.Issue.IsOpen);
-        var critical = Items.Count(i => i.Issue.IsOpen && i.Issue.Severity == TestIssues.Critical);
-        var untold = Items.Count(i => i.Issue.IsOpen && i.Issue.NotifiedDate is null);
+        _all = loaded;
+        var open = _all.Count(i => i.Issue.IsOpen);
+        var critical = _all.Count(i => i.Issue.IsOpen && i.Issue.Severity == TestIssues.Critical);
+        var untold = _all.Count(i => i.Issue.IsOpen && i.Issue.NotifiedDate is null);
         Summary = $"{open} open · {critical} critical · {untold} not yet reported to the site";
+        ApplyFilter(keep);
+    }
+
+    private void ApplyFilter() => ApplyFilter(Selected?.Issue.Id);
+
+    /// <summary>Shows the loaded follow-ups that match the filter, keeping the follow-up <paramref name="keep"/> selected if it is still shown.</summary>
+    private void ApplyFilter(int? keep)
+    {
+        var text = FilterText.Trim();
+        Items.Clear();
+        foreach (var row in _all)
+            if (text.Length == 0 || Matches(row, text))
+                Items.Add(row);
+
         Selected = null;
         for (var i = 0; i < Source.Rows.Count; i++)
             if (Source.Rows[i].Model is IssueRow { } row && row.Issue.Id == keep)
@@ -153,7 +194,15 @@ public partial class FollowUpsViewModel : PageViewModel
                 break;
             }
         if (keep is not null && Selected is null) Selected = Items.FirstOrDefault(i => i.Issue.Id == keep);
+        OnPropertyChanged(nameof(HasNoItems));
+        OnPropertyChanged(nameof(NoMatches));
     }
+
+    private static bool Matches(IssueRow row, string text) =>
+        Contains(row.SiteName, text) || Contains(row.UnitText, text) || Contains(row.Issue.TestName, text)
+        || Contains(row.Issue.Responsible, text) || Contains(row.Issue.Severity, text);
+
+    private static bool Contains(string? value, string text) => value?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Saves severity, responsibility and the date the site was told.</summary>
     [RelayCommand]

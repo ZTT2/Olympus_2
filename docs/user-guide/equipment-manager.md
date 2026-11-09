@@ -8,7 +8,7 @@ The Equipment Manager is where you keep your sites and their units, record tests
 
 ## Find a site or unit
 1. In the **Sites** panel, type in the filter box ("Filter by name, shortcode, facility or state"), or scroll the list. The columns are State, Facility, Site and Shortcode.
-2. Click a site. The top of the page shows its name and address, **Parent Facility**, **Shortcode**, **Test Status** and **Primary Physicist**, plus a count of its units by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE) and its **POINT OF CONTACT**.
+2. Click a site. The top of the page shows its name and address, **Parent facility**, **Shortcode**, **Site test status** and **Primary physicist**, plus a count of its units by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE) and its **POINT OF CONTACT**.
 3. In the **Units** panel, filter by "modality, make, model or serial", then click a unit. The columns are Modality, Make, Model and Serial Number.
 4. The **Unit Details** panel on the right has the tabs **Details**, **Testing**, **Performance**, **Reference Comparisons**, **Reports** and **Images**.
 
@@ -44,7 +44,7 @@ If a site has no contact the page says "No contact recorded for this site."
 To delete a unit, select it, click the red trash button ("Delete selected unit") and confirm. The warning is "Delete the selected unit? WARNING: This action cannot be undone", followed by "Unit deleted successfully".
 
 ## Read a unit's details
-On the **Details** tab you see the make, model, modality, **Serial No.**, **Room**, **Model No.**, **Last Tested**, **Local ID**, **Status**, **Department**, **Physicist**, **Next Due** and **Interval**, and the **NOTES**. **Next Due** reads "Not scheduled", "Now (never tested)", or a date followed by the due state.
+On the **Details** tab you see the make, model, modality, **Serial no.**, **Room**, **Model no.**, **Last tested**, **Local ID**, **Status**, **Department**, **Physicist**, **Next due** and **Interval**, and the **NOTES**. **Next due** reads "Not scheduled", "Now (never tested)", or a date followed by the due state.
 
 ## Start a test
 1. Select the unit and open the **Testing** tab. The line at the top names the test protocol in use.

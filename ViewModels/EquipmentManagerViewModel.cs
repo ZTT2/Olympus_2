@@ -111,17 +111,17 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Images = new UnitImagesViewModel(Dialog, IsReadOnly, Notify);
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
-            .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", r => r.ReportType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", r => r.ReportType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         ReportSource.RowSelection!.SelectionChanged += (_, _) => SelectedReport = ReportSource.RowSelection?.SelectedItem;
         DesignSource = new FlatTreeDataGridSource<ShieldingDesign>(Designs)
-            .WithTextColumn("Design", d => d.Name, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Revision", d => d.RevisionDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", d => d.DesignType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Status", d => d.Status, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Updated", d => d.ModifiedDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Design", d => d.Name, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Revision", d => d.RevisionDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", d => d.DesignType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Status", d => d.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Updated", d => d.ModifiedDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         DesignSource.RowSelection!.SelectionChanged += (_, _) => SelectedDesign = DesignSource.RowSelection?.SelectedItem;
         LoadSource();
     }
@@ -163,15 +163,33 @@ public partial class EquipmentManagerViewModel : PageViewModel
             }
             else
             {
-                Source.Filter(x => Matches(x.Name, value) || Matches(x.Shortcode, value) ||
-                                   Matches(x.FacilityName, value) || Matches(x.State, value));
+                Source.Filter(x => SiteMatchesFilter(x, value));
                 IsFiltering = true;
             }
 
             Source.RefreshFilter();
+            OnPropertyChanged(nameof(NoSitesMatch));
             OnPropertyChanged();
         }
     }
+
+    private static bool SiteMatchesFilter(Sites x, string filter) =>
+        Matches(x.Name, filter) || Matches(x.Shortcode, filter) ||
+        Matches(x.FacilityName, filter) || Matches(x.State, filter);
+
+    private static bool UnitMatchesFilter(Units x, string filter) =>
+        Matches(x.Modality, filter) || Matches(x.Make, filter) ||
+        Matches(x.Model, filter) || Matches(x.SerialNumber, filter) ||
+        Matches(x.LocalID, filter) || Matches(x.Room, filter);
+
+    /// <summary>A site filter is active, sites exist, and none match it (the "no match" state; never with HasNoSites).</summary>
+    public bool NoSitesMatch => IsFiltering && SiteList.Count > 0 &&
+                                !SiteList.Any(s => SiteMatchesFilter(s, _siteFilterString));
+
+    /// <summary>A unit filter is active, the selected site has units, and none match it.</summary>
+    public bool NoUnitsMatch => IsUnitFiltering && SelectedSiteId is { } siteId &&
+                                UnitList.Any(u => u.SiteID == siteId) &&
+                                !UnitList.Any(u => u.SiteID == siteId && UnitMatchesFilter(u, _unitFilterString));
 
     /* Unit Subinfo */
     public ObservableCollection<Units> UnitList { get; set; } = new();
@@ -213,20 +231,30 @@ public partial class EquipmentManagerViewModel : PageViewModel
         }
         else
         {
-            SourceUnit.Filter(x => x.SiteID == siteId &&
-                                   (Matches(x.Modality, filter) || Matches(x.Make, filter) ||
-                                    Matches(x.Model, filter) || Matches(x.SerialNumber, filter) ||
-                                    Matches(x.LocalID, filter) || Matches(x.Room, filter)));
+            SourceUnit.Filter(x => x.SiteID == siteId && UnitMatchesFilter(x, filter));
             IsUnitFiltering = true;
         }
 
         SourceUnit.RefreshFilter();
+        OnPropertyChanged(nameof(NoUnitsMatch));
     }
 
     [RelayCommand]
     private void ClearFilter()
     {
         SiteFilterString = "";
+    }
+
+    [RelayCommand]
+    private void ClearSiteFilter()
+    {
+        SiteFilterString = "";
+    }
+
+    [RelayCommand]
+    private void ClearUnitFilter()
+    {
+        UnitFilterString = "";
     }
 
     [RelayCommand]
@@ -339,30 +367,31 @@ public partial class EquipmentManagerViewModel : PageViewModel
         {
             OnPropertyChanged(nameof(HasSites));
             OnPropertyChanged(nameof(HasNoSites));
+            OnPropertyChanged(nameof(NoSitesMatch));
         };
 
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
             .WithTextColumn("State", s => s.State, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Facility", s => s.FacilityName, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Site", s => s.Name, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Shortcode", s => s.Shortcode, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
@@ -370,25 +399,25 @@ public partial class EquipmentManagerViewModel : PageViewModel
         SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
             .WithTextColumn("Modality", u => u.Modality, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Make", u => u.Make, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Model", u => u.Model, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             })
             .WithTextColumn("Serial Number", u => u.SerialNumber, o =>
             {
-                o.CanUserResize = false;
+                o.CanUserResize = true;
                 o.IsReadOnly = true;
                 o.CanUserSortColumn = true;
             });
@@ -407,6 +436,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
         OnPropertyChanged(nameof(HasSites));
         OnPropertyChanged(nameof(HasNoSites));
+        OnPropertyChanged(nameof(NoSitesMatch));
     }
 
     private void UpdateSelectedSite()

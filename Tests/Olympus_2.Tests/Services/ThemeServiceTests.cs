@@ -101,10 +101,27 @@ public class ThemeServiceTests
             var variant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
             var resources = ThemeService.Build(app, theme, variant);
 
-            // Same 95 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
-            Assert.Equal(95, resources.Count);
+            // Same 96 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
+            Assert.Equal(96, resources.Count);
             Assert.IsType<Color>(resources["SystemAccentColor"]);
             Assert.IsAssignableFrom<ISolidColorBrush>(resources["PrimaryColor"]);
+        }
+    }
+
+    /// <summary>A panel header is a strip of SurfaceRaisedColor on a card with a BorderColor line under it: the three must differ.</summary>
+    [AvaloniaFact]
+    public void Panel_header_its_line_and_the_card_differ_in_every_built_in_theme()
+    {
+        var app = Application.Current!;
+        foreach (var name in BuiltIn)
+        {
+            var theme = ThemeService.Find(name)!;
+            var resources = ThemeService.Build(app, theme, theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark);
+            Color Of(string key) => ((ISolidColorBrush)resources[key]!).Color;
+
+            Assert.True(Of("SurfaceRaisedColor") != Of("CardBackgroundColor"), $"{name}: header and card");
+            Assert.True(Of("BorderColor") != Of("SurfaceRaisedColor"), $"{name}: line and header");
+            Assert.True(Of("BorderColor") != Of("CardBackgroundColor"), $"{name}: line and card");
         }
     }
 

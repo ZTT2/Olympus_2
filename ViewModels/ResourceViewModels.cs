@@ -120,16 +120,21 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(ListTitle), nameof(CreateTip),
         nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(EmptyListText), nameof(ShowEmptyList),
-        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText))]
+        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches))]
     private string _selectedView = ResourceViewModel.ModelsView;
 
     public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView;
     public bool IsResourcesView => !IsModelsView;
 
     public string ListTitle => IsModelsView ? $"{Name} reference models" : $"{Name} resources";
-    public string CreateTip => IsModelsView ? "Create a reference model" : "Add a resource";
-    public string EditTip => IsModelsView ? "Edit the selected reference model" : "Edit the selected resource";
-    public string DeleteTip => IsModelsView ? "Delete the selected reference model" : "Delete the selected resource";
+    public string CreateTip => (IsModelsView ? "Create a reference model" : "Add a resource") + " (Ctrl+N)";
+    public string EditTip => (IsModelsView ? "Edit the selected reference model" : "Edit the selected resource") + " (F2)";
+    public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : "Delete the selected resource") + " (Delete)";
+
+    /// <summary>Placeholder of the filter box: names the fields the current list is filtered by.</summary>
+    public string FilterPlaceholder => IsModelsView
+        ? "Filter by make, model or type"
+        : "Filter by title, publisher, year or type";
     public string CreateText => IsModelsView ? "Create Reference Model" : "Add Resource";
 
     // ------------------------------------------------------------- lists
@@ -141,14 +146,36 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public FlatTreeDataGridSource<ResourceItem> ResourceSource { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches))]
     private int _modelCount;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches))]
     private int _resourceCount;
 
+    /// <summary>The list has nothing at all (before any filter).</summary>
     public bool ShowEmptyList => IsModelsView ? ModelCount == 0 : ResourceCount == 0;
+
+    /// <summary>The list has entries but the filter text or the resource type filter hides all of them.</summary>
+    public bool NoMatches
+    {
+        get
+        {
+            if (ShowEmptyList) return false;
+            var text = _filterText.Trim();
+            return IsModelsView
+                ? !Models.Any(m => ModelMatches(m, text))
+                : !Resources.Any(r => ResourceMatches(r, text, SubTypeFilter));
+        }
+    }
+
+    /// <summary>Empties the filter text and puts the type filter back on "All types".</summary>
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        FilterText = string.Empty;
+        SubTypeFilter = AllTypes;
+    }
 
     public string EmptyListText => IsModelsView
         ? $"No {Name} reference models yet"
@@ -192,8 +219,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         if (text.Length == 0)
             ModelSource.Filter(null);
         else
-            ModelSource.Filter(m => Matches(m.Make, text) || Matches(m.Model, text) || Matches(m.UnitType, text) ||
-                                    m.Values.Values.Any(v => Matches(v, text)));
+            ModelSource.Filter(m => ModelMatches(m, text));
         ModelSource.RefreshFilter();
 
         var type = SubTypeFilter;
@@ -201,10 +227,21 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         if (text.Length == 0 && allTypes)
             ResourceSource.Filter(null);
         else
-            ResourceSource.Filter(r => (allTypes || string.Equals(r.SubType, type, StringComparison.OrdinalIgnoreCase)) &&
-                                       (text.Length == 0 || Matches(r.Title, text) || Matches(r.Publisher, text) ||
-                                        Matches(r.Description, text) || Matches(r.Year, text) || Matches(r.SubType, text)));
+            ResourceSource.Filter(r => ResourceMatches(r, text, type));
         ResourceSource.RefreshFilter();
+        OnPropertyChanged(nameof(NoMatches));
+    }
+
+    private static bool ModelMatches(ReferenceModel m, string text) =>
+        text.Length == 0 || Matches(m.Make, text) || Matches(m.Model, text) || Matches(m.UnitType, text) ||
+        m.Values.Values.Any(v => Matches(v, text));
+
+    private static bool ResourceMatches(ResourceItem r, string text, string? type)
+    {
+        var allTypes = string.IsNullOrEmpty(type) || type == AllTypes;
+        return (allTypes || string.Equals(r.SubType, type, StringComparison.OrdinalIgnoreCase)) &&
+               (text.Length == 0 || Matches(r.Title, text) || Matches(r.Publisher, text) ||
+                Matches(r.Description, text) || Matches(r.Year, text) || Matches(r.SubType, text));
     }
 
     private static bool Matches(string? field, string filter) =>
@@ -212,17 +249,17 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     private FlatTreeDataGridSource<ReferenceModel> BuildModelSource() =>
         new FlatTreeDataGridSource<ReferenceModel>(Models)
-            .WithTextColumn("Make", m => m.Make, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Model", m => m.Model, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", m => m.UnitType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Filled", m => m.Completeness, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Make", m => m.Make, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Model", m => m.Model, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", m => m.UnitType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Filled", m => m.Completeness, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
 
     private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
         new FlatTreeDataGridSource<ResourceItem>(Resources)
-            .WithTextColumn("Title", r => r.Title, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", r => r.SubType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Year", r => r.Year, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithTextColumn("Title", r => r.Title, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Type", r => r.SubType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Year", r => r.Year, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
 
     // ------------------------------------------------------------- selection and details
 
@@ -396,6 +433,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [RelayCommand]
     private void View()
     {
+        if (!IsResourcesView || !CanView) return;
         if (SelectedResource is not { ResolvedFile: { } file } item)
         {
             _page.Notify("Resources", "The file could not be found.", success: false);
