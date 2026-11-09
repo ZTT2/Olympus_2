@@ -112,6 +112,10 @@ public partial class ShieldingViewModel : PageViewModel
 
     public ShieldingViewModel()
     {
+        _ = new WeakThemeSubscription<ShieldingViewModel>(this, page =>
+        {
+            foreach (var row in page.VerificationList) row.RefreshThemeBrushes();
+        });
         Dialog = new DialogManager();
         Dialog.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
@@ -706,7 +710,7 @@ public partial class ShieldingViewModel : PageViewModel
 }
 
 /// <summary>A shielding verification in the Shielding page's list: date, method, status and result.</summary>
-public sealed class VerificationListRow
+public sealed class VerificationListRow : ObservableObject
 {
     public VerificationListRow(ShieldingVerification verification) => Verification = verification;
 
@@ -725,4 +729,7 @@ public sealed class VerificationListRow
     public Controls.FloorplanMarkerState State => VerificationText.StateFor(Verification.Result, Verification.Points.Count > 0 || Verification.Result is not null);
     public Avalonia.Media.IBrush ResultBrush => Controls.FloorplanMarkerRenderer.BrushFor(State);
     public string? Surveyor => Verification.Surveyor;
+
+    /// <summary>The theme changed: the result colour is read again.</summary>
+    public void RefreshThemeBrushes() => OnPropertyChanged(nameof(ResultBrush));
 }

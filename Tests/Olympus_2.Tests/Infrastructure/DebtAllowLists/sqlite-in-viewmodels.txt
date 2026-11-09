@@ -1,9 +1,5 @@
-ViewModels/AdminViewModel.AssetBackup.cs
-ViewModels/AdminViewModel.Backups.cs
 ViewModels/DicomViewerViewModel.Saved.cs
 ViewModels/ImageSeriesDetailsViewModel.cs
 ViewModels/LoginViewModel.cs
 ViewModels/TestSessionEditorViewModel.Images.cs
 ViewModels/TestSessionEditorViewModel.cs
-ViewModels/UnitEditorViewModel.cs
-ViewModels/UnitImagesViewModel.cs

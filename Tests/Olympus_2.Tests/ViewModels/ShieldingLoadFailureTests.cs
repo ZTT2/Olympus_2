@@ -211,6 +211,36 @@ public class ShieldingLoadFailureTests
     }
 
     [AvaloniaFact]
+    public void Verification_list_result_colours_follow_a_theme_change()
+    {
+        using var restore = new RestoreTheme();
+        using var db = TestDatabase.Create();
+        var window = new Window { Width = 200, Height = 200, Content = new Border() };
+        window.Show();
+        try
+        {
+            ThemeService.Apply("Dark");
+            Dispatcher.UIThread.RunJobs();
+            var page = new ShieldingViewModel();
+            var row = new VerificationListRow(new ShieldingVerification { Result = VerificationResults.Pass });
+            page.VerificationList.Add(row);
+            var raised = new List<string?>();
+            row.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+            var dark = ((ISolidColorBrush)row.ResultBrush).Color;
+
+            ThemeService.Apply("Light");
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Contains(nameof(VerificationListRow.ResultBrush), raised);
+            Assert.NotEqual(dark, ((ISolidColorBrush)row.ResultBrush).Color);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Marker_brushes_follow_a_theme_change()
     {
         using var restore = new RestoreTheme();

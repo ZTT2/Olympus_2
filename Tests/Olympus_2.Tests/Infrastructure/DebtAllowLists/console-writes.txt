@@ -1,5 +1,3 @@
 Models/Testing/TestProtocolService.cs
 Models/Testing/TestSession.cs
 ViewModels/TestSessionEditorViewModel.cs
-ViewModels/UnitEditorViewModel.cs
-ViewModels/UnitTestingViewModel.cs
