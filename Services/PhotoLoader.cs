@@ -95,6 +95,7 @@ public static class PhotoLoader
         }
     }
 
-    // The lead points this at Loader.Heavy after Task 10 merges.
+    // Runs inline: a width-limited decode with a cache is quick, and Services must not depend on the
+    // view models' Loader (architecture.md §2.1). The one place to change if decoding ever needs a pool thread.
     private static Task<T> Run<T>(Func<T> work) => Task.FromResult(work());
 }
