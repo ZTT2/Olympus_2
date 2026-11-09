@@ -24,7 +24,6 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDraftCommand}" />
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding CompleteCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
     </UserControl.KeyBindings>
 
     <Panel>

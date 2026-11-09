@@ -12,7 +12,7 @@
         <KeyBinding Gesture="Enter" Command="{Binding SignCommand}" />
         <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
     </UserControl.KeyBindings>
-    <shadUi:Card Width="620" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
                 <shadUi:CardTitle>
