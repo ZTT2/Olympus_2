@@ -44,6 +44,7 @@ public sealed partial class DicomViewerViewModel
     {
         Options = options;
         IsHosted = true;
+        SelectedSideTab = SidePanelTab.Measurements;
     }
 
     public ViewerHostOptions Options { get; } = ViewerHostOptions.Page;

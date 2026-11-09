@@ -258,11 +258,11 @@ public class ViewerPolishTests
             var panel = view.GetVisualDescendants().OfType<ViewerSidePanelView>().Single();
             var tabs = panel.GetVisualDescendants().OfType<TabControl>().Single();
 
-            vm.SelectedSideTab = 1;
-            Assert.Equal(1, tabs.SelectedIndex);
+            vm.SelectedSideTab = SidePanelTab.Profile;
+            Assert.Equal(2, tabs.SelectedIndex);
 
-            tabs.SelectedIndex = 2;
-            Assert.Equal(2, vm.SelectedSideTab);
+            tabs.SelectedIndex = 3;
+            Assert.Equal(SidePanelTab.Header, vm.SelectedSideTab);
         }
         finally
         {

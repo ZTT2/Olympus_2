@@ -104,6 +104,7 @@ public sealed partial class DicomViewerViewModel
 
     private void OnAnnotationCompleted(object? sender, Annotation a)
     {
+        if (ReferenceEquals(sender, ActivePane) && a.MirrorOf is null) SelectedSideTab = a.Kind == AnnotationKind.Profile ? SidePanelTab.Profile : SidePanelTab.Measurements;
         if (sender is not ViewerPaneViewModel source || !a.IsRoi || a.MirrorOf is not null || !SyncSlices || Panes.Count < 2) return;
         foreach (var target in Panes)
         {

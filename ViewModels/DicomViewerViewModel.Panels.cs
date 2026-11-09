@@ -58,8 +58,29 @@ public sealed partial class DicomViewerViewModel
     [RelayCommand]
     private void ToggleRibbon() => IsRibbonMinimised = !IsRibbonMinimised;
 
-    /// <summary>The side panel's selected tab: 0 Measurements, 1 Profile, 2 Header.</summary>
-    [ObservableProperty] private int _selectedSideTab;
+    /// <summary>
+    /// The side panel's selected tab. A viewer window has no Series tab, so choosing Series there selects
+    /// Measurements instead.
+    /// </summary>
+    [ObservableProperty] private SidePanelTab _selectedSideTab = SidePanelTab.Series;
+
+    /// <summary>The selected side panel tab as its position in the tab strip (Series 0, Measurements 1, Profile 2, Header 3).</summary>
+    public int SelectedSideTabIndex
+    {
+        get => (int)SelectedSideTab;
+        set { if (value >= 0 && value <= 3) SelectedSideTab = (SidePanelTab)value; }
+    }
+
+    partial void OnSelectedSideTabChanged(SidePanelTab value)
+    {
+        if (IsHosted && value == SidePanelTab.Series)
+        {
+            SelectedSideTab = SidePanelTab.Measurements;
+            return;
+        }
+        OnPropertyChanged(nameof(SelectedSideTabIndex));
+        HeaderViewChanged();
+    }
 
     /// <summary>Docked, expanded in place, or popped out into its own window.</summary>
     [ObservableProperty] private SidePanelMode _sidePanelMode = SidePanelMode.Docked;
@@ -94,7 +115,7 @@ public sealed partial class DicomViewerViewModel
 
     /// <summary>The side panel window's title: the active pane's series, then what the panel shows.</summary>
     public string SidePanelWindowTitle =>
-        ActivePane.HasSeries ? $"{ActivePane.Title} · Measurements and profile" : "Measurements and profile";
+        ActivePane.HasSeries ? $"{ActivePane.Title} · Side panel" : "Side panel";
 
     /// <summary>Moves the side panel into its own window.</summary>
     [RelayCommand]

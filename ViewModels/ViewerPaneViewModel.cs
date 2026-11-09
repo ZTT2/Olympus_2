@@ -102,7 +102,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         set => SetWindow(new WindowLevel((double)value, Window.Width), notify: true);
     }
 
-    public string Title => Series is null ? "Drop DICOM files or folders here, or double-click a series in the list." : $"{Series.Modality} · {Series.Description}";
+    public string Title => Series is null ? "Drag a series here from the Series tab, or double-click it." : $"{Series.Modality} · {Series.Description}";
 
     public bool HasSeries => Series is not null;
 

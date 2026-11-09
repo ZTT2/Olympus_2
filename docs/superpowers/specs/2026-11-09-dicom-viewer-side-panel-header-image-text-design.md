@@ -182,7 +182,7 @@ Style `TabControl.Strip` in `Styles/Controls.axaml`, used by the ribbon and the 
 
 - **Strip:** background `SurfaceInsetColor`; a 1 px `BorderColor` line along its bottom, drawn
   *under* the tab headers.
-- **Inactive tab:** transparent background, text `MutedForegroundColor`. Pointer over: text
+- **Inactive tab:** transparent background, text `ForegroundLeadColor`. Pointer over: text
   `ForegroundColor`.
 - **Active tab:** background `CardBackgroundColor` (the panel's own), 1 px `BorderColor` on its left
   and right, a 2 px `PrimaryColor` top edge, text `ForegroundColor`, no bottom border. Being opaque
@@ -191,9 +191,9 @@ Style `TabControl.Strip` in `Styles/Controls.axaml`, used by the ribbon and the 
   changes. Three cues mark the active tab: background, top edge, text strength.
 - The keyboard focus ring is kept.
 - Existing colour tokens only; no new keys in `Theme.axaml` or the 8 `Themes/*.json`.
-- If the contrast test (§8) fails for `MutedForegroundColor` on `SurfaceInsetColor` in any theme,
-  inactive tabs use `ForegroundColor` in every theme and the active tab is told apart by its
-  background and top edge.
+- Inactive tabs use the lead text colour (the colour of `Secondary` text), not the muted one: muted
+  text on the inset strip is about 4.2:1 in the Light theme, below the 4.5:1 target. Tab headers use
+  `InsetRowPadding`, so four tabs and the two buttons fit the docked width.
 
 `TabControl.Strip TabItem` has its own small control template in `Controls.axaml`, so the look does
 not depend on ShadUI's `TabItem` template.
@@ -497,7 +497,7 @@ annotations and existing tests use them).
 - A selected `Strip` tab has the card background and the primary top edge; an unselected one is
   transparent with muted text; for the ribbon and the side panel.
 - For each of the 8 themes: contrast of `ForegroundColor` on `CardBackgroundColor` and of
-  `MutedForegroundColor` on `SurfaceInsetColor` is at least 4.5:1.
+  `ForegroundLeadColor` on `SurfaceInsetColor` is at least 4.5:1.
 - The status line shows `StatusText` in a viewer window.
 - Update: the side panel tab test (enum), the expand and layout width tests (400), the pop-out
   tests (the series list moves with the panel; window title).

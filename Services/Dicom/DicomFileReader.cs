@@ -102,13 +102,16 @@ public static class DicomFileReader
         var sop = Text(ds, DicomTag.SOPClassUID) ?? Text(file.FileMetaInfo, DicomTag.MediaStorageSOPClassUID) ?? string.Empty;
         var hasImage = ds.Contains(DicomTag.PixelData) || ds.Contains(DicomTag.Rows);
         var kind = IsRdsr(ds, sop) ? "Rdsr" : hasImage ? "Image" : "Other";
+        var syntax = file.FileMetaInfo.TransferSyntax ?? ds.InternalTransferSyntax;
 
         return new DicomHeader
         {
             Kind = kind,
             FilePath = path,
             SopClassUid = sop,
-            TransferSyntaxUid = file.FileMetaInfo.TransferSyntax?.UID.UID ?? ds.InternalTransferSyntax.UID.UID,
+            TransferSyntaxUid = syntax.UID.UID,
+            IsLossy = syntax.IsLossy,
+            TransferSyntaxName = syntax.UID.Name,
             StudyUid = Text(ds, DicomTag.StudyInstanceUID) ?? string.Empty,
             SeriesUid = Text(ds, DicomTag.SeriesInstanceUID) ?? string.Empty,
             SopUid = Text(ds, DicomTag.SOPInstanceUID) ?? string.Empty,
@@ -171,7 +174,10 @@ public static class DicomFileReader
             WindowCentre: DicomTagMap.Number(ds, DicomTag.WindowCenter),
             WindowWidth: DicomTagMap.Number(ds, DicomTag.WindowWidth),
             BurnedInAnnotation: Text(ds, DicomTag.BurnedInAnnotation),
-            Technique: Technique(ds));
+            Technique: Technique(ds))
+        {
+            PatientOrientation = Text(ds, DicomTag.PatientOrientation),
+        };
     }
 
     /// <summary>Technique values shown in the viewer and kept by <see cref="DicomAnonymiser"/>.</summary>
@@ -211,43 +217,81 @@ public static class DicomFileReader
         return Text(item, DicomTag.Radiopharmaceutical);
     }
 
-    /// <summary>Every element of the file (pixel data shown by size), sequences flattened with "> " per level.</summary>
+    /// <summary>Every element of the file (pixel data shown by size), with sequence items nested by depth.</summary>
     public static IReadOnlyList<DicomTagRow> ReadTags(string path)
     {
         DicomSetup.EnsureInitialised();
         var file = DicomFile.Open(path, FileReadOption.SkipLargeTags);
         var rows = new List<DicomTagRow>();
-        AddRows(rows, file.FileMetaInfo, 0);
-        AddRows(rows, file.Dataset, 0);
+        AddRows(rows, file.FileMetaInfo, 0, null);
+        AddRows(rows, file.Dataset, 0, null);
         return rows;
     }
 
-    private static void AddRows(List<DicomTagRow> rows, DicomDataset ds, int depth)
+    /// <summary>Adds one row per element. A nested element takes the group of its top-level sequence.</summary>
+    private static void AddRows(List<DicomTagRow> rows, DicomDataset ds, int depth, string? group)
     {
-        var prefix = string.Concat(Enumerable.Repeat("> ", depth));
         foreach (var item in ds)
         {
             var tag = item.Tag;
-            var tagText = $"{prefix}({tag.Group:X4},{tag.Element:X4})";
+            var tagText = $"({tag.Group:X4},{tag.Element:X4})";
             var name = tag.DictionaryEntry?.Name ?? "Private tag";
             var vr = item.ValueRepresentation.Code;
+            var rowGroup = group ?? GroupOf(tag);
             if (item is DicomSequence seq)
             {
-                rows.Add(new DicomTagRow(tagText, name, vr, $"{seq.Items.Count} item(s)"));
-                foreach (var child in seq.Items) AddRows(rows, child, depth + 1);
+                rows.Add(new DicomTagRow(tagText, name, vr, $"{seq.Items.Count} item(s)")
+                {
+                    Depth = depth,
+                    Group = rowGroup,
+                    IsSequence = true,
+                });
+                foreach (var child in seq.Items) AddRows(rows, child, depth + 1, rowGroup);
                 continue;
             }
-            rows.Add(new DicomTagRow(tagText, name, vr, ValueText(ds, item)));
+            var value = ValueText(ds, item, out var isBinary);
+            rows.Add(new DicomTagRow(tagText, name, vr, value)
+            {
+                Depth = depth,
+                Group = rowGroup,
+                IsBinary = isBinary,
+            });
         }
     }
 
-    private static string ValueText(DicomDataset ds, DicomItem item)
+    /// <summary>The heading a top-level element is listed under in the tag list.</summary>
+    private static string GroupOf(DicomTag tag)
     {
-        if (item is DicomFragmentSequence fragments) return $"<{fragments.Fragments.Sum(f => (long)f.Size)} bytes>";
+        if (tag.Group % 2 == 1) return "Private";
+        return tag.Group switch
+        {
+            0x0002 => "File information",
+            0x0008 => "Identification",
+            0x0010 => "Patient",
+            0x0018 => "Acquisition",
+            0x0020 => "Position",
+            0x0028 => "Image",
+            0x7FE0 => "Pixel data",
+            _ => "Other",
+        };
+    }
+
+    /// <summary>The value as text. <paramref name="isBinary"/> is true when it is shown by its size only.</summary>
+    private static string ValueText(DicomDataset ds, DicomItem item, out bool isBinary)
+    {
+        isBinary = false;
+        if (item is DicomFragmentSequence fragments)
+        {
+            isBinary = true;
+            return BinaryText(fragments.Fragments.Sum(f => (long)f.Size));
+        }
         if (item is not DicomElement element) return string.Empty;
         var vr = element.ValueRepresentation;
         if (vr == DicomVR.OB || vr == DicomVR.OW || vr == DicomVR.OF || vr == DicomVR.OD || vr == DicomVR.OL || vr == DicomVR.UN || vr == DicomVR.OV)
-            return $"<{element.Buffer.Size} bytes>";
+        {
+            isBinary = true;
+            return BinaryText(element.Buffer.Size);
+        }
         try
         {
             if (vr.IsString) return ds.GetString(element.Tag);
@@ -258,9 +302,12 @@ public static class DicomFileReader
         }
         catch (Exception e) when (e is DicomDataException or InvalidCastException or FormatException or ArgumentException)
         {
-            return $"<{element.Buffer.Size} bytes>";
+            isBinary = true;
+            return BinaryText(element.Buffer.Size);
         }
     }
+
+    private static string BinaryText(long bytes) => "Binary, " + bytes.ToString("N0", CultureInfo.CurrentCulture) + " bytes";
 
     // ------------------------------------------------------------------ value helpers
 

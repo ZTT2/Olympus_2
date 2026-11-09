@@ -123,6 +123,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         var cts = new CancellationTokenSource();
         _importCts = cts;
         IsImporting = true;
+        SelectedSideTab = SidePanelTab.Series;
         ImportProgress = 0;
         StatusText = "Reading files…";
         try
@@ -149,6 +150,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             foreach (var skip in result.Skipped) Skipped.Add(skip);
             OnPropertyChanged(nameof(HasSkipped));
             OnPropertyChanged(nameof(SkippedHeader));
+            if (result.Series.Count > 0) SelectedSideTab = SidePanelTab.Series;
 
             var images = result.Series.Sum(s => s.FrameCount);
             var skippedText = result.Skipped.Count == 0 ? string.Empty
@@ -258,7 +260,11 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
                 foreach (var row in SliceRowsOf(item)) PickerRows.Add(row);
         }
         OnPropertyChanged(nameof(ActiveSeriesItem));
+        OnPropertyChanged(nameof(HasNoSeries));
     }
+
+    /// <summary>True while no series is imported (the series list is empty).</summary>
+    public bool HasNoSeries => Series.Count == 0;
 
     /// <summary>Lists a series' slice rows under it in the series picker, or removes them.</summary>
     [RelayCommand]

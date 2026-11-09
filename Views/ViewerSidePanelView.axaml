@@ -32,7 +32,8 @@
                 <LucideIcon Kind="AppWindow" />
             </Button>
         </StackPanel>
-    <TabControl Grid.Row="1" x:Name="SideTabs" Classes="Strip" SelectedIndex="{Binding SelectedSideTab, Mode=TwoWay}">
+    <TabControl Grid.Row="1" x:Name="SideTabs" Classes="Strip" SelectedIndex="{Binding SelectedSideTabIndex, Mode=TwoWay}">
+        <TabItem Header="Series" IsVisible="{Binding !IsHosted}" />
         <TabItem Header="Measurements">
             <Grid RowDefinitions="*,Auto">
                 <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
