@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -9,7 +7,6 @@ using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
@@ -43,14 +40,14 @@ public sealed class ImageSeriesRow
         ? Series.Description ?? Series.ScanSetting
         : string.IsNullOrWhiteSpace(Series.SeriesDescription) ? Series.ScanSetting : Series.SeriesDescription!;
 
-    public string DateText => (Series.AcquisitionDate ?? Series.CreatedAt).ToString("yyyy-MM-dd", CultureInfo.CurrentCulture);
+    public string DateText => (Series.AcquisitionDate ?? Series.CreatedAt).ToIsoDay();
     public string KindText => Series.KindText;
     public string ImagesText => $"{Series.ImageCount} image{(Series.ImageCount == 1 ? "" : "s")}";
     public string SizeText => Series.SizeText;
     public bool IsBaseline => Series.IsBaseline;
 
     public string BaselineText => Series.IsBaseline ? "Baseline"
-        : Series.BaselineUntil is { } until ? "Baseline until " + until.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)
+        : Series.BaselineUntil is { } until ? "Baseline until " + until.ToIsoDay()
         : string.Empty;
 
     public Avalonia.Media.FontWeight BaselineWeight => Series.IsBaseline ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal;
@@ -91,9 +88,9 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<ImageSeriesGroup> _groups = Array.Empty<ImageSeriesGroup>();
 
     /// <summary>Every row in display order (groups flattened, each group's first row carries its title).</summary>
-    public ObservableCollection<ImageSeriesRow> Rows { get; } = new();
+    public BulkObservableCollection<ImageSeriesRow> Rows { get; } = new();
 
-    public ObservableCollection<ImageSeriesRow> BaselineHistory { get; } = new();
+    public BulkObservableCollection<ImageSeriesRow> BaselineHistory { get; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected), nameof(CanEditSelected), nameof(SelectedIsTestSeries), nameof(HasBaselineHistory))]
@@ -121,70 +118,134 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
     }
 
     /// <summary>Reloads the list, keeping the selection.</summary>
-    public void Refresh() => Reload(Selected?.Series.Id);
+    public void Refresh() => Reload(null, keepSelection: true);
 
-    private void Reload(int? selectId)
+    /// <summary>The unit the rows were last loaded for.</summary>
+    private int? _rowsUnitId;
+
+    /// <summary>
+    /// Reloads the list and then selects <paramref name="selectId"/> (or keeps the current selection). A reload for
+    /// the same unit that fails keeps its rows; another unit's rows never stay on screen.
+    /// </summary>
+    private void Reload(int? selectId, bool keepSelection = false)
     {
-        Rows.Clear();
-        UnitSelected = _unit?.id is not null;
-        if (_unit?.id is not { } unitId)
+        var unitId = _unit?.id;
+        UnitSelected = unitId is not null;
+        if (unitId != _rowsUnitId)
         {
+            _rowsUnitId = unitId;
+            Rows.ReplaceAll(Array.Empty<ImageSeriesRow>());
             Groups = Array.Empty<ImageSeriesGroup>();
             HasSeries = false;
             StorageText = string.Empty;
             Selected = null;
+            RefreshBaselineHistory();
+        }
+
+        if (unitId is not { } id)
+        {
+            Loading.Forget("image series");
             return;
         }
 
-        List<ImageSeries> all;
-        Dictionary<int, TestSession> sessions;
-        try
-        {
-            all = ImageSeriesManager.ForUnit(unitId);
-            sessions = TestManager.GetSessions(unitId).Where(s => s.Id is not null).ToDictionary(s => s.Id!.Value);
-        }
-        catch (SqliteException e)
-        {
-            LogService.Warn("Could not read the unit's image series.", e);
-            all = new List<ImageSeries>();
-            sessions = new Dictionary<int, TestSession>();
-        }
+        var selectionAtStart = Selected?.Series.Id;
+        _ = Loading.Run("image series",
+            () => (All: ImageSeriesManager.ForUnit(id),
+                Sessions: TestManager.GetSessions(id).Where(s => s.Id is not null).ToDictionary(s => s.Id!.Value)),
+            data =>
+            {
+                var all = data.All;
+                var sessions = data.Sessions;
+                // Read before ReplaceAll, which can reset a selection bound to the list. A selection the user made
+                // since the reload was asked for (a Retry) wins over the one asked for.
+                var current = Selected?.Series.Id;
+                var chosen = keepSelection || current != selectionAtStart ? current : selectId;
 
-        string SessionText(ImageSeries s) =>
-            s.TestSessionId is { } id && sessions.TryGetValue(id, out var session)
-                ? $"{session.TestType} {session.TestDateDisplay}{(session.IsSigned ? " (signed)" : session.Status == TestSession.Draft ? " (draft)" : "")}"
-                : string.Empty;
+                string SessionText(ImageSeries s) =>
+                    s.TestSessionId is { } sid && sessions.TryGetValue(sid, out var session)
+                        ? $"{session.TestType} {session.TestDateDisplay}{(session.IsSigned ? " (signed)" : session.Status == TestSession.Draft ? " (draft)" : "")}"
+                        : string.Empty;
 
-        var groups = new List<ImageSeriesGroup>();
-        void AddGroup(string title, IEnumerable<ImageSeries> items)
-        {
-            var rows = items.Select((s, i) => new ImageSeriesRow(s, title, i == 0, SessionText(s))).ToList();
-            if (rows.Count == 0) return;
-            groups.Add(new ImageSeriesGroup(title, rows));
-            foreach (var r in rows) Rows.Add(r);
-        }
-        foreach (var g in all.Where(s => s.Kind != SeriesKinds.Artifact).GroupBy(s => s.ScanSetting)
-                     .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
-            AddGroup(g.Key, g);
-        AddGroup(ArtifactGroupTitle, all.Where(s => s.Kind == SeriesKinds.Artifact));
+                var groups = new List<ImageSeriesGroup>();
+                var flat = new List<ImageSeriesRow>();
+                void AddGroup(string title, IEnumerable<ImageSeries> items)
+                {
+                    var rows = items.Select((s, i) => new ImageSeriesRow(s, title, i == 0, SessionText(s))).ToList();
+                    if (rows.Count == 0) return;
+                    groups.Add(new ImageSeriesGroup(title, rows));
+                    flat.AddRange(rows);
+                }
+                foreach (var g in all.Where(s => s.Kind != SeriesKinds.Artifact).GroupBy(s => s.ScanSetting)
+                             .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+                    AddGroup(g.Key, g);
+                AddGroup(ArtifactGroupTitle, all.Where(s => s.Kind == SeriesKinds.Artifact));
 
-        Groups = groups;
-        HasSeries = all.Count > 0;
-        StorageText = all.Count == 0 ? "No images saved for this unit yet."
-            : $"This unit's images use {ImageSeries.FormatSize(all.Sum(s => s.SizeBytes))}";
-        Selected = Rows.FirstOrDefault(r => r.Series.Id == selectId);
-        RefreshBaselineHistory();
+                Rows.ReplaceAll(flat);
+                Groups = groups;
+                HasSeries = all.Count > 0;
+                StorageText = all.Count == 0 ? "No images saved for this unit yet."
+                    : $"This unit's images use {ImageSeries.FormatSize(all.Sum(s => s.SizeBytes))}";
+                Selected = Rows.FirstOrDefault(r => r.Series.Id == chosen);
+                RefreshBaselineHistory();
+            });
     }
 
     partial void OnSelectedChanged(ImageSeriesRow? value) => RefreshBaselineHistory();
 
+    /// <summary>The unit and scan setting the baseline history was last loaded for.</summary>
+    private (int UnitId, string ScanSetting)? _historyFor;
+
     private void RefreshBaselineHistory()
     {
-        BaselineHistory.Clear();
-        if (Selected?.Series is { Kind: SeriesKinds.Test } s)
-            foreach (var b in ImageSeriesManager.BaselineHistory(s.UnitId, s.ScanSetting))
-                BaselineHistory.Add(new ImageSeriesRow(b, s.ScanSetting, false, string.Empty));
-        OnPropertyChanged(nameof(HasBaselineHistory));
+        if (Selected?.Series is not { Kind: SeriesKinds.Test } s)
+        {
+            _historyFor = null;
+            Loading.Forget("baseline history");
+            BaselineHistory.ReplaceAll(Array.Empty<ImageSeriesRow>());
+            OnPropertyChanged(nameof(HasBaselineHistory));
+            return;
+        }
+
+        var unitId = s.UnitId;
+        var scanSetting = s.ScanSetting;
+        if (_historyFor != (unitId, scanSetting))
+        {
+            _historyFor = (unitId, scanSetting);
+            BaselineHistory.ReplaceAll(Array.Empty<ImageSeriesRow>());
+            OnPropertyChanged(nameof(HasBaselineHistory));
+        }
+
+        _ = Loading.Run("baseline history", () => ImageSeriesManager.BaselineHistory(unitId, scanSetting),
+            history =>
+            {
+                BaselineHistory.ReplaceAll(history.Select(b => new ImageSeriesRow(b, scanSetting, false, string.Empty)).ToList());
+                OnPropertyChanged(nameof(HasBaselineHistory));
+            });
+    }
+
+    /// <summary>Runs <paramref name="action"/>; a refusal or failure goes to the page's toasts as a plain toast.</summary>
+    private bool TryNotify(Action action, string? success, string failure)
+    {
+        if (Attempt(action, failure) is { } message)
+        {
+            _notify("Images", message, false);
+            return false;
+        }
+
+        if (success is not null) _notify("Images", success, true);
+        return true;
+    }
+
+    private async Task<bool> TryNotifyAsync(Func<Task> action, string? success, string failure)
+    {
+        if (await AttemptAsync(action, failure) is { } message)
+        {
+            _notify("Images", message, false);
+            return false;
+        }
+
+        if (success is not null) _notify("Images", success, true);
+        return true;
     }
 
     // ------------------------------------------------------------------ commands
@@ -215,16 +276,9 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
             _notify("Images", "Only test series can be baselines.", false);
             return;
         }
-        try
-        {
-            ImageSeriesManager.SetBaseline(row.Series.Id, DateTime.UtcNow);
-            _notify("Images", $"Baseline for {row.Series.ScanSetting} set.", true);
-            Reload(row.Series.Id);
-        }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
-        {
-            _notify("Images", e.Message, false);
-        }
+        if (!TryNotify(() => ImageSeriesManager.SetBaseline(row.Series.Id, DateTime.UtcNow),
+                $"Baseline for {row.Series.ScanSetting} set.", "Could not set the baseline.")) return;
+        Reload(null, keepSelection: true);
     }
 
     [RelayCommand]
@@ -236,7 +290,7 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
             .WithSuccessCallback(_ =>
             {
                 _notify("Images", "Details saved.", true);
-                Reload(row.Series.Id);
+                Reload(null, keepSelection: true);
             })
             .Dismissible()
             .Show();
@@ -262,16 +316,8 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
     /// <summary>Deletes a series (after the confirmation); a series linked to a signed test is refused with a message.</summary>
     public bool DeleteSeries(ImageSeriesRow row)
     {
-        try
-        {
-            ImageSeriesManager.Delete(row.Series.Id);
-        }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
-        {
-            _notify("Images", e.Message, false);
+        if (!TryNotify(() => ImageSeriesManager.Delete(row.Series.Id), "Image series deleted.", "Could not delete the image series."))
             return false;
-        }
-        _notify("Images", "Image series deleted.", true);
         Reload(null);
         return true;
     }
@@ -293,18 +339,26 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            await using (var stream = File.Create(partial))
-                await SeriesZipExporter.ExportAsync(row.Series, stream, null, CancellationToken.None);
-            File.Move(partial, path, overwrite: true);
-            if (IsReadOnly && GlobalConfig.currentUser is { } user)
-                LogService.Info($"Client {user.Username} downloaded series {row.Series.Uid}");
-            _notify("Images", "Saved " + Path.GetFileName(path), true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            try { if (File.Exists(partial)) File.Delete(partial); } catch (IOException) { }
-            _notify("Images", "Could not save the ZIP: " + e.Message, false);
-            LogService.Warn("Image series ZIP export failed.", e);
+            await TryNotifyAsync(async () =>
+            {
+                var moved = false;
+                try
+                {
+                    await using (var stream = File.Create(partial))
+                        await SeriesZipExporter.ExportAsync(row.Series, stream, null, CancellationToken.None);
+                    File.Move(partial, path, overwrite: true);
+                    moved = true;
+                }
+                finally
+                {
+                    // A failed export leaves no half-written file behind.
+                    if (!moved)
+                        try { if (File.Exists(partial)) File.Delete(partial); } catch (IOException) { }
+                }
+
+                if (IsReadOnly && GlobalConfig.currentUser is { } user)
+                    LogService.Info($"Client {user.Username} downloaded series {row.Series.Uid}");
+            }, "Saved " + Path.GetFileName(path), "Could not save the ZIP.");
         }
         finally
         {
