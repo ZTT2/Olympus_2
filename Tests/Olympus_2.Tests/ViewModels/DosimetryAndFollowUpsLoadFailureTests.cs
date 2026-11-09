@@ -66,6 +66,36 @@ public class DosimetryAndFollowUpsLoadFailureTests
     }
 
     [AvaloniaFact]
+    public void Dosimetry_cannot_add_a_report_while_the_sites_reports_have_not_loaded()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (first, _) = db.AddSiteAndUnit();
+            var second = AddSecondSite();
+            SignInPhysicist();
+            var page = new DosimetryViewModel();
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == first.SiteID);
+            Assert.True(page.NewCommand.CanExecute(null));
+
+            db.RenameTable("DoseReports", "DoseReports_x");
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == second.SiteID);
+
+            Assert.True(page.Loading.HasError);
+            Assert.False(page.NewCommand.CanExecute(null));
+
+            db.RenameTable("DoseReports_x", "DoseReports");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.True(page.NewCommand.CanExecute(null));
+        }
+        finally
+        {
+            SignOut();
+        }
+    }
+
+    [AvaloniaFact]
     public void Dosimetry_retry_keeps_the_report_chosen_after_the_failure()
     {
         using var db = TestDatabase.Create();

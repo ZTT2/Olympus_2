@@ -110,7 +110,7 @@ public partial class DosimetryViewModel : PageViewModel
         {
             // Another site (or none): its reports must never stay on screen under the new one.
             _reportsSiteId = site?.SiteID;
-            _reportsLoaded = false;
+            ReportsLoaded = false;
             _units = new Dictionary<int, Units>();
             Items.Clear();
             Summary = string.Empty;
@@ -135,7 +135,7 @@ public partial class DosimetryViewModel : PageViewModel
             _units = loaded.Units;
             Items.ReplaceAll(loaded.Reports.Select(r =>
                 new DoseReportDisplay(r, siteName, r.UnitIds.Where(loaded.Units.ContainsKey).Select(id => loaded.Units[id]).ToList())));
-            _reportsLoaded = true;
+            ReportsLoaded = true;
             Summary = Items.Count switch { 0 => "0 reports", 1 => "1 report", var n => $"{n} reports" };
             ApplyFilter();
             Select(Items.FirstOrDefault(i => i.Report.Id == keep));
@@ -146,6 +146,19 @@ public partial class DosimetryViewModel : PageViewModel
     // the site's units failed to load with its reports: the editor would show a site with no units.
     private int? _reportsSiteId;
     private bool _reportsLoaded;
+
+    private bool ReportsLoaded
+    {
+        get => _reportsLoaded;
+        set
+        {
+            _reportsLoaded = value;
+            NewCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>A report can be added once a site is chosen and its reports and units have loaded.</summary>
+    private bool CanNew => CanEdit && SelectedSite is not null && _reportsLoaded;
 
     private void ApplyFilter()
     {
@@ -174,10 +187,10 @@ public partial class DosimetryViewModel : PageViewModel
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNew))]
     private void New()
     {
-        if (!CanEdit || SelectedSite is null || !_reportsLoaded) return;
+        if (!CanNew) return;
         Open(null);
     }
 
@@ -228,7 +241,7 @@ public partial class DosimetryViewModel : PageViewModel
     {
         try
         {
-            var saved = await ExportService.SaveAsync(anchor, "Export dose report",DoseReportService.DefaultFileName(d), ExportService.PdfFile,
+            var saved = await ExportService.SaveAsync(anchor, "Export dose report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
                 () => Task.Run(() =>
                 {
                     d.Letterhead = PracticeBrandManager.LoadLetterhead();

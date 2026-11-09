@@ -55,12 +55,18 @@ public partial class UserEditorViewModel : ViewModelBase
 
     partial void OnAccessLevelNameChanged(string value) => OnPropertyChanged(nameof(IsClient));
 
+    // False until the site choices have loaded: saving a client account before then would write an empty site list.
+    private bool _siteChoicesLoaded;
+
     private void LoadSiteChoices(int? userId)
     {
         _ = Loading.Run("the sites", () => (Assigned: ClientAccess.GetSiteIds(userId), Sites: EquipmentManager.GetSites()), data =>
+        {
             SiteChoices.ReplaceAll(data.Sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Where(s => s.SiteID is not null)
-                .Select(s => new SiteChoice(s, data.Assigned.Contains(s.SiteID!.Value)))));
+                .Select(s => new SiteChoice(s, data.Assigned.Contains(s.SiteID!.Value))));
+            _siteChoicesLoaded = true;
+        });
     }
 
     [RelayCommand]
@@ -121,6 +127,12 @@ public partial class UserEditorViewModel : ViewModelBase
                 ValidationMessage = "The passwords don't match.";
                 return;
             }
+        }
+
+        if (IsClient && !_siteChoicesLoaded)
+        {
+            ValidationMessage = "The sites could not be loaded, so the account was not saved. Close this dialog and try again.";
+            return;
         }
 
         var user = _existing?.Clone() ?? new User();

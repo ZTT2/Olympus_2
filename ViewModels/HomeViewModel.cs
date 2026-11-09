@@ -175,8 +175,9 @@ public partial class HomeViewModel : PageViewModel
         SearchResults.Clear();
         if (!string.IsNullOrWhiteSpace(value))
         {
-            if (_searchIndex is null) RefreshSearchIndex();
-            // A failed index load leaves no index: the search finds nothing until the next focus or Retry.
+            if (_searchIndex is null && !Loading.HasError) RefreshSearchIndex();
+            // A failed index load leaves no index: the search finds nothing until the next focus or Retry
+            // (typing does not re-run the failed build).
             if (_searchIndex is not null)
                 foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
         }
