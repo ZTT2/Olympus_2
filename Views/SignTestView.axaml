@@ -21,7 +21,7 @@
                     <TextBlock TextWrapping="Wrap"
                                Text="Once signed, the record is locked and the report prints the signature. Later changes need a reason and are saved as a new version." />
                 </shadUi:CardDescription>
-                <TextBlock Classes="Secondary" Text="{Binding Summary}" />
+                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}" />
             </StackPanel>
         </shadUi:Card.Header>
         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">

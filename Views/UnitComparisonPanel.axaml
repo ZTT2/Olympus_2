@@ -29,12 +29,12 @@
                 <ItemsControl ItemsSource="{Binding ComparisonTiles}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <UniformGrid Columns="4" />
+                            <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceLg}" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:StatTile">
-                            <Border Classes="Panel Padded" Margin="0,0,10,0">
+                            <Border Classes="Panel Padded">
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                     <TextBlock Classes="TileValue" Text="{Binding Value}" />
@@ -49,7 +49,7 @@
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="GroupLabel" Text="AVERAGE RESULTS: THIS UNIT AND ITS MODEL" />
                     <Rectangle Classes="HDivider" />
-                    <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*" ColumnSpacing="10">
+                    <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*">
                         <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
                         <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Limits" />
                         <TextBlock Grid.Column="2" Classes="FieldLabel" Text="This unit" />
@@ -64,7 +64,7 @@
                             <DataTemplate x:DataType="vm:ComparisonRow">
                                 <StackPanel>
                                     <Rectangle Classes="HDivider" Opacity="0.6" />
-                                    <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*" ColumnSpacing="10">
+                                    <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*">
                                         <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
                                         <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
                                         <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding UnitMean}" />
@@ -72,9 +72,12 @@
                                         <TextBlock Grid.Column="4" Classes="Body" Text="{Binding FleetSd}" />
                                         <StackPanel Grid.Column="5" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Classes="Body" Text="{Binding DifferenceText}" />
-                                            <TextBlock IsVisible="{Binding IsUnusual}" FontSize="{DynamicResource FontSizeSmall}"
-                                                       FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}"
-                                                       Text="Unusual for this model" />
+                                            <Border Classes="StatusBadge Warning" IsVisible="{Binding IsUnusual}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="TriangleAlert" />
+                                                    <TextBlock Text="Unusual for this model" />
+                                                </StackPanel>
+                                            </Border>
                                         </StackPanel>
                                         <TextBlock Grid.Column="6" Classes="Body" Text="{Binding UnitPassRate}" />
                                         <TextBlock Grid.Column="7" Classes="Body" Text="{Binding FleetPassRate}" />

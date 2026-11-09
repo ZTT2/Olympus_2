@@ -100,6 +100,9 @@ public static class ShieldingVerificationManager
                                """);
         if (!Db.HasColumn(connection, "ShieldingVerifications", "SourceCalibrationDue"))
             Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN SourceCalibrationDue TEXT"); // phase 6
+        foreach (var column in new[] { "SourceReferenceTime", "SurveyTime" }) // decay to the hour: "HH:mm", null = not recorded
+            if (!Db.HasColumn(connection, "ShieldingVerifications", column))
+                Db.Execute(connection, $"ALTER TABLE ShieldingVerifications ADD COLUMN {column} TEXT");
 
         // Phase 8: barrier sections, stable point keys, inspection items, voids and photos (architecture.md D27).
         foreach (var (column, type) in BarrierSectionColumns)
@@ -174,7 +177,7 @@ public static class ShieldingVerificationManager
         "SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate, " +
         "MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading, " +
         "ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration, " +
-        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue";
+        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue, SourceReferenceTime, SurveyTime";
 
     private static ShieldingVerification Read(SqliteDataReader r) => new()
     {
@@ -189,7 +192,8 @@ public static class ShieldingVerificationManager
         Background = r.Real(23), ReferenceTolerancePercent = r.Real(24) ?? 20, PassFraction = r.Real(25) ?? 0.9,
         XrayKvp = r.Int(26), XrayMas = r.Real(27), XrayFiltration = r.Str(28),
         Version = r.Int(29) ?? 1, SignedBy = r.Str(30), SignedCredentials = r.Str(31), SignedDate = r.Date(32),
-        CreatedDate = r.Date(33), ModifiedDate = r.Date(34), SourceCalibrationDue = r.Date(35)
+        CreatedDate = r.Date(33), ModifiedDate = r.Date(34), SourceCalibrationDue = r.Date(35),
+        SourceReferenceTime = ReferenceTimes.Parse(r.Str(36)), SurveyTime = ReferenceTimes.Parse(r.Str(37))
     };
 
     private const string BarrierColumns =
@@ -340,7 +344,8 @@ public static class ShieldingVerificationManager
             ("$mid", v.MeterInstrumentId), ("$mname", v.MeterName), ("$mserial", v.MeterSerialNumber), ("$mdue", v.MeterCalibrationDue),
             ("$mmax", v.MeterMaxReading), ("$runit", v.ReadingUnit), ("$mode", v.DetectionMode), ("$bkg", v.Background),
             ("$tol", v.ReferenceTolerancePercent), ("$pass", v.PassFraction), ("$kvp", v.XrayKvp), ("$mas", v.XrayMas), ("$filt", v.XrayFiltration),
-            ("$version", v.Version), ("$sby", v.SignedBy), ("$scred", v.SignedCredentials), ("$sdate", v.SignedDate), ("$modified", now)
+            ("$version", v.Version), ("$sby", v.SignedBy), ("$scred", v.SignedCredentials), ("$sdate", v.SignedDate), ("$modified", now),
+            ("$sreftime", ReferenceTimes.Text(v.SourceReferenceTime)), ("$stime", ReferenceTimes.Text(v.SurveyTime))
         };
 
         if (stored is null)
@@ -351,12 +356,14 @@ public static class ShieldingVerificationManager
                                         SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate,
                                         MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading,
                                         ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration,
-                                        Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue)
+                                        Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue,
+                                        SourceReferenceTime, SurveyTime)
                                     VALUES ($design, $unit, $date, $surveyor, $method, $status, $result, $reason, $notes,
                                         $sid, $sname, $snuc, $sact, $sunit, $sref,
                                         $mid, $mname, $mserial, $mdue, $mmax,
                                         $runit, $mode, $bkg, $tol, $pass, $kvp, $mas, $filt,
-                                        $version, $sby, $scred, $sdate, $modified, $modified, $sdue)
+                                        $version, $sby, $scred, $sdate, $modified, $modified, $sdue,
+                                        $sreftime, $stime)
                                     """, parameters);
             v.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
@@ -368,6 +375,7 @@ public static class ShieldingVerificationManager
                                         Method = $method, Status = $status, Result = $result, ResultReason = $reason, Notes = $notes,
                                         SourceInstrumentID = $sid, SourceName = $sname, SourceNuclide = $snuc, SourceActivity = $sact,
                                         SourceActivityUnit = $sunit, SourceReferenceDate = $sref, SourceCalibrationDue = $sdue,
+                                        SourceReferenceTime = $sreftime, SurveyTime = $stime,
                                         MeterInstrumentID = $mid, MeterName = $mname, MeterSerialNumber = $mserial, MeterCalibrationDue = $mdue,
                                         MeterMaxReading = $mmax, ReadingUnit = $runit, DetectionMode = $mode, Background = $bkg,
                                         ReferenceTolerancePercent = $tol, PassFraction = $pass, XrayKvp = $kvp, XrayMas = $mas, XrayFiltration = $filt,
@@ -471,12 +479,14 @@ public static class ShieldingVerificationManager
             AuditTrail.RecordChanges(transaction, Entity, entityId, new (string, string?, string?)[]
             {
                 ("Date", stored.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), v.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("SurveyTime", ReferenceTimes.Text(stored.SurveyTime), ReferenceTimes.Text(v.SurveyTime)),
                 ("Surveyor", stored.Surveyor, v.Surveyor),
                 ("Method", stored.Method, v.Method),
                 ("Status", stored.Status, v.Status),
                 ("Result", stored.Result, v.Result),
                 ("SourceNuclide", stored.SourceNuclide, v.SourceNuclide),
                 ("SourceActivity", Num(stored.SourceActivity), Num(v.SourceActivity)),
+                ("SourceReferenceTime", ReferenceTimes.Text(stored.SourceReferenceTime), ReferenceTimes.Text(v.SourceReferenceTime)),
                 ("MeterName", stored.MeterName, v.MeterName),
                 ("ReadingUnit", stored.ReadingUnit, v.ReadingUnit),
                 ("Background", Num(stored.Background), Num(v.Background)),
@@ -554,6 +564,8 @@ public static class ShieldingVerificationManager
         if (!VerificationStatuses.All.Contains(v.Status)) throw new ArgumentException($"Unknown status '{v.Status}'.");
         if (!ReadingUnits.All.Contains(v.ReadingUnit)) throw new ArgumentException($"Unknown reading unit '{v.ReadingUnit}'.");
         if (!DetectionModes.All.Contains(v.DetectionMode)) throw new ArgumentException($"Unknown detection mode '{v.DetectionMode}'.");
+        if (!ReferenceTimes.IsValid(v.SurveyTime) || !ReferenceTimes.IsValid(v.SourceReferenceTime))
+            throw new ArgumentException("A time must be from 00:00 to 23:59.");
         if (v.PassFraction is <= 0 or > 1) throw new ArgumentException("The pass fraction must be between 0 and 1.");
         if (v.ReferenceTolerancePercent < 0) throw new ArgumentException("The reference tolerance can't be negative.");
         foreach (var p in v.Points)
