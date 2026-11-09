@@ -32,7 +32,7 @@ public static class TechniqueFormat
 
     /// <summary>
     /// The value with its unit, e.g. "120 kV" or "90°". A value that is not a number is returned as it is.
-    /// Numbers are shown to three decimal places at most, in the current culture.
+    /// Numbers are shown to six decimal places at most, in the current culture.
     /// </summary>
     public static string Value(string name, string raw)
     {

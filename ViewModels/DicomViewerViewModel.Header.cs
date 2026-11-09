@@ -269,10 +269,18 @@ public sealed partial class DicomViewerViewModel
     {
         var paths = new Dictionary<DicomTagRow, string>(ReferenceEqualityComparer.Instance);
         var stack = new List<(int Depth, string Path)>();
+        var seen = new Dictionary<string, int>();
         foreach (var r in rows)
         {
             while (stack.Count > 0 && stack[^1].Depth >= r.Depth) stack.RemoveAt(stack.Count - 1);
             var path = stack.Count == 0 ? r.Tag : stack[^1].Path + "/" + r.Tag;
+            if (r.IsSequence)
+            {
+                // The same sequence tag comes once per item of its parent sequence: number them, so each expands on its own.
+                var n = seen.TryGetValue(path, out var count) ? count + 1 : 1;
+                seen[path] = n;
+                if (n > 1) path = $"{path}#{n}";
+            }
             paths[r] = path;
             if (r.IsSequence) stack.Add((r.Depth, path));
         }
