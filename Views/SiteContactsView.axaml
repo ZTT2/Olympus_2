@@ -55,26 +55,10 @@
                     </Button>
                 </Grid>
 
-            <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
-                <LucideIcon Kind="User" />
-                <TextBlock Text="Select a contact" />
-            </StackPanel>
-            <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
-                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}"
-                  IsVisible="{Binding HasSelected}">
-                <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Name *" IsReadOnly="{Binding IsReadOnly}"
-                         Text="{Binding Name}" />
-                <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Role"
-                         PlaceholderText="e.g. Imaging manager, RSO" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Role}" />
-                <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Phone" IsReadOnly="{Binding IsReadOnly}"
-                         Text="{Binding Phone}" />
-                <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Email" IsReadOnly="{Binding IsReadOnly}"
-                         Text="{Binding Email}" />
-                <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" IsEnabled="{Binding CanEdit}"
-                          Content="Primary contact for this site" IsChecked="{Binding IsPrimary}" />
-                <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
-                         PlaceholderText="Best times to call, who covers when they're away …" AcceptsReturn="True"
-                         TextWrapping="Wrap" MinHeight="80" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+                <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
+                    <LucideIcon Kind="User" />
+                    <TextBlock Text="Select a contact" />
+                </StackPanel>
                 <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}"
                       IsVisible="{Binding HasSelected}">
