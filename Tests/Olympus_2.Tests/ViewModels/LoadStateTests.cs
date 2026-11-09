@@ -219,7 +219,8 @@ public class LoadStateTests
     private sealed class Probe : ViewModelBase
     {
         public string? Run(Action action) => Attempt(action);
-        public bool RunWithToast(Action action) => Try("Saving", action, "Saved.");
+        public string? Run(Action action, string fallback) => Attempt(action, fallback);
+        public bool RunWithToast(Action action) => Try("Saving", action, "Saved.", "Could not save.");
     }
 
     [AvaloniaFact]
@@ -229,6 +230,8 @@ public class LoadStateTests
         Assert.Null(probe.Run(() => { }));
         Assert.Equal("boom", probe.Run(() => throw new InvalidOperationException("boom")));
         Assert.Equal("That didn't work. The details are in the log.", probe.Run(() => throw new Exception("x")));
+        Assert.Equal("Could not save.", probe.Run(() => throw new Exception("x"), "Could not save."));
+        Assert.Equal("boom", probe.Run(() => throw new ArgumentException("boom"), "Could not save."));
 
         // No ToastManager: Try still reports the outcome and shows nothing.
         Assert.True(probe.RunWithToast(() => { }));

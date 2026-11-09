@@ -46,13 +46,14 @@ public abstract class ViewModelBase : ObservableObject
 
     /// <summary>
     /// <see cref="Attempt"/> plus a toast titled <paramref name="title"/>: always on failure, and on success when
-    /// <paramref name="success"/> gives the message. True when the action worked.
+    /// <paramref name="success"/> gives the message. <paramref name="failure"/> is the sentence shown when the
+    /// error has no message of its own ("Could not record the check."). True when the action worked.
     /// </summary>
-    protected bool Try(string title, Action action, string? success = null)
+    protected bool Try(string title, Action action, string? success = null, string? failure = null)
     {
-        if (Attempt(action) is { } failure)
+        if (Attempt(action, failure ?? DefaultFailure) is { } message)
         {
-            NotifyUser(title, failure, success: false);
+            NotifyUser(title, message, success: false);
             return false;
         }
 
