@@ -80,10 +80,8 @@ public class OverlayAndRendererTests
     {
         var a = Make(AnnotationKind.Ellipse, (4, 4), (8, 8));
         a.Measure(Disc());
-        var prims = OverlayLayout.Build(a);
-        Assert.Contains(prims, p => p is OverlayEllipse);
-        var label = Assert.Single(prims.OfType<OverlayText>());
-        Assert.Equal(a.ValueText, label.Text);
+        Assert.IsType<OverlayEllipse>(Assert.Single(OverlayLayout.Shapes(a)));
+        Assert.Equal(new[] { "Mean", "SD", "Area" }, a.LabelLines.Select(l => l.Caption));
     }
 
     [Fact]

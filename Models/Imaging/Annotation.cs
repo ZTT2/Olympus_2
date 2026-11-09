@@ -136,7 +136,6 @@ public abstract record OverlayPrimitive(bool Highlighted);
 public sealed record OverlayLine(PixelPoint A, PixelPoint B, bool Highlighted, bool Dashed = false) : OverlayPrimitive(Highlighted);
 public sealed record OverlayEllipse(PixelPoint TopLeft, PixelPoint BottomRight, bool Highlighted, bool Dashed = false) : OverlayPrimitive(Highlighted);
 public sealed record OverlayPolygon(IReadOnlyList<PixelPoint> Points, bool Closed, bool Highlighted, bool Dashed = false) : OverlayPrimitive(Highlighted);
-public sealed record OverlayText(PixelPoint Anchor, string Text, bool Highlighted) : OverlayPrimitive(Highlighted);
 
 /// <summary>A small cross marking a probe's position.</summary>
 public sealed record OverlayCross(PixelPoint Centre, bool Highlighted) : OverlayPrimitive(Highlighted);
@@ -147,44 +146,6 @@ public sealed record OverlayCross(PixelPoint Centre, bool Highlighted) : Overlay
 /// </summary>
 public static class OverlayLayout
 {
-    public static IReadOnlyList<OverlayPrimitive> Build(Annotation a)
-    {
-        var list = new List<OverlayPrimitive>();
-        var h = a.IsSelected;
-        var p = a.Points;
-        if (p.Count == 0) return list;
-        switch (a.Kind)
-        {
-            case AnnotationKind.Distance or AnnotationKind.Profile when p.Count >= 2:
-                list.Add(new OverlayLine(p[0], p[1], h));
-                break;
-            case AnnotationKind.Angle:
-                if (p.Count >= 2) list.Add(new OverlayLine(p[0], p[1], h));
-                if (p.Count >= 3) list.Add(new OverlayLine(p[1], p[2], h));
-                break;
-            case AnnotationKind.Ellipse when p.Count >= 2:
-                list.Add(new OverlayEllipse(new PixelPoint(Math.Min(p[0].X, p[1].X), Math.Min(p[0].Y, p[1].Y)),
-                    new PixelPoint(Math.Max(p[0].X, p[1].X), Math.Max(p[0].Y, p[1].Y)), h));
-                break;
-            case AnnotationKind.Rectangle when p.Count >= 2:
-                list.Add(new OverlayPolygon(new[]
-                {
-                    p[0], new PixelPoint(p[1].X, p[0].Y), p[1], new PixelPoint(p[0].X, p[1].Y),
-                }, true, h));
-                break;
-            case AnnotationKind.Freehand:
-                list.Add(new OverlayPolygon(p.ToArray(), p.Count >= 3, h));
-                break;
-            case AnnotationKind.Probe:
-                list.Add(new OverlayLine(new PixelPoint(p[0].X - 2, p[0].Y), new PixelPoint(p[0].X + 2, p[0].Y), h));
-                list.Add(new OverlayLine(new PixelPoint(p[0].X, p[0].Y - 2), new PixelPoint(p[0].X, p[0].Y + 2), h));
-                break;
-        }
-        if (!string.IsNullOrEmpty(a.ValueText))
-            list.Add(new OverlayText(new PixelPoint(p.Max(q => q.X) + 1, p.Min(q => q.Y)), a.ValueText, h));
-        return list;
-    }
-
     /// <summary>The drawing primitives of an annotation's shape only (no value text). Mirrored annotations are dashed.</summary>
     public static IReadOnlyList<OverlayPrimitive> Shapes(Annotation a)
     {

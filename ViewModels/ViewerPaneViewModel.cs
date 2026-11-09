@@ -42,7 +42,6 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string? _frameError;
     [ObservableProperty] private string _sliceText = string.Empty;
     [ObservableProperty] private string _positionText = string.Empty;
-    [ObservableProperty] private string _techniqueText = string.Empty;
     [ObservableProperty] private bool _isActive;
 
     /// <summary>Black-out rectangles drawn over the image (black-out editor); null elsewhere.</summary>
@@ -231,7 +230,6 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         SliceText = $"{index + 1} / {SliceCount}";
         ShowAnnotationsOf(index);
         var header = Series.FrameAt(index).Header;
-        TechniqueText = header.Image is { } img ? string.Join(" · ", img.Technique.Select(kv => $"{kv.Key} {kv.Value}")) : string.Empty;
         if (_cache.TryGetCached(index, out var cached))
         {
             ApplyFrame(index, cached, null);

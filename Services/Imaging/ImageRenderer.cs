@@ -144,7 +144,6 @@ public static class ImageRenderer
     /// <summary>Draws one overlay shape: a dark under-stroke, then the stroke in the measurement or selection colour.</summary>
     private static void DrawShape(SKCanvas canvas, OverlayPrimitive p, int scale)
     {
-        if (p is OverlayText) return;
         using var under = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 3 * scale, IsAntialias = true, Color = new SKColor(0, 0, 0, 0x99) };
         using var stroke = new SKPaint
         {

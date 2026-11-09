@@ -111,7 +111,7 @@ public class ViewerPaneTests
         await pane.LoadTask;
         Assert.Equal("3 / 5", pane.SliceText);
         Assert.Equal("z = 10.0 mm", pane.PositionText);
-        Assert.Contains("kVp 120", pane.TechniqueText);
+        Assert.Contains("120 kV", pane.ImageText.Technique);
     }
 
     [Fact]

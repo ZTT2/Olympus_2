@@ -77,7 +77,7 @@ public class MeasurementLabelTests
         var ellipse = Make(AnnotationKind.Ellipse, (4, 4), (8, 8));
         ellipse.Measure(Disc());
         var ellipseShapes = OverlayLayout.Shapes(ellipse);
-        Assert.DoesNotContain(ellipseShapes, s => s is OverlayText);
+        Assert.IsType<OverlayEllipse>(Assert.Single(ellipseShapes));
     }
 
     [Fact]
