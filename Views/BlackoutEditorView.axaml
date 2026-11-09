@@ -25,7 +25,7 @@
 
         <Grid ColumnDefinitions="*,320" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
             <Border Grid.Column="0" Height="560" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}" ClipToBounds="True">
-                <controls:DicomImageCanvas Pane="{Binding Pane}" Tool="{Binding Tool}" />
+                <controls:DicomImageCanvas Pane="{Binding Pane}" Tool="{Binding Tool}" ShowImageText="False" />
             </Border>
 
             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">

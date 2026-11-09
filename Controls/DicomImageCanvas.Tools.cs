@@ -89,10 +89,20 @@ public partial class DicomImageCanvas
     partial void DrawAnnotationsCore(DrawingContext context, ViewerPaneViewModel pane)
     {
         if (!ReferenceEquals(_annotationSource, pane)) WatchAnnotations(pane);
+        // Shapes only (the text is drawn from the image text plan): unselected annotations first, then the selected one.
         foreach (var a in pane.Annotations)
-        foreach (var primitive in OverlayLayout.Build(a))
+            if (!ReferenceEquals(a, pane.Selected)) DrawShapes(context, a);
+        if (pane.Selected is { } selected && pane.Annotations.Contains(selected)) DrawShapes(context, selected);
+    }
+
+    private void DrawShapes(DrawingContext context, Annotation a)
+    {
+        foreach (var primitive in OverlayLayout.Shapes(a))
         {
-            var pen = primitive.Highlighted ? OverlayPalette.Selection : OverlayPalette.Measurement;
+            var dashed = primitive is OverlayLine { Dashed: true } or OverlayEllipse { Dashed: true } or OverlayPolygon { Dashed: true };
+            var pen = primitive.Highlighted
+                ? (dashed ? OverlayPalette.SelectionDashed : OverlayPalette.Selection)
+                : (dashed ? OverlayPalette.MeasurementDashed : OverlayPalette.Measurement);
             var under = primitive.Highlighted ? OverlayPalette.SelectionUnderStroke : OverlayPalette.MeasurementUnderStroke;
             switch (primitive)
             {
@@ -116,11 +126,15 @@ public partial class DicomImageCanvas
                     context.DrawGeometry(null, under, geometry);
                     context.DrawGeometry(null, pen, geometry);
                     break;
-                case OverlayText t:
-                    var text = new FormattedText(t.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 12, pen.Brush);
-                    var at = ImageToScreen(t.Anchor) + new Point(4, 0);
-                    context.FillRectangle(OverlayPalette.LabelBackground, new Rect(at.X - 2, at.Y - 1, text.Width + 4, text.Height + 2), 3);
-                    context.DrawText(text, at);
+                case OverlayCross cross:
+                    var c = ImageToScreen(cross.Centre);
+                    foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
+                    {
+                        var from = new Point(c.X + dx * 2, c.Y + dy * 2);
+                        var to = new Point(c.X + dx * 8, c.Y + dy * 8);
+                        context.DrawLine(under, from, to);
+                        context.DrawLine(pen, from, to);
+                    }
                     break;
             }
         }

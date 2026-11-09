@@ -9,7 +9,7 @@ DICOM Viewer is in the PHYSICIST APPLICATIONS group of the sidebar, so only Admi
 ## Open images
 
 1. Open **DICOM Viewer**.
-2. Use the first button above the **Series** list to import DICOM files, a DICOMDIR or a ZIP, or the second to import a folder (subfolders included). You can also drop files or folders onto a pane.
+2. On the **Series** tab of the side panel, use **Import files…** to import DICOM files, a DICOMDIR or a ZIP, or **Import folder…** to import a folder (subfolders included). You can also drop files or folders onto a pane.
 3. Wait for "Reading files…" (select **Cancel** to stop). The status line then reads "Imported N series (N images)."
 4. Double-click a series in the list to show it in the active pane. A series that had to be put in order by instance number is marked "Sorted by instance number".
 
@@ -22,7 +22,7 @@ Files that could not be read are listed in an expandable section under the list.
 - **Window/level presets (CT only):** keys 1 to 6 apply Soft tissue, Lung, Bone, Brain, ACR phantom and ACR low contrast. The same presets appear as buttons in the toolbar.
 - **Toolbar buttons:** invert grey scale, reset zoom, pan and window, and play or stop cine.
 - **Panes:** under **Panes** choose **1**, **2** or **4**. Tick **Sync slices** (panes follow each other by slice position), **Sync W/L** and **Sync zoom** to link them.
-- **Header tab:** shows the DICOM header. Type in "Filter by tag, name or value" to narrow it.
+- **Header tab:** shows a summary of the DICOM header for the slice shown. See [The Header tab](#the-header-tab).
 
 ## Measure
 
@@ -33,6 +33,24 @@ Files that could not be read are listed in an expandable section under the list.
 With **Sync slices** on, a new ROI is copied to the other panes with the difference in mean (Δ mean).
 
 Select **Export PNG** to save the active pane's image with its measurements.
+
+## The Header tab
+
+The **Header** tab of the side panel opens on a summary of the slice shown: series, device, technique, dose and image values, with units. The summary has no patient name or ID.
+
+1. Select **Show all tags** to list every element of the file, one line per tag, under collapsible groups. Sequences collapse too. The file is read only while the list is on screen.
+2. Type in "Filter by tag, name or value" to narrow the list. Typing in the filter also shows the list.
+3. Select **Back to summary** to return to the summary.
+4. Select **Copy summary** to copy the summary to the clipboard.
+
+## Text over the image
+
+A pane can write text over its image: the four corners (what the image is, where the slice is, how it was acquired and how it is displayed), a measurement label beside each measurement (its name and values; a leader line joins it when the label is moved), orientation letters (R, L, A, P, H, F) at the middle of each edge, and a scale bar at the bottom centre that follows the zoom.
+
+1. Turn the text on or off with **Image text** under **Layout › Panes** on the ribbon, or with the T key.
+2. Exported PNGs follow the switch. The black-out editor shows no image text.
+
+Images in test reports are always drawn with the same text.
 
 ## Save a series to a unit
 

@@ -1,6 +1,8 @@
+using Avalonia.Headless.XUnit;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
 using SkiaSharp;
 
 namespace Olympus_2.Tests.Imaging;
@@ -122,9 +124,70 @@ public class OverlayAndRendererTests
     {
         var a = Make(AnnotationKind.Distance, (0, 0), (10, 10));
         a.Measure(Disc());
-        var png = ImageRenderer.RenderPng(Disc(), new WindowLevel(50, 100), false, new[] { a }, new[] { "1 / 1" }, scale: 2);
+        var png = ImageRenderer.RenderPng(Disc(), new WindowLevel(50, 100), false, new[] { a }, new ImageTextContent { SliceCounter = "1 / 1" }, scale: 2);
         using var bmp = SKBitmap.Decode(png);
         Assert.Equal(40, bmp.Width);
         Assert.Equal(40, bmp.Height);
+    }
+
+    private static int DarkPixels(byte[] png)
+    {
+        using var bmp = SKBitmap.Decode(png);
+        var n = 0;
+        for (var y = 0; y < bmp.Height; y++)
+        for (var x = 0; x < bmp.Width; x++)
+            if (bmp.GetPixel(x, y).Red < 128) n++;
+        return n;
+    }
+
+    [Fact]
+    public void Rendered_labels_sit_on_a_dark_box()
+    {
+        var f = new ImageFrame(200, 200, Enumerable.Repeat(1000f, 200 * 200).ToArray()) { RowSpacingMm = 1, ColumnSpacingMm = 1 };
+        var a = Make(AnnotationKind.Distance, (40, 100), (120, 100));
+        a.Measure(f);
+        var wl = new WindowLevel(0, 100);
+        var withText = DarkPixels(ImageRenderer.RenderPng(f, wl, false, new[] { a }, new ImageTextContent(), scale: 2));
+        var without = DarkPixels(ImageRenderer.RenderPng(f, wl, false, new[] { a }, new ImageTextContent { ShowText = false }, scale: 2));
+        Assert.True(withText >= 200);
+        Assert.True(withText > without);
+    }
+
+    [Fact]
+    public void A_probe_is_drawn_as_a_cross_at_any_scale()
+    {
+        var f = Disc();
+        var a = Make(AnnotationKind.Probe, (10, 10));
+        a.Measure(f);
+        var none = new ImageTextContent { ShowText = false };
+        var wl = new WindowLevel(50, 100);
+        int Differing(int scale)
+        {
+            using var bare = SKBitmap.Decode(ImageRenderer.RenderPng(f, wl, false, Array.Empty<Annotation>(), none, scale));
+            using var with = SKBitmap.Decode(ImageRenderer.RenderPng(f, wl, false, new[] { a }, none, scale));
+            var n = 0;
+            for (var y = 0; y < bare.Height; y++)
+            for (var x = 0; x < bare.Width; x++)
+                if (bare.GetPixel(x, y) != with.GetPixel(x, y)) n++;
+            return n;
+        }
+        var one = Differing(1);
+        var three = Differing(3);
+        Assert.True(one > 0);
+        Assert.True(three > one);
+    }
+
+    [AvaloniaFact]
+    public async Task An_export_has_no_zoom_line()
+    {
+        using var t = new TempFolder();
+        SyntheticDicom.WriteCtSeries(t.Path, 2);
+        var vm = new DicomViewerViewModel();
+        await vm.ImportPathsAsync(new[] { t.Path });
+        await vm.ActivePane.LoadTask;
+        Assert.NotNull(vm.BuildPng());
+        Assert.Null(vm.ExportImageText().Zoom);
+        vm.ShowImageText = false;
+        Assert.False(vm.ExportImageText().ShowText);
     }
 }

@@ -203,6 +203,13 @@
                                                   ToolTip.Tip="Panes follow each other by slice position; new ROIs are copied to the other panes with the difference" />
                                         <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
                                         <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
+                                        <ToggleButton Classes="Outline" IsChecked="{Binding ShowImageText, Mode=TwoWay}"
+                                                      ToolTip.Tip="Show or hide the text over the images (T)">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Type" />
+                                                <TextBlock Text="Image text" />
+                                            </StackPanel>
+                                        </ToggleButton>
                                     </StackPanel>
                                 </controls:RibbonGroup>
                                 <controls:RibbonGroup Header="Side panel">
@@ -328,7 +335,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ViewerPaneViewModel">
                             <controls:DicomImageCanvas Margin="4" Pane="{Binding}"
-                                                       Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}" />
+                                                       Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}"
+                                                       ShowImageText="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowImageText}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
