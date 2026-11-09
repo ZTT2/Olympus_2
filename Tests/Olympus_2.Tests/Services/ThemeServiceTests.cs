@@ -37,6 +37,34 @@ public class ThemeServiceTests
 
     private static Color BrushColour(Control probe, string key) => ((ISolidColorBrush)Find(probe, key)!).Color;
 
+    [AvaloniaFact]
+    public void Floorplan_palette_follows_theme_tokens_and_Changed_fires_when_the_variant_stays()
+    {
+        using var _ = new RestoreTheme();
+        ThemeService.Apply("Dark");
+        var (window, probe) = Probe();
+        var changes = 0;
+        void Count() => changes++;
+        ThemeService.Changed += Count;
+        try
+        {
+            var dark = Olympus_2.Controls.FloorplanPalette.FromTheme(probe);
+            Assert.Equal(BrushColour(probe, "SurfaceInsetColor"), ((ISolidColorBrush)dark.Background).Color);
+
+            ThemeService.Apply("Nord Dark");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, changes);
+            var nord = Olympus_2.Controls.FloorplanPalette.FromTheme(probe);
+            Assert.Equal(BrushColour(probe, "SurfaceInsetColor"), ((ISolidColorBrush)nord.Background).Color);
+            Assert.NotEqual(((ISolidColorBrush)dark.Background).Color, ((ISolidColorBrush)nord.Background).Color);
+        }
+        finally
+        {
+            ThemeService.Changed -= Count;
+            window.Close();
+        }
+    }
+
     [Fact]
     public void Built_in_themes_are_listed_with_system_last()
     {
