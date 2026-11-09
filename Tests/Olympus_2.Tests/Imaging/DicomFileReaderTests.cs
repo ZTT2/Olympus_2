@@ -122,7 +122,35 @@ public class DicomFileReaderTests
 
         var sequence = Assert.Single(rows, r => r.Tag == "(0008,1140)");
         Assert.True(sequence.IsSequence);
-        Assert.Equal("1 item(s)", sequence.Value);
+        Assert.Equal("1 item", sequence.Value);
+    }
+
+    [Fact]
+    public void ReadTags_names_unknown_tags_and_gives_a_plural_item_count()
+    {
+        using var t = new TempFolder();
+        var ds = SyntheticDicom.CtSlice(size: 64, spacing: 0.5, z: 10);
+        ds.Add(new DicomLongString(new DicomTag(0x0009, 0x0010), "OLYMPUS TEST"));
+        ds.Add(new DicomLongString(new DicomTag(0x0009, 0x1001, "OLYMPUS TEST"), "x"));
+        ds.Add(new DicomLongString(new DicomTag(0x0034, 0x1001), "y"));
+        var two = new DicomSequence(DicomTag.ReferencedImageSequence,
+            new DicomDataset { { DicomTag.ReferencedSOPInstanceUID, "1.2.3" } },
+            new DicomDataset { { DicomTag.ReferencedSOPInstanceUID, "1.2.4" } });
+        ds.AddOrUpdate(two);
+        var path = t.File("unknown.dcm");
+        new DicomFile(ds).Save(path);
+
+        var rows = DicomFileReader.ReadTags(path);
+
+        var priv = Assert.Single(rows, r => r.Tag == "(0009,1001)");
+        Assert.Equal("Private tag", priv.Name);
+        Assert.True(priv.IsUnnamed);
+        var unknown = Assert.Single(rows, r => r.Tag == "(0034,1001)");
+        Assert.Equal("Unknown tag", unknown.Name);
+        Assert.True(unknown.IsUnnamed);
+        var kvp = Assert.Single(rows, r => r.Tag == "(0018,0060)");
+        Assert.False(kvp.IsUnnamed);
+        Assert.Equal("2 items", Assert.Single(rows, r => r.Tag == "(0008,1140)").Value);
     }
 
     [Fact]

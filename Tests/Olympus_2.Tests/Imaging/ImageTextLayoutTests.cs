@@ -235,4 +235,90 @@ public class ImageTextLayoutTests
         var p = Plan(Content(), 300, 300, new[] { Req(new TextRect(100, 100, 40, 40), null, note) });
         Assert.True(p.Labels[0]!.Box.Width <= 292);
     }
+
+    static readonly string[] NineItems =
+    {
+        "120 kV", "200 mA", "250 mAs", "STANDARD", "Slice 5 mm", "CTDIvol 12.3 mGy", "Pitch 0.8", "FOV 250 mm", "Coil HEAD",
+    };
+
+    static TextRect BarRect(ScaleBarPlan bar) =>
+        new(bar.X1, bar.Y - bar.TickHeight, bar.X2 - bar.X1, 2 * bar.TickHeight);
+
+    [Theory]
+    [InlineData(1400.0)]
+    [InlineData(700.0)]
+    public void A_long_technique_list_wraps_beside_the_scale_bar_instead_of_going(double w)
+    {
+        var c = Content() with { Technique = NineItems, MmPerPixel = 0.35 };
+        var p = Plan(c, w, 850);
+        Assert.NotNull(p.BottomLeft);
+        Assert.NotNull(p.ScaleBar);
+        AssertNoOverlap(p);
+        Assert.True(p.BottomLeft!.Box.Right < p.ScaleBar!.X1, "the technique block runs into the scale bar");
+        Assert.False(p.BottomLeft.Box.Intersects(BarRect(p.ScaleBar)));
+        if (w == 1400) Assert.True(p.BottomLeft.Runs.Count >= 2);
+    }
+
+    [Fact]
+    public void A_top_row_collision_keeps_the_bottom_row()
+    {
+        var c = Content() with
+        {
+            Markers = new[] { "Key image", "Baseline", "Reference", "Follow-up", "Contrast" },
+        };
+        var p = Plan(c, 500, 800);
+        Assert.NotNull(p.BottomLeft);
+        Assert.NotNull(p.ScaleBar);
+        Assert.Contains(p.BottomRight!.Runs, r => r.Text.Contains("Soft tissue"));
+        Assert.True(p.TopLeft!.Box.Right + 12 <= p.TopRight!.Box.X);
+        AssertNoOverlap(p);
+    }
+
+    [Fact]
+    public void In_a_pane_240_wide_the_top_row_does_not_overlap()
+    {
+        // Only the top row is in conflict here: no scale bar, a short technique and a short bottom-right block.
+        var c = Content() with
+        {
+            Markers = new[] { "Key image", "Baseline" }, Technique = new[] { "120 kV" }, MmPerPixel = null,
+            Window = "W 40", PresetName = "Soft",
+        };
+        var p = Plan(c, 240, 500);
+        Assert.True(p.TopLeft!.Box.Right + 12 <= p.TopRight!.Box.X);
+        AssertNoOverlap(p);
+        // Only the top row was in conflict: the bottom row stays whole.
+        Assert.NotNull(p.BottomLeft);
+        Assert.Contains(p.BottomRight!.Runs, r => r.Text.Contains("Soft"));
+    }
+
+    [Fact]
+    public void As_a_last_resort_the_second_top_line_is_trimmed()
+    {
+        var c = Content() with { Markers = new[] { "Key image", "Baseline", "Reference", "Follow-up" } };
+        var p = Plan(c, 240, 500);
+        Assert.True(p.TopLeft!.Box.Right + 12 <= p.TopRight!.Box.X);
+        Assert.EndsWith("…", p.TopLeft.Runs[^1].Text);
+        Assert.StartsWith("Key image", p.TopLeft.Runs[^1].Text);
+    }
+
+    [Fact]
+    public void A_technique_item_that_does_not_fit_is_skipped_and_later_ones_are_still_packed()
+    {
+        var c = Content() with { Technique = new[] { "120 kV", new string('x', 400), "Pitch 0.8" } };
+        var p = Plan(c, 900, 700);
+        var text = string.Join(" ", p.BottomLeft!.Runs.Select(r => r.Text));
+        Assert.Contains("120 kV", text);
+        Assert.Contains("Pitch 0.8", text);
+        Assert.DoesNotContain("xxxx", text);
+    }
+
+    [Fact]
+    public void A_label_that_would_cross_the_scale_bar_avoids_it()
+    {
+        var p = Plan(Content(), 900, 700, new[] { Req(new TextRect(300, 672, 40, 10)) });
+        Assert.NotNull(p.ScaleBar);
+        var label = p.Labels[0]!;
+        Assert.False(label.Box.Intersects(BarRect(p.ScaleBar!)));
+        Assert.False(label.Box.Intersects(p.ScaleBarLabel!.Box));
+    }
 }

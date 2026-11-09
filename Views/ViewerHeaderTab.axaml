@@ -105,7 +105,8 @@
                                 <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
                                            FontFamily="Cascadia Mono, Consolas, Menlo, monospace" Text="{Binding Row.Tag}" />
                                 <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center"
-                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Row.Name}" ToolTip.Tip="{Binding Row.Name}" />
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Row.Name}" ToolTip.Tip="{Binding Row.Name}"
+                                           Classes.Hint="{Binding Row.IsUnnamed}" />
                                 <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" Text="{Binding Row.Value}"
                                            Classes.Hint="{Binding Row.IsBinary}"

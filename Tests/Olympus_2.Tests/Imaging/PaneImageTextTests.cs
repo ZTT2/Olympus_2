@@ -100,6 +100,17 @@ public class PaneImageTextTests
     }
 
     [AvaloniaFact]
+    public async Task The_key_image_marker_is_plain_text_without_a_star()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        pane.SetKeyImage(0, SavedAnnotationMapper.KeyImage(1, 0, pane.Window));
+        var marker = Assert.Single(pane.ImageText.Markers);
+        Assert.Equal("Key image", marker);
+        Assert.All(marker, ch => Assert.True(ch < 128));
+    }
+
+    [AvaloniaFact]
     public void A_pane_without_a_series_has_default_content()
     {
         using var pane = new ViewerPaneViewModel();

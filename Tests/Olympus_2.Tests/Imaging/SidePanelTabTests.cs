@@ -127,12 +127,21 @@ public class SidePanelTabTests
         using var t = new TempFolder();
         using var vm = await Viewer(t);
         vm.SyncSlices = true;
-        var pane = vm.Panes[0];
-        pane.BeginShape(ViewerTool.Ellipse, new PixelPoint(10, 10));
-        pane.EndShape(new PixelPoint(30, 30));
+        vm.ActivePane = vm.Panes[1];
         vm.SelectedSideTab = SidePanelTab.Header;
+
+        // A shape finished in a pane that is not the active one (as a mirrored ROI is) leaves the tab alone.
+        var other = vm.Panes[0];
+        other.BeginShape(ViewerTool.Ellipse, new PixelPoint(10, 10));
+        other.EndShape(new PixelPoint(30, 30));
         await vm.Panes[1].LoadTask;
         Assert.Equal(SidePanelTab.Header, vm.SelectedSideTab);
+
+        // The same shape in the active pane does change it.
+        var active = vm.Panes[1];
+        active.BeginShape(ViewerTool.Ellipse, new PixelPoint(10, 10));
+        active.EndShape(new PixelPoint(30, 30));
+        Assert.NotEqual(SidePanelTab.Header, vm.SelectedSideTab);
     }
 
     [AvaloniaFact]

@@ -34,7 +34,12 @@ public sealed partial class DicomViewerViewModel
     private string? _headerPath;
 
     private readonly HashSet<string> _collapsedHeaderGroups = new() { "Private" };
-    private readonly HashSet<DicomTagRow> _expandedHeaderSequences = new(ReferenceEqualityComparer.Instance);
+    // The sequences opened in the tag list, by tag path (the tag texts from the top-level sequence down), so they stay
+    // open when another slice's tags are read.
+    private readonly HashSet<string> _expandedHeaderSequences = new();
+
+    // The tag path of every row of _allHeaderRows.
+    private Dictionary<DicomTagRow, string> _headerPaths = new(ReferenceEqualityComparer.Instance);
 
     private IReadOnlyList<HeaderSummarySection> _headerSummary = Array.Empty<HeaderSummarySection>();
 
@@ -91,8 +96,8 @@ public sealed partial class DicomViewerViewModel
     /// <summary>The tag read for the active pane's current slice.</summary>
     public Task HeaderTask { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Reports in the status line that the header summary was copied.</summary>
-    public void NotifySummaryCopied() => StatusText = "Summary copied.";
+    /// <summary>Reports in the status line whether the header summary was copied.</summary>
+    public void NotifySummaryCopied(bool copied) => StatusText = copied ? "Summary copied." : "Could not copy the summary.";
 
     [RelayCommand]
     private void ToggleAllTags() => ShowAllTags = !ShowAllTags;
@@ -100,7 +105,8 @@ public sealed partial class DicomViewerViewModel
     [RelayCommand]
     private void ToggleHeaderGroup(HeaderGroupItem? item)
     {
-        if (item is null) return;
+        // While a filter is set the groups are always open, so a click has nothing to toggle.
+        if (item is null || HeaderFilter.Trim().Length > 0) return;
         if (!_collapsedHeaderGroups.Remove(item.Title)) _collapsedHeaderGroups.Add(item.Title);
         RebuildHeaderItems();
     }
@@ -108,8 +114,9 @@ public sealed partial class DicomViewerViewModel
     [RelayCommand]
     private void ToggleHeaderSequence(HeaderTagItem? item)
     {
-        if (item is null) return;
-        if (!_expandedHeaderSequences.Remove(item.Row)) _expandedHeaderSequences.Add(item.Row);
+        if (item is null || HeaderFilter.Trim().Length > 0) return;
+        var path = PathOf(item.Row);
+        if (!_expandedHeaderSequences.Remove(path)) _expandedHeaderSequences.Add(path);
         RebuildHeaderItems();
     }
 
@@ -173,15 +180,16 @@ public sealed partial class DicomViewerViewModel
                 var reader = HeaderReader;
                 rows = await Task.Run(() => reader(path).ToList());
             }
-            catch (Exception e) when (e is FellowOakDicom.DicomException or System.IO.IOException or UnauthorizedAccessException)
+            catch (Exception e)
             {
+                // Any failure shows the error row, so the rows of the previous file can never stay on screen.
                 LogService.Warn("[Olympus] Could not read the DICOM header.", e);
-                rows = new List<DicomTagRow> { new("", "Could not read the header", "", e.Message) };
+                rows = new List<DicomTagRow> { new("", "Could not read the header", "", e.Message) { Group = "Header" } };
             }
         }
         if (path != _headerPath) return;
         _allHeaderRows = rows;
-        _expandedHeaderSequences.Clear();
+        _headerPaths = ComputePaths(rows);
         ApplyHeaderFilter();
     }
 
@@ -242,8 +250,8 @@ public sealed partial class DicomViewerViewModel
                 foreach (var r in rows)
                 {
                     while (ancestors.Count > 0 && ancestors[^1].Depth >= r.Depth) ancestors.RemoveAt(ancestors.Count - 1);
-                    if (ancestors.All(a => _expandedHeaderSequences.Contains(a)))
-                        items.Add(new HeaderTagItem(r, r.IsSequence && _expandedHeaderSequences.Contains(r)));
+                    if (ancestors.All(a => _expandedHeaderSequences.Contains(PathOf(a))))
+                        items.Add(new HeaderTagItem(r, r.IsSequence && _expandedHeaderSequences.Contains(PathOf(r))));
                     if (r.IsSequence) ancestors.Add(r);
                 }
             }
@@ -252,6 +260,23 @@ public sealed partial class DicomViewerViewModel
         HeaderItems.Clear();
         foreach (var i in items) HeaderItems.Add(i);
         OnPropertyChanged(nameof(HeaderCountText));
+    }
+
+    private string PathOf(DicomTagRow row) => _headerPaths.TryGetValue(row, out var p) ? p : row.Tag;
+
+    /// <summary>The tag path of each row: the tag texts from the top-level sequence down to the row.</summary>
+    private static Dictionary<DicomTagRow, string> ComputePaths(List<DicomTagRow> rows)
+    {
+        var paths = new Dictionary<DicomTagRow, string>(ReferenceEqualityComparer.Instance);
+        var stack = new List<(int Depth, string Path)>();
+        foreach (var r in rows)
+        {
+            while (stack.Count > 0 && stack[^1].Depth >= r.Depth) stack.RemoveAt(stack.Count - 1);
+            var path = stack.Count == 0 ? r.Tag : stack[^1].Path + "/" + r.Tag;
+            paths[r] = path;
+            if (r.IsSequence) stack.Add((r.Depth, path));
+        }
+        return paths;
     }
 
     /// <summary>Called when the side panel's selected tab changes.</summary>

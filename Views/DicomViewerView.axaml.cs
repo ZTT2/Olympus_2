@@ -23,6 +23,32 @@ public partial class DicomViewerView : UserControl
         ViewerFileDrop.Attach(this, () => Vm);
         // The expanded width follows the page's size; the mode change is handled in OnViewModelPropertyChanged.
         PageBody.SizeChanged += (_, _) => UpdateSidePanelWidth();
+        // The status line takes the room right of the ribbon tabs: it follows the ribbon's size and its tabs.
+        Ribbon.LayoutUpdated += (_, _) => UpdateStatusLineWidth();
+    }
+
+    private const double StatusLineMinWidth = 60;
+    private const double StatusLineMaxWidth = 480;
+    private const double StatusLineGap = 8;
+
+    /// <summary>
+    /// Limits the status line to the space between the last visible ribbon tab header and the hide-ribbon button, so it
+    /// never covers or blocks a tab header; with less than 60 px left it is hidden. Its tooltip keeps the full text.
+    /// </summary>
+    internal void UpdateStatusLineWidth()
+    {
+        double tabsRight = 0;
+        foreach (var tab in Ribbon.GetVisualDescendants().OfType<TabItem>())
+        {
+            if (!tab.IsVisible || tab.Bounds.Width <= 0) continue;
+            if (tab.TranslatePoint(new Point(tab.Bounds.Width, 0), Ribbon) is { } p) tabsRight = Math.Max(tabsRight, p.X);
+        }
+        // The margin right of the line is the hide-ribbon button.
+        var available = Ribbon.Bounds.Width - tabsRight - StatusLine.Margin.Right - StatusLineGap;
+        var visible = available >= StatusLineMinWidth;
+        var maxWidth = visible ? Math.Min(StatusLineMaxWidth, available) : StatusLineMaxWidth;
+        if (StatusLine.IsVisible != visible) StatusLine.IsVisible = visible;
+        if (Math.Abs(StatusLine.MaxWidth - maxWidth) > 0.5) StatusLine.MaxWidth = maxWidth;
     }
 
     /// <summary>Clicking a ribbon tab while the ribbon is hidden shows it again (also when the tab is already selected).</summary>

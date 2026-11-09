@@ -186,7 +186,8 @@ public sealed partial class DicomViewerViewModel
         if (!ReferenceEquals(sender, ActivePane)) return;
         switch (e.PropertyName)
         {
-            case nameof(ViewerPaneViewModel.SliceIndex):
+            // PositionText is set after SliceIndex (and after the frame decodes), so the summary follows both.
+            case nameof(ViewerPaneViewModel.SliceIndex) or nameof(ViewerPaneViewModel.PositionText):
                 RefreshHeader();
                 break;
             case nameof(ViewerPaneViewModel.Series):

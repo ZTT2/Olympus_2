@@ -23,15 +23,19 @@ public partial class ViewerHeaderTab : UserControl
     private async void OnCopySummaryClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not DicomViewerViewModel vm) return;
+        var copied = false;
         try
         {
             if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            {
                 await clipboard.SetTextAsync(vm.HeaderSummaryText);
+                copied = true;
+            }
         }
         catch (Exception)
         {
             // A clipboard that cannot be reached must not break the page.
         }
-        vm.NotifySummaryCopied();
+        vm.NotifySummaryCopied(copied);
     }
 }

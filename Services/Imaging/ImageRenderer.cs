@@ -92,8 +92,10 @@ public static class ImageRenderer
         foreach (var a in annotations)
             if (OverlayLayout.LabelRequestFor(a, p => (p.X * scale, p.Y * scale)) is { } r) requests.Add(r);
 
-        using var regular = SKTypeface.Default;
-        using var bold = SKTypeface.FromFamilyName(null, SKFontStyle.Bold);
+        // The shared default typeface is not ours to dispose; the semibold one is.
+        var regular = SKTypeface.Default;
+        using var bold = SKTypeface.FromFamilyName(null,
+            new SKFontStyle(SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright));
         (double Width, double Height) Measure(string text, double size, bool semibold)
         {
             using var font = new SKFont(semibold ? bold : regular, (float)size);
@@ -103,16 +105,9 @@ public static class ImageRenderer
         var plan = ImageTextLayout.Arrange(content, requests, f.Width * scale, f.Height * scale, scale, scale, Measure);
 
         using var line = new SKPaint { Style = SKPaintStyle.Stroke, IsAntialias = true };
-        foreach (var l in plan.Leaders)
-        {
-            line.Color = new SKColor(0x99000000);
-            line.StrokeWidth = 2.5f * scale;
-            canvas.DrawLine((float)l.X1, (float)l.Y1, (float)l.X2, (float)l.Y2, line);
-            line.Color = AccentColour(l.Accent);
-            line.StrokeWidth = scale;
-            canvas.DrawLine((float)l.X1, (float)l.Y1, (float)l.X2, (float)l.Y2, line);
-        }
-        foreach (var b in plan.Labels) DrawBlock(canvas, b, scale, regular, bold);
+
+        // The same order as on screen: corner text, orientation letters and the scale bar; then the leaders and labels
+        // of unselected annotations; the selected annotation's leader and label last.
         DrawBlock(canvas, plan.TopLeft, scale, regular, bold);
         DrawBlock(canvas, plan.TopRight, scale, regular, bold);
         DrawBlock(canvas, plan.BottomLeft, scale, regular, bold);
@@ -120,20 +115,35 @@ public static class ImageRenderer
         foreach (var b in plan.Letters) DrawBlock(canvas, b, scale, regular, bold);
         if (plan.ScaleBar is { } bar)
         {
-            using var path = new SKPath();
-            path.MoveTo((float)bar.X1, (float)(bar.Y - bar.TickHeight));
-            path.LineTo((float)bar.X1, (float)bar.Y);
-            path.LineTo((float)bar.X2, (float)bar.Y);
-            path.LineTo((float)bar.X2, (float)(bar.Y - bar.TickHeight));
-            line.Color = new SKColor(0x99000000);
-            line.StrokeWidth = 3f * scale;
-            canvas.DrawPath(path, line);
-            line.Color = SKColors.White;
-            line.StrokeWidth = 1.5f * scale;
-            canvas.DrawPath(path, line);
+            float x1 = (float)bar.X1, x2 = (float)bar.X2, y = (float)bar.Y;
+            float top = (float)(bar.Y - bar.TickHeight), bottom = (float)(bar.Y + bar.TickHeight);
+            foreach (var (colour, width) in new[] { (new SKColor(0x99000000), 3.5f * scale), (SKColors.White, 1.5f * scale) })
+            {
+                line.Color = colour;
+                line.StrokeWidth = width;
+                canvas.DrawLine(x1, y, x2, y, line);
+                canvas.DrawLine(x1, top, x1, bottom, line);
+                canvas.DrawLine(x2, top, x2, bottom, line);
+            }
         }
         DrawBlock(canvas, plan.ScaleBarLabel, scale, regular, bold);
 
+        foreach (var selected in new[] { false, true })
+        {
+            foreach (var l in plan.Leaders)
+            {
+                if ((l.Accent == TextAccent.Selection) != selected) continue;
+                line.Color = new SKColor(0x99000000);
+                line.StrokeWidth = 2.5f * scale;
+                canvas.DrawLine((float)l.X1, (float)l.Y1, (float)l.X2, (float)l.Y2, line);
+                line.Color = AccentColour(l.Accent);
+                line.StrokeWidth = scale;
+                canvas.DrawLine((float)l.X1, (float)l.Y1, (float)l.X2, (float)l.Y2, line);
+            }
+            // Each label request is for one annotation; the request says whether it is the selected one.
+            for (var i = 0; i < plan.Labels.Count && i < requests.Count; i++)
+                if (requests[i].Selected == selected) DrawBlock(canvas, plan.Labels[i], scale, regular, bold);
+        }
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
@@ -144,15 +154,16 @@ public static class ImageRenderer
     /// <summary>Draws one overlay shape: a dark under-stroke, then the stroke in the measurement or selection colour.</summary>
     private static void DrawShape(SKCanvas canvas, OverlayPrimitive p, int scale)
     {
-        using var under = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 3 * scale, IsAntialias = true, Color = new SKColor(0, 0, 0, 0x99) };
+        using var under = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = (p.Highlighted ? 4 : 3) * scale, IsAntialias = true, Color = new SKColor(0, 0, 0, 0x99) };
         using var stroke = new SKPaint
         {
-            Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f * scale, IsAntialias = true,
+            Style = SKPaintStyle.Stroke, StrokeWidth = (p.Highlighted ? 2f : 1.5f) * scale, IsAntialias = true,
             Color = p.Highlighted ? HighlightColour : OverlayColour,
         };
         var dashed = p switch { OverlayLine l => l.Dashed, OverlayEllipse e => e.Dashed, OverlayPolygon g => g.Dashed, _ => false };
         using var dash = dashed ? SKPathEffect.CreateDash(new float[] { 4 * scale, 3 * scale }, 0) : null;
-        if (dash is not null) { under.PathEffect = dash; stroke.PathEffect = dash; }
+        // As on screen, the under-stroke is solid and only the stroke is dashed.
+        if (dash is not null) stroke.PathEffect = dash;
         foreach (var paint in new[] { under, stroke })
         {
             switch (p)
@@ -193,7 +204,9 @@ public static class ImageRenderer
         if (block is null) return;
         var box = new SKRect((float)block.Box.X, (float)block.Box.Y, (float)block.Box.Right, (float)block.Box.Bottom);
         using var paint = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = true, Color = new SKColor(0, 0, 0, 0xB0) };
-        canvas.DrawRoundRect(box, 4 * scale, 4 * scale, paint);
+        // Measurement labels (accented) have radius 3, corner blocks, letters and the scale label radius 4, as on screen.
+        var radius = (block.Accent == TextAccent.None ? 4 : 3) * scale;
+        canvas.DrawRoundRect(box, radius, radius, paint);
         if (block.Accent != TextAccent.None)
         {
             paint.Color = AccentColour(block.Accent);

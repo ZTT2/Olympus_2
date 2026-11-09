@@ -86,7 +86,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         if (Series is null || SliceCount < 1) return new ImageTextContent();
         var image = Series.FrameAt(Math.Clamp(SliceIndex, 0, SliceCount - 1)).Header.Image;
         var markers = new List<string>();
-        if (IsKeyImage) markers.Add("\u2605 Key image");
+        if (IsKeyImage) markers.Add("Key image");
         if (SavedSeries?.IsBaseline == true) markers.Add("Baseline");
         var technique = new List<string>();
         if (image is not null)

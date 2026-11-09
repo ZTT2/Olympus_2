@@ -80,7 +80,7 @@
                                                                         <DataTemplate x:DataType="vm:PresetChoice">
                                                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                                                                 <Button Classes="Ghost PresetRow" Click="OnPresetChosen">
-                                                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                                         <Panel Width="{DynamicResource IconSizeSm}">
                                                                                             <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
                                                                                         </Panel>

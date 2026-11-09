@@ -102,7 +102,9 @@ public class HeaderTabViewTests
         {
             tab.FindControl<Button>("CopySummaryButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("Summary copied.", vm.StatusText);
+            // Without a clipboard (as in headless tests) the summary was not copied, and the status line says so.
+            var hasClipboard = TopLevel.GetTopLevel(tab)?.Clipboard is not null;
+            Assert.Equal(hasClipboard ? "Summary copied." : "Could not copy the summary.", vm.StatusText);
             return Task.CompletedTask;
         });
     }

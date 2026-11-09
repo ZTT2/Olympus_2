@@ -260,7 +260,7 @@ public partial class DicomImageCanvas : Control
         return requests;
     }
 
-    /// <summary>Draws the image text plan: leaders, measurement labels, corner text, orientation letters and the scale bar.</summary>
+    /// <summary>Draws the image text plan: corner text, orientation letters, the scale bar, then the measurement labels with their leaders.</summary>
     private void DrawImageText(DrawingContext context, ViewerPaneViewModel pane)
     {
         if (pane.Series is null) return;
@@ -268,15 +268,8 @@ public partial class DicomImageCanvas : Control
         var plan = ImageTextLayout.Arrange(pane.ImageText with { ShowText = ShowImageText }, requests,
             Bounds.Width, Bounds.Height, Scale, 1, Measure);
 
-        foreach (var leader in plan.Leaders)
-        {
-            var accent = leader.Accent == TextAccent.Selection ? OverlayPalette.SelectionAccent : OverlayPalette.MeasurementAccent;
-            var from = new Point(leader.X1, leader.Y1);
-            var to = new Point(leader.X2, leader.Y2);
-            context.DrawLine(OverlayPalette.LeaderUnderStroke, from, to);
-            context.DrawLine(new Pen(accent, 1), from, to);
-        }
-        foreach (var label in plan.Labels) DrawBlock(context, label);
+        // Corner text, orientation letters and the scale bar first; then the leaders and labels of unselected
+        // annotations; the selected annotation's leader and label last, so nothing covers them.
         DrawBlock(context, plan.TopLeft);
         DrawBlock(context, plan.TopRight);
         DrawBlock(context, plan.BottomLeft);
@@ -294,6 +287,22 @@ public partial class DicomImageCanvas : Control
             }
         }
         DrawBlock(context, plan.ScaleBarLabel);
+
+        foreach (var selected in new[] { false, true })
+        {
+            foreach (var leader in plan.Leaders)
+            {
+                if ((leader.Accent == TextAccent.Selection) != selected) continue;
+                var accent = selected ? OverlayPalette.SelectionAccent : OverlayPalette.MeasurementAccent;
+                var from = new Point(leader.X1, leader.Y1);
+                var to = new Point(leader.X2, leader.Y2);
+                context.DrawLine(OverlayPalette.LeaderUnderStroke, from, to);
+                context.DrawLine(new Pen(accent, 1), from, to);
+            }
+            // Each label request is for one annotation; the request says whether that annotation is the selected one.
+            for (var i = 0; i < plan.Labels.Count && i < requests.Count; i++)
+                if (requests[i].Selected == selected) DrawBlock(context, plan.Labels[i]);
+        }
     }
 
     /// <summary>One block of image text: its box, the accent edge when it has one, then its runs.</summary>
@@ -301,7 +310,8 @@ public partial class DicomImageCanvas : Control
     {
         if (block is null) return;
         var box = block.Box;
-        context.FillRectangle(OverlayPalette.LabelBackground, new Rect(box.X, box.Y, box.Width, box.Height), 4);
+        // Measurement labels (accented) have radius 3, corner blocks, letters and the scale label radius 4.
+        context.FillRectangle(OverlayPalette.LabelBackground, new Rect(box.X, box.Y, box.Width, box.Height), block.Accent == TextAccent.None ? 4 : 3);
         if (block.Accent != TextAccent.None)
         {
             var accent = block.Accent == TextAccent.Selection ? OverlayPalette.SelectionAccent : OverlayPalette.MeasurementAccent;

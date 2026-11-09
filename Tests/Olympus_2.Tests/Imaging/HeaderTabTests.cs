@@ -188,7 +188,96 @@ public class HeaderTabTests
         using var t = new TempFolder();
         var (vm, _) = await Loaded(t);
         using var _ = vm;
-        vm.NotifySummaryCopied();
+        vm.NotifySummaryCopied(true);
         Assert.Equal("Summary copied.", vm.StatusText);
+        vm.NotifySummaryCopied(false);
+        Assert.Equal("Could not copy the summary.", vm.StatusText);
+    }
+
+    [AvaloniaFact]
+    public async Task Slice_position_row_shows_the_position_of_the_slice_shown()
+    {
+        using var t = new TempFolder();
+        var (vm, _) = await Loaded(t);
+        using var _ = vm;
+        vm.SelectedSideTab = SidePanelTab.Header;
+        string PositionRow() => vm.HeaderSummary.SelectMany(s => s.Rows).Single(r => r.Label == "Slice position").Value;
+        Assert.Equal(vm.ActivePane.PositionText, PositionRow());
+        var first = PositionRow();
+        vm.ActivePane.Step(1);
+        await vm.ActivePane.LoadTask;
+        Assert.NotEmpty(vm.ActivePane.PositionText);
+        Assert.Equal(vm.ActivePane.PositionText, PositionRow());
+        Assert.NotEqual(first, PositionRow());
+
+        // Another series: the row follows its position too.
+        using var other = new TempFolder();
+        SyntheticDicom.WriteCtSeries(other.Path, 3, sliceSpacing: 7);
+        await vm.ImportPathsAsync(new[] { other.Path });
+        vm.SelectedSideTab = SidePanelTab.Header;
+        Assert.True(vm.DropSeries(vm.Series.Last(), vm.ActivePane));
+        await vm.ActivePane.LoadTask;
+        Assert.NotEmpty(vm.ActivePane.PositionText);
+        Assert.Equal(vm.ActivePane.PositionText, PositionRow());
+    }
+
+    [AvaloniaFact]
+    public async Task An_open_sequence_stays_open_when_another_slice_is_read()
+    {
+        using var t = new TempFolder();
+        var (vm, _) = await Loaded(t);
+        using var _ = vm;
+        vm.HeaderReader = _ => FixedRows();
+        vm.SelectedSideTab = SidePanelTab.Header;
+        vm.ShowAllTags = true;
+        await vm.HeaderTask;
+        vm.ToggleHeaderSequenceCommand.Execute(vm.HeaderItems.OfType<HeaderTagItem>().Single(i => i.Row.IsSequence));
+        Assert.Contains(vm.HeaderItems, i => i is HeaderTagItem { Row.Depth: 1 });
+
+        vm.ActivePane.Step(1);
+        await vm.ActivePane.LoadTask;
+        await vm.HeaderTask;
+
+        Assert.Contains(vm.HeaderItems, i => i is HeaderTagItem { Row.IsSequence: true, IsExpanded: true });
+        Assert.Contains(vm.HeaderItems, i => i is HeaderTagItem { Row.Depth: 1 });
+    }
+
+    [AvaloniaFact]
+    public async Task Clicking_a_heading_or_chevron_while_a_filter_is_set_does_nothing()
+    {
+        using var t = new TempFolder();
+        using var vm = await WithFixedRows(t);
+        vm.HeaderFilter = "e";
+        var group = vm.HeaderItems.OfType<HeaderGroupItem>().First();
+        var sequence = vm.HeaderItems.OfType<HeaderTagItem>().First(i => i.Row.IsSequence);
+        vm.ToggleHeaderGroupCommand.Execute(group);
+        vm.ToggleHeaderSequenceCommand.Execute(sequence);
+        vm.HeaderFilter = string.Empty;
+        Assert.Contains(vm.HeaderItems, i => i is HeaderGroupItem { Title: "Acquisition", IsExpanded: true });
+        Assert.Contains(vm.HeaderItems, i => i is HeaderTagItem { Row.IsSequence: true, IsExpanded: false });
+    }
+
+    [AvaloniaFact]
+    public async Task An_unexpected_read_error_shows_the_error_row_under_Header()
+    {
+        using var t = new TempFolder();
+        var (vm, _) = await Loaded(t);
+        using var _ = vm;
+        vm.HeaderReader = _ => FixedRows();
+        vm.SelectedSideTab = SidePanelTab.Header;
+        vm.ShowAllTags = true;
+        await vm.HeaderTask;
+        Assert.NotEmpty(vm.HeaderRows);
+
+        vm.HeaderReader = _ => throw new InvalidOperationException("boom");
+        vm.ActivePane.Step(1);
+        await vm.ActivePane.LoadTask;
+        await vm.HeaderTask;
+
+        var row = Assert.Single(vm.HeaderRows);
+        Assert.Equal("Could not read the header", row.Name);
+        Assert.Equal("boom", row.Value);
+        Assert.Contains(vm.HeaderItems, i => i is HeaderGroupItem { Title: "Header" });
+        Assert.DoesNotContain(vm.HeaderItems, i => i is HeaderGroupItem { Title: "Other" });
     }
 }

@@ -24,6 +24,9 @@ public sealed record DicomTagRow(string Tag, string Name, string Vr, string Valu
 
     /// <summary>True for a sequence, whose items follow as deeper rows.</summary>
     public bool IsSequence { get; init; }
+
+    /// <summary>True when the dictionary has no name for the tag ("Private tag" or "Unknown tag"), so the view shows it as a hint.</summary>
+    public bool IsUnnamed { get; init; }
 }
 
 /// <summary>
@@ -235,16 +238,20 @@ public static class DicomFileReader
         {
             var tag = item.Tag;
             var tagText = $"({tag.Group:X4},{tag.Element:X4})";
-            var name = tag.DictionaryEntry?.Name ?? "Private tag";
+            // fo-dicom gives a tag with no dictionary entry its "Unknown" entry, never null.
+            var entryName = tag.DictionaryEntry?.Name;
+            var unnamed = string.IsNullOrEmpty(entryName) || entryName == "Unknown";
+            var name = unnamed ? (tag.Group % 2 == 1 ? "Private tag" : "Unknown tag") : entryName!;
             var vr = item.ValueRepresentation.Code;
             var rowGroup = group ?? GroupOf(tag);
             if (item is DicomSequence seq)
             {
-                rows.Add(new DicomTagRow(tagText, name, vr, $"{seq.Items.Count} item(s)")
+                rows.Add(new DicomTagRow(tagText, name, vr, seq.Items.Count == 1 ? "1 item" : $"{seq.Items.Count} items")
                 {
                     Depth = depth,
                     Group = rowGroup,
                     IsSequence = true,
+                    IsUnnamed = unnamed,
                 });
                 foreach (var child in seq.Items) AddRows(rows, child, depth + 1, rowGroup);
                 continue;
@@ -255,6 +262,7 @@ public static class DicomFileReader
                 Depth = depth,
                 Group = rowGroup,
                 IsBinary = isBinary,
+                IsUnnamed = unnamed,
             });
         }
     }

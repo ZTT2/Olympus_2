@@ -16,6 +16,8 @@ public class TechniqueFormatTests
     [InlineData("Field strength", "1.5", "1.5 T")]
     [InlineData("Kernel", "Hr40", "Hr40")]
     [InlineData("kVp", "abc", "abc")]
+    [InlineData("Pitch", "0.9375", "0.9375")]
+    [InlineData("Pitch", "0.0004", "0.0004")]
     public void Value(string name, string raw, string expected)
         => WithCulture(CultureInfo.InvariantCulture, () =>
             Assert.Equal(expected, TechniqueFormat.Value(name, raw)));

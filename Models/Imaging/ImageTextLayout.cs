@@ -29,7 +29,6 @@ public static class ImageTextLayout
     private const double ColumnGap = 6;
     private const double LetterGap = 4;
     private const string Ellipsis = "…";
-    private const int LastStage = 7;
 
     private static readonly double[] ScaleSteps = { 1, 2, 5, 10, 20, 50, 100, 200, 500 };
 
@@ -70,6 +69,7 @@ public static class ImageTextLayout
     private sealed class State
     {
         public double? TitleMax;
+        public double? SecondMax;
         public int TechCap = 3;
         public int TechActual;
         public bool ShowPreset = true;
@@ -124,11 +124,17 @@ public static class ImageTextLayout
             _st.ShowScale = _bar != null;
 
             var corners = LayoutCorners();
-            int stage = 0;
-            while (stage < LastStage && Conflict(corners))
+            // Each step is for the row that conflicts; every step shrinks something, so the loop ends.
+            for (int guard = 0; guard < 24; guard++)
             {
-                stage++;
-                if (Apply(stage, corners)) corners = LayoutCorners();
+                bool vertical = VerticalConflict(corners);
+                bool bottom = vertical || BottomConflict(corners);
+                bool top = vertical || TopConflict(corners);
+                if (!bottom && !top) break;
+                bool changed = bottom && ApplyBottom(corners);
+                if (!changed && top) changed = ApplyTop(corners);
+                if (!changed) break;
+                corners = LayoutCorners();
             }
 
             var obstacles = new List<TextRect>(8);
@@ -143,7 +149,8 @@ public static class ImageTextLayout
             if (_st.ShowScale)
             {
                 bar = _bar; barLabel = _barLabel;
-                obstacles.Add(barLabel!.Box);
+                // The bar and its ticks, not only its label, are an obstacle for measurement labels.
+                obstacles.Add(_scaleRect);
             }
 
             var labelPlans = new List<TextBlockPlan?>();
@@ -203,14 +210,25 @@ public static class ImageTextLayout
             }
             if (!_st.Tiny)
             {
-                var parts = new List<string>(4);
-                if (_st.ShowDate && !string.IsNullOrEmpty(_c.StudyDate)) parts.Add(_c.StudyDate);
-                if (_c.Markers != null)
-                    foreach (var mk in _c.Markers)
-                        if (!string.IsNullOrEmpty(mk)) parts.Add(mk);
-                if (parts.Count > 0) lines.Add(MakeLine(string.Join("  ", parts), _s12, false));
+                string second = SecondLineText();
+                if (second.Length > 0)
+                {
+                    if (_st.SecondMax is double sm && _m(second, _s12, false).Item1 > sm)
+                        second = Trim(second, _s12, false, sm);
+                    lines.Add(MakeLine(second, _s12, false));
+                }
             }
             return BuildCorner(lines, false, false, 0);
+        }
+
+        private string SecondLineText()
+        {
+            var parts = new List<string>(4);
+            if (_st.ShowDate && !string.IsNullOrEmpty(_c.StudyDate)) parts.Add(_c.StudyDate);
+            if (_c.Markers != null)
+                foreach (var mk in _c.Markers)
+                    if (!string.IsNullOrEmpty(mk)) parts.Add(mk);
+            return string.Join("  ", parts);
         }
 
         private TextBlockPlan? BuildTopRight()
@@ -227,14 +245,19 @@ public static class ImageTextLayout
             _st.TechActual = 0;
             if (_st.Tiny || _st.TechCap <= 0 || _c.Technique == null) return null;
             double maxW = TechniqueFraction * _w;
+            // Beside the scale bar the block stops short of it, so the technique wraps instead of colliding.
+            if (_st.ShowScale)
+                maxW = Math.Min(maxW, _scaleRect.X - _gap - _inset - 2 * _padX);
+            if (!(maxW > 0)) return null;
             var packed = new List<string>(3);
             string? cur = null;
             foreach (var item in _c.Technique)
             {
                 if (string.IsNullOrEmpty(item)) continue;
+                // An item that does not fit even alone is left out; the later ones are still tried.
+                if (_m(item, _s12, false).Item1 > maxW) continue;
                 if (cur == null)
                 {
-                    if (_m(item, _s12, false).Item1 > maxW) break;
                     cur = item;
                     continue;
                 }
@@ -243,7 +266,6 @@ public static class ImageTextLayout
                 packed.Add(cur);
                 cur = null;
                 if (packed.Count >= _st.TechCap) break;
-                if (_m(item, _s12, false).Item1 > maxW) break;
                 cur = item;
             }
             if (cur != null) packed.Add(cur);
@@ -298,11 +320,12 @@ public static class ImageTextLayout
 
         // ---- narrow-pane steps ----
 
-        private bool Conflict(Corners c)
+        private bool TopConflict(Corners c) =>
+            c.TL != null && c.TR != null && c.TL.Box.Right + _gap > c.TR.Box.X;
+
+        private bool BottomConflict(Corners c)
         {
-            if (c.TL != null && c.TR != null && c.TL.Box.Right + _gap > c.TR.Box.X) return true;
             if (c.BL != null && c.BR != null && c.BL.Box.Right + _gap > c.BR.Box.X) return true;
-            if (Overlaps(c.TL, c.BL) || Overlaps(c.TL, c.BR) || Overlaps(c.TR, c.BL) || Overlaps(c.TR, c.BR)) return true;
             if (_st.ShowScale)
             {
                 if (c.BL != null && _scaleRect.Intersects(c.BL.Box)) return true;
@@ -311,46 +334,67 @@ public static class ImageTextLayout
             return false;
         }
 
+        private static bool VerticalConflict(Corners c) =>
+            Overlaps(c.TL, c.BL) || Overlaps(c.TL, c.BR) || Overlaps(c.TR, c.BL) || Overlaps(c.TR, c.BR);
+
         private static bool Overlaps(TextBlockPlan? a, TextBlockPlan? b) =>
             a != null && b != null && a.Box.Intersects(b.Box);
 
-        private bool Apply(int stage, Corners c)
+        /// <summary>The bottom-row steps: technique lines 3 -> 2 -> 1 -> none, then the preset name, then the scale bar.</summary>
+        private bool ApplyBottom(Corners c)
         {
-            switch (stage)
+            if (_st.TechActual > 0 && _st.TechCap > 0)
             {
-                case 1: // (a) trim the title
+                _st.TechCap = _st.TechActual - 1;
+                return true;
+            }
+            if (_st.ShowPreset && _c.PresetName != null)
+            {
+                _st.ShowPreset = false;
+                return true;
+            }
+            if (_st.ShowScale)
+            {
+                _st.ShowScale = false;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The top-row steps: trim the title, drop the study date, and last trim the second line.</summary>
+        private bool ApplyTop(Corners c)
+        {
+            if (c.TL == null || c.TR == null) return false;
+            double avail = c.TR.Box.X - _gap - _inset - 2 * _padX;
+            if (!string.IsNullOrEmpty(_c.Title))
+            {
+                // Down to the minimum title width while there is room for it; below it only when the
+                // slice counter leaves less, so the two never run into each other.
+                double newMax = avail >= MinTitleWidth * _u ? avail : Math.Max(24 * _u, avail);
+                bool already = _st.TitleMax is double cur && cur <= newMax;
+                if (!already && _m(_c.Title, _s13, true).Item1 > newMax)
                 {
-                    if (c.TL == null || c.TR == null || string.IsNullOrEmpty(_c.Title)) return false;
-                    double avail = c.TR.Box.X - _gap - _inset - 2 * _padX;
-                    // Down to the minimum title width while there is room for it; below it only when the
-                    // slice counter leaves less, so the two never run into each other.
-                    double newMax = avail >= MinTitleWidth * _u ? avail : Math.Max(24 * _u, avail);
-                    if (_st.TitleMax is double cur && cur <= newMax) return false;
-                    if (_m(_c.Title, _s13, true).Item1 <= newMax) return false;
                     _st.TitleMax = newMax;
                     return true;
                 }
-                case 2:
-                case 3:
-                case 4: // (b) technique lines 3 -> 2 -> 1 -> none
-                    if (_st.TechActual <= 0 || _st.TechCap <= 0) return false;
-                    _st.TechCap = _st.TechActual - 1;
-                    return true;
-                case 5: // (c) drop the preset name
-                    if (!_st.ShowPreset || _c.PresetName == null) return false;
-                    _st.ShowPreset = false;
-                    return true;
-                case 6: // (d) drop the scale bar
-                    if (!_st.ShowScale) return false;
-                    _st.ShowScale = false;
-                    return true;
-                case 7: // (e) drop the study date
-                    if (!_st.ShowDate || string.IsNullOrEmpty(_c.StudyDate)) return false;
-                    _st.ShowDate = false;
-                    return true;
-                default:
-                    return false;
             }
+            if (_st.ShowDate && !string.IsNullOrEmpty(_c.StudyDate))
+            {
+                _st.ShowDate = false;
+                return true;
+            }
+            if (!_st.Tiny)
+            {
+                string second = SecondLineText();
+                double newMax = Math.Max(24 * _u, avail);
+                bool already = _st.SecondMax is double cur && cur <= newMax;
+                if (second.Length > 0 && !already && _m(second, _s12, false).Item1 > newMax)
+                {
+                    _st.SecondMax = newMax;
+                    return true;
+                }
+            }
+            return false;
         }
 
         // ---- scale bar and letters ----
@@ -369,7 +413,7 @@ public static class ImageTextLayout
             _bar = new ScaleBarPlan(x1, x1 + len, y, tick, mm);
             _barLabel = new TextBlockPlan(box, new[] { new TextRun(text, box.X + _padX, box.Y + _padY, _s12) });
             double left = Math.Min(x1, box.X), right = Math.Max(x1 + len, box.Right);
-            _scaleRect = new TextRect(left, box.Y, right - left, y - box.Y);
+            _scaleRect = new TextRect(left, box.Y, right - left, y + tick - box.Y);
         }
 
         private TextBlockPlan? LetterBlock(string? s, int edge, Corners c)

@@ -41,7 +41,7 @@ public static class TechniqueFormat
             return raw;
         }
 
-        var number = v.ToString("0.###", CultureInfo.CurrentCulture);
+        var number = v.ToString("0.######", CultureInfo.CurrentCulture);
         var unit = Unit(name);
         if (unit.Length == 0)
         {

@@ -129,6 +129,23 @@ public class DicomHeaderSummaryTests
         });
     }
 
+    [Fact]
+    public void Numbers_keep_up_to_six_decimals()
+    {
+        Invariant(() =>
+        {
+            using var t = new TempFolder();
+            var path = t.File("x.dcm");
+            new DicomFile(SyntheticDicom.CtSlice()).Save(path);
+            var h = DicomFileReader.Read(path).Header!;
+
+            var s = DicomHeaderSummary.Build(h with { Ctdivol = 0.9375, Kap = 0.0004 }, 1, 1, "");
+
+            Assert.StartsWith("0.9375", Row(s, "Dose", "CTDIvol")!.Value);
+            Assert.StartsWith("0.0004", Row(s, "Dose", "KAP")!.Value);
+        });
+    }
+
     private static HeaderSummaryRow? Row(IReadOnlyList<HeaderSummarySection> s, string section, string label) =>
         s.FirstOrDefault(x => x.Title == section)?.Rows.FirstOrDefault(r => r.Label == label);
 

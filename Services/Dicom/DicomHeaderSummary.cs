@@ -169,5 +169,5 @@ public static class DicomHeaderSummary
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static string Number(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
+    private static string Number(double value) => value.ToString("0.######", CultureInfo.CurrentCulture);
 }
