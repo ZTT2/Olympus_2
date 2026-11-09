@@ -110,9 +110,9 @@ public sealed class TestInstrument
     public double? ActivityOn(DateTime at)
     {
         if (Activity is not { } a) return null;
-        if (ActivityReferenceMoment is not { } reference) return a;
+        if (ActivityReferenceMoment is not { } reference || ActivityReferenceDate is not { } day) return a;
         if (RadionuclideDataService.Get(Nuclide) is not { } n) return null;
-        return ActivityReferenceTime is null ? n.ActivityAtDay(a, reference, at) : n.ActivityAt(a, reference, at);
+        return ActivityReferenceTime is null ? n.ActivityAtDay(a, day, at) : n.ActivityAt(a, reference, at);
     }
 
     /// <summary>Decay-corrected activity at <paramref name="at"/> in MBq.</summary>

@@ -138,7 +138,7 @@ public static class ShieldingVerificationCalculator
         // Both times, or the old date-only calculation (no time zone, no partial-day shift).
         return v.SourceReferenceTime is not null && v.SurveyTime is not null
             ? n.ActivityAt(a, reference, v.SurveyMoment)
-            : n.ActivityAtDay(a, reference, v.Date);
+            : n.ActivityAtDay(a, v.SourceReferenceDate!.Value, v.Date);
     }
 
     /// <summary>

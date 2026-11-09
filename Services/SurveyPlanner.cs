@@ -24,9 +24,9 @@ public sealed record PlannerSource(string Name, string? Nuclide, double? Activit
     public double? ActivityMBqOn(DateTime at, bool hasSurveyTime = true)
     {
         if (ActivityMBq is not { } a) return null;
-        if (ReferenceMoment is not { } reference) return a;
+        if (ReferenceMoment is not { } reference || ReferenceDate is not { } day) return a;
         if (RadionuclideDataService.Get(Nuclide) is not { } n) return null;
-        return ReferenceTime is null || !hasSurveyTime ? n.ActivityAtDay(a, reference, at) : n.ActivityAt(a, reference, at);
+        return ReferenceTime is null || !hasSurveyTime ? n.ActivityAtDay(a, day, at) : n.ActivityAt(a, reference, at);
     }
 }
 
