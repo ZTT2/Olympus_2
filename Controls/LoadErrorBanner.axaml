@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:LoadState"
+             x:Class="Olympus_2.Controls.LoadErrorBanner">
+
+    <!-- A failed load: what went wrong and Retry. Placed as <controls:LoadErrorBanner DataContext="{Binding Loading}" />;
+         IsVisible is bound here, inside the control, because a binding beside DataContext on the page resolves against LoadState. -->
+    <Border Classes="Callout Warning" IsVisible="{Binding HasError}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <TextBlock Grid.Column="0"
+                       Classes="Body"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       Text="{Binding Error}" />
+            <Button Grid.Column="1"
+                    Classes="Outline"
+                    VerticalAlignment="Center"
+                    Content="Retry"
+                    Command="{Binding RetryCommand}" />
+        </Grid>
+    </Border>
+</UserControl>

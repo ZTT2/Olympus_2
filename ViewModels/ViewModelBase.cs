@@ -1,7 +1,62 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Services;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>
+/// Every page, dialog and child view model. Gives each one error path: <see cref="Loading"/> for reads (shown with
+/// LoadErrorBanner) and <see cref="Attempt"/> / <see cref="Try"/> for actions (logged, then a plain message).
+/// </summary>
 public abstract class ViewModelBase : ObservableObject
 {
+    private const string DefaultFailure = "That didn't work. The details are in the log.";
+
+    /// <summary>This view model's loads: running, failed (with a message) and Retry.</summary>
+    public LoadState Loading { get; } = new();
+
+    /// <summary>Where <see cref="NotifyUser"/> shows its toasts; a page returns its ToastManager. Null: no toasts.</summary>
+    protected virtual ToastManager? Toasts => null;
+
+    /// <summary>Shows a toast (a success toast unless <paramref name="success"/> is false); nothing when there is no <see cref="Toasts"/>.</summary>
+    protected void NotifyUser(string title, string message, bool success = true)
+    {
+        if (Toasts is not { } toasts) return;
+        var toast = toasts.CreateToast(title).WithContent(message).DismissOnClick();
+        if (success) toast.ShowSuccess();
+        else toast.Show();
+    }
+
+    /// <summary>Runs an action: null when it worked, otherwise logs the error and returns the message to show.</summary>
+    protected string? Attempt(Action action, string fallback = DefaultFailure)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            action();
+            return null;
+        }
+        catch (Exception e)
+        {
+            LogService.Error($"{GetType().Name}: {fallback}", e);
+            return UserMessages.For(e, fallback);
+        }
+    }
+
+    /// <summary>
+    /// <see cref="Attempt"/> plus a toast titled <paramref name="title"/>: always on failure, and on success when
+    /// <paramref name="success"/> gives the message. True when the action worked.
+    /// </summary>
+    protected bool Try(string title, Action action, string? success = null)
+    {
+        if (Attempt(action) is { } failure)
+        {
+            NotifyUser(title, failure, success: false);
+            return false;
+        }
+
+        if (success is not null) NotifyUser(title, success);
+        return true;
+    }
 }
