@@ -42,7 +42,7 @@
                         <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Shortcode" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
                                    Text="{Binding Shortcode, TargetNullValue='—'}" />
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Test Status" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Site Test Status" />
                         <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
                                    Text="{Binding TestStatus, TargetNullValue='—'}" />
                         <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Primary Physicist" />
@@ -145,7 +145,7 @@
                                 ToolTip.Tip="Add, edit or delete the site's contacts" Command="{Binding ManageContactsCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Contact" />
-                                <TextBlock Text="Edit" />
+                                <TextBlock Text="Manage" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -162,10 +162,14 @@
                         <LucideIcon Grid.Row="1" Grid.Column="0" Kind="Mail" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
                         <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="Secondary"
+                                             TextTrimming="CharacterEllipsis"
+                                             ToolTip.Tip="{Binding PrimaryContact.Email}"
                                              Text="{Binding PrimaryContact.Email, TargetNullValue='—'}" />
                         <LucideIcon Grid.Row="2" Grid.Column="0" Kind="Phone" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
                         <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="Secondary"
+                                             TextTrimming="CharacterEllipsis"
+                                             ToolTip.Tip="{Binding PrimaryContact.Phone}"
                                              Text="{Binding PrimaryContact.Phone, TargetNullValue='—'}" />
                         <TextBlock Grid.Row="3" Grid.Column="1" Classes="Hint" Text="{Binding OtherContactsText}" />
                     </Grid>
@@ -188,12 +192,16 @@
                                      Text="{Binding SiteFilterString, Mode=TwoWay}"
                                      PlaceholderText="Filter by name, shortcode, facility or state">
                                 <TextBox.InnerRightContent>
-                                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                              Opacity="0.6" Width="14" Margin="0,0,10,0"
-                                              IsVisible="{Binding !IsFiltering}" />
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline IconButton"
+                                        ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
+                                        IsEnabled="{Binding FacilitySelected}"
+                                        Command="{Binding PlanSiteVisitCommand}">
+                                    <LucideIcon Kind="CalendarCheck" />
+                                </Button>
                                 <Button Classes="Outline IconButton" ToolTip.Tip="Add new site"
                                         Command="{Binding AddNewSiteCommand}">
                                     <LucideIcon Kind="Plus" />
@@ -207,12 +215,6 @@
                                         IsEnabled="{Binding FacilitySelected}"
                                         Command="{Binding DeleteSelectedSiteCommand}">
                                     <LucideIcon Kind="Trash" />
-                                </Button>
-                                <Button Classes="Outline IconButton"
-                                        ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
-                                        IsEnabled="{Binding FacilitySelected}"
-                                        Command="{Binding PlanSiteVisitCommand}">
-                                    <LucideIcon Kind="CalendarCheck" />
                                 </Button>
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Reload from database"
                                         Command="{Binding LoadSourceCommand}">
@@ -246,9 +248,7 @@
                                      PlaceholderText="Filter by modality, make, model or serial"
                                      IsEnabled="{Binding FacilitySelected}">
                                 <TextBox.InnerRightContent>
-                                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                              Opacity="0.6" Width="14" Margin="0,0,10,0"
-                                              IsVisible="{Binding !IsUnitFiltering}" />
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsUnitFiltering}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -319,7 +319,7 @@
 
                                 <ScrollViewer IsVisible="{Binding UnitSelected}"
                                               HorizontalScrollBarVisibility="Disabled">
-                                    <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,4,4">
+                                    <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource UnitTabInset}">
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}">
                                             <Border Grid.Column="0" Classes="PhotoFrame"
                                                     Width="{DynamicResource PhotoSize}"
@@ -336,10 +336,9 @@
 
                                             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
                                                 <StackPanel Spacing="4">
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <TextBlock Classes="Title" Text="{Binding SelectedUnitMake}" />
-                                                        <TextBlock Classes="Title" Text="{Binding SelectedUnitModel}" />
-                                                    </StackPanel>
+                                                    <TextBlock Classes="Title" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding SelectedUnitMake}" /><Run Text=" " /><Run Text="{Binding SelectedUnitModel}" />
+                                                    </TextBlock>
                                                     <TextBlock Classes="Secondary" Text="{Binding SelectedUnitModality}" />
                                                 </StackPanel>
 
@@ -399,7 +398,7 @@
                             </Grid>
                         </TabItem>
 
-                        <TabItem Header="Testing">
+                        <TabItem Header="Test Results">
                             <views:UnitTestingPanel DataContext="{Binding Testing}" />
                         </TabItem>
 
@@ -412,7 +411,7 @@
                         </TabItem>
 
                         <TabItem Header="Reports">
-                            <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+                            <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
                                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
                                       IsVisible="{Binding UnitSelected}">
                                     <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
@@ -427,7 +426,7 @@
                                                 Command="{Binding ViewReportCommand}">
                                             <StackPanel Classes="ButtonContent">
                                                 <LucideIcon Kind="Eye" />
-                                                <TextBlock Text="View" />
+                                                <TextBlock Text="View Report" />
                                             </StackPanel>
                                         </Button>
                                         <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report"
