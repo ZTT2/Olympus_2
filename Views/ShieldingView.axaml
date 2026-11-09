@@ -31,7 +31,7 @@
 
                 <!-- Site -->
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">
-                    <StackPanel Spacing="4">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="GroupLabel" Text="SITE" />
                         <TextBlock Classes="Title" Text="{Binding SiteName}" />
                         <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SiteAddress}" />
@@ -68,7 +68,7 @@
                     <TextBlock Classes="Secondary" IsVisible="{Binding !UnitSelected}"
                                Text="No unit selected" />
                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding UnitSelected}">
-                        <StackPanel Spacing="4">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="Title" Text="{Binding SelectedUnitTitle}" />
                             <TextBlock Classes="Secondary" Text="{Binding SelectedUnitModality}" />
                         </StackPanel>
@@ -132,6 +132,10 @@
                         </Grid>
                     </Border>
                     <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoSitesMatch}">
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Text="No sites match the filter" />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -153,6 +157,10 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                IsVisible="{Binding !FacilitySelected}"
                                Text="Select a site to list its units" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowEmptyUnits}">
+                        <LucideIcon Kind="Monitor" />
+                        <TextBlock Text="{Binding EmptyUnitsText}" />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -197,13 +205,9 @@
                                IsVisible="{Binding !UnitSelected}"
                                Text="Select a unit to see its shielding designs" />
 
-                    <StackPanel Grid.Row="1" Spacing="12"
-                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                IsVisible="{Binding ShowEmptyDesigns}">
-                        <LucideIcon Kind="ShieldHalf" Size="40" HorizontalAlignment="Center"
-                                    Foreground="{DynamicResource MutedColor}" />
-                        <TextBlock Classes="Secondary" HorizontalAlignment="Center"
-                                   Text="No shielding designs for this unit" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowEmptyDesigns}">
+                        <LucideIcon Kind="ShieldHalf" />
+                        <TextBlock Text="No shielding designs for this unit" />
                         <Button Classes="Primary" HorizontalAlignment="Center"
                                 Command="{Binding NewDesignCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -250,12 +254,14 @@
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding DesignSelected}"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
-                            <StackPanel Spacing="4">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="Title" Text="{Binding DesignName}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="Secondary" Text="{Binding DesignRevision}" />
                                     <TextBlock Classes="Secondary" Text="·" />
-                                    <TextBlock Classes="Secondary" Text="{Binding DesignStatus, TargetNullValue='No status'}" />
+                                    <Border Classes="StatusBadge Neutral" Classes.Accent="{Binding DesignIsApproved}">
+                                        <TextBlock Text="{Binding DesignStatus, TargetNullValue='No status'}" />
+                                    </Border>
                                 </StackPanel>
                             </StackPanel>
 
@@ -270,6 +276,7 @@
                                             <LucideIcon Kind="Plus" />
                                         </Button>
                                         <Button Classes="Outline IconButton" ToolTip.Tip="Open the selected verification"
+                                                IsEnabled="{Binding VerificationSelected}"
                                                 Command="{Binding OpenVerificationCommand}">
                                             <LucideIcon Kind="FolderOpen" />
                                         </Button>
@@ -285,7 +292,7 @@
                                 <TextBlock Classes="Hint" IsVisible="{Binding ShowNoVerificationsHint}"
                                            Text="No verifications yet. Use + to survey the installed barriers against this design." />
                                 <ListBox ItemsSource="{Binding VerificationList}" SelectedItem="{Binding SelectedVerification}"
-                                         IsVisible="{Binding HasVerifications}" MaxHeight="240"
+                                         IsVisible="{Binding HasVerifications}"
                                          DoubleTapped="OnVerificationDoubleTapped">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:VerificationListRow">
@@ -299,7 +306,10 @@
                                                     </TextBlock>
                                                     <TextBlock Classes="Hint" Text="{Binding MethodText}" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Text="{Binding StatusText}" />
+                                                <Border Grid.Column="2" Classes="StatusBadge Neutral" Classes.Accent="{Binding StatusIsFinal}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding StatusText}" />
+                                                </Border>
                                             </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
@@ -339,8 +349,13 @@
                                 <ItemsControl ItemsSource="{Binding DesignBarriers}" IsVisible="{Binding HasDesignBarriers}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:ShieldingBarrier">
+<<<<<<< HEAD
                                             <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,8">
                                                 <StackPanel Spacing="4">
+=======
+                                            <Border Classes="PhotoFrame" Padding="{DynamicResource PanelHeaderPadding}" Margin="0,0,0,8">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+>>>>>>> origin/master
                                                     <Grid ColumnDefinitions="*,Auto">
                                                         <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding Name}" />
                                                         <TextBlock Grid.Column="1" Classes="Hint"
@@ -358,7 +373,7 @@
 
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="GroupLabel" Text="NOTES" />
-                                <Border Classes="PhotoFrame" Padding="16" MinHeight="80">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource PanelPadding}" MinHeight="80">
                                     <TextBlock Classes="Body"
                                                Text="{Binding DesignNotes, TargetNullValue='No notes recorded.'}" />
                                 </Border>

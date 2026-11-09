@@ -126,7 +126,12 @@ public partial class VerificationPointViewModel : ObservableObject
     }
 
     public IBrush ResultBrush => FloorplanMarkerRenderer.BrushFor(State);
-    partial void OnStateChanged(FloorplanMarkerState value) => OnPropertyChanged(nameof(ResultBrush));
+    public IBrush ResultForegroundBrush => FloorplanMarkerRenderer.ForegroundFor(State);
+    partial void OnStateChanged(FloorplanMarkerState value)
+    {
+        OnPropertyChanged(nameof(ResultBrush));
+        OnPropertyChanged(nameof(ResultForegroundBrush));
+    }
 
     public bool IsOnFloorplan => Point.X is not null && Point.Y is not null;
     public bool HasReadings => Point.OpenReading is not null || Point.ShieldedReading is not null;
