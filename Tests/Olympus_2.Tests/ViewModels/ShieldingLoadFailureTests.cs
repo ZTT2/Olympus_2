@@ -142,8 +142,7 @@ public class ShieldingLoadFailureTests
 
     /// <summary>Reloads the verifications the way the editor's success callback does, asking for one to be selected.</summary>
     private static void RefreshVerifications(ShieldingViewModel page, int designId, int? select) =>
-        typeof(ShieldingViewModel).GetMethod("RefreshVerifications", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-            .Invoke(page, new object?[] { designId, select });
+        page.RefreshVerifications(designId, select);
 
     private static (ShieldingViewModel Page, int Design, int First, int Second) OpenDesignWithTwoVerifications(TestDatabase db)
     {

@@ -58,8 +58,8 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
+            await page.AssetStorageRefresh;   // the refresh the page started on its own finishes first
             await page.RefreshAssetStorageAsync();
-            await Task.Delay(300); // the refresh the page started on its own finishes first
             Assert.False(page.Loading.HasError);
             Assert.Contains("Image series", page.AssetStorageText);
             var shown = page.AssetStorageText;

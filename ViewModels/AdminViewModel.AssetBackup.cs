@@ -82,8 +82,11 @@ public partial class AdminViewModel
             _loadingAssetBackup = false;
         }
         OnPropertyChanged(nameof(AssetBackupSummary));
-        _ = RefreshAssetStorageAsync();
+        AssetStorageRefresh = RefreshAssetStorageAsync();
     }
+
+    /// <summary>The storage refresh the page started on its own (tests wait on it instead of a delay).</summary>
+    internal Task AssetStorageRefresh { get; private set; } = Task.CompletedTask;
 
     /// <summary>Works out the storage used by image series and the whole asset folder (folder walk off the UI thread).</summary>
     public async Task RefreshAssetStorageAsync()

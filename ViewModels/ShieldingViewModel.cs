@@ -401,7 +401,7 @@ public partial class ShieldingViewModel : PageViewModel
         DesignGoals = DesignGoalSummary.For(design?.CalculationMethod);
     }
 
-    private void RefreshVerifications(int? designId, int? select = null)
+    internal void RefreshVerifications(int? designId, int? select = null)
     {
         if (designId != _verificationsDesignId)
         {

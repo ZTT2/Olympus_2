@@ -288,6 +288,36 @@ public class UnitTabsLoadFailureTests
     // ------------------------------------------------------------------ the unit editor
 
     [AvaloniaFact]
+    public void Unit_editor_still_saves_when_only_the_test_intervals_failed_to_load()
+    {
+        using var db = TestDatabase.Create();
+        SignInAsAdmin(db);
+        var siteId = TestingTestData.AddSite("Editor Site");
+        var model = TestingTestData.AddReferenceModel(ModalityGroup.CT, Modalities.CT, "GE", "Revolution");
+        var unit = TestingTestData.AddUnit(siteId, Modalities.CT, "GE", "Revolution", "CT-A", model);
+        var site = EquipmentManager.GetSite(siteId)!;
+        try
+        {
+            db.RenameTable("TestIntervals", "TestIntervals_x");
+            var editor = new UnitEditorViewModel(new ShadUI.DialogManager(), site, unit);
+            Assert.True(editor.Loading.HasError);      // the intervals read failed, and the dialog says so
+            Assert.True(editor.HasValidationMessage);
+
+            editor.Room = "Suite 9";
+            editor.SaveCommand.Execute(null);
+
+            var stored = EquipmentManager.GetUnit(unit.id!.Value)!;
+            Assert.Equal("Suite 9", stored.Room);      // nothing wrong would be stored, so the save goes through
+            Assert.Equal(model, stored.ReferenceModelID);
+            Assert.Equal(unit.TestIntervalMonths, stored.TestIntervalMonths);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void Unit_editor_refuses_to_save_without_its_reference_models()
     {
         using var db = TestDatabase.Create();

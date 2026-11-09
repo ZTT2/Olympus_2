@@ -37,10 +37,15 @@ public partial class UnitEditorViewModel : ViewModelBase
         _site = site;
         _existing = existing;
         if (referenceModels is not null) UseReferenceModels(referenceModels);
-        else _ = Loading.Run("reference models", () => ReferenceDataManager.GetReferenceModels(), models => UseReferenceModels(models));
+        else _ = Loading.Run("reference models", () => ReferenceDataManager.GetReferenceModels(), models =>
+        {
+            UseReferenceModels(models);
+            _referenceModelsLoaded = true;
+        });
+        if (referenceModels is not null) _referenceModelsLoaded = true;
         _ = Loading.Run("test intervals", () => TestSchedule.GetIntervals(), intervals => UseIntervals(intervals));
         RefreshIntervalChoices(existing?.TestIntervalMonths);
-        // The dialog has no banner: a read that failed is told to the user here, and Save refuses until it has worked.
+        // The dialog has no banner: a read that failed is told to the user here. Save refuses only without the reference models.
         if (Loading.HasError) ValidationMessage = ReadFailedMessage();
 
         if (existing is null) return;
@@ -58,6 +63,9 @@ public partial class UnitEditorViewModel : ViewModelBase
         Photo = ImageService.TryLoad(existing.PhotoPath);
         RefreshIntervalChoices(existing.TestIntervalMonths);
     }
+
+    // True once the reference models are in hand (passed in, or read). Without them Save would unlink the unit from its model.
+    private bool _referenceModelsLoaded;
 
     private string ReadFailedMessage() => $"{Loading.Error} Close this dialog and open it again.";
 
@@ -228,7 +236,7 @@ public partial class UnitEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        if (Loading.HasError)
+        if (!_referenceModelsLoaded)
         {
             // Without the reference models an older unit would be saved unlinked from its model.
             ValidationMessage = ReadFailedMessage();

@@ -35,14 +35,14 @@ public partial class ShieldingDesignEditorViewModel
             return;
         }
 
-        // ValidationMessage was cleared above, so null here (it worked) leaves it clear.
-        ValidationMessage = await AttemptAsync(async () =>
+        var failure = await AttemptAsync(async () =>
         {
             var path = await ExportService.SaveAsync(anchor, "Save Floorplan Image",
                 ExportService.DefaultFileName(_site, _unit, "Floorplan", CurrentRevision, ".png"),
                 ExportService.PngFile, () => Task.FromResult(png));
             if (path is not null) InfoMessage = $"Floorplan saved to {path}";
         }, "Could not save the floorplan image.");
+        if (failure is not null) ValidationMessage = failure;   // only on failure: a message set meanwhile stays
     }
 
     /// <summary>
@@ -62,7 +62,7 @@ public partial class ShieldingDesignEditorViewModel
                     ?? ExportService.ToPng(_storedImage);
         var data = new ShieldingReportData(_site, _unit, design, Floorplan.IsEmpty ? null : Floorplan, image);
 
-        ValidationMessage = await AttemptAsync(async () =>
+        var failure = await AttemptAsync(async () =>
         {
             try
             {
@@ -79,6 +79,7 @@ public partial class ShieldingDesignEditorViewModel
                 IsExporting = false;
             }
         }, "Could not create the report.");
+        if (failure is not null) ValidationMessage = failure;   // only on failure: a message set meanwhile stays
     }
 
     private int? CurrentRevision =>
