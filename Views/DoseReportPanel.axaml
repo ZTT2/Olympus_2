@@ -30,7 +30,7 @@
                 <ItemsControl ItemsSource="{Binding Results}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="sys:String">
-                            <TextBlock Classes="FieldValue" Margin="0,2" Text="{Binding}" />
+                            <TextBlock Classes="FieldValue" Margin="0,4" Text="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -40,7 +40,7 @@
                 <ItemsControl ItemsSource="{Binding Inputs}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="sys:String">
-                            <TextBlock Classes="Body" Margin="0,1" TextWrapping="Wrap" Text="{Binding}" />
+                            <TextBlock Classes="Body" Margin="0,4" TextWrapping="Wrap" Text="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -50,7 +50,7 @@
                 <ItemsControl ItemsSource="{Binding Steps}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="sys:String">
-                            <TextBlock Classes="Hint" Margin="0,1" TextWrapping="Wrap" Text="{Binding}" />
+                            <TextBlock Classes="Hint" Margin="0,4" TextWrapping="Wrap" Text="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

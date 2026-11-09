@@ -46,7 +46,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:StatTile">
-                                <Border Classes="Panel Padded" Margin="0,0,10,0">
+                                <Border Classes="Panel Padded" Margin="0,0,12,0">
                                     <StackPanel Spacing="4">
                                         <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                         <TextBlock Classes="TileValue" Text="{Binding Value}" />
@@ -91,7 +91,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="services:ChartKey">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                 <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                                 <TextBlock Classes="Hint" Text="{Binding Name}" />
                                             </StackPanel>

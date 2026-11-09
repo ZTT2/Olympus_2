@@ -155,7 +155,7 @@
                           ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
                         <LucideIcon Grid.Row="0" Grid.Column="0" Kind="User" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
-                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="1">
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="FieldValue" Text="{Binding PrimaryContact.Name}" />
                             <TextBlock Classes="Hint" Text="{Binding PrimaryContact.Role}" />
                         </StackPanel>

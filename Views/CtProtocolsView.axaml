@@ -30,7 +30,7 @@
                             <!-- Protocol and its ACR CTDIvol values -->
                             <Border Classes="PanelHeader">
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
-                                    <StackPanel Grid.Column="0" Spacing="2">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
                                         <TextBlock Classes="Hint" TextWrapping="Wrap">
                                             <Run Text="{Binding Patient}" />
@@ -38,11 +38,11 @@
                                             <Run Text="{Binding PhantomText}" />
                                         </TextBlock>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="FieldLabel" Text="ACR reference" />
                                         <TextBlock Classes="FieldValue" Text="{Binding ReferenceText}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="FieldLabel" Text="Pass/fail limit" />
                                         <TextBlock Classes="FieldValue" Text="{Binding PassFailText}" />
                                     </StackPanel>
@@ -108,7 +108,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:DetailRow">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}"
-                                                  Margin="0,3">
+                                                  Margin="0,4">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap"
                                                            Width="{DynamicResource DetailLabelWidth}"
                                                            Text="{Binding Label}" />

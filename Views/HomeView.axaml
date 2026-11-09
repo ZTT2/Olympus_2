@@ -293,7 +293,7 @@
                                IsOpen="{Binding IsSearchOpen}" IsLightDismissEnabled="True"
                                Width="{DynamicResource SearchBoxWidth}" MaxHeight="520">
                             <Border Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="6">
+                                    BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="8">
                                 <Grid RowDefinitions="Auto,*">
                                     <TextBlock Grid.Row="0" Classes="Hint" Margin="8" IsVisible="{Binding HasNoSearchResults}"
                                                Text="Nothing matches. Try a serial number, room, make or site name." />

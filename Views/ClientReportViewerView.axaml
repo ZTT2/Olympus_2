@@ -158,7 +158,7 @@
                           ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
                         <LucideIcon Grid.Row="0" Grid.Column="0" Kind="User" Size="16"
                                     Foreground="{DynamicResource MutedColor}" />
-                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="1">
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="FieldValue" Text="{Binding PrimaryContact.Name}" />
                             <TextBlock Classes="Hint" Text="{Binding PrimaryContact.Role}" />
                         </StackPanel>
@@ -205,7 +205,7 @@
                         </Grid>
                     </Border>
                     <Grid Grid.Row="1" RowDefinitions="Auto,*">
-                        <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap" Margin="16,10,16,4"
+                        <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap" Margin="16,8,16,4"
                                    Text="{Binding ScopeText}" />
                         <TreeDataGrid Grid.Row="1"
                                       Name="SiteDataGrid"
@@ -269,7 +269,7 @@
                         <ListBox Grid.Row="1" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="svc:DoseReportDisplay">
-                                    <StackPanel Spacing="2" Margin="0,4">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
                                         <TextBlock Classes="FieldValue" Text="{Binding Title}" />
                                         <TextBlock Classes="Hint" Text="{Binding PatientText}" />
                                         <TextBlock Classes="Hint" Text="{Binding ResultSummary}" />
@@ -304,7 +304,7 @@
                                IsVisible="{Binding !HasSelectedDoseReport}" Text="Select a report to see it" />
                     <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
                     <Panel Grid.Row="1" IsVisible="{Binding HasSelectedDoseReport}">
-                        <views:DoseReportPanel Margin="20" DataContext="{Binding SelectedDoseReport}" />
+                        <views:DoseReportPanel Margin="{DynamicResource PanelPadding}" DataContext="{Binding SelectedDoseReport}" />
                     </Panel>
                 </Grid>
             </Border>
