@@ -37,6 +37,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     private ShieldingVerification _v;
     private List<TestInstrument> _inventory = new();
     private bool _loading;
+    private bool _opened;
     private bool _suppressSelection;
     private readonly bool _nuclearMedicine;
     private readonly VerificationSectionContext _context;
@@ -71,8 +72,10 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         };
         _context = new VerificationSectionContext(() => _v, Guid.NewGuid().ToString("N"), () => Changed(), () => IsReadOnly);
         IsNew = existing is null;
+        _ = new WeakThemeSubscription<ShieldingVerificationEditorViewModel>(this, editor => editor.RefreshThemeBrushes());
         LoadInventory();
         Load(_v);
+        _opened = true;
     }
 
     // ------------------------------------------------------------------ dialog, context and state
@@ -239,6 +242,17 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     public Avalonia.Media.IBrush OverallBrush => FloorplanMarkerRenderer.BrushFor(OverallState);
     public Avalonia.Media.IBrush OverallForegroundBrush => FloorplanMarkerRenderer.ForegroundFor(OverallState);
 
+    /// <summary>
+    ///     The result brushes are read from the theme when a binding evaluates them, and nothing else tells the bindings
+    ///     that the theme changed: re-raise them here and on the rows. The subscription is weak, so a closed editor is not kept alive.
+    /// </summary>
+    private void RefreshThemeBrushes()
+    {
+        OnPropertyChanged(nameof(OverallBrush));
+        OnPropertyChanged(nameof(OverallForegroundBrush));
+        foreach (var barrier in Barriers) barrier.RefreshThemeBrushes();
+    }
+
     /// <summary>The check energy every lead equivalent is quoted at, or why there isn't one yet.</summary>
     [ObservableProperty] private string? _energyText;
 
@@ -255,6 +269,11 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
             SelectedCheckSource = CheckSources.FirstOrDefault(s => s.Id == _v.SourceInstrumentId);
             SelectedMeter = Meters.FirstOrDefault(m => m.Id == _v.MeterInstrumentId);
             _suppressSelection = false;
+            // The planner and the instrument texts were built from the previous inventory (empty when the first load failed).
+            // Not while the constructor runs: Load follows it and does the same.
+            if (!_opened) return;
+            UpdateInstrumentTexts();
+            UpdatePlanner();
         });
     }
 

@@ -172,6 +172,7 @@ public partial class PhotoListViewModel : ObservableObject
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
+                LogService.Warn($"Could not import the photo {path}", e);
                 problems.Add(e.Message);
             }
         }
@@ -281,6 +282,9 @@ public partial class InspectionItemViewModel : ObservableObject
         _ => FloorplanMarkerRenderer.PendingBrush
     };
 
+    /// <summary>The theme changed: bindings read <see cref="ResultBrush"/> again.</summary>
+    public void RefreshThemeBrushes() => OnPropertyChanged(nameof(ResultBrush));
+
     partial void OnResultChoiceChanged(string value)
     {
         Item.Result = SectionChoices.FromChoice(value);
@@ -365,6 +369,12 @@ public partial class BarrierInspectionViewModel : ObservableObject
     {
         foreach (var item in Items) item.RefreshHint();
         if (!_loading) _context.Changed();
+    }
+
+    /// <summary>The theme changed: the items' result brushes are read again.</summary>
+    public void RefreshThemeBrushes()
+    {
+        foreach (var item in Items) item.RefreshThemeBrushes();
     }
 
     /// <summary>Items with an answer or a note (what is stored).</summary>
