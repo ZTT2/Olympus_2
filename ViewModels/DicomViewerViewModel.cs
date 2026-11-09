@@ -44,6 +44,9 @@ public sealed partial class ImportedSeriesItem : ObservableObject
     public string WarningText { get; }
     public bool HasWarnings => WarningText.Length > 0;
 
+    /// <summary>The series row's tooltip: the warning text, if any, then how to open the series.</summary>
+    public string Tip => HasWarnings ? $"{WarningText}\nDrag onto a pane, or double-click" : "Drag onto a pane, or double-click";
+
     [ObservableProperty] private Bitmap? _thumbnail;
 }
 

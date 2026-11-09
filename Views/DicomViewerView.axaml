@@ -46,7 +46,7 @@
                          DoubleTapped="OnSeriesDoubleTapped">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ImportedSeriesItem">
-                            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding WarningText}">
+                            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding Tip}">
                                 <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
                                     <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
                                 </Border>
