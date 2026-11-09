@@ -35,13 +35,17 @@ public partial class AdminViewModel
         IsWorkingOnDemoData = true;
         try
         {
-            var result = await Task.Run(() => DemoDataService.Add());
-            Notify("Demonstration data", result.Message, success: result.Units > 0);
+            // Attempt runs on the thread pool with the work, as Task.Run did; the toast and the reload stay on this thread.
+            DemoDataResult? result = null;
+            var failure = await Task.Run(() => Attempt(() => result = DemoDataService.Add(), "Could not add the demonstration data."));
+            if (failure is not null)
+            {
+                NotifyUser("Demonstration data", failure, success: false);
+                return;
+            }
+
+            NotifyUser("Demonstration data", result!.Message, success: result.Units > 0);
             LoadSystemInfo();
-        }
-        catch (Exception e)
-        {
-            Notify("Demonstration data", $"Could not add the demonstration data: {e.Message}", success: false);
         }
         finally
         {
@@ -72,13 +76,16 @@ public partial class AdminViewModel
         IsWorkingOnDemoData = true;
         try
         {
-            var result = await Task.Run(() => DemoDataService.Remove());
-            Notify("Demonstration data", result.Message);
+            DemoDataResult? result = null;
+            var failure = await Task.Run(() => Attempt(() => result = DemoDataService.Remove(), "Could not remove the demonstration data."));
+            if (failure is not null)
+            {
+                NotifyUser("Demonstration data", failure, success: false);
+                return;
+            }
+
+            NotifyUser("Demonstration data", result!.Message);
             LoadSystemInfo();
-        }
-        catch (Exception e)
-        {
-            Notify("Demonstration data", $"Could not remove the demonstration data: {e.Message}", success: false);
         }
         finally
         {
@@ -92,10 +99,6 @@ public partial class AdminViewModel
     /// <summary>Writes a consistent copy of the current database to <paramref name="path"/> (replacing it).</summary>
     public static void BackupTo(string path) => BackupService.BackupTo(path);
 
-    private void Notify(string title, string message, bool success = true)
-    {
-        var toast = Toast.CreateToast(title).WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
-    }
+    // The other Admin partial files (AssetBackup, PracticeBrand) still call Notify; they are another task's.
+    private void Notify(string title, string message, bool success = true) => NotifyUser(title, message, success);
 }

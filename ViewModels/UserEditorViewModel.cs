@@ -44,7 +44,7 @@ public partial class UserEditorViewModel : ViewModelBase
     // ------------------------------------------------------------- client sites
 
     /// <summary>Every site, ticked when the account may view it (used for client accounts).</summary>
-    public ObservableCollection<SiteChoice> SiteChoices { get; } = new();
+    public BulkObservableCollection<SiteChoice> SiteChoices { get; } = new();
 
     public bool IsClient => AccessLevels.FromName(AccessLevelName) == AccessLevels.Client;
     public bool HasSiteChoices => SiteChoices.Count > 0;
@@ -57,17 +57,10 @@ public partial class UserEditorViewModel : ViewModelBase
 
     private void LoadSiteChoices(int? userId)
     {
-        try
-        {
-            var assigned = ClientAccess.GetSiteIds(userId);
-            foreach (var site in EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
-                if (site.SiteID is { } id)
-                    SiteChoices.Add(new SiteChoice(site, assigned.Contains(id)));
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load sites for the account editor: {e.Message}");
-        }
+        _ = Loading.Run("the sites", () => (Assigned: ClientAccess.GetSiteIds(userId), Sites: EquipmentManager.GetSites()), data =>
+            SiteChoices.ReplaceAll(data.Sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Where(s => s.SiteID is not null)
+                .Select(s => new SiteChoice(s, data.Assigned.Contains(s.SiteID!.Value)))));
     }
 
     [RelayCommand]
@@ -141,7 +134,7 @@ public partial class UserEditorViewModel : ViewModelBase
         user.OfficeNumber = Blank(Office);
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
 
-        try
+        ValidationMessage = Attempt(() =>
         {
             if (IsNew)
             {
@@ -156,17 +149,8 @@ public partial class UserEditorViewModel : ViewModelBase
             // Only client accounts are limited to sites; other accounts see everything, so clear any old list.
             ClientAccess.SetSites(user.UserId,
                 IsClient ? SiteChoices.Where(c => c.IsSelected).Select(c => c.SiteId) : Array.Empty<int>());
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            ValidationMessage = e.Message;
-            return;
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = $"Could not save the account: {e.Message}";
-            return;
-        }
+        }, "Could not save the account.");
+        if (ValidationMessage is not null) return;
 
         Result = user;
         _dialog.Close(this, new CloseDialogOptions { Success = true });

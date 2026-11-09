@@ -27,6 +27,8 @@ public partial class AdminViewModel : PageViewModel
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
 
+    protected override ToastManager? Toasts => Toast;
+
     public AdminViewModel()
     {
         Dialog = new DialogManager();
@@ -71,10 +73,10 @@ public partial class AdminViewModel : PageViewModel
 
     // ------------------------------------------------------------- users
 
-    public ObservableCollection<User> Users { get; } = new();
+    public BulkObservableCollection<User> Users { get; } = new();
 
     /// <summary>The accounts that match <see cref="UserFilter"/>; the accounts grid shows these.</summary>
-    public ObservableCollection<User> VisibleUsers { get; } = new();
+    public BulkObservableCollection<User> VisibleUsers { get; } = new();
 
     [ObservableProperty] private string? _userFilter;
 
@@ -84,11 +86,7 @@ public partial class AdminViewModel : PageViewModel
     {
         var selected = SelectedUser;
         var filter = UserFilter?.Trim();
-        VisibleUsers.Clear();
-        foreach (var u in Users)
-        {
-            if (string.IsNullOrEmpty(filter) || UserMatches(u, filter)) VisibleUsers.Add(u);
-        }
+        VisibleUsers.ReplaceAll(Users.Where(u => string.IsNullOrEmpty(filter) || UserMatches(u, filter)));
 
         Select(selected);
     }
@@ -137,56 +135,51 @@ public partial class AdminViewModel : PageViewModel
     public void Refresh()
     {
         if (!IsAuthorised) return;
-        var selectedId = SelectedUser?.UserId;
-        try
-        {
-            _clientSiteCounts = ClientAccess.CountSitesByUser();
-            Users.Clear();
-            foreach (var u in UserManager.GetUsers()) Users.Add(u);
-        }
-        catch (Exception e)
-        {
-            Notify("Administration", $"Could not load accounts: {e.Message}", success: false);
-        }
-
-        var admins = Users.Count(u => u.IsAdministrator);
-        UserSummary = $"{Users.Count} account{(Users.Count == 1 ? "" : "s")} · {admins} administrator{(admins == 1 ? "" : "s")}";
-        ApplyUserFilter();
-        Select(Users.FirstOrDefault(u => u.UserId == selectedId));
+        LoadAccounts();
         LoadSystemInfo();
         LoadBackups();
         LoadIntervals();
     }
 
+    private void LoadAccounts()
+    {
+        _ = Loading.Run("the accounts",
+            () => (Users: UserManager.GetUsers(), SiteCounts: ClientAccess.CountSitesByUser()),
+            data =>
+            {
+                var selectedId = SelectedUser?.UserId;
+                _clientSiteCounts = data.SiteCounts;
+                Users.ReplaceAll(data.Users);
+                var admins = Users.Count(u => u.IsAdministrator);
+                UserSummary = $"{Users.Count} account{(Users.Count == 1 ? "" : "s")} · {admins} administrator{(admins == 1 ? "" : "s")}";
+                ApplyUserFilter();
+                Select(Users.FirstOrDefault(u => u.UserId == selectedId));
+            });
+    }
+
     private void LoadSystemInfo()
     {
-        try
-        {
-            var info = new FileInfo(DatabasePath);
-            DatabaseSize = info.Exists ? FormatSize(info.Length) : "Not created yet";
-        }
-        catch (Exception)
-        {
-            DatabaseSize = "—";
-        }
-
-        var counts = new List<SystemCount>();
-        try
-        {
-            foreach (var (label, table) in new[]
-                     {
-                         ("Sites", "Sites"), ("Units", "Units"), ("Shielding designs", "ShieldingDesigns"),
-                         ("Reference unit models", "ReferenceUnitModels"), ("Resources", "Resources"), ("Test sessions", "TestSessions"),
-                         ("User accounts", "Users")
-                     })
-                counts.Add(new SystemCount(label, CountRows(table)));
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not read database counts: {e.Message}");
-        }
-
-        Counts = counts;
+        var databasePath = DatabasePath;
+        _ = Loading.Run("the database information",
+            () =>
+            {
+                var info = new FileInfo(databasePath);
+                var size = info.Exists ? FormatSize(info.Length) : "Not created yet";
+                var counts = new List<SystemCount>();
+                foreach (var (label, table) in new[]
+                         {
+                             ("Sites", "Sites"), ("Units", "Units"), ("Shielding designs", "ShieldingDesigns"),
+                             ("Reference models", "ReferenceUnitModels"), ("Resources", "Resources"), ("Test sessions", "TestSessions"),
+                             ("User accounts", "Users")
+                         })
+                    counts.Add(new SystemCount(label, CountRows(table)));
+                return (Size: size, Counts: counts);
+            },
+            info =>
+            {
+                DatabaseSize = info.Size;
+                Counts = info.Counts;
+            });
     }
 
     // "—" when the table isn't there yet or can't be counted right now (busy or damaged), so one table never hides the rest.
@@ -203,7 +196,7 @@ public partial class AdminViewModel : PageViewModel
     private void Select(User? user)
     {
         if (user is null) return;
-        try
+        _ = Attempt(() =>
         {
             for (var i = 0; i < UserSource.Rows.Count; i++)
             {
@@ -211,11 +204,7 @@ public partial class AdminViewModel : PageViewModel
                 UserSource.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(i);
                 return;
             }
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not select the account: {e.Message}");
-        }
+        }, "Could not select the account.");
     }
 
     // ------------------------------------------------------------- user commands
@@ -238,7 +227,7 @@ public partial class AdminViewModel : PageViewModel
             {
                 Refresh();
                 if (editor.Result is { } saved) Select(Users.FirstOrDefault(u => u.UserId == saved.UserId));
-                Notify("Administration", existing is null ? "Account created" : "Account saved");
+                NotifyUser("Administration", existing is null ? "Account created" : "Account saved");
                 // Editing your own account changes the name shown in the sidebar.
                 if (editor.Result?.UserId is { } id && id == GlobalConfig.currentUser?.UserId)
                     UserAuthentication.NotifyCurrentUserUpdated();
@@ -253,7 +242,7 @@ public partial class AdminViewModel : PageViewModel
         var vm = new SetPasswordViewModel(Dialog, user);
         Dialog.CreateDialog(vm)
             .Dismissible()
-            .WithSuccessCallback(_ => Notify("Administration", $"Password changed for {user.Username}"))
+            .WithSuccessCallback(_ => NotifyUser("Administration", $"Password changed for {user.Username}"))
             .Show();
     }
 
@@ -265,16 +254,9 @@ public partial class AdminViewModel : PageViewModel
                 $"{user.DisplayName} will no longer be able to sign in. Their shielding designs and other records are kept.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
-                    {
-                        UserManager.DeleteUser(user.UserId, GlobalConfig.currentUser?.UserId);
+                    if (Try("Administration", () => UserManager.DeleteUser(user.UserId, GlobalConfig.currentUser?.UserId),
+                            "Account deleted", "Could not delete the account."))
                         Refresh();
-                        Notify("Administration", "Account deleted");
-                    }
-                    catch (Exception e)
-                    {
-                        Notify("Administration", e.Message, success: false);
-                    }
 
                     Dialog.Close(true);
                 },
@@ -290,7 +272,7 @@ public partial class AdminViewModel : PageViewModel
     private async Task OpenDataFolder(Control? anchor)
     {
         if (!await LauncherService.OpenFolderAsync(anchor, DataFolder))
-            Notify("Administration", "The data folder could not be opened.", success: false);
+            NotifyUser("Administration", "The data folder could not be opened.", success: false);
     }
 
     /// <summary>Copies the live database to a file you choose, using SQLite's online backup (safe while in use).</summary>
@@ -307,46 +289,24 @@ public partial class AdminViewModel : PageViewModel
         });
         if (file?.TryGetLocalPath() is not { } path) return;
 
-        try
-        {
-            BackupTo(path);
-            Notify("Administration", $"Database backed up to {Path.GetFileName(path)}");
-        }
-        catch (Exception e)
-        {
-            Notify("Administration", $"Backup failed: {e.Message}", success: false);
-        }
+        _ = Try("Administration", () => BackupTo(path), $"Database backed up to {Path.GetFileName(path)}", "Backup failed.");
     }
 
     // ------------------------------------------------------------- test intervals
 
     /// <summary>Each modality's standard test interval (a unit can override it in the unit editor).</summary>
-    public ObservableCollection<ModalityIntervalRow> Intervals { get; } = new();
+    public BulkObservableCollection<ModalityIntervalRow> Intervals { get; } = new();
 
     private void LoadIntervals()
     {
-        Intervals.Clear();
-        try
-        {
-            foreach (var (modality, months) in TestSchedule.GetIntervals().OrderBy(i => Array.IndexOf(Modalities.All, i.Key)))
-                Intervals.Add(new ModalityIntervalRow(modality, months, OnIntervalChanged));
-        }
-        catch (Exception e)
-        {
-            Notify("Test intervals", $"Could not load the test intervals: {e.Message}", success: false);
-        }
+        _ = Loading.Run("the test intervals", () => TestSchedule.GetIntervals(),
+            intervals => Intervals.ReplaceAll(intervals.OrderBy(i => Array.IndexOf(Modalities.All, i.Key))
+                .Select(i => new ModalityIntervalRow(i.Key, i.Value, OnIntervalChanged))));
     }
 
     private void OnIntervalChanged(ModalityIntervalRow row, int months)
     {
-        try
-        {
-            TestSchedule.SetInterval(row.Modality, months);
-            Notify("Test intervals", $"{row.Modality}: {TestSchedule.IntervalText(months).ToLower(CultureInfo.CurrentCulture)}");
-        }
-        catch (Exception e)
-        {
-            Notify("Test intervals", $"Could not save the interval: {e.Message}", success: false);
-        }
+        _ = Try("Test intervals", () => TestSchedule.SetInterval(row.Modality, months),
+            $"{row.Modality}: {TestSchedule.IntervalText(months).ToLower(CultureInfo.CurrentCulture)}", "Could not save the interval.");
     }
 }

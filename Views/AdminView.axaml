@@ -3,15 +3,17 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:AdminViewModel"
              x:Class="Olympus_2.Views.AdminView">
 
-    <Grid>
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
         <!-- Shown only if someone without administrator access reaches this page -->
-        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <StackPanel Grid.Row="1" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
                     IsVisible="{Binding !IsAuthorised}">
             <LucideIcon Kind="Lock" Size="40" HorizontalAlignment="Center"
                         Foreground="{DynamicResource MutedColor}" />
@@ -19,7 +21,7 @@
                        Text="Administration is only available to administrator accounts." />
         </StackPanel>
 
-        <Grid ColumnDefinitions="7*,4*" ColumnSpacing="{DynamicResource SpaceLg}"
+        <Grid Grid.Row="1" ColumnDefinitions="7*,4*" ColumnSpacing="{DynamicResource SpaceLg}"
               IsVisible="{Binding IsAuthorised}">
 
             <!-- ================= Accounts ================= -->
@@ -398,7 +400,7 @@
             </ScrollViewer>
         </Grid>
 
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>
