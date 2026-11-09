@@ -209,7 +209,7 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
     public void A_new_database_is_not_backed_up()
     {
         var before = BackupService.GetBackups().Count(b => b.FileName.StartsWith(SyncStore.PreUpgradePrefix));
-        using var db = TestDatabase.Create(includeSuites: true);
+        using var db = TestDatabase.Create(includeSuites: true, fromEmpty: true);
         Assert.Equal(before, BackupService.GetBackups().Count(b => b.FileName.StartsWith(SyncStore.PreUpgradePrefix)));
     }
 
@@ -229,7 +229,7 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
         }
 
         HashSet<string> fresh;
-        using (var created = TestDatabase.Create(includeSuites: true))
+        using (var created = TestDatabase.Create(includeSuites: true, fromEmpty: true))
         using (var c = created.Open())
             fresh = Dump(c);
 

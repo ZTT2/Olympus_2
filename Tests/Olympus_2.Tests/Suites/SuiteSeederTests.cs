@@ -21,7 +21,7 @@ public class SuiteSeederTests
     [Fact]
     public void A_fresh_database_gets_the_tables_the_columns_and_the_seed()
     {
-        using var db = TestDatabase.Create(includeSuites: true);
+        using var db = TestDatabase.Create(includeSuites: true, fromEmpty: true);
         foreach (var table in new[] { "TestSuites", "TestSuiteVersions", "Releases", "ReleaseItems", "UserReleasePins", "AppSettings" })
             Assert.True(HasTable(db, table), table);
         foreach (var column in new[] { "SuiteVersionID", "ReleaseID", "OverrideMake", "OverrideModel", "AssignmentSource", "ReportTemplate" })
