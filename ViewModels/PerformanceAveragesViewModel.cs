@@ -17,59 +17,93 @@ public sealed record StatTile(string Label, string Value, string Caption);
 /// The Performance Averages tab of a reference model: read-only, tabulated from the completed tests of
 /// every unit of the same make and model at every site (<see cref="PerformanceAverages"/>).
 /// </summary>
-public sealed class PerformanceAveragesViewModel
+public sealed class PerformanceAveragesViewModel : ViewModelBase
 {
-    private PerformanceAveragesViewModel(PerformanceSummary? summary, string? emptyMessage)
-    {
-        Summary = summary;
-        EmptyMessage = emptyMessage ?? string.Empty;
-        if (summary is null) return;
+    private const string What = "the averages";
+    private readonly string _modality;
+    private readonly string? _make;
+    private readonly string? _model;
+    private readonly int? _referenceModelId;
 
-        var c = CultureInfo.CurrentCulture;
-        Tiles = new[]
-        {
-            new StatTile("Units", summary.UnitCount.ToString(c),
-                $"At {summary.SiteCount} {Plural(summary.SiteCount, "site")}"),
-            new StatTile("Units tested", summary.UnitsWithResults.ToString(c), "With completed tests"),
-            new StatTile("Test sessions", summary.SessionCount.ToString(c), "Completed, all years"),
-            new StatTile("Results within limits",
-                summary.OverallPassRate is { } p ? (p * 100).ToString("0", c) + " %" : "—", "All tests")
-        };
-        Metrics = summary.Metrics;
-        BuildTrendChart(summary);
-        BuildPassRateChart(summary);
+    private PerformanceAveragesViewModel(string modality, string? make, string? model, int? referenceModelId)
+    {
+        _modality = modality;
+        _make = make;
+        _model = model;
+        _referenceModelId = referenceModelId;
     }
 
     /// <summary>Tabulates a reference model (make and model are needed to find matching units).</summary>
     public static PerformanceAveragesViewModel For(string modality, string? make, string? model, int? referenceModelId = null)
     {
-        if (referenceModelId is null && (string.IsNullOrWhiteSpace(make) || string.IsNullOrWhiteSpace(model)))
-            return new PerformanceAveragesViewModel(null, "Enter the make and model to see the averages for matching units.");
-
-        PerformanceSummary summary;
-        try
-        {
-            summary = PerformanceAverages.Tabulate(modality, referenceModelId, make, model);
-        }
-        catch (Exception e)
-        {
-            return new PerformanceAveragesViewModel(null, $"The averages could not be worked out: {e.Message}");
-        }
-
-        if (summary.UnitCount == 0)
-            return new PerformanceAveragesViewModel(null,
-                "No units of this make and model are in the Equipment Manager yet. Averages appear once units are added and tested.");
-        if (!summary.HasMetrics)
-            return new PerformanceAveragesViewModel(null,
-                $"{summary.UnitCount} {Plural(summary.UnitCount, "unit")} of this make and model, but no completed tests yet. " +
-                "Averages appear once tests are completed on the units' Test Results tab.");
-        return new PerformanceAveragesViewModel(summary, null);
+        var vm = new PerformanceAveragesViewModel(modality, make, model, referenceModelId);
+        vm.Load();
+        return vm;
     }
 
-    public PerformanceSummary? Summary { get; }
+    private void Load()
+    {
+        if (_referenceModelId is null && (string.IsNullOrWhiteSpace(_make) || string.IsNullOrWhiteSpace(_model)))
+        {
+            Loading.Forget(What);
+            Show(null, "Enter the make and model to see the averages for matching units.");
+            return;
+        }
+
+        _ = Loading.Run(What, () => PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model), Apply);
+
+        // A tab opened inside a dialog has no banner: say why it is empty there too (a retry replaces this).
+        if (Loading.Error is { } error && Summary is null && EmptyMessage.Length == 0) Show(null, error);
+    }
+
+    private void Apply(PerformanceSummary summary)
+    {
+        if (summary.UnitCount == 0)
+            Show(null, "No units of this make and model are in the Equipment Manager yet. Averages appear once units are added and tested.");
+        else if (!summary.HasMetrics)
+            Show(null, $"{summary.UnitCount} {Plural(summary.UnitCount, "unit")} of this make and model, but no completed tests yet. " +
+                "Averages appear once tests are completed on the units' Test Results tab.");
+        else
+            Show(summary, null);
+    }
+
+    private void Show(PerformanceSummary? summary, string? emptyMessage)
+    {
+        Summary = summary;
+        EmptyMessage = emptyMessage ?? string.Empty;
+        Tiles = Array.Empty<StatTile>();
+        Metrics = Array.Empty<TestAverage>();
+        TrendSeries = Array.Empty<ISeries>();
+        TrendXAxes = Array.Empty<Axis>();
+        TrendYAxes = Array.Empty<Axis>();
+        TrendKey = Array.Empty<ChartKey>();
+        PassRateSeries = Array.Empty<ISeries>();
+        PassRateXAxes = Array.Empty<Axis>();
+        PassRateYAxes = Array.Empty<Axis>();
+        if (summary is not null)
+        {
+            var c = CultureInfo.CurrentCulture;
+            Tiles = new[]
+            {
+                new StatTile("Units", summary.UnitCount.ToString(c),
+                    $"At {summary.SiteCount} {Plural(summary.SiteCount, "site")}"),
+                new StatTile("Units tested", summary.UnitsWithResults.ToString(c), "With completed tests"),
+                new StatTile("Test sessions", summary.SessionCount.ToString(c), "Completed, all years"),
+                new StatTile("Results within limits",
+                    summary.OverallPassRate is { } p ? (p * 100).ToString("0", c) + " %" : "—", "All tests")
+            };
+            Metrics = summary.Metrics;
+            BuildTrendChart(summary);
+            BuildPassRateChart(summary);
+        }
+
+        OnPropertyChanged(string.Empty);   // everything below was replaced
+    }
+
+    public PerformanceSummary? Summary { get; private set; }
     public bool HasSummary => Summary is not null;
     public bool IsEmpty => Summary is null;
-    public string EmptyMessage { get; }
+    public string EmptyMessage { get; private set; } = string.Empty;
 
     public string Title => Summary is null ? string.Empty : $"{Summary.Make} {Summary.Model}".Trim();
 
@@ -78,8 +112,8 @@ public sealed class PerformanceAveragesViewModel
         : $"Averaged from the completed tests of {s.UnitsWithResults} of the {s.UnitCount} {Plural(s.UnitCount, "unit")} " +
           $"of this make and model in Olympus, across {s.SiteCount} {Plural(s.SiteCount, "site")}. Updated automatically.";
 
-    public IReadOnlyList<StatTile> Tiles { get; } = Array.Empty<StatTile>();
-    public IReadOnlyList<TestAverage> Metrics { get; } = Array.Empty<TestAverage>();
+    public IReadOnlyList<StatTile> Tiles { get; private set; } = Array.Empty<StatTile>();
+    public IReadOnlyList<TestAverage> Metrics { get; private set; } = Array.Empty<TestAverage>();
 
     // ------------------------------------------------------------------ charts
 

@@ -17,8 +17,9 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid>
-        <TabControl Name="ModalityTabs"
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <TabControl Grid.Row="1" Name="ModalityTabs"
                     ItemsSource="{Binding Tabs}"
                     SelectedItem="{Binding SelectedTab}">
             <TabControl.ItemTemplate>
@@ -42,7 +43,7 @@
                                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto"
                                           RowSpacing="{DynamicResource SpaceSm}" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
-                                                  ToolTip.Tip="Show reference unit models or resources"
+                                                  ToolTip.Tip="Show reference models or resources"
                                                   ItemsSource="{Binding ViewOptions}"
                                                   IsEnabled="{Binding HasViewChoice}"
                                                   SelectedItem="{Binding SelectedView}" />
@@ -220,8 +221,11 @@
                                         </TabItem>
                                         <TabItem Header="Performance Averages">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                <views:PerformanceAveragesView Margin="0,16,12,24"
-                                                                               DataContext="{Binding SelectedModelPerformance}" />
+                                                <StackPanel>
+                                                    <controls:LoadErrorBanner DataContext="{Binding SelectedModelPerformance.Loading}" />
+                                                    <views:PerformanceAveragesView Margin="0,16,12,24"
+                                                                                   DataContext="{Binding SelectedModelPerformance}" />
+                                                </StackPanel>
                                             </ScrollViewer>
                                         </TabItem>
                                         <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
@@ -296,7 +300,7 @@
             </TabControl.ContentTemplate>
         </TabControl>
 
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>
