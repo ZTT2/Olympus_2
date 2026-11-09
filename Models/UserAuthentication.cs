@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models;
 
@@ -30,8 +31,14 @@ public static class UserAuthentication
     public static SignInResult SignIn(string? username, string? password, out User? account)
     {
         var result = CheckPassword(username, password, out account);
-        if (result == SignInResult.Succeeded) CompleteSignIn(account!);
-        if (result == SignInResult.Succeeded) account = GlobalConfig.currentUser;
+        if (result != SignInResult.Succeeded) return result;
+        if (!CompleteSignIn(account!))
+        {
+            account = null;
+            return SignInResult.Failed;
+        }
+
+        account = GlobalConfig.currentUser;
         return result;
     }
 
@@ -58,10 +65,22 @@ public static class UserAuthentication
         return SignInResult.Succeeded;
     }
 
-    /// <summary>Signs the account in: records the sign-in and makes it the current user.</summary>
-    public static void CompleteSignIn(User account)
+    /// <summary>
+    /// Signs the account in: records the sign-in, then makes it the current user. Returns false, with nobody
+    /// signed in, when the sign-in cannot be recorded (a busy or locked database), as a failed sign-in.
+    /// </summary>
+    public static bool CompleteSignIn(User account)
     {
-        GlobalConfig.currentUser = new UserManager().RecordSignIn(account.UserId) ?? account;
+        try
+        {
+            GlobalConfig.currentUser = new UserManager().RecordSignIn(account.UserId) ?? account;
+            return true;
+        }
+        catch (SqliteException e)
+        {
+            LogService.Error("Could not record the sign-in", e);
+            return false;
+        }
     }
 
     /// <summary>
