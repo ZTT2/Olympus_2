@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
+             mc:Ignorable="d"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Views.ViewerHeaderTab">
+
+    <!-- The side panel's Header tab: the tag rows of the slice shown. The page's data context flows in. -->
+    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
+        <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
+        <ListBox Grid.Row="1" ItemsSource="{Binding HeaderRows}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="dicom:DicomTagRow">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" Text="{Binding Tag}" />
+                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" />
+                        <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Value}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
+            <LucideIcon Kind="FileText" />
+            <TextBlock Text="No header tags to show" />
+            <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
+        </StackPanel>
+    </Grid>
+</UserControl>

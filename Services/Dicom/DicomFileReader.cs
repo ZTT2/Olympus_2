@@ -11,7 +11,20 @@ namespace Olympus_2.Services.Dicom;
 public sealed record DicomReadResult(DicomHeader? Header, string? SkipReason);
 
 /// <summary>One row of the header tab: tag "(gggg,eeee)", dictionary name, VR and value as text.</summary>
-public sealed record DicomTagRow(string Tag, string Name, string Vr, string Value);
+public sealed record DicomTagRow(string Tag, string Name, string Vr, string Value)
+{
+    /// <summary>Nesting depth: 0 for a top-level element, 1 inside a sequence item, and so on.</summary>
+    public int Depth { get; init; }
+
+    /// <summary>The heading the tag is listed under in the tag list.</summary>
+    public string Group { get; init; } = "Other";
+
+    /// <summary>True when the value is binary data shown by its size.</summary>
+    public bool IsBinary { get; init; }
+
+    /// <summary>True for a sequence, whose items follow as deeper rows.</summary>
+    public bool IsSequence { get; init; }
+}
 
 /// <summary>
 /// Reads DICOM headers without pixel data. Never throws for a bad file: the file is skipped with a reason

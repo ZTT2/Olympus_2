@@ -16,6 +16,12 @@ public sealed record DicomHeader
     public string FilePath { get; init; } = string.Empty;
     public string SopClassUid { get; init; } = string.Empty;
     public string TransferSyntaxUid { get; init; } = string.Empty;
+
+    /// <summary>True when the file's transfer syntax is lossy.</summary>
+    public bool IsLossy { get; init; }
+
+    /// <summary>The transfer syntax's name, e.g. "JPEG Baseline".</summary>
+    public string? TransferSyntaxName { get; init; }
     public string StudyUid { get; init; } = string.Empty;
     public string SeriesUid { get; init; } = string.Empty;
     public string SopUid { get; init; } = string.Empty;
@@ -76,4 +82,8 @@ public sealed record DicomImageInfo(
     double? WindowCentre,
     double? WindowWidth,
     string? BurnedInAnnotation,
-    IReadOnlyDictionary<string, string> Technique);
+    IReadOnlyDictionary<string, string> Technique)
+{
+    /// <summary>Patient Orientation (0020,0020), e.g. "L\F"; null when absent.</summary>
+    public string? PatientOrientation { get; init; }
+}

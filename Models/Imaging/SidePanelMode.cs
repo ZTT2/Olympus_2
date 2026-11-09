@@ -15,11 +15,14 @@ public enum SidePanelMode
     PoppedOut,
 }
 
+/// <summary>The side panel's tabs, in the order shown.</summary>
+public enum SidePanelTab { Series, Measurements, Profile, Header }
+
 /// <summary>The side panel's widths. Pure, so the rule can be tested without a window.</summary>
 public static class SidePanelLayout
 {
     /// <summary>The docked width (the side panel's width in the theme, SidePanelWidth).</summary>
-    public const double Docked = 360;
+    public const double Docked = 400;
 
     /// <summary>The narrowest the panes may be made by an expanded side panel.</summary>
     public const double MinPanes = 480;

@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d"
              x:DataType="vm:DicomViewerViewModel"
@@ -68,25 +69,7 @@
             </Grid>
         </TabItem>
         <TabItem Header="Header">
-            <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
-                <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
-                <ListBox Grid.Row="1" ItemsSource="{Binding HeaderRows}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="dicom:DicomTagRow">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="Hint" Text="{Binding Tag}" />
-                                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" />
-                                <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Value}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
-                    <LucideIcon Kind="FileText" />
-                    <TextBlock Text="No header tags to show" />
-                    <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
-                </StackPanel>
-            </Grid>
+            <views:ViewerHeaderTab />
         </TabItem>
     </TabControl>
     </Grid>

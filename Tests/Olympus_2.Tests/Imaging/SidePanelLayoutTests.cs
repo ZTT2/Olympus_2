@@ -9,7 +9,7 @@ public class SidePanelLayoutTests
     [InlineData(2000, 900)]     // 45 %
     [InlineData(1000, 450)]     // 45 %, panes keep 550
     [InlineData(900, 405)]      // 45 %, panes keep 495 (480 is the least they may keep)
-    [InlineData(700, 360)]      // never narrower than docked
+    [InlineData(700, 400)]      // never narrower than docked
     public void Expanded_width(double available, double expected)
         => Assert.Equal(expected, SidePanelLayout.ExpandedWidth(available), 3);
 
