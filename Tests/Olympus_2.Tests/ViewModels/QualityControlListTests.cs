@@ -146,12 +146,6 @@ public class QualityControlListTests
         }
     }
 
-    private static void Rename(TestDatabase db, string from, string to)
-    {
-        using var connection = db.Open();
-        Db.Execute(connection, $"ALTER TABLE {from} RENAME TO {to}");
-    }
-
     [AvaloniaFact]
     public void Daily_QC_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
     {
@@ -165,13 +159,13 @@ public class QualityControlListTests
             Assert.Single(page.Units);
             Assert.False(page.Loading.HasError);
 
-            Rename(db, "QcChecks", "QcChecks_x");
+            db.RenameTable("QcChecks", "QcChecks_x");
             page.LoadUnitsCommand.Execute(null);
 
             Assert.Single(page.Units);
             Assert.True(page.Loading.HasError);
 
-            Rename(db, "QcChecks_x", "QcChecks");
+            db.RenameTable("QcChecks_x", "QcChecks");
             page.Loading.RetryCommand.Execute(null);
 
             Assert.Single(page.Units);
@@ -194,7 +188,7 @@ public class QualityControlListTests
             var page = new QualityControlViewModel();
             Assert.Single(page.Units);
 
-            Rename(db, "QcChecks", "QcChecks_x");
+            db.RenameTable("QcChecks", "QcChecks_x");
             page.LoadUnitsCommand.Execute(null);
             Assert.True(page.Loading.HasError);
 
@@ -202,7 +196,7 @@ public class QualityControlListTests
             Assert.Empty(page.Units);
             Assert.False(page.Loading.HasError);     // nothing is selected, so there is nothing left to report
 
-            Rename(db, "QcChecks_x", "QcChecks");
+            db.RenameTable("QcChecks_x", "QcChecks");
             page.Loading.RetryCommand.Execute(null);
             Assert.Empty(page.Units);                // and Retry does not bring back the units of a site no longer chosen
         }
@@ -238,12 +232,12 @@ public class QualityControlListTests
             var page = new QualityControlViewModel();
             Assert.Equal(first, page.SelectedUnit?.Unit.id);
 
-            Rename(db, "QcChecks", "QcChecks_x");
+            db.RenameTable("QcChecks", "QcChecks_x");
             page.LoadUnitsCommand.Execute(null);
             Assert.True(page.Loading.HasError);
             page.SelectedUnit = page.Units.Single(u => u.Unit.id == second);   // the user moves on while the banner shows
 
-            Rename(db, "QcChecks_x", "QcChecks");
+            db.RenameTable("QcChecks_x", "QcChecks");
             page.Loading.RetryCommand.Execute(null);
 
             Assert.Equal(second, page.SelectedUnit?.Unit.id);   // Retry reloads; it does not go back to the unit chosen before
@@ -266,13 +260,13 @@ public class QualityControlListTests
             var page = new QualityControlViewModel();
             Assert.True(page.CanAddStandard);   // loaded, and the unit has no checks yet
 
-            Rename(db, "QcChecks", "QcChecks_x");
+            db.RenameTable("QcChecks", "QcChecks_x");
             page.SelectedUnit = page.Units.Single(u => u.Unit.id == second);
             Assert.True(page.Loading.HasError);
             Assert.Empty(page.Checks);
             Assert.False(page.CanAddStandard);  // empty because the read failed, not because there are none
 
-            Rename(db, "QcChecks_x", "QcChecks");
+            db.RenameTable("QcChecks_x", "QcChecks");
             page.Loading.RetryCommand.Execute(null);
             Assert.True(page.CanAddStandard);
         }
@@ -305,13 +299,13 @@ public class QualityControlListTests
             page.SelectedSite = page.Sites.Single(s => s.SiteID == first.SiteID);
             Assert.Single(page.Units);
 
-            Rename(db, "QcChecks", "QcChecks_x");
+            db.RenameTable("QcChecks", "QcChecks_x");
             page.SelectedSite = page.Sites.Single(s => s.SiteID == second.SiteID);
 
             Assert.Empty(page.Units);
             Assert.True(page.Loading.HasError);
 
-            Rename(db, "QcChecks_x", "QcChecks");
+            db.RenameTable("QcChecks_x", "QcChecks");
             page.Loading.RetryCommand.Execute(null);
 
             Assert.Single(page.Units);

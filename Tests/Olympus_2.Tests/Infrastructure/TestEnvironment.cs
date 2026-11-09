@@ -156,6 +156,15 @@ public sealed class TestDatabase : IDisposable
         return c;
     }
 
+    /// <summary>Renames a table with raw SQL: the way a test makes a page's read fail, and work again.</summary>
+    public void RenameTable(string from, string to)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"ALTER TABLE \"{from}\" RENAME TO \"{to}\"";
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>Adds a site and one radiographic unit, returning both with their database ids.</summary>
     public (Sites Site, Units Unit) AddSiteAndUnit(string siteName = "Test Hospital", string serial = "SN-1")
     {

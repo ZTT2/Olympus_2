@@ -36,6 +36,7 @@ command of that class must have at least one test; a missing one is written firs
 | **After wave 1** (file splits, shared read-only fixtures) | 1,893 tests pass in **1 min 43 s**; clean build 8 s; largest app `.cs` file 864 lines (`TestSessionEditorViewModel.cs`, left for test suites Step 5), next 786 |
 | **After wave 2** (foundations, two fix rounds) | 1,934 tests pass in 1 min 38 s; clean build 8 s; raw connections outside `Db.Open`: 0 files (was 6) |
 | **After wave 3** (static managers) | 1,934 tests pass; test time not comparable (2 min 9 s while another checkout's test run shared the machine); clean build 11 s; instance managers: 2 (`SuiteManager`, `ReleaseManager`, left for test suites), was 8 |
+| **After wave 4a** (pilot module pass: Test Equipment, Daily QC; one review fix round) | 1,945 tests pass in 1 min 45 s; clean build 10 s; `catch (Exception` under `ViewModels/`: 138 (was 148); files writing to the console: 42 (was 43); view models referencing SQLite: 19 (was 21) |
 | Schema check at start (`DatabaseSchema.EnsureCreated` on an existing database) | 5 ms on the stress database, 6 ms on a small one: a schema-version fast path is not worth building |
 | Page loads on the stress database (3,000 units, 30,000 test sessions; view model and queries only) | Dashboard 47 ms · Equipment Manager 11 ms · Follow-ups 36 ms · select a site and a unit 14 ms |
 

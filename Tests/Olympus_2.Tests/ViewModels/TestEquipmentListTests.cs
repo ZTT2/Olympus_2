@@ -114,12 +114,6 @@ public class TestEquipmentListTests
         Assert.Equal(string.Empty, header.StatusText);
     }
 
-    private static void Rename(TestDatabase db, string from, string to)
-    {
-        using var connection = db.Open();
-        Db.Execute(connection, $"ALTER TABLE {from} RENAME TO {to}");
-    }
-
     [AvaloniaFact]
     public void Test_Equipment_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
     {
@@ -133,14 +127,14 @@ public class TestEquipmentListTests
             Assert.Equal(3, page.Items.Count);
             Assert.False(page.Loading.HasError);
 
-            Rename(db, "TestInstruments", "TestInstruments_x");
+            db.RenameTable("TestInstruments", "TestInstruments_x");
             page.RefreshCommand.Execute(null);
 
             Assert.Equal(3, page.Items.Count);
             Assert.Equal(3, page.Groups.Count);
             Assert.True(page.Loading.HasError);
 
-            Rename(db, "TestInstruments_x", "TestInstruments");
+            db.RenameTable("TestInstruments_x", "TestInstruments");
             page.Loading.RetryCommand.Execute(null);
 
             Assert.Equal(3, page.Items.Count);
@@ -164,13 +158,13 @@ public class TestEquipmentListTests
             var page = new TestEquipmentViewModel();
             page.Selected = page.Items[0];
 
-            Rename(db, "TestInstruments", "TestInstruments_x");
+            db.RenameTable("TestInstruments", "TestInstruments_x");
             page.RefreshCommand.Execute(null);
             Assert.True(page.Loading.HasError);
             var chosen = page.Items[1];
             page.Selected = chosen;   // the user moves on while the banner shows
 
-            Rename(db, "TestInstruments_x", "TestInstruments");
+            db.RenameTable("TestInstruments_x", "TestInstruments");
             page.Loading.RetryCommand.Execute(null);
 
             Assert.Equal(chosen.Id, page.Selected?.Id);
@@ -201,7 +195,7 @@ public class TestEquipmentListTests
             Assert.False(callout.IsVisible);
             Assert.Equal(0, banner.DesiredSize.Height);   // and it takes no room from the page (DesiredSize counts a margin)
 
-            Rename(db, "TestInstruments", "TestInstruments_x");
+            db.RenameTable("TestInstruments", "TestInstruments_x");
             page.RefreshCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
 
