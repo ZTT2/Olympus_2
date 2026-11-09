@@ -52,6 +52,7 @@ public static class ViewerRibbonLayout
             {
                 nameof(DicomViewerViewModel.SetLayoutCommand), nameof(DicomViewerViewModel.SyncSlices),
                 nameof(DicomViewerViewModel.SyncWindow), nameof(DicomViewerViewModel.SyncZoom),
+                nameof(DicomViewerViewModel.ToggleImageTextCommand),
             }),
             new RibbonGroupInfo("Side panel", new[]
             {

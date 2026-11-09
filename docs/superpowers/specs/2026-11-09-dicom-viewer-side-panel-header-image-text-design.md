@@ -104,7 +104,7 @@ on screen and in docs "measurement label" is the block drawn beside the shape.
 │ ┌Home┐ Series  Layout  Image        Imported 2 series (7 images).  ⌃ │
 │ │    └────────────────────────────────────────────────────────────── │
 └──────────────────────────────────────────────────────────────────────┘
-┌ Panes ──────────────────────────────┐ ┌ Side panel (400 px) ─────────┐
+┌ Panes ──────────────────────────────┐ ┌ Side panel (424 px) ─────────┐
 │                                     │ │ ┌Series┐ Measurements Profile Header ‹ ↗ │
 │                                     │ │ │      └───────────────────── │
 │                                     │ │ [Import files…] [Import folder…] │
@@ -122,7 +122,7 @@ on screen and in docs "measurement label" is the block drawn beside the shape.
 - **Expand / Restore width** and **Pop out / Dock back** move from their own row into the right end
   of the tab row (the same cell as the tab strip, right-aligned, as the ribbon does with its hide
   button). The side panel then has one header row.
-- **Docked width** changes from 360 to 400: `SidePanelLayout.Docked` and the theme token
+- **Docked width** changes from 360 to 424 (four tab headers end at 338 px and the two buttons need 76 px): `SidePanelLayout.Docked` and the theme token
   `SidePanelWidth`. `MinPanes` (480) and the 45 % rule are unchanged. The token `InspectorWidth`
   stays (it is in the token list) but this page no longer uses it.
 
@@ -473,8 +473,8 @@ annotations and existing tests use them).
 | `Views/DicomViewerView.axaml(.cs)` | A, C1 | Remove the left panel; status line; remove the drag source; Image text button; key T. |
 | `Views/ViewerSidePanelWindow.axaml.cs` | A | File and folder drops. |
 | `Views/BlackoutEditorView.axaml` | C1 | Image text off on its canvas. |
-| `Styles/Controls.axaml`, `Styles/Theme.axaml` | A | Joined tabs; `SidePanelWidth` 400. |
-| `Models/Imaging/SidePanelMode.cs` | A | `Docked` 400; `SidePanelTab`. |
+| `Styles/Controls.axaml`, `Styles/Theme.axaml` | A | Joined tabs; `SidePanelWidth` 424. |
+| `Models/Imaging/SidePanelMode.cs` | A | `Docked` 424; `SidePanelTab`. |
 | `ViewModels/DicomViewerViewModel*.cs` | A, B, C1 | Selected tab and auto-switch; `HasNoSeries`; window title; summary, tag list, lazy read; `ShowImageText`. |
 | `ViewModels/ViewerPaneViewModel*.cs` | A, C1 | Empty-pane wording; `ImageText`. |
 | `ViewModels/ViewerRibbonLayout.cs` | C1 | Image text in Layout › Panes. |
@@ -499,7 +499,7 @@ annotations and existing tests use them).
 - For each of the 8 themes: contrast of `ForegroundColor` on `CardBackgroundColor` and of
   `ForegroundLeadColor` on `SurfaceInsetColor` is at least 4.5:1.
 - The status line shows `StatusText` in a viewer window.
-- Update: the side panel tab test (enum), the expand and layout width tests (400), the pop-out
+- Update: the side panel tab test (enum), the expand and layout width tests (424), the pop-out
   tests (the series list moves with the panel; window title).
 
 **Part B**

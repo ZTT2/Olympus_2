@@ -154,6 +154,8 @@ public class ReviewFixTests
         vm.HeaderReader = path => { Interlocked.Increment(ref reads); return DicomFileReader.ReadTags(path); };
         await vm.ImportPathsAsync(new[] { t.Path });
         await vm.ActivePane.LoadTask;
+        vm.SelectedSideTab = SidePanelTab.Header;
+        vm.ShowAllTags = true;
         await vm.HeaderTask;
         reads = 0;
         for (var i = 0; i < 20; i++) vm.ActivePane.Step(1);

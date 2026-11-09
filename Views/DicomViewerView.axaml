@@ -13,13 +13,6 @@
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
-    <UserControl.Styles>
-        <!-- Series list rows: how to open the series (the series picker shares the row but not the drag) -->
-        <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">
-            <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
-        </Style>
-    </UserControl.Styles>
-
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
         <!-- Ribbon: tabs across the whole page; each tab is one fixed-height row of ribbon groups (ViewerRibbonLayout
@@ -87,7 +80,7 @@
                                                                         <DataTemplate x:DataType="vm:PresetChoice">
                                                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                                                                 <Button Classes="Ghost PresetRow" Click="OnPresetChosen">
-                                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                                         <Panel Width="{DynamicResource IconSizeSm}">
                                                                                             <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
                                                                                         </Panel>
@@ -306,6 +299,11 @@
                     </TabItem>
                 </TabControl>
 
+                <!-- Status: what the last action did (import, load, export), at the right of the tab row -->
+                <TextBlock x:Name="StatusLine" Classes="Hint" HorizontalAlignment="Right" VerticalAlignment="Top"
+                           Margin="0,10,44,0" MaxWidth="480" TextTrimming="CharacterEllipsis"
+                           Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" IsHitTestVisible="True" />
+
                 <!-- Hide or show the row of ribbon groups (the tabs stay) -->
                 <Button Classes="Ghost IconButton" HorizontalAlignment="Right" VerticalAlignment="Top"
                         ToolTip.Tip="{Binding RibbonToggleTip}" Command="{Binding ToggleRibbonCommand}">
@@ -317,59 +315,10 @@
             </Grid>
         </Border>
 
-        <Grid x:Name="PageBody" Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-
-            <!-- Series list (not in a viewer window for saved series) -->
-            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding !IsHosted}">
-                <Grid RowDefinitions="Auto,Auto,*,Auto">
-                    <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="PanelTitle" Text="Series" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
-                                    <LucideIcon Kind="FilePlus" />
-                                </Button>
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
-                                    <LucideIcon Kind="FolderOpen" />
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXs}">
-                        <Panel IsVisible="{Binding IsImporting}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
-                                <Button Grid.Column="1" Classes="Ghost" Content="Cancel" Command="{Binding CancelImportCommand}" />
-                            </Grid>
-                        </Panel>
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" />
-                    </StackPanel>
-
-                    <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
-                             DoubleTapped="OnSeriesDoubleTapped" ItemTemplate="{DynamicResource ImportedSeriesRowTemplate}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
-
-                    <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
-                        <Grid RowDefinitions="*,Auto">
-                            <ListBox MaxHeight="220" ItemsSource="{Binding Skipped}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="dicom:SkippedFile">
-                                        <StackPanel>
-                                            <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
-                                            <TextBlock Classes="Hint" Text="{Binding Reason}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                            <Button Grid.Row="1" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
-                        </Grid>
-                    </Expander>
-                </Grid>
-            </Border>
+        <Grid x:Name="PageBody" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
 
             <!-- Panes -->
-            <Grid x:Name="PanesColumn" Grid.Column="1">
+            <Grid x:Name="PanesColumn" Grid.Column="0">
                 <ItemsControl ItemsSource="{Binding Panes}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -386,7 +335,7 @@
             </Grid>
 
             <!-- Side panel: Measurements, Profile, Header (moves to the side panel window when popped out) -->
-            <Border x:Name="SidePanelHost" Grid.Column="2" Classes="Panel">
+            <Border x:Name="SidePanelHost" Grid.Column="1" Classes="Panel">
                 <views:ViewerSidePanelView x:Name="SidePanel" />
             </Border>
         </Grid>

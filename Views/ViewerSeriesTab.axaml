@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Views.ViewerSeriesTab">
+
+    <UserControl.Styles>
+        <!-- Series list rows: how to open the series (the series picker shares the row but not the drag) -->
+        <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">
+            <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The series tab of the side panel: import, the imported series (the one in the active pane has an accent edge) and skipped files. -->
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+            <Button Classes="Outline" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FilePlus" />
+                    <TextBlock Text="Import files…" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FolderOpen" />
+                    <TextBlock Text="Import folder…" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <Panel Grid.Row="1" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsImporting}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
+                <Button Grid.Column="1" Classes="Ghost" Content="Cancel" Command="{Binding CancelImportCommand}" />
+            </Grid>
+        </Panel>
+
+        <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
+                 DoubleTapped="OnSeriesDoubleTapped" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ImportedSeriesItem">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <!-- Accent left edge: the series in the active pane -->
+                        <Rectangle Classes="PickerCurrentEdge">
+                            <Rectangle.IsVisible>
+                                <MultiBinding Converter="{x:Static controls:SeriesPicker.PairsEqual}">
+                                    <Binding />
+                                    <Binding Path="$parent[ListBox].((vm:DicomViewerViewModel)DataContext).ActiveSeriesItem" />
+                                </MultiBinding>
+                            </Rectangle.IsVisible>
+                        </Rectangle>
+                        <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{DynamicResource ImportedSeriesRowTemplate}" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSeries}">
+            <LucideIcon Kind="Images" />
+            <TextBlock Text="No series imported" />
+            <TextBlock Classes="Hint" Text="Import files or a folder, or drop them onto a pane." />
+        </StackPanel>
+
+        <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
+            <Grid RowDefinitions="*,Auto">
+                <ListBox MaxHeight="220" ItemsSource="{Binding Skipped}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dicom:SkippedFile">
+                            <StackPanel>
+                                <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                <TextBlock Classes="Hint" Text="{Binding Reason}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Grid.Row="1" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
+            </Grid>
+        </Expander>
+
+        <TextBlock Grid.Row="4" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
+                   Text="Double-click a series to open it in the active pane, or drag it onto a pane." />
+    </Grid>
+</UserControl>

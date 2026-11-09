@@ -15,7 +15,11 @@ public partial class ViewerSidePanelWindow : Window
     public const double InitialWidth = 720;
     public const double InitialHeight = 800;
 
-    public ViewerSidePanelWindow() => InitializeComponent();
+    public ViewerSidePanelWindow()
+    {
+        InitializeComponent();
+        ViewerFileDrop.Attach(this, () => DataContext as DicomViewerViewModel);
+    }
 
     /// <summary>The side panel shown in this window (null once it has been taken back).</summary>
     public Control? SidePanel

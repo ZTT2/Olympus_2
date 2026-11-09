@@ -55,6 +55,12 @@ public sealed partial class DicomViewerViewModel
     /// <summary>Choosing a tab while the ribbon is hidden shows it again.</summary>
     partial void OnSelectedRibbonTabChanged(int value) => IsRibbonMinimised = false;
 
+    /// <summary>True when image text is drawn over the panes (corner text, measurement labels, orientation letters, scale bar).</summary>
+    [ObservableProperty] private bool _showImageText = true;
+
+    [RelayCommand]
+    private void ToggleImageText() => ShowImageText = !ShowImageText;
+
     [RelayCommand]
     private void ToggleRibbon() => IsRibbonMinimised = !IsRibbonMinimised;
 

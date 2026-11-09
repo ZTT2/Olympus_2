@@ -16,7 +16,7 @@ public class ViewerRibbonTests
         Assert.Equal(names.Count, names.Distinct().Count());
         foreach (var expected in new[] { "ApplyPresetCommand", "ToggleInvertCommand", "ResetViewCommand", "ToggleCineCommand",
                      "SetLayoutCommand", "SaveToUnitCommand", "CompareWithBaselineCommand", "MarkAsKeyImageCommand",
-                     "MarkAsBaselineCommand", "ExportPngCommand", "ImportFilesCommand", "ImportFolderCommand" })
+                     "MarkAsBaselineCommand", "ExportPngCommand", "ImportFilesCommand", "ImportFolderCommand", "ToggleImageTextCommand" })
             Assert.Contains(expected, names);
     }
 
