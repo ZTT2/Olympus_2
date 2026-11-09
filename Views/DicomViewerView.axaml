@@ -347,7 +347,8 @@
                     </StackPanel>
 
                     <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
-                             DoubleTapped="OnSeriesDoubleTapped" ItemTemplate="{DynamicResource ImportedSeriesRowTemplate}" />
+                             DoubleTapped="OnSeriesDoubleTapped" ItemTemplate="{DynamicResource ImportedSeriesRowTemplate}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
 
                     <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
                         <Grid RowDefinitions="*,Auto">

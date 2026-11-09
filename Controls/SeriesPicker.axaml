@@ -14,7 +14,8 @@
         <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
                 <Border Classes="DropdownSurface" Width="380" MaxHeight="480">
-                    <ListBox x:Name="PickerList" ItemsSource="{Binding PickerRows}" Background="Transparent">
+                    <ListBox x:Name="PickerList" ItemsSource="{Binding PickerRows}" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.DataTemplates>
                             <DataTemplate DataType="vm:SeriesRow">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Background="Transparent"
