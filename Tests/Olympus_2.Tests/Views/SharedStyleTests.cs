@@ -1,0 +1,175 @@
+using System.Collections.ObjectModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Views;
+
+/// <summary>
+///     Shared styles in Styles/Controls.axaml that reach into another library's template (TreeDataGrid rows,
+///     ShadUI list items). A renamed template part would make them stop applying without a build error.
+/// </summary>
+public class SharedStyleTests
+{
+    private sealed record Row(string Name, string Detail);
+
+    private static readonly Row[] Rows = [new("First", "a"), new("Second", "b"), new("Third", "c")];
+
+    private static Window Show(Control content)
+    {
+        var window = new Window { Width = 800, Height = 400, Content = content };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static Color Token(Control control, string key)
+    {
+        Assert.True(control.TryFindResource(key, control.ActualThemeVariant, out var value), $"{key} not found");
+        return ((ISolidColorBrush)value!).Color;
+    }
+
+    private static Color? Colour(IBrush? brush) => (brush as ISolidColorBrush)?.Color;
+
+    [AvaloniaFact]
+    public void Selected_grid_row_has_the_accent_fill_and_edge_and_its_cells_stay_in_line()
+    {
+        var source = new FlatTreeDataGridSource<Row>(new ObservableCollection<Row>(Rows))
+            .WithTextColumn("Name", r => r.Name, o => { o.IsReadOnly = true; })
+            .WithTextColumn("Detail", r => r.Detail, o => { o.IsReadOnly = true; });
+        var grid = new TreeDataGrid { Source = source };
+        var window = Show(grid);
+        try
+        {
+            source.RowSelection!.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+
+            var rows = grid.GetVisualDescendants().OfType<TreeDataGridRow>().OrderBy(r => r.Bounds.Y).ToList();
+            Assert.Equal(3, rows.Count);
+            var plain = rows[0].GetVisualDescendants().OfType<TreeDataGridCellsPresenter>().Single();
+            var selected = rows[1].GetVisualDescendants().OfType<TreeDataGridCellsPresenter>().Single();
+
+            Assert.Equal(Token(grid, "AccentColor20"), Colour(selected.Background));
+            Assert.Equal(Token(grid, "AccentColor"), Colour(selected.BorderBrush));
+            Assert.Equal(new Thickness(3, 0, 0, 0), selected.BorderThickness);
+            Assert.Null(plain.Background);
+            Assert.Equal(default, plain.BorderThickness);
+
+            // The edge is drawn under the first cell: it must not push the selected row's cells out of their columns.
+            double[] Columns(Visual presenter) =>
+                presenter.GetVisualChildren().OfType<TreeDataGridCell>().Select(c => c.Bounds.X).Order().ToArray();
+            Assert.Equal(Columns(plain), Columns(selected));
+
+            var header = grid.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ColumnHeadersPresenterBorder");
+            Assert.Equal(Token(grid, "BorderColor"), Colour(header.BorderBrush));
+            Assert.Equal(new Thickness(0, 0, 0, 1), header.BorderThickness);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Selected_list_item_has_the_accent_fill_and_edge()
+    {
+        var list = new ListBox { ItemsSource = Rows, SelectedIndex = 1 };
+        var window = Show(list);
+        try
+        {
+            var items = list.GetVisualDescendants().OfType<ListBoxItem>().ToList();
+            var item = items.Single(i => i.IsSelected);
+            var other = items.First(i => !i.IsSelected);
+            Border Part(Visual owner, string name) => owner.GetVisualDescendants().OfType<Border>().Single(b => b.Name == name);
+
+            // ShadUI's own hover and selection layers are painted with GhostColor and can't be restyled: they are
+            // hidden, and the item's own background (its BaseBackground layer) carries the look instead.
+            Assert.False(Part(item, "SelectionBackground").IsVisible);
+            Assert.False(Part(item, "HoverBackground").IsVisible);
+            var surface = Part(item, "BaseBackground");
+            Assert.Equal(Token(list, "AccentColor20"), Colour(surface.Background));
+            Assert.Equal(Token(list, "AccentColor"), Colour(surface.BorderBrush));
+            Assert.Equal(new Thickness(3, 0, 0, 0), surface.BorderThickness);
+            Assert.Null(Part(other, "BaseBackground").Background);
+
+            // The edge must not move the selected item's content.
+            double ContentLeft(Visual owner) => owner.GetVisualDescendants().OfType<DockPanel>().First().Bounds.X;
+            Assert.Equal(ContentLeft(other), ContentLeft(item));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    ///     Eyeball check: set OLYMPUS_PAGE_PREVIEW to an output folder and run this test to save a .png of a
+    ///     grid, a list and two pages in several themes. Does nothing otherwise.
+    /// </summary>
+    [AvaloniaFact]
+    public void Preview_png_of_pages_for_eyeballing()
+    {
+        var folder = Environment.GetEnvironmentVariable("OLYMPUS_PAGE_PREVIEW");
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        Directory.CreateDirectory(folder);
+
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        db.AddSiteAndUnit("Providence Imaging Center", "SN-1001");
+        db.AddSiteAndUnit("Lakeside Radiology", "SN-2002");
+        var current = UiScaleService.Settings.Theme;
+        try
+        {
+            foreach (var theme in new[] { "Dark", "Light", "Nord Dark" })
+            {
+                ThemeService.Apply(theme);
+
+                var manager = new EquipmentManagerViewModel();
+                manager.Source.RowSelection!.SelectedIndex = 0;
+                Save(new EquipmentManagerView { DataContext = manager }, 2200, 1300, $"{theme} Equipment Manager");
+                Save(new TestEquipmentView { DataContext = new TestEquipmentViewModel() }, 2200, 700, $"{theme} Test Equipment");
+
+                var source = new FlatTreeDataGridSource<Row>(new ObservableCollection<Row>(Rows))
+                    .WithTextColumn("Name", r => r.Name, o => { o.IsReadOnly = true; })
+                    .WithTextColumn("Detail", r => r.Detail, o => { o.IsReadOnly = true; });
+                source.RowSelection!.SelectedIndex = 1;
+                var list = new ListBox { ItemsSource = Rows, SelectedIndex = 1 };
+                var sample = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 16, Margin = new Thickness(24) };
+                foreach (var (control, column) in new (Control, int)[] { (new TreeDataGrid { Source = source }, 0), (list, 1) })
+                {
+                    var panel = new Border { Classes = { "Panel" }, Child = control };
+                    Grid.SetColumn(panel, column);
+                    sample.Children.Add(panel);
+                }
+
+                Save(sample, 900, 240, $"{theme} rows");
+            }
+        }
+        finally
+        {
+            ThemeService.Apply(current);
+        }
+
+        void Save(Control content, int width, int height, string name)
+        {
+            var window = new Window { Width = width, Height = height, Content = content };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+            window.Close();
+        }
+    }
+}

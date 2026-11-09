@@ -20,7 +20,7 @@
             <SolidColorBrush x:Key="SidebarBackgroundColor">#FF111112</SolidColorBrush>
             <SolidColorBrush x:Key="TitleBarBackgroundColor">#FF0C0C0D</SolidColorBrush>
             <SolidColorBrush x:Key="CardBackgroundColor">#FF151516</SolidColorBrush>
-            <SolidColorBrush x:Key="SurfaceRaisedColor">#FF1B1B1D</SolidColorBrush>
+            <SolidColorBrush x:Key="SurfaceRaisedColor">#FF202023</SolidColorBrush>
             <SolidColorBrush x:Key="SurfaceInsetColor">#FF101011</SolidColorBrush>
             <SolidColorBrush x:Key="DialogBackgroundColor">#FF121213</SolidColorBrush>
             <SolidColorBrush x:Key="DialogOverlayColor">#B3000000</SolidColorBrush>
@@ -32,9 +32,9 @@
             <SolidColorBrush x:Key="MutedForegroundColor">#FF7E7E84</SolidColorBrush>
 
             <!-- Lines -->
-            <SolidColorBrush x:Key="BorderColor">#FF2A2A2D</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor60">#FF222224</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor30">#4D2A2A2D</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor">#FF333337</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor60">#FF29292C</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor30">#4D333337</SolidColorBrush>
             <SolidColorBrush x:Key="OutlineColor">#FF3A3A3E</SolidColorBrush>
 
             <!-- Interaction -->
@@ -90,9 +90,10 @@
             <SolidColorBrush x:Key="ErrorForegroundColor">#FFF0787B</SolidColorBrush>
             <SolidColorBrush x:Key="InfoForegroundColor">#FF84A9F0</SolidColorBrush>
 
-            <!-- Accent: selected sidebar item, selected tab, active tool or segment, links -->
+            <!-- Accent: selected sidebar item, selected tab, active tool or segment, links; AccentColor20 fills a selected list or grid row -->
             <SolidColorBrush x:Key="AccentColor">#FF7C9CF5</SolidColorBrush>
             <SolidColorBrush x:Key="AccentColor10">#1A7C9CF5</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor20">#337C9CF5</SolidColorBrush>
 
             <!-- Media: images and documents do not follow the theme -->
             <SolidColorBrush x:Key="ImageViewportBackgroundColor">#FF000000</SolidColorBrush>
@@ -156,7 +157,7 @@
             <SolidColorBrush x:Key="SidebarBackgroundColor">#FFF0F0F2</SolidColorBrush>
             <SolidColorBrush x:Key="TitleBarBackgroundColor">#FFF7F7F8</SolidColorBrush>
             <SolidColorBrush x:Key="CardBackgroundColor">#FFFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="SurfaceRaisedColor">#FFF4F4F5</SolidColorBrush>
+            <SolidColorBrush x:Key="SurfaceRaisedColor">#FFF0F0F2</SolidColorBrush>
             <SolidColorBrush x:Key="SurfaceInsetColor">#FFEFEFF1</SolidColorBrush>
             <SolidColorBrush x:Key="DialogBackgroundColor">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="DialogOverlayColor">#59000000</SolidColorBrush>
@@ -168,9 +169,9 @@
             <SolidColorBrush x:Key="MutedForegroundColor">#FF71717A</SolidColorBrush>
 
             <!-- Lines -->
-            <SolidColorBrush x:Key="BorderColor">#FFE1E1E5</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor60">#FFEAEAED</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor30">#4DE1E1E5</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor">#FFD6D6DC</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor60">#FFE2E2E7</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor30">#4DD6D6DC</SolidColorBrush>
             <SolidColorBrush x:Key="OutlineColor">#FFCFCFD4</SolidColorBrush>
 
             <!-- Interaction -->
@@ -226,9 +227,10 @@
             <SolidColorBrush x:Key="ErrorForegroundColor">#FFB4282C</SolidColorBrush>
             <SolidColorBrush x:Key="InfoForegroundColor">#FF2B5BB8</SolidColorBrush>
 
-            <!-- Accent: selected sidebar item, selected tab, active tool or segment, links -->
+            <!-- Accent: selected sidebar item, selected tab, active tool or segment, links; AccentColor20 fills a selected list or grid row -->
             <SolidColorBrush x:Key="AccentColor">#FF3559C7</SolidColorBrush>
             <SolidColorBrush x:Key="AccentColor10">#1A3559C7</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor20">#333559C7</SolidColorBrush>
 
             <!-- Media: images and documents do not follow the theme -->
             <SolidColorBrush x:Key="ImageViewportBackgroundColor">#FF000000</SolidColorBrush>
@@ -355,6 +357,10 @@
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- Accent edge on the left of a selected grid row or list item (same width as the current sidebar page) -->
+    <Thickness x:Key="SelectedRowEdgeThickness">3,0,0,0</Thickness>
+    <!-- Gap either side of a divider between groups of toolbar buttons -->
+    <Thickness x:Key="ToolbarDividerMargin">4,0</Thickness>
     <!-- Accent edge on top of a count card (Testing dialog Summary) -->
     <Thickness x:Key="CountCardAccentThickness">0,3,0,0</Thickness>
     <!-- Dialog widths and the tallest scrolling body inside a dialog -->

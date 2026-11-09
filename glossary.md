@@ -329,7 +329,7 @@ use the **canonical term**.
 | Toast | A short notification shown on a page. | | ShadUI `ToastManager` |
 | Logo (Peak O) | The Olympus brand mark: the badge plus the outlined word OLYMPUS and the tagline MEDICAL PHYSICS SOLUTIONS. Versions: on dark, on light, one colour. *Avoid:* emblem, crest. Rules: `brand-guide` on OLY-31. | login page | `Assets/Logos/Olympus Logo-on-dark.*`, `…-on-light.*`; masters in `design/peak-o/` |
 | Badge · app icon | Badge: the ring with the Gaussian peak, without text. App icon: the badge on a dark rounded tile (exe, taskbar, window). *Avoid:* symbol, avatar (for the badge). | sidebar header | `Assets/Logos/Olympus Badge-on-dark.png`, `…-on-light.png`; `Assets/Icons/Olympus Icon.ico` |
-| Accent colour | The one brand colour (teal). Only for the primary button, focus ring, selected sidebar item and the logo's peak. Never a status colour. | | `AccentColor*` in `Styles/Theme.axaml` (added with the OLY-31 wiring spec) |
+| Accent colour | The one brand colour (teal). Only for the primary button, focus ring, selected sidebar item, selected grid row or list item (architecture.md D37) and the logo's peak. Never a status colour. | | `AccentColor*` in `Styles/Theme.axaml` (added with the OLY-31 wiring spec) |
 
 ## Data and operations
 
@@ -404,6 +404,7 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | Where | Problem | Canonical fix |
 |---|---|---|
 | Dashboard "Total Facility Count" | Counts sites (`SubfacilityCount`), but "facility" means parent facility. | "Sites" / `SiteCount`. |
+| Accent colour | This glossary says teal and that the primary button uses it; `Styles/Theme.axaml` has a blue `AccentColor` (architecture.md D33) and a neutral `PrimaryColor` button. | Board decides between the brand guide (OLY-31) and D33; then align this row or the theme. |
 | "Test Status" vs "Testing Status" | Site test status (site details, labelled "Site Test Status") and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
 | Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
 | `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
