@@ -106,7 +106,7 @@ public partial class DosimetryViewModel : PageViewModel
             Notify($"Could not load the reports: {e.Message}", false);
         }
 
-        Summary = Items.Count switch { 0 => "No dosimetry reports for this site yet", 1 => "1 report", var n => $"{n} reports" };
+        Summary = Items.Count switch { 0 => "0 reports", 1 => "1 report", var n => $"{n} reports" };
         ApplyFilter();
         Select(Items.FirstOrDefault(i => i.Report.Id == keep));
     }

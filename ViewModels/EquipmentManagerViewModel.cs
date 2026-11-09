@@ -335,6 +335,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
             UnitList = new ObservableCollection<Units>();
         }
 
+        SiteList.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasSites));
+            OnPropertyChanged(nameof(HasNoSites));
+        };
+
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
             .WithTextColumn("State", s => s.State, o =>
             {
