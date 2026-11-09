@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
 using Olympus_2.Models.Imaging;
 using ShadUI;
 
@@ -24,7 +25,7 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
         _notes = series.Notes;
         ScanSettingOptions = ImageSeriesManager.ForUnit(series.UnitId).Select(s => s.ScanSetting)
             .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase).ToList();
-        Subtitle = $"{series.KindText} · {(series.AcquisitionDate ?? series.CreatedAt):yyyy-MM-dd} · {series.ImageCount} images";
+        Subtitle = $"{series.KindText} · {(series.AcquisitionDate ?? series.CreatedAt).ToIsoDay()} · {series.ImageCount} images";
     }
 
     public string Subtitle { get; }
