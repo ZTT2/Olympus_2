@@ -351,6 +351,12 @@
     <x:Double x:Key="SummaryHeaderMinHeight">164</x:Double>
     <x:Double x:Key="PhotoSizeLarge">300</x:Double>
     <x:Double x:Key="FilterBoxMinWidth">200</x:Double>
+    <!-- A filter box or site picker that sits in an Auto column of a panel header (it can't stretch) -->
+    <x:Double x:Key="FilterBoxWidthWide">280</x:Double>
+    <!-- Shortest notes or description box (Border.Callout) in a details pane -->
+    <x:Double x:Key="NotesMinHeight">80</x:Double>
+    <!-- Hit area around a HelpTip's info icon -->
+    <Thickness x:Key="HelpTipPadding">4</Thickness>
     <x:Double x:Key="StatCardMinHeight">168</x:Double>
     <x:Double x:Key="IconSizeLg">32</x:Double>
     <!-- Status badge (Border.StatusBadge): padding and icon size -->

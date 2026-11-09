@@ -254,6 +254,20 @@
         <Setter Property="Margin" Value="{DynamicResource FilterIconMargin}" />
     </Style>
 
+    <!-- HelpTip: an info icon beside a panel title whose tooltip holds the longer explanation of the panel -->
+    <Style Selector="Border.HelpTip">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="{DynamicResource HelpTipPadding}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Help" />
+        <Setter Property="ToolTip.ShowDelay" Value="150" />
+    </Style>
+    <Style Selector="Border.HelpTip > LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+
     <!-- Initials circle (assignee) -->
     <Style Selector="Border.Avatar">
         <Setter Property="Width" Value="22" />
@@ -468,6 +482,11 @@
     </Style>
     <Style Selector="ListBoxItem /template/ Border#SelectionBackground">
         <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- ShadUI's tick on the selected item: the accent already marks it, and a tick reads as "done" in a checklist.
+         The template sets its IsVisible itself, so it is made transparent instead. -->
+    <Style Selector="ListBoxItem /template/ PathIcon#CheckSelected">
+        <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="ListBoxItem:pointerover">
         <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />

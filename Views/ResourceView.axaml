@@ -43,9 +43,11 @@
                                                   SelectedItem="{Binding SelectedView}" />
                                         <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
                                                     Spacing="{DynamicResource SpaceXs}">
-                                            <Button Classes="Outline IconButton" ToolTip.Tip="{Binding CreateTip}"
-                                                    Command="{Binding CreateCommand}">
-                                                <LucideIcon Kind="Plus" />
+                                            <Button Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Plus" />
+                                                    <TextBlock Text="Add" />
+                                                </StackPanel>
                                             </Button>
                                             <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}"
                                                     IsEnabled="{Binding CanEdit}"
@@ -62,10 +64,10 @@
                                         <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto"
                                               ColumnSpacing="{DynamicResource SpaceMd}">
                                             <TextBox Grid.Column="0" VerticalContentAlignment="Center"
-                                                     PlaceholderText="Filter"
+                                                     PlaceholderText="Filter by make, model, title or type"
                                                      Text="{Binding FilterText, Mode=TwoWay}">
                                                 <TextBox.InnerRightContent>
-                                                    <LucideIcon Classes="FilterIcon" Kind="Search" Margin="0,0,12,0" />
+                                                    <LucideIcon Classes="FilterIcon" Kind="Search" />
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
                                             <ComboBox Grid.Column="1" MinWidth="190"
@@ -85,13 +87,9 @@
                                               DoubleTapped="OnResourceDoubleTapped" />
 
                                 <!-- Empty list -->
-                                <StackPanel Grid.Row="1" Spacing="12"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            IsVisible="{Binding ShowEmptyList}">
-                                    <LucideIcon Kind="BookOpen" Size="40" HorizontalAlignment="Center"
-                                                Foreground="{DynamicResource MutedColor}" />
-                                    <TextBlock Classes="Secondary" HorizontalAlignment="Center"
-                                               Text="{Binding EmptyListText}" />
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowEmptyList}">
+                                    <LucideIcon Kind="BookOpen" />
+                                    <TextBlock Text="{Binding EmptyListText}" />
                                     <Button Classes="Primary" HorizontalAlignment="Center"
                                             Command="{Binding CreateCommand}">
                                         <StackPanel Classes="ButtonContent">
@@ -149,7 +147,7 @@
                                      and, for CT, Default Manufacturer Protocols -->
                                 <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}"
                                       IsVisible="{Binding IsModelsView}">
-                                    <StackPanel Grid.Row="0" Spacing="4" IsVisible="{Binding HasSelectedModel}">
+                                    <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSelectedModel}">
                                         <TextBlock Classes="GroupLabel" Text="{Binding ModelHeader}" />
                                         <TextBlock Classes="Title" Text="{Binding SelectedModel.DisplayName}" />
                                         <TextBlock Classes="Secondary"
@@ -193,7 +191,8 @@
 
                                                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                                                         <TextBlock Classes="GroupLabel" Text="NOTES" />
-                                                        <Border Classes="PhotoFrame" Padding="16" MinHeight="80">
+                                                        <Rectangle Classes="HDivider" />
+                                                        <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
                                                             <TextBlock Classes="Body" TextWrapping="Wrap"
                                                                        Text="{Binding SelectedModel.Notes, TargetNullValue='No notes recorded.'}" />
                                                         </Border>
@@ -221,7 +220,7 @@
                                               IsVisible="{Binding IsResourcesView}">
                                     <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}"
                                                 IsVisible="{Binding HasSelectedResource}">
-                                        <StackPanel Spacing="4">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="GroupLabel" Text="{Binding ResourceHeader}" />
                                             <TextBlock Classes="Title" TextWrapping="Wrap" Text="{Binding SelectedResource.Title}" />
                                             <TextBlock Classes="Secondary" Text="{Binding SelectedResource.SourceLine}" />
@@ -258,7 +257,8 @@
 
                                         <StackPanel Spacing="{DynamicResource SpaceSm}">
                                             <TextBlock Classes="GroupLabel" Text="DESCRIPTION" />
-                                            <Border Classes="PhotoFrame" Padding="16" MinHeight="80">
+                                            <Rectangle Classes="HDivider" />
+                                            <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
                                                 <TextBlock Classes="Body" TextWrapping="Wrap"
                                                            Text="{Binding SelectedResource.Description, TargetNullValue='No description.'}" />
                                             </Border>
@@ -267,13 +267,9 @@
                                 </ScrollViewer>
 
                                 <!-- Nothing selected -->
-                                <StackPanel Grid.Row="1" Spacing="12"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            IsVisible="{Binding ShowNoSelection}">
-                                    <LucideIcon Kind="ClipboardList" Size="40" HorizontalAlignment="Center"
-                                                Foreground="{DynamicResource MutedColor}" />
-                                    <TextBlock Classes="Secondary" HorizontalAlignment="Center"
-                                               Text="{Binding NoSelectionText}" />
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoSelection}">
+                                    <LucideIcon Kind="ClipboardList" />
+                                    <TextBlock Text="{Binding NoSelectionText}" />
                                 </StackPanel>
                             </Grid>
                         </Border>

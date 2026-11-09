@@ -15,11 +15,11 @@
     <Grid>
         <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
             <Border Grid.Column="0" Classes="Panel">
-                <Grid RowDefinitions="Auto,Auto,*">
+                <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Dosimetry" VerticalAlignment="Center" />
-                            <ComboBox Grid.Column="1" MinWidth="260" HorizontalAlignment="Left" PlaceholderText="Choose a site"
+                            <ComboBox Grid.Column="1" MinWidth="{DynamicResource FilterBoxWidthWide}" HorizontalAlignment="Left" PlaceholderText="Choose a site"
                                       ToolTip.Tip="Reports are filed by site"
                                       ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
                                 <ComboBox.ItemTemplate>
@@ -28,9 +28,15 @@
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <TextBox Grid.Column="2" MinWidth="240" PlaceholderText="Filter by MRN, name or exam"
-                                     IsEnabled="{Binding HasSite}" Text="{Binding FilterText}" />
-                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
+                            <TextBox Grid.Column="3" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                     PlaceholderText="Filter by MRN, name or exam"
+                                     IsEnabled="{Binding HasSite}" Text="{Binding FilterText}">
+                                <TextBox.InnerRightContent>
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dosimetry report (Ctrl+N)"
                                         Command="{Binding NewCommand}">
                                     <StackPanel Classes="ButtonContent">
@@ -42,6 +48,7 @@
                                         IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
                                     <LucideIcon Kind="Pencil" />
                                 </Button>
+                                <Rectangle Classes="VDivider Toolbar" />
                                 <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report"
                                         IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
                                     <LucideIcon Kind="Trash" />
@@ -52,9 +59,8 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="PanelIntro" Text="{Binding Summary}" />
-                    <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" DoubleTapped="OnRowDoubleTapped" />
-                    <StackPanel Grid.Row="2" Classes="EmptyState"
+                    <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" DoubleTapped="OnRowDoubleTapped" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState"
                                 IsVisible="{Binding Items.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}">
                         <LucideIcon Kind="FileText" />
                         <TextBlock Text="No dosimetry reports to show. Choose a site, then add a report." />

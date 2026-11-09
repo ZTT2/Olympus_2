@@ -37,10 +37,10 @@
                         </Grid>
                     </Border>
                     <TextBlock Grid.Row="1" Classes="PanelIntro" Text="{Binding SiteSummary}" />
-                    <ListBox Grid.Row="2" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}" BorderThickness="0">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcUnitRow">
-                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
                                     <TextBlock Classes="FieldValue" Text="{Binding Label}" />
                                     <TextBlock Classes="Hint" Text="{Binding Detail}" />
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -56,7 +56,7 @@
 
             <!-- The unit's checklist -->
             <Border Grid.Column="1" Classes="Panel">
-                <Grid RowDefinitions="Auto,Auto,*">
+                <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="QC Checklist" />
@@ -83,21 +83,10 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <StackPanel Grid.Row="1" Margin="16,12" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoChecks}">
-                        <TextBlock Classes="PanelIntro" Margin="0"
-                                   Text="This unit has no QC checklist yet. Add checks one by one, or start from the standard checks for its modality." />
-                        <Button Classes="Primary" HorizontalAlignment="Left" IsVisible="{Binding CanAddStandard}"
-                                Command="{Binding AddStandardChecksCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="ListChecks" />
-                                <TextBlock Text="Add Standard Checks" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                    <ListBox Grid.Row="2" ItemsSource="{Binding Checks}" SelectedItem="{Binding SelectedCheck}">
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Checks}" SelectedItem="{Binding SelectedCheck}" BorderThickness="0">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcCheckRow">
-                                <Grid ColumnDefinitions="*,Auto,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                <Grid ColumnDefinitions="*,Auto,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
                                         <TextBlock Classes="Hint">
@@ -147,6 +136,18 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoChecks}">
+                        <LucideIcon Kind="ListChecks" />
+                        <TextBlock Text="This unit has no QC checklist yet" />
+                        <TextBlock Classes="Hint" Text="Add checks one by one, or start from the standard checks for its modality." />
+                        <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanAddStandard}"
+                                Command="{Binding AddStandardChecksCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Text="Add Standard Checks" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -160,14 +161,10 @@
                         <LucideIcon Kind="ClipboardList" />
                         <TextBlock Text="Select a check to see its history" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasEmptyHistory}">
-                        <LucideIcon Kind="ClipboardList" />
-                        <TextBlock Text="Nothing recorded for this check yet" />
-                    </StackPanel>
-                    <ListBox Grid.Row="1" ItemsSource="{Binding History}" IsVisible="{Binding HasCheck}">
+                    <ListBox Grid.Row="1" ItemsSource="{Binding History}" IsVisible="{Binding HasCheck}" BorderThickness="0">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcHistoryRow">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                                     <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Record.Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
                                     <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Record.Value, TargetNullValue='—'}" />
                                     <Border Grid.Column="2" Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">

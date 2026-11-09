@@ -404,8 +404,9 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | Where | Problem | Canonical fix |
 |---|---|---|
 | Dashboard "Total Facility Count" | Counts sites (`SubfacilityCount`), but "facility" means parent facility. | "Sites" / `SiteCount`. |
+| Field label case | Details panes of the Equipment Manager and Client Report Viewer use sentence case ("Parent facility", "Serial no.", "Last tested", "Next due"); editor dialogs and grid columns still show Title Case ("Parent Facility", "Serial Number"), which is what this glossary's On screen column lists. | Sentence case for field labels everywhere (CODEBASE.md §14.1) when the dialogs and grids are next touched. |
 | Accent colour | This glossary says teal and that the primary button uses it; `Styles/Theme.axaml` has a blue `AccentColor` (architecture.md D33) and a neutral `PrimaryColor` button. | Board decides between the brand guide (OLY-31) and D33; then align this row or the theme. |
-| "Test Status" vs "Testing Status" | Site test status (site details, labelled "Site Test Status") and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
+| "Test Status" vs "Testing Status" | Site test status (site details, labelled "Site test status") and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
 | Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
 | `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
 | `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |

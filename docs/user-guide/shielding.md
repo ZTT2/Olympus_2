@@ -43,7 +43,7 @@ On the **Design** tab, **Barriers** lists each barrier with its type (primary or
 
 ## Produce the shielding report
 
-Select a design and choose **Report** (or **Generate Report** inside the editor). Choose where to save the PDF. A toast confirms the location.
+Select a design and choose **Export PDF** (or **Generate Report** inside the editor). Choose where to save the PDF. A toast confirms the location.
 
 ## Start a shielding verification
 

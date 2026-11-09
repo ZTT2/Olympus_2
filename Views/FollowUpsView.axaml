@@ -13,20 +13,21 @@
             <Border Grid.Column="0" Classes="Panel">
                 <Grid RowDefinitions="Auto,Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Follow-ups" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Summary}" />
-                            <CheckBox Grid.Column="2" VerticalAlignment="Center" Content="Show resolved" IsChecked="{Binding ShowResolved}" />
-                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshCommand}">
+                            <Border Grid.Column="1" Classes="HelpTip" ToolTip.Tip="Use Retest Failed on the unit's Test Results tab to re-measure only the failed items; the retest is linked here."><LucideIcon Kind="Info" /></Border>
+                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Summary}" />
+                            <CheckBox Grid.Column="3" VerticalAlignment="Center" Content="Show resolved" IsChecked="{Binding ShowResolved}" />
+                            <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>
                     </Border>
                     <TextBlock Grid.Row="1" Classes="PanelIntro"
-                               Text="Every failed result from a completed test is listed here until it is resolved. Use Retest Failed on the unit's Test Results tab to re-measure only those items; the retest is linked here." />
+                               Text="Every failed result from a completed test is listed here until it is resolved." />
                     <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" />
                     <StackPanel Grid.Row="2" Classes="EmptyState"
-                                IsVisible="{Binding Items.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}">
+                                IsVisible="{Binding HasNoItems}">
                         <LucideIcon Kind="CircleCheck" />
                         <TextBlock Text="No open follow-ups. Failed results from completed tests appear here." />
                     </StackPanel>
@@ -44,7 +45,7 @@
                     </StackPanel>
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource PanelPadding}">
-                            <StackPanel Spacing="4">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="Title" TextWrapping="Wrap" Text="{Binding Selected.Issue.TestName}" />
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.UnitText}" />
                                 <TextBlock Classes="Hint" Text="{Binding Selected.SiteName}" />
@@ -67,7 +68,10 @@
                                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Selected.Status}" />
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock Classes="GroupLabel" Text="Details" />
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="DETAILS" />
+                                <Rectangle Classes="HDivider" />
+                            </StackPanel>
                             <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Severity" IsEnabled="{Binding CanChange}"
                                       ItemsSource="{Binding Severities}" SelectedItem="{Binding Severity}" />
                             <TextBox shadUi:ControlAssist.Label="Responsible" PlaceholderText="e.g. service engineer, site contact"
@@ -90,9 +94,11 @@
                                     <TextBlock Text="Save Details" />
                                 </StackPanel>
                             </Button>
-                            <Rectangle Classes="HDivider" />
-                            <TextBlock Classes="GroupLabel" Text="Resolution" />
-                            <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="RESOLUTION" />
+                                <Rectangle Classes="HDivider" />
+                            </StackPanel>
+                            <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      PlaceholderText="e.g. collimator recalibrated by service; retest passed"
                                      IsReadOnly="{Binding !CanChange}" Text="{Binding Resolution}" />
                             <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}" ToolTip.Tip="Save the details above and close this follow-up"
@@ -105,15 +111,15 @@
                             <TextBlock Classes="ErrorText"
                                        IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
 
-                            <Rectangle Classes="HDivider" />
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="GroupLabel" Text="ARTIFACT RECORDS" />
+                                <Rectangle Classes="HDivider" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasLinkedArtifacts}"
                                            Text="No artifact records linked. Save one from the DICOM Viewer (Save to unit…, Artifact record) and link it here." />
                                 <ItemsControl ItemsSource="{Binding LinkedArtifacts}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="img:ImageSeries">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
                                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                     <TextBlock Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" />
                                                     <TextBlock Classes="Hint">

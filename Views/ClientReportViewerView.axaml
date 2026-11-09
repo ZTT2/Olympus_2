@@ -32,23 +32,23 @@
 
                 <!-- Basic site data -->
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Top">
-                    <StackPanel Spacing="4">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="GroupLabel" Text="SITE" />
                         <TextBlock Classes="Title" Text="{Binding SiteName}" />
                         <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SiteAddress}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
                           RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding FacilitySelected}">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Parent Facility" />
+                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Parent facility" />
                         <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
                                    Text="{Binding ParentFacility, TargetNullValue='—'}" />
                         <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Shortcode" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
                                    Text="{Binding Shortcode, TargetNullValue='—'}" />
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Site Test Status" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Site test status" />
                         <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
                                    Text="{Binding TestStatus, TargetNullValue='—'}" />
-                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Primary Physicist" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Primary physicist" />
                         <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
                                    Text="{Binding SiteOwner, TargetNullValue='—'}" />
                     </Grid>
@@ -156,19 +156,19 @@
                                Text="No contact recorded for this site." />
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" IsVisible="{Binding HasContact}"
                           ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
-                        <LucideIcon Grid.Row="0" Grid.Column="0" Kind="User" Size="16"
+                        <LucideIcon Grid.Row="0" Grid.Column="0" Kind="User" Size="{DynamicResource IconSizeSm}"
                                     Foreground="{DynamicResource MutedColor}" />
                         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="FieldValue" Text="{Binding PrimaryContact.Name}" />
                             <TextBlock Classes="Hint" Text="{Binding PrimaryContact.Role}" />
                         </StackPanel>
-                        <LucideIcon Grid.Row="1" Grid.Column="0" Kind="Mail" Size="16"
+                        <LucideIcon Grid.Row="1" Grid.Column="0" Kind="Mail" Size="{DynamicResource IconSizeSm}"
                                     Foreground="{DynamicResource MutedColor}" />
                         <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="Secondary"
                                              TextTrimming="CharacterEllipsis"
                                              ToolTip.Tip="{Binding PrimaryContact.Email}"
                                              Text="{Binding PrimaryContact.Email, TargetNullValue='—'}" />
-                        <LucideIcon Grid.Row="2" Grid.Column="0" Kind="Phone" Size="16"
+                        <LucideIcon Grid.Row="2" Grid.Column="0" Kind="Phone" Size="{DynamicResource IconSizeSm}"
                                     Foreground="{DynamicResource MutedColor}" />
                         <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="Secondary"
                                              TextTrimming="CharacterEllipsis"
@@ -212,13 +212,9 @@
                                       Source="{Binding Source}"
                                       SelectionMode="Row"
                                       IsVisible="{Binding HasSites}" />
-                        <StackPanel Grid.Row="1" Spacing="12" Margin="24"
-                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    IsVisible="{Binding HasNoSites}">
-                            <LucideIcon Kind="Lock" Size="40" HorizontalAlignment="Center"
-                                        Foreground="{DynamicResource MutedColor}" />
-                            <TextBlock Classes="Secondary" TextAlignment="Center" TextWrapping="Wrap"
-                                       Text="No sites to show" />
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                            <LucideIcon Kind="Lock" />
+                            <TextBlock Text="No sites to show" />
                         </StackPanel>
                     </Grid>
                 </Grid>
@@ -248,10 +244,10 @@
                         <TreeDataGrid Grid.Row="1"
                                       Source="{Binding SourceUnit}"
                                       SelectionMode="Row" />
-                        <TextBlock Grid.Row="1" Classes="Hint"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding !FacilitySelected}"
-                                   Text="Select a site to list its units" />
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !FacilitySelected}">
+                            <LucideIcon Kind="Hospital" />
+                            <TextBlock Text="Select a site to list its units" />
+                        </StackPanel>
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
                             <LucideIcon Kind="Monitor" />
                             <TextBlock Text="This site has no units yet" />
@@ -266,10 +262,10 @@
                                       ToolTip.Tip="Show the site's units or its dosimetry reports"
                                       ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" />
                         </Border>
-                        <ListBox Grid.Row="1" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
+                        <ListBox Grid.Row="1" BorderThickness="0" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="svc:DoseReportDisplay">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
                                         <TextBlock Classes="FieldValue" Text="{Binding Title}" />
                                         <TextBlock Classes="Hint" Text="{Binding PatientText}" />
                                         <TextBlock Classes="Hint" Text="{Binding ResultSummary}" />
@@ -277,10 +273,14 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding !FacilitySelected}" Text="Select a site to list its dosimetry reports" />
-                        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding HasNoDoseReports}" Text="No dosimetry reports for this site" />
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !FacilitySelected}">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="Select a site to list its dosimetry reports" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoDoseReports}">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="No dosimetry reports for this site" />
+                        </StackPanel>
                     </Grid>
                 </Border>
             </Grid>
@@ -300,8 +300,10 @@
                             </Button>
                         </Grid>
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsVisible="{Binding !HasSelectedDoseReport}" Text="Select a report to see it" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSelectedDoseReport}">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="Select a report to see it" />
+                    </StackPanel>
                     <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
                     <Panel Grid.Row="1" IsVisible="{Binding HasSelectedDoseReport}">
                         <views:DoseReportPanel Margin="{DynamicResource PanelPadding}" DataContext="{Binding SelectedDoseReport}" />
@@ -317,13 +319,13 @@
                     </Border>
 
                     <!-- Tab order matches the Equipment Manager's first four tabs (the testing tabs rely on it). -->
-                    <TabControl Grid.Row="1" Margin="12" SelectedIndex="{Binding SelectedUnitTabIndex}">
+                    <TabControl Grid.Row="1" Margin="{DynamicResource CardPadding}" SelectedIndex="{Binding SelectedUnitTabIndex}">
                         <TabItem Header="Details">
                             <Grid>
-                                <TextBlock Classes="Hint"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding !UnitSelected}"
-                                           Text="Select a unit to see its details" />
+                                <StackPanel Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+                                    <LucideIcon Kind="Monitor" />
+                                    <TextBlock Text="Select a unit to see its details" />
+                                </StackPanel>
 
                                 <ScrollViewer IsVisible="{Binding UnitSelected}"
                                               HorizontalScrollBarVisibility="Disabled">
@@ -343,7 +345,7 @@
                                             </Border>
 
                                             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
-                                                <StackPanel Spacing="4">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="Title" TextTrimming="CharacterEllipsis">
                                                         <Run Text="{Binding SelectedUnitMake}" /><Run Text=" " /><Run Text="{Binding SelectedUnitModel}" />
                                                     </TextBlock>
@@ -356,17 +358,17 @@
                                                       RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                                                       ColumnSpacing="{DynamicResource SpaceSm}"
                                                       RowSpacing="{DynamicResource SpaceMd}">
-                                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Serial No." />
+                                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Serial no." />
                                                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitSerialNumber, TargetNullValue='—'}" />
                                                     <TextBlock Grid.Row="0" Grid.Column="2" Classes="FieldLabel" Text="Room" />
                                                     <TextBlock Grid.Row="0" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitRoomNumber, TargetNullValue='—'}" />
 
-                                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Model No." />
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Model no." />
                                                     <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitModelNumber, TargetNullValue='—'}" />
-                                                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="FieldLabel" Text="Last Tested" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="FieldLabel" Text="Last tested" />
                                                     <TextBlock Grid.Row="1" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitLastTestDate, TargetNullValue='—'}" />
 
@@ -384,7 +386,7 @@
                                                     <TextBlock Grid.Row="3" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitOwner, TargetNullValue='—'}" />
 
-                                                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Next Due" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Next due" />
                                                     <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitNextDue, TargetNullValue='—'}" />
                                                     <TextBlock Grid.Row="4" Grid.Column="2" Classes="FieldLabel" Text="Interval" />
@@ -396,7 +398,8 @@
 
                                         <StackPanel Spacing="{DynamicResource SpaceSm}">
                                             <TextBlock Classes="GroupLabel" Text="NOTES" />
-                                            <Border Classes="PhotoFrame" Padding="16" MinHeight="120">
+                                            <Rectangle Classes="HDivider" />
+                                            <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
                                                 <TextBlock Classes="Body"
                                                            Text="{Binding SelectedUnitNotes, TargetNullValue='No notes recorded.'}" />
                                             </Border>
@@ -435,10 +438,14 @@
                                 </Grid>
                                 <TreeDataGrid Grid.Row="1" Source="{Binding DesignSource}" SelectionMode="Row"
                                               IsVisible="{Binding UnitSelected}" />
-                                <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding !UnitSelected}" Text="Select a unit to see its shielding designs" />
-                                <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding ShowNoDesigns}" Text="No shielding designs for this unit" />
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+                                    <LucideIcon Kind="ShieldHalf" />
+                                    <TextBlock Text="Select a unit to see its shielding designs" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoDesigns}">
+                                    <LucideIcon Kind="ShieldHalf" />
+                                    <TextBlock Text="No shielding designs for this unit" />
+                                </StackPanel>
                             </Grid>
                         </TabItem>
 
@@ -459,10 +466,14 @@
                                 </Grid>
                                 <TreeDataGrid Grid.Row="1" Source="{Binding ReportSource}" SelectionMode="Row"
                                               IsVisible="{Binding UnitSelected}" />
-                                <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding !UnitSelected}" Text="Select a unit to see its reports" />
-                                <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding ShowNoReports}" Text="No reports for this unit yet" />
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+                                    <LucideIcon Kind="FileText" />
+                                    <TextBlock Text="Select a unit to see its reports" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoReports}">
+                                    <LucideIcon Kind="FileText" />
+                                    <TextBlock Text="No reports for this unit yet" />
+                                </StackPanel>
                             </Grid>
                         </TabItem>
 

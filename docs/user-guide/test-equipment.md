@@ -17,7 +17,7 @@ Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md)
 
 ## Add an instrument
 
-1. Click the **+** button (Add an instrument).
+1. Click **Add** (Add an instrument).
 2. Enter **Name** (required) and choose **Type**.
 3. Enter **Manufacturer**, **Model** and **Serial Number**.
 4. Enter **Calibration Date**, **Calibration Due** (yyyy-mm-dd), **Calibrated By** (laboratory) and **Calibration Certificate** number. If you leave the due date empty it is filled in one year after the calibration date.

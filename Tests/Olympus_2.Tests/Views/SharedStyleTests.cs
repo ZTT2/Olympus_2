@@ -8,8 +8,11 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
@@ -97,6 +100,7 @@ public class SharedStyleTests
             // hidden, and the item's own background (its BaseBackground layer) carries the look instead.
             Assert.False(Part(item, "SelectionBackground").IsVisible);
             Assert.False(Part(item, "HoverBackground").IsVisible);
+            Assert.Equal(0, item.GetVisualDescendants().OfType<PathIcon>().Single(i => i.Name == "CheckSelected").Opacity);
             var surface = Part(item, "BaseBackground");
             Assert.Equal(Token(list, "AccentColor20"), Colour(surface.Background));
             Assert.Equal(Token(list, "AccentColor"), Colour(surface.BorderBrush));
@@ -115,7 +119,7 @@ public class SharedStyleTests
 
     /// <summary>
     ///     Eyeball check: set OLYMPUS_PAGE_PREVIEW to an output folder and run this test to save a .png of a
-    ///     grid, a list and two pages in several themes. Does nothing otherwise.
+    ///     grid, a list and the main pages (with the demonstration data) in several themes. Does nothing otherwise.
     /// </summary>
     [AvaloniaFact]
     public void Preview_png_of_pages_for_eyeballing()
@@ -124,10 +128,13 @@ public class SharedStyleTests
         if (string.IsNullOrWhiteSpace(folder)) return;
         Directory.CreateDirectory(folder);
 
+        // The demonstration data fills every page: sites, units, tests, follow-ups, QC, dosimetry and designs.
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        db.AddSiteAndUnit("Providence Imaging Center", "SN-1001");
-        db.AddSiteAndUnit("Lakeside Radiology", "SN-2002");
+        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        TestingTestData.AddSite(DemoDataService.MainSite);
+        TestingTestData.AddSite(DemoDataService.SecondSite);
+        DemoDataService.Add(new DateTime(2026, 11, 6));
         var current = UiScaleService.Settings.Theme;
         try
         {
@@ -137,8 +144,35 @@ public class SharedStyleTests
 
                 var manager = new EquipmentManagerViewModel();
                 manager.Source.RowSelection!.SelectedIndex = 0;
+                manager.SourceUnit.RowSelection!.SelectedIndex = 0;
                 Save(new EquipmentManagerView { DataContext = manager }, 2200, 1300, $"{theme} Equipment Manager");
-                Save(new TestEquipmentView { DataContext = new TestEquipmentViewModel() }, 2200, 700, $"{theme} Test Equipment");
+
+                var shielding = new ShieldingViewModel();
+                shielding.Source.RowSelection!.SelectedIndex = 0;
+                shielding.SourceUnit.RowSelection!.SelectedIndex = 0;
+                shielding.SourceDesign.RowSelection!.SelectedIndex = 0;
+                Save(new ShieldingView { DataContext = shielding }, 2200, 1300, $"{theme} Shielding");
+
+                if (theme == "Nord Dark") continue; // one page is enough to check a coloured theme
+
+                var dosimetry = new DosimetryViewModel();
+                dosimetry.SelectedSite = dosimetry.Sites.FirstOrDefault();
+                dosimetry.Source.RowSelection!.SelectedIndex = 0;
+                Save(new DosimetryView { DataContext = dosimetry }, 2200, 900, $"{theme} Dosimetry");
+
+                Save(new TestEquipmentView { DataContext = new TestEquipmentViewModel() }, 2200, 900, $"{theme} Test Equipment");
+
+                var qc = new QualityControlViewModel();
+                qc.SelectedSite = qc.Sites.FirstOrDefault();
+                qc.SelectedUnit = qc.Units.FirstOrDefault();
+                qc.SelectedCheck = qc.Checks.FirstOrDefault();
+                Save(new QualityControlView { DataContext = qc }, 2200, 900, $"{theme} QC");
+
+                Save(new ResourceView { DataContext = new ResourceViewModel() }, 2200, 900, $"{theme} Resources");
+
+                var followUps = new FollowUpsViewModel();
+                followUps.Source.RowSelection!.SelectedIndex = 0;
+                Save(new FollowUpsView { DataContext = followUps }, 2200, 900, $"{theme} Follow-ups");
 
                 var source = new FlatTreeDataGridSource<Row>(new ObservableCollection<Row>(Rows))
                     .WithTextColumn("Name", r => r.Name, o => { o.IsReadOnly = true; })
