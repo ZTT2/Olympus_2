@@ -36,7 +36,7 @@
                                 <StackPanel Spacing="2" Margin="0,4">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <TextBlock Classes="FieldValue" Text="{Binding Name}" />
-                                        <LucideIcon Kind="Star" Size="12" Foreground="{DynamicResource WarningColor}"
+                                        <LucideIcon Kind="Star" Size="12" Foreground="{DynamicResource AccentColor}"
                                                     IsVisible="{Binding IsPrimary}" ToolTip.Tip="Primary contact" />
                                     </StackPanel>
                                     <TextBlock Classes="Hint" Text="{Binding Role}" />
@@ -56,9 +56,10 @@
                 </Grid>
 
                 <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
-                    <LucideIcon Kind="User" />
-                    <TextBlock Text="Select a contact" />
+                    <LucideIcon Kind="Users" />
+                    <TextBlock Text="Select a contact, or add one with New Contact" />
                 </StackPanel>
+
                 <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}"
                       IsVisible="{Binding HasSelected}">
