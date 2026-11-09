@@ -21,161 +21,36 @@ public partial class EquipmentManagerViewModel
 {
     // ------------------------------------------------------------- reports and shielding designs
 
-    /// <summary>Report files attached to the selected unit (surveys, acceptance tests …).</summary>
-    public BulkObservableCollection<UnitReport> Reports { get; } = new();
-    public FlatTreeDataGridSource<UnitReport> ReportSource { get; }
+    /// <summary>The selected unit's Reports tab.</summary>
+    public UnitReportsViewModel ReportsTab { get; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedReport), nameof(CanDeleteReport))]
-    private UnitReport? _selectedReport;
+    /// <summary>The selected unit's Shielding Designs tab (shown on the Client Report Viewer).</summary>
+    public UnitDesignsViewModel DesignsTab { get; }
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoReports))] private int _reportCount;
+    /// <summary>Where the Reports tab is among this page's unit tabs.</summary>
+    protected virtual int ReportsTabIndex => 4;
 
-    public bool HasSelectedReport => SelectedReport is not null;
-    public bool CanDeleteReport => HasSelectedReport && CanEdit;
-    public bool ShowNoReports => UnitSelected && ReportCount == 0;
+    /// <summary>Where the Shielding Designs tab is among this page's unit tabs; -1 when the page has none.</summary>
+    protected virtual int DesignsTabIndex => -1;
 
-    /// <summary>The selected unit's shielding designs.</summary>
-    public BulkObservableCollection<ShieldingDesign> Designs { get; } = new();
-    public FlatTreeDataGridSource<ShieldingDesign> DesignSource { get; }
+    /// <summary>The selected site, when this page may show it.</summary>
+    private Sites? VisibleSelectedSite => Source?.RowSelection?.SelectedItem is { } site && IsVisible(site.SiteID) ? site : null;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedDesign), nameof(SelectedDesignSummary))]
-    private ShieldingDesign? _selectedDesign;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoDesigns))] private int _designCount;
-
-    public bool HasSelectedDesign => SelectedDesign is not null;
-    public bool ShowNoDesigns => UnitSelected && DesignCount == 0;
-
-    public string SelectedDesignSummary => SelectedDesign is not { } d
-        ? string.Empty
-        : string.Join(" · ", new[]
-        {
-            d.DesignType, d.Status, d.Designer is { Length: > 0 } who ? $"Designed by {who}" : null,
-            d.PatientsPerWeek is { } n ? $"{n.ToString("0.#", CultureInfo.CurrentCulture)} patients/week" : null
-        }.Where(x => !string.IsNullOrWhiteSpace(x)));
-
-    partial void OnUnitSelectedChanged(bool value)
+    /// <summary>
+    /// Tells the Reports and Shielding Designs tabs which unit is selected; the one that is shown reads its rows now,
+    /// the other when it is first shown.
+    /// </summary>
+    private void ShowReportsAndDesigns(Units? unit)
     {
-        OnPropertyChanged(nameof(ShowNoReports));
-        OnPropertyChanged(nameof(ShowNoDesigns));
+        if (SelectedUnitTabIndex == ReportsTabIndex) ReportsTab.Load(unit);
+        else ReportsTab.SetUnit(unit);
+        if (SelectedUnitTabIndex == DesignsTabIndex) DesignsTab.Load(unit);
+        else DesignsTab.SetUnit(unit);
     }
 
-    /// <summary>The unit the reports and designs were last loaded for.</summary>
-    private int? _reportsUnitId;
-
-    private void LoadReportsAndDesigns(Units? unit)
-    {
-        var unitId = unit is not null && IsVisible(unit.SiteID) ? unit.id : null;
-        if (_reportsUnitId != unitId)
-        {
-            _reportsUnitId = unitId;   // the rows of another unit must never stay on screen
-            Reports.Clear();
-            Designs.Clear();
-            ReportCount = 0;
-            DesignCount = 0;
-            SelectedReport = null;
-            SelectedDesign = null;
-        }
-
-        if (unitId is not { } id)
-        {
-            Loading.Forget("the reports");
-            Loading.Forget("the shielding designs");
-            return;
-        }
-
-        _ = Loading.Run("the reports", () => UnitReportManager.GetReports(id), reports =>
-        {
-            Reports.ReplaceAll(reports);
-            ReportCount = Reports.Count;
-            SelectedReport = null;
-        });
-        _ = Loading.Run("the shielding designs", () => ShieldingManager.GetDesignsForUnit(id), designs =>
-        {
-            Designs.ReplaceAll(designs);
-            DesignCount = Designs.Count;
-            SelectedDesign = null;
-        });
-    }
+    // ------------------------------------------------------------- units
 
     private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem;
-
-    /// <summary>Opens the selected report's file in the document viewer.</summary>
-    [RelayCommand]
-    private void ViewReport()
-    {
-        if (SelectedReport is not { } report) return;
-        if (report.ResolvedFile is not { } file)
-        {
-            NotifyUser("Reports", "The report file could not be found.", success: false);
-            return;
-        }
-
-        ShowDocument(report.Title ?? "Report", file);
-    }
-
-    [RelayCommand]
-    private void AddReport()
-    {
-        if (IsReadOnly || SelectedUnitItem is not { id: not null } unit) return;
-        var editor = new UnitReportEditorViewModel(Dialog, unit);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                LoadReportsAndDesigns(unit);
-                NotifyUser("Reports", "Report added");
-            })
-            .Show();
-    }
-
-    [RelayCommand]
-    private void DeleteReport()
-    {
-        if (IsReadOnly || SelectedReport is not { } report || SelectedUnitItem is not { } unit) return;
-        Dialog.CreateDialog($"Delete \"{report.Title}\"?", "The report and its file in Olympus will be permanently removed.")
-            .WithPrimaryButton("Delete", () =>
-                {
-                    Try("Reports", () => UnitReportManager.DeleteReport(report), "Report deleted", "Could not delete the report.");
-                    Dialog.Close(true);
-                    LoadReportsAndDesigns(unit);
-                },
-                DialogButtonStyle.Destructive)
-            .WithCancelButton("Cancel", () => Dialog.Close(false))
-            .Dismissible()
-            .Show();
-    }
-
-    /// <summary>Creates the selected shielding design's PDF report and shows it in the document viewer.</summary>
-    [RelayCommand]
-    private async Task ViewDesignReport()
-    {
-        if (SelectedDesign?.DesignID is not { } designId || SelectedUnitItem is not { } unit ||
-            Source.RowSelection?.SelectedItem is not { } site || !IsVisible(site.SiteID))
-            return;
-
-        await TryAsync("Shielding designs", async () =>
-        {
-            var design = ShieldingManager.GetDesign(designId)
-                         ?? throw new InvalidOperationException("The design no longer exists.");
-            var data = ShieldingReportService.CreateData(site, unit, design);
-            var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports",
-                ExportService.DefaultFileName(site, unit, "Shielding Design", design.Revision, ".pdf"));
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            var pdf = await Task.Run(() => ShieldingReportService.GeneratePdf(data));
-            await File.WriteAllBytesAsync(file, pdf);
-            ShowDocument($"{design.Name} ({design.RevisionDisplay})", file);
-        }, failure: "Could not create the design report.");
-    }
-
-    private void ShowDocument(string title, string file)
-    {
-        var viewer = new DocumentViewerViewModel(Dialog, title, file);
-        Dialog.CreateDialog(viewer).Dismissible().Show();
-        _ = viewer.LoadAsync();
-    }
 
     [RelayCommand]
     private void AddNewUnit()

@@ -220,7 +220,7 @@ public class ClientReportViewerTests
         vm.EditSelectedSiteCommand.Execute(null);
         vm.DeleteSelectedSiteCommand.Execute(null);
         vm.AddNewUnitCommand.Execute(null);
-        vm.AddReportCommand.Execute(null);
+        vm.ReportsTab.AddReportCommand.Execute(null);
         GlobalConfig.currentUser = null;
         Assert.Equal(3, EquipmentManager.GetSites().Count);
 
@@ -285,23 +285,25 @@ public class ClientReportViewerTests
         vm.Source.RowSelection!.SelectedIndex = new IndexPath(0);
         var units = Enumerable.Range(0, vm.SourceUnit.Rows.Count).Select(i => (Units)vm.SourceUnit.Rows[i].Model!).ToList();
         vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(units.FindIndex(u => u.id == unit.id));
-        Assert.Equal(1, vm.ReportCount);
-        Assert.Equal(1, vm.DesignCount);
-        Assert.False(vm.ShowNoReports);
-        vm.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
-        Assert.True(vm.HasSelectedReport);
-        Assert.False(vm.CanDeleteReport);                                // view only
-        vm.DeleteReportCommand.Execute(null);
-        vm.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
-        Assert.Contains("Approved", vm.SelectedDesignSummary);
+        vm.SelectedUnitTabIndex = 4;                                     // Shielding Designs (read when first shown)
+        vm.SelectedUnitTabIndex = 5;                                     // Reports
+        Assert.Equal(1, vm.ReportsTab.ReportCount);
+        Assert.Equal(1, vm.DesignsTab.DesignCount);
+        Assert.False(vm.ReportsTab.ShowNoReports);
+        vm.ReportsTab.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
+        Assert.True(vm.ReportsTab.HasSelectedReport);
+        Assert.False(vm.ReportsTab.CanDeleteReport);                     // view only
+        vm.ReportsTab.DeleteReportCommand.Execute(null);
+        vm.DesignsTab.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
+        Assert.Contains("Approved", vm.DesignsTab.SelectedDesignSummary);
         Assert.Throws<UnauthorizedAccessException>(() => UnitReportManager.DeleteReport(saved));
         GlobalConfig.currentUser = null;
         Assert.Single(UnitReportManager.GetReports(unit.id));
 
         // The other unit at the site has none.
         vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(units.FindIndex(u => u.id != unit.id));
-        Assert.True(vm.ShowNoReports);
-        Assert.True(vm.ShowNoDesigns);
+        Assert.True(vm.ReportsTab.ShowNoReports);
+        Assert.True(vm.DesignsTab.ShowNoDesigns);
 
         // Deleting a report removes its copy; deleting a unit removes its reports.
         var resolved = saved.ResolvedFile!;

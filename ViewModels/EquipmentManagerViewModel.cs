@@ -41,29 +41,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [ObservableProperty] private int _nMPETCount;
     [ObservableProperty] private string? _parentFacility;
 
-    [ObservableProperty] private string? _selectedUnitCurrentTestStatus;
-    [ObservableProperty] private string? _selectedUnitDepartment;
-    [ObservableProperty] private string? _selectedUnitLastTestDate;
-
-    /// <summary>When the selected unit is next due for testing, and how far away that is.</summary>
-    [ObservableProperty] private string? _selectedUnitNextDue;
-
-    [ObservableProperty] private string? _selectedUnitTestInterval;
-    [ObservableProperty] private string? _selectedUnitLocalID;
-    [ObservableProperty] private string? _selectedUnitMake;
-
-    [ObservableProperty] private string? _selectedUnitModality;
-    [ObservableProperty] private string? _selectedUnitModel;
-    [ObservableProperty] private string? _selectedUnitModelNumber;
-    [ObservableProperty] private string? _selectedUnitNotes;
-    [ObservableProperty] private string? _selectedUnitRoomNumber;
-    [ObservableProperty] private string? _selectedUnitSerialNumber;
-    [ObservableProperty] private string? _selectedUnitOwner;
-
     [ObservableProperty]
-    private string? _selectedUnitPhotopath;
 
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UnitImageExists))]
     private Bitmap? _unitPhoto;
 
@@ -109,19 +88,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Testing.Changed += ContinueVisit;
         Images = new UnitImagesViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
-        ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
-            .WithReadOnlyText("Date", r => r.ReportDateDisplay)
-            .WithReadOnlyText("Report", r => r.Title)
-            .WithReadOnlyText("Type", r => r.ReportType)
-            .WithReadOnlyText("File", r => r.FileType);
-        ReportSource.RowSelection!.SelectionChanged += (_, _) => SelectedReport = ReportSource.RowSelection?.SelectedItem;
-        DesignSource = new FlatTreeDataGridSource<ShieldingDesign>(Designs)
-            .WithReadOnlyText("Design", d => d.Name)
-            .WithReadOnlyText("Revision", d => d.RevisionDisplay)
-            .WithReadOnlyText("Type", d => d.DesignType)
-            .WithReadOnlyText("Status", d => d.Status)
-            .WithReadOnlyText("Updated", d => d.ModifiedDisplay);
-        DesignSource.RowSelection!.SelectionChanged += (_, _) => SelectedDesign = DesignSource.RowSelection?.SelectedItem;
+        ReportsTab = new UnitReportsViewModel(Dialog, IsReadOnly, NotifyUser);
+        DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
 
         // Until the first load has worked the page is empty; a read-only page shows no site before then.
         ShowLoaded(IsReadOnly ? new HashSet<int>() : null, Array.Empty<Sites>(), Array.Empty<Units>());
@@ -403,7 +371,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 site.AddressLine2,
                 $"{site.City}, {site.State} {site.ZIP}".Trim(' ', ',')
             }.Where(l => !string.IsNullOrWhiteSpace(l)));
-        SitePhoto = ImageService.TryLoad(site?.PhotoPath);
+        _ = ShowSitePhotoAsync(site?.PhotoPath);
         LoadContacts(site);
 
         SourceUnit.RowSelection?.Clear();
@@ -431,6 +399,16 @@ public partial class EquipmentManagerViewModel : PageViewModel
         NMGammaCameraCount = Count(Modalities.NMGammaCamera);
         NMPETCount = Count(Modalities.NMPET);
         OnSiteSelected(site);
+    }
+
+    private int _sitePhotoVersion;
+
+    /// <summary>Shows the site's photo (none when it is missing or does not decode); a later selection's photo wins.</summary>
+    private async Task ShowSitePhotoAsync(string? path)
+    {
+        var version = ++_sitePhotoVersion;
+        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth);
+        if (version == _sitePhotoVersion) SitePhoto = photo;
     }
 
     /// <summary>Called after the selected site changes (the Client Report Viewer loads the site's dose reports).</summary>
