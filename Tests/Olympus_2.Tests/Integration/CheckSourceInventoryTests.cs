@@ -337,4 +337,11 @@ public class CheckSourceInventoryTests
         Assert.Equal(50, tc.ActivityOn(Survey.AddHours(8 + halfLife))!.Value, 6);
         Assert.Equal(100, tc.ActivityOn(Survey.AddHours(8))!.Value, 9);
     }
+
+    [Fact]
+    public void Activity_without_a_reference_time_decays_to_the_day_not_the_time_of_day()
+    {
+        var tc = new TestInstrument { Activity = 100, ActivityUnit = ActivityUnits.MegaBecquerel, Nuclide = "Tc-99m", ActivityReferenceDate = Survey };
+        Assert.Equal(tc.ActivityOn(Survey.AddDays(1))!.Value, tc.ActivityOn(Survey.AddDays(1).AddHours(15))!.Value, 9);
+    }
 }

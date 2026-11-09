@@ -195,6 +195,14 @@ public class SurveyPlannerTests
     }
 
     [Fact]
+    public void Source_without_a_reference_time_decays_to_the_survey_day_even_when_a_survey_time_is_set()
+    {
+        var source = new PlannerSource("Tc-99m vial", "Tc-99m", 740, Survey);
+        var dayOnly = source.ActivityMBqOn(Survey.AddDays(1))!.Value;
+        Assert.Equal(dayOnly, source.ActivityMBqOn(Survey.AddDays(1).AddHours(15))!.Value, 9);
+    }
+
+    [Fact]
     public void Planner_warns_for_a_short_lived_source_without_a_time_and_is_unchanged_for_Cs137()
     {
         var withoutTime = new PlannerSource("Tc-99m vial", "Tc-99m", 740, Survey);
