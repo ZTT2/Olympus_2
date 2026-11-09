@@ -79,8 +79,9 @@ Before writing or changing any code:
   issues, assigns and tracks them; writes no app code. **The task lead** (usually
   **Baboogash**) plans, implements, opens the PR and addresses review. **Mohammed** (code
   reviewer) reviews every PR against the spec, this file, `architecture.md` and
-  `glossary.md`, checks CI and posts a verdict; doesn't merge. **The board** (the user)
-  approves specs, merges, and does the human-only steps (§5, §6).
+  `glossary.md`, checks CI and posts a verdict; runs an hourly pull request sweep and
+  merges approved, green PRs within the limits in §4.2. **The board** (the user)
+  approves specs, merges everything else, and does the human-only steps (§5, §6).
 - **The lead owns the design.** It inspects the repo, writes the plan, splits the work
   into well-defined pieces, and reviews what comes back. Under Paperclip, independent
   pieces become **Paperclip subtasks** with an owner and blocker links.
@@ -156,7 +157,10 @@ Post a short status update at least every 5 minutes of work on a medium or large
   for your latest commit; quote the counts (or the failing test's message) and link the
   run. A failure caused by existing code is reported, not hidden. A local build/test
   with the shared SDK (§0b) is a pre-check; report its counts as "local", not as CI.
-- **Merge only after Mohammed approves and the board says OK.** Agents never merge.
+- **Merging:** only Mohammed merges, and only a PR he approved for its current head commit,
+  with all CI checks green, not a draft, no conflicts and no open findings or holds (board
+  decision, OLY-87). PRs that touch `CLAUDE.md`, `architecture.md`, `.github/`, build
+  settings or a schema migration wait for the board to merge. Other agents never merge.
 
 ### 4.3 Both
 
@@ -259,4 +263,5 @@ never share one.
 1. **Spec** (medium / large only): a design-spec issue the board approves.
 2. **Implement**: issues referencing the spec; plan (§1), branch and PR (§4.2).
 3. **Review**: Mohammed reviews the PR and CI result; the lead fixes on the same branch.
-4. **Merge**: the board merges after Mohammed approves; the issue is then done.
+4. **Merge**: Mohammed merges after approving within the §4.2 limits, otherwise the
+   board merges; the issue is then done.
