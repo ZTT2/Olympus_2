@@ -50,7 +50,6 @@ public partial class DashboardViewModel : PageViewModel
 
     public IReadOnlyList<ModalitySlice> ModalityBreakdown { get; private set; } = Array.Empty<ModalitySlice>();
 
-    [ObservableProperty] private EquipmentManager _equipmentManager = new();
     [ObservableProperty] private int _subfacilityCount;
     [ObservableProperty] private int _unitCount;
     [ObservableProperty] private string _lastUpdated = string.Empty;

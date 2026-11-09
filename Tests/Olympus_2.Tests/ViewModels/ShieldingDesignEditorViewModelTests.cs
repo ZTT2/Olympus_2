@@ -391,8 +391,8 @@ public class ShieldingDesignEditorViewModelTests
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* dialog never shown */ }
         Assert.False(vm.HasValidationMessage, vm.ValidationMessage);
 
-        var summary = Assert.Single(new ShieldingManager().GetDesignsForUnit(unit.id));
-        var saved = new ShieldingManager().GetDesign(summary.DesignID)!;
+        var summary = Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id));
+        var saved = ShieldingManager.GetDesign(summary.DesignID)!;
 
         foreach (var mode in new[] { ShieldingEditorMode.Edit, ShieldingEditorMode.View })
         {
@@ -433,8 +433,8 @@ public class ShieldingDesignEditorViewModelTests
         }
 
         Assert.False(vm.HasValidationMessage, vm.ValidationMessage);
-        var saved = Assert.Single(new ShieldingManager().GetDesignsForUnit(unit.id));
-        var full = new ShieldingManager().GetDesign(saved.DesignID)!;
+        var saved = Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id));
+        var full = ShieldingManager.GetDesign(saved.DesignID)!;
         Assert.Equal("Saved from editor", full.Name);
         Assert.Equal(100, full.BeamKvp);
         var barrier = Assert.Single(full.Barriers);

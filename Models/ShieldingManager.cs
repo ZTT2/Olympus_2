@@ -9,9 +9,9 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models;
 
 /// <summary>SQLite storage for shielding designs and their barriers.</summary>
-public class ShieldingManager
+public static class ShieldingManager
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
         const string designsSql = """
                                   CREATE TABLE IF NOT EXISTS ShieldingDesigns (
@@ -103,7 +103,7 @@ public class ShieldingManager
     }
 
     /// <summary>All designs for a unit (without barriers), newest first.</summary>
-    public List<ShieldingDesign> GetDesignsForUnit(int? unitId)
+    public static List<ShieldingDesign> GetDesignsForUnit(int? unitId)
     {
         var designs = new List<ShieldingDesign>();
         if (unitId is null) return designs;
@@ -123,7 +123,7 @@ public class ShieldingManager
     }
 
     /// <summary>Number of designs per unit, used for the counts shown next to units.</summary>
-    public Dictionary<int, int> GetDesignCountsByUnit()
+    public static Dictionary<int, int> GetDesignCountsByUnit()
     {
         var counts = new Dictionary<int, int>();
         using var connection = Olympus_2.Data.Db.Open();
@@ -136,7 +136,7 @@ public class ShieldingManager
     }
 
     /// <summary>Loads one design including its barriers.</summary>
-    public ShieldingDesign? GetDesign(int? designId)
+    public static ShieldingDesign? GetDesign(int? designId)
     {
         if (designId is null) return null;
 
@@ -190,7 +190,7 @@ public class ShieldingManager
     }
 
     /// <summary>Inserts a design and its barriers; returns the new design ID.</summary>
-    public int AddDesign(ShieldingDesign design)
+    public static int AddDesign(ShieldingDesign design)
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Olympus_2.Data.Db.Open();
@@ -227,7 +227,7 @@ public class ShieldingManager
     }
 
     /// <summary>Updates a design and replaces its barrier list.</summary>
-    public void UpdateDesign(ShieldingDesign design)
+    public static void UpdateDesign(ShieldingDesign design)
     {
         if (design.DesignID is null) return;
         ClientAccess.EnsureCanEdit();
@@ -294,7 +294,7 @@ public class ShieldingManager
     /// Deletes a design with its barriers, unsigned verifications and image files. Refused while a signed
     /// verification of the design exists.
     /// </summary>
-    public void DeleteDesign(int? designId)
+    public static void DeleteDesign(int? designId)
     {
         if (designId is null) return;
         ClientAccess.EnsureCanEdit();

@@ -148,7 +148,7 @@ public partial class SettingsViewModel : PageViewModel
         User? user = null;
         try
         {
-            user = new UserManager().GetUser(GlobalConfig.currentUser?.UserId);
+            user = UserManager.GetUser(GlobalConfig.currentUser?.UserId);
         }
         catch (Exception e)
         {
@@ -173,11 +173,10 @@ public partial class SettingsViewModel : PageViewModel
     private void SaveProfile()
     {
         ProfileMessage = null;
-        var manager = new UserManager();
         try
         {
             // Username and access level are kept as they are: only an administrator changes those (Admin page).
-            var user = manager.GetUser(GlobalConfig.currentUser?.UserId)
+            var user = UserManager.GetUser(GlobalConfig.currentUser?.UserId)
                        ?? throw new InvalidOperationException("Your account could not be found.");
             user.FirstName = Blank(FirstName);
             user.LastName = Blank(LastName);
@@ -186,7 +185,7 @@ public partial class SettingsViewModel : PageViewModel
             user.EMail = Blank(Email);
             user.PhoneNumber = Blank(Phone);
             user.OfficeNumber = Blank(Office);
-            manager.UpdateUser(user);
+            UserManager.UpdateUser(user);
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException)
         {
@@ -234,7 +233,7 @@ public partial class SettingsViewModel : PageViewModel
 
         try
         {
-            new UserManager().ChangePassword(GlobalConfig.currentUser?.UserId, CurrentPassword, NewPassword!);
+            UserManager.ChangePassword(GlobalConfig.currentUser?.UserId, CurrentPassword, NewPassword!);
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException)
         {

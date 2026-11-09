@@ -201,11 +201,10 @@ public partial class ShieldingDesignEditorViewModel
 
         try
         {
-            var manager = new ShieldingManager();
             if (_design.DesignID is null)
-                manager.AddDesign(_design);
+                ShieldingManager.AddDesign(_design);
             else
-                manager.UpdateDesign(_design);
+                ShieldingManager.UpdateDesign(_design);
         }
         catch (SqliteException e)
         {

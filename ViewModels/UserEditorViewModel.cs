@@ -59,8 +59,8 @@ public partial class UserEditorViewModel : ViewModelBase
     {
         try
         {
-            var assigned = new ClientAccess().GetSiteIds(userId);
-            foreach (var site in new EquipmentManager().GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
+            var assigned = ClientAccess.GetSiteIds(userId);
+            foreach (var site in EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
                 if (site.SiteID is { } id)
                     SiteChoices.Add(new SiteChoice(site, assigned.Contains(id)));
         }
@@ -143,19 +143,18 @@ public partial class UserEditorViewModel : ViewModelBase
 
         try
         {
-            var manager = new UserManager();
             if (IsNew)
             {
                 user.PasswordResetRequired = RequirePasswordChange;
-                manager.AddUser(user, Password!);
+                UserManager.AddUser(user, Password!);
             }
             else
             {
-                manager.UpdateUser(user);
+                UserManager.UpdateUser(user);
             }
 
             // Only client accounts are limited to sites; other accounts see everything, so clear any old list.
-            new ClientAccess().SetSites(user.UserId,
+            ClientAccess.SetSites(user.UserId,
                 IsClient ? SiteChoices.Where(c => c.IsSelected).Select(c => c.SiteId) : Array.Empty<int>());
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or UnauthorizedAccessException)

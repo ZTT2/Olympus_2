@@ -14,8 +14,7 @@ public class ShieldingVerificationTests
     private static (int UnitId, ShieldingDesign Design) AddDesign(TestDatabase db, string serial = "SN-1", string site = "Test Hospital")
     {
         var (_, unit) = db.AddSiteAndUnit(site, serial);
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Rad Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0],
             Barriers =
@@ -24,7 +23,7 @@ public class ShieldingVerificationTests
                 new ShieldingBarrier { Name = "Floor", Material = "Concrete", Thickness = "6 in" }
             }
         });
-        return (unit.id!.Value, manager.GetDesign(id)!);
+        return (unit.id!.Value, ShieldingManager.GetDesign(id)!);
     }
 
     private static ShieldingVerification NewVerification(int unitId, ShieldingDesign design, DateTime? date = null)
@@ -212,7 +211,7 @@ public class ShieldingVerificationTests
         Assert.Equal(1, CountRows(db, "TestIssues"));                       // the other verification's follow-up stays
         DeleteChecks.AssertNoOrphans(db);
 
-        new EquipmentManager().DeleteUnit(unitId);
+        EquipmentManager.DeleteUnit(unitId);
         Assert.Equal(0, CountRows(db, "TestIssues"));
         DeleteChecks.AssertNoOrphans(db);
     }
@@ -233,18 +232,18 @@ public class ShieldingVerificationTests
 
         // A signed verification is the record of a survey: its design and its unit can't be deleted (D-6).
         ShieldingVerificationManager.Sign(a.Id!.Value, "T. Physicist", null, DateTime.Today);
-        Assert.Throws<InvalidOperationException>(() => new ShieldingManager().DeleteDesign(designA.DesignID));
-        Assert.Throws<InvalidOperationException>(() => new EquipmentManager().DeleteUnit(unitA));
+        Assert.Throws<InvalidOperationException>(() => ShieldingManager.DeleteDesign(designA.DesignID));
+        Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteUnit(unitA));
         Assert.Equal(2, ShieldingVerificationManager.GetForDesign(designA.DesignID!.Value).Count);   // the refusal removed nothing
-        Assert.NotNull(new ShieldingManager().GetDesign(designA.DesignID));
+        Assert.NotNull(ShieldingManager.GetDesign(designA.DesignID));
 
-        new ShieldingManager().DeleteDesign(designB.DesignID);
+        ShieldingManager.DeleteDesign(designB.DesignID);
         Assert.Empty(ShieldingVerificationManager.GetForDesign(designB.DesignID!.Value));
         Assert.Single(ShieldingVerificationManager.GetForDesign(designA.DesignID!.Value), v => !v.IsSigned);
 
-        new EquipmentManager().DeleteUnit(unitC);
+        EquipmentManager.DeleteUnit(unitC);
         Assert.Empty(ShieldingVerificationManager.GetForUnit(unitC));
-        Assert.Empty(new ShieldingManager().GetDesignsForUnit(unitC));            // the unit's designs go too
+        Assert.Empty(ShieldingManager.GetDesignsForUnit(unitC));            // the unit's designs go too
     }
 
     [Fact]
@@ -290,8 +289,8 @@ public class ShieldingVerificationTests
                 cmd.ExecuteNonQuery();
             }
 
-            new ShieldingManager().CreateTables();
-            new ShieldingManager().CreateTables();                                     // idempotent
+            ShieldingManager.CreateTables();
+            ShieldingManager.CreateTables();                                     // idempotent
 
             using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
             {

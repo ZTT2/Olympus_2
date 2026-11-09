@@ -44,7 +44,7 @@ public class QualityControlListTests
         {
             SignIn(AccessLevels.Physicist);
             var (withUnits, _) = db.AddSiteAndUnit();
-            new EquipmentManager().AddSite(new Sites
+            EquipmentManager.AddSite(new Sites
             {
                 Name = "Empty Clinic", FacilityName = "Empty Health", AddressLine1 = "2 Main St", City = "Anchorage",
                 State = "Alaska", ZIP = "99501", Shortcode = "EC"

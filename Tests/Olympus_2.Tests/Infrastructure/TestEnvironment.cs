@@ -101,8 +101,8 @@ public sealed class TestDatabase : IDisposable
             // The suite seed reads the protocol folder and sets SuiteSeeder state per run, which a copied file
             // cannot reproduce, so suite databases are still built per test (only a few tests ask for them).
             DatabaseSchema.EnsureCreated(true);
-            new ShieldingManager().CreateTables();
-            new ReferenceDataManager().CreateTables();
+            ShieldingManager.CreateTables();
+            ReferenceDataManager.CreateTables();
         }
         else File.Copy(EnsureTemplate(), Path);
     }
@@ -125,8 +125,8 @@ public sealed class TestDatabase : IDisposable
         {
             GlobalConfig.dbLocation_test = template;
             DatabaseSchema.EnsureCreated(false);
-            new ShieldingManager().CreateTables();
-            new ReferenceDataManager().CreateTables();
+            ShieldingManager.CreateTables();
+            ReferenceDataManager.CreateTables();
             using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
             {
                 c.Open();
@@ -159,19 +159,18 @@ public sealed class TestDatabase : IDisposable
     /// <summary>Adds a site and one radiographic unit, returning both with their database ids.</summary>
     public (Sites Site, Units Unit) AddSiteAndUnit(string siteName = "Test Hospital", string serial = "SN-1")
     {
-        var equipment = new EquipmentManager();
-        equipment.AddSite(new Sites
+        EquipmentManager.AddSite(new Sites
         {
             Name = siteName, FacilityName = "Test Health", AddressLine1 = "1 Main St", City = "Anchorage",
             State = "Alaska", ZIP = "99501", Shortcode = "TH"
         });
-        var site = equipment.GetSites().Single(s => s.Name == siteName);
-        equipment.AddUnit(new Units
+        var site = EquipmentManager.GetSites().Single(s => s.Name == siteName);
+        EquipmentManager.AddUnit(new Units
         {
             SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "Siemens", Model = "Ysio",
             SerialNumber = serial, Room = "3", Department = "Radiology"
         });
-        var unit = equipment.GetUnits().Single(u => u.SerialNumber == serial);
+        var unit = EquipmentManager.GetUnits().Single(u => u.SerialNumber == serial);
         return (site, unit);
     }
 

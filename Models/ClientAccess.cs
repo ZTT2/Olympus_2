@@ -17,9 +17,9 @@ namespace Olympus_2.Models;
 /// units, shielding designs or unit reports however the change is attempted.
 /// </para>
 /// </summary>
-public class ClientAccess
+public static class ClientAccess
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
         using var connection = Db.Open();
         using var command = connection.CreateCommand();
@@ -33,7 +33,7 @@ public class ClientAccess
     }
 
     /// <summary>The sites assigned to an account (empty for none or an unsaved account).</summary>
-    public HashSet<int> GetSiteIds(int? userId)
+    public static HashSet<int> GetSiteIds(int? userId)
     {
         var ids = new HashSet<int>();
         if (userId is null) return ids;
@@ -47,7 +47,7 @@ public class ClientAccess
     }
 
     /// <summary>Number of assigned sites per account, for the Admin page.</summary>
-    public Dictionary<int, int> CountSitesByUser()
+    public static Dictionary<int, int> CountSitesByUser()
     {
         var counts = new Dictionary<int, int>();
         using var connection = Db.Open();
@@ -59,7 +59,7 @@ public class ClientAccess
     }
 
     /// <summary>Replaces an account's site assignments (administrators only).</summary>
-    public void SetSites(int? userId, IEnumerable<int> siteIds)
+    public static void SetSites(int? userId, IEnumerable<int> siteIds)
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         EnsureAdministrator("Only an administrator can assign sites to client accounts.");
@@ -99,7 +99,7 @@ public class ClientAccess
         if (user.CanUsePhysicistApplications) return null;
         try
         {
-            return new ClientAccess().GetSiteIds(user.UserId);
+            return ClientAccess.GetSiteIds(user.UserId);
         }
         catch (SqliteException e)
         {
@@ -193,9 +193,9 @@ public static class UnitReportTypes
 }
 
 /// <summary>Reads and changes the report files attached to units (table UnitReports, files under Assets/Reports).</summary>
-public class UnitReportManager
+public static class UnitReportManager
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
         using var connection = Db.Open();
         using var command = connection.CreateCommand();
@@ -215,7 +215,7 @@ public class UnitReportManager
     }
 
     /// <summary>A unit's reports, newest first.</summary>
-    public List<UnitReport> GetReports(int? unitId)
+    public static List<UnitReport> GetReports(int? unitId)
     {
         var reports = new List<UnitReport>();
         if (unitId is null) return reports;
@@ -245,7 +245,7 @@ public class UnitReportManager
     }
 
     /// <summary>Number of reports per unit.</summary>
-    public Dictionary<int, int> CountReportsByUnit()
+    public static Dictionary<int, int> CountReportsByUnit()
     {
         var counts = new Dictionary<int, int>();
         using var connection = Db.Open();
@@ -257,7 +257,7 @@ public class UnitReportManager
     }
 
     /// <summary>Copies the file into Assets/Reports/&lt;unit&gt;/ and records the report; returns its ID.</summary>
-    public int AddReport(UnitReport report, string sourceFile)
+    public static int AddReport(UnitReport report, string sourceFile)
     {
         ClientAccess.EnsureCanEdit();
         if (report.UnitID is null) throw new ArgumentException("Choose the unit the report belongs to.");
@@ -304,7 +304,7 @@ public class UnitReportManager
     }
 
     /// <summary>Removes the report and its copied file.</summary>
-    public void DeleteReport(UnitReport report)
+    public static void DeleteReport(UnitReport report)
     {
         ClientAccess.EnsureCanEdit();
         if (report.Id is null) return;

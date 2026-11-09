@@ -195,7 +195,7 @@ public class ImageSeriesManagerTests
         var folder = Path.Combine(GlobalConfig.assetsRoot, "Images", u.ToString());
         Assert.True(Directory.Exists(folder));
 
-        new EquipmentManager().DeleteUnit(u);
+        EquipmentManager.DeleteUnit(u);
 
         Assert.Null(ImageSeriesManager.Get(id));
         Assert.False(Directory.Exists(folder));

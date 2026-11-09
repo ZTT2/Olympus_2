@@ -33,7 +33,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
         public DemoDataResult Use()
         {
             GlobalConfig.dbLocation_test = _db.Path;
-            GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
             return _result;
         }
 
@@ -53,13 +53,13 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
     private static DemoDataResult AddSignedIn(TestDatabase db)
     {
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         TestingTestData.AddSite(DemoDataService.MainSite);
         TestingTestData.AddSite(DemoDataService.SecondSite);
         return DemoDataService.Add(Today);
     }
 
-    private static Units Unit(string serial) => new EquipmentManager().GetUnits().First(u => u.SerialNumber == serial);
+    private static Units Unit(string serial) => EquipmentManager.GetUnits().First(u => u.SerialNumber == serial);
 
     private static int Count(string sql) => Db.Query(sql, r => r.Int(0) ?? 0).Single();
 
@@ -80,7 +80,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             Assert.Contains(instruments, i => i.IsRetired);
             Assert.Contains(instruments, i => i.IsCheckSource && i.Nuclide == "Cs-137");
 
-            var demoUnits = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+            var demoUnits = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
             var sessions = demoUnits.SelectMany(u => TestManager.GetSessions(u.id!.Value)).Select(s => TestManager.GetSession(s.Id!.Value)!).ToList();
             Assert.All(sessions, s => Assert.NotEmpty(s.Instruments));
             Assert.All(sessions, s => Assert.Null(InstrumentManager.CalibrationProblem(s.Instruments, s.TestDate)));
@@ -145,11 +145,10 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             Assert.Equal(3, result.Extras!.ShieldingDesigns);
             Assert.Equal(2, result.Extras.Verifications);
 
-            var manager = new ShieldingManager();
             foreach (var serial in new[] { DemoDataService.RadRoomUnit, DemoDataService.CtRoomUnit, DemoDataService.NmRoomUnit })
             {
-                var summary = Assert.Single(manager.GetDesignsForUnit(Unit(serial).id));
-                var design = manager.GetDesign(summary.DesignID)!;
+                var summary = Assert.Single(ShieldingManager.GetDesignsForUnit(Unit(serial).id));
+                var design = ShieldingManager.GetDesign(summary.DesignID)!;
                 Assert.False(FloorplanModel.FromJson(design.FloorplanData).IsEmpty);
                 Assert.NotEmpty(design.Barriers);
                 Assert.All(design.Barriers, b => Assert.True(b.RequiredThickness is not null, $"{serial} {b.Name}: {b.Notes}"));

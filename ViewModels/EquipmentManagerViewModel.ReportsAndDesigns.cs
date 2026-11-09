@@ -70,7 +70,7 @@ public partial class EquipmentManagerViewModel
         {
             try
             {
-                foreach (var r in new UnitReportManager().GetReports(unitId)) Reports.Add(r);
+                foreach (var r in UnitReportManager.GetReports(unitId)) Reports.Add(r);
             }
             catch (Exception e)
             {
@@ -79,7 +79,7 @@ public partial class EquipmentManagerViewModel
 
             try
             {
-                foreach (var d in new ShieldingManager().GetDesignsForUnit(unitId)) Designs.Add(d);
+                foreach (var d in ShieldingManager.GetDesignsForUnit(unitId)) Designs.Add(d);
             }
             catch (Exception e)
             {
@@ -133,7 +133,7 @@ public partial class EquipmentManagerViewModel
                 {
                     try
                     {
-                        new UnitReportManager().DeleteReport(report);
+                        UnitReportManager.DeleteReport(report);
                         Notify("Reports", "Report deleted");
                     }
                     catch (Exception e)
@@ -160,7 +160,7 @@ public partial class EquipmentManagerViewModel
 
         try
         {
-            var design = new ShieldingManager().GetDesign(designId)
+            var design = ShieldingManager.GetDesign(designId)
                          ?? throw new InvalidOperationException("The design no longer exists.");
             var data = ShieldingReportService.CreateData(site, unit, design);
             var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports",
@@ -232,7 +232,7 @@ public partial class EquipmentManagerViewModel
                     // whose ID happened to match the unit's ID.
                     try
                     {
-                        new EquipmentManager().DeleteUnit(unit.id);
+                        EquipmentManager.DeleteUnit(unit.id);
                     }
                     catch (InvalidOperationException e)
                     {
@@ -265,7 +265,7 @@ public partial class EquipmentManagerViewModel
     {
         try
         {
-            var sites = new EquipmentManager().GetSites();
+            var sites = EquipmentManager.GetSites();
             SiteList.Clear();
             foreach (var site in sites.Where(s => IsVisible(s.SiteID)))
                 SiteList.Add(site);
@@ -283,7 +283,7 @@ public partial class EquipmentManagerViewModel
     {
         try
         {
-            var units = new EquipmentManager().GetUnits();
+            var units = EquipmentManager.GetUnits();
             UnitList.Clear();
             foreach (var unit in units.Where(u => IsVisible(u.SiteID)))
                 UnitList.Add(unit);

@@ -16,8 +16,7 @@ public class ShieldingVerificationSectionsStorageTests
         string? method = null)
     {
         var (_, unit) = db.AddSiteAndUnit(site, serial);
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Rad Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0], CalculationMethod = method,
             Barriers =
@@ -26,7 +25,7 @@ public class ShieldingVerificationSectionsStorageTests
                 new ShieldingBarrier { Name = "Floor", Material = "Concrete", Thickness = "6 in" }
             }
         });
-        return (unit.id!.Value, manager.GetDesign(id)!);
+        return (unit.id!.Value, ShieldingManager.GetDesign(id)!);
     }
 
     private static ShieldingVerification NewVerification(int unitId, ShieldingDesign design)
@@ -174,9 +173,9 @@ public class ShieldingVerificationSectionsStorageTests
 
         ShieldingVerificationManager.Delete(ids[0]);
         Assert.False(Directory.Exists(VerificationPhotoStore.FolderFor(ids[0])));
-        new ShieldingManager().DeleteDesign(designA.DesignID);
+        ShieldingManager.DeleteDesign(designA.DesignID);
         Assert.False(Directory.Exists(VerificationPhotoStore.FolderFor(ids[1])));
-        new EquipmentManager().DeleteUnit(unitB);
+        EquipmentManager.DeleteUnit(unitB);
         Assert.False(Directory.Exists(VerificationPhotoStore.FolderFor(ids[2])));
         using var c = db.Open();
         using var cmd = c.CreateCommand();

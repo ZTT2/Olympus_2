@@ -140,9 +140,9 @@ public partial class AdminViewModel : PageViewModel
         var selectedId = SelectedUser?.UserId;
         try
         {
-            _clientSiteCounts = new ClientAccess().CountSitesByUser();
+            _clientSiteCounts = ClientAccess.CountSitesByUser();
             Users.Clear();
-            foreach (var u in new UserManager().GetUsers()) Users.Add(u);
+            foreach (var u in UserManager.GetUsers()) Users.Add(u);
         }
         catch (Exception e)
         {
@@ -267,7 +267,7 @@ public partial class AdminViewModel : PageViewModel
                 {
                     try
                     {
-                        new UserManager().DeleteUser(user.UserId, GlobalConfig.currentUser?.UserId);
+                        UserManager.DeleteUser(user.UserId, GlobalConfig.currentUser?.UserId);
                         Refresh();
                         Notify("Administration", "Account deleted");
                     }

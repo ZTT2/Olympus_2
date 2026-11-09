@@ -62,7 +62,7 @@ public partial class SetPasswordViewModel : ViewModelBase
 
         try
         {
-            new UserManager().SetPassword(_user.UserId, Password!, RequirePasswordChange);
+            UserManager.SetPassword(_user.UserId, Password!, RequirePasswordChange);
         }
         catch (Exception e)
         {

@@ -19,7 +19,7 @@ public class ClientWriteRefusalTests
     {
         // Set-up runs signed out, which may write.
         var (site, unit) = db.AddSiteAndUnit();
-        var designId = new ShieldingManager().AddDesign(new ShieldingDesign
+        var designId = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Room", Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0]
         });
@@ -31,25 +31,23 @@ public class ClientWriteRefusalTests
     /// <summary>One write per guarded data-class method. Every one calls <c>EnsureCanEdit</c> first.</summary>
     private static Dictionary<string, Action> Writes(Fixture f)
     {
-        var equipment = new EquipmentManager();
-        var shielding = new ShieldingManager();
         return new Dictionary<string, Action>
         {
-            ["EquipmentManager.AddSite"] = () => equipment.AddSite(new Sites
+            ["EquipmentManager.AddSite"] = () => EquipmentManager.AddSite(new Sites
             {
                 Name = "Client Site", FacilityName = "F", AddressLine1 = "1 Main St", City = "Anchorage", State = "Alaska", ZIP = "99501", Shortcode = "CS"
             }),
-            ["EquipmentManager.EditSite"] = () => equipment.EditSite(new Sites { SiteID = f.SiteId, Name = "Renamed by client" }),
-            ["EquipmentManager.DeleteSite"] = () => equipment.DeleteSite(f.SiteId),
-            ["EquipmentManager.AddUnit"] = () => equipment.AddUnit(new Units
+            ["EquipmentManager.EditSite"] = () => EquipmentManager.EditSite(new Sites { SiteID = f.SiteId, Name = "Renamed by client" }),
+            ["EquipmentManager.DeleteSite"] = () => EquipmentManager.DeleteSite(f.SiteId),
+            ["EquipmentManager.AddUnit"] = () => EquipmentManager.AddUnit(new Units
             {
                 SiteID = f.SiteId, Modality = Modalities.XRayRoom, Make = "GE", Model = "XR", SerialNumber = "SN-CLIENT"
             }),
-            ["EquipmentManager.EditUnit"] = () => equipment.EditUnit(new Units { id = f.UnitId, SiteID = f.SiteId, Make = "Renamed by client" }),
-            ["EquipmentManager.DeleteUnit"] = () => equipment.DeleteUnit(f.UnitId),
-            ["ShieldingManager.AddDesign"] = () => shielding.AddDesign(new ShieldingDesign { UnitID = f.UnitId, Name = "Client design" }),
-            ["ShieldingManager.UpdateDesign"] = () => shielding.UpdateDesign(new ShieldingDesign { DesignID = f.DesignId, UnitID = f.UnitId, Name = "Renamed by client" }),
-            ["ShieldingManager.DeleteDesign"] = () => shielding.DeleteDesign(f.DesignId),
+            ["EquipmentManager.EditUnit"] = () => EquipmentManager.EditUnit(new Units { id = f.UnitId, SiteID = f.SiteId, Make = "Renamed by client" }),
+            ["EquipmentManager.DeleteUnit"] = () => EquipmentManager.DeleteUnit(f.UnitId),
+            ["ShieldingManager.AddDesign"] = () => ShieldingManager.AddDesign(new ShieldingDesign { UnitID = f.UnitId, Name = "Client design" }),
+            ["ShieldingManager.UpdateDesign"] = () => ShieldingManager.UpdateDesign(new ShieldingDesign { DesignID = f.DesignId, UnitID = f.UnitId, Name = "Renamed by client" }),
+            ["ShieldingManager.DeleteDesign"] = () => ShieldingManager.DeleteDesign(f.DesignId),
             ["DoseReports.Save"] = () => DoseReports.Save(new DoseReport { SiteId = f.SiteId, PatientMrn = "MRN-CLIENT" }),
             ["DoseReports.Delete"] = () => DoseReports.Delete(f.ReportId),
             ["TestManager.SaveSession"] = () => TestManager.SaveSession(new TestSession { UnitId = f.UnitId, UnitType = Modalities.XRayRoom }),
@@ -73,10 +71,8 @@ public class ClientWriteRefusalTests
     {
         using var db = TestDatabase.Create();
         var seed = Seed(db);
-        var equipment = new EquipmentManager();
-        var shielding = new ShieldingManager();
-        var siteCount = equipment.GetSites().Count;
-        var unitCount = equipment.GetUnits().Count;
+        var siteCount = EquipmentManager.GetSites().Count;
+        var unitCount = EquipmentManager.GetUnits().Count;
 
         GlobalConfig.currentUser = Client();
         try
@@ -88,12 +84,12 @@ public class ClientWriteRefusalTests
             GlobalConfig.currentUser = null;
         }
 
-        Assert.Equal(siteCount, equipment.GetSites().Count);
-        Assert.Equal(unitCount, equipment.GetUnits().Count);
-        Assert.Equal("Test Hospital", equipment.GetSite(seed.SiteId)!.Name);
-        Assert.Equal("Siemens", equipment.GetUnit(seed.UnitId)!.Make);
-        Assert.Equal("Room", shielding.GetDesign(seed.DesignId)!.Name);
-        Assert.Single(shielding.GetDesignsForUnit(seed.UnitId));
+        Assert.Equal(siteCount, EquipmentManager.GetSites().Count);
+        Assert.Equal(unitCount, EquipmentManager.GetUnits().Count);
+        Assert.Equal("Test Hospital", EquipmentManager.GetSite(seed.SiteId)!.Name);
+        Assert.Equal("Siemens", EquipmentManager.GetUnit(seed.UnitId)!.Make);
+        Assert.Equal("Room", ShieldingManager.GetDesign(seed.DesignId)!.Name);
+        Assert.Single(ShieldingManager.GetDesignsForUnit(seed.UnitId));
         Assert.NotNull(DoseReports.Get(seed.ReportId));
         Assert.Single(DoseReports.ForSites(null));
         var session = TestManager.GetSession(seed.SessionId);
@@ -113,7 +109,7 @@ public class ClientWriteRefusalTests
         GlobalConfig.currentUser = new User { UserId = 98, Username = "staff", FirstName = "Sam", AccessLevel = level };
         try
         {
-            new EquipmentManager().EditSite(new Sites
+            EquipmentManager.EditSite(new Sites
             {
                 SiteID = seed.SiteId, Name = "Test Hospital", FacilityName = "Test Health", AddressLine1 = "2 Main St", City = "Anchorage",
                 State = "Alaska", ZIP = "99501", Shortcode = "TH"
@@ -124,6 +120,6 @@ public class ClientWriteRefusalTests
             GlobalConfig.currentUser = null;
         }
 
-        Assert.Equal("2 Main St", new EquipmentManager().GetSite(seed.SiteId)!.AddressLine1);
+        Assert.Equal("2 Main St", EquipmentManager.GetSite(seed.SiteId)!.AddressLine1);
     }
 }

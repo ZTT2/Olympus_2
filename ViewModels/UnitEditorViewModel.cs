@@ -96,7 +96,7 @@ public partial class UnitEditorViewModel : ViewModelBase
     {
         try
         {
-            return new ReferenceDataManager().GetReferenceModels();
+            return ReferenceDataManager.GetReferenceModels();
         }
         catch (Exception e)
         {
@@ -267,10 +267,9 @@ public partial class UnitEditorViewModel : ViewModelBase
 
         try
         {
-            var manager = new EquipmentManager();
             if (IsNew)
             {
-                if (!manager.AddUnit(unit))
+                if (!EquipmentManager.AddUnit(unit))
                 {
                     ValidationMessage = $"A unit with serial number {unit.SerialNumber} already exists.";
                     return;
@@ -278,7 +277,7 @@ public partial class UnitEditorViewModel : ViewModelBase
             }
             else
             {
-                manager.EditUnit(unit);
+                EquipmentManager.EditUnit(unit);
             }
         }
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException)

@@ -104,8 +104,7 @@ public static partial class DemoDataService
     {
         ClientAccess.EnsureCanEdit();
         var now = (today ?? DateTime.Today).Date;
-        var equipment = new EquipmentManager();
-        var sites = equipment.GetSites();
+        var sites = EquipmentManager.GetSites();
         var siteIds = sites.Where(s => !string.IsNullOrWhiteSpace(s.Name) && s.SiteID is not null)
             .GroupBy(s => s.Name!.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().SiteID!.Value, StringComparer.OrdinalIgnoreCase);
@@ -113,8 +112,7 @@ public static partial class DemoDataService
             return new DemoDataResult(0, 0, 0, $"There is no site called \"{MainSite}\". Add it in the Equipment Manager first.");
 
         // Reference models: reuse one with the same make and model, otherwise create it (marked).
-        var references = new ReferenceDataManager();
-        var existing = references.GetReferenceModels();
+        var existing = ReferenceDataManager.GetReferenceModels();
         var modelIds = new Dictionary<(string, string), int>();
         var modelsAdded = 0;
         foreach (var m in DemoModels)
@@ -133,7 +131,7 @@ public static partial class DemoDataService
                 Notes = $"{Marker} Sample reference model for demonstrating testing and comparisons."
             };
             foreach (var (key, value) in m.Values) model[key] = value;
-            modelIds[(m.Make, m.Model)] = references.AddReferenceModel(model);
+            modelIds[(m.Make, m.Model)] = ReferenceDataManager.AddReferenceModel(model);
             modelsAdded++;
         }
 
@@ -143,7 +141,7 @@ public static partial class DemoDataService
         // Units, each with a few years of tests.
         var random = new Random(seed);
         var addedUnits = new List<Units>();
-        var existingSerials = equipment.GetUnits().Select(u => u.SerialNumber ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingSerials = EquipmentManager.GetUnits().Select(u => u.SerialNumber ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unitsAdded = 0;
         var sessionsAdded = 0;
         var imagesAdded = 0;
@@ -157,7 +155,7 @@ public static partial class DemoDataService
                 ReferenceModelID = modelIds[(d.Make, d.Model)], TestIntervalMonths = d.IntervalMonths,
                 Notes = $"{Marker} Made-up unit with generated test history, for demonstrations."
             };
-            if (!equipment.AddUnit(unit)) continue;
+            if (!EquipmentManager.AddUnit(unit)) continue;
             unitsAdded++;
             addedUnits.Add(unit);
             sessionsAdded += AddHistory(unit, d.Quality, random, now, instruments);
@@ -201,8 +199,7 @@ public static partial class DemoDataService
     public static DemoDataResult Remove()
     {
         ClientAccess.EnsureCanEdit();
-        var equipment = new EquipmentManager();
-        var units = equipment.GetUnits().Where(u => u.SerialNumber?.StartsWith(SerialPrefix, StringComparison.OrdinalIgnoreCase) == true).ToList();
+        var units = EquipmentManager.GetUnits().Where(u => u.SerialNumber?.StartsWith(SerialPrefix, StringComparison.OrdinalIgnoreCase) == true).ToList();
         PrepareDemoRecordsForUnitRemoval(units.Where(u => u.id is not null).Select(u => u.id!.Value).ToList());
         // Follow-ups and QC aren't removed with a unit, so the demonstration ones go first (with the other marked records).
         RemoveUnitRecords(units.Where(u => u.id is not null).Select(u => u.id!.Value).ToList());
@@ -210,15 +207,15 @@ public static partial class DemoDataService
         foreach (var unit in units)
         {
             sessions += unit.id is { } id ? TestManager.GetSessions(id).Count : 0;
-            equipment.DeleteUnit(unit.id);
+            EquipmentManager.DeleteUnit(unit.id);
         }
 
-        var models = new ReferenceDataManager().GetReferenceModels().Where(m => m.Notes?.Contains(Marker, StringComparison.Ordinal) == true).ToList();
+        var models = ReferenceDataManager.GetReferenceModels().Where(m => m.Notes?.Contains(Marker, StringComparison.Ordinal) == true).ToList();
         foreach (var model in models)
         {
             // Other units that were linked to a demonstration model keep their make and model, unlinked.
             Db.Execute("UPDATE Units SET ReferenceModelID = NULL WHERE ReferenceModelID = $id", ("$id", model.Id));
-            new ReferenceDataManager().DeleteReferenceModel(model.Id);
+            ReferenceDataManager.DeleteReferenceModel(model.Id);
         }
 
         var instruments = RemoveDemoInstruments();

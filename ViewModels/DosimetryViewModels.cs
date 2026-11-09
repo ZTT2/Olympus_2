@@ -50,7 +50,7 @@ public partial class DosimetryViewModel : PageViewModel
 
         try
         {
-            foreach (var site in new EquipmentManager().GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
+            foreach (var site in EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
         }
         catch (Exception e)
         {
@@ -118,7 +118,7 @@ public partial class DosimetryViewModel : PageViewModel
 
         try
         {
-            _units = new EquipmentManager().GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
+            _units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
             foreach (var r in DoseReports.ForSites(new[] { siteId }))
                 Items.Add(new DoseReportDisplay(r, SelectedSite.Name, r.UnitIds.Where(_units.ContainsKey).Select(id => _units[id]).ToList()));
         }

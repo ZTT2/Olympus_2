@@ -210,10 +210,9 @@ public partial class ShieldingViewModel : PageViewModel
     {
         try
         {
-            var equipment = new EquipmentManager();
-            SiteList = new ObservableCollection<Sites>(equipment.GetSites());
-            UnitList = new ObservableCollection<Units>(equipment.GetUnits());
-            _designCounts = new ShieldingManager().GetDesignCountsByUnit();
+            SiteList = new ObservableCollection<Sites>(EquipmentManager.GetSites());
+            UnitList = new ObservableCollection<Units>(EquipmentManager.GetUnits());
+            _designCounts = ShieldingManager.GetDesignCountsByUnit();
         }
         catch (Exception e)
         {
@@ -376,7 +375,7 @@ public partial class ShieldingViewModel : PageViewModel
         {
             try
             {
-                foreach (var d in new ShieldingManager().GetDesignsForUnit(unit.id))
+                foreach (var d in ShieldingManager.GetDesignsForUnit(unit.id))
                     DesignList.Add(d);
             }
             catch (Exception e)
@@ -397,7 +396,7 @@ public partial class ShieldingViewModel : PageViewModel
         ShieldingDesign? design = null;
         if (summary is not null)
         {
-            try { design = new ShieldingManager().GetDesign(summary.DesignID); }
+            try { design = ShieldingManager.GetDesign(summary.DesignID); }
             catch (Exception e) { Console.WriteLine($"[Olympus] Could not load design: {e.Message}"); }
         }
 
@@ -441,7 +440,7 @@ public partial class ShieldingViewModel : PageViewModel
 
     private void RefreshCountsAndDesigns()
     {
-        try { _designCounts = new ShieldingManager().GetDesignCountsByUnit(); }
+        try { _designCounts = ShieldingManager.GetDesignCountsByUnit(); }
         catch (Exception e) { Console.WriteLine($"[Olympus] Could not count designs: {e.Message}"); }
 
         var site = SelectedSite;
@@ -488,7 +487,7 @@ public partial class ShieldingViewModel : PageViewModel
                 {
                     try
                     {
-                        new ShieldingManager().DeleteDesign(design.DesignID);
+                        ShieldingManager.DeleteDesign(design.DesignID);
                         Toast.CreateToast("Shielding")
                             .WithContent("Shielding design deleted")
                             .DismissOnClick()
@@ -553,7 +552,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } id)
             return Task.FromResult<DocumentViewerViewModel?>(null);
-        var design = new ShieldingManager().GetDesign(id)
+        var design = ShieldingManager.GetDesign(id)
             ?? throw new InvalidOperationException("The selected design no longer exists.");
         if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
         var data = ShieldingReportService.CreateData(site, unit, design);
@@ -564,7 +563,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } designId
             || SelectedVerification?.Verification.Id is not { } id) return Task.FromResult<DocumentViewerViewModel?>(null);
-        var design = new ShieldingManager().GetDesign(designId)
+        var design = ShieldingManager.GetDesign(designId)
             ?? throw new InvalidOperationException("The selected design no longer exists.");
         if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
         var verification = ShieldingVerificationManager.Get(id)
@@ -737,7 +736,7 @@ public partial class ShieldingViewModel : PageViewModel
         if (SelectedDesign is not { } summary) return null;
         try
         {
-            return new ShieldingManager().GetDesign(summary.DesignID);
+            return ShieldingManager.GetDesign(summary.DesignID);
         }
         catch (Exception e)
         {

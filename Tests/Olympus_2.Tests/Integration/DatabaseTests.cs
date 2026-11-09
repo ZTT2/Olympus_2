@@ -14,22 +14,21 @@ public class EquipmentManagerTests
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
-        var equipment = new EquipmentManager();
 
         Assert.Equal("Test Health", site.FacilityName);
         Assert.Equal("Anchorage", site.City);
 
         site.City = "Fairbanks";
         site.Owner = "Radiology Group";
-        equipment.EditSite(site);
-        var edited = equipment.GetSites().Single(s => s.SiteID == site.SiteID);
+        EquipmentManager.EditSite(site);
+        var edited = EquipmentManager.GetSites().Single(s => s.SiteID == site.SiteID);
         Assert.Equal("Fairbanks", edited.City);
         Assert.Equal("Radiology Group", edited.Owner);
 
-        Assert.Throws<InvalidOperationException>(() => equipment.DeleteSite(site.SiteID));   // refused while it has a unit
-        equipment.DeleteUnit(unit.id);
-        equipment.DeleteSite(site.SiteID);
-        Assert.DoesNotContain(equipment.GetSites(), s => s.SiteID == site.SiteID);
+        Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site.SiteID));   // refused while it has a unit
+        EquipmentManager.DeleteUnit(unit.id);
+        EquipmentManager.DeleteSite(site.SiteID);
+        Assert.DoesNotContain(EquipmentManager.GetSites(), s => s.SiteID == site.SiteID);
     }
 
     [Fact]
@@ -37,14 +36,13 @@ public class EquipmentManagerTests
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit("Dup Site", "SN-DUP");
-        var equipment = new EquipmentManager();
 
-        equipment.AddSite(new Sites { Name = "Dup Site", FacilityName = "X", AddressLine1 = "x", City = "x", State = "x", ZIP = "x", Shortcode = "x" });
-        equipment.AddUnit(new Units { SiteID = site.SiteID, Modality = "CT", Make = "X", Model = "Y", SerialNumber = "SN-DUP" });
+        EquipmentManager.AddSite(new Sites { Name = "Dup Site", FacilityName = "X", AddressLine1 = "x", City = "x", State = "x", ZIP = "x", Shortcode = "x" });
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = "CT", Make = "X", Model = "Y", SerialNumber = "SN-DUP" });
 
-        Assert.Single(equipment.GetSites(), s => s.Name == "Dup Site");
-        Assert.Single(equipment.GetUnits(), u => u.SerialNumber == "SN-DUP");
-        Assert.Equal(unit.Make, equipment.GetUnits().Single(u => u.SerialNumber == "SN-DUP").Make);
+        Assert.Single(EquipmentManager.GetSites(), s => s.Name == "Dup Site");
+        Assert.Single(EquipmentManager.GetUnits(), u => u.SerialNumber == "SN-DUP");
+        Assert.Equal(unit.Make, EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-DUP").Make);
     }
 
     [Fact]
@@ -52,7 +50,6 @@ public class EquipmentManagerTests
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
-        var equipment = new EquipmentManager();
 
         Assert.Equal(site.SiteID, unit.SiteID);
         Assert.Equal(Modalities.XRayRoom, unit.Modality);
@@ -60,13 +57,13 @@ public class EquipmentManagerTests
 
         unit.Room = "7B";
         unit.Notes = "Moved";
-        equipment.EditUnit(unit);
-        var edited = equipment.GetUnits().Single(u => u.id == unit.id);
+        EquipmentManager.EditUnit(unit);
+        var edited = EquipmentManager.GetUnits().Single(u => u.id == unit.id);
         Assert.Equal("7B", edited.Room);
         Assert.Equal("Moved", edited.Notes);
 
-        equipment.DeleteUnit(unit.id);
-        Assert.DoesNotContain(equipment.GetUnits(), u => u.id == unit.id);
+        EquipmentManager.DeleteUnit(unit.id);
+        Assert.DoesNotContain(EquipmentManager.GetUnits(), u => u.id == unit.id);
     }
 
     [Fact]
@@ -74,9 +71,9 @@ public class EquipmentManagerTests
     {
         using var db = TestDatabase.Create();
         db.AddSiteAndUnit();
-        new EquipmentManager().createTables();
-        new ShieldingManager().CreateTables();
-        Assert.Single(new EquipmentManager().GetSites());
+        EquipmentManager.createTables();
+        ShieldingManager.CreateTables();
+        Assert.Single(EquipmentManager.GetSites());
     }
 }
 
@@ -117,7 +114,7 @@ public class UserAuthenticationTests
     public void The_default_administrator_is_only_created_once()
     {
         using var db = TestDatabase.Create();
-        new EquipmentManager().createTables();
+        EquipmentManager.createTables();
         using var c = db.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = 'Admin'";
@@ -150,10 +147,10 @@ public class UserAuthenticationTests
         }
 
         Assert.False(UserAuthentication.TryLogin("jdoe", "s3cret", "Local"));   // plain text is never compared
-        new EquipmentManager().createTables();                                  // start-up converts it
+        EquipmentManager.createTables();                                  // start-up converts it
         var stored = db.StoredPassword("jdoe");
         Assert.True(PasswordHasher.IsHash(stored));
-        Assert.Equal(0, new UserManager().UpgradeStoredPasswords());            // and only once
+        Assert.Equal(0, UserManager.UpgradeStoredPasswords());            // and only once
 
         Assert.True(UserAuthentication.TryLogin("jdoe", "s3cret", "Local"));
         var user = GlobalConfig.currentUser!;
@@ -205,10 +202,9 @@ public class ShieldingManagerTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
-        var manager = new ShieldingManager();
 
-        var id = manager.AddDesign(NewDesign(unit.id!.Value));
-        var d = manager.GetDesign(id)!;
+        var id = ShieldingManager.AddDesign(NewDesign(unit.id!.Value));
+        var d = ShieldingManager.GetDesign(id)!;
 
         Assert.Equal("Rad Room 3", d.Name);
         Assert.Equal(2, d.Revision);
@@ -240,17 +236,16 @@ public class ShieldingManagerTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
-        var manager = new ShieldingManager();
         var design = NewDesign(unit.id!.Value);
-        manager.AddDesign(design);
+        ShieldingManager.AddDesign(design);
 
         design.Name = "Rad Room 3 (rev)";
         design.Status = "Approved";
         design.Barriers.RemoveAt(1);
         design.Barriers[0].Thickness = "2 mm";
-        manager.UpdateDesign(design);
+        ShieldingManager.UpdateDesign(design);
 
-        var d = manager.GetDesign(design.DesignID)!;
+        var d = ShieldingManager.GetDesign(design.DesignID)!;
         Assert.Equal("Rad Room 3 (rev)", d.Name);
         Assert.Equal("Approved", d.Status);
         Assert.Equal("2 mm", Assert.Single(d.Barriers).Thickness);
@@ -262,20 +257,19 @@ public class ShieldingManagerTests
     {
         using var db = TestDatabase.Create();
         var (_, unitA) = db.AddSiteAndUnit("Site A", "SN-A");
-        var manager = new ShieldingManager();
 
-        var first = manager.AddDesign(NewDesign(unitA.id!.Value));
-        var second = manager.AddDesign(NewDesign(unitA.id!.Value));
-        Assert.Equal(2, manager.GetDesignsForUnit(unitA.id).Count);
-        Assert.Equal(2, manager.GetDesignCountsByUnit()[unitA.id!.Value]);
-        Assert.Empty(manager.GetDesignsForUnit(999));
-        Assert.Empty(manager.GetDesignsForUnit(null));
-        Assert.Equal(second, manager.GetDesignsForUnit(unitA.id)[0].DesignID); // newest first
-        Assert.Empty(manager.GetDesignsForUnit(unitA.id)[0].Barriers);          // list view: no barriers
+        var first = ShieldingManager.AddDesign(NewDesign(unitA.id!.Value));
+        var second = ShieldingManager.AddDesign(NewDesign(unitA.id!.Value));
+        Assert.Equal(2, ShieldingManager.GetDesignsForUnit(unitA.id).Count);
+        Assert.Equal(2, ShieldingManager.GetDesignCountsByUnit()[unitA.id!.Value]);
+        Assert.Empty(ShieldingManager.GetDesignsForUnit(999));
+        Assert.Empty(ShieldingManager.GetDesignsForUnit(null));
+        Assert.Equal(second, ShieldingManager.GetDesignsForUnit(unitA.id)[0].DesignID); // newest first
+        Assert.Empty(ShieldingManager.GetDesignsForUnit(unitA.id)[0].Barriers);          // list view: no barriers
 
-        manager.DeleteDesign(first);
-        Assert.Null(manager.GetDesign(first));
-        Assert.Single(manager.GetDesignsForUnit(unitA.id));
+        ShieldingManager.DeleteDesign(first);
+        Assert.Null(ShieldingManager.GetDesign(first));
+        Assert.Single(ShieldingManager.GetDesignsForUnit(unitA.id));
         using var c = db.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = $"SELECT COUNT(*) FROM ShieldingBarriers WHERE DesignID = {first}";
@@ -297,10 +291,9 @@ public class ShieldingManagerTests
         var plan = new FloorplanModel();
         plan.Items.Add(new FloorplanItem { Kind = FloorplanSymbols.Image, ImagePath = GlobalConfig.ToStoredAssetPath(item) });
         design.FloorplanData = plan.ToJson();
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(design);
+        var id = ShieldingManager.AddDesign(design);
 
-        manager.DeleteDesign(id);
+        ShieldingManager.DeleteDesign(id);
         Assert.False(File.Exists(image));
         Assert.False(File.Exists(item));
     }
@@ -329,8 +322,7 @@ public class ShieldingManagerTests
                 cmd.ExecuteNonQuery();
             }
 
-            var manager = new ShieldingManager();
-            manager.CreateTables();
+            ShieldingManager.CreateTables();
 
             var columns = new List<string>();
             using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
@@ -350,7 +342,7 @@ public class ShieldingManagerTests
                          "PreshieldingCustom", "SecondaryKerma", "RequiredThickness", "RequiredLeadEquivalent" })
                 Assert.Contains(col, columns);
 
-            var legacy = Assert.Single(manager.GetDesignsForUnit(1));
+            var legacy = Assert.Single(ShieldingManager.GetDesignsForUnit(1));
             Assert.Equal("Legacy design", legacy.Name);
             Assert.Null(legacy.BeamKvp);
             Assert.Null(legacy.CalculationMethod);

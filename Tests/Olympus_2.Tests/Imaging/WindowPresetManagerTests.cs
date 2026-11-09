@@ -16,7 +16,7 @@ public sealed class WindowPresetManagerTests : IDisposable
     {
         _db = TestDatabase.Create();
         _db.SkipAdminPasswordChange();
-        _admin = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        _admin = UserManager.GetUsers().Single(u => u.Username == "Admin");
         SignInAs(_admin);
     }
 
@@ -36,9 +36,8 @@ public sealed class WindowPresetManagerTests : IDisposable
     /// <summary>A new account added by the signed-in administrator, who stays signed in.</summary>
     private static User AddAccount(string username, int accessLevel)
     {
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = username, FirstName = "Pat", AccessLevel = accessLevel }, username + "-pass");
-        return users.GetUser(id)!;
+        var id = UserManager.AddUser(new User { Username = username, FirstName = "Pat", AccessLevel = accessLevel }, username + "-pass");
+        return UserManager.GetUser(id)!;
     }
 
     [Fact]
@@ -163,7 +162,7 @@ public sealed class WindowPresetManagerTests : IDisposable
         WindowPresetManager.Save("CT", "Liver", new WindowLevel(60, 150));
         SignInAs(_admin);
         WindowPresetManager.Save("CT", "Kidney", new WindowLevel(30, 300));
-        new UserManager().DeleteUser(physicist.UserId, _admin.UserId);
+        UserManager.DeleteUser(physicist.UserId, _admin.UserId);
         using var c = Db.Open();
         Assert.Equal(0L, Db.ScalarLong(c, "SELECT COUNT(*) FROM WindowLevelPresets WHERE UserID = $u", ("$u", physicist.UserId)));
         Assert.Equal(1L, Db.ScalarLong(c, "SELECT COUNT(*) FROM WindowLevelPresets"));       // the administrator's stays

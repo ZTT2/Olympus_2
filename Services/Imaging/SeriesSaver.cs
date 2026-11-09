@@ -108,7 +108,7 @@ public static class SeriesSaver
     }
 
     private static string UnitText(int unitId) =>
-        new EquipmentManager().GetUnit(unitId) is { } unit ? $"{ExportService.UnitLabel(unit)} ({unit.SerialNumber})" : $"unit {unitId}";
+        EquipmentManager.GetUnit(unitId) is { } unit ? $"{ExportService.UnitLabel(unit)} ({unit.SerialNumber})" : $"unit {unitId}";
 
     /// <summary>Black-out, anonymise and write every file of the series into <paramref name="staging"/> (thread pool).</summary>
     private static Staged Stage(SaveSeriesRequest r, string staging, IProgress<int>? filesDone, CancellationToken ct)

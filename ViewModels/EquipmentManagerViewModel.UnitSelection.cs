@@ -38,7 +38,7 @@ public partial class EquipmentManagerViewModel
         if (SelectedUnitItem is not { id: { } id } unit) return;
         try
         {
-            if (new EquipmentManager().GetUnit(id) is not { } fresh) return;
+            if (EquipmentManager.GetUnit(id) is not { } fresh) return;
             unit.LastTested = fresh.LastTested;
             unit.CurrentStatus = fresh.CurrentStatus;
             SelectedUnitLastTestDate = unit.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";

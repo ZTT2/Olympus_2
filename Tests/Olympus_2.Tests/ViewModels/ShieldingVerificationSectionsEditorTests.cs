@@ -42,15 +42,14 @@ public class ShieldingVerificationSectionsEditorTests
     {
         var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var (site, unit) = db.AddSiteAndUnit();
         if (Directory.Exists(VerificationPhotoStore.Root)) Directory.Delete(VerificationPhotoStore.Root, recursive: true);
 
         var floorplan = new FloorplanModel();
         var wall = new FloorplanWall { Id = "w1", X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North" };
         floorplan.Walls.Add(wall);
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0], CalculationMethod = method,
             FloorplanData = floorplan.ToJson(),
@@ -67,7 +66,7 @@ public class ShieldingVerificationSectionsEditorTests
             CalibrationDue = DateTime.Today.AddYears(1)
         };
         InstrumentManager.Save(source);
-        return new Fixture { Db = db, Site = site, Unit = unit, Design = manager.GetDesign(id)!, Wall = wall };
+        return new Fixture { Db = db, Site = site, Unit = unit, Design = ShieldingManager.GetDesign(id)!, Wall = wall };
     }
 
     private static string Png()

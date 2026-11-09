@@ -136,10 +136,10 @@ Vertical slices across the layers. Each module's manager owns its tables.
   `HomeViewModel`, `ResourceViewModel` and `DialogManager` are singletons; every other page view model
   is transient (rebuilt on each navigation). A `Func<ApplicationPageNames, PageViewModel>` wrapped by
   `PageFactory` creates pages.
-* **Everything else is static or created with `new`.** Most managers and all services are static
-  classes (`TestManager`, `InstrumentManager`, `AuditTrail`, `BackupService` …); the older managers
-  are instance classes with no state (`new EquipmentManager()`, `UserManager`, `ReferenceDataManager`,
-  `ShieldingManager`, `ClientAccess`, `UnitReportManager`). Either way they read the connection
+* **Everything else is static or created with `new`.** Managers and services are static, stateless
+  classes (`EquipmentManager`, `UserManager`, `TestManager`, `InstrumentManager`, `AuditTrail`,
+  `BackupService` …), called by class name (`EquipmentManager.GetSites()`); the two test suite
+  managers (`SuiteManager`, `ReleaseManager`) are instance classes. Either way they read the connection
   string and the signed-in account from `GlobalConfig`.
 * **Dialogs** are created by the page view model, registered with the page's ShadUI `DialogManager`
   (`Dialog.Register<XView, XViewModel>()`) and return results through a `Result` property and a
@@ -471,6 +471,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D44 | The practice brand is one row in table `PracticeBrand` (`PracticeBrandManager`) plus a logo file in `Assets/Practice/`, not a JSON setting; only an administrator changes it, every change is audited, and `Assets/Practice` is in the asset backup. Client PDF reports (test, visit, shielding, dose) print it as the report letterhead (`ReportLetterhead`, first-page `ShowOnce` header item), not the Olympus brand; a reprint of a signed report uses the current brand. | It is shared practice data printed on documents that go to regulators and sites: a JSON file is per machine, outside database backups, unaudited and cannot enforce access (OLY-24, OLY-33). | 2026-11-08 |
 | D45 | Dark and Light have green, amber and blue status hues (`SuccessColor`, `WarningColor`, `InfoColor`) and one restrained `AccentColor` (blue; colored themes use their `PrimaryColor`). Status colors used as text come from `*ForegroundColor` tokens (>= 4.5:1 on cards); `*Color` is for fills and borders. Replaces the "dark grayscale layout" choice of 2026-11-05 (CODEBASE.md §15). | Board decision Q1 (a) on OLY-48, from the design review (OLY-49): grayscale status removed every pass/fail and "you are here" cue. Media, document, chart and result-marker tokens keep canvases off hard-coded colors. | 2026-11-08 |
 | D46 | Typst-subset formula language with brace references; hand-written lexer/parser/evaluator/validator/typesetter in `Models/Testing/Formulas` (pure); `MathBlock` draws with Avalonia `DrawingContext` (renders through Skia) and `MathRenderer.RenderPng` serves QuestPDF; no NuGet. | Formulas must be readable as maths, checkable as they are typed and printable in reports; a hand-written pure core keeps problems as values, is fully testable and adds no dependency or licence. | 2026-11-07 |
+| D47 | Every manager outside the test suites is a static, stateless class called by class name; the six older instance managers (`EquipmentManager`, `UserManager`, `ReferenceDataManager`, `ShieldingManager`, `ClientAccess`, `UnitReportManager`) were converted. | They held no state, so `new X()` only added an allocation per call and a second style; one style also lets a script rewrite callers. | 2026-11-09 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -486,7 +487,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Data access | `AdminViewModel` opens a `SqliteConnection` directly for record counts, bypassing `Db.Open` (no busy timeout) and the manager layer. | Inconsistent; lock errors possible during a backup. | Move counts to a manager or `Db`. |
 | Theme | `FloorplanMarkerRenderer` result brushes are read once per property get (`Token`), so an open shielding verification editor keeps the old result colors after a theme change until a point changes state. | Stale colors until the point state changes (canvas redraw is fine). | Bind with `DynamicResource` keys chosen by a converter. |
 | Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
-| Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
+| Composition | Two instance managers remain (`SuiteManager`, `ReleaseManager`, test suites); every other manager is static. | Inconsistent style. | New managers: static, stateless, like `TestManager`. Convert these two when the test suites work lands. |
 | Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
 | Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.9 k; rows in `ShieldingVerificationRows.cs`, barrier sections and photos in `ShieldingVerificationSections.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
 | Formulas | Two formula engines coexist (D46 editor engine in `Models/Testing/Formulas/`, D32 suite engine in `Models/Testing/Suites/Formulas/`) with two ASTs. | Duplicate lexer/parser/evaluator code; a fix in one is not in the other. | Stage B: move the editor and typesetter to the suite AST, delete the older engine. |

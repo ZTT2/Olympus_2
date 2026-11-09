@@ -37,7 +37,7 @@ public class PagePerfTests
         var watch = Stopwatch.StartNew();
         StressData.Fill(db);
         TestContext.Current.SendDiagnosticMessage($"StressData.Fill: {watch.ElapsedMilliseconds} ms");
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         return db;
     }
 

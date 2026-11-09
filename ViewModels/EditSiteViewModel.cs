@@ -90,7 +90,7 @@ public partial class EditSiteViewModel : PageViewModel
 
         try
         {
-            new EquipmentManager().EditSite(Site);
+            EquipmentManager.EditSite(Site);
         }
         catch (SqliteException e)
         {

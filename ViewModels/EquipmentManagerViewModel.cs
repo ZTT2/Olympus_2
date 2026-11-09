@@ -318,7 +318,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 {
                     try
                     {
-                        new EquipmentManager().DeleteSite(site.SiteID);
+                        EquipmentManager.DeleteSite(site.SiteID);
                     }
                     catch (InvalidOperationException e)
                     {
@@ -349,12 +349,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [RelayCommand]
     public void LoadSource()
     {
-        var manager = new EquipmentManager();
         try
         {
             _visibleSiteIds = VisibleSiteIds();
-            SiteList = new ObservableCollection<Sites>(manager.GetSites().Where(s => IsVisible(s.SiteID)));
-            UnitList = new ObservableCollection<Units>(manager.GetUnits().Where(u => IsVisible(u.SiteID)));
+            SiteList = new ObservableCollection<Sites>(EquipmentManager.GetSites().Where(s => IsVisible(s.SiteID)));
+            UnitList = new ObservableCollection<Units>(EquipmentManager.GetUnits().Where(u => IsVisible(u.SiteID)));
         }
         catch (Exception e)
         {

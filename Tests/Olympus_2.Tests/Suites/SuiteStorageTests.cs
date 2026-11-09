@@ -80,18 +80,17 @@ public class SuiteStorageTests
     public void Deleting_a_user_deletes_their_release_pin_in_the_same_step()
     {
         using var db = TestDatabase.Create(includeSuites: true);
-        var users = new UserManager();
-        var pinned = users.AddUser(new User { Username = "pinned", FirstName = "P", LastName = "P", AccessLevel = AccessLevels.Physicist }, "first-pass");
-        var other = users.AddUser(new User { Username = "other", FirstName = "O", LastName = "O", AccessLevel = AccessLevels.Physicist }, "first-pass");
+        var pinned = UserManager.AddUser(new User { Username = "pinned", FirstName = "P", LastName = "P", AccessLevel = AccessLevels.Physicist }, "first-pass");
+        var other = UserManager.AddUser(new User { Username = "other", FirstName = "O", LastName = "O", AccessLevel = AccessLevels.Physicist }, "first-pass");
         var releases = new ReleaseManager();
         var release = releases.DefaultRelease()!;
         releases.SetPin(pinned, release.Id);
         releases.SetPin(other, release.Id);
         Assert.Equal(release.Id, releases.GetPin(pinned)!.ReleaseId);
 
-        users.DeleteUser(pinned, signedInUserId: null);
+        UserManager.DeleteUser(pinned, signedInUserId: null);
 
-        Assert.Null(users.GetUser(pinned));
+        Assert.Null(UserManager.GetUser(pinned));
         Assert.Null(releases.GetPin(pinned));
         Assert.NotNull(releases.GetPin(other));
         Assert.Contains(AuditTrail.For("UserReleasePin", pinned.ToString()), e => e.Action == AuditTrail.Deleted);
@@ -101,10 +100,9 @@ public class SuiteStorageTests
     public void Deleting_a_user_still_works_before_the_suites_are_set_up()
     {
         using var db = TestDatabase.Create(includeSuites: false);
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = "plain", FirstName = "P", LastName = "P", AccessLevel = AccessLevels.Physicist }, "first-pass");
-        users.DeleteUser(id, signedInUserId: null);
-        Assert.Null(users.GetUser(id));
+        var id = UserManager.AddUser(new User { Username = "plain", FirstName = "P", LastName = "P", AccessLevel = AccessLevels.Physicist }, "first-pass");
+        UserManager.DeleteUser(id, signedInUserId: null);
+        Assert.Null(UserManager.GetUser(id));
         Assert.False(HasTable(db, "UserReleasePins"));
     }
 

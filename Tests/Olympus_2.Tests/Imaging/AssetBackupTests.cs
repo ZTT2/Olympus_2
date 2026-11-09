@@ -197,8 +197,7 @@ public class AssetBackupTests
         Assert.Contains($"{result.Copied} copied", entry.NewValue);
         Assert.DoesNotContain(dest.Path, entry.NewValue);   // destination paths may name people; the log has them
 
-        var users = new UserManager();
-        var client = users.GetUser(users.AddUser(new User { Username = "client.backup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+        var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.backup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
         GlobalConfig.currentUser = client;
         try
         {
@@ -239,8 +238,7 @@ public class AssetBackupTests
         using var db = TestDatabase.Create();
         using var sample = new Sample();
         using var dest = new TempFolder();
-        var users = new UserManager();
-        var client = users.GetUser(users.AddUser(new User { Username = "client.startup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+        var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.startup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
         var lastAssetBackup = BackupService.Settings.LastAssetBackup;
         BackupService.Settings.AssetBackupFolder = dest.Path;
         BackupService.Settings.AssetBackupAfterAutomatic = true;
@@ -270,7 +268,7 @@ public class AssetBackupTests
         db.SkipAdminPasswordChange();
         using var sample = new Sample();
         using var dest = new TempFolder();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         BackupService.Settings.LastAssetBackup = null;
         BackupService.Settings.AssetBackupFolder = null;
         try

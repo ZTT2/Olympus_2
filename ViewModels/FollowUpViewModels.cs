@@ -150,9 +150,8 @@ public partial class FollowUpsViewModel : PageViewModel
         var loaded = new List<IssueRow>();
         try
         {
-            var manager = new EquipmentManager();
-            var units = manager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
-            var sites = manager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
+            var units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
+            var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
             var issues = TestIssues.Get(includeResolved: ShowResolved);
             var artifacts = ArtifactCounts(issues.Select(i => i.UnitId));
             foreach (var issue in issues)

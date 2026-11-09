@@ -52,7 +52,7 @@ public static class UserAuthentication
         account = null;
         try
         {
-            account = new UserManager().Authenticate(username, password, recordSignIn: false);
+            account = UserManager.Authenticate(username, password, recordSignIn: false);
         }
         catch (SqliteException e)
         {
@@ -73,7 +73,7 @@ public static class UserAuthentication
     {
         try
         {
-            GlobalConfig.currentUser = new UserManager().RecordSignIn(account.UserId) ?? account;
+            GlobalConfig.currentUser = UserManager.RecordSignIn(account.UserId) ?? account;
             return true;
         }
         catch (SqliteException e)
@@ -97,9 +97,8 @@ public static class UserAuthentication
     /// </summary>
     public static User CompletePasswordChange(User account, string currentPassword, string newPassword)
     {
-        var manager = new UserManager();
-        manager.ChangePassword(account.UserId, currentPassword, newPassword);
-        var user = manager.RecordSignIn(account.UserId)
+        UserManager.ChangePassword(account.UserId, currentPassword, newPassword);
+        var user = UserManager.RecordSignIn(account.UserId)
                    ?? throw new InvalidOperationException("The account no longer exists.");
         GlobalConfig.currentUser = user;
         return user;

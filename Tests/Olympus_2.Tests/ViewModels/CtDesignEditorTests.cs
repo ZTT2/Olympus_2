@@ -132,7 +132,7 @@ public class CtDesignEditorTests
         vm.CtContrastPercentText = "25";
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
-        var saved = new ShieldingManager().GetDesign(Assert.Single(new ShieldingManager().GetDesignsForUnit(unit.id)).DesignID)!;
+        var saved = ShieldingManager.GetDesign(Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id)).DesignID)!;
         Assert.True(saved.IsCt);
         Assert.Equal((30.0, 120.0, 1200.0, 600.0, 140, 25.0),
             (saved.HeadProceduresPerWeek!.Value, saved.BodyProceduresPerWeek!.Value, saved.HeadDlp!.Value, saved.BodyDlp!.Value,

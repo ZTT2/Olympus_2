@@ -13,9 +13,9 @@ namespace Olympus_2.Models;
 /// SQLite storage for the Resources page: reference unit models (baseline data per make and model)
 /// and resource documents (publications, manuals, …) with the path to their local file.
 /// </summary>
-public class ReferenceDataManager
+public static class ReferenceDataManager
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
         const string modelsSql = """
                                  CREATE TABLE IF NOT EXISTS ReferenceUnitModels (
@@ -59,7 +59,7 @@ public class ReferenceDataManager
     // ------------------------------------------------------------- reference unit models
 
     /// <summary>All reference models, or those of one modality group, ordered by make and model.</summary>
-    public List<ReferenceModel> GetReferenceModels(string? modality = null)
+    public static List<ReferenceModel> GetReferenceModels(string? modality = null)
     {
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
@@ -89,11 +89,11 @@ public class ReferenceDataManager
         return list;
     }
 
-    public ReferenceModel? GetReferenceModel(int? id) =>
+    public static ReferenceModel? GetReferenceModel(int? id) =>
         id is null ? null : GetReferenceModels().FirstOrDefault(m => m.Id == id);
 
     /// <summary>Adds a model; returns its new ID. Throws when the make and model already exist for that modality.</summary>
-    public int AddReferenceModel(ReferenceModel model)
+    public static int AddReferenceModel(ReferenceModel model)
     {
         ClientAccess.EnsureCanEdit();
         Validate(model);
@@ -120,7 +120,7 @@ public class ReferenceDataManager
         return id;
     }
 
-    public void UpdateReferenceModel(ReferenceModel model)
+    public static void UpdateReferenceModel(ReferenceModel model)
     {
         ClientAccess.EnsureCanEdit();
         if (model.Id is null) throw new ArgumentException("The reference model has not been saved yet.");
@@ -174,7 +174,7 @@ public class ReferenceDataManager
     private const string ResourceEntity = "Resource";
 
     /// <summary>How many units in the Equipment Manager are instances of the model.</summary>
-    public int CountLinkedUnits(int? id)
+    public static int CountLinkedUnits(int? id)
     {
         if (id is null) return 0;
         using var connection = Olympus_2.Data.Db.Open();
@@ -185,7 +185,7 @@ public class ReferenceDataManager
     }
 
     /// <summary>Deletes a model. Refused while units in the Equipment Manager are instances of it.</summary>
-    public void DeleteReferenceModel(int? id)
+    public static void DeleteReferenceModel(int? id)
     {
         ClientAccess.EnsureCanEdit();
         if (id is null) return;
@@ -245,7 +245,7 @@ public class ReferenceDataManager
     // ------------------------------------------------------------- resources
 
     /// <summary>All resources, or those of one modality group, ordered by sub-type and title.</summary>
-    public List<ResourceItem> GetResources(string? modality = null)
+    public static List<ResourceItem> GetResources(string? modality = null)
     {
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
@@ -276,7 +276,7 @@ public class ReferenceDataManager
         return list;
     }
 
-    public int AddResource(ResourceItem item)
+    public static int AddResource(ResourceItem item)
     {
         ClientAccess.EnsureCanEdit();
         Validate(item);
@@ -301,7 +301,7 @@ public class ReferenceDataManager
         return id;
     }
 
-    public void UpdateResource(ResourceItem item)
+    public static void UpdateResource(ResourceItem item)
     {
         ClientAccess.EnsureCanEdit();
         if (item.Id is null) throw new ArgumentException("The resource has not been saved yet.");
@@ -338,7 +338,7 @@ public class ReferenceDataManager
     /// Deletes a resource. A file that was copied into the Olympus resources folder is deleted with it
     /// (unless another resource still uses it); a linked file elsewhere on disk is left alone.
     /// </summary>
-    public void DeleteResource(ResourceItem item)
+    public static void DeleteResource(ResourceItem item)
     {
         ClientAccess.EnsureCanEdit();
         if (item.Id is null) return;

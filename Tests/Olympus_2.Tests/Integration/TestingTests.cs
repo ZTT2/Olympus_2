@@ -52,7 +52,7 @@ internal static class TestingTestData
     }
 
     public static int AddReferenceModel(string group, string unitType, string make, string model) =>
-        new ReferenceDataManager().AddReferenceModel(new ReferenceModel { Modality = group, UnitType = unitType, Make = make, Model = model });
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = group, UnitType = unitType, Make = make, Model = model });
 
     public static Units AddUnit(int siteId, string modality, string make, string model, string serial, int? referenceModelId)
     {
@@ -60,7 +60,7 @@ internal static class TestingTestData
         {
             SiteID = siteId, Modality = modality, Make = make, Model = model, SerialNumber = serial, ReferenceModelID = referenceModelId
         };
-        Assert.True(new EquipmentManager().AddUnit(unit));
+        Assert.True(EquipmentManager.AddUnit(unit));
         return unit;
     }
 
@@ -71,7 +71,7 @@ internal static class TestingTestData
             Name = name, FacilityName = "Health", AddressLine1 = "1 Main St", City = "Providence", State = "Rhode Island",
             ZIP = "02903", Shortcode = name[..2].ToUpperInvariant()
         };
-        Assert.True(new EquipmentManager().AddSite(site));
+        Assert.True(EquipmentManager.AddSite(site));
         return site.SiteID!.Value;
     }
 }
@@ -220,7 +220,7 @@ public class TestSessionStorageTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var draft = TestingTestData.CompleteSession(unit, new DateTime(2026, 1, 10), status: TestSession.Draft);
-        Assert.Null(new EquipmentManager().GetUnit(unit.id!.Value)!.LastTested);        // drafts don't count
+        Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.LastTested);        // drafts don't count
         Assert.Empty(TestManager.GetResults(new[] { unit.id!.Value }));
 
         var complete = TestingTestData.CompleteSession(unit, new DateTime(2026, 2, 20));
@@ -230,7 +230,7 @@ public class TestSessionStorageTests
         Assert.Equal(complete.Results[0].Inputs.OrderBy(kv => kv.Key), reloaded.Results[0].Inputs.OrderBy(kv => kv.Key));
         Assert.Equal(new DateTime(2026, 2, 20), reloaded.TestDate);
 
-        var stored = new EquipmentManager().GetUnit(unit.id!.Value)!;
+        var stored = EquipmentManager.GetUnit(unit.id!.Value)!;
         Assert.Equal(new DateTime(2026, 2, 20), stored.LastTested);
         Assert.Equal(TestStatus.Pass, stored.CurrentStatus);
         Assert.Equal(2, TestManager.GetSessions(unit.id!.Value).Count);
@@ -242,13 +242,13 @@ public class TestSessionStorageTests
         Assert.Equal(complete.Results.Count - 1, TestManager.GetSession(complete.Id!.Value)!.Results.Count);
 
         TestManager.DeleteSession(complete.Id!.Value);
-        Assert.Null(new EquipmentManager().GetUnit(unit.id!.Value)!.LastTested);
+        Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.LastTested);
         TestManager.DeleteSession(draft.Id!.Value);
         Assert.Empty(TestManager.GetSessions(unit.id!.Value));
 
         // Deleting a unit deletes its tests.
         TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1));
-        new EquipmentManager().DeleteUnit(unit.id);
+        EquipmentManager.DeleteUnit(unit.id);
         using var c = db.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = "SELECT (SELECT COUNT(*) FROM TestSessions) + (SELECT COUNT(*) FROM TestResults)";
@@ -283,7 +283,7 @@ public class TestSessionStorageTests
             }
 
             DatabaseSchema.EnsureCreated();
-            var units = new EquipmentManager().GetUnits();
+            var units = EquipmentManager.GetUnits();
             Assert.Equal(1, units.Single(u => u.SerialNumber == "A").ReferenceModelID);
             Assert.Null(units.Single(u => u.SerialNumber == "B").ReferenceModelID);
             DatabaseSchema.EnsureCreated();                                          // safe to run again
@@ -302,18 +302,17 @@ public class TestSessionStorageTests
         var site = TestingTestData.AddSite("Link Site");
         var id = TestingTestData.AddReferenceModel(ModalityGroup.CT, Modalities.CT, "GE", "Revolution");
         var unit = TestingTestData.AddUnit(site, Modalities.CT, "GE", "Revolution", "CT-L1", id);
-        var manager = new ReferenceDataManager();
-        Assert.Equal(1, manager.CountLinkedUnits(id));
-        Assert.Throws<InvalidOperationException>(() => manager.DeleteReferenceModel(id));
+        Assert.Equal(1, ReferenceDataManager.CountLinkedUnits(id));
+        Assert.Throws<InvalidOperationException>(() => ReferenceDataManager.DeleteReferenceModel(id));
 
-        var model = manager.GetReferenceModel(id)!;
+        var model = ReferenceDataManager.GetReferenceModel(id)!;
         model.Model = "Revolution EVO";
-        manager.UpdateReferenceModel(model);
-        Assert.Equal("Revolution EVO", new EquipmentManager().GetUnit(unit.id!.Value)!.Model);
+        ReferenceDataManager.UpdateReferenceModel(model);
+        Assert.Equal("Revolution EVO", EquipmentManager.GetUnit(unit.id!.Value)!.Model);
 
-        new EquipmentManager().DeleteUnit(unit.id);
-        manager.DeleteReferenceModel(id);
-        Assert.Null(manager.GetReferenceModel(id));
+        EquipmentManager.DeleteUnit(unit.id);
+        ReferenceDataManager.DeleteReferenceModel(id);
+        Assert.Null(ReferenceDataManager.GetReferenceModel(id));
     }
 }
 
@@ -344,7 +343,7 @@ public class TestingViewModelTests
     {
         using var db = TestDatabase.Create();
         var siteId = TestingTestData.AddSite("Editor Site");
-        var site = new EquipmentManager().GetSite(siteId)!;
+        var site = EquipmentManager.GetSite(siteId)!;
         var ysio = TestingTestData.AddReferenceModel(ModalityGroup.XRay, Modalities.XRayRoom, "Siemens", "Ysio Max");
         TestingTestData.AddReferenceModel(ModalityGroup.XRay, Modalities.XRayPortable, "Siemens", "Mobilette Elara Max");
         TestingTestData.AddReferenceModel(ModalityGroup.XRay, Modalities.XRayPortable, "GE", "AMX Navigate");
@@ -373,7 +372,7 @@ public class TestingViewModelTests
         editor.SerialNumber = "SN-NEW";
         editor.SaveCommand.Execute(null);
         Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
-        var saved = new EquipmentManager().GetUnits().Single(u => u.SerialNumber == "SN-NEW");
+        var saved = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-NEW");
         Assert.Equal(ysio, saved.ReferenceModelID);
 
         var duplicate = new UnitEditorViewModel(new DialogManager(), site)
@@ -391,7 +390,7 @@ public class TestingViewModelTests
         edit.Room = "7";
         edit.SaveCommand.Execute(null);
         Assert.False(edit.HasValidationMessage, edit.ValidationMessage);
-        Assert.Equal("7", new EquipmentManager().GetUnit(legacy.id!.Value)!.Room);
+        Assert.Equal("7", EquipmentManager.GetUnit(legacy.id!.Value)!.Room);
     }
 
     [AvaloniaFact]
@@ -503,7 +502,7 @@ public class TestingViewModelTests
 
         string? message = null;
         var testing = new UnitTestingViewModel(new DialogManager(), readOnly: false, (_, m, _) => message = m);
-        testing.Load(unit, new EquipmentManager().GetSite(siteA));
+        testing.Load(unit, EquipmentManager.GetSite(siteA));
         Assert.True(testing.CanAddTest);
         Assert.Equal(2, testing.SessionCount);
         Assert.Empty(testing.PerformanceTests);                       // worked out when the tab opens
@@ -526,13 +525,13 @@ public class TestingViewModelTests
 
         // An unlinked unit is told why there is no comparison.
         var loose = TestingTestData.AddUnit(siteA, Modalities.CT, "Canon", "Aquilion", "CT-C", null);
-        testing.Load(loose, new EquipmentManager().GetSite(siteA));
+        testing.Load(loose, EquipmentManager.GetSite(siteA));
         Assert.Contains("isn't linked", testing.ComparisonMessage);
 
         // Clients see completed sessions only and can't start one.
         TestingTestData.CompleteSession(unit, new DateTime(2026, 9, 1), status: TestSession.Draft);
         var client = new UnitTestingViewModel(new DialogManager(), readOnly: true, (_, _, _) => { });
-        client.Load(unit, new EquipmentManager().GetSite(siteA));
+        client.Load(unit, EquipmentManager.GetSite(siteA));
         Assert.False(client.CanAddTest);
         Assert.Equal(2, client.SessionCount);
         Assert.Null(message);
@@ -549,8 +548,8 @@ public class TestingViewModelTests
         TestingTestData.CompleteSession(a, new DateTime(2026, 1, 1));
         TestingTestData.CompleteSession(b, new DateTime(2026, 2, 1), scale: 0.8);
 
-        var site = new EquipmentManager().GetSite(siteId)!;
-        var summary = new SiteSummaryViewModel(new DialogManager(), site, new EquipmentManager().GetUnits());
+        var site = EquipmentManager.GetSite(siteId)!;
+        var summary = new SiteSummaryViewModel(new DialogManager(), site, EquipmentManager.GetUnits());
         Assert.Equal(new[] { Modalities.XRayRoom, Modalities.CT }, summary.ModalityOptions);
         Assert.Equal(Modalities.XRayRoom, summary.SelectedModality);
         Assert.True(summary.HasResults);
@@ -577,15 +576,15 @@ public class TestingViewModelTests
         Assert.True(added.Units >= 15, added.Message);
         Assert.True(added.Sessions > added.Units * 2, added.Message);
         Assert.True(DemoDataService.IsInstalled());
-        Assert.NotNull(new EquipmentManager().GetUnit(mine.id!.Value)!.ReferenceModelID);   // linked to the demo model
+        Assert.NotNull(EquipmentManager.GetUnit(mine.id!.Value)!.ReferenceModelID);   // linked to the demo model
         Assert.Equal(0, DemoDataService.Add(new DateTime(2026, 11, 6)).Units);              // already there
 
-        var ct = new EquipmentManager().GetUnits().First(u => u.SerialNumber == "DEMO-CT-401");
+        var ct = EquipmentManager.GetUnits().First(u => u.SerialNumber == "DEMO-CT-401");
         var results = TestManager.GetResults(new[] { ct.id!.Value });
         Assert.Contains(results, r => r.TestId == "waterHu" && r.Value is not null);
         Assert.Contains(results, r => r.Status == TestStatus.Pass);
 
-        var demoUnitIds = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).Select(u => u.id!.Value).ToList();
+        var demoUnitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).Select(u => u.id!.Value).ToList();
         Assert.True(added.ImageSeries > 0, added.Message);
 
         var removed = DemoDataService.Remove();
@@ -593,8 +592,8 @@ public class TestingViewModelTests
         Assert.False(DemoDataService.IsInstalled());
         Assert.Equal(0, Olympus_2.Tests.Imaging.DemoImagesTests.SeriesCount());
         Assert.All(demoUnitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
-        Assert.Empty(new ReferenceDataManager().GetReferenceModels());
-        var survivor = new EquipmentManager().GetUnit(mine.id!.Value)!;
+        Assert.Empty(ReferenceDataManager.GetReferenceModels());
+        var survivor = EquipmentManager.GetUnit(mine.id!.Value)!;
         Assert.Null(survivor.ReferenceModelID);                                             // other units are kept, unlinked
         Assert.Equal("Revolution EVO", survivor.Model);
     }
@@ -603,7 +602,7 @@ public class TestingViewModelTests
     public void The_general_resources_tab_has_its_own_kinds_and_no_reference_models()
     {
         using var db = TestDatabase.Create();
-        new ReferenceDataManager().AddResource(new ResourceItem
+        ReferenceDataManager.AddResource(new ResourceItem
         {
             Modality = ModalityGroup.General, SubType = "Shielding", Title = "NCRP Report No. 147", Url = "https://ncrponline.org"
         });
@@ -616,7 +615,7 @@ public class TestingViewModelTests
         general.SelectedView = ResourceViewModel.ModelsView;              // ignored: General has no models
         Assert.True(general.IsResourcesView);
         Assert.Contains("Dosimetry", new ResourceEditorViewModel(new DialogManager(), ModalityGroup.General, null).SubTypeOptions);
-        Assert.Throws<ArgumentException>(() => new ReferenceDataManager().AddReferenceModel(
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(
             new ReferenceModel { Modality = ModalityGroup.General, Make = "A", Model = "B" }));
     }
 

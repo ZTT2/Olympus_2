@@ -99,7 +99,7 @@ public partial class UnitReportEditorViewModel : ViewModelBase
 
         try
         {
-            new UnitReportManager().AddReport(report, File);
+            UnitReportManager.AddReport(report, File);
         }
         catch (Exception e) when (e is ArgumentException or UnauthorizedAccessException)
         {

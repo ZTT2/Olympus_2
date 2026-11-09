@@ -94,7 +94,7 @@ public class OutsideDesignAndFilterTests
         row.RequiredByDesigner = "1.2 mm Pb";
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
-        var saved = new ShieldingManager().GetDesign(Assert.Single(new ShieldingManager().GetDesignsForUnit(unit.id)).DesignID)!;
+        var saved = ShieldingManager.GetDesign(Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id)).DesignID)!;
         Assert.True(saved.IsOutside);
         Assert.Equal(("J. Smith, DABR", "Smith Physics", "Report 24-117, 3 March 2026"),
             (saved.OutsideDesigner, saved.OutsideCompany, saved.OutsideReportReference));
@@ -128,9 +128,8 @@ public class OutsideDesignAndFilterTests
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit("Imaging Center", "SN-X");
-        var equipment = new EquipmentManager();
         foreach (var (modality, serial) in new[] { (Modalities.NMPET, "SN-PET"), (Modalities.NMGammaCamera, "SN-NM"), (Modalities.MRI, "SN-MR") })
-            equipment.AddUnit(new Units { SiteID = site.SiteID, Modality = modality, Make = "GE", Model = "M", SerialNumber = serial, Room = "1" });
+            EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = modality, Make = "GE", Model = "M", SerialNumber = serial, Room = "1" });
 
         var vm = new ShieldingViewModel();
         Assert.True(vm.ShieldedModalitiesOnly);

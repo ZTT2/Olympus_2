@@ -95,7 +95,7 @@ public sealed partial class DicomViewerViewModel
 
     private static string TitleFor(ImageSeries s)
     {
-        var unit = new EquipmentManager().GetUnits().FirstOrDefault(u => u.id == s.UnitId);
+        var unit = EquipmentManager.GetUnits().FirstOrDefault(u => u.id == s.UnitId);
         var label = unit is null ? $"Unit {s.UnitId}" : $"{unit.Make} {unit.Model} ({unit.SerialNumber})";
         return $"{label} · {s.ScanSetting}";
     }

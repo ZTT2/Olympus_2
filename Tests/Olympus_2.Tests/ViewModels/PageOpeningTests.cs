@@ -46,7 +46,7 @@ public class PageOpeningTests
         using var db = TestDatabase.Create();
         db.AddSiteAndUnit();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             Assert.NotNull(Open(page));

@@ -150,7 +150,7 @@ public class NmDesignEditorTests
         vm.NmHourlyCheck = false;
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
-        var saved = new ShieldingManager().GetDesign(Assert.Single(new ShieldingManager().GetDesignsForUnit(unit.id)).DesignID)!;
+        var saved = ShieldingManager.GetDesign(Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id)).DesignID)!;
         Assert.True(saved.IsNm);
         Assert.False(saved.NmHourlyCheck);
         var reopened = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Edit, site, unit, saved, new DialogManager());

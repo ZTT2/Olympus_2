@@ -62,7 +62,7 @@ public partial class MainViewModel : PageViewModel
         if (CurrentUser?.UserId is not { } id) return;
         try
         {
-            if (new UserManager().GetUser(id) is { } fresh)
+            if (UserManager.GetUser(id) is { } fresh)
             {
                 GlobalConfig.currentUser = fresh;
                 CurrentUser = fresh;

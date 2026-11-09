@@ -64,6 +64,6 @@ public class DbHelperTests
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit();
         Db.Execute("UPDATE Units SET SiteID = ' ' || SiteID");
-        Assert.Throws<InvalidOperationException>(() => new EquipmentManager().DeleteSite(site.SiteID));
+        Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site.SiteID));
     }
 }

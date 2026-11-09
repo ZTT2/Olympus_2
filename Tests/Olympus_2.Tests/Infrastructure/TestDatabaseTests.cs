@@ -19,7 +19,7 @@ public class TestDatabaseTests
     {
         using (var a = TestDatabase.Create()) a.AddSiteAndUnit();
         using var b = TestDatabase.Create();
-        Assert.Empty(new EquipmentManager().GetSites());
+        Assert.Empty(EquipmentManager.GetSites());
     }
 
     [Fact]

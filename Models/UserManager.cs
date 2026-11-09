@@ -17,13 +17,13 @@ namespace Olympus_2.Models;
 /// those at start-up, so existing accounts keep their passwords.
 /// </para>
 /// </summary>
-public class UserManager
+public static class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
         "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn";
 
-    public List<User> GetUsers()
+    public static List<User> GetUsers()
     {
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
@@ -34,7 +34,7 @@ public class UserManager
         return users;
     }
 
-    public User? GetUser(int? id)
+    public static User? GetUser(int? id)
     {
         if (id is null) return null;
         using var connection = Olympus_2.Data.Db.Open();
@@ -53,7 +53,7 @@ public class UserManager
     /// once it has done so.
     /// </para>
     /// </summary>
-    public User? Authenticate(string? username, string? password, bool recordSignIn = true)
+    public static User? Authenticate(string? username, string? password, bool recordSignIn = true)
     {
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password)) return null;
         using var connection = Olympus_2.Data.Db.Open();
@@ -91,7 +91,7 @@ public class UserManager
     }
 
     /// <summary>Records the sign-in time and returns the up-to-date account.</summary>
-    public User? RecordSignIn(int? userId)
+    public static User? RecordSignIn(int? userId)
     {
         if (userId is null) return null;
         using (var connection = Olympus_2.Data.Db.Open())
@@ -110,7 +110,7 @@ public class UserManager
     /// Replaces any plain-text passwords (from builds before hashing) with hashes of the same password.
     /// Safe to run at every start-up: accounts that are already hashed are left alone. Returns how many changed.
     /// </summary>
-    public int UpgradeStoredPasswords()
+    public static int UpgradeStoredPasswords()
     {
         using var connection = Olympus_2.Data.Db.Open();
         var plain = new List<(int Id, string Password)>();
@@ -133,7 +133,7 @@ public class UserManager
     }
 
     /// <summary>Creates an account; returns its ID. With <see cref="User.PasswordResetRequired"/> set, they must choose a new password when they first sign in.</summary>
-    public int AddUser(User user, string password)
+    public static int AddUser(User user, string password)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can add accounts.");
         ValidateProfile(user);
@@ -161,7 +161,7 @@ public class UserManager
     }
 
     /// <summary>Saves profile details and access level (not the password).</summary>
-    public void UpdateUser(User user)
+    public static void UpdateUser(User user)
     {
         if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
         EnsureCanUpdate(user);
@@ -202,13 +202,13 @@ public class UserManager
     /// Sets a new password (administrators only). <paramref name="requireChange"/> makes the user choose
     /// another before their next sign-in completes.
     /// </summary>
-    public void SetPassword(int? userId, string newPassword, bool requireChange = false)
+    public static void SetPassword(int? userId, string newPassword, bool requireChange = false)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can reset another account's password.");
         WriteNewPassword(userId, newPassword, requireChange);
     }
 
-    private void WriteNewPassword(int? userId, string newPassword, bool requireChange)
+    private static void WriteNewPassword(int? userId, string newPassword, bool requireChange)
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         ValidatePassword(newPassword);
@@ -223,7 +223,7 @@ public class UserManager
     }
 
     /// <summary>Changes your own password after checking the current one.</summary>
-    public void ChangePassword(int? userId, string currentPassword, string newPassword)
+    public static void ChangePassword(int? userId, string currentPassword, string newPassword)
     {
         if (userId is null) throw new ArgumentException("No account is signed in.");
         if (GlobalConfig.currentUser is { IsAdministrator: false } signedIn && signedIn.UserId != userId)
@@ -243,7 +243,7 @@ public class UserManager
     }
 
     /// <summary>Deletes an account. The last administrator and the signed-in account cannot be deleted.</summary>
-    public void DeleteUser(int? userId, int? signedInUserId)
+    public static void DeleteUser(int? userId, int? signedInUserId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete accounts.");
         if (userId is null) return;
@@ -294,7 +294,7 @@ public class UserManager
     /// Administrators may update any account. Anyone else may update only their own profile, and not its
     /// username or access level. Nobody signed in (start-up, tests) is allowed.
     /// </summary>
-    private void EnsureCanUpdate(User user)
+    private static void EnsureCanUpdate(User user)
     {
         if (GlobalConfig.currentUser is not { IsAdministrator: false } signedIn) return;
         if (signedIn.UserId != user.UserId)
@@ -305,7 +305,7 @@ public class UserManager
             throw new UnauthorizedAccessException("Only an administrator can change a username or access level.");
     }
 
-    public int CountAdministrators()
+    public static int CountAdministrators()
     {
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();

@@ -69,7 +69,7 @@ public partial class AddSiteViewModel(DialogManager dialogManager) : PageViewMod
 
         try
         {
-            new EquipmentManager().AddSite(site);
+            EquipmentManager.AddSite(site);
         }
         catch (SqliteException e)
         {

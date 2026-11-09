@@ -55,7 +55,7 @@ public class SuiteSeederTests
         AddSession("CT");
 
         DatabaseSchema.EnsureCreated();                                    // what start-up, restore and createTables call today
-        new EquipmentManager().createTables();
+        EquipmentManager.createTables();
 
         foreach (var table in new[] { "TestSuites", "TestSuiteVersions", "Releases", "ReleaseItems", "UserReleasePins", "AppSettings" })
             Assert.False(HasTable(db, table), table);

@@ -188,9 +188,8 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         if (BuildModel() is not { } model) return;
         try
         {
-            var manager = new ReferenceDataManager();
-            if (model.Id is null) manager.AddReferenceModel(model);
-            else manager.UpdateReferenceModel(model);
+            if (model.Id is null) ReferenceDataManager.AddReferenceModel(model);
+            else ReferenceDataManager.UpdateReferenceModel(model);
         }
         catch (Exception e)
         {
@@ -347,9 +346,8 @@ public partial class ResourceEditorViewModel : ViewModelBase
                 ? Blank(StoredPath)
                 : CopyIntoLibrary ? ReferenceDataManager.CopyIntoLibrary(NewFile, Modality) : NewFile;
 
-            var manager = new ReferenceDataManager();
-            if (item.Id is null) manager.AddResource(item);
-            else manager.UpdateResource(item);
+            if (item.Id is null) ReferenceDataManager.AddResource(item);
+            else ReferenceDataManager.UpdateResource(item);
         }
         catch (Exception e)
         {

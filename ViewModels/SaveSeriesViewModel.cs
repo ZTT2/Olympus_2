@@ -108,9 +108,8 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
             Rows.Add(row);
         }
 
-        var equipment = new EquipmentManager();
-        _allUnits = equipment.GetUnits();
-        Sites = equipment.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        _allUnits = EquipmentManager.GetUnits();
+        Sites = EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         Units? unit = null;
         if (context is not null)

@@ -118,17 +118,17 @@ public static class DatabaseSchema
         }
 
         // Databases from earlier builds stored passwords as entered: hash them (a no-op once done).
-        new UserManager().UpgradeStoredPasswords();
+        UserManager.UpgradeStoredPasswords();
 
         AuditTrail.CreateTables();
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         QualityControl.CreateTables();
         DoseReports.CreateTables();
-        new ShieldingManager().CreateTables();
-        new ReferenceDataManager().CreateTables();
-        new ClientAccess().CreateTables();
-        new UnitReportManager().CreateTables();
+        ShieldingManager.CreateTables();
+        ReferenceDataManager.CreateTables();
+        ClientAccess.CreateTables();
+        UnitReportManager.CreateTables();
         TestManager.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();

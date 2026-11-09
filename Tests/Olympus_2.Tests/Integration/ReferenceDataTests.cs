@@ -148,20 +148,19 @@ public class ReferenceDataDatabaseTests
     public void Reference_models_are_created_listed_updated_and_deleted()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
 
         var ysio = Model("Siemens", "Ysio Max");
         ysio["maxKvp"] = "150";
         ysio["dapMeter"] = "Yes";
-        var id = manager.AddReferenceModel(ysio);
-        manager.AddReferenceModel(Model("Carestream", "DRX-Evolution"));
-        manager.AddReferenceModel(Model("GE", "Revolution CT", ModalityGroup.CT));
+        var id = ReferenceDataManager.AddReferenceModel(ysio);
+        ReferenceDataManager.AddReferenceModel(Model("Carestream", "DRX-Evolution"));
+        ReferenceDataManager.AddReferenceModel(Model("GE", "Revolution CT", ModalityGroup.CT));
 
-        var xray = manager.GetReferenceModels(ModalityGroup.XRay);
+        var xray = ReferenceDataManager.GetReferenceModels(ModalityGroup.XRay);
         Assert.Equal(new[] { "Carestream", "Siemens" }, xray.Select(m => m.Make));   // sorted by make
-        Assert.Equal(3, manager.GetReferenceModels().Count);
+        Assert.Equal(3, ReferenceDataManager.GetReferenceModels().Count);
 
-        var loaded = manager.GetReferenceModel(id)!;
+        var loaded = ReferenceDataManager.GetReferenceModel(id)!;
         Assert.Equal("150", loaded["maxKvp"]);
         Assert.Equal("Yes", loaded["dapMeter"]);
         Assert.Equal(Modalities.XRayRoom, loaded.UnitType);
@@ -170,99 +169,95 @@ public class ReferenceDataDatabaseTests
         loaded.Model = "Ysio X.pree";
         loaded["maxKvp"] = null;
         loaded.Notes = "Replaced Ysio Max";
-        manager.UpdateReferenceModel(loaded);
-        var updated = manager.GetReferenceModel(id)!;
+        ReferenceDataManager.UpdateReferenceModel(loaded);
+        var updated = ReferenceDataManager.GetReferenceModel(id)!;
         Assert.Equal("Ysio X.pree", updated.Model);
         Assert.Null(updated["maxKvp"]);
         Assert.Equal("Replaced Ysio Max", updated.Notes);
 
-        manager.DeleteReferenceModel(id);
-        Assert.Null(manager.GetReferenceModel(id));
-        Assert.Equal(2, manager.GetReferenceModels().Count);
+        ReferenceDataManager.DeleteReferenceModel(id);
+        Assert.Null(ReferenceDataManager.GetReferenceModel(id));
+        Assert.Equal(2, ReferenceDataManager.GetReferenceModels().Count);
     }
 
     [Fact]
     public void A_make_and_model_can_only_be_entered_once_per_modality()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
-        manager.AddReferenceModel(Model("Siemens", "Ysio Max"));
+        ReferenceDataManager.AddReferenceModel(Model("Siemens", "Ysio Max"));
 
-        var duplicate = Assert.Throws<InvalidOperationException>(() => manager.AddReferenceModel(Model("SIEMENS", "ysio max")));
+        var duplicate = Assert.Throws<InvalidOperationException>(() => ReferenceDataManager.AddReferenceModel(Model("SIEMENS", "ysio max")));
         Assert.Contains("already", duplicate.Message);
 
         // The same name under another modality is fine, and saving a model over itself is fine.
-        manager.AddReferenceModel(Model("Siemens", "Ysio Max", ModalityGroup.Fluoroscopy));
-        var own = manager.GetReferenceModels(ModalityGroup.XRay).Single();
-        manager.UpdateReferenceModel(own);
+        ReferenceDataManager.AddReferenceModel(Model("Siemens", "Ysio Max", ModalityGroup.Fluoroscopy));
+        var own = ReferenceDataManager.GetReferenceModels(ModalityGroup.XRay).Single();
+        ReferenceDataManager.UpdateReferenceModel(own);
 
         // Renaming onto another existing model is refused.
         var other = Model("Siemens", "Multix");
-        manager.AddReferenceModel(other);
+        ReferenceDataManager.AddReferenceModel(other);
         other.Model = "Ysio Max";
-        Assert.Throws<InvalidOperationException>(() => manager.UpdateReferenceModel(other));
+        Assert.Throws<InvalidOperationException>(() => ReferenceDataManager.UpdateReferenceModel(other));
     }
 
     [Fact]
     public void Reference_models_need_a_make_model_and_known_modality()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
-        Assert.Throws<ArgumentException>(() => manager.AddReferenceModel(Model("", "X")));
-        Assert.Throws<ArgumentException>(() => manager.AddReferenceModel(Model("Make", " ")));
-        Assert.Throws<ArgumentException>(() => manager.AddReferenceModel(Model("Make", "Model", "Dental")));
-        Assert.Throws<ArgumentException>(() => manager.UpdateReferenceModel(Model("Make", "Model")));   // never saved
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("", "X")));
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("Make", " ")));
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddReferenceModel(Model("Make", "Model", "Dental")));
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.UpdateReferenceModel(Model("Make", "Model")));   // never saved
     }
 
     [Fact]
     public void Resources_are_created_listed_updated_and_deleted()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
         var acr = new ResourceItem
         {
             Modality = ModalityGroup.CT, SubType = "ACR Manual", Title = "CT QC Manual", Publisher = "ACR",
             Year = "2017", Url = "https://www.acr.org"
         };
-        var id = manager.AddResource(acr);
-        manager.AddResource(new ResourceItem
+        var id = ReferenceDataManager.AddResource(acr);
+        ReferenceDataManager.AddResource(new ResourceItem
         {
             Modality = ModalityGroup.CT, SubType = "AAPM Report", Title = "TG-204", Url = "https://aapm.org"
         });
-        manager.AddResource(new ResourceItem
+        ReferenceDataManager.AddResource(new ResourceItem
         {
             Modality = ModalityGroup.MRI, SubType = "ACR Manual", Title = "MRI QC Manual", Url = "https://acr.org"
         });
 
-        var ct = manager.GetResources(ModalityGroup.CT);
+        var ct = ReferenceDataManager.GetResources(ModalityGroup.CT);
         Assert.Equal(new[] { "AAPM Report", "ACR Manual" }, ct.Select(r => r.SubType));   // sorted by type
-        Assert.Equal(3, manager.GetResources().Count);
+        Assert.Equal(3, ReferenceDataManager.GetResources().Count);
         var loaded = ct.Single(r => r.Id == id);
         Assert.Equal("ACR", loaded.Publisher);
         Assert.NotNull(loaded.AddedDate);
 
         loaded.Title = "CT Quality Control Manual";
         loaded.Year = null;
-        manager.UpdateResource(loaded);
-        var updated = manager.GetResources(ModalityGroup.CT).Single(r => r.Id == id);
+        ReferenceDataManager.UpdateResource(loaded);
+        var updated = ReferenceDataManager.GetResources(ModalityGroup.CT).Single(r => r.Id == id);
         Assert.Equal("CT Quality Control Manual", updated.Title);
         Assert.Null(updated.Year);
 
-        manager.DeleteResource(updated);
-        Assert.Single(manager.GetResources(ModalityGroup.CT));
+        ReferenceDataManager.DeleteResource(updated);
+        Assert.Single(ReferenceDataManager.GetResources(ModalityGroup.CT));
     }
 
     [Fact]
     public void Resources_need_a_title_type_and_a_file_or_link()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
-        Assert.Throws<ArgumentException>(() => manager.AddResource(new ResourceItem { Url = "https://a.org" }));
-        Assert.Throws<ArgumentException>(() => manager.AddResource(new ResourceItem { Title = "No file or link" }));
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddResource(new ResourceItem { Url = "https://a.org" }));
+        Assert.Throws<ArgumentException>(() => ReferenceDataManager.AddResource(new ResourceItem { Title = "No file or link" }));
         Assert.Throws<ArgumentException>(() =>
-            manager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", Modality = "Dental" }));
+            ReferenceDataManager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", Modality = "Dental" }));
         Assert.Throws<ArgumentException>(() =>
-            manager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", SubType = " " }));
+            ReferenceDataManager.AddResource(new ResourceItem { Title = "T", Url = "https://a.org", SubType = " " }));
     }
 
     private static string TempFile(string name, string content = "%PDF-1.4 test")
@@ -294,7 +289,6 @@ public class ReferenceDataDatabaseTests
     public void Deleting_a_resource_removes_its_library_copy_but_never_a_linked_file()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
 
         var copied = new ResourceItem
         {
@@ -303,35 +297,34 @@ public class ReferenceDataDatabaseTests
         };
         var linkedPath = TempFile("linked.pdf");
         var linked = new ResourceItem { Modality = ModalityGroup.CT, Title = "Linked", FilePath = linkedPath };
-        manager.AddResource(copied);
-        manager.AddResource(linked);
+        ReferenceDataManager.AddResource(copied);
+        ReferenceDataManager.AddResource(linked);
 
         var copiedFile = copied.ResolvedFile!;
         Assert.True(File.Exists(copiedFile));
         Assert.Equal(linkedPath, linked.ResolvedFile);
 
-        manager.DeleteResource(copied);
-        manager.DeleteResource(linked);
+        ReferenceDataManager.DeleteResource(copied);
+        ReferenceDataManager.DeleteResource(linked);
         Assert.False(File.Exists(copiedFile));
         Assert.True(File.Exists(linkedPath));
-        Assert.Empty(manager.GetResources());
+        Assert.Empty(ReferenceDataManager.GetResources());
     }
 
     [Fact]
     public void A_library_file_shared_by_two_resources_is_kept_until_the_last_is_deleted()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
         var stored = ReferenceDataManager.CopyIntoLibrary(TempFile("shared.pdf"), ModalityGroup.MRI);
         var a = new ResourceItem { Modality = ModalityGroup.MRI, Title = "A", FilePath = stored };
         var b = new ResourceItem { Modality = ModalityGroup.MRI, Title = "B", FilePath = stored };
-        manager.AddResource(a);
-        manager.AddResource(b);
+        ReferenceDataManager.AddResource(a);
+        ReferenceDataManager.AddResource(b);
         var file = a.ResolvedFile!;
 
-        manager.DeleteResource(a);
+        ReferenceDataManager.DeleteResource(a);
         Assert.True(File.Exists(file));
-        manager.DeleteResource(b);
+        ReferenceDataManager.DeleteResource(b);
         Assert.False(File.Exists(file));
     }
 
@@ -339,8 +332,8 @@ public class ReferenceDataDatabaseTests
     public void Tables_can_be_created_more_than_once()
     {
         using var db = TestDatabase.Create();
-        new ReferenceDataManager().CreateTables();
-        new ReferenceDataManager().CreateTables();
-        Assert.Empty(new ReferenceDataManager().GetReferenceModels());
+        ReferenceDataManager.CreateTables();
+        ReferenceDataManager.CreateTables();
+        Assert.Empty(ReferenceDataManager.GetReferenceModels());
     }
 }

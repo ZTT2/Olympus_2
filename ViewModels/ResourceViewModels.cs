@@ -50,9 +50,8 @@ public partial class ResourceViewModel : PageViewModel
         List<ResourceItem> resources;
         try
         {
-            var manager = new ReferenceDataManager();
-            models = manager.GetReferenceModels();
-            resources = manager.GetResources();
+            models = ReferenceDataManager.GetReferenceModels();
+            resources = ReferenceDataManager.GetResources();
         }
         catch (Exception e)
         {
@@ -405,7 +404,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 "The reference model and all of its recorded information will be permanently removed.",
                 () =>
                 {
-                    new ReferenceDataManager().DeleteReferenceModel(model.Id);
+                    ReferenceDataManager.DeleteReferenceModel(model.Id);
                     Models.Remove(model);
                     ModelCount = Models.Count;
                     return "Reference model deleted";
@@ -415,7 +414,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 DeleteMessage(item),
                 () =>
                 {
-                    new ReferenceDataManager().DeleteResource(item);
+                    ReferenceDataManager.DeleteResource(item);
                     Resources.Remove(item);
                     ResourceCount = Resources.Count;
                     return "Resource deleted";

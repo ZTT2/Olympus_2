@@ -94,7 +94,7 @@ public partial class QualityControlViewModel : PageViewModel
         Toast = new ToastManager();
         try
         {
-            foreach (var site in new EquipmentManager().GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
+            foreach (var site in EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
         }
         catch (Exception e)
         {
@@ -158,7 +158,7 @@ public partial class QualityControlViewModel : PageViewModel
         int due = 0, missed = 0, failed = 0;
         try
         {
-            foreach (var unit in new EquipmentManager().GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
+            foreach (var unit in EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
                          .OrderBy(u => u.Modality).ThenBy(u => u.Room))
             {
                 var items = QualityControl.DueFor(unit.id!.Value, today);

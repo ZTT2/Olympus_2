@@ -9,7 +9,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models;
 
 /// <summary>Reads and writes sites and units. Every write checks that the signed-in account may edit.</summary>
-public class EquipmentManager
+public static class EquipmentManager
 {
     /// <summary>
     /// The account created in a fresh database. It has to choose a new password at first sign-in,
@@ -27,9 +27,9 @@ public class EquipmentManager
 
     // ------------------------------------------------------------------ sites
 
-    public List<Sites> GetSites() => Db.Query($"SELECT {SiteColumns} FROM Sites", ReadSite);
+    public static List<Sites> GetSites() => Db.Query($"SELECT {SiteColumns} FROM Sites", ReadSite);
 
-    public Sites? GetSite(int siteId) =>
+    public static Sites? GetSite(int siteId) =>
         Db.Query($"SELECT {SiteColumns} FROM Sites WHERE ID = $id", ReadSite, ("$id", siteId)) is [var s, ..] ? s : null;
 
     private static Sites ReadSite(SqliteDataReader r) => new()
@@ -48,7 +48,7 @@ public class EquipmentManager
     ];
 
     /// <summary>Adds a site unless one with the same name exists. Returns false when it already did.</summary>
-    public bool AddSite(Sites? site)
+    public static bool AddSite(Sites? site)
     {
         if (site == null) return false;
         ClientAccess.EnsureCanEdit();
@@ -70,7 +70,7 @@ public class EquipmentManager
         return added;
     }
 
-    public void EditSite(Sites? site)
+    public static void EditSite(Sites? site)
     {
         if (site == null) return;
         ClientAccess.EnsureCanEdit();
@@ -105,7 +105,7 @@ public class EquipmentManager
     /// Deletes a site with its contacts and client access, in one transaction. Refused while the site still has
     /// units or dose reports: those are deleted on purpose, one by one, so no record is lost with the site.
     /// </summary>
-    public void DeleteSite(int? siteId)
+    public static void DeleteSite(int? siteId)
     {
         if (siteId == null) return;
         ClientAccess.EnsureCanEdit();
@@ -136,13 +136,13 @@ public class EquipmentManager
 
     // ------------------------------------------------------------------ units
 
-    public List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units", ReadUnit);
+    public static List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units", ReadUnit);
 
-    public Units? GetUnit(int unitId) =>
+    public static Units? GetUnit(int unitId) =>
         Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)) is [var u, ..] ? u : null;
 
     /// <summary>Every unit that is an instance of the reference model (at any site).</summary>
-    public List<Units> GetUnitsOfModel(int referenceModelId) =>
+    public static List<Units> GetUnitsOfModel(int referenceModelId) =>
         Db.Query($"SELECT {UnitColumns} FROM Units WHERE ReferenceModelID = $r", ReadUnit, ("$r", referenceModelId));
 
     private static Units ReadUnit(SqliteDataReader r) => new()
@@ -167,7 +167,7 @@ public class EquipmentManager
     /// Adds a unit unless one with the same serial number exists. Sets the unit's id and returns true
     /// when it was added.
     /// </summary>
-    public bool AddUnit(Units? unit)
+    public static bool AddUnit(Units? unit)
     {
         if (unit == null) return false;
         ClientAccess.EnsureCanEdit();
@@ -189,7 +189,7 @@ public class EquipmentManager
         return added;
     }
 
-    public void EditUnit(Units? unit)
+    public static void EditUnit(Units? unit)
     {
         if (unit == null) return;
         ClientAccess.EnsureCanEdit();
@@ -226,7 +226,7 @@ public class EquipmentManager
     /// Refused while the unit has signed test sessions or signed shielding verifications (board decision D-6): they are
     /// the permanent record of what was measured.
     /// </summary>
-    public void DeleteUnit(int? unitId)
+    public static void DeleteUnit(int? unitId)
     {
         if (unitId == null) return;
         ClientAccess.EnsureCanEdit();
@@ -295,5 +295,5 @@ public class EquipmentManager
             : null;
 
     /// <summary>Creates and upgrades every table (see <see cref="DatabaseSchema"/>).</summary>
-    public void createTables() => DatabaseSchema.EnsureCreated();
+    public static void createTables() => DatabaseSchema.EnsureCreated();
 }

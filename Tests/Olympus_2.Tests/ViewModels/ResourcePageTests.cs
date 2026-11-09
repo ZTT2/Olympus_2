@@ -21,15 +21,14 @@ public class ResourcePageTests
 {
     private static void Seed()
     {
-        var manager = new ReferenceDataManager();
         var ysio = new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Siemens", Model = "Ysio Max", UnitType = Modalities.XRayRoom };
         ysio["maxKvp"] = "150";
         ysio["legacyField"] = "old value";
-        manager.AddReferenceModel(ysio);
-        manager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Carestream", Model = "DRX-Revolution" });
-        manager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
-        manager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "NCRP Report", Title = "NCRP 147", Url = "https://ncrponline.org" });
-        manager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "AAPM Report", Title = "TG-150", Url = "https://aapm.org" });
+        ReferenceDataManager.AddReferenceModel(ysio);
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Carestream", Model = "DRX-Revolution" });
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "NCRP Report", Title = "NCRP 147", Url = "https://ncrponline.org" });
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "AAPM Report", Title = "TG-150", Url = "https://aapm.org" });
     }
 
     [AvaloniaFact]
@@ -223,10 +222,9 @@ public class ReferenceEditorTests
     public void Editing_starts_from_the_saved_values_and_saves_to_the_database()
     {
         using var db = TestDatabase.Create();
-        var manager = new ReferenceDataManager();
         var existing = new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution", Notes = "n" };
         existing["detectorRows"] = "256";
-        manager.AddReferenceModel(existing);
+        ReferenceDataManager.AddReferenceModel(existing);
 
         var editor = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, existing);
         Assert.False(editor.IsNew);
@@ -237,7 +235,7 @@ public class ReferenceEditorTests
         try { editor.SaveCommand.Execute(null); } catch (Exception) { /* the dialog was never shown */ }
 
         Assert.Null(editor.ValidationMessage);
-        Assert.Equal("Revolution Apex", manager.GetReferenceModel(existing.Id)!.Model);
+        Assert.Equal("Revolution Apex", ReferenceDataManager.GetReferenceModel(existing.Id)!.Model);
         Assert.Equal("Revolution", existing.Model);   // the original is untouched until the list is refreshed
         Assert.Equal("Revolution Apex", editor.Result?.Model);
     }
@@ -246,7 +244,7 @@ public class ReferenceEditorTests
     public void Duplicate_models_are_reported_in_the_editor()
     {
         using var db = TestDatabase.Create();
-        new ReferenceDataManager().AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
         var editor = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, null)
         {
             Make = "ge", Model = "REVOLUTION"
@@ -279,7 +277,7 @@ public class ReferenceEditorTests
         editor.SubType = "ACR Manual";
         try { editor.SaveCommand.Execute(null); } catch (Exception) { }
 
-        var saved = Assert.Single(new ReferenceDataManager().GetResources(ModalityGroup.CT));
+        var saved = Assert.Single(ReferenceDataManager.GetResources(ModalityGroup.CT));
         Assert.Equal("ACR Manual", saved.SubType);
         Assert.StartsWith("Resources/CT/", saved.FilePath);
         Assert.NotNull(saved.ResolvedFile);
@@ -297,14 +295,14 @@ public class ReferenceEditorTests
         editor.UseFile(source);
         editor.CopyIntoLibrary = false;
         try { editor.SaveCommand.Execute(null); } catch (Exception) { }
-        Assert.Equal(source, new ReferenceDataManager().GetResources(ModalityGroup.MRI).Single().FilePath);
+        Assert.Equal(source, ReferenceDataManager.GetResources(ModalityGroup.MRI).Single().FilePath);
 
         var linkOnly = new ResourceEditorViewModel(new DialogManager(), ModalityGroup.MRI, null) { Title = "Web" };
         try { linkOnly.SaveCommand.Execute(null); } catch (Exception) { }
         Assert.Equal("Choose a file or enter a web address.", linkOnly.ValidationMessage);
         linkOnly.Url = "https://www.acr.org/mri";
         try { linkOnly.SaveCommand.Execute(null); } catch (Exception) { }
-        Assert.Equal(2, new ReferenceDataManager().GetResources(ModalityGroup.MRI).Count);
+        Assert.Equal(2, ReferenceDataManager.GetResources(ModalityGroup.MRI).Count);
 
         linkOnly.ClearFileCommand.Execute(null);
         Assert.False(linkOnly.HasFile);
@@ -340,10 +338,9 @@ public class ShieldingPhotoAndBrandingTests
     public void The_shielding_header_shows_the_site_and_unit_photos()
     {
         using var db = TestDatabase.Create();
-        var equipment = new EquipmentManager();
         var (site, unit) = db.AddSiteAndUnit("Photo Site", "SN-P");
         site.PhotoPath = SavePhoto(GlobalConfig.assetPath_Sites);
-        equipment.EditSite(site);
+        EquipmentManager.EditSite(site);
 
         var vm = new ShieldingViewModel();
         Assert.False(vm.SiteImageExists);
