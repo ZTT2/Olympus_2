@@ -1,0 +1,292 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One barrier row in the design editor (entered by hand, or generated from a floorplan wall).</summary>
+public partial class BarrierRowViewModel : ObservableObject
+{
+    [ObservableProperty] private string? _name;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPrimary), nameof(IsSecondary), nameof(UseFactorEditable), nameof(PreshieldingEditable),
+        nameof(SecondaryKermaEditable), nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor))]
+    private string? _barrierType;
+
+    /// <summary>The design uses the CT (DLP) method: no use factor, preshielding or Table 4.7 component.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
+        nameof(HidesRadiographicInputs), nameof(MethodCellText), nameof(ShowMethodCellText))]
+    private bool _isCtMethod;
+
+    /// <summary>The design uses the nuclear medicine (TG-108) method: the workload is on the source locations.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
+        nameof(HidesRadiographicInputs), nameof(MethodCellText), nameof(ShowMethodCellText))]
+    private bool _isNmMethod;
+
+    /// <summary>Outside designs: the barrier records the designer's specification; nothing is calculated.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPreshielding), nameof(ShowSecondaryKerma), nameof(UsesUseFactor), nameof(UseFactorEditable),
+        nameof(HidesRadiographicInputs), nameof(MethodCellText), nameof(ShowMethodCellText), nameof(ShowCalculatedRequired))]
+    private bool _isOutsideMethod;
+
+    /// <summary>Shielding the design specifies to install (outside designs).</summary>
+    [ObservableProperty] private string? _specifiedThickness;
+
+    /// <summary>The required shielding as the outside designer gave it, e.g. "1/16 in Pb".</summary>
+    [ObservableProperty] private string? _requiredByDesigner;
+
+    /// <summary>CT, nuclear medicine and outside barriers have no use factor, preshielding or Table 4.7 component.</summary>
+    public bool HidesRadiographicInputs => IsCtMethod || IsNmMethod || IsOutsideMethod;
+
+    public bool ShowMethodCellText => (IsCtMethod || IsNmMethod) && !IsOutsideMethod;
+
+    /// <summary>The Required cell shows the calculated value; outside designs type it in instead.</summary>
+    public bool ShowCalculatedRequired => !IsOutsideMethod;
+
+    public string MethodCellText => IsNmMethod ? "TG-108 sources" : IsCtMethod ? "CT scatter (DLP)" : "";
+
+    public bool ShowPreshielding => IsPrimary && !HidesRadiographicInputs;
+    public bool ShowSecondaryKerma => IsSecondary && !HidesRadiographicInputs;
+    public bool UsesUseFactor => IsPrimary && !HidesRadiographicInputs;
+
+    [ObservableProperty] private string? _adjacentArea;
+    [ObservableProperty] private string? _material;
+    [ObservableProperty] private string? _distanceText;
+    [ObservableProperty] private string? _occupancyText;
+    [ObservableProperty] private string? _useFactorText;
+    [ObservableProperty] private string? _designGoalText;
+    [ObservableProperty] private string? _thickness;
+    [ObservableProperty] private string? _notes;
+
+    /// <summary>NCRP 147 Table 4.7 K_sec¹ component (secondary barriers only).</summary>
+    [ObservableProperty] private string? _secondaryKerma = NcrpTable47.DefaultComponent;
+
+    /// <summary>Preshielding option (primary barriers only).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCustomPreshielding))]
+    private string? _preshielding = ShieldingConstantsService.PreshieldNone;
+
+    /// <summary>Custom x_pre (mm of the barrier material).</summary>
+    [ObservableProperty] private string? _preshieldingCustomText;
+
+    // ---- calculated outputs
+    [ObservableProperty] private string _requiredDisplay = "—";
+    [ObservableProperty] private string _requiredLongDisplay = "—";
+    [ObservableProperty] private string? _requiredDetail;
+    [ObservableProperty] private bool _hasCalculationProblem;
+
+    /// <summary>max(0, required − existing).</summary>
+    [ObservableProperty] private string _additionalDisplay = "—";
+    [ObservableProperty] private string _additionalLongDisplay = "—";
+    [ObservableProperty] private string? _additionalDetail;
+    [ObservableProperty] private bool _needsAdditional;
+
+    private BarrierResult? _result;
+
+    /// <summary>Floorplan wall this row is generated from; such rows are edited on the Floorplan tab.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLinked))]
+    private string? _wallId;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditable), nameof(CanRemove), nameof(UseFactorEditable), nameof(PreshieldingEditable),
+        nameof(SecondaryKermaEditable))]
+    private bool _isReadOnly;
+
+    public string[] SecondaryKermaOptions => NcrpTable47.Components;
+    public bool SecondaryKermaEditable => IsSecondary && !IsSpecReadOnly;
+
+    /// <summary>
+    /// Locks the shielding specification (existing thickness, material, preshielding, K_sec¹). Unlike
+    /// <see cref="IsReadOnly"/> it stays unlocked for barriers drawn on the floorplan: those values are
+    /// not derived from the drawing and are written back to the wall.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpecEditable), nameof(PreshieldingEditable), nameof(SecondaryKermaEditable))]
+    private bool _isSpecReadOnly;
+
+    public bool SpecEditable => !IsSpecReadOnly;
+
+    public string[] PreshieldingOptions => ShieldingConstantsService.PreshieldingOptions;
+    public bool IsCustomPreshielding => Preshielding == ShieldingConstantsService.PreshieldCustom;
+    public bool PreshieldingEditable => IsPrimary && !IsSpecReadOnly;
+
+    private static readonly string[] InputProperties =
+    {
+        nameof(BarrierType), nameof(Material), nameof(DistanceText), nameof(OccupancyText), nameof(UseFactorText),
+        nameof(DesignGoalText), nameof(Preshielding), nameof(PreshieldingCustomText), nameof(Name),
+        nameof(SecondaryKerma), nameof(RequiredByDesigner)
+    };
+
+    /// <summary>True when a change to this property affects the calculated thickness.</summary>
+    public static bool IsInputProperty(string? name) => name is not null && InputProperties.Contains(name);
+
+    public void ApplyResult(BarrierResult result)
+    {
+        ApplyRequired(result);
+        UpdateAdditional();
+    }
+
+    partial void OnThicknessChanged(string? value) => UpdateAdditional();
+
+    /// <summary>Additional shielding = max(0, required − existing); negative values are reported as 0.</summary>
+    private void UpdateAdditional()
+    {
+        var c = CultureInfo.CurrentCulture;
+        if (_result is not { Ok: true, RequiredThickness: { } req } r)
+        {
+            AdditionalDisplay = "—";
+            AdditionalLongDisplay = "—";
+            AdditionalDetail = "Needs a calculated required thickness.";
+            NeedsAdditional = false;
+            return;
+        }
+
+        if (ThicknessParser.AdditionalNeeded(Thickness, req, r.RequiredLeadEquivalent, Material) is not { } add)
+        {
+            AdditionalDisplay = "—";
+            AdditionalLongDisplay = "Existing thickness not understood";
+            AdditionalDetail = $"Could not read the existing thickness '{Thickness}'. Enter e.g. 1.5, 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb.";
+            NeedsAdditional = false;
+            return;
+        }
+
+        var unit = add.InLead ? " mm Pb" : " mm";
+        AdditionalDisplay = add.Millimetres <= 0 ? "0 mm" : add.Millimetres.ToString("0.##", c) + unit;
+        AdditionalLongDisplay = add.Millimetres <= 0
+            ? "None – existing shielding is sufficient"
+            : add.Millimetres.ToString("0.##", c) + (add.InLead ? " mm Pb" : " mm " + Material);
+        NeedsAdditional = add.Millimetres > 0;
+
+        var existing = string.IsNullOrWhiteSpace(Thickness)
+            ? "none entered"
+            : ThicknessParser.TryParse(Thickness, out var have, out var isLead)
+                ? have.ToString("0.##", c) + (isLead ? " mm Pb" : " mm")
+                : Thickness;
+        var required = add.InLead && Material != "Lead"
+            ? (r.RequiredLeadEquivalent ?? 0).ToString("0.##", c) + " mm Pb"
+            : req.ToString("0.##", c) + " mm";
+        AdditionalDetail = $"Additional = max(0, required − existing) = max(0, {required} − {existing})";
+    }
+
+    private void ApplyRequired(BarrierResult result)
+    {
+        _result = result;
+        HasCalculationProblem = !result.Ok;
+        RequiredDetail = result.Detail;
+        if (!result.Ok || result.RequiredThickness is not { } x)
+        {
+            RequiredDisplay = "—";
+            RequiredLongDisplay = result.Problem ?? "—";
+            return;
+        }
+
+        var c = CultureInfo.CurrentCulture;
+        if (x <= 0)
+        {
+            RequiredDisplay = "None";
+            RequiredLongDisplay = "No shielding required";
+            return;
+        }
+
+        RequiredDisplay = x.ToString("0.##", c) + " mm";
+        RequiredLongDisplay = x.ToString("0.##", c) + " mm " + Material +
+                              (Material != "Lead" && result.RequiredLeadEquivalent is { } pb
+                                  ? "  (" + pb.ToString("0.##", c) + " mm Pb)"
+                                  : "");
+        if (Material != "Lead" && result.RequiredLeadEquivalent is { } pb2)
+            RequiredDisplay += " (" + pb2.ToString("0.##", c) + " Pb)";
+    }
+
+    public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;
+    public string[] MaterialOptions => ShieldingOptions.Materials;
+
+    /// <summary>The use factor only applies to primary barriers.</summary>
+    public bool IsPrimary => BarrierType == "Primary";
+
+    /// <summary>The K_sec¹ selection only applies to secondary barriers.</summary>
+    public bool IsSecondary => !IsPrimary;
+
+    public bool IsLinked => WallId is not null;
+    public bool IsEditable => !IsReadOnly;
+    public bool CanRemove => !IsReadOnly && !IsLinked;
+    public bool UseFactorEditable => IsPrimary && !HidesRadiographicInputs && !IsReadOnly;
+
+    public static BarrierRowViewModel From(ShieldingBarrier b) => new()
+    {
+        Name = b.Name,
+        BarrierType = b.BarrierType,
+        AdjacentArea = b.AdjacentArea,
+        Material = b.Material,
+        DistanceText = ShieldingDesignEditorViewModel.Format(b.Distance),
+        OccupancyText = ShieldingDesignEditorViewModel.Format(b.OccupancyFactor),
+        UseFactorText = ShieldingDesignEditorViewModel.Format(b.UseFactor),
+        DesignGoalText = ShieldingDesignEditorViewModel.Format(b.DesignGoal),
+        Thickness = b.Thickness,
+        SpecifiedThickness = b.SpecifiedThickness,
+        RequiredByDesigner = b.RequiredByDesigner,
+        Notes = b.Notes,
+        WallId = b.WallId,
+        Preshielding = string.IsNullOrWhiteSpace(b.Preshielding) ? ShieldingConstantsService.PreshieldNone : b.Preshielding,
+        PreshieldingCustomText = ShieldingDesignEditorViewModel.Format(b.PreshieldingCustom),
+        SecondaryKerma = NcrpTable47.Normalize(b.SecondaryKerma)
+    };
+
+    public ShieldingBarrier ToModel() => new()
+    {
+        Name = Name?.Trim(),
+        BarrierType = BarrierType,
+        AdjacentArea = AdjacentArea?.Trim(),
+        Material = Material,
+        Distance = ShieldingDesignEditorViewModel.ParseNumber(DistanceText),
+        OccupancyFactor = ShieldingDesignEditorViewModel.ParseNumber(OccupancyText),
+        UseFactor = IsPrimary ? ShieldingDesignEditorViewModel.ParseNumber(UseFactorText) : null,
+        DesignGoal = ShieldingDesignEditorViewModel.ParseNumber(DesignGoalText),
+        Thickness = Thickness?.Trim(),
+        SpecifiedThickness = string.IsNullOrWhiteSpace(SpecifiedThickness) ? null : SpecifiedThickness.Trim(),
+        RequiredByDesigner = string.IsNullOrWhiteSpace(RequiredByDesigner) ? null : RequiredByDesigner.Trim(),
+        Notes = Notes,
+        WallId = WallId,
+        Preshielding = IsPrimary ? Preshielding : ShieldingConstantsService.PreshieldNone,
+        PreshieldingCustom = IsPrimary && IsCustomPreshielding ? ShieldingDesignEditorViewModel.ParseNumber(PreshieldingCustomText) : null,
+        SecondaryKerma = IsSecondary ? NcrpTable47.Normalize(SecondaryKerma) : null,
+        RequiredThickness = _result is { Ok: true } r ? r.RequiredThickness : null,
+        RequiredLeadEquivalent = _result is { Ok: true } r2 ? r2.RequiredLeadEquivalent : null
+    };
+
+    public string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Name)) return "a name is required.";
+
+        if (!CheckNumber(DistanceText, 0, double.MaxValue, out var bad)) return $"distance '{bad}' is not a positive number.";
+        if (ShieldingDesignEditorViewModel.ParseNumber(DistanceText) is 0) return "distance must be greater than 0 m.";
+        if (!CheckNumber(OccupancyText, 0, 1, out bad)) return $"occupancy factor '{bad}' must be between 0 and 1.";
+        if (IsPrimary && !CheckNumber(UseFactorText, 0, 1, out bad)) return $"use factor '{bad}' must be between 0 and 1.";
+        if (!CheckNumber(DesignGoalText, 0, double.MaxValue, out bad)) return $"design goal '{bad}' is not a positive number.";
+        if (IsPrimary && IsCustomPreshielding && !CheckNumber(PreshieldingCustomText, 0, double.MaxValue, out bad))
+            return $"preshielding '{bad}' is not a positive number of mm.";
+        return null;
+    }
+
+    private static bool CheckNumber(string? text, double min, double max, out string? bad)
+    {
+        bad = text;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        return ShieldingDesignEditorViewModel.ParseNumber(text) is { } v && v >= min && v <= max;
+    }
+}

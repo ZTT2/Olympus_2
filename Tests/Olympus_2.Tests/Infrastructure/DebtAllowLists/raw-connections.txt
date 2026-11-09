@@ -3,4 +3,4 @@ Models/ClientAccess.cs
 Models/ReferenceDataManager.cs
 Models/ShieldingManager.cs
 Models/UserManager.cs
-ViewModels/AdminViewModels.cs
+ViewModels/AdminViewModel.cs

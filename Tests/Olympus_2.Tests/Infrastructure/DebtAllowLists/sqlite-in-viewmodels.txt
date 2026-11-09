@@ -1,6 +1,7 @@
 ViewModels/AddSiteViewModel.cs
 ViewModels/AdminViewModel.AssetBackup.cs
-ViewModels/AdminViewModels.cs
+ViewModels/AdminViewModel.Backups.cs
+ViewModels/AdminViewModel.cs
 ViewModels/DicomViewerViewModel.Saved.cs
 ViewModels/DosimetryViewModels.cs
 ViewModels/EditSiteViewModel.cs
@@ -9,7 +10,8 @@ ViewModels/FollowUpViewModels.cs
 ViewModels/ImageSeriesDetailsViewModel.cs
 ViewModels/LoginViewModel.cs
 ViewModels/QualityControlViewModels.cs
-ViewModels/ShieldingDesignEditorViewModel.cs
+ViewModels/ShieldingDesignEditorViewModel.Exports.cs
+ViewModels/ShieldingVerificationEditorViewModel.Saving.cs
 ViewModels/ShieldingVerificationEditorViewModel.cs
 ViewModels/SiteViewModels.cs
 ViewModels/TaskEditorViewModel.cs

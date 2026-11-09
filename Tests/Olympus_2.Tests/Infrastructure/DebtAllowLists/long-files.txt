@@ -1,7 +1,2 @@
-Controls/FloorplanCanvas.cs
-ViewModels/AdminViewModels.cs
-ViewModels/EquipmentManagerViewModel.cs
-ViewModels/ShieldingDesignEditorViewModel.cs
-ViewModels/ShieldingVerificationEditorViewModel.cs
 # stays until test suites Step 5
 ViewModels/TestSessionEditorViewModel.cs

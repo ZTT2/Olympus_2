@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+public partial class ShieldingDesignEditorViewModel
+{
+    // ------------------------------------------------------------- exports
+
+    /// <summary>Saves the floorplan as a PNG (print colours; grid lines follow the Grid toggle).</summary>
+    [RelayCommand]
+    private async Task ExportFloorplanPng(Control? anchor)
+    {
+        ValidationMessage = null;
+        InfoMessage = null;
+        var png = ExportService.RenderFloorplanPng(Floorplan, UnderlayImage, ShowGrid);
+        if (png is null)
+        {
+            ValidationMessage = "Draw the floorplan (or import a drawing) before exporting it.";
+            return;
+        }
+
+        try
+        {
+            var path = await ExportService.SaveAsync(anchor, "Save Floorplan Image",
+                ExportService.DefaultFileName(_site, _unit, "Floorplan", CurrentRevision, ".png"),
+                ExportService.PngFile, () => Task.FromResult(png));
+            if (path is not null) InfoMessage = $"Floorplan saved to {path}";
+        }
+        catch (Exception e)
+        {
+            ValidationMessage = $"Could not save the floorplan image: {e.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Generates the PDF shielding report from what is currently in the dialog (saved or not): design
+    /// details, workload, barrier results with their working, and the floorplan without grid lines.
+    /// </summary>
+    [RelayCommand]
+    private async Task GenerateReport(Control? anchor)
+    {
+        ValidationMessage = null;
+        InfoMessage = null;
+        if (IsExporting) return;
+
+        // Everything that touches Avalonia (rendering) happens here on the UI thread.
+        var design = CurrentDesignSnapshot();
+        var image = ExportService.RenderFloorplanPng(Floorplan, UnderlayImage, showGrid: false)
+                    ?? ExportService.ToPng(_storedImage);
+        var data = new ShieldingReportData(_site, _unit, design, Floorplan.IsEmpty ? null : Floorplan, image);
+
+        try
+        {
+            IsExporting = true;
+            var path = await ExportService.SaveAsync(anchor, "Save Shielding Report",
+                ExportService.DefaultFileName(_site, _unit, "Shielding Design", CurrentRevision, ".pdf"),
+                ExportService.PdfFile,
+                // QuestPDF layout is CPU-bound: build the PDF off the UI thread.
+                () => Task.Run(() => ShieldingReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() })));
+            if (path is not null) InfoMessage = $"Report saved to {path}";
+        }
+        catch (Exception e)
+        {
+            ValidationMessage = $"Could not create the report: {e.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    private int? CurrentRevision =>
+        int.TryParse(RevisionText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var r) ? r : _design.Revision;
+
+    /// <summary>The design as currently entered, without changing the stored copy.</summary>
+    private ShieldingDesign CurrentDesignSnapshot()
+    {
+        if (!IsReadOnly) SyncBarriersFromFloorplan();
+        return new ShieldingDesign
+        {
+            DesignID = _design.DesignID,
+            UnitID = _design.UnitID,
+            Name = string.IsNullOrWhiteSpace(Name) ? "Untitled design" : Name.Trim(),
+            Revision = CurrentRevision,
+            DesignType = DesignType,
+            CalculationMethod = CalculationMethod,
+            Status = Status,
+            Designer = Designer?.Trim(),
+            WorkloadDistribution = WorkloadDistribution,
+            PatientsPerWeek = ParseNumber(PatientsPerWeekText),
+            WorkloadPerPatient = ParseNumber(WorkloadPerPatientText),
+            BeamKvp = BeamKvp,
+            TubeOutput = ParseNumber(TubeOutputText),
+            HeadProceduresPerWeek = ParseNumber(HeadProceduresText),
+            BodyProceduresPerWeek = ParseNumber(BodyProceduresText),
+            HeadDlp = ParseNumber(HeadDlpText),
+            BodyDlp = ParseNumber(BodyDlpText),
+            CtKvp = CtKvp,
+            CtContrastRepeatPercent = ParseNumber(CtContrastPercentText),
+            NmHourlyCheck = NmHourlyCheck,
+            OutsideDesigner = OutsideDesigner?.Trim(),
+            OutsideCompany = OutsideCompany?.Trim(),
+            OutsideReportReference = OutsideReportReference?.Trim(),
+            Notes = Notes,
+            CreatedDate = _design.CreatedDate,
+            ModifiedDate = _design.ModifiedDate,
+            Barriers = Barriers.Select(b => b.ToModel()).ToList()
+        };
+    }
+
+    /// <summary>Imports an image (e.g. an architect's drawing). It is shown on the design and traced over in the editor.</summary>
+    [RelayCommand]
+    private async Task ImportFloorplanImage(Control? anchor)
+    {
+        if (IsReadOnly) return;
+        var bitmap = await ImageService.PickImageAsync(anchor, "Select Floorplan Image");
+        if (bitmap is null) return;
+
+        ForgetPdfDrawing();
+        UnderlayImage = bitmap;
+        _underlayChanged = true;
+        RefreshPreview();
+    }
+
+    private void ForgetPdfDrawing()
+    {
+        _pdfDrawing = null;
+        PdfPageCount = 0;
+        PdfPageNumber = 0;
+        OnPropertyChanged(nameof(HasPdfPages));
+    }
+
+    [RelayCommand]
+    private void RemoveFloorplanImage()
+    {
+        if (IsReadOnly) return;
+        ForgetPdfDrawing();
+        UnderlayImage = null;
+        _underlayChanged = true;
+        _storedImage = null;
+        OnPropertyChanged(nameof(CanRemoveFloorplanImage));
+        RefreshPreview();
+    }
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (IsReadOnly) return;
+
+        var error = Validate(out var revision, out var patients, out var workload);
+        if (error is not null)
+        {
+            ValidationMessage = error;
+            return;
+        }
+
+        _design.Name = Name!.Trim();
+        _design.Revision = revision;
+        _design.DesignType = DesignType;
+        _design.CalculationMethod = CalculationMethod;
+        _design.Status = Status;
+        _design.Designer = Designer?.Trim();
+        _design.WorkloadDistribution = WorkloadDistribution;
+        _design.PatientsPerWeek = patients;
+        _design.WorkloadPerPatient = workload;
+        _design.Notes = Notes;
+        _design.BeamKvp = BeamKvp;
+        _design.TubeOutput = ParseNumber(TubeOutputText);
+        _design.HeadProceduresPerWeek = ParseNumber(HeadProceduresText);
+        _design.BodyProceduresPerWeek = ParseNumber(BodyProceduresText);
+        _design.HeadDlp = ParseNumber(HeadDlpText);
+        _design.BodyDlp = ParseNumber(BodyDlpText);
+        _design.CtKvp = CtKvp;
+        _design.CtContrastRepeatPercent = ParseNumber(CtContrastPercentText);
+        _design.NmHourlyCheck = NmHourlyCheck;
+        _design.OutsideDesigner = OutsideDesigner?.Trim();
+        _design.OutsideCompany = OutsideCompany?.Trim();
+        _design.OutsideReportReference = OutsideReportReference?.Trim();
+
+        SyncBarriersFromFloorplan();
+        _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
+
+        SaveFloorplanFiles();
+
+        try
+        {
+            var manager = new ShieldingManager();
+            if (_design.DesignID is null)
+                manager.AddDesign(_design);
+            else
+                manager.UpdateDesign(_design);
+        }
+        catch (SqliteException e)
+        {
+            ValidationMessage = $"Could not save the design: {e.Message}";
+            return;
+        }
+
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        _dialog.Close(this);
+    }
+}
