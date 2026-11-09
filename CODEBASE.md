@@ -584,7 +584,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * Each modality has a standard interval in months (table `TestIntervals`, Admin › Test Intervals; `DefaultIntervalMonths` = 12 when none is stored). A unit can override it with `Units.TestIntervalMonths` (unit editor › Test interval): null = the standard interval, 0 = not scheduled.
 * A unit is due its interval after `Units.LastTested` (its latest completed session). `StateOf(lastTested, months, today)` → `DueState` NotScheduled, NeverTested, Overdue, DueSoon (within `DueSoonDays` = 30) or UpToDate. `Evaluate(unit, intervals, today)` → `DueItem` (next due date, state text, interval text, calendar `TaskName`). `GetSchedule(units, sites, today)` lists every unit, most urgent first.
 * `IntervalChoice` (months + label, equal by months) feeds the combo boxes: `ModalityChoices(current)` for the Admin page, `UnitChoices(standard, current)` for the unit editor.
-* Shown on: the Dashboard (Testing Status counts; Due for Testing list, whose calendar button adds an all-day "Test due" task for you on the due date, once: `HasOpenTask`), the unit's Details tab (Next Due, Interval) and the site summary's Next due tile.
+* Shown on: the Dashboard (Due State counts; Due for Testing list, whose calendar button adds an all-day "Test due" task for you on the due date, once: `HasOpenTask`), the unit's Details tab (Next Due, Interval) and the site summary's Next due tile.
 
 ### 8.10 Test equipment (`Models/Testing/TestInstrument.cs`, `InstrumentManager.cs`)
 

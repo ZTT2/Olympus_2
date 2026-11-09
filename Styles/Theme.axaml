@@ -310,6 +310,10 @@
     <Thickness x:Key="PanelPadding">20</Thickness>
     <Thickness x:Key="PanelHeaderPadding">16,10</Thickness>
     <Thickness x:Key="SectionGap">0,0,0,16</Thickness>
+    <!-- Padding of a panel section (SpaceLg across, SpaceMd down), of a card (SpaceMd) and the margin of a list row -->
+    <Thickness x:Key="SectionPadding">16,12</Thickness>
+    <Thickness x:Key="CardPadding">12</Thickness>
+    <Thickness x:Key="ListRowMargin">0,6</Thickness>
 
     <!-- ================= Component sizes ================= -->
     <x:Double x:Key="IconSizeSm">16</x:Double>
