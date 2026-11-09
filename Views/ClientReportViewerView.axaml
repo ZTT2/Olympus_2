@@ -436,15 +436,24 @@
                         </TabItem>
 
                         <TabItem Header="Test Results">
-                            <views:UnitTestingPanel DataContext="{Binding Testing}" />
+                            <Grid RowDefinitions="Auto,*">
+                                <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+                                <views:UnitTestingPanel Grid.Row="1" DataContext="{Binding Testing}" />
+                            </Grid>
                         </TabItem>
 
                         <TabItem Header="Performance">
-                            <views:UnitPerformancePanel DataContext="{Binding Testing}" />
+                            <Grid RowDefinitions="Auto,*">
+                                <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+                                <views:UnitPerformancePanel Grid.Row="1" DataContext="{Binding Testing}" />
+                            </Grid>
                         </TabItem>
 
                         <TabItem Header="Reference Comparisons">
-                            <views:UnitComparisonPanel DataContext="{Binding Testing}" />
+                            <Grid RowDefinitions="Auto,*">
+                                <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+                                <views:UnitComparisonPanel Grid.Row="1" DataContext="{Binding Testing}" />
+                            </Grid>
                         </TabItem>
 
                         <TabItem Header="Shielding Designs">
@@ -505,7 +514,10 @@
                         </TabItem>
 
                         <TabItem Header="Images">
-                            <views:UnitImagesPanel DataContext="{Binding Images}" />
+                            <Grid RowDefinitions="Auto,*">
+                                <controls:LoadErrorBanner DataContext="{Binding Images.Loading}" />
+                                <views:UnitImagesPanel Grid.Row="1" DataContext="{Binding Images}" />
+                            </Grid>
                         </TabItem>
                     </TabControl>
                 </Grid>
