@@ -76,10 +76,6 @@
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDelete}"
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
                 <Button Grid.Column="0" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDelete}"
                         Command="{Binding DeleteCommand}">
@@ -88,7 +84,7 @@
                         <TextBlock Text="Delete" />
                     </StackPanel>
                 </Button>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Column="1"
                            IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
                 <Button Grid.Column="2" Classes="Outline" Command="{Binding CloseCommand}">
                     <StackPanel Classes="ButtonContent">
