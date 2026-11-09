@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
@@ -219,11 +220,11 @@
                 <WrapPanel Margin="{DynamicResource SidebarFooterMargin}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                     <Button Name="ExitMenuButton"
                             Classes="Ghost IconButton SidebarFooterButton"
-                            ToolTip.Tip="Log out or exit Olympus">
+                            ToolTip.Tip="Sign out or exit Olympus">
                         <LucideIcon Kind="LogOut" />
                         <Button.Flyout>
                             <MenuFlyout Placement="TopEdgeAlignedLeft">
-                                <MenuItem Header="Log out" Click="OnLogoutClick">
+                                <MenuItem Header="Sign out" Click="OnLogoutClick">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="UserX" Size="16" />
                                     </MenuItem.Icon>
@@ -253,7 +254,7 @@
         </shadUi:Sidebar>
 
         <!-- ============ Header + page content ============ -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
             <Border Grid.Row="0"
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="0,0,0,1"
@@ -320,7 +321,9 @@
                 </Grid>
             </Border>
 
-            <ContentControl Grid.Row="1"
+            <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
+
+            <ContentControl Grid.Row="2"
                             Margin="{DynamicResource PagePadding}"
                             Content="{Binding CurrentView}" />
         </Grid>

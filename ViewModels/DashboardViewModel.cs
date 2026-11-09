@@ -50,13 +50,15 @@ public partial class DashboardViewModel : PageViewModel
 
     public IReadOnlyList<ModalitySlice> ModalityBreakdown { get; private set; } = Array.Empty<ModalitySlice>();
 
-    [ObservableProperty] private int _subfacilityCount;
+    [ObservableProperty] private int _siteCount;
     [ObservableProperty] private int _unitCount;
     [ObservableProperty] private string _lastUpdated = string.Empty;
 
     /* ===== Schedule: month grid + the selected day's tasks ===== */
     [ObservableProperty] private DialogManager _dialog = new();
     [ObservableProperty] private ToastManager _toast = new();
+
+    protected override ToastManager? Toasts => Toast;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedDateTitle))]
@@ -88,8 +90,8 @@ public partial class DashboardViewModel : PageViewModel
     private CalendarTask? _selectedTask;
 
     /// <summary>The 42 cells (six weeks, Sunday first) of the month grid.</summary>
-    public ObservableCollection<CalendarDayCell> CalendarDays { get; } = new();
-    public ObservableCollection<CalendarTask> TasksForSelectedDate { get; } = new();
+    public BulkObservableCollection<CalendarDayCell> CalendarDays { get; } = new();
+    public BulkObservableCollection<CalendarTask> TasksForSelectedDate { get; } = new();
     public ObservableCollection<TaskAttachment> SelectedTaskAttachments { get; } = new();
 
     /// <summary>Weekday column headings, Sunday first, in the current culture.</summary>
@@ -106,7 +108,7 @@ public partial class DashboardViewModel : PageViewModel
     [ObservableProperty] private int _dueSoonCount;
     [ObservableProperty] private int _upToDateCount;
 
-    public ObservableCollection<DueItem> DueUnits { get; } = new();
+    public BulkObservableCollection<DueItem> DueUnits { get; } = new();
     public bool HasDueUnits => DueUnits.Count > 0;
     public string DueSummary => $"{OverdueCount} overdue · {DueSoonCount} due within {TestSchedule.DueSoonDays} days";
 
@@ -117,7 +119,7 @@ public partial class DashboardViewModel : PageViewModel
         if (item is null) return;
         if (TestSchedule.HasOpenTask(item.TaskName))
         {
-            ShowToast("This test is already on the schedule");
+            NotifyUser("Calendar", "This test is already on the schedule");
             return;
         }
 
@@ -131,80 +133,54 @@ public partial class DashboardViewModel : PageViewModel
             AssignedUserId = CurrentUserId,
             AssignedUserName = CurrentUser.DisplayName
         };
-        try
-        {
-            CalendarTaskRepository.SaveTask(task, Array.Empty<TaskAttachment>(), Array.Empty<int>(), CurrentUser);
-            SelectedDate = day;
-            TasksChanged();
-            SelectedTask = TasksForSelectedDate.FirstOrDefault(t => t.Id == task.Id) ?? SelectedTask;
-            ShowToast($"Added to the schedule for {day.ToString("d", CultureInfo.CurrentCulture)}");
-        }
-        catch (Exception e)
-        {
-            ShowToast($"Could not add the task: {e.Message}");
-        }
+        if (!Try("Calendar",
+                () => CalendarTaskRepository.SaveTask(task, Array.Empty<TaskAttachment>(), Array.Empty<int>(), CurrentUser),
+                failure: "Could not add the task.")) return;
+
+        SelectedDate = day;
+        TasksChanged();
+        SelectedTask = TasksForSelectedDate.FirstOrDefault(t => t.Id == task.Id) ?? SelectedTask;
+        NotifyUser("Calendar", $"Added to the schedule for {day.ToString("d", CultureInfo.CurrentCulture)}");
     }
 
     /// <summary>Test equipment whose calibration has expired, is due within 30 days, or isn't recorded.</summary>
-    public ObservableCollection<CalibrationDueItem> DueCalibrations { get; } = new();
+    public BulkObservableCollection<CalibrationDueItem> DueCalibrations { get; } = new();
 
     public bool HasDueCalibrations => DueCalibrations.Count > 0;
 
-    private void LoadDueCalibrations()
-    {
-        DueCalibrations.Clear();
-        try
+    private void LoadDueCalibrations() =>
+        _ = Loading.Run("test equipment calibrations", () => InstrumentManager.GetCalibrationsDue(DateTime.Today), items =>
         {
-            foreach (var item in InstrumentManager.GetCalibrationsDue(DateTime.Today)) DueCalibrations.Add(item);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not check test equipment calibrations: {e.Message}");
-        }
+            DueCalibrations.ReplaceAll(items);
+            OnPropertyChanged(nameof(HasDueCalibrations));
+        });
 
-        OnPropertyChanged(nameof(HasDueCalibrations));
-    }
-
-    private void LoadDueUnits(IReadOnlyList<Units> units, IReadOnlyList<Sites> sites)
-    {
-        DueUnits.Clear();
-        try
-        {
-            var schedule = TestSchedule.GetSchedule(units, sites, DateTime.Today);
-            OverdueCount = schedule.Count(i => i.IsOverdue);
-            DueSoonCount = schedule.Count(i => i.IsDueSoon);
-            UpToDateCount = schedule.Count(i => i.State == DueState.UpToDate);
-            foreach (var item in schedule.Where(i => i.NeedsAttention)) DueUnits.Add(item);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not work out which tests are due: {e.Message}");
-        }
-
-        OnPropertyChanged(nameof(HasDueUnits));
-        OnPropertyChanged(nameof(DueSummary));
-        LoadQcAndFollowUps();
-    }
+    private void LoadDueUnits() =>
+        _ = Loading.Run("the tests due",
+            () => TestSchedule.GetSchedule(EquipmentManager.GetUnits(), EquipmentManager.GetSites(), DateTime.Today),
+            schedule =>
+            {
+                OverdueCount = schedule.Count(i => i.IsOverdue);
+                DueSoonCount = schedule.Count(i => i.IsDueSoon);
+                UpToDateCount = schedule.Count(i => i.State == DueState.UpToDate);
+                DueUnits.ReplaceAll(schedule.Where(i => i.NeedsAttention));
+                OnPropertyChanged(nameof(HasDueUnits));
+                OnPropertyChanged(nameof(DueSummary));
+            });
 
     /// <summary>QC and open follow-ups, one line under the due list.</summary>
     [ObservableProperty] private string? _qcSummary;
 
-    private void LoadQcAndFollowUps()
-    {
-        try
+    private void LoadQcAndFollowUps() =>
+        _ = Loading.Run("the QC and follow-up summary", () =>
         {
             var (due, missed, failed) = Olympus_2.Models.Qc.QualityControl.Summary(DateTime.Today);
             var issues = Olympus_2.Models.Testing.TestIssues.Get();
             var critical = issues.Count(i => i.Severity == Olympus_2.Models.Testing.TestIssues.Critical);
-            QcSummary = $"QC: {due} due · {missed} missed · {failed} out of limit this week   |   Follow-ups: {issues.Count} open" +
-                        (critical > 0 ? $" ({critical} critical)" : "");
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not summarise QC: {e.Message}");
-            QcSummary = null;
-        }
-    }
+            return (due, missed, failed, open: issues.Count, critical);
+        }, summary =>
+            QcSummary = $"QC: {summary.due} due · {summary.missed} missed · {summary.failed} out of limit this week   |   Follow-ups: {summary.open} open" +
+                        (summary.critical > 0 ? $" ({summary.critical} critical)" : ""));
 
     public DashboardViewModel()
     {
@@ -271,66 +247,72 @@ public partial class DashboardViewModel : PageViewModel
         RefreshTasks();
     }
 
+    // The month and the day the lists were last loaded for: rows of another month or day never stay on screen.
+    private DateTime? _gridMonth;
+    private DateTime? _tasksDay;
+    private int? _taskToKeep; // the selected task's id when the day changed, restored when the new day loads
+
     private void BuildMonth()
     {
         var first = DisplayMonth;
+        if (_gridMonth != first)
+        {
+            _gridMonth = first;
+            CalendarDays.Clear();
+            MonthTaskCount = 0;
+        }
+
         var gridStart = first.AddDays(-(int)first.DayOfWeek);
         var gridEnd = gridStart.AddDays(41);
+        var user = CurrentUser;
 
-        Dictionary<DateTime, int> counts;
-        try
+        _ = Loading.Run("the calendar", () => CalendarTaskRepository.GetTaskCountsByDay(gridStart, gridEnd, user), counts =>
         {
-            counts = CalendarTaskRepository.GetTaskCountsByDay(gridStart, gridEnd, CurrentUser);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load calendar tasks: {e.Message}");
-            counts = new Dictionary<DateTime, int>();
-        }
-
-        CalendarDays.Clear();
-        for (var i = 0; i < 42; i++)
-        {
-            var day = gridStart.AddDays(i);
-            CalendarDays.Add(new CalendarDayCell(day, day.Month == first.Month)
+            CalendarDays.ReplaceAll(Enumerable.Range(0, 42).Select(i =>
             {
-                TaskCount = counts.GetValueOrDefault(day),
-                IsSelected = day == SelectedDate.Date,
-            });
-        }
+                var day = gridStart.AddDays(i);
+                return new CalendarDayCell(day, day.Month == first.Month)
+                {
+                    TaskCount = counts.GetValueOrDefault(day),
+                    IsSelected = day == SelectedDate.Date,
+                };
+            }));
 
-        MonthTaskCount = counts.Keys.Count(d => d.Month == first.Month && d.Year == first.Year);
+            MonthTaskCount = counts.Keys.Count(d => d.Month == first.Month && d.Year == first.Year);
+        });
     }
 
     /// <summary>Reloads the day's tasks and keeps the same task selected when it still exists.</summary>
     private void RefreshTasks()
     {
         var day = SelectedDate.Date;
-        var previouslySelectedId = SelectedTask?.Id;
-
-        List<CalendarTask> tasks;
-        try
+        if (_tasksDay != day)
         {
-            tasks = CalendarTaskRepository.GetTasksForDay(day, CurrentUser);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load calendar tasks: {e.Message}");
-            tasks = new List<CalendarTask>();
+            _tasksDay = day;
+            _taskToKeep = SelectedTask?.Id;
+            TasksForSelectedDate.Clear();
+            TaskSummary = string.Empty;
+            OnPropertyChanged(nameof(HasTasksForSelectedDate));
+            SelectedTask = null;
         }
 
-        TasksForSelectedDate.Clear();
-        foreach (var task in tasks) TasksForSelectedDate.Add(task);
-
-        TaskSummary = tasks.Count switch
+        var user = CurrentUser;
+        _ = Loading.Run("the day's tasks", () => CalendarTaskRepository.GetTasksForDay(day, user), tasks =>
         {
-            0 => "Nothing scheduled",
-            1 => "1 task",
-            _ => $"{tasks.Count} tasks",
-        };
-        OnPropertyChanged(nameof(HasTasksForSelectedDate));
+            var previouslySelectedId = _taskToKeep ?? SelectedTask?.Id;
+            _taskToKeep = null;
+            TasksForSelectedDate.ReplaceAll(tasks);
 
-        SelectedTask = tasks.FirstOrDefault(task => task.Id == previouslySelectedId) ?? tasks.FirstOrDefault();
+            TaskSummary = tasks.Count switch
+            {
+                0 => "Nothing scheduled",
+                1 => "1 task",
+                _ => $"{tasks.Count} tasks",
+            };
+            OnPropertyChanged(nameof(HasTasksForSelectedDate));
+
+            SelectedTask = tasks.FirstOrDefault(task => task.Id == previouslySelectedId) ?? tasks.FirstOrDefault();
+        });
     }
 
     /// <summary>After a change: refresh the counts on the grid as well as the day's list.</summary>
@@ -397,7 +379,7 @@ public partial class DashboardViewModel : PageViewModel
                 if (editor.SavedStartAt is { } start) SelectedDate = start.Date;
                 TasksChanged();
                 SelectedTask = TasksForSelectedDate.FirstOrDefault(t => t.Id == savedId) ?? SelectedTask;
-                ShowToast(successMessage);
+                NotifyUser("Calendar", successMessage);
             })
             .Show();
     }
@@ -410,16 +392,12 @@ public partial class DashboardViewModel : PageViewModel
         Dialog.CreateDialog($"Delete \"{task.Name}\"?", "The task and its images are removed from the calendar. This can't be undone.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
+                    if (Try("Calendar", () => CalendarTaskRepository.DeleteTask(task.Id, CurrentUser),
+                            failure: "Could not delete the task."))
                     {
-                        CalendarTaskRepository.DeleteTask(task.Id, CurrentUser);
                         SelectedTask = null;
                         TasksChanged();
-                        ShowToast("Task deleted");
-                    }
-                    catch (Exception e)
-                    {
-                        ShowToast(e.Message);
+                        NotifyUser("Calendar", "Task deleted");
                     }
                     Dialog.Close(true);
                 },
@@ -434,9 +412,12 @@ public partial class DashboardViewModel : PageViewModel
     {
         if (!CanCompleteSelectedTask || SelectedTask is null) return;
 
-        var removed = CalendarTaskRepository.MarkComplete(SelectedTask.Id, CurrentUserId);
+        var taskId = SelectedTask.Id;
+        var removed = false;
+        if (!Try("Calendar", () => removed = CalendarTaskRepository.MarkComplete(taskId, CurrentUserId),
+                failure: "Could not mark the task complete.")) return;
         TasksChanged();
-        ShowToast(removed
+        NotifyUser("Calendar", removed
             ? "Task completed and approved, so it was removed from the calendar"
             : "Task marked complete. Waiting for admin approval");
     }
@@ -446,31 +427,23 @@ public partial class DashboardViewModel : PageViewModel
     {
         if (!CanApproveSelectedTask || SelectedTask is null) return;
 
-        var removed = CalendarTaskRepository.Approve(SelectedTask.Id, CurrentUserId);
+        var taskId = SelectedTask.Id;
+        var removed = false;
+        if (!Try("Calendar", () => removed = CalendarTaskRepository.Approve(taskId, CurrentUserId),
+                failure: "Could not approve the task.")) return;
         TasksChanged();
-        ShowToast(removed
+        NotifyUser("Calendar", removed
             ? "Approved and removed from the calendar"
             : "Task approved");
     }
 
-    private void ShowToast(string message)
-    {
-        Toast.CreateToast("Calendar")
-            .WithContent(message)
-            .DismissOnClick()
-            .Show();
-    }
-
     private void Refresh()
     {
-        try
+        _ = Loading.Run("sites and units", () => (Sites: EquipmentManager.GetSites(), Units: EquipmentManager.GetUnits()), data =>
         {
-            var sites = EquipmentManager.GetSites();
-            var units = EquipmentManager.GetUnits();
-            SubfacilityCount = sites.Count;
+            var units = data.Units;
+            SiteCount = data.Sites.Count;
             UnitCount = units.Count;
-            LoadDueUnits(units, sites);
-            LoadDueCalibrations();
 
             var groups = units
                 .GroupBy(u => Modalities.Normalize(u.Modality) ?? "Unspecified")
@@ -502,13 +475,14 @@ public partial class DashboardViewModel : PageViewModel
                     Stroke = separate ? new SolidColorPaint(SKColor.Parse(SliceSeparatorColor)) { StrokeThickness = 2 } : null
                 })
                 .ToArray();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load dashboard data: {e.Message}");
-        }
 
-        LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
-        OnPropertyChanged(nameof(HasUnits));
+            LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
+            OnPropertyChanged(nameof(Series));
+            OnPropertyChanged(nameof(ModalityBreakdown));
+            OnPropertyChanged(nameof(HasUnits));
+        });
+        LoadDueUnits();
+        LoadDueCalibrations();
+        LoadQcAndFollowUps();
     }
 }

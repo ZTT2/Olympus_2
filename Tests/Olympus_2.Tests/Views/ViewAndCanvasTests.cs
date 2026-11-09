@@ -27,7 +27,7 @@ public class PageViewModelTests
         db.AddSiteAndUnit("Site 1", "SN-1");
         db.AddSiteAndUnit("Site 2", "SN-2");
         var vm = new DashboardViewModel();
-        Assert.Equal(2, vm.SubfacilityCount);
+        Assert.Equal(2, vm.SiteCount);
         Assert.Equal(2, vm.UnitCount);
         Assert.True(vm.HasUnits);
         Assert.Contains(vm.ModalityBreakdown, s => s.Name == Modalities.XRayRoom && s.Count == 2);
