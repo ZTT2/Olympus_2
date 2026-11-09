@@ -38,14 +38,14 @@ Read this and §14 first; open other sections only for the area a change touches
 |---|---|---|---|---|---|
 | Database & migrations | `Data/Db.cs`, `Data/DatabaseSchema.cs` (core tables); feature tables in each manager's `CreateTables` | — | — | `Infrastructure/` | §3 |
 | Config & reference data | `Data/GlobalConfig.cs`, `Data/Modalities.cs`, `Models/ReferenceData.cs`, `Models/ReferenceDataManager.cs` | — | `ReferenceDataEditorViewModels.cs`, `ResourceViewModels.cs` | `Services/` | §4, §7 |
-| Accounts & access | `Models/User.cs`, `UserManager.cs`, `UserAuthentication.cs`, `PasswordHasher.cs`, `ClientAccess.cs` (`EnsureCanEdit()`) | — | `LoginViewModel.cs`, `AdminViewModels.cs` | `ViewModels/`, `Integration/` | §5, §12.4 |
-| Sites & units | `Models/EquipmentManager.cs` | — | `EquipmentManagerViewModel.cs`, `AddSite*`, `EditSite*` | `ViewModels/` | §6, §11.3 |
-| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Testing/Formulas/`, `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
+| Accounts & access | `Models/User.cs`, `UserManager.cs`, `UserAuthentication.cs`, `PasswordHasher.cs`, `ClientAccess.cs` (`EnsureCanEdit()`) | — | `LoginViewModel.cs`, `AdminViewModel*.cs`, `AdminRows.cs` | `ViewModels/`, `Integration/` | §5, §12.4 |
+| Sites & units | `Models/EquipmentManager.cs` | — | `EquipmentManagerViewModel*.cs`, `SiteEditorViewModel.cs` | `ViewModels/` | §6, §11.3 |
+| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Testing/Formulas/`, `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `UnitReportsViewModel.cs`, `UnitDesignsViewModel.cs`, `UnitImagesViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
 | Daily/weekly QC, dosimetry | `Models/Qc/QualityControl.cs`, `Models/Dosimetry/` | — | `QcCheckEditor*`, `DosimetryViewModels.cs` | `Calculation/` | §8.14–8.15 |
-| Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Models/Shielding/` (verifications), `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs`, `NmShieldingCalculator.cs`, `ShieldingVerificationCalculator.cs`, `ShieldingVerificationSections.cs`, `SurveyPlanner.cs`, `VerificationPhotoStore.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel.cs`, `ShieldingVerificationEditorViewModel.cs`, `ShieldingVerificationRows.cs`, `ShieldingVerificationSections.cs`; `Controls/FloorplanCanvas.cs`, `FloorplanMarkers.cs` | `Floorplan/`, `Calculation/` | §9 |
+| Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Models/Shielding/` (verifications), `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs`, `NmShieldingCalculator.cs`, `ShieldingVerificationCalculator.cs`, `ShieldingVerificationSections.cs`, `SurveyPlanner.cs`, `VerificationPhotoStore.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel*.cs` (six files), `ShieldingMethodInputsViewModel.cs`, `DrawingImportViewModel.cs`, `ShieldingVerificationEditorViewModel*.cs` (five files), `ShieldingVerificationRows.cs`, `ShieldingVerificationSections.cs`; `Controls/FloorplanCanvas*.cs`, `FloorplanRenderer.cs`, `FloorplanPalette.cs`, `FloorplanMarkers.cs` | `Floorplan/`, `Calculation/` | §9 |
 | DICOM viewer | `Models/Imaging/` | `Services/Dicom/`, `Services/Imaging/`, `ImageService.cs` | `DicomViewerViewModel*.cs`; `Controls/DicomImageCanvas*.cs` | `Imaging/` | §8.17 |
 | Calendar & follow-ups | `Models/CalendarTask.cs`, `CalendarTaskRepository.cs` (`EnsureTables()`) | — | `CalendarDayCell.cs`, `FollowUpViewModels.cs` | `ViewModels/` | §8.9, §8.12 |
-| Shell, pages, dialogs | `Data/ApplicationPageNames.cs`, `Factories/PageFactory.cs` | `LauncherService.cs`, `CrashHandler.cs`, `BackupService.cs` | `HomeViewModel.cs`, `DashboardViewModel.cs`, `App.axaml.cs` (registration), `Dialog.Register<>` | `ViewModels/PageOpeningTests.cs`, `Views/` | §2, §11 |
+| Shell, pages, dialogs | `Data/ApplicationPageNames.cs`, `Factories/PageFactory.cs` | `LauncherService.cs`, `CrashHandler.cs`, `BackupService.cs`, `StartupTasks.cs` | `HomeViewModel.cs`, `DashboardViewModel.cs`, `ViewModelBase.cs`, `LoadState.cs`, `Loader.cs`, `UserMessages.cs`, `App.axaml.cs` (registration), `Dialog.Register<>` | `ViewModels/PageOpeningTests.cs`, `Views/` | §2, §11 |
 | Styling | — | `ChartStyle.cs`, `ColorParser.cs` | `Styles/Theme.axaml`, `Styles/Controls*.axaml`, `Themes/` | — | §14.1 |
 
 Recipes for adding a page, dialog, table, modality, test method or reference-model field
@@ -141,6 +141,7 @@ flowchart TB
 5. `TestProtocolService.EnsureFiles()` writes any missing or outdated protocol JSON files.
 6. `ThemeService.Apply(...)` applies the saved theme.
 7. Creates `MainWindow` with `MainViewModel` as its data context.
+8. Desktop only: posts `StartupTasks.RunDeferred` (at background priority, on the thread pool): the integrity check (`StartupTasks.IntegrityProblem`, shown on Admin › Backups), the scheduled backup, then the asset backup. `LogService.Time` writes a `Start-up: …` line for each step and an `Open page …` line for each page opened.
 
 ### 2.3 Navigation
 
@@ -158,6 +159,7 @@ Each page owns a ShadUI `DialogManager` and `ToastManager` (exposed as `Dialog` 
 * It is opened with `Dialog.CreateDialog(vm).Dismissible().WithSuccessCallback(...).Show()`.
 * It closes itself with `_dialog.Close(this, new CloseDialogOptions { Success = true })` (success) or `_dialog.Close(this)` (cancel).
 * Dialog results are passed back through a `Result` property on the dialog view model.
+* A view model shows a toast with `NotifyUser(title, message, success = true)` (`ViewModelBase`; a page overrides `Toasts` to return its `ToastManager`, a child view model overrides `NotifyUser` to hand the toast to its page). It never builds a toast itself.
 
 ### 2.5 Data folder
 
@@ -183,7 +185,8 @@ A small static helper so data classes don't repeat connection, parameter and nul
 
 | Member | Purpose |
 |---|---|
-| `Open()` | Opens a connection to `GlobalConfig.ConnectionString` (dispose it). |
+| `Open()` | Opens a connection to `GlobalConfig.ConnectionString` and sets the busy timeout (5 s); dispose it. Every connection comes from here (`DebtRatchetTests` enforces it; `BackupService` and `SuiteSeeder` are the exceptions). |
+| `CountRows(table)` / `TryCountRows(table, out count)` | Rows in a table (the name is checked against the table list); `TryCountRows` returns false instead of throwing (the Admin system counts). |
 | `Command(connection, sql, params (string Name, object? Value)[])` | Builds a parameterised command; values go through `Value()`. |
 | `Execute(connection | transaction | sql-only, sql, params)` | Runs a statement; returns rows affected. The transaction overload sets `command.Transaction`. |
 | `ScalarLong(connection | transaction, sql, params)` | Runs a scalar query; NULL becomes 0. |
@@ -192,7 +195,7 @@ A small static helper so data classes don't repeat connection, parameter and nul
 | Reader extensions `Str`, `Int`, `Real`, `Bool`, `Date` | Null-safe column reads (dates parsed from ISO text). |
 | `HasColumn(connection, table, column)` | `PRAGMA table_info` check used by migrations. |
 
-Parameters are always passed as `("$name", value)` tuples. Dates are stored as ISO-8601 text.
+Parameters are always passed as `("$name", value)` tuples. Dates are stored as ISO-8601 text; a stored or displayed day is written with `IsoDate.ToIsoDay()` and read with `IsoDate.ParseIsoDay` (`Data/IsoDate.cs`), never a format string. `DbErrors.IsBusy(e)` tells a busy or locked database from other errors. Three managers (`ReferenceDataManager`, `ShieldingManager`, `UserManager`) have a private method named `Db`, so they write `Olympus_2.Data.Db.Open()` in full.
 
 ### 3.2 `Data/DatabaseSchema.cs` — creation and migration
 
@@ -204,6 +207,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 4. Calls `UserManager.UpgradeStoredPasswords()` (hashes plain-text passwords from early builds).
 5. Calls the other modules' table creation: `ShieldingManager.CreateTables`, `ReferenceDataManager.CreateTables`, `ClientAccess.CreateTables`, `UnitReportManager.CreateTables`, `TestManager.CreateTables`, `WindowPresetManager.CreateTables`.
 6. `CalendarTaskRepository.EnsureTables()`, then `SyncStore.EnsureSchema()`: the `Uid` column, index and fill trigger of every record table, computed Uids for seeded rows, `AuditLog.EntityUid` (see architecture §5.3, D41).
+   Then the two hot-path indexes (`HotPathIndexesSql`: `IX_UnitReports_Unit`, `IX_CalendarTasks_Start`). There is no schema version (architecture D51).
 7. `LinkUnitsToReferenceModels()`: links unlinked units to the reference model with the same make and model (trimmed, case-insensitive); when several match, the lowest `Uid` wins.
 
 `EquipmentManager.createTables()` simply calls `EnsureCreated()` (kept for existing callers and tests). `IsMissingTable(Exception)` recognises SQLite's "no such table" error.
@@ -736,20 +740,20 @@ A Typst-subset formula language for test definitions, with `{path}` references t
   * Workload shares: `ContributionsFor(wall, N, W)` — with one source, the design's workload; with several, a source with its own patients per week uses it (and its own W when set), and the rest share the design's N equally (counted over all sources, so singling one out keeps its share). `CombinedSourcesFor` returns null when the barrier is calculated from its own distance (no wall, fewer than two sources, nothing to share); the editor and the report both call it.
   * `RemoveSource` (also drops it from walls' `SourceIds`), `SourceLabel` ("Source n" when unlabelled), `LinkSource(item)` / `LinkedSourceFor(item)` / `SyncLinkedSources()` (source locations follow their symbol's centre and go when it is deleted), `Rescale(factor)` (Set Scale: imported drawing width, wall ends, zones, source and item positions; item sizes unchanged).
 * `Models/FloorplanItems.cs`: `FloorplanItem` (symbols, text boxes, images; rotation, mirroring, local/world transforms, hit testing, `FitText`) and the `FloorplanSymbols` catalogue, grouped Architecture, X-ray (table, tube, bucky), CT (gantry, couch), Fluoroscopy (R&F table, mobile/mini/fixed C-arm, rolling and ceiling shields), Nuclear medicine (SPECT camera, PET/CT gantry, imaging table, uptake chair, dose calibrator, L-block, fume hood/hot cell, shielded waste, source safe), Furniture & IT, People, Annotation. `Symbol.SourceKind` marks symbols that offer "Use as source location".
-* `Controls/FloorplanCanvas.cs`: a CAD-style control. Styled properties `Model`, `Tool` (`FloorplanTool`: Select, Wall, Door, Window, Zone, Source, Pan, Insert, SetScale), `SelectedItem`, `IsReadOnly`, `SnapToGrid`, `ShowDistances`, `ShowGrid`, `InsertKind`, `NewSourceKind`, `MeasuredLength` (Set Scale: the distance between the two clicked points, two-way), `Underlay`, `CursorText`, zoom (`Scale` pixels per metre, `ZoomPercent`, `ZoomBy`, `ZoomToFit`). The Source tool adds a source per click (clicking an existing one picks it up); dragging a linked source carries its symbol. Distance lines run from the selected source, or else from each wall's nearest included source. Also contains `FloorplanView` (world ↔ screen mapping), `FloorplanPalette` (`Screen` and `Print`), and `FloorplanRenderer` (shared by the canvas and PNG export: walls with mitred joins via `WallOutline`, zones, distances, labels).
+* `Controls/FloorplanCanvas.cs`: a CAD-style control. Styled properties `Model`, `Tool` (`FloorplanTool`: Select, Wall, Door, Window, Zone, Source, Pan, Insert, SetScale), `SelectedItem`, `IsReadOnly`, `SnapToGrid`, `ShowDistances`, `ShowGrid`, `InsertKind`, `NewSourceKind`, `MeasuredLength` (Set Scale: the distance between the two clicked points, two-way), `Underlay`, `CursorText`, zoom (`Scale` pixels per metre, `ZoomPercent`, `ZoomBy`, `ZoomToFit`). The Source tool adds a source per click (clicking an existing one picks it up); dragging a linked source carries its symbol. Distance lines run from the selected source, or else from each wall's nearest included source. Its pointer and keyboard input is in `FloorplanCanvas.Input.cs`. The files beside it: `FloorplanPalette.cs` (`FloorplanView`, the world ↔ screen mapping, and `FloorplanPalette`, `Screen` and `Print`) and `FloorplanRenderer.cs` (shared by the canvas and PNG export: walls with mitred joins via `WallOutline`, zones, distances, labels).
 * `Controls/FloorplanItemRenderer.cs`: draws symbols, text and images and their selection handles.
 
 ### 9.4 Editor, page and report
 
 * `ShieldingViewModel` (Shielding page): site → unit → design lists, design summary, `NewDesign`, `ViewDesign`, `EditDesign`, `DeleteDesign`, `GenerateReport`. The summary's **Verifications** list (`VerificationList` of `VerificationListRow`: date, method, status, result dot) under the selected design: `NewVerification` (needs barriers; opens the start verification dialog, `ShieldingVerificationStartViewModel`, for date and surveyor, then the editor on Start — nothing is saved until the editor saves), `OpenVerification` (also double-click), `DeleteVerification` (not when signed); the list refreshes when the editor closes after a save. The design-goals panel binds `DesignGoals` (`DesignGoalSummary.For(method)` in `Data/ShieldingOptions.cs`): NCRP 147 mGy/wk for radiographic, CT and no selection; AAPM TG-108 mSv/wk for NM; no values for outside designs.
-* `ShieldingDesignEditorViewModel` (dialog, mode `ShieldingEditorMode` Create/Edit/View): design fields, `Barriers` (`BarrierRowViewModel` rows recalculated whenever an input changes; rows generated from floorplan walls stay linked to them and combine their included sources), floorplan tools and selection (`SetTool`, `CancelTool` — Escape anywhere in the editor view returns Insert, the drawing tools, Pan and Set Scale to Select, after the canvas's own handling —, `InsertSymbol`, `InsertImage`, rotate, mirror, duplicate, arrange, wall-label commands), `ExportFloorplanPng`, `GenerateReport`, `Save`.
+* `ShieldingDesignEditorViewModel` (partial class in six files: `.cs`, `.State.cs`, `.CalculationMethod.cs`, `.Tools.cs`, `.Exports.cs`, `.FloorplanSync.cs`; children `MethodInputs` and `DrawingImport`; dialog, mode `ShieldingEditorMode` Create/Edit/View): design fields, `Barriers` (`BarrierRowViewModel` rows recalculated whenever an input changes; rows generated from floorplan walls stay linked to them and combine their included sources), floorplan tools and selection (`SetTool`, `CancelTool` — Escape anywhere in the editor view returns Insert, the drawing tools, Pan and Set Scale to Select, after the canvas's own handling —, `InsertSymbol`, `InsertImage`, rotate, mirror, duplicate, arrange, wall-label commands), `ExportFloorplanPng`, `GenerateReport`, `Save`.
   * Sources: `NewSourceKind` (from the calculation method), `SourceKindNames` / `SelectedSourceKindName`, the barrier's Sources checklist (`SelectedWallSourceChoices` of `SourceChoice`, `ShowWallSourceChoices` when there are two or more sources, at least one stays ticked, all ticked = null), `HasSeveralSources` (one source still fills in the Design tab's workload). `UseAsSourceLocation`, `UnlinkSource`, `CanUseAsSourceLocation`, `IsSourceLocation`, `SelectedSourceLinkDisplay`; linked sources are synced on every floorplan change.
-  * CT: `IsCtMethod` / `IsRadiographicMethod` switch the Design tab between the CT workload (`HeadProceduresText`, `BodyProceduresText`, `HeadDlpText`, `BodyDlpText`, `CtKvpChoice` → `CtKvp`, `CtContrastPercentText`, `CtWeeklyKermaDisplay`) and the radiographic one; switching to CT pre-fills Table 5.2 DLPs, 40 % and 120 kVp where empty. Rows get `IsCtMethod` (`ShowPreshielding`, `ShowSecondaryKerma`, `UsesUseFactor`); `CalculateCt` builds `CtBarrierInputs` with `Floorplan.CtSharesFor`. Save validates the CT numbers.
-  * Nuclear medicine: `IsNmMethod`, `NmHourlyCheck`, `DesignGoalHeader` (mSv/wk), the source panel's NM fields (`NuclideOptions`, `SelectedSourceActivityMciDisplay`, `SelectedSourceBodyTransmissionText` / `…Hint`), `DefaultNuclide` (F-18 for PET, else Tc-99m) filled into new locations; `CalculateNm`.
-  * Outside designs: `IsOutsideMethod`, outside designer fields, `MethodColumnHeader` / `RequiredColumnHeader`; rows' `IsOutsideMethod`, `SpecifiedThickness`, `RequiredByDesigner` (typed into the Required column), `ShowCalculatedRequired`. Rows share `HidesRadiographicInputs` / `MethodCellText` across CT, NM and outside.
+  * CT: `IsCtMethod` / `IsRadiographicMethod` switch the Design tab between the CT workload (on `MethodInputs`, a `ShieldingMethodInputsViewModel` child view model: `HeadProceduresText`, `BodyProceduresText`, `HeadDlpText`, `BodyDlpText`, `CtKvpChoice` → `CtKvp`, `CtContrastPercentText`, `CtWeeklyKermaDisplay`) and the radiographic one; switching to CT pre-fills Table 5.2 DLPs, 40 % and 120 kVp where empty. Rows get `IsCtMethod` (`ShowPreshielding`, `ShowSecondaryKerma`, `UsesUseFactor`); `CalculateCt` builds `CtBarrierInputs` with `Floorplan.CtSharesFor`. Save validates the CT numbers.
+  * Nuclear medicine: `IsNmMethod`, `MethodInputs.NmHourlyCheck`, `DesignGoalHeader` (mSv/wk), the source panel's NM fields (`NuclideOptions`, `SelectedSourceActivityMciDisplay`, `SelectedSourceBodyTransmissionText` / `…Hint`), `DefaultNuclide` (F-18 for PET, else Tc-99m) filled into new locations; `CalculateNm`.
+  * Outside designs: `IsOutsideMethod`, outside designer fields (`MethodInputs.OutsideDesigner`, `OutsideCompany`, `OutsideReportReference`), `MethodColumnHeader` / `RequiredColumnHeader`; rows' `IsOutsideMethod`, `SpecifiedThickness`, `RequiredByDesigner` (typed into the Required column), `ShowCalculatedRequired`. Rows share `HidesRadiographicInputs` / `MethodCellText` across CT, NM and outside.
   * `SymbolGroups` (static): the Symbols menu built from the catalogue (`SymbolMenuGroup` / `SymbolMenuItem` with the Lucide icon), Annotation excluded.
-  * Imported drawing: `ImportFloorplanImage`, `ImportFloorplanPdf` (→ `LoadPdfDrawingAsync(bytes)`, page 1, then the Set Scale tool), `NextPdfPage` / `PreviousPdfPage`, `HasPdfPages`, `PdfPageDisplay`; the PDF is kept only while the editor is open, and the chosen page is saved as the PNG underlay.
-  * Set Scale: `MeasuredScaleLength` (from the canvas), `ScaleRealDistanceText` (read by `LengthParser`: m, cm, mm, ft, in, 12' 6"), `ScalePreviewDisplay`, `ApplyScale` (→ `Floorplan.Rescale`), `CancelScale`; leaving the tool clears the measurement.
+  * Imported drawing (`DrawingImport`, a `DrawingImportViewModel` child view model; `ImportFloorplanImage` stays on the editor): `ImportFloorplanPdf` (→ `LoadPdfDrawingAsync(bytes)`, page 1, then the Set Scale tool), `NextPdfPage` / `PreviousPdfPage`, `HasPdfPages`, `PdfPageDisplay`; the PDF is kept only while the editor is open, and the chosen page is saved as the PNG underlay.
+  * Set Scale (also on `DrawingImport`): `MeasuredScaleLength` (from the canvas), `ScaleRealDistanceText` (read by `LengthParser`: m, cm, mm, ft, in, 12' 6"), `ScalePreviewDisplay`, `ApplyScale` (→ `Floorplan.Rescale`), `CancelScale`; leaving the tool clears the measurement.
 * `Services/DocumentReaders.cs` › `PdfDrawingImporter`: `PageCount(bytes)`, `RenderPage(bytes, index)` at 200 dpi, capped at 6000 px on the long side (`ScaleFor`). `ImageService.PickPdfAsync` returns the picked PDF's bytes. `Services/LengthParser.cs`: `ParseMetres`.
 * `ShieldingReportService`: `CreateData(site, unit, design)` (renders the floorplan on the UI thread) and `GeneratePdf` (US Letter landscape): info panels, barrier requirements, floorplan, zones, calculation details (per-source kerma when sources are combined), method. Barrier results use the same `CombinedSourcesFor` inputs as the editor. NM designs get a TG-108 panel, a source-locations table, TG-108 method lines and P in mSv/wk; outside designs an outside-design panel, Specified and Required (designer) columns and their own method lines. CT designs get a CT workload panel, CT method lines and "CT scatter (DLP)" in place of U and preshielding; `CalculateBarrier` (internal) exposes one barrier's result for tests.
 
@@ -804,9 +808,11 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | `ThemeService` | JSON colour themes (`Themes/*.json`: Dark, Light, Aurora, Nord and Synthwave in dark and light) plus System (`Apply`, `Normalize`, `ToVariant`). |
 | `DemoDataService` | `Add(today, seed)` creates reference models, 17 `DEMO-` units at "Prov Test" and "Providence Imaging Center" and several years of completed tests generated from each protocol's `sample` settings, then (`DemoDataService.Records.cs`, `.Shielding.cs`; `DemoDataExtras` counts them) test instruments recorded on each test with the calibration valid on its date, signatures (every third unit's latest test left unsigned), resolved follow-ups and up to two retests, overdue (XR-103, PX-903) and due-soon (US-601) units and NM-801's 6-month interval, ACR QC checklists with ~6 weeks of records, six dosimetry reports, site contacts, calendar tasks for the signed-in account, and calculated shielding designs for XR-101 (radiographic), CT-401 (CT) and NM-801 (TG-108) with a signed verification of room 101 (west wall fails, follow-up opened) and a CT draft. A second random stream (seed + 1) keeps the history and image series unchanged. `Remove()` deletes exactly those (units by serial prefix; follow-ups and QC of those units explicitly, since `DeleteUnit` doesn't; other records by the "[Demonstration data]" marker or `DEMO-` MRNs); `IsInstalled()`. |
 | `TestReportService` / `ShieldingReportService` | PDF reports (see §8.8, §9.4). |
-| `LogService` | Daily log files in the data folder's `Logs` folder (`olympus-yyyy-MM-dd.log`, `DaysToKeep` = 14). `Start()` (desktop app only) copies everything written to the console into the log; `Info` / `Warn` / `Error(message, exception)`; `Prune`, `Files`. |
+| `LogService` | Daily log files in the data folder's `Logs` folder (`olympus-yyyy-MM-dd.log`, `DaysToKeep` = 14). `Start()` (desktop app only) copies everything written to the console into the log; `Info` / `Warn` / `Error(message, exception)` write to the log file only, not the console; `Time(name)` (use in a `using`) logs `name: N ms` (start-up steps, each opened page); `Prune`, `Files`. |
+| `StartupTasks` | `RunDeferred(now)`: the work whose cost grows with the database, run on the thread pool after the window is shown (integrity check, scheduled backup, asset backup); `IntegrityProblem` holds SQLite's first finding, shown on Admin › Backups. |
+| `PhotoLoader` | A stored photo decoded to a limited width on the calling thread, with a small cache of recent bitmaps. |
 | `CrashHandler` | Installed at start-up in the desktop app: logs unhandled errors (UI thread, background tasks, the process), saves the open test as a draft (the testing dialog registers itself with `RegisterDraftSaver`; a completed test is never turned back into a draft) and shows a message instead of closing. More than five UI errors in ten seconds lets the app close. |
-| `BackupService` / `BackupSettings` | Copies of the database in the data folder's `Backups` folder (SQLite online backup). `RunScheduledBackup` at start-up when the last automatic backup is older than `IntervalHours`; `RunExitBackup` on exit when the database changed since; `Prune` keeps the newest `KeepCount` automatic backups (manual ones are never pruned). `Validate(path)` (integrity check + core tables) and `Restore(path)` (safety copy of the current database first, schema upgrade after, raises `DatabaseRestored`, which signs everyone out). Each backup also writes `<backup> assets.zip` beside it with `IncludedAssetFolders` (shielding verification photos, staging excluded; `WriteAssets`, `AssetsPathFor`, `BackupInfo.HasAssets`); `Prune` deletes it with its backup and `Restore` extracts it (`RestoreAssets`: included folders only, same-named files replaced, nothing deleted). Settings in `backup-settings.json`; Admin › Backups. |
+| `BackupService` / `BackupSettings` | Copies of the database in the data folder's `Backups` folder (SQLite online backup). `RunScheduledBackup` when the last automatic backup is older than `IntervalHours` (run after the window is shown by `StartupTasks.RunDeferred`, which also runs the integrity check and the asset backup); `Serialised(action)` makes backups, restore and the integrity check take turns; `RunExitBackup` on exit when the database changed since; `Prune` keeps the newest `KeepCount` automatic backups (manual ones are never pruned). `Validate(path)` (integrity check + core tables) and `Restore(path)` (safety copy of the current database first, schema upgrade after, raises `DatabaseRestored`, which signs everyone out). Each backup also writes `<backup> assets.zip` beside it with `IncludedAssetFolders` (shielding verification photos, staging excluded; `WriteAssets`, `AssetsPathFor`, `BackupInfo.HasAssets`); `Prune` deletes it with its backup and `Restore` extracts it (`RestoreAssets`: included folders only, same-named files replaced, nothing deleted). Settings in `backup-settings.json`; Admin › Backups. |
 
 ---
 
@@ -819,7 +825,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | `MainViewModel` | `MainWindow` | `CurrentPage` (login or home), `CurrentUser`, `IsAdministrator`, `CanUsePhysicistApplications`, `Login`, `Logout`, `Exit`, `RefreshCurrentUser`. |
 | `LoginViewModel` | `LoginView` | Two steps: sign in, then (when flagged) choose a new password (`BeginPasswordChange`, `TryCompletePasswordChange`, `CancelPasswordChange`). |
 | `HomeViewModel` | `HomeView` | Sidebar and `CurrentView`; `GoTo…` commands; `CurrentPageName`, `CurrentRoute`; page groups `PhysicsTesting`, `RadiationSafety`, `PhysicsTools` (`SidebarPageGroup`, §2.3); `CanOpenPhysicistApplications`, `CanOpenAdmin`. |
-| `PageViewModel` / `ViewModelBase` | — | Base classes (`ObservableObject`). |
+| `PageViewModel` / `ViewModelBase` | — | Base classes (`ObservableObject`). `ViewModelBase` (every page, dialog and child view model) has `Loading` (`LoadState`), `NotifyUser`, `Attempt` / `Try` / `AttemptAsync` / `TryAsync` (§14.1). |
 
 ### 11.2 Pages
 
@@ -845,17 +851,17 @@ Sidebar order and visibility (`Views/HomeView.axaml`): PHYSICIST APPLICATIONS (A
 `EquipmentManagerViewModel` holds:
 
 * **Sites**: `SiteList`, `Source` (grid), `SiteFilterString`, selected-site fields (`SiteName`, `SiteAddress`, `Shortcode`, `ParentFacility`, `SiteOwner`, `SitePhoto`) and per-modality counts (`XRayRoomCount` … `NMPETCount`, `TotalUnitCount`). Commands `AddNewSite`, `EditSelectedSite`, `DeleteSelectedSite`, `LoadSource`, `ShowSiteSummary`.
-* **Units**: `UnitList`, `SourceUnit` (filtered to the selected site), `UnitFilterString`, selected-unit fields (`SelectedUnitMake`, `SelectedUnitModel`, … `UnitPhoto`). Commands `AddNewUnit`, `EditSelectedUnit` (both open `UnitEditorViewModel`), `DeleteSelectedUnit`.
-* **Unit tabs**: `SelectedUnitTabIndex` (Details 0, Testing 1, Performance 2, Reference Comparisons 3, Reports 4, Images 5; the Client Report Viewer adds Shielding Designs before Reports) → `Testing.ActiveTab`; `Testing` (`UnitTestingViewModel`); `Reports` / `ReportSource` (`AddReport`, `ViewReport`, `DeleteReport`); `Designs` / `DesignSource` (`ViewDesignReport`).
+* **Units**: `UnitList`, `SourceUnit` (filtered to the selected site), `UnitFilterString`, `SelectedUnit` (a `SelectedUnitDetails` record of what the Unit Details panel shows: modality, make, model, serial number, last test date, status … `Photopath`; null when no unit is selected) and `UnitPhoto`. Commands `AddNewUnit`, `EditSelectedUnit` (both open `UnitEditorViewModel`), `DeleteSelectedUnit`.
+* **Unit tabs**: `SelectedUnitTabIndex` (Details 0, Testing 1, Performance 2, Reference Comparisons 3, Reports 4, Images 5; the Client Report Viewer adds Shielding Designs before Reports) → `Testing.ActiveTab`; `Testing` (`UnitTestingViewModel`); `ReportsTab` (`UnitReportsViewModel`: `AddReport`, `ViewReport`, `DeleteReport`); `DesignsTab` (`UnitDesignsViewModel`: `ViewDesignReport`; the Client Report Viewer's Shielding Designs tab); `Images` (`UnitImagesViewModel`). The tabs are child view models: they hold no reference to the page, take values and delegates through their constructors, have their own `Loading` and banner, and `ReportsTab` and `DesignsTab` read when first shown for the selected unit (`EnsureLoaded`).
 * **Access**: virtual `IsReadOnly`, `CanEdit`, virtual `VisibleSiteIds()`.
 
-Dialogs registered: `AddSiteView`, `EditSiteView`, `UnitEditorView`, `UnitReportEditorView`, `DocumentViewerView`, `TestSessionEditorView`, `SiteSummaryView`.
+Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, `DocumentViewerView`, `TestSessionEditorView`, `SiteSummaryView`.
 
 ### 11.4 Dialogs
 
 | Dialog view model | Purpose |
 |---|---|
-| `AddSiteViewModel`, `EditSiteViewModel` | Site details and photo (`SiteValidation.MissingFields`). |
+| `SiteEditorViewModel` | Add Site and Edit Site (one dialog: a null site adds, otherwise that site is edited); site details and photo (`SiteValidation.MissingFields`). |
 | `UnitEditorViewModel` | Add or edit a unit with modality → make → model dropdowns (`MakeOptions`, `ModelOptions`, `ReferenceHint`), photo, `Save` (sets `ReferenceModelID`; reports duplicate serials). `UnitValidation.MissingFields`. |
 | `UnitReportEditorViewModel` | Attach a report file to a unit. |
 | `TestSessionEditorViewModel` | Testing dialog (§8.7). |
@@ -885,7 +891,7 @@ sequenceDiagram
     participant PS as TestProtocolService
     Grid->>EM: RowSelection changed
     EM->>EM: UpdateSelectedUnit() (detail fields, photo)
-    EM->>EM: LoadReportsAndDesigns(unit)
+    EM->>EM: ShowReportsAndDesigns(unit)
     EM->>UT: Load(unit, site)
     UT->>PS: For(unit.Modality)
     UT->>TM: GetSessions(unitId)
@@ -944,7 +950,10 @@ flowchart LR
 | `ViewModels/` | 98 | Page and dialog view models: accounts, settings, admin, client viewer, resources, reference models, documents, shielding editor. |
 | `Views/` | 18 | Page view models, view loading and floorplan canvas interaction. |
 
-Run from Rider (Tests › Run All Tests from Solution) or with `dotnet test` from the repository root.
+Run from Rider (Tests › Run All Tests from Solution) or with `dotnet test` from the repository root. The full run takes about two minutes (it took five and a half before the template test database, §13.2).
+
+* Rewrite the debt ratchet lists from the current source (lead only, after a clean-up lands; the command is in `DebtRatchetTests`' summary): `$env:OLYMPUS_DEBT_UPDATE='1'; dotnet test Olympus_2.sln --no-build -nologo --logger "console;verbosity=minimal" --filter "FullyQualifiedName~DebtRatchetTests"; $env:OLYMPUS_DEBT_UPDATE=$null`.
+* Page timings on a practice-sized database (`StressData`; explicit, so `dotnet test` skips them), from the repository root after a build: `dotnet Tests/Olympus_2.Tests/bin/Debug/net10.0/Olympus_2.Tests.dll -explicit only -class "Olympus_2.Tests.Perf.PagePerfTests" -diagnostics`.
 
 ### 13.2 Test infrastructure (`Infrastructure/TestEnvironment.cs`)
 
@@ -958,8 +967,10 @@ Run from Rider (Tests › Run All Tests from Solution) or with `dotnet test` fro
   * deletes the temp folder at exit.
 
   `UseInvariantNumbers()` re-applies en-US on the UI thread.
+* **`SignedOutAfterEachTestAttribute`** (`Infrastructure/SignedOutAfterEachTest.cs`, applied to the whole assembly): signs out after every test, because the run order is random and a test that left an account signed in would change the next one's result.
 * **`TestDatabase`** (`IDisposable`):
-  * `Create()` makes a fresh, fully migrated database file, signs out (`currentUser = null`) and restores the previous path on dispose.
+  * `Create()` gives a fresh, fully migrated database file (a copy of a template built once per run; `Create(includeSuites: true)` still builds and seeds per test), signs out (`currentUser = null`) and restores the previous path on dispose.
+  * `RenameTable(from, to)` makes a page's read fail and work again (the load-failure tests).
   * `Open()` opens a connection to it.
   * `AddSiteAndUnit(siteName, serial)` adds a site and a Siemens Ysio X-ray room unit.
   * `SkipAdminPasswordChange()` clears the seeded admin's forced password change.
@@ -1225,7 +1236,14 @@ Test kinds:
 * **Label case**: buttons and tabs use Title Case ("Save Profile", "New Test"); field labels use sentence case ("Serial number").
 * **Writes are guarded**: every manager method that changes data calls `ClientAccess.EnsureCanEdit()`.
 * **Portable paths** for anything under `Assets`; never store absolute paths for copied files.
-* **Dates** are stored as ISO-8601 text.
+* **Dates** are stored as ISO-8601 text; a day is written with `ToIsoDay()` (`Data/IsoDate.cs`), never `ToString("yyyy-MM-dd")`.
+* **Reads in a view model** go through `Loading.Run(what, read, apply)` (`ViewModelBase.Loading`, a `LoadState`), with a `LoadErrorBanner` in the view. A failed load keeps the rows shown, logs, and shows the banner with Retry. Capture what the load is for (an id, a filter) before `Run`; read what can change (the selection to restore, today's date) when the lambda runs, because Retry runs the lambdas again later. The read lambda returns plain data and touches no view model state; row view models are built in `apply`.
+* **Writes in a view model** go through `Try(title, action, success, failure)` (toast on failure, and on success when a message is given) or `Attempt(action, fallback)` (returns null or the sentence to show, for a dialog's `ValidationMessage`); `TryAsync` / `AttemptAsync` for awaited work. They log the error and show `UserMessages.For(e, fallback)`. Don't write your own `catch (Exception` unless the command does real recovery that `Try` cannot express.
+* **Toasts** go through `NotifyUser(title, message, success = true)`; pass `success: false` for a plain (non-success) toast such as a validation message. A page overrides `Toasts`; there are no per-page `Notify` / `ShowToast` helpers.
+* **Grid columns** that are read-only, resizable and sortable text use `GridColumns.WithReadOnlyText(header, getter)`.
+* **Lists** that are replaced as a whole are `BulkObservableCollection<T>` and `ReplaceAll(items)`: one change notification, not `Clear()` then `Add()` in a loop.
+* **Logging** is `LogService.Info/Warn/Error`, never `Console.WriteLine` (`DebtRatchetTests` fail on it, and on a raw `SqliteConnection` outside `Db.Open`).
+* **Managers are static, stateless classes** called by class name (`EquipmentManager.GetSites()`); a new manager is static too (architecture D47).
 * **Builds** must have zero warnings.
 
 ### 14.2 Adding or changing things
@@ -1255,6 +1273,9 @@ Each of these caused a real build failure or crash.
 * **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
 * **`DragDrop.DoDragDropAsync` needs the `PointerPressedEventArgs` of the press.** Keep the press args from the pointer-pressed event until the drag threshold is passed, then pass them in (`DicomViewerView.axaml.cs`).
 * **`Button.Segment.Active` does not match a `ToggleButton`.** Selectors match the control's own type, so a `ToggleButton` needs its own selector.
+* **A lambda kept for Retry must not capture what can change.** `Loading.Run` runs the same read and apply again on Retry, so a selection to restore or today's date captured before `Run` would be stale (or a row object that no longer exists). Read them inside the lambda that uses them (the selection to restore in `apply`, before `ReplaceAll`).
+* **A `Margin` on a hidden `LoadErrorBanner` still takes room.** The banner's gap is inside the control; give it no `Margin`.
+* **`ReplaceAll` resets a list bound two-way to a selection**, so the selection goes to null and back and whatever hangs off it is cleared and reloaded. "Keeps its rows when a reload fails" holds for the list being reloaded, not for the lists below it.
 * **`AppSettings` has no table in the running app** unless the suite steps of `DatabaseSchema.EnsureCreated` have run (`Data/AppSettings.cs`). Don't store new settings there.
 
 ---

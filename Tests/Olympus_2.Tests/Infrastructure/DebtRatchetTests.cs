@@ -118,10 +118,13 @@ public class DebtRatchetTests
     }
 
     [Fact]
-    public void No_raw_connections() =>
-        AssertMatchesList("raw-connections.txt", "No_raw_connections",
-            Offenders(f => f.Text.Contains("new SqliteConnection(", StringComparison.Ordinal),
-                "Data/Db.cs", "Services/BackupService.cs", "Models/Testing/Suites/SuiteSeeder.cs"));
+    public void No_raw_connections()
+    {
+        var offenders = Offenders(f => f.Text.Contains("new SqliteConnection(", StringComparison.Ordinal),
+            "Data/Db.cs", "Services/BackupService.cs", "Models/Testing/Suites/SuiteSeeder.cs");
+        Assert.True(offenders.Count == 0,
+            "No_raw_connections: these files open a SqliteConnection themselves. Use Db.Open() (it applies the busy timeout):\n  " + string.Join("\n  ", offenders));
+    }
 
     [Fact]
     public void No_console_writes() =>
