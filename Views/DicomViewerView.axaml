@@ -212,7 +212,7 @@
 
         <!-- Measurements, header, profile -->
         <Border x:Name="SidePanelHost" Grid.Column="2" Classes="Panel">
-            <views:ViewerSidePanelView />
+            <views:ViewerSidePanelView x:Name="SidePanel" />
         </Border>
         <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="3" Manager="{Binding Dialog}" />
     </Grid>

@@ -1,0 +1,67 @@
+using System;
+using Avalonia;
+using Avalonia.Controls;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Views;
+
+/// <summary>
+/// The side panel window: the DICOM Viewer's side panel (Measurements, Profile, Header) in its own window, so it can be
+/// made larger or moved to another monitor. It shares the page's view model and never disposes it; the page's view
+/// opens and closes it, and puts the side panel back when it closes.
+/// </summary>
+public partial class ViewerSidePanelWindow : Window
+{
+    public const double InitialWidth = 720;
+    public const double InitialHeight = 800;
+
+    public ViewerSidePanelWindow() => InitializeComponent();
+
+    /// <summary>The side panel shown in this window (null once it has been taken back).</summary>
+    public Control? SidePanel
+    {
+        get => PanelHost.Content as Control;
+        set => PanelHost.Content = value;
+    }
+
+    /// <summary>
+    /// Shows <paramref name="panel"/> in a new side panel window over <paramref name="owner"/> (the main window, or the
+    /// hosting viewer window): 720 × 800, capped to the working area, at the right edge of the owner.
+    /// </summary>
+    public static ViewerSidePanelWindow Show(Window owner, DicomViewerViewModel vm, Control panel)
+    {
+        var window = new ViewerSidePanelWindow { DataContext = vm };
+        window.SidePanel = panel;
+
+        var screen = owner.Screens.ScreenFromWindow(owner);
+        var scaling = screen?.Scaling ?? 1;
+        var width = InitialWidth;
+        var height = InitialHeight;
+        if (screen is not null && scaling > 0)
+        {
+            width = Math.Min(width, screen.WorkingArea.Width / scaling);
+            height = Math.Min(height, screen.WorkingArea.Height / scaling - 48);
+        }
+        window.Width = Math.Max(window.MinWidth, width);
+        window.Height = Math.Max(window.MinHeight, height);
+
+        var size = new PixelSize((int)(window.Width * scaling), (int)(window.Height * scaling));
+        var ownerRight = owner.Position.X + (int)(owner.Bounds.Width * scaling);
+        var wanted = new PixelPoint(ownerRight - size.Width, owner.Position.Y);
+        window.Position = screen is null ? wanted : ClampToWorkingArea(wanted, size, screen.WorkingArea);
+
+        window.Show(owner);
+        return window;
+    }
+
+    /// <summary>
+    /// Moves <paramref name="position"/> so a window of <paramref name="size"/> lies inside <paramref name="workingArea"/>
+    /// (its top-left corner stays inside when the window is larger than the area).
+    /// </summary>
+    internal static PixelPoint ClampToWorkingArea(PixelPoint position, PixelSize size, PixelRect workingArea)
+    {
+        var x = Math.Max(workingArea.X, Math.Min(position.X, workingArea.Right - size.Width));
+        var y = Math.Max(workingArea.Y, Math.Min(position.Y, workingArea.Bottom - size.Height));
+        return new PixelPoint(x, y);
+    }
+}

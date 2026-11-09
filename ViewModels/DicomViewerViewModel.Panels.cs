@@ -52,11 +52,13 @@ public sealed partial class DicomViewerViewModel
     /// <summary>Docked, expanded in place, or popped out into its own window.</summary>
     [ObservableProperty] private SidePanelMode _sidePanelMode = SidePanelMode.Docked;
 
+    public bool IsSidePanelDocked => SidePanelMode == SidePanelMode.Docked;
     public bool IsSidePanelExpanded => SidePanelMode == SidePanelMode.Expanded;
     public bool IsSidePanelPoppedOut => SidePanelMode == SidePanelMode.PoppedOut;
 
     partial void OnSidePanelModeChanged(SidePanelMode value)
     {
+        OnPropertyChanged(nameof(IsSidePanelDocked));
         OnPropertyChanged(nameof(IsSidePanelExpanded));
         OnPropertyChanged(nameof(IsSidePanelPoppedOut));
     }
@@ -67,6 +69,37 @@ public sealed partial class DicomViewerViewModel
     {
         if (SidePanelMode == SidePanelMode.PoppedOut) return;
         SidePanelMode = SidePanelMode == SidePanelMode.Expanded ? SidePanelMode.Docked : SidePanelMode.Expanded;
+    }
+
+    /// <summary>
+    /// Asks the view to show the side panel in a side panel window. The view opens and closes the window; the view
+    /// model never touches a window, and the window never disposes the view model.
+    /// </summary>
+    public event EventHandler? SidePanelWindowRequested;
+
+    /// <summary>Asks the view to close the side panel window (dock back, or the page is disposed).</summary>
+    public event EventHandler? SidePanelWindowCloseRequested;
+
+    /// <summary>The side panel window's title: the active pane's series, then what the panel shows.</summary>
+    public string SidePanelWindowTitle =>
+        ActivePane.HasSeries ? $"{ActivePane.Title} · Measurements and profile" : "Measurements and profile";
+
+    /// <summary>Moves the side panel into its own window.</summary>
+    [RelayCommand]
+    private void PopOutSidePanel()
+    {
+        if (IsDisposed || SidePanelMode == SidePanelMode.PoppedOut) return;
+        SidePanelMode = SidePanelMode.PoppedOut;
+        SidePanelWindowRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Puts the side panel back beside the panes at its docked width.</summary>
+    [RelayCommand]
+    private void DockSidePanel()
+    {
+        if (SidePanelMode != SidePanelMode.PoppedOut) return;
+        SidePanelMode = SidePanelMode.Docked;
+        SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Reads a file's header rows (replaceable, e.g. to count reads).</summary>
@@ -120,8 +153,12 @@ public sealed partial class DicomViewerViewModel
         if (!ReferenceEquals(sender, ActivePane)) return;
         switch (e.PropertyName)
         {
-            case nameof(ViewerPaneViewModel.SliceIndex) or nameof(ViewerPaneViewModel.Series):
+            case nameof(ViewerPaneViewModel.SliceIndex):
                 RefreshHeader();
+                break;
+            case nameof(ViewerPaneViewModel.Series):
+                RefreshHeader();
+                OnPropertyChanged(nameof(SidePanelWindowTitle));
                 break;
             case nameof(ViewerPaneViewModel.SelectedProfile) or nameof(ViewerPaneViewModel.Selected):
                 RefreshProfile();
@@ -133,6 +170,7 @@ public sealed partial class DicomViewerViewModel
     {
         RefreshHeader();
         RefreshProfile();
+        OnPropertyChanged(nameof(SidePanelWindowTitle));
     }
 
     [RelayCommand]

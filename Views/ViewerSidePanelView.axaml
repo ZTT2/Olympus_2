@@ -11,15 +11,24 @@
 
     <!-- Measurements, profile and header tabs. The page's data context flows in; the selected tab is kept on the view model. -->
     <Grid RowDefinitions="Auto,*">
-        <!-- Expand: the panel widens in place (the page sets its width). Pop out joins this row later. -->
+        <!-- Expand: the panel widens in place (the page sets its width). Pop out: the panel moves to the side panel
+             window, where Dock back takes its place. -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceXs}">
-            <Button Classes="Ghost IconButton" ToolTip.Tip="Expand the panel" IsVisible="{Binding !IsSidePanelExpanded}"
+            <Button Classes="Ghost IconButton" ToolTip.Tip="Expand the panel" IsVisible="{Binding IsSidePanelDocked}"
                     Command="{Binding ToggleExpandSidePanelCommand}">
                 <LucideIcon Kind="ChevronLeft" />
             </Button>
             <Button Classes="Ghost IconButton" ToolTip.Tip="Restore the panel width" IsVisible="{Binding IsSidePanelExpanded}"
                     Command="{Binding ToggleExpandSidePanelCommand}">
                 <LucideIcon Kind="ChevronRight" />
+            </Button>
+            <Button Classes="Ghost IconButton" ToolTip.Tip="Pop out into its own window" IsVisible="{Binding !IsSidePanelPoppedOut}"
+                    Command="{Binding PopOutSidePanelCommand}">
+                <LucideIcon Kind="ExternalLink" />
+            </Button>
+            <Button Classes="Ghost IconButton" ToolTip.Tip="Dock back beside the panes" IsVisible="{Binding IsSidePanelPoppedOut}"
+                    Command="{Binding DockSidePanelCommand}">
+                <LucideIcon Kind="AppWindow" />
             </Button>
         </StackPanel>
     <TabControl Grid.Row="1" x:Name="SideTabs" SelectedIndex="{Binding SelectedSideTab, Mode=TwoWay}">

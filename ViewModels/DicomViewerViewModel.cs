@@ -310,8 +310,15 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     private static TopLevel? TopLevelOrNull() =>
         Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } w } ? TopLevel.GetTopLevel(w) : null;
 
+    /// <summary>True once <see cref="Dispose"/> has run; a second call does nothing.</summary>
+    public bool IsDisposed { get; private set; }
+
     public void Dispose()
     {
+        if (IsDisposed) return;
+        IsDisposed = true;
+        // The side panel window shares this view model: close it first, so it never shows a disposed page.
+        if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();
         FlushAnnotations();
         foreach (var p in Panes)

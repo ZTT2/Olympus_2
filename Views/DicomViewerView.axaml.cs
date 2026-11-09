@@ -40,10 +40,69 @@ public partial class DicomViewerView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_watchedVm is not null) _watchedVm.PropertyChanged -= OnViewModelPropertyChanged;
+        if (_watchedVm is not null)
+        {
+            _watchedVm.PropertyChanged -= OnViewModelPropertyChanged;
+            _watchedVm.SidePanelWindowRequested -= OnSidePanelWindowRequested;
+            _watchedVm.SidePanelWindowCloseRequested -= OnSidePanelWindowCloseRequested;
+            CloseSidePanelWindow();
+        }
         _watchedVm = Vm;
-        if (_watchedVm is not null) _watchedVm.PropertyChanged += OnViewModelPropertyChanged;
+        if (_watchedVm is not null)
+        {
+            _watchedVm.PropertyChanged += OnViewModelPropertyChanged;
+            _watchedVm.SidePanelWindowRequested += OnSidePanelWindowRequested;
+            _watchedVm.SidePanelWindowCloseRequested += OnSidePanelWindowCloseRequested;
+        }
         UpdateSidePanelWidth();
+    }
+
+    // ------------------------------------------------------------------ side panel window
+
+    /// <summary>The side panel window while the side panel is popped out.</summary>
+    internal ViewerSidePanelWindow? SidePanelWindow { get; private set; }
+
+    /// <summary>
+    /// Moves the side panel (one control, so it leaves the page first) into a side panel window over the window that
+    /// holds this page: the main window, or the hosting viewer window. The panes take the side column's space.
+    /// </summary>
+    private void OnSidePanelWindowRequested(object? sender, EventArgs e)
+    {
+        if (Vm is not { } vm || SidePanelWindow is not null) return;
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            vm.SidePanelMode = SidePanelMode.Docked;
+            return;
+        }
+        SidePanelHost.Child = null;
+        SidePanelHost.IsVisible = false;
+        var window = ViewerSidePanelWindow.Show(owner, vm, SidePanel);
+        window.Closed += OnSidePanelWindowClosed;
+        SidePanelWindow = window;
+    }
+
+    private void OnSidePanelWindowCloseRequested(object? sender, EventArgs e) => CloseSidePanelWindow();
+
+    private void CloseSidePanelWindow() => SidePanelWindow?.Close();
+
+    /// <summary>The side panel window closed (its X, Dock back, the page or its window closing): the side panel comes back.</summary>
+    private void OnSidePanelWindowClosed(object? sender, EventArgs e)
+    {
+        if (sender is not ViewerSidePanelWindow window) return;
+        window.Closed -= OnSidePanelWindowClosed;
+        window.SidePanel = null;
+        if (ReferenceEquals(SidePanelWindow, window)) SidePanelWindow = null;
+        SidePanelHost.Child = SidePanel;
+        SidePanelHost.IsVisible = true;
+        if (Vm is { SidePanelMode: SidePanelMode.PoppedOut } vm) vm.SidePanelMode = SidePanelMode.Docked;
+        UpdateSidePanelWidth();
+    }
+
+    /// <summary>Leaving the page (navigation, or its window closing) closes the side panel window with it.</summary>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        CloseSidePanelWindow();
+        base.OnDetachedFromVisualTree(e);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
