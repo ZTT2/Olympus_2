@@ -6,7 +6,6 @@ using System.Linq;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -76,16 +75,15 @@ public partial class ShieldingVerificationEditorViewModel
         var previousStatus = _v.Status;
         _v.Status = IsSigned ? VerificationStatuses.Signed : status;
         _v.AmendmentReason = IsSigned ? AmendmentReason?.Trim() : null;
-        int failed;
-        try
+        var failed = 0;
+        ValidationMessage = Attempt(() =>
         {
             ShieldingVerificationManager.Save(_v);
             failed = _v.IsComplete ? _v.Barriers.Count(b => b.Result == VerificationResults.Fail) : 0;
-        }
-        catch (Exception e) when (e is InvalidOperationException or ArgumentException or UnauthorizedAccessException or SqliteException)
+        }, "Could not save the verification.");
+        if (ValidationMessage is not null)
         {
             _v.Status = previousStatus;
-            ValidationMessage = e.Message;
             return false;
         }
 
