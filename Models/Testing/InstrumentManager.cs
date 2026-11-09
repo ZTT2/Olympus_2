@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Shielding;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models.Testing;
 
@@ -50,6 +51,7 @@ public static class InstrumentManager
         foreach (var (column, type) in new[]
                  {
                      ("Nuclide", "TEXT"), ("Activity", "REAL"), ("ActivityUnit", "TEXT"), ("ActivityReferenceDate", "TEXT"),
+                     ("ActivityReferenceTime", "TEXT"),
                      ("MaxReading", "REAL"), ("ReadingUnit", "TEXT")
                  })
             if (!Db.HasColumn(connection, "TestInstruments", column))
@@ -58,7 +60,7 @@ public static class InstrumentManager
 
     private const string Columns =
         "ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, " +
-        "Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit";
+        "Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime";
 
     private static TestInstrument Read(SqliteDataReader r) => new()
     {
@@ -66,7 +68,8 @@ public static class InstrumentManager
         SerialNumber = r.Str(5), CalibrationDate = r.Date(6), CalibrationDue = r.Date(7), CalibratedBy = r.Str(8),
         CertificateNumber = r.Str(9), Notes = r.Str(10), IsRetired = r.Bool(11) ?? false, CreatedDate = r.Date(12),
         ModifiedDate = r.Date(13), Nuclide = r.Str(14), Activity = r.Real(15), ActivityUnit = r.Str(16),
-        ActivityReferenceDate = r.Date(17), MaxReading = r.Real(18), ReadingUnit = r.Str(19)
+        ActivityReferenceDate = r.Date(17), MaxReading = r.Real(18), ReadingUnit = r.Str(19),
+        ActivityReferenceTime = ReferenceTimes.Parse(r.Str(20))
     };
 
     /// <summary>Instruments in name order (retired ones only when asked for).</summary>
@@ -88,6 +91,7 @@ public static class InstrumentManager
         if (instrument.Activity is { } a && a <= 0) return "The activity must be greater than zero.";
         if (instrument.Activity is not null && string.IsNullOrWhiteSpace(instrument.ActivityUnit)) return "Choose the activity's unit.";
         if (instrument.ActivityUnit is { } au && !ActivityUnits.All.Contains(au)) return $"Unknown activity unit '{au}'.";
+        if (!ReferenceTimes.IsValid(instrument.ActivityReferenceTime)) return "The reference time must be from 00:00 to 23:59.";
         if (instrument.MaxReading is { } m && m <= 0) return "The maximum reading must be greater than zero.";
         if (instrument.MaxReading is not null && string.IsNullOrWhiteSpace(instrument.ReadingUnit)) return "Choose the maximum reading's unit.";
         if (instrument.ReadingUnit is { } ru && !ReadingUnits.All.Contains(ru)) return $"Unknown reading unit '{ru}'.";
@@ -115,7 +119,8 @@ public static class InstrumentManager
             ("$notes", instrument.Notes), ("$retired", instrument.IsRetired), ("$created", instrument.CreatedDate),
             ("$modified", instrument.ModifiedDate), ("$nuclide", Clean(instrument.Nuclide)), ("$activity", instrument.Activity),
             ("$aunit", Clean(instrument.ActivityUnit)), ("$aref", instrument.ActivityReferenceDate?.Date),
-            ("$max", instrument.MaxReading), ("$runit", Clean(instrument.ReadingUnit))
+            ("$max", instrument.MaxReading), ("$runit", Clean(instrument.ReadingUnit)),
+            ("$atime", ReferenceTimes.Text(instrument.ActivityReferenceTime))
         ];
 
         using var connection = Db.Open();
@@ -125,9 +130,9 @@ public static class InstrumentManager
             Db.Execute(transaction, """
                                    INSERT INTO TestInstruments (Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue,
                                        CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate,
-                                       Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit)
+                                       Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime)
                                    VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified,
-                                       $nuclide, $activity, $aunit, $aref, $max, $runit)
+                                       $nuclide, $activity, $aunit, $aref, $max, $runit, $atime)
                                    """, p);
             instrument.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
@@ -140,7 +145,7 @@ public static class InstrumentManager
                                        CalibrationDate = $cal, CalibrationDue = $due, CalibratedBy = $by, CertificateNumber = $cert,
                                        Notes = $notes, Retired = $retired, ModifiedDate = $modified, Nuclide = $nuclide,
                                        Activity = $activity, ActivityUnit = $aunit, ActivityReferenceDate = $aref, MaxReading = $max,
-                                       ReadingUnit = $runit
+                                       ReadingUnit = $runit, ActivityReferenceTime = $atime
                                    WHERE ID = $id
                                    """, p);
             if (before is not null)
@@ -161,6 +166,7 @@ public static class InstrumentManager
                     ("Activity", before.Activity?.ToString(CultureInfo.InvariantCulture), instrument.Activity?.ToString(CultureInfo.InvariantCulture)),
                     ("ActivityUnit", before.ActivityUnit, Clean(instrument.ActivityUnit)),
                     ("ActivityReferenceDate", DateText(before.ActivityReferenceDate), DateText(instrument.ActivityReferenceDate)),
+                    ("ActivityReferenceTime", ReferenceTimes.Text(before.ActivityReferenceTime), ReferenceTimes.Text(instrument.ActivityReferenceTime)),
                     ("MaxReading", before.MaxReading?.ToString(CultureInfo.InvariantCulture), instrument.MaxReading?.ToString(CultureInfo.InvariantCulture)),
                     ("ReadingUnit", before.ReadingUnit, Clean(instrument.ReadingUnit)),
                 });
