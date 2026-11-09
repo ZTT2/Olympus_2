@@ -7,7 +7,11 @@
              mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="640"
              x:Class="Olympus_2.Views.InstrumentEditorView"
              x:DataType="viewmodel:InstrumentEditorViewModel">
-    <shadUi:Card Width="860" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
@@ -21,8 +25,9 @@
             </StackPanel>
         </shadUi:Card.Header>
 
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-              ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+              ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
             <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Name *"
                      PlaceholderText="e.g. RaySafe X2 R/F sensor" Text="{Binding Name}" />
             <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Type"
@@ -72,6 +77,7 @@
                      PlaceholderText="Correction factors, accessories, anything worth knowing"
                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" Text="{Binding Notes}" />
         </Grid>
+        </ScrollViewer>
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">

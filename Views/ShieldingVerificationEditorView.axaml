@@ -10,6 +10,11 @@
              x:Class="Olympus_2.Views.ShieldingVerificationEditorView"
              x:DataType="vm:ShieldingVerificationEditorViewModel">
 
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDraftCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    </UserControl.KeyBindings>
+
     <UserControl.Styles>
         <Style Selector="Grid.TableHeader > TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
@@ -85,7 +90,7 @@
     </UserControl.DataTemplates>
 
     <Panel>
-        <shadUi:Card Width="1640" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
             <shadUi:Card.Header>
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -741,29 +746,29 @@
                         </Button>
                     </Grid>
 
-                    <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="ErrorText" Grid.Column="0"
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Button Grid.Column="0" Classes="Outline" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
+                                ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FilePen" />
+                                <TextBlock Text="Amend" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="ErrorText" Grid.Column="1"
                                    IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                        <SelectableTextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                        <SelectableTextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
                                              IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
-                        <Button Grid.Column="1" Classes="Outline" Command="{Binding CloseCommand}">
+                        <Button Grid.Column="2" Classes="Outline" Command="{Binding CloseCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="X" />
                                 <TextBlock Text="Close" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanSaveDraft}" Command="{Binding SaveDraftCommand}"
+                        <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanSaveDraft}" Command="{Binding SaveDraftCommand}"
                                 ToolTip.Tip="Save without completing (Ctrl+S)">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Save" />
                                 <TextBlock Text="Save Draft" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
-                                ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="FilePen" />
-                                <TextBlock Text="Amend" />
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="4" Classes="Primary" IsVisible="{Binding CanComplete}" Command="{Binding CompleteCommand}"

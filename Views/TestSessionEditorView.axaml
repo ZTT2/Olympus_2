@@ -27,7 +27,7 @@
     </UserControl.KeyBindings>
 
     <Panel>
-    <shadUi:Card Width="1280" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">

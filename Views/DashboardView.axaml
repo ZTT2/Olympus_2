@@ -133,7 +133,7 @@
             <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                 <Border Grid.Column="0" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+                        <StackPanel Grid.Row="0" Spacing="2">
                             <TextBlock Classes="PanelTitle" Text="Total Facility Count" />
                             <TextBlock Classes="Hint" Text="Active and archived in database" />
                         </StackPanel>
@@ -238,7 +238,7 @@
             <Border Grid.Column="1" Classes="Panel">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <StackPanel Spacing="2">
                             <TextBlock Classes="PanelTitle" Text="Due for Testing" />
                             <TextBlock Classes="Hint" Text="{Binding DueSummary}" />
                             <TextBlock Classes="Hint" Text="{Binding QcSummary}" />
@@ -314,7 +314,7 @@
                 <!-- Header -->
                 <Border Grid.Row="0" Classes="PanelHeader">
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Classes="PanelTitle" Text="Schedule" />
                             <TextBlock Classes="Hint" Text="{Binding ScheduleScopeText}" />
                         </StackPanel>
@@ -336,7 +336,7 @@
                             <TextBlock Classes="Hint" Text="{Binding MonthSummary}" />
                         </StackPanel>
                         <Button Grid.Column="1" Classes="Outline" Command="{Binding GoToTodayCommand}"
-                                VerticalAlignment="Center" Margin="0,0,8,0">
+                                VerticalAlignment="Center" Margin="0,0,6,0">
                             <TextBlock Text="Today" />
                         </Button>
                         <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding PreviousMonthCommand}"
@@ -436,7 +436,7 @@
                                                             Classes.Accent="{Binding IsAwaitingApproval}">
                                                         <TextBlock Text="{Binding StatusText}" />
                                                     </Border>
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
                                                         <Border Classes="Avatar">
                                                             <TextBlock Text="{Binding AssigneeInitials}" />
                                                         </Border>
@@ -486,7 +486,7 @@
                                     </Border>
                                 </Grid>
 
-                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <StackPanel Spacing="6">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <LucideIcon Classes="Meta" Kind="Clock" />
                                         <TextBlock Classes="Meta" Text="{Binding SelectedTask.ScheduleText}" />
@@ -500,7 +500,7 @@
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedTask.Description}"
                                            IsVisible="{Binding SelectedTask.HasDescription}" />
 
-                                <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="12,8"
+                                <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="10,8"
                                         Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                         <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,4,0,0" />

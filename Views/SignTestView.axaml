@@ -4,14 +4,15 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="380"
+             mc:Ignorable="d" d:DesignWidth="{DynamicResource DialogWidthMd}" d:DesignHeight="380"
              x:Class="Olympus_2.Views.SignTestView"
              x:DataType="viewmodel:SignTestViewModel">
     <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SignCommand}" />
         <KeyBinding Gesture="Enter" Command="{Binding SignCommand}" />
         <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
     </UserControl.KeyBindings>
-    <shadUi:Card Width="620" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
                 <shadUi:CardTitle>
@@ -24,10 +25,12 @@
                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}" />
             </StackPanel>
         </shadUi:Card.Header>
-        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
             <TextBox shadUi:ControlAssist.Label="Physicist *" Text="{Binding SignedBy}" />
             <TextBox shadUi:ControlAssist.Label="Credentials *" PlaceholderText="e.g. MS, DABR" Text="{Binding Credentials}" />
         </StackPanel>
+        </ScrollViewer>
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
                 <TextBlock Classes="ErrorText" Grid.Column="0"

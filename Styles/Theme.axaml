@@ -362,6 +362,9 @@
     <x:Double x:Key="DialogWidthMd">560</x:Double>
     <x:Double x:Key="DialogWidthLg">760</x:Double>
     <x:Double x:Key="DialogWidthXl">980</x:Double>
+    <!-- Wide editors with tabbed bodies (Testing dialog, Shielding verification) -->
+    <x:Double x:Key="DialogWidthEditor">1280</x:Double>
+    <x:Double x:Key="DialogWidthEditorWide">1640</x:Double>
     <x:Double x:Key="DialogBodyMaxHeight">640</x:Double>
     <!-- Height of the body of one tab in a tabbed editor dialog -->
     <x:Double x:Key="EditorTabBodyHeight">640</x:Double>
