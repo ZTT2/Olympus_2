@@ -104,16 +104,16 @@ public partial class ShieldingDesignEditorViewModel
             WorkloadPerPatient = ParseNumber(WorkloadPerPatientText),
             BeamKvp = BeamKvp,
             TubeOutput = ParseNumber(TubeOutputText),
-            HeadProceduresPerWeek = ParseNumber(HeadProceduresText),
-            BodyProceduresPerWeek = ParseNumber(BodyProceduresText),
-            HeadDlp = ParseNumber(HeadDlpText),
-            BodyDlp = ParseNumber(BodyDlpText),
-            CtKvp = CtKvp,
-            CtContrastRepeatPercent = ParseNumber(CtContrastPercentText),
-            NmHourlyCheck = NmHourlyCheck,
-            OutsideDesigner = OutsideDesigner?.Trim(),
-            OutsideCompany = OutsideCompany?.Trim(),
-            OutsideReportReference = OutsideReportReference?.Trim(),
+            HeadProceduresPerWeek = ParseNumber(Workload.HeadProceduresText),
+            BodyProceduresPerWeek = ParseNumber(Workload.BodyProceduresText),
+            HeadDlp = ParseNumber(Workload.HeadDlpText),
+            BodyDlp = ParseNumber(Workload.BodyDlpText),
+            CtKvp = Workload.CtKvp,
+            CtContrastRepeatPercent = ParseNumber(Workload.CtContrastPercentText),
+            NmHourlyCheck = Workload.NmHourlyCheck,
+            OutsideDesigner = Workload.OutsideDesigner?.Trim(),
+            OutsideCompany = Workload.OutsideCompany?.Trim(),
+            OutsideReportReference = Workload.OutsideReportReference?.Trim(),
             Notes = Notes,
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate,
@@ -129,25 +129,17 @@ public partial class ShieldingDesignEditorViewModel
         var bitmap = await ImageService.PickImageAsync(anchor, "Select Floorplan Image");
         if (bitmap is null) return;
 
-        ForgetPdfDrawing();
+        DrawingImport.ForgetPdfDrawing();
         UnderlayImage = bitmap;
         _underlayChanged = true;
         RefreshPreview();
-    }
-
-    private void ForgetPdfDrawing()
-    {
-        _pdfDrawing = null;
-        PdfPageCount = 0;
-        PdfPageNumber = 0;
-        OnPropertyChanged(nameof(HasPdfPages));
     }
 
     [RelayCommand]
     private void RemoveFloorplanImage()
     {
         if (IsReadOnly) return;
-        ForgetPdfDrawing();
+        DrawingImport.ForgetPdfDrawing();
         UnderlayImage = null;
         _underlayChanged = true;
         _storedImage = null;
@@ -179,16 +171,16 @@ public partial class ShieldingDesignEditorViewModel
         _design.Notes = Notes;
         _design.BeamKvp = BeamKvp;
         _design.TubeOutput = ParseNumber(TubeOutputText);
-        _design.HeadProceduresPerWeek = ParseNumber(HeadProceduresText);
-        _design.BodyProceduresPerWeek = ParseNumber(BodyProceduresText);
-        _design.HeadDlp = ParseNumber(HeadDlpText);
-        _design.BodyDlp = ParseNumber(BodyDlpText);
-        _design.CtKvp = CtKvp;
-        _design.CtContrastRepeatPercent = ParseNumber(CtContrastPercentText);
-        _design.NmHourlyCheck = NmHourlyCheck;
-        _design.OutsideDesigner = OutsideDesigner?.Trim();
-        _design.OutsideCompany = OutsideCompany?.Trim();
-        _design.OutsideReportReference = OutsideReportReference?.Trim();
+        _design.HeadProceduresPerWeek = ParseNumber(Workload.HeadProceduresText);
+        _design.BodyProceduresPerWeek = ParseNumber(Workload.BodyProceduresText);
+        _design.HeadDlp = ParseNumber(Workload.HeadDlpText);
+        _design.BodyDlp = ParseNumber(Workload.BodyDlpText);
+        _design.CtKvp = Workload.CtKvp;
+        _design.CtContrastRepeatPercent = ParseNumber(Workload.CtContrastPercentText);
+        _design.NmHourlyCheck = Workload.NmHourlyCheck;
+        _design.OutsideDesigner = Workload.OutsideDesigner?.Trim();
+        _design.OutsideCompany = Workload.OutsideCompany?.Trim();
+        _design.OutsideReportReference = Workload.OutsideReportReference?.Trim();
 
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();

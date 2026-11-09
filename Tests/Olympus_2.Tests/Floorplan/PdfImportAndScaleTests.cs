@@ -106,26 +106,26 @@ public class PdfImportAndScaleTests
         vm.Floorplan.Walls.Add(wall);
         vm.SetToolCommand.Execute("SetScale");
         Assert.True(vm.IsSetScaleTool);
-        Assert.False(vm.IsScaleMeasured);
+        Assert.False(vm.DrawingImport.IsScaleMeasured);
 
-        vm.MeasuredScaleLength = 4;                       // the canvas reports the two clicks
-        Assert.True(vm.IsScaleMeasured);
-        Assert.Equal("4.00 m on the drawing", vm.MeasuredScaleDisplay);
+        vm.DrawingImport.MeasuredScaleLength = 4;                       // the canvas reports the two clicks
+        Assert.True(vm.DrawingImport.IsScaleMeasured);
+        Assert.Equal("4.00 m on the drawing", vm.DrawingImport.MeasuredScaleDisplay);
 
-        vm.ScaleRealDistanceText = "a lot";
-        vm.ApplyScaleCommand.Execute(null);
-        Assert.True(vm.HasScaleMessage);
+        vm.DrawingImport.ScaleRealDistanceText = "a lot";
+        vm.DrawingImport.ApplyScaleCommand.Execute(null);
+        Assert.True(vm.DrawingImport.HasScaleMessage);
         Assert.Equal(4, wall.X2);                         // nothing changed
 
-        vm.ScaleRealDistanceText = "20 ft";               // 6.096 m
-        Assert.Contains("× 1.524", vm.ScalePreviewDisplay);
-        vm.ApplyScaleCommand.Execute(null);
+        vm.DrawingImport.ScaleRealDistanceText = "20 ft";               // 6.096 m
+        Assert.Contains("× 1.524", vm.DrawingImport.ScalePreviewDisplay);
+        vm.DrawingImport.ApplyScaleCommand.Execute(null);
         Assert.Equal(6.096, wall.X2, 9);
         Assert.Equal(30.48, vm.Floorplan.UnderlayWidth, 9);
         Assert.Equal(6.096, wall.Length, 9);
         Assert.False(vm.IsSetScaleTool);
-        Assert.Null(vm.MeasuredScaleLength);
-        Assert.False(vm.HasScaleMessage);
+        Assert.Null(vm.DrawingImport.MeasuredScaleLength);
+        Assert.False(vm.DrawingImport.HasScaleMessage);
     }
 
     [AvaloniaFact]
@@ -133,15 +133,15 @@ public class PdfImportAndScaleTests
     {
         var vm = NewEditor();
         vm.SetToolCommand.Execute("SetScale");
-        vm.MeasuredScaleLength = 3;
-        vm.CancelScaleCommand.Execute(null);
-        Assert.Null(vm.MeasuredScaleLength);
+        vm.DrawingImport.MeasuredScaleLength = 3;
+        vm.DrawingImport.CancelScaleCommand.Execute(null);
+        Assert.Null(vm.DrawingImport.MeasuredScaleLength);
         Assert.False(vm.IsSetScaleTool);
 
         vm.SetToolCommand.Execute("SetScale");
-        vm.MeasuredScaleLength = 3;
+        vm.DrawingImport.MeasuredScaleLength = 3;
         vm.SetToolCommand.Execute("Wall");
-        Assert.Null(vm.MeasuredScaleLength);
+        Assert.Null(vm.DrawingImport.MeasuredScaleLength);
     }
 
     // ------------------------------------------------------------ PDF
@@ -177,25 +177,25 @@ public class PdfImportAndScaleTests
     public async Task Importing_a_pdf_shows_page_one_steps_through_pages_and_starts_set_scale()
     {
         var vm = NewEditor();
-        Assert.True(await vm.LoadPdfDrawingAsync(MakePdf((612, 792), (792, 612))));
+        Assert.True(await vm.DrawingImport.LoadPdfDrawingAsync(MakePdf((612, 792), (792, 612))));
 
         Assert.True(vm.HasUnderlay);
-        Assert.True(vm.HasPdfPages);
-        Assert.Equal("Page 1 of 2", vm.PdfPageDisplay);
+        Assert.True(vm.DrawingImport.HasPdfPages);
+        Assert.Equal("Page 1 of 2", vm.DrawingImport.PdfPageDisplay);
         Assert.Equal(Olympus_2.Controls.FloorplanTool.SetScale, vm.Tool);
         var portrait = vm.UnderlayImage!.PixelSize;
         Assert.True(portrait.Height > portrait.Width);
 
-        await vm.NextPdfPageCommand.ExecuteAsync(null);
-        Assert.Equal("Page 2 of 2", vm.PdfPageDisplay);
+        await vm.DrawingImport.NextPdfPageCommand.ExecuteAsync(null);
+        Assert.Equal("Page 2 of 2", vm.DrawingImport.PdfPageDisplay);
         Assert.True(vm.UnderlayImage!.PixelSize.Width > vm.UnderlayImage.PixelSize.Height);
-        await vm.NextPdfPageCommand.ExecuteAsync(null);     // no page 3
-        Assert.Equal("Page 2 of 2", vm.PdfPageDisplay);
-        await vm.PreviousPdfPageCommand.ExecuteAsync(null);
-        Assert.Equal("Page 1 of 2", vm.PdfPageDisplay);
+        await vm.DrawingImport.NextPdfPageCommand.ExecuteAsync(null);     // no page 3
+        Assert.Equal("Page 2 of 2", vm.DrawingImport.PdfPageDisplay);
+        await vm.DrawingImport.PreviousPdfPageCommand.ExecuteAsync(null);
+        Assert.Equal("Page 1 of 2", vm.DrawingImport.PdfPageDisplay);
 
         vm.RemoveFloorplanImageCommand.Execute(null);
-        Assert.False(vm.HasPdfPages);
+        Assert.False(vm.DrawingImport.HasPdfPages);
         Assert.False(vm.HasUnderlay);
     }
 
@@ -203,12 +203,12 @@ public class PdfImportAndScaleTests
     public async Task A_one_page_pdf_has_no_page_stepper_and_a_broken_pdf_is_refused()
     {
         var vm = NewEditor();
-        Assert.True(await vm.LoadPdfDrawingAsync(MakePdf((612, 792))));
-        Assert.False(vm.HasPdfPages);
+        Assert.True(await vm.DrawingImport.LoadPdfDrawingAsync(MakePdf((612, 792))));
+        Assert.False(vm.DrawingImport.HasPdfPages);
         Assert.True(vm.HasUnderlay);
 
         var other = NewEditor();
-        Assert.False(await other.LoadPdfDrawingAsync(new byte[] { 1, 2, 3, 4 }));
+        Assert.False(await other.DrawingImport.LoadPdfDrawingAsync(new byte[] { 1, 2, 3, 4 }));
         Assert.False(other.HasUnderlay);
         Assert.True(other.HasValidationMessage);
     }

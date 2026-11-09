@@ -230,12 +230,12 @@ public class ShieldingDesignEditorViewModelTests
         }
 
         vm.SetToolCommand.Execute("SetScale");
-        vm.MeasuredScaleLength = 2.5;
-        vm.ScaleRealDistanceText = "3 m";
+        vm.DrawingImport.MeasuredScaleLength = 2.5;
+        vm.DrawingImport.ScaleRealDistanceText = "3 m";
         Assert.True(vm.CancelTool());
         Assert.Equal(FloorplanTool.Select, vm.Tool);
-        Assert.Null(vm.MeasuredScaleLength);
-        Assert.Null(vm.ScaleRealDistanceText);
+        Assert.Null(vm.DrawingImport.MeasuredScaleLength);
+        Assert.Null(vm.DrawingImport.ScaleRealDistanceText);
     }
 
     [Theory]
