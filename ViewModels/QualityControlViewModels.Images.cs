@@ -28,6 +28,9 @@ public sealed partial class QcHistoryRow : ObservableObject
     public IReadOnlyList<ImageSeries> Images { get; }
     public int ImageCount => Images.Count;
     public bool HasImages => Images.Count > 0;
+    public bool IsPass => Record.Status == QualityControl.Pass;
+    public bool IsFail => Record.Status == QualityControl.Fail;
+    public bool IsOtherStatus => !IsPass && !IsFail;
     public bool CanAttach => _owner?.CanEdit == true && !HasImages;
 
     [RelayCommand]

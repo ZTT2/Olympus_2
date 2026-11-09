@@ -23,7 +23,7 @@
              Default Manufacturer Protocols is CT only. -->
         <TabControl Margin="0,12,0,0" SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Basic Details">
-                    <ScrollViewer Height="640" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                    <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
 
                             <!-- Identity -->
@@ -56,12 +56,12 @@
                                             <ItemsControl ItemsSource="{Binding Fields}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
-                                                        <UniformGrid Columns="3" />
+                                                        <UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:ReferenceFieldEditor">
-                                                        <Panel Margin="0,0,16,12">
+                                                        <Panel>
                                                             <TextBox IsVisible="{Binding IsTextEntry}"
                                                                      shadUi:ControlAssist.Label="{Binding Label}"
                                                                      PlaceholderText="{Binding Placeholder}"
@@ -90,13 +90,13 @@
             </TabItem>
 
             <TabItem Header="Performance Averages">
-                <ScrollViewer Height="640" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
                     <views:PerformanceAveragesView Margin="0,0,12,0" DataContext="{Binding Performance}" />
                 </ScrollViewer>
             </TabItem>
 
             <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
-                <ScrollViewer Height="640" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
                     <views:CtProtocolsView Margin="0,0,12,0" DataContext="{Binding Protocols}" />
                 </ScrollViewer>
             </TabItem>
@@ -104,11 +104,7 @@
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Column="0"
                            IsVisible="{Binding HasValidationMessage}"
                            Text="{Binding ValidationMessage}" />
                 <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">

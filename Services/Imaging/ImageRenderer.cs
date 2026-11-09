@@ -12,8 +12,8 @@ namespace Olympus_2.Services.Imaging;
 /// </summary>
 public static class ImageRenderer
 {
-    public static readonly SKColor OverlayColour = new(0xFF, 0xD4, 0x00);
-    public static readonly SKColor HighlightColour = new(0x38, 0xBD, 0xF8);
+    public static readonly SKColor OverlayColour = new(OverlayColors.Measurement);
+    public static readonly SKColor HighlightColour = new(OverlayColors.Selection);
 
     /// <summary>Premultiplied BGRA, 4 bytes per pixel. Colour frames ignore the window.</summary>
     public static byte[] ToBgra(ImageFrame f, WindowLevel wl, bool invert)

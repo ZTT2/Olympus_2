@@ -52,6 +52,13 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
+    <!-- FormLabel: label stacked above a control that has no ControlAssist.Label (matches ShadUI's label) -->
+    <Style Selector=":is(TextBlock).FormLabel">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
     <Style Selector=":is(TextBlock).FieldValue">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -219,6 +226,19 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- SubTabs: underline tabs for a TabControl nested inside another TabControl, so the two strips differ -->
+    <Style Selector="TabControl.SubTabs TabItem">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="TabControl.SubTabs TabItem:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
     <!-- Search / filter icon inside a filter box -->
     <Style Selector="LucideIcon.FilterIcon">
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
@@ -356,7 +376,22 @@
          GhostColor, which several themes make the same as the sidebar background (Nord, Aurora and Synthwave
          Light), so the highlight vanished; SelectionColor is visible in every theme. -->
     <Style Selector="shadUi|SidebarItem:checked /template/ Border#PART_BorderContainer">
-        <Setter Property="Background" Value="{DynamicResource SelectionColor}" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+    </Style>
+    <Style Selector="shadUi|SidebarItem:checked">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Sidebar icons: muted, ForegroundColor on hover, AccentColor on the current page -->
+    <Style Selector="shadUi|SidebarItem Viewbox > LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+    <Style Selector="shadUi|SidebarItem:pointerover Viewbox > LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="shadUi|SidebarItem:checked Viewbox > LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
     </Style>
     <Style Selector="LucideIcon.SidebarGroupChevron">
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />

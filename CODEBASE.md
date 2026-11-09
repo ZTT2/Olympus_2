@@ -652,7 +652,7 @@ D22, D28–D30 in `architecture.md`.
 | `FrameCache`, `LatestOnly<T>` | Decoding off the UI thread, two at a time, 40 MB per pane, evicting the frames farthest from the one shown; stale loads are dropped. |
 | `DicomViewerViewModel` (+ `.Panels`, `.Sync`) | Import, series list with thumbnails, skipped files, tools, Measurements/Profile/Header tabs, 1/2/4 panes, slice/W-L/zoom sync, mirrored ROIs with Δ mean, PNG export. |
 | `ViewerPaneViewModel` (+ `.Annotations`) | One pane: slice, window, zoom/pan, cine, annotations; `NearestSliceTo` for sync by position. |
-| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). |
+| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). Overlay colors, under-strokes and the label box come from `OverlayPalette` (theme-independent); the measurement and selection ARGB values live in `Services/Imaging/OverlayColors`, shared with the PNG export. |
 
 While a slice decodes, the pane keeps the previous image dimmed with "Loading slice…", hides the measurements and refuses new ones (`ViewerPaneViewModel.IsFrameCurrent`); when the frame arrives every annotation of that slice is measured on it and mirrors' Δ are refreshed. Loads far from the slice shown are skipped (`FrameCache`), compressed multi-frame objects decode only the frame asked for, ROI statistics are computed when drawing or moving ends, and the Header tab reads the file 150 ms after scrolling stops.
 
@@ -1196,10 +1196,11 @@ Test kinds:
 * **Compiled bindings**: every view and data template declares `x:DataType`.
 * **Styling**: colours and sizes come from `Styles/Theme.axaml` resources (`ForegroundColor`, `MutedColor`, `SpaceMd` …) and shared classes in `Styles/Controls.axaml` (`Panel`, `PanelHeader`, `GroupLabel`, `FieldLabel`, `Hint`, `IconButton`, `ButtonContent` …).
 * **Shared classes** (`Styles/Controls.axaml`; use these instead of local copies):
-  * Text roles (match `SelectableTextBlock` too): `PageTitle`, `Title`, `SectionTitle`, `PanelTitle`, `GroupLabel`, `Body`, `Secondary`, `FieldLabel`, `FieldValue` (+ `.Empty`), `StatValue`, `TileValue`, `ItemTitle`, `PanelIntro`, `ErrorText`, `Hint`.
+  * Text roles (match `SelectableTextBlock` too): `PageTitle`, `Title`, `SectionTitle`, `PanelTitle`, `GroupLabel`, `Body`, `Secondary`, `FieldLabel`, `FieldValue` (+ `.Empty`), `StatValue`, `TileValue`, `ItemTitle`, `PanelIntro`, `ErrorText`, `Hint`, `FormLabel` (label stacked above a control without `ControlAssist.Label`).
   * Surfaces: `Panel`, `PanelHeader`, `Callout` (+ `.Warning`), `StackPanel.EmptyState` (icon, text, action), `HDivider` (+ `.Subtle`), `VDivider`; `Grid.MetricRow`, `Grid.CountRow`.
   * `Border.StatusBadge` + `.Pass` / `.Fail` / `.Warning` / `.Pending` / `.Neutral` / `.Accent`: a pill with a `TextBlock` and an optional `LucideIcon` (12 px; CircleCheck, CircleX, TriangleAlert, Clock) in a horizontal `StackPanel`. `Border.Avatar`, `LucideIcon.FilterIcon`.
-  * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth`, `SidePanelWidth`, `InspectorWidth`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
+  * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth`, `SidePanelWidth`, `InspectorWidth`, `FieldCellPadding`, `OverlayMargin`, `OverlayPadding`, `FlyoutWidthSm`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
+  * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth` (220), `InsetRowPadding`, `SidePanelWidth`, `InspectorWidth`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
 * **Label case**: buttons and tabs use Title Case ("Save Profile", "New Test"); field labels use sentence case ("Serial number").
 * **Writes are guarded**: every manager method that changes data calls `ClientAccess.EnsureCanEdit()`.
 * **Portable paths** for anything under `Assets`; never store absolute paths for copied files.
