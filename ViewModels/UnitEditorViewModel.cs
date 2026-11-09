@@ -239,7 +239,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         if (!_referenceModelsLoaded)
         {
             // Without the reference models an older unit would be saved unlinked from its model.
-            ValidationMessage = ReadFailedMessage();
+            ValidationMessage = "Could not load reference models, so the unit was not saved. Close this dialog and open it again.";
             return;
         }
 

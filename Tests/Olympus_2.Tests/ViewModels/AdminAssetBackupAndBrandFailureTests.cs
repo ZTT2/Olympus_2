@@ -38,6 +38,8 @@ public class AdminAssetBackupAndBrandFailureTests
             Assert.Equal(string.Empty, page.BrandName);
 
             db.RenameTable("PracticeBrand_x", "PracticeBrand");
+            page.SavePracticeBrandCommand.Execute(null);   // a blank form after a failed read must not overwrite the stored brand
+            Assert.Equal("Provident Physics", PracticeBrandManager.Get().Name);
             page.Loading.RetryCommand.Execute(null);
 
             Assert.False(page.Loading.HasError);

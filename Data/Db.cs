@@ -11,7 +11,6 @@ namespace Olympus_2.Data;
 /// </summary>
 public static class Db
 {
-    /// <summary>An open connection to the current database (dispose it).</summary>
     /// <summary>How long a write waits for another connection to finish before failing (milliseconds).</summary>
     public const int BusyTimeoutMs = 5000;
 

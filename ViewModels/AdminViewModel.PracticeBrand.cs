@@ -64,8 +64,12 @@ public partial class AdminViewModel : IDisposable
                 BrandLine2 = data.Brand.ContactLines.ElementAtOrDefault(1) ?? string.Empty;
                 BrandLine3 = data.Brand.ContactLines.ElementAtOrDefault(2) ?? string.Empty;
                 ShowLogo(data.Logo);
+                _brandLoaded = true;
             });
     }
+
+    // The form shows the stored brand only once its read has worked; saving before that would write a blank brand over it.
+    private bool _brandLoaded;
 
     /// <summary>Shows the logo from its bytes: assign the new bitmap, raise the change, then dispose the old one.</summary>
     private void ShowLogo(byte[]? png)
@@ -90,6 +94,12 @@ public partial class AdminViewModel : IDisposable
     [RelayCommand]
     private void SavePracticeBrand()
     {
+        if (!_brandLoaded)
+        {
+            NotifyUser("Practice brand", "The practice brand could not be loaded, so it was not saved. Use Retry first.", success: false);
+            return;
+        }
+
         _ = Try("Practice brand", () => PracticeBrandManager.Save(BrandName, BrandLines()),
             "Practice brand saved", "Could not save the practice brand.");
     }
