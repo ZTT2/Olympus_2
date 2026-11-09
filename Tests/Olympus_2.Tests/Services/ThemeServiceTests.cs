@@ -125,6 +125,38 @@ public class ThemeServiceTests
         }
     }
 
+    private static double Luminance(Color c)
+    {
+        static double Channel(byte v)
+        {
+            var s = v / 255.0;
+            return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
+
+        return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+    }
+
+    private static double Contrast(Color a, Color b)
+    {
+        var (hi, lo) = (Math.Max(Luminance(a), Luminance(b)), Math.Min(Luminance(a), Luminance(b)));
+        return (hi + 0.05) / (lo + 0.05);
+    }
+
+    [AvaloniaFact]
+    public void Strip_tab_text_has_enough_contrast_in_every_theme()
+    {
+        var app = Application.Current!;
+        foreach (var name in BuiltIn)
+        {
+            var theme = ThemeService.Find(name)!;
+            var resources = ThemeService.Build(app, theme, theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark);
+            Color Of(string key) => ((ISolidColorBrush)resources[key]!).Color;
+
+            Assert.True(Contrast(Of("ForegroundColor"), Of("CardBackgroundColor")) >= 4.5, $"{name}: selected tab text");
+            Assert.True(Contrast(Of("ForegroundLeadColor"), Of("SurfaceInsetColor")) >= 4.5, $"{name}: unselected tab text");
+        }
+    }
+
     [AvaloniaFact]
     public void Applying_a_nord_theme_replaces_the_palette_and_switching_back_restores_it()
     {

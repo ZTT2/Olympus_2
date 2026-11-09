@@ -15,25 +15,40 @@ namespace Olympus_2.Views;
 
 public partial class DicomViewerView : UserControl
 {
-    /// <summary>The left press on a series row, kept until the pointer moves past the drag threshold (or is released).</summary>
-    private PointerPressedEventArgs? _seriesPress;
-    private Point _seriesPressAt;
-    private ImportedSeriesItem? _seriesPressItem;
-
     public DicomViewerView()
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnAnyPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        DragDrop.SetAllowDrop(this, true);
-        AddHandler(DragDrop.DragOverEvent, OnDragOver);
-        AddHandler(DragDrop.DropEvent, OnDrop);
-        SeriesList.AddHandler(PointerPressedEvent, OnSeriesPointerPressed, RoutingStrategies.Tunnel);
-        SeriesList.AddHandler(PointerMovedEvent, OnSeriesPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
-        SeriesList.AddHandler(PointerReleasedEvent, OnSeriesPointerEnded, RoutingStrategies.Tunnel, handledEventsToo: true);
-        SeriesList.AddHandler(InputElement.PointerCaptureLostEvent, OnSeriesPointerEnded, RoutingStrategies.Direct);
+        ViewerFileDrop.Attach(this, () => Vm);
         // The expanded width follows the page's size; the mode change is handled in OnViewModelPropertyChanged.
         PageBody.SizeChanged += (_, _) => UpdateSidePanelWidth();
+        // The status line takes the room right of the ribbon tabs: it follows the ribbon's size and its tabs.
+        Ribbon.LayoutUpdated += (_, _) => UpdateStatusLineWidth();
+    }
+
+    private const double StatusLineMinWidth = 60;
+    private const double StatusLineMaxWidth = 480;
+    private const double StatusLineGap = 8;
+
+    /// <summary>
+    /// Limits the status line to the space between the last visible ribbon tab header and the hide-ribbon button, so it
+    /// never covers or blocks a tab header; with less than 60 px left it is hidden. Its tooltip keeps the full text.
+    /// </summary>
+    internal void UpdateStatusLineWidth()
+    {
+        double tabsRight = 0;
+        foreach (var tab in Ribbon.GetVisualDescendants().OfType<TabItem>())
+        {
+            if (!tab.IsVisible || tab.Bounds.Width <= 0) continue;
+            if (tab.TranslatePoint(new Point(tab.Bounds.Width, 0), Ribbon) is { } p) tabsRight = Math.Max(tabsRight, p.X);
+        }
+        // The margin right of the line is the hide-ribbon button.
+        var available = Ribbon.Bounds.Width - tabsRight - StatusLine.Margin.Right - StatusLineGap;
+        var visible = available >= StatusLineMinWidth;
+        var maxWidth = visible ? Math.Min(StatusLineMaxWidth, available) : StatusLineMaxWidth;
+        if (StatusLine.IsVisible != visible) StatusLine.IsVisible = visible;
+        if (Math.Abs(StatusLine.MaxWidth - maxWidth) > 0.5) StatusLine.MaxWidth = maxWidth;
     }
 
     /// <summary>Clicking a ribbon tab while the ribbon is hidden shows it again (also when the tab is already selected).</summary>
@@ -156,58 +171,7 @@ public partial class DicomViewerView : UserControl
         if (SidePanelHost.Width != width) SidePanelHost.Width = width;
     }
 
-    /// <summary>
-    /// A left press on a series row is remembered but not handled, so selection and double-click work as before. Once
-    /// the pointer has moved past <see cref="DragThreshold"/>, the row starts a series drag onto a pane.
-    /// </summary>
-    private void OnSeriesPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        ClearSeriesPress();
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is not ImportedSeriesItem item) return;
-        _seriesPress = e;
-        _seriesPressAt = e.GetPosition(this);
-        _seriesPressItem = item;
-    }
-
-    private async void OnSeriesPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_seriesPress is not { } press || _seriesPressItem is not { } item) return;
-        if (!DragThreshold.Exceeded(_seriesPressAt, e.GetPosition(this))) return;
-        ClearSeriesPress();
-        await DragDrop.DoDragDropAsync(press, SeriesDrag.Create(item), DragDropEffects.Copy);
-    }
-
-    private void OnSeriesPointerEnded(object? sender, RoutedEventArgs e) => ClearSeriesPress();
-
-    private void ClearSeriesPress()
-    {
-        _seriesPress = null;
-        _seriesPressItem = null;
-    }
-
-    /// <summary>A series drag is left to the pane under the pointer; file drags are copied only when they carry files.</summary>
-    private static void OnDragOver(object? sender, DragEventArgs e)
-    {
-        if (SeriesDrag.TryGet(e.DataTransfer) is not null) return;
-        e.DragEffects = e.DataTransfer.TryGetFiles() is { Length: > 0 } ? DragDropEffects.Copy : DragDropEffects.None;
-    }
-
-    /// <summary>Files or folders dropped anywhere on the page are imported; a series drop is handled by its pane.</summary>
-    private async void OnDrop(object? sender, DragEventArgs e)
-    {
-        if (Vm is not { } vm || SeriesDrag.TryGet(e.DataTransfer) is not null) return;
-        if (e.DataTransfer.TryGetFiles() is not { Length: > 0 } items) return;
-        e.Handled = true;
-        await vm.ImportDroppedAsync(items.Select(i => i.TryGetLocalPath()).OfType<string>());
-    }
-
     private DicomViewerViewModel? Vm => DataContext as DicomViewerViewModel;
-
-    private void OnSeriesDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (Vm?.SelectedSeries is { } item) Vm.OpenInPane(item);
-    }
 
     /// <summary>Any click on a pane (any button) makes it the active pane.</summary>
     private void OnAnyPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -232,6 +196,7 @@ public partial class DicomViewerView : UserControl
             case Key.PageUp: pane.Step(-10); break;
             case Key.PageDown: pane.Step(10); break;
             case Key.Space: pane.ToggleCine(); break;
+            case Key.T: vm.ShowImageText = !vm.ShowImageText; break;
             case Key.Escape: vm.Tool = ViewerTool.Pointer; break;
             case Key.Delete or Key.Back: pane.DeleteSelected(); break;
             case >= Key.D1 and <= Key.D6: pane.ApplyPreset(e.Key - Key.D0); break;

@@ -85,4 +85,74 @@ public static class ImageGeometry
         var axis = Math.Abs(n[0]) > 0.8 ? "x" : Math.Abs(n[1]) > 0.8 ? "y" : Math.Abs(n[2]) > 0.8 ? "z" : "pos";
         return $"{axis} = {position.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)} mm";
     }
+
+    private static readonly string[] PositiveAxisLetters = { "L", "P", "H" };
+    private static readonly string[] NegativeAxisLetters = { "R", "A", "F" };
+
+    /// <summary>
+    /// The letters for the four edges of an image. The right edge comes from the first three image orientation values
+    /// and the bottom edge from the last three; without image orientation, the patient orientation text (for example
+    /// "L\F") gives the right and bottom edges. Returns null when the direction cannot be read.
+    /// </summary>
+    public static EdgeLetters? EdgeLettersOf(double[]? orientation, string? patientOrientation)
+    {
+        if (orientation is { Length: 6 })
+        {
+            var right = AxisLetters(orientation[0], orientation[1], orientation[2]);
+            var bottom = AxisLetters(orientation[3], orientation[4], orientation[5]);
+            if (right is null || bottom is null) return null;
+            return new EdgeLetters(Opposite(right), right, Opposite(bottom), bottom);
+        }
+
+        if (patientOrientation is null) return null;
+        var parts = patientOrientation.Split('\\');
+        if (parts.Length != 2) return null;
+        var patientRight = PatientLetters(parts[0]);
+        var patientBottom = PatientLetters(parts[1]);
+        if (patientRight is null || patientBottom is null) return null;
+        return new EdgeLetters(Opposite(patientRight), patientRight, Opposite(patientBottom), patientBottom);
+    }
+
+    /// <summary>The letters for one direction vector: the largest component first, then the second when it is at least 0.5.</summary>
+    private static string? AxisLetters(double x, double y, double z)
+    {
+        if (double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z)) return null;
+        var v = new[] { x, y, z };
+        var first = 0;
+        for (var i = 1; i < 3; i++)
+            if (Math.Abs(v[i]) > Math.Abs(v[first])) first = i;
+        if (v[first] == 0) return null;
+
+        var letters = AxisLetter(first, v[first]);
+        var second = first == 0 ? 1 : 0;
+        for (var i = 0; i < 3; i++)
+            if (i != first && Math.Abs(v[i]) > Math.Abs(v[second])) second = i;
+        if (Math.Abs(v[second]) >= 0.5) letters += AxisLetter(second, v[second]);
+        return letters;
+    }
+
+    private static string AxisLetter(int axis, double value) =>
+        value > 0 ? PositiveAxisLetters[axis] : NegativeAxisLetters[axis];
+
+    /// <summary>Replaces each letter by its opposite (L and R, A and P, H and F).</summary>
+    private static string Opposite(string letters)
+    {
+        var chars = letters.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+            chars[i] = chars[i] switch
+            {
+                'L' => 'R', 'R' => 'L', 'A' => 'P', 'P' => 'A', 'H' => 'F', 'F' => 'H', _ => chars[i],
+            };
+        return new string(chars);
+    }
+
+    /// <summary>One part of a patient orientation string, trimmed and upper-cased; null when empty or not made of L, R, A, P, H, F.</summary>
+    private static string? PatientLetters(string part)
+    {
+        var text = part.Trim().ToUpperInvariant();
+        if (text.Length == 0) return null;
+        foreach (var c in text)
+            if ("LRAPHF".IndexOf(c) < 0) return null;
+        return text;
+    }
 }

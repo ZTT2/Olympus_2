@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Views.ViewerHeaderTab">
+
+    <UserControl.Styles>
+        <!-- The selected tag shows its whole value, wrapped, on a second line. -->
+        <Style Selector="ListBox#TagRows > ListBoxItem:selected SelectableTextBlock.FullValue">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- One compact line per tag -->
+        <Style Selector="ListBox#TagRows > ListBoxItem">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The side panel's Header tab: the header summary of the slice shown, or the tag list. The page's data context flows in. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
+            <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
+            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                       Text="{Binding HeaderCountText}" IsVisible="{Binding IsTagListShown}" />
+        </Grid>
+
+        <!-- Header summary -->
+        <Panel x:Name="SummaryView" Grid.Row="1" IsVisible="{Binding !IsTagListShown}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasHeaderSummary}">
+                <ItemsControl ItemsSource="{Binding HeaderSummary}" Grid.IsSharedSizeScope="True"
+                              Margin="{DynamicResource PanelPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dicom:HeaderSummarySection">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,0,0,8">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="dicom:HeaderSummaryRow">
+                                            <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SummaryLabel" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Classes="Secondary" Text="{Binding Label}" VerticalAlignment="Top" />
+                                                <SelectableTextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
+                                                <Border Grid.Column="2" Classes="StatusBadge Warning" VerticalAlignment="Top"
+                                                        IsVisible="{Binding IsWarning}">
+                                                    <TextBlock Text="Check" />
+                                                </Border>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasHeaderSummary}">
+                <LucideIcon Kind="FileText" />
+                <TextBlock Text="No header to show" />
+                <TextBlock Classes="Hint" Text="Open an image." />
+            </StackPanel>
+        </Panel>
+
+        <!-- Tag list -->
+        <Panel x:Name="TagList" Grid.Row="1" IsVisible="{Binding IsTagListShown}">
+            <ListBox x:Name="TagRows" ItemsSource="{Binding HeaderItems}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.DataTemplates>
+                    <DataTemplate DataType="vm:HeaderGroupItem">
+                        <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).ToggleHeaderGroupCommand}"
+                                CommandParameter="{Binding}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Panel VerticalAlignment="Center">
+                                    <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}" />
+                                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
+                                </Panel>
+                                <TextBlock Grid.Column="1" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}" />
+                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Count}" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:HeaderTagItem">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}"
+                                    Margin="{Binding Row.Depth, Converter={x:Static views:ViewerHeaderTab.DepthIndent}}">
+                            <Grid ColumnDefinitions="Auto,Auto,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Panel Width="24">
+                                    <Button Classes="Ghost IconButton" IsVisible="{Binding Row.IsSequence}"
+                                            ToolTip.Tip="Show or hide the items of this sequence"
+                                            Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).ToggleHeaderSequenceCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Panel>
+                                            <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}" />
+                                            <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
+                                        </Panel>
+                                    </Button>
+                                </Panel>
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                           FontFamily="Cascadia Mono, Consolas, Menlo, monospace" Text="{Binding Row.Tag}" />
+                                <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Row.Name}" ToolTip.Tip="{Binding Row.Name}"
+                                           Classes.Hint="{Binding Row.IsUnnamed}" />
+                                <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Text="{Binding Row.Value}"
+                                           Classes.Hint="{Binding Row.IsBinary}"
+                                           ToolTip.Tip="{Binding Row.Value}" />
+                            </Grid>
+                            <SelectableTextBlock Classes="Secondary FullValue" TextWrapping="Wrap" Text="{Binding Row.Value}"
+                                                 IsVisible="False" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
+            <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
+                <LucideIcon Kind="FileText" />
+                <TextBlock Text="No header tags to show" />
+                <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
+            </StackPanel>
+        </Panel>
+
+        <!-- Pinned footer -->
+        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
+                Padding="{DynamicResource PanelPadding}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button x:Name="CopySummaryButton" Classes="Ghost" Click="OnCopySummaryClick"
+                        IsVisible="{Binding !IsTagListShown}">
+                    <StackPanel Classes="ButtonContent" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Copy summary" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="ShowAllTagsButton" Classes="Outline" Command="{Binding ToggleAllTagsCommand}"
+                            IsVisible="{Binding !IsTagListShown}" Content="Show all tags" />
+                    <Button x:Name="BackToSummaryButton" Classes="Outline" Command="{Binding ToggleAllTagsCommand}"
+                            IsVisible="{Binding ShowAllTags}" Content="Back to summary" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

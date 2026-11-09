@@ -286,12 +286,16 @@
                         HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
                         VerticalAlignment="{TemplateBinding VerticalAlignment}">
                     <DockPanel>
-                        <ScrollViewer DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                                      HorizontalScrollBarVisibility="Auto"
-                                      VerticalScrollBarVisibility="Disabled">
-                            <ItemsPresenter Name="PART_ItemsPresenter"
-                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
-                        </ScrollViewer>
+                        <Panel DockPanel.Dock="{TemplateBinding TabStripPlacement}">
+                            <Border Background="{DynamicResource SurfaceInsetColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="0,0,0,1" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled">
+                                <ItemsPresenter Name="PART_ItemsPresenter"
+                                                ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            </ScrollViewer>
+                        </Panel>
                         <Panel ClipToBounds="True">
                             <ContentPresenter Name="PART_SelectedContentHost2"
                                               Margin="{TemplateBinding Padding}"
@@ -307,6 +311,50 @@
                 </Border>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <!-- Strip tabs: an inset strip; the selected tab takes the card's background and joins the content below -->
+    <Style Selector="TabControl.Strip TabItem">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <!-- The lead colour, not the muted one: muted text on the inset strip is below 4.5:1 in the Light theme -->
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_TabSides"
+                        BorderBrush="Transparent"
+                        BorderThickness="1,0,1,0"
+                        Background="Transparent">
+                    <Border Name="PART_TabBorder"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="0,2,0,0"
+                            Padding="{DynamicResource InsetRowPadding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabControl.Strip TabItem:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="TabControl.Strip TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="TabControl.Strip TabItem:selected /template/ Border#PART_TabBorder">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+    <Style Selector="TabControl.Strip TabItem:selected /template/ Border#PART_TabSides">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    </Style>
+    <Style Selector="TabControl.Strip TabItem:focus-visible /template/ Border#PART_TabSides">
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
     </Style>
 
     <!-- ===== DICOM Viewer ribbon ===== -->

@@ -165,6 +165,8 @@ public class MeasurementToolTests
         using var vm = new DicomViewerViewModel();
         await vm.ImportPathsAsync(new[] { t.Path });
         await vm.ActivePane.LoadTask;
+        vm.SelectedSideTab = SidePanelTab.Header;
+        vm.ShowAllTags = true;
         await vm.HeaderTask;
         Assert.NotEmpty(vm.HeaderRows);
         vm.HeaderFilter = "0018,0060";

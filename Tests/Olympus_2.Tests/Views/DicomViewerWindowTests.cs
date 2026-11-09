@@ -74,8 +74,13 @@ public class DicomViewerWindowTests
             Assert.NotNull(side);
             Assert.Same(panel, side.SidePanel);
             Assert.False(view.FindControl<Border>("SidePanelHost")!.IsVisible);
+            // The series list is in the side panel's Series tab, so it moves to the window with the panel.
+            var seriesTab = panel.GetVisualDescendants().OfType<ViewerSeriesTab>().Single();
+            Assert.NotNull(seriesTab.FindControl<ListBox>("SeriesList"));
+            Assert.Same(side, seriesTab.FindAncestorOfType<ViewerSidePanelWindow>());
+            Assert.EndsWith("Side panel", side.Title);
 
-            side.Close();                                         // the window's X
+            side.Close();                                        // the window's X
             Assert.Null(view.SidePanelWindow);
             Assert.Equal(SidePanelMode.Docked, vm.SidePanelMode);
             Assert.Same(panel, view.FindControl<Border>("SidePanelHost")!.Child);

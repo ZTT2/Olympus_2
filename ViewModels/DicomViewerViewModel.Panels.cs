@@ -25,9 +25,6 @@ public sealed record ToolOption(ViewerTool Tool, string Label, string Tip, Lucid
 // Ribbon tools, the side panel's Measurements, Profile and Header tabs.
 public sealed partial class DicomViewerViewModel
 {
-    private List<DicomTagRow> _allHeaderRows = new();
-    private string? _headerPath;
-
     public IReadOnlyList<ToolOption> ToolOptions { get; } = new[]
     {
         new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements (Esc)", LucideIconKind.MousePointer2),
@@ -58,16 +55,38 @@ public sealed partial class DicomViewerViewModel
     /// <summary>Choosing a tab while the ribbon is hidden shows it again.</summary>
     partial void OnSelectedRibbonTabChanged(int value) => IsRibbonMinimised = false;
 
+    /// <summary>True when image text is drawn over the panes (corner text, measurement labels, orientation letters, scale bar).</summary>
+    [ObservableProperty] private bool _showImageText = true;
+
+    [RelayCommand]
+    private void ToggleImageText() => ShowImageText = !ShowImageText;
+
     [RelayCommand]
     private void ToggleRibbon() => IsRibbonMinimised = !IsRibbonMinimised;
 
-    public ObservableCollection<DicomTagRow> HeaderRows { get; } = new();
-    public bool HasNoHeaderRows => HeaderRows.Count == 0;
+    /// <summary>
+    /// The side panel's selected tab. A viewer window has no Series tab, so choosing Series there selects
+    /// Measurements instead.
+    /// </summary>
+    [ObservableProperty] private SidePanelTab _selectedSideTab = SidePanelTab.Series;
 
-    [ObservableProperty] private string _headerFilter = string.Empty;
+    /// <summary>The selected side panel tab as its position in the tab strip (Series 0, Measurements 1, Profile 2, Header 3).</summary>
+    public int SelectedSideTabIndex
+    {
+        get => (int)SelectedSideTab;
+        set { if (value >= 0 && value <= 3) SelectedSideTab = (SidePanelTab)value; }
+    }
 
-    /// <summary>The side panel's selected tab: 0 Measurements, 1 Profile, 2 Header.</summary>
-    [ObservableProperty] private int _selectedSideTab;
+    partial void OnSelectedSideTabChanged(SidePanelTab value)
+    {
+        if (IsHosted && value == SidePanelTab.Series)
+        {
+            SelectedSideTab = SidePanelTab.Measurements;
+            return;
+        }
+        OnPropertyChanged(nameof(SelectedSideTabIndex));
+        HeaderViewChanged();
+    }
 
     /// <summary>Docked, expanded in place, or popped out into its own window.</summary>
     [ObservableProperty] private SidePanelMode _sidePanelMode = SidePanelMode.Docked;
@@ -102,7 +121,7 @@ public sealed partial class DicomViewerViewModel
 
     /// <summary>The side panel window's title: the active pane's series, then what the panel shows.</summary>
     public string SidePanelWindowTitle =>
-        ActivePane.HasSeries ? $"{ActivePane.Title} · Measurements and profile" : "Measurements and profile";
+        ActivePane.HasSeries ? $"{ActivePane.Title} · Side panel" : "Side panel";
 
     /// <summary>Moves the side panel into its own window.</summary>
     [RelayCommand]
@@ -121,12 +140,6 @@ public sealed partial class DicomViewerViewModel
         SidePanelMode = SidePanelMode.Docked;
         SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
     }
-
-    /// <summary>Reads a file's header rows (replaceable, e.g. to count reads).</summary>
-    public Func<string, IReadOnlyList<DicomTagRow>> HeaderReader { get; set; } = DicomFileReader.ReadTags;
-
-    /// <summary>The header read for the active pane's current slice.</summary>
-    public Task HeaderTask { get; private set; } = Task.CompletedTask;
 
     [ObservableProperty] private ISeries[] _profileSeries = Array.Empty<ISeries>();
     [ObservableProperty] private Axis[] _profileXAxes = Array.Empty<Axis>();
@@ -173,7 +186,8 @@ public sealed partial class DicomViewerViewModel
         if (!ReferenceEquals(sender, ActivePane)) return;
         switch (e.PropertyName)
         {
-            case nameof(ViewerPaneViewModel.SliceIndex):
+            // PositionText is set after SliceIndex (and after the frame decodes), so the summary follows both.
+            case nameof(ViewerPaneViewModel.SliceIndex) or nameof(ViewerPaneViewModel.PositionText):
                 RefreshHeader();
                 break;
             case nameof(ViewerPaneViewModel.Series):
@@ -210,73 +224,6 @@ public sealed partial class DicomViewerViewModel
 
     [RelayCommand]
     private void DeleteSelectedAnnotation() => ActivePane.DeleteSelected();
-
-    // ------------------------------------------------------------------ header
-
-    private System.Threading.CancellationTokenSource? _headerDelay;
-
-    /// <summary>Header reads wait until scrolling pauses (150 ms), so fast scrolling reads one file, not hundreds.</summary>
-    private void RefreshHeader()
-    {
-        var pane = ActivePane;
-        string? path = null;
-        if (pane.Series is { } s && pane.SliceCount > 0) path = s.FrameAt(Math.Clamp(pane.SliceIndex, 0, pane.SliceCount - 1)).Header.FilePath;
-        if (path == _headerPath) return;
-        _headerPath = path;
-        _headerDelay?.Cancel();
-        var cts = new System.Threading.CancellationTokenSource();
-        _headerDelay = cts;
-        HeaderTask = DelayedHeaderAsync(path, cts.Token);
-    }
-
-    private async Task DelayedHeaderAsync(string? path, System.Threading.CancellationToken ct)
-    {
-        try
-        {
-            await Task.Delay(150, ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        await LoadHeaderAsync(path);
-    }
-
-    private async Task LoadHeaderAsync(string? path)
-    {
-        List<DicomTagRow> rows;
-        if (path is null) rows = new List<DicomTagRow>();
-        else
-        {
-            try
-            {
-                var reader = HeaderReader;
-                rows = await Task.Run(() => reader(path).ToList());
-            }
-            catch (Exception e) when (e is FellowOakDicom.DicomException or System.IO.IOException or UnauthorizedAccessException)
-            {
-                LogService.Warn("Could not read the DICOM header.", e);
-                rows = new List<DicomTagRow> { new("", "Could not read the header", "", e.Message) };
-            }
-        }
-        if (path != _headerPath) return;
-        _allHeaderRows = rows;
-        ApplyHeaderFilter();
-    }
-
-    partial void OnHeaderFilterChanged(string value) => ApplyHeaderFilter();
-
-    private void ApplyHeaderFilter()
-    {
-        var f = HeaderFilter.Trim();
-        HeaderRows.Clear();
-        foreach (var r in _allHeaderRows)
-        {
-            if (f.Length == 0 || r.Tag.Contains(f, StringComparison.OrdinalIgnoreCase) || r.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
-                || r.Value.Contains(f, StringComparison.OrdinalIgnoreCase))
-                HeaderRows.Add(r);
-        }
-    }
 
     // ------------------------------------------------------------------ profile
 

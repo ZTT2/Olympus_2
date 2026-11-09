@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -41,7 +42,6 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string? _frameError;
     [ObservableProperty] private string _sliceText = string.Empty;
     [ObservableProperty] private string _positionText = string.Empty;
-    [ObservableProperty] private string _techniqueText = string.Empty;
     [ObservableProperty] private bool _isActive;
 
     /// <summary>Black-out rectangles drawn over the image (black-out editor); null elsewhere.</summary>
@@ -50,6 +50,64 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>True: the black-out rectangles are filled black after window/level; false: outlined only.</summary>
     [ObservableProperty] private bool _blackoutFill = true;
 
+    private ImageTextContent _imageText = new();
+
+    /// <summary>
+    /// The image text of this pane (corner text, orientation letters, scale): a new instance whenever one of its
+    /// inputs changes, and default content when no series is shown.
+    /// </summary>
+    public ImageTextContent ImageText
+    {
+        get => _imageText;
+        private set
+        {
+            _imageText = value;
+            OnPropertyChanged(nameof(ImageText));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        switch (e.PropertyName)
+        {
+            case nameof(Series): case nameof(SliceIndex): case nameof(SliceCount): case nameof(SliceText):
+            case nameof(PositionText): case nameof(Window): case nameof(Zoom): case nameof(IsKeyImage):
+            case nameof(SavedSeries): case nameof(Title): case nameof(Presets):
+                ImageText = BuildImageText();
+                break;
+        }
+    }
+
+    /// <summary>Builds the image text of the slice shown from the pane's current state.</summary>
+    private ImageTextContent BuildImageText()
+    {
+        if (Series is null || SliceCount < 1) return new ImageTextContent();
+        var image = Series.FrameAt(Math.Clamp(SliceIndex, 0, SliceCount - 1)).Header.Image;
+        var markers = new List<string>();
+        if (IsKeyImage) markers.Add("Key image");
+        if (SavedSeries?.IsBaseline == true) markers.Add("Baseline");
+        var technique = new List<string>();
+        if (image is not null)
+            foreach (var name in TechniqueFormat.CornerOrder)
+                if (image.Technique.TryGetValue(name, out var raw)) technique.Add(TechniqueFormat.Corner(name, raw));
+        return new ImageTextContent
+        {
+            Title = Title,
+            StudyDate = Series.StudyDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+            Markers = markers,
+            SliceCounter = SliceText,
+            WidestSliceCounter = $"{SliceCount} / {SliceCount}",
+            Position = PositionText,
+            Technique = technique,
+            Window = WindowText,
+            PresetName = Presets.FirstOrDefault(p => p.Value == Window)?.Name,
+            Zoom = "Zoom " + (Zoom * 100).ToString("0", CultureInfo.CurrentCulture) + " %",
+            Letters = image is null ? null : ImageGeometry.EdgeLettersOf(image.Orientation, image.PatientOrientation),
+            MmPerPixel = image?.ColumnSpacingMm,
+        };
+    }
     public int CineFps { get; set; } = 10;
 
     private double?[] _slicePositions = Array.Empty<double?>();
@@ -102,7 +160,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         set => SetWindow(new WindowLevel((double)value, Window.Width), notify: true);
     }
 
-    public string Title => Series is null ? "Drop DICOM files or folders here, or double-click a series in the list." : $"{Series.Modality} · {Series.Description}";
+    public string Title => Series is null ? "Drag a series here from the Series tab, or double-click it." : $"{Series.Modality} · {Series.Description}";
 
     public bool HasSeries => Series is not null;
 
@@ -172,7 +230,6 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         SliceText = $"{index + 1} / {SliceCount}";
         ShowAnnotationsOf(index);
         var header = Series.FrameAt(index).Header;
-        TechniqueText = header.Image is { } img ? string.Join(" · ", img.Technique.Select(kv => $"{kv.Key} {kv.Value}")) : string.Empty;
         if (_cache.TryGetCached(index, out var cached))
         {
             ApplyFrame(index, cached, null);

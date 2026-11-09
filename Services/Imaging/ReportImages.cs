@@ -81,9 +81,11 @@ public static class ReportImages
     private static ReportImage? Render(ImageSeries s, ImportedSeries series, SavedAnnotation key, IReadOnlyList<Annotation> shapes)
     {
         ImageFrame frame;
+        DicomHeader header;
         try
         {
-            var (header, index) = series.FrameAt(key.SliceIndex);
+            int index;
+            (header, index) = series.FrameAt(key.SliceIndex);
             frame = DicomPixelLoader.Load(header, index);
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or NotSupportedException
@@ -106,8 +108,17 @@ public static class ReportImages
         parts.AddRange(values);
         var caption = string.Join(" · ", parts);
 
-        var corners = new[] { s.ScanSetting, $"Slice {(key.SliceIndex + 1).ToString(c0)} / {series.FrameCount.ToString(c0)}", WindowText(window) };
-        var png = ImageRenderer.RenderPng(frame, window, false, shapes, corners, scale: 1);
+        var counter = $"Slice {(key.SliceIndex + 1).ToString(c0)} / {series.FrameCount.ToString(c0)}";
+        var content = new ImageTextContent
+        {
+            Title = s.ScanSetting,
+            SliceCounter = counter,
+            WidestSliceCounter = counter,
+            Window = WindowText(window),
+            Letters = ImageGeometry.EdgeLettersOf(header.Image?.Orientation, header.Image?.PatientOrientation),
+            MmPerPixel = header.Image?.ColumnSpacingMm,
+        };
+        var png = ImageRenderer.RenderPng(frame, window, false, shapes, content, scale: 1);
         return new ReportImage(CapWidth(png, MaxWidth), caption);
     }
 

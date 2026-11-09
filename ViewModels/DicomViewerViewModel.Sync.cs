@@ -104,6 +104,7 @@ public sealed partial class DicomViewerViewModel
 
     private void OnAnnotationCompleted(object? sender, Annotation a)
     {
+        if (ReferenceEquals(sender, ActivePane) && a.MirrorOf is null) SelectedSideTab = a.Kind == AnnotationKind.Profile ? SidePanelTab.Profile : SidePanelTab.Measurements;
         if (sender is not ViewerPaneViewModel source || !a.IsRoi || a.MirrorOf is not null || !SyncSlices || Panes.Count < 2) return;
         foreach (var target in Panes)
         {
@@ -202,9 +203,11 @@ public sealed partial class DicomViewerViewModel
     {
         var pane = ActivePane;
         if (pane.Frame is not { } frame) return null;
-        var corners = new[] { pane.Title, pane.SliceText + (pane.PositionText.Length > 0 ? "   " + pane.PositionText : ""), pane.WindowText };
-        return ImageRenderer.RenderPng(frame, pane.Window, pane.Invert, pane.Annotations.ToList(), corners, scale: 2);
+        return ImageRenderer.RenderPng(frame, pane.Window, pane.Invert, pane.Annotations.ToList(), ExportImageText(), scale: 2);
     }
+
+    /// <summary>The image text an exported PNG gets: the active pane's, without the zoom line; hidden when image text is switched off.</summary>
+    internal ImageTextContent ExportImageText() => ActivePane.ImageText with { Zoom = null, ShowText = ShowImageText };
 
     /// <summary>"CT_Head_12.png": modality, series description and slice number, safe for file names.</summary>
     public string SuggestedPngName()

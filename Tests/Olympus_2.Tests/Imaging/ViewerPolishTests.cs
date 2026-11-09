@@ -258,11 +258,11 @@ public class ViewerPolishTests
             var panel = view.GetVisualDescendants().OfType<ViewerSidePanelView>().Single();
             var tabs = panel.GetVisualDescendants().OfType<TabControl>().Single();
 
-            vm.SelectedSideTab = 1;
-            Assert.Equal(1, tabs.SelectedIndex);
+            vm.SelectedSideTab = SidePanelTab.Profile;
+            Assert.Equal(2, tabs.SelectedIndex);
 
-            tabs.SelectedIndex = 2;
-            Assert.Equal(2, vm.SelectedSideTab);
+            tabs.SelectedIndex = 3;
+            Assert.Equal(SidePanelTab.Header, vm.SelectedSideTab);
         }
         finally
         {
@@ -278,8 +278,9 @@ public class ViewerPolishTests
         var (window, view) = Show(vm);
         try
         {
-            view.Measure(new Avalonia.Size(1200, 800));
-            view.Arrange(new Avalonia.Rect(0, 0, 1200, 800));
+            // Wide enough that 45 % of the width the panes and the side panel share is more than the docked width.
+            view.Measure(new Avalonia.Size(1600, 800));
+            view.Arrange(new Avalonia.Rect(0, 0, 1600, 800));
             var host = view.FindControl<Border>("SidePanelHost")!;
             Assert.Equal(SidePanelLayout.Docked, host.Width);
 

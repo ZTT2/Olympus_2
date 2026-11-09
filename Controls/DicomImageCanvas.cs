@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
@@ -32,11 +33,18 @@ public partial class DicomImageCanvas : Control
     public static readonly StyledProperty<bool> IsDropTargetProperty =
         AvaloniaProperty.Register<DicomImageCanvas, bool>(nameof(IsDropTarget));
 
-    static DicomImageCanvas() =>
-        IsDropTargetProperty.Changed.AddClassHandler<DicomImageCanvas>((canvas, _) => canvas.InvalidateVisual());
+    /// <summary>True (the default) when the pane draws its image text; the black-out editor turns it off.</summary>
+    public static readonly StyledProperty<bool> ShowImageTextProperty =
+        AvaloniaProperty.Register<DicomImageCanvas, bool>(nameof(ShowImageText), true);
 
-    private static readonly IBrush CornerBrush = OverlayPalette.CornerText;
+    static DicomImageCanvas()
+    {
+        IsDropTargetProperty.Changed.AddClassHandler<DicomImageCanvas>((canvas, _) => canvas.InvalidateVisual());
+        ShowImageTextProperty.Changed.AddClassHandler<DicomImageCanvas>((canvas, _) => canvas.InvalidateVisual());
+    }
+
     private static readonly Typeface Face = new(FontFamily.Default);
+    private static readonly Typeface SemiboldFace = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
     private WriteableBitmap? _bitmap;
     private ImageFrame? _bitmapFrame;
@@ -64,6 +72,12 @@ public partial class DicomImageCanvas : Control
     {
         get => GetValue(ToolProperty);
         set => SetValue(ToolProperty, value);
+    }
+
+    public bool ShowImageText
+    {
+        get => GetValue(ShowImageTextProperty);
+        set => SetValue(ShowImageTextProperty, value);
     }
 
     public bool IsDropTarget
@@ -96,7 +110,7 @@ public partial class DicomImageCanvas : Control
             case nameof(ViewerPaneViewModel.Zoom) or nameof(ViewerPaneViewModel.PanX) or nameof(ViewerPaneViewModel.PanY)
                 or nameof(ViewerPaneViewModel.FrameError) or nameof(ViewerPaneViewModel.SliceText) or nameof(ViewerPaneViewModel.IsActive)
                 or nameof(ViewerPaneViewModel.Annotations) or nameof(ViewerPaneViewModel.IsFrameCurrent)
-                or nameof(ViewerPaneViewModel.BlackoutPreview) or nameof(ViewerPaneViewModel.BlackoutFill):
+                or nameof(ViewerPaneViewModel.ImageText) or nameof(ViewerPaneViewModel.BlackoutPreview) or nameof(ViewerPaneViewModel.BlackoutFill):
                 InvalidateVisual();
                 break;
         }
@@ -173,8 +187,10 @@ public partial class DicomImageCanvas : Control
         }
         else if (pane.Series is null)
         {
-            DrawCenteredMessage(context, "Drag a series here, or double-click it in the list.", OverlayPalette.HintText);
+            DrawCenteredMessage(context, "Drag a series here from the Series tab, or double-click it.", OverlayPalette.HintText);
         }
+
+        DrawImageText(context, pane);
 
         if (IsDropTarget)
         {
@@ -183,7 +199,6 @@ public partial class DicomImageCanvas : Control
             DrawCenteredMessage(context, "Drop to open here", OverlayPalette.CornerText);
         }
 
-        DrawCorners(context, pane);
         if (pane.IsActive)
             context.DrawRectangle(null, OverlayPalette.ActivePaneBorder, new Rect(Bounds.Size).Deflate(1));
     }
@@ -219,22 +234,95 @@ public partial class DicomImageCanvas : Control
         }
     }
 
-    private void DrawCorners(DrawingContext context, ViewerPaneViewModel pane)
+    private readonly Dictionary<(string, double, bool), (double, double)> _measureCache = new();
+
+    private (double Width, double Height) Measure(string text, double size, bool semibold)
     {
-        if (pane.Series is null) return;
-        DrawText(context, pane.Title, new Point(8, 6), CornerBrush, 12);
-        DrawText(context, pane.SliceText + (pane.PositionText.Length > 0 ? "   " + pane.PositionText : string.Empty), new Point(8, 24), CornerBrush, 12);
-        DrawText(context, pane.WindowText + $"   Zoom {(pane.Zoom * 100).ToString("0", CultureInfo.CurrentCulture)} %", new Point(8, Bounds.Height - 22), CornerBrush, 12);
-        if (pane.TechniqueText.Length > 0)
-            DrawText(context, pane.TechniqueText, new Point(8, Bounds.Height - 40), CornerBrush, 11);
+        var key = (text, size, semibold);
+        if (_measureCache.TryGetValue(key, out var hit)) return hit;
+        if (_measureCache.Count > 512) _measureCache.Clear();
+        var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, semibold ? SemiboldFace : Face, size, Brushes.White);
+        var size2 = (ft.Width, ft.Height);
+        _measureCache[key] = size2;
+        return size2;
     }
 
-    /// <summary>Corner text, on the label box so it reads over bright image areas.</summary>
-    private static void DrawText(DrawingContext context, string text, Point at, IBrush brush, double size)
+    /// <summary>The label requests of the annotations (in order, skipping those without a label) and the annotation of each.</summary>
+    private List<LabelRequest> BuildLabelRequests(ViewerPaneViewModel pane)
     {
-        var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, size, brush);
-        context.FillRectangle(OverlayPalette.LabelBackground, new Rect(at.X - 3, at.Y - 1, ft.Width + 6, ft.Height + 2), 3);
-        context.DrawText(ft, at);
+        var requests = new List<LabelRequest>();
+        if (!pane.IsFrameCurrent) return requests;
+        foreach (var a in pane.Annotations)
+        {
+            if (OverlayLayout.LabelRequestFor(a, p => { var s = ImageToScreen(p); return (s.X, s.Y); }) is { } request)
+                requests.Add(request);
+        }
+        return requests;
+    }
+
+    /// <summary>Draws the image text plan: corner text, orientation letters, the scale bar, then the measurement labels with their leaders.</summary>
+    private void DrawImageText(DrawingContext context, ViewerPaneViewModel pane)
+    {
+        if (pane.Series is null) return;
+        var requests = BuildLabelRequests(pane);
+        var plan = ImageTextLayout.Arrange(pane.ImageText with { ShowText = ShowImageText }, requests,
+            Bounds.Width, Bounds.Height, Scale, 1, Measure);
+
+        // Corner text, orientation letters and the scale bar first; then the leaders and labels of unselected
+        // annotations; the selected annotation's leader and label last, so nothing covers them.
+        DrawBlock(context, plan.TopLeft);
+        DrawBlock(context, plan.TopRight);
+        DrawBlock(context, plan.BottomLeft);
+        DrawBlock(context, plan.BottomRight);
+        foreach (var letter in plan.Letters) DrawBlock(context, letter);
+        if (plan.ScaleBar is { } bar)
+        {
+            var top = bar.Y - bar.TickHeight;
+            var bottom = bar.Y + bar.TickHeight;
+            foreach (var pen in new[] { OverlayPalette.ScaleBarUnderStroke, OverlayPalette.ScaleBar })
+            {
+                context.DrawLine(pen, new Point(bar.X1, bar.Y), new Point(bar.X2, bar.Y));
+                context.DrawLine(pen, new Point(bar.X1, top), new Point(bar.X1, bottom));
+                context.DrawLine(pen, new Point(bar.X2, top), new Point(bar.X2, bottom));
+            }
+        }
+        DrawBlock(context, plan.ScaleBarLabel);
+
+        foreach (var selected in new[] { false, true })
+        {
+            foreach (var leader in plan.Leaders)
+            {
+                if ((leader.Accent == TextAccent.Selection) != selected) continue;
+                var accent = selected ? OverlayPalette.SelectionAccent : OverlayPalette.MeasurementAccent;
+                var from = new Point(leader.X1, leader.Y1);
+                var to = new Point(leader.X2, leader.Y2);
+                context.DrawLine(OverlayPalette.LeaderUnderStroke, from, to);
+                context.DrawLine(new Pen(accent, 1), from, to);
+            }
+            // Each label request is for one annotation; the request says whether that annotation is the selected one.
+            for (var i = 0; i < plan.Labels.Count && i < requests.Count; i++)
+                if (requests[i].Selected == selected) DrawBlock(context, plan.Labels[i]);
+        }
+    }
+
+    /// <summary>One block of image text: its box, the accent edge when it has one, then its runs.</summary>
+    private static void DrawBlock(DrawingContext context, TextBlockPlan? block)
+    {
+        if (block is null) return;
+        var box = block.Box;
+        // Measurement labels (accented) have radius 3, corner blocks, letters and the scale label radius 4.
+        context.FillRectangle(OverlayPalette.LabelBackground, new Rect(box.X, box.Y, box.Width, box.Height), block.Accent == TextAccent.None ? 4 : 3);
+        if (block.Accent != TextAccent.None)
+        {
+            var accent = block.Accent == TextAccent.Selection ? OverlayPalette.SelectionAccent : OverlayPalette.MeasurementAccent;
+            context.FillRectangle(accent, new Rect(box.X, box.Y, 2, box.Height));
+        }
+        foreach (var run in block.Runs)
+        {
+            var ft = new FormattedText(run.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                run.Semibold ? SemiboldFace : Face, run.FontSize, run.Dim ? OverlayPalette.LabelDimText : OverlayPalette.LabelText);
+            context.DrawText(ft, new Point(run.X, run.Y));
+        }
     }
 
     /// <summary>A status or error message: wrapped to the pane width (minus 12 px each side), centered, on the label box.</summary>

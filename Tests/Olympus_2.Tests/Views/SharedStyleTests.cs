@@ -117,6 +117,82 @@ public class SharedStyleTests
         }
     }
 
+    private static TabControl StripTabs() => new()
+    {
+        Classes = { "Strip" },
+        Items =
+        {
+            new TabItem { Header = "One", Content = new TextBlock { Text = "a" } },
+            new TabItem { Header = "Two", Content = new TextBlock { Text = "b" } },
+            new TabItem { Header = "Three", Content = new TextBlock { Text = "c" } },
+        },
+        SelectedIndex = 0,
+    };
+
+    private static Border TabPart(TabItem item, string name) =>
+        item.GetVisualDescendants().OfType<Border>().Single(b => b.Name == name);
+
+    [AvaloniaFact]
+    public void Selected_strip_tab_joins_the_content()
+    {
+        var tabs = StripTabs();
+        var window = Show(new Border { Classes = { "Panel" }, Child = tabs });
+        try
+        {
+            var item = tabs.Items.OfType<TabItem>().First();
+            var inner = TabPart(item, "PART_TabBorder");
+            var sides = TabPart(item, "PART_TabSides");
+
+            Assert.Equal(Token(tabs, "CardBackgroundColor"), Colour(inner.Background));
+            Assert.Equal(Token(tabs, "PrimaryColor"), Colour(inner.BorderBrush));
+            Assert.Equal(new Thickness(0, 2, 0, 0), inner.BorderThickness);
+            Assert.Equal(Token(tabs, "BorderColor"), Colour(sides.BorderBrush));
+            Assert.Equal(new Thickness(1, 0, 1, 0), sides.BorderThickness);
+            Assert.Equal(Token(tabs, "ForegroundColor"), Colour(item.Foreground));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Unselected_strip_tab_is_muted()
+    {
+        var tabs = StripTabs();
+        var window = Show(new Border { Classes = { "Panel" }, Child = tabs });
+        try
+        {
+            var item = tabs.Items.OfType<TabItem>().Last();
+            var background = Colour(TabPart(item, "PART_TabBorder").Background);
+            Assert.True(background is null || background.Value.A == 0);
+            Assert.Equal(Token(tabs, "ForegroundLeadColor"), Colour(item.Foreground));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Strip_tabs_keep_their_width_when_the_selection_changes()
+    {
+        var tabs = StripTabs();
+        var window = Show(new Border { Classes = { "Panel" }, Child = tabs });
+        try
+        {
+            double[] Widths() => tabs.Items.OfType<TabItem>().Select(i => i.Bounds.Width).ToArray();
+            var before = Widths();
+            tabs.SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(before, Widths());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>
     ///     Eyeball check: set OLYMPUS_PAGE_PREVIEW to an output folder and run this test to save a .png of a
     ///     grid, a list and the main pages (with the demonstration data) in several themes. Does nothing otherwise.

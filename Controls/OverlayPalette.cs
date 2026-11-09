@@ -34,6 +34,33 @@ internal static class OverlayPalette
     /// <summary>Drawn under <see cref="Selection"/>.</summary>
     public static readonly IPen SelectionUnderStroke = new Pen(UnderStrokeBrush, 4);
 
+    /// <summary>Regular image text.</summary>
+    public static readonly IBrush LabelText = Brushes.White;
+
+    /// <summary>Secondary image text (white at 80 %).</summary>
+    public static readonly IBrush LabelDimText = new SolidColorBrush(Colors.White, 0.8);
+
+    /// <summary>Measurement lines drawn dashed (for example an unconfirmed or derived shape).</summary>
+    public static readonly IPen MeasurementDashed = new Pen(MeasurementBrush, 1.5, new DashStyle(new double[] { 4, 3 }, 0));
+
+    /// <summary>The selected annotation drawn dashed.</summary>
+    public static readonly IPen SelectionDashed = new Pen(SelectionBrush, 2, new DashStyle(new double[] { 4, 3 }, 0));
+
+    /// <summary>The measurement colour, for a label's left edge and leaders.</summary>
+    public static readonly IBrush MeasurementAccent = MeasurementBrush;
+
+    /// <summary>The selection colour, for a label's left edge and leaders.</summary>
+    public static readonly IBrush SelectionAccent = SelectionBrush;
+
+    /// <summary>The scale bar and its ticks.</summary>
+    public static readonly IPen ScaleBar = new Pen(Brushes.White, 1.5);
+
+    /// <summary>Drawn under <see cref="ScaleBar"/>.</summary>
+    public static readonly IPen ScaleBarUnderStroke = new Pen(UnderStrokeBrush, 3.5);
+
+    /// <summary>The under-stroke of a leader line.</summary>
+    public static readonly IPen LeaderUnderStroke = new Pen(UnderStrokeBrush, 2.5);
+
     /// <summary>The active pane's border; differs from <see cref="Selection"/> so the two never read as the same thing.</summary>
     public static readonly IPen ActivePaneBorder = new Pen(new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80)), 2);
 
