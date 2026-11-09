@@ -116,7 +116,7 @@
 
                 <!-- ================================ SETUP ================================ -->
                 <TabItem Header="Setup">
-                    <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}">
 
@@ -289,7 +289,7 @@
 
                 <!-- ============================= MEASUREMENTS ============================= -->
                 <TabItem Header="Measurements">
-                    <Grid Height="{DynamicResource EditorTabBodyHeight}" Margin="0,12,0,0" RowDefinitions="380,*" ColumnDefinitions="*,440"
+                    <Grid Height="{DynamicResource VerificationTabBodyHeight}" Margin="0,12,0,0" RowDefinitions="380,*" ColumnDefinitions="*,440"
                           RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}">
 
                         <!-- Floorplan with point markers -->
@@ -677,7 +677,7 @@
 
                 <!-- ================================ RESULTS ================================ -->
                 <TabItem Header="Results">
-                    <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
                             <Border Classes="PhotoFrame" Padding="16">
                                 <StackPanel Spacing="6">
