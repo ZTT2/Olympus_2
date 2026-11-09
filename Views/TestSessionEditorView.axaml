@@ -636,13 +636,6 @@
                          shadUi:ControlAssist.Label="Reason for amendment *"
                          PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
                          Text="{Binding AmendmentReason}" />
-                <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Classes="ErrorText"
-                               IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                    <TextBlock Classes="Hint" IsVisible="{Binding CanEdit}"
-                               Text="Enter: next reading · Ctrl+S: save draft · Ctrl+Enter: complete" />
-                </StackPanel>
-                <Button Grid.Row="1" Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
                 <Button Grid.Row="1" Grid.Column="0" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
