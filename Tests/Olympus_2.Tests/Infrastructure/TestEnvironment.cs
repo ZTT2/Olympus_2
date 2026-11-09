@@ -49,6 +49,9 @@ public static class TestEnvironment
         // (Each stored hash records its own count, so verification is unaffected.)
         PasswordHasher.Iterations = 1_000;
 
+        // A test database is thrown away, so a commit need not wait for the disk (SQLite's default does).
+        Db.TestConnectionPragma = "PRAGMA synchronous = OFF";
+
         var culture = CultureInfo.GetCultureInfo("en-US");
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
@@ -210,5 +213,12 @@ public sealed class TestDatabase : IDisposable
         GlobalConfig.dbLocation_test = _previous;
         SuiteSeeder.ResetState();
         SqliteConnection.ClearAllPools();
+        // About half a megabyte per test otherwise stays in the temp folder until the run ends (or for good,
+        // when a run is stopped).
+        foreach (var file in new[] { Path, Path + "-wal", Path + "-shm" })
+        {
+            try { File.Delete(file); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* removed with Root at exit */ }
+        }
     }
 }
