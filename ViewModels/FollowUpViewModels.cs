@@ -252,6 +252,8 @@ public partial class AuditLogViewModel : ViewModelBase
 
     [ObservableProperty] private string? _message;
 
+    public bool HasNoEntries => Entries.Count == 0;
+
     public string CountText => $"{Entries.Count} of the latest {_all.Count} changes";
 
     private void ApplyFilter()
@@ -265,6 +267,7 @@ public partial class AuditLogViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasNoEntries));
     }
 
     [RelayCommand]
