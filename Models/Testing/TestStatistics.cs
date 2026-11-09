@@ -36,6 +36,8 @@ public sealed record TestAverage(
     public string LatestText => Latest.Value is { } v ? TestFormat.Number(v, Decimals) : Latest.Status;
     public string LatestDate => Latest.Date.ToString("yyyy-MM-dd");
     public string LatestStatus => Latest.Status;
+    public bool LatestPassed => Latest.Status == TestStatus.Pass;
+    public bool LatestFailed => Latest.Status == TestStatus.Fail;
 }
 
 /// <summary>The yearly mean of one test.</summary>
