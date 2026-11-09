@@ -21,7 +21,7 @@
         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,16,0,0">
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="FILE" />
-                <Border Classes="PhotoFrame" Padding="{DynamicResource SpaceMd},{DynamicResource SpaceSm}">
+                <Border Classes="PhotoFrame" Padding="12,8">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <LucideIcon Grid.Column="0" Kind="FileText" Size="{DynamicResource IconSizeMd}"
                                     Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
