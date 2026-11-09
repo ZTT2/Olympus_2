@@ -35,8 +35,8 @@ public partial class ShieldingVerificationEditorViewModel
     public bool IsCheckSourceMethod => Method == VerificationMethods.CheckSource;
     public bool IsXRayMethod => Method == VerificationMethods.XRayBeam;
 
-    public ObservableCollection<TestInstrument> CheckSources { get; } = new();
-    public ObservableCollection<TestInstrument> Meters { get; } = new();
+    public BulkObservableCollection<TestInstrument> CheckSources { get; } = new();
+    public BulkObservableCollection<TestInstrument> Meters { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEditCheckSource))]
     private TestInstrument? _selectedCheckSource;

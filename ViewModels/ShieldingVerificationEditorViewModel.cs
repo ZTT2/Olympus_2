@@ -6,7 +6,6 @@ using System.Linq;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -148,7 +147,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
     // ------------------------------------------------------------------ measurements
 
-    public ObservableCollection<VerificationBarrierViewModel> Barriers { get; } = new();
+    public BulkObservableCollection<VerificationBarrierViewModel> Barriers { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelectedBarrier), nameof(CanAddPoint))]
     private VerificationBarrierViewModel? _selectedBarrier;
@@ -247,17 +246,16 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
     private void LoadInventory()
     {
-        try { _inventory = InstrumentManager.GetInstruments(); }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException) { _inventory = new List<TestInstrument>(); }
-
-        _suppressSelection = true;
-        CheckSources.Clear();
-        foreach (var source in _inventory.Where(i => i.IsCheckSource)) CheckSources.Add(source);
-        Meters.Clear();
-        foreach (var meter in _inventory.Where(i => i.Category is { } c && TestInstrument.ReadingCategories.Contains(c))) Meters.Add(meter);
-        SelectedCheckSource = CheckSources.FirstOrDefault(s => s.Id == _v.SourceInstrumentId);
-        SelectedMeter = Meters.FirstOrDefault(m => m.Id == _v.MeterInstrumentId);
-        _suppressSelection = false;
+        _ = Loading.Run("the instrument inventory", () => InstrumentManager.GetInstruments(), inventory =>
+        {
+            _inventory = inventory;
+            _suppressSelection = true;
+            CheckSources.ReplaceAll(_inventory.Where(i => i.IsCheckSource));
+            Meters.ReplaceAll(_inventory.Where(i => i.Category is { } c && TestInstrument.ReadingCategories.Contains(c)));
+            SelectedCheckSource = CheckSources.FirstOrDefault(s => s.Id == _v.SourceInstrumentId);
+            SelectedMeter = Meters.FirstOrDefault(m => m.Id == _v.MeterInstrumentId);
+            _suppressSelection = false;
+        });
     }
 
     private void Load(ShieldingVerification v)
@@ -296,14 +294,16 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
         var walls = Floorplan.Walls.Select(w => w.Id).ToHashSet();
         var keep = SelectedBarrier?.Key;
-        Barriers.Clear();
+        var rows = new List<VerificationBarrierViewModel>();
         foreach (var barrier in v.Barriers)
         {
             var row = new VerificationBarrierViewModel(barrier, walls.Contains(barrier.BarrierKey), _context);
             foreach (var point in v.PointsFor(barrier).OrderBy(p => p.SortOrder))
                 row.Points.Add(new VerificationPointViewModel(point, row, () => Changed(), () => IsReadOnly));
-            Barriers.Add(row);
+            rows.Add(row);
         }
+
+        Barriers.ReplaceAll(rows);
 
         SelectedBarrier = Barriers.FirstOrDefault(b => b.Key == keep) ?? Barriers.FirstOrDefault();
         SelectedPoint = null;
