@@ -208,8 +208,16 @@ public class FloorplanCanvas : Control
     {
         AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel | RoutingStrategies.Bubble,
             handledEventsToo: true);
-        // Redraw in the other palette when the app switches between dark and light.
-        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+        // Redraw when the app switches between dark and light.
+        ActualThemeVariantChanged += (_, _) => OnThemeChanged();
+    }
+
+    // Any theme change repaints, also one that keeps the variant (Dark to Nord Dark): see ThemeService.Changed,
+    // subscribed while attached.
+    private void OnThemeChanged()
+    {
+        _palette = null;
+        InvalidateVisual();
     }
 
     public FloorplanModel? Model
@@ -362,6 +370,7 @@ public class FloorplanCanvas : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        ThemeService.Changed -= OnThemeChanged;
         _tracker?.Dispose();
         _tracker = null;
     }
@@ -369,6 +378,8 @@ public class FloorplanCanvas : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ThemeService.Changed += OnThemeChanged;
+        OnThemeChanged();
         if (_tracker is null && Model is { } m)
         {
             _tracker = new FloorplanChangeTracker(m);
@@ -378,9 +389,10 @@ public class FloorplanCanvas : Control
 
     // ------------------------------------------------------------- rendering
 
-    /// <summary>Dark drawing on the dark theme; the light (print) colours on the light theme.</summary>
-    private FloorplanPalette Palette =>
-        ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? FloorplanPalette.Print : FloorplanPalette.Screen;
+    private FloorplanPalette? _palette;
+
+    /// <summary>The Screen palette read from the current theme's tokens; cached until the theme changes.</summary>
+    private FloorplanPalette Palette => _palette ??= FloorplanPalette.FromTheme(this);
 
     public override void Render(DrawingContext context)
     {
@@ -1134,7 +1146,7 @@ public readonly record struct FloorplanView(double Scale, Vector Offset, Size Si
     public Point ToWorld(Point s) => new((s.X - Offset.X) / Scale, (s.Y - Offset.Y) / Scale);
 }
 
-/// <summary>Colours for on-screen (dark) and exported (print-friendly) drawings.</summary>
+/// <summary>Colours for on-screen (from the theme, see <see cref="FromTheme" />) and exported (fixed, print-friendly) drawings.</summary>
 public sealed class FloorplanPalette
 {
     public required IBrush Background { get; init; }
@@ -1161,6 +1173,42 @@ public sealed class FloorplanPalette
 
     private static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
 
+    /// <summary>
+    ///     The on-screen palette from the theme tokens (Styles/Theme.axaml) of <paramref name="host" />'s theme variant.
+    ///     A token that cannot be found keeps its <see cref="Screen" /> colour.
+    /// </summary>
+    public static FloorplanPalette FromTheme(Control host)
+    {
+        IBrush Token(string key, IBrush fallback, double opacity = 1)
+        {
+            if (!host.TryFindResource(key, host.ActualThemeVariant, out var value) || value is not ISolidColorBrush brush)
+                return fallback;
+            return opacity >= 1 ? brush : new SolidColorBrush(brush.Color, brush.Opacity * opacity);
+        }
+
+        var s = Screen;
+        return new FloorplanPalette
+        {
+            Background = Token("SurfaceInsetColor", s.Background),
+            GridMinor = Token("BorderColor30", s.GridMinor),
+            GridMajor = Token("BorderColor60", s.GridMajor),
+            ZoneFill = Token("MutedColor", s.ZoneFill, 0.2),
+            ZoneFillControlled = Token("PrimaryColor10", s.ZoneFillControlled),
+            ZoneBorder = Token("OutlineColor", s.ZoneBorder),
+            Wall = Token("ForegroundLeadColor", s.Wall),
+            WallPrimary = Token("ForegroundColor", s.WallPrimary),
+            Text = Token("ForegroundColor", s.Text),
+            TextMuted = Token("MutedColor", s.TextMuted),
+            Accent = Token("PrimaryColor", s.Accent),
+            Source = Token("ForegroundColor", s.Source),
+            Distance = Token("MutedColor", s.Distance),
+            LabelBackground = Token("CardBackgroundColor", s.LabelBackground, 0.9),
+            SymbolStroke = Token("ForegroundLeadColor", s.SymbolStroke),
+            SymbolFill = Token("ForegroundColor", s.SymbolFill, 0.12)
+        };
+    }
+
+    /// <summary>Fixed dark colours: the fallback when a theme token is missing.</summary>
     public static readonly FloorplanPalette Screen = new()
     {
         Background = B("#FF101011"),
