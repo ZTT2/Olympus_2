@@ -1,4 +1,6 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
@@ -26,6 +28,26 @@ public class CalendarTests
         Name = name, StartAt = start, EndAt = end, AssignedUserId = assignee.UserId!.Value
     };
 
+    private static (Avalonia.Controls.Window Window, ShadUI.DialogHost Host) ShowDialogs(DashboardViewModel page)
+    {
+        var host = new ShadUI.DialogHost { Manager = page.Dialog };
+        var window = new Avalonia.Controls.Window
+        {
+            Width = 1600, Height = 1000, Content = new Avalonia.Controls.Grid { Children = { host } }
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, host);
+    }
+
+    /// <summary>The task editor shown by the host's open dialog (null when none).</summary>
+    private static TaskEditorViewModel? OpenEditor(ShadUI.DialogHost host)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return host.GetVisualDescendants().OfType<Avalonia.Controls.Control>().Select(c => c.DataContext)
+            .OfType<TaskEditorViewModel>().FirstOrDefault();
+    }
+
     [AvaloniaFact]
     public void Add_task_opens_the_editor_dialog_without_crashing()
     {
@@ -36,9 +58,14 @@ public class CalendarTests
         GlobalConfig.currentUser = admin;
 
         var dashboard = new DashboardViewModel();
+        var (window, host) = ShowDialogs(dashboard);
 
-        var ex = Record.Exception(() => dashboard.AddTaskCommand.Execute(null));
-        Assert.Null(ex);
+        dashboard.AddTaskCommand.Execute(null);
+
+        var editor = OpenEditor(host);
+        Assert.NotNull(editor);
+        Assert.Equal(DateTime.Today, editor.StartDate?.Date);
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -52,9 +79,14 @@ public class CalendarTests
 
         var dashboard = new DashboardViewModel { SelectedDate = day };
         dashboard.SelectedTask = dashboard.TasksForSelectedDate.Single();
+        var (window, host) = ShowDialogs(dashboard);
 
-        var ex = Record.Exception(() => dashboard.EditSelectedTaskCommand.Execute(null));
-        Assert.Null(ex);
+        dashboard.EditSelectedTaskCommand.Execute(null);
+
+        var editor = OpenEditor(host);
+        Assert.NotNull(editor);
+        Assert.Equal("Check linac output", editor.Name);
+        window.Close();
     }
 
     [AvaloniaFact]

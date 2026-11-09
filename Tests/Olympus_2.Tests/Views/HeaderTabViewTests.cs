@@ -45,21 +45,13 @@ public class HeaderTabViewTests
     }
 
     [AvaloniaFact]
-    public async Task The_header_tab_opens_on_the_summary()
-    {
-        await WithLoadedViewer((vm, tab) =>
-        {
-            Assert.True(tab.FindControl<Control>("SummaryView")!.IsVisible);
-            Assert.False(tab.FindControl<Control>("TagList")!.IsVisible);
-            return Task.CompletedTask;
-        });
-    }
-
-    [AvaloniaFact]
-    public async Task Show_all_tags_shows_the_tag_list_and_back_returns()
+    public async Task The_header_tab_opens_on_the_summary_and_show_all_tags_and_back_switch_between_the_summary_and_the_tag_list()
     {
         await WithLoadedViewer(async (vm, tab) =>
         {
+            Assert.True(tab.FindControl<Control>("SummaryView")!.IsVisible);
+            Assert.False(tab.FindControl<Control>("TagList")!.IsVisible);
+
             // A button runs its command from its own click handling, not from a raised Click event: run the command.
             var showAll = tab.FindControl<Button>("ShowAllTagsButton")!;
             Assert.True(showAll.IsVisible);
@@ -78,14 +70,8 @@ public class HeaderTabViewTests
             Assert.False(vm.ShowAllTags);
             Assert.True(tab.FindControl<Control>("SummaryView")!.IsVisible);
             Assert.False(tab.FindControl<Control>("TagList")!.IsVisible);
-        });
-    }
 
-    [AvaloniaFact]
-    public async Task Typing_in_the_filter_shows_the_tag_list()
-    {
-        await WithLoadedViewer(async (vm, tab) =>
-        {
+            // Typing in the filter shows the tag list too.
             vm.HeaderFilter = "Patient";
             Dispatcher.UIThread.RunJobs();
             await vm.HeaderTask;

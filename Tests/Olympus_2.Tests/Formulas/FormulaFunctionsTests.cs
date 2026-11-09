@@ -201,7 +201,8 @@ public class FormulaFunctionsTests
     public void Halfvalue_log_linear()
     {
         var s = new FakeScope().WithInput("thickness", null, 0, 1, 2, 3).WithInput("reading", null, 100, 70, 49, 34);
-        Assert.Equal(1.93, Number("halfvalue({thickness}, {reading})", s), 0.02);
+        // half of 100 lies between the readings 70 (1 mm) and 49 (2 mm): log-linear interpolation
+        Assert.Equal(1 + Math.Log(50.0 / 70) / Math.Log(49.0 / 70), Number("halfvalue({thickness}, {reading})", s), 9);
     }
 
     [Fact]
@@ -219,6 +220,42 @@ public class FormulaFunctionsTests
         Assert.Contains("never reaches half", Problem("halfvalue({t}, {r})", s));
     }
 
+    [Fact]
+    public void Halfvalue_edge_cases_and_problems()
+    {
+        var exact = new FakeScope().WithInput("t", null, 0, 1, 2).WithInput("r", null, 100, 50, 20);
+        Assert.Equal(1, Number("halfvalue({t}, {r})", exact), 9);
+        var zero = new FakeScope().WithInput("t", null, 0, 2).WithInput("r", null, 100, 0);
+        Assert.Equal(1, Number("halfvalue({t}, {r})", zero), 9);
+        var uneven = new FakeScope().WithInput("t", null, 0, 1, 2).WithInput("r", null, 100, 50);
+        Assert.Contains("as many readings as thicknesses", Problem("halfvalue({t}, {r})", uneven));
+        var one = new FakeScope().WithInput("t", null, 0).WithInput("r", null, 100);
+        Assert.Contains("at least 2 points", Problem("halfvalue({t}, {r})", one));
+        var negative = new FakeScope().WithInput("t", null, 0, 1).WithInput("r", null, 0, 0);
+        Assert.Contains("positive first reading", Problem("halfvalue({t}, {r})", negative));
+    }
+
+    [Fact]
+    public void Interpolate_and_linearity_problems()
+    {
+        var uneven = new FakeScope().WithInput("xs", null, 0, 1, 2).WithInput("ys", null, 0, 1);
+        Assert.Contains("as many y values as x values", Problem("interpolate({xs}, {ys}, 0.5)", uneven));
+        var one = new FakeScope().WithInput("xs", null, 0).WithInput("ys", null, 0);
+        Assert.Contains("at least 2 points", Problem("interpolate({xs}, {ys}, 0)", one));
+
+        var s = new FakeScope().WithInput("x", null, 1, 2).WithInput("t", null, 10, 0);
+        Assert.Contains("positive targets", Problem("linearity({x}, {t})", s));
+        var opposite = new FakeScope().WithInput("x", null, 1, -1).WithInput("t", null, 1, 1);
+        Assert.Equal(0, Number("linearity({x}, {t})", opposite), 9);
+        Assert.Contains("at least 2", Problem("linearity({x}, 1)", new FakeScope().WithInput("x", null, 1)));
+    }
+
+    [Fact]
+    public void Numeric_functions_refuse_true_false_and_text()
+    {
+        Assert.Contains("true/false", Problem("sqrt(1 < 2)", Empty()));
+        Assert.Contains("text", Problem("abs({unit.make})", new FakeScope().WithAttribute("make", new TextValue("GE"))));
+    }
     [Fact]
     public void Linfit_slope_intercept_r2()
     {

@@ -133,15 +133,18 @@ public class ResourcePageTests
             ModalityResourcesViewModel.DeleteMessage(new ResourceItem { FilePath = @"C:\Docs\a.pdf" }));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Saved_items_replace_the_edited_one_or_are_added()
     {
         var list = new System.Collections.ObjectModel.ObservableCollection<ResourceItem>();
         var a = new ResourceItem { Title = "A" };
         ModalityResourcesViewModel.ReplaceOrAdd(list, null, a);
+        Assert.Equal(new[] { "A" }, list.Select(x => x.Title));
+        var b = new ResourceItem { Title = "B" };
+        ModalityResourcesViewModel.ReplaceOrAdd(list, null, b);
         var a2 = new ResourceItem { Title = "A2" };
         ModalityResourcesViewModel.ReplaceOrAdd(list, a, a2);
-        Assert.Equal(new[] { "A2" }, list.Select(x => x.Title));
+        Assert.Equal(new[] { "A2", "B" }, list.Select(x => x.Title));
     }
 
     [AvaloniaFact]
@@ -151,7 +154,7 @@ public class ResourcePageTests
         Seed();
         var vm = new ResourceViewModel();
         var view = new ResourceView { DataContext = vm };
-        var window = new Window { Width = 1800, Height = 1100, Content = view };
+        var window = new Window { Width = 1200, Height = 800, Content = view };
         window.Show();
         foreach (var tab in vm.Tabs)
         {
@@ -240,19 +243,6 @@ public class ReferenceEditorTests
         Assert.Equal("Revolution Apex", editor.Result?.Model);
     }
 
-    [AvaloniaFact]
-    public void Duplicate_models_are_reported_in_the_editor()
-    {
-        using var db = TestDatabase.Create();
-        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
-        var editor = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, null)
-        {
-            Make = "ge", Model = "REVOLUTION"
-        };
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { /* not shown */ }
-        Assert.Contains("already", editor.ValidationMessage);
-        Assert.Null(editor.Result);
-    }
 
     [AvaloniaFact]
     public void The_resource_editor_copies_a_chosen_file_and_saves()

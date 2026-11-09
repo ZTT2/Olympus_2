@@ -1,4 +1,5 @@
 using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.Tests.Calculation;
@@ -119,6 +120,31 @@ public class ArcherCalculatorTests
         Assert.Equal(0, r.RequiredThickness!.Value);
     }
 
+    [Fact]
+    public void Cross_table_preshielding_is_subtracted_for_lead_and_concrete_with_the_lead_equivalent_corrected()
+    {
+        ShieldingConstantsService.Reload();
+        var lead = ArcherCalculator.Calculate(Inputs(distribution: "Rad Room (floor or other barriers)",
+            tubeOutput: null, n: 125, w: 40, kvp: 80, preshielding: ShieldingConstantsService.PreshieldCrossTable));
+        var concrete = ArcherCalculator.Calculate(Inputs(material: "Concrete", distribution: "Rad Room (floor or other barriers)",
+            tubeOutput: null, n: 125, w: 40, kvp: 80, preshielding: ShieldingConstantsService.PreshieldCrossTable));
+        Assert.True(lead.Ok && concrete.Ok);
+        Assert.Equal(0.3, lead.PreshieldingUsed, 6);
+        Assert.Equal(30.0, concrete.PreshieldingUsed, 6);
+        Assert.Equal(2.345288 - 0.3, lead.RequiredThickness!.Value, 5);
+        Assert.Equal(lead.RequiredThickness!.Value, concrete.RequiredLeadEquivalent!.Value, 5);
+    }
+
+    [Fact]
+    public void A_material_with_no_tabulated_preshielding_gets_no_credit_and_says_so()
+    {
+        ShieldingConstantsService.Reload();
+        var r = ArcherCalculator.Calculate(Inputs(material: "Steel", distribution: "Rad Room (floor or other barriers)",
+            tubeOutput: null, n: 125, w: 40, kvp: 80, preshielding: ShieldingConstantsService.PreshieldTable));
+        Assert.True(r.Ok, r.Problem);
+        Assert.Equal(0, r.PreshieldingUsed);
+        Assert.Contains("no preshielding credit", r.Detail);
+    }
     // ---------------------------------------------------------------- secondary barriers
 
     [Theory]
@@ -169,6 +195,18 @@ public class ArcherCalculatorTests
         Assert.Contains("molybdenum", r.Warning);
     }
 
+    [Fact]
+    public void Mammography_room_secondary_barriers_carry_the_ncrp_conservative_kerma_note()
+    {
+        var single = ArcherCalculator.Calculate(Inputs(primary: false, distribution: "Mammography Room", kvp: 30, tubeOutput: null));
+        Assert.True(single.Ok, single.Problem);
+        Assert.Contains("conservatively safe", single.Detail);
+
+        var combined = ArcherCalculator.Calculate(Inputs(primary: false, distribution: "Mammography Room", kvp: 30, tubeOutput: null)
+            with { Sources = new[] { new SourceContribution("A", 2, 50), new SourceContribution("B", 3, 50) } });
+        Assert.True(combined.Ok, combined.Problem);
+        Assert.Contains("conservatively safe", combined.Detail);
+    }
     // ---------------------------------------------------------------- problems reported
 
     [Theory]

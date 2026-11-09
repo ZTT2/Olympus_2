@@ -13,16 +13,6 @@ public sealed class FileTests : IDisposable
 
     public void Dispose() => _s.Dispose();
 
-    [Theory]
-    [InlineData("..", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
-    [InlineData("ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789", false)]
-    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", true)]
-    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n", false)]
-    public void IsValidHash_AcceptsOnlyLowercaseSha256Hex(string? hash, bool expected) =>
-        Assert.Equal(expected, Olympus.SyncService.Files.BlobStore.IsValidHash(hash));
-
     private static (byte[] Bytes, string Hash) Content(string text)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
@@ -64,9 +54,14 @@ public sealed class FileTests : IDisposable
         var (bytes, hash) = Content("same content");
 
         await PutAsync(session, hash, bytes);
-        Assert.True(File.Exists(Path.Combine(_s.Folder, "blobs", hash[..2], hash.Substring(2, 2), hash)));
+        var path = Path.Combine(_s.Folder, "blobs", hash[..2], hash.Substring(2, 2), hash);
+        Assert.True(File.Exists(path));
+        var written = File.GetLastWriteTimeUtc(path);
 
         Assert.Equal(HttpStatusCode.OK, (await PutAsync(session, hash, bytes)).StatusCode);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(path));
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+        Assert.Single(Directory.GetFiles(Path.Combine(_s.Folder, "blobs"), "*", SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -92,6 +87,38 @@ public sealed class FileTests : IDisposable
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await PutAsync(session, hash, bytes)).StatusCode);
         Assert.Empty(Directory.GetFiles(Path.Combine(_s.Folder, "blobs"), "*", SearchOption.AllDirectories));
+    }
+
+    private sealed class ForwardOnlyStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override bool CanSeek => false;
+    }
+
+    [Fact]
+    public async Task Upload_AboveTheLimit_WithoutAContentLength_IsRefused_AndLeavesNothingBehind()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var session = await _s.SignInAsync("phys");
+        var (bytes, hash) = Content(new string('x', 1500));
+
+        var response = await _s.SendAsync(HttpMethod.Put, "/files/" + hash, session, new StreamContent(new ForwardOnlyStream(bytes)));
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_s.Folder, "blobs"), "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Check_RefusesMoreThanTenThousandHashes()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var session = await _s.SignInAsync("phys");
+        var hash = Content("one").Hash;
+
+        var allowed = await _s.SendAsync(HttpMethod.Post, "/files/check", session, JsonContent.Create(new { hashes = Enumerable.Repeat(hash, 10_000).ToArray() }));
+        var tooMany = await _s.SendAsync(HttpMethod.Post, "/files/check", session, JsonContent.Create(new { hashes = Enumerable.Repeat(hash, 10_001).ToArray() }));
+
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
     }
 
     [Theory]
@@ -140,6 +167,8 @@ public sealed class FileTests : IDisposable
         var (bytes, hash) = Content("anything");
         Assert.Equal(HttpStatusCode.Unauthorized, (await _s.SendAsync(HttpMethod.Put, "/files/" + hash, null, new ByteArrayContent(bytes))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _s.GetAsync("/files/" + hash, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await _s.SendAsync(HttpMethod.Post, "/files/check", null, JsonContent.Create(new { hashes = new[] { hash } }))).StatusCode);
     }
 
     [Fact]

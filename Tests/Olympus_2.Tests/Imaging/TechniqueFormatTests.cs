@@ -53,7 +53,9 @@ public class TechniqueFormatTests
     public void Corner_order_starts_with_kvp_and_has_every_technique_entry()
     {
         Assert.Equal("kVp", TechniqueFormat.CornerOrder[0]);
-        Assert.Equal(15, TechniqueFormat.CornerOrder.Count);
+        Assert.Equal(
+            new[] { "kVp", "mA", "Exposure (mAs)", "Sequence", "TR", "TE", "TI", "Flip angle", "Kernel", "Slice thickness", "CTDIvol", "Pitch", "FOV", "Field strength", "Coil" },
+            TechniqueFormat.CornerOrder);
     }
 
     private static void WithCulture(CultureInfo culture, Action body)

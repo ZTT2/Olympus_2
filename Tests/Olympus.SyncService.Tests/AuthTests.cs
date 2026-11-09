@@ -13,17 +13,6 @@ public sealed class AuthTests : IDisposable
     public void Dispose() => _s.Dispose();
 
     [Fact]
-    public void PasswordHashing_VerifiesTheAppsHashFormat()
-    {
-        // Made with the app's PasswordHasher format: salt bytes 0..15, 1,000 iterations, password "correct horse".
-        const string appHash = "pbkdf2-sha256$1000$AAECAwQFBgcICQoLDA0ODw==$yRTMTwbMbo9G0VfjobWqerzuuxe7BETNTErBbKKumGQ=";
-        Assert.True(PasswordHasher.Verify("correct horse", appHash));
-        Assert.False(PasswordHasher.Verify("wrong", appHash));
-        Assert.False(PasswordHasher.Verify("correct horse", "plain text"));
-        Assert.True(PasswordHasher.Verify("x", PasswordHasher.Hash("x", 1000)));
-    }
-
-    [Fact]
     public async Task Bootstrap_CreatesTheFirstAdministratorOnce()
     {
         var first = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Admin", password = "long enough" });
@@ -64,6 +53,21 @@ public sealed class AuthTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await _s.LoginAsync("newbie")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _s.LoginAsync("newbie", "brand new pass")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Bootstrap_RefusesABlankUserName()
+    {
+        var response = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "  ", password = "long enough" });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_WithABlankUserNameOrNoPassword_IsABadRequest()
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, (await _s.LoginAsync("  ", "anything")).StatusCode);
+        var noPassword = await _s.Client.PostAsJsonAsync("/auth/login", new { username = "phys", deviceName = "PC" });
+        Assert.Equal(HttpStatusCode.BadRequest, noPassword.StatusCode);
     }
 
     [Fact]

@@ -99,8 +99,11 @@ public static partial class DemoDataService
         Db.Query("SELECT COUNT(*) FROM Units WHERE SerialNumber LIKE $p", r => r.Int(0) ?? 0, ("$p", SerialPrefix + "%"))
             .FirstOrDefault() > 0;
 
-    /// <summary>Adds the demonstration data (units already present are left as they are).</summary>
-    public static DemoDataResult Add(DateTime? today = null, int seed = 20261106)
+    /// <summary>
+    /// Adds the demonstration data (units already present are left as they are). With <paramref name="includeImages"/>
+    /// false the synthetic image series, the slowest part, are not written.
+    /// </summary>
+    public static DemoDataResult Add(DateTime? today = null, int seed = 20261106, bool includeImages = true)
     {
         ClientAccess.EnsureCanEdit();
         var now = (today ?? DateTime.Today).Date;
@@ -159,7 +162,7 @@ public static partial class DemoDataService
             unitsAdded++;
             addedUnits.Add(unit);
             sessionsAdded += AddHistory(unit, d.Quality, random, now, instruments);
-            imagesAdded += AddImages(unit, d.Serial);
+            if (includeImages) imagesAdded += AddImages(unit, d.Serial);
         }
         DeleteFolder(ImageTempRoot);
 

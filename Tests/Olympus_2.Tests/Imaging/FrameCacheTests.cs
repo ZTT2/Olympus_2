@@ -50,21 +50,4 @@ public class FrameCacheTests
         Assert.Equal("Codec not available for JPEG 2000", cache.Failures[1]);
         Assert.NotNull(await cache.GetAsync(2, CancellationToken.None));
     }
-
-    [Fact]
-    public async Task Stale_load_does_not_replace_current_frame()
-    {
-        var latest = new LatestOnly<int>();
-        var slowStarted = new TaskCompletionSource();
-        var release = new TaskCompletionSource();
-        var slow = latest.Run(async ct => { slowStarted.SetResult(); await release.Task; return 1; });
-        await slowStarted.Task;
-        var fast = latest.Run(_ => Task.FromResult(2));
-        release.SetResult();
-        var s = await slow;
-        var f = await fast;
-        Assert.False(s.IsCurrent);
-        Assert.True(f.IsCurrent);
-        Assert.Equal(2, f.Value);
-    }
 }

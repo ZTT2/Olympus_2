@@ -272,7 +272,7 @@ public class FormulaTypesetterTests
     }
 
     [Fact]
-    public void Sum_inside_product_is_unbracketed_but_lower_precedence_is_bracketed()
+    public void Lower_precedence_operand_of_a_product_is_bracketed()
     {
         var row = Assert.IsType<MathRow>(T("(a + b) times c"));
 

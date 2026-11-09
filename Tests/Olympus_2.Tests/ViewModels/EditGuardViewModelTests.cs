@@ -1,11 +1,16 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Qc;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
+using ShadUI;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -46,7 +51,6 @@ public class EditGuardViewModelTests
     public void Pages_do_not_allow_editing_for_a_client_or_nobody(string who)
     {
         using var db = TestDatabase.Create();
-        db.AddSiteAndUnit();
         try
         {
             SignIn(who);
@@ -65,7 +69,6 @@ public class EditGuardViewModelTests
     public void Pages_allow_editing_for_a_physicist_or_administrator(string who)
     {
         using var db = TestDatabase.Create();
-        db.AddSiteAndUnit();
         try
         {
             SignIn(who);
@@ -215,6 +218,83 @@ public class EditGuardViewModelTests
             page.ShowResolved = true;
             page.Selected = page.Items.Single(i => i.Issue.Id == issue.Id);
             Assert.False(page.CanChange);   // still a physicist, but the follow-up is closed
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ Dosimetry
+
+    private static (Avalonia.Controls.Window Window, DialogHost Host) ShowDialogs(DosimetryViewModel page)
+    {
+        var host = new DialogHost { Manager = page.Dialog };
+        var window = new Avalonia.Controls.Window { Width = 1600, Height = 1000, Content = new Grid { Children = { host } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, host);
+    }
+
+    /// <summary>True when the page's dialog host shows the dose report editor or the delete confirmation.</summary>
+    private static bool ADoseReportDialogIsOpen(DialogHost host)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var shown = host.GetVisualDescendants().OfType<Control>().Any(c => c.DataContext is DoseReportEditorViewModel);
+        var confirming = host.GetVisualDescendants().OfType<Button>().Any(b =>
+            (b.Content as string ?? string.Join(" ", b.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text))).Trim() == "Delete");
+        return shown || confirming;
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(CannotEdit))]
+    public void Dosimetry_commands_open_nothing_for_a_client_or_nobody(string who)
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            DoseReports.Save(new DoseReport { SiteId = site.SiteID!.Value, PatientMrn = "MRN-GUARD" });
+            SignIn(who);
+            var page = new DosimetryViewModel();
+            var (window, host) = ShowDialogs(page);
+            page.Selected = page.Items.Single();
+            Assert.False(page.CanEdit);
+            Assert.False(page.NewCommand.CanExecute(null));
+
+            page.NewCommand.Execute(null);
+            page.EditCommand.Execute(null);
+            page.DeleteCommand.Execute(null);
+
+            Assert.False(ADoseReportDialogIsOpen(host));
+            Assert.Equal("MRN-GUARD", Assert.Single(DoseReports.ForSites(null)).PatientMrn);
+            window.Close();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Dosimetry_delete_asks_for_confirmation_for_a_physicist()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            DoseReports.Save(new DoseReport { SiteId = site.SiteID!.Value, PatientMrn = "MRN-GUARD" });
+            SignIn("physicist");
+            var page = new DosimetryViewModel();
+            var (window, host) = ShowDialogs(page);
+            page.Selected = page.Items.Single();
+            Assert.True(page.NewCommand.CanExecute(null));
+
+            page.DeleteCommand.Execute(null);
+
+            Assert.True(ADoseReportDialogIsOpen(host));
+            Assert.Single(DoseReports.ForSites(null));
+            window.Close();
         }
         finally
         {

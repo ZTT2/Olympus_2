@@ -10,14 +10,6 @@ namespace Olympus_2.Tests.Integration;
 public class DbHelperTests
 {
     [Fact]
-    public void CountRows_counts()
-    {
-        using var db = TestDatabase.Create();
-        db.AddSiteAndUnit();
-        Assert.Equal(1, Db.CountRows("Units"));
-    }
-
-    [Fact]
     public void CountRows_refuses_a_name_that_is_not_a_table()
     {
         using var db = TestDatabase.Create();
@@ -40,19 +32,15 @@ public class DbHelperTests
     public void ParseIsoDay_round_trips() => Assert.Equal(new DateTime(2026, 11, 9), IsoDate.ParseIsoDay("2026-11-09"));
 
     [Fact]
-    public void TryCountRows_is_false_for_a_missing_table()
+    public void CountRows_counts_ignores_the_case_of_the_table_name_and_TryCountRows_is_false_for_a_missing_table()
     {
         using var db = TestDatabase.Create();
-        Assert.False(Db.TryCountRows("NoSuchTable", out var count));
-        Assert.Equal(0, count);
+        Assert.False(Db.TryCountRows("NoSuchTable", out var missing));
+        Assert.Equal(0, missing);
         Assert.True(Db.TryCountRows("Units", out _));
-    }
 
-    [Fact]
-    public void CountRows_ignores_the_case_of_the_table_name()
-    {
-        using var db = TestDatabase.Create();
         db.AddSiteAndUnit();
+        Assert.Equal(1, Db.CountRows("Units"));
         Assert.Equal(1, Db.CountRows("units"));
         Assert.True(Db.TryCountRows("UNITS", out var count));
         Assert.Equal(1, count);

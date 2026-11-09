@@ -115,6 +115,9 @@ public class FloorplanModelTests
 
         var cw = copy.Walls[0];
         Assert.Equal(w.Id, cw.Id);
+        Assert.Equal("North", cw.Name);
+        Assert.Equal("Primary", cw.BarrierType);
+        Assert.Equal("Custom (mm)", cw.Preshielding);
         Assert.Equal("Concrete", cw.Material);
         Assert.Equal("6 in", cw.Thickness);
         Assert.Equal(0.25, cw.UseFactor);
@@ -125,9 +128,11 @@ public class FloorplanModelTests
         Assert.Equal(-1.25, cw.LabelOffsetY);
         Assert.Equal(45, cw.LabelRotation);
         Assert.Equal("#30A46C", copy.Zones[0].Color);
+        Assert.Equal("Main corridor", copy.Zones[0].Description);
         Assert.Equal(0.2, copy.Zones[0].Occupancy);
         Assert.True(copy.Zones[1].Controlled);
         Assert.Equal(120, copy.Sources[0].PatientsPerWeek);
+        Assert.Equal(2.5, copy.Sources[0].WorkloadPerPatient);
         Assert.Equal(0.1, copy.GridSize);
         Assert.Equal(2, copy.Items.Count);
         var door = copy.Items[0];
@@ -135,7 +140,11 @@ public class FloorplanModelTests
         Assert.Equal(90, door.Rotation);
         Assert.True(door.Mirrored);
         Assert.Equal("Entry", door.Label);
+        Assert.Equal("#3E63DD", door.Color);
+        Assert.Equal((0.9, 0.9), (door.Width, door.Height));
         Assert.Equal("Room 3", copy.Items[1].Text);
+        Assert.Equal(0.3, copy.Items[1].FontSize);
+        Assert.True(copy.Items[1].Bold);
         Assert.True(copy.Items[1].Boxed);
     }
 
@@ -155,6 +164,12 @@ public class FloorplanModelTests
         Assert.Equal(0, w.LabelRotation);
         Assert.Null(w.Color);
         Assert.Empty(m.Items);
+
+        // Designs from before barrier kinds and grid opacity: walls, with a solid grid.
+        var back = FloorplanModel.FromJson("""{"Walls":[{"X1":0,"Y1":0,"X2":2,"Y2":0}],"GridSize":0.5}""");
+        Assert.Equal(WallKinds.Wall, back.Walls[0].Kind);
+        Assert.Equal(1, back.GridOpacity);
+        Assert.Equal(0.5, back.GridSize);
     }
 }
 
@@ -296,26 +311,5 @@ public class FloorplanItemTests
         Assert.True(door.IsSymbol);
         Assert.True(door.CanMirror);
         Assert.Equal("Door", door.DisplayName);
-    }
-
-    [Fact]
-    public void Symbol_catalogue_covers_the_requested_symbols_with_sensible_sizes()
-    {
-        foreach (var kind in new[]
-                 {
-                     FloorplanSymbols.Door, FloorplanSymbols.Window, FloorplanSymbols.WallBucky, FloorplanSymbols.XrayTable,
-                     FloorplanSymbols.XrayTube, FloorplanSymbols.Monitor, FloorplanSymbols.Desk, FloorplanSymbols.Cabinet,
-                     FloorplanSymbols.Keyboard, FloorplanSymbols.Chair, FloorplanSymbols.Person, FloorplanSymbols.Text,
-                     FloorplanSymbols.Image
-                 })
-        {
-            var s = FloorplanSymbols.Get(kind);
-            Assert.NotNull(s);
-            Assert.InRange(s!.Width, 0.1, 3);
-            Assert.InRange(s.Height, 0.1, 3);
-        }
-
-        Assert.Null(FloorplanSymbols.Get("Spaceship"));
-        Assert.Equal(FloorplanSymbols.All.Count, FloorplanSymbols.All.Select(s => s.Kind).Distinct().Count());
     }
 }

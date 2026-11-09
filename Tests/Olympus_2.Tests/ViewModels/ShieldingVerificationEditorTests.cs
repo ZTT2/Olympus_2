@@ -373,7 +373,7 @@ public class ShieldingVerificationEditorTests
         Assert.True(vm.Save(VerificationStatuses.Complete));
 
         var view = new ShieldingVerificationEditorView { DataContext = vm };
-        var window = new Window { Width = 1800, Height = 1200, Content = view };
+        var window = new Window { Width = 1200, Height = 800, Content = view };
         window.Show();
         foreach (var tab in new[] { 0, 1, 2 })
         {

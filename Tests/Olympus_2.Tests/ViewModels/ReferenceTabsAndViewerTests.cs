@@ -282,7 +282,7 @@ public class ReferenceTabsTests
             {
                 Avalonia.Application.Current.RequestedThemeVariant = theme;
                 var editor = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, model);
-                var window = new Window { Width = 1500, Height = 1100, Content = new ReferenceModelEditorView { DataContext = editor } };
+                var window = new Window { Width = 1000, Height = 700, Content = new ReferenceModelEditorView { DataContext = editor } };
                 window.Show();
                 foreach (var tab in new[] { 0, 1, 2 })
                 {
@@ -298,7 +298,7 @@ public class ReferenceTabsTests
                 window.Close();
 
                 var page = new ResourceViewModel { SelectedTab = null };
-                var pageWindow = new Window { Width = 2000, Height = 1200, Content = new ResourceView { DataContext = page } };
+                var pageWindow = new Window { Width = 1200, Height = 800, Content = new ResourceView { DataContext = page } };
                 pageWindow.Show();
                 page.SelectedTab = page.Tabs.Single(t => t.IsCt);
                 page.SelectedTab.ModelSource.RowSelection!.SelectedIndex = new IndexPath(0);

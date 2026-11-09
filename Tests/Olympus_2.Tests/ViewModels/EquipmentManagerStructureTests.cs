@@ -193,6 +193,7 @@ public class EquipmentManagerStructureTests
             Assert.Equal("Old survey", viewer.Title);
             Assert.Equal(file, viewer.FilePath);
             page.Dialog.Close(viewer);
+            PumpUntil(() => viewer.LoadTask.IsCompleted);
             viewer.Dispose();
             Dispatcher.UIThread.RunJobs();
 
@@ -240,18 +241,14 @@ public class EquipmentManagerStructureTests
             Assert.True(File.Exists(pdf));
             Assert.EndsWith(".pdf", pdf);
             page.Dialog.Close(viewer);
+            PumpUntil(() => viewer.LoadTask.IsCompleted);
             viewer.Dispose();
             window.Close();
         }
         finally
         {
             GlobalConfig.currentUser = null;
-            // The viewer may still be reading the file for a moment after it is closed.
-            for (var attempt = 0; pdf is not null && File.Exists(pdf) && attempt < 50; attempt++)
-            {
-                try { File.Delete(pdf); }
-                catch (IOException) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(20); }
-            }
+            if (pdf is not null && File.Exists(pdf)) File.Delete(pdf);
         }
     }
 

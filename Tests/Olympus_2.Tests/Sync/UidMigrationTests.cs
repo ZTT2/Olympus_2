@@ -37,7 +37,7 @@ public class UidTests
     }
 
     [Fact]
-    public void Every_record_table_has_a_uid_column_a_unique_index_and_a_fill_trigger()
+    public void Every_record_table_has_a_uid_column_and_every_Uid_table_a_unique_index_and_a_fill_trigger()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         using var c = db.Open();
@@ -57,7 +57,7 @@ public class UidTests
     }
 
     [Fact]
-    public void A_row_inserted_without_a_uid_gets_one_in_every_record_table()
+    public void A_row_inserted_without_a_uid_gets_one_in_every_Uid_table()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         using var c = db.Open();
@@ -125,6 +125,73 @@ public class UidTests
         DatabaseSchema.EnsureCreated();
         using var check = db.Open();
         Assert.Equal(0, Count(check, "SELECT COUNT(*) FROM Users"));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("true")]
+    [InlineData("True")]
+    public void A_joined_database_is_not_given_an_administrator(string joined)
+    {
+        using var db = TestDatabase.Create();
+        using (var c = db.Open())
+        {
+            Db.Execute(c, "DELETE FROM Users");
+            Db.Execute(c, "CREATE TABLE SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)");
+            Db.Execute(c, "INSERT INTO SyncState (Key, Value) VALUES ('Joined', $v)", ("$v", joined));
+        }
+
+        DatabaseSchema.EnsureCreated();
+
+        using var check = db.Open();
+        Assert.Equal(0, Count(check, "SELECT COUNT(*) FROM Users"));
+    }
+
+    [Fact]
+    public void A_follow_up_whose_session_or_verification_is_missing_gets_a_random_valid_uid()
+    {
+        using var db = TestDatabase.Create();
+        using var c = db.Open();
+        using var t = c.BeginTransaction();
+        var missingSession = SyncStore.TestIssueUid(t, 999, "CT-01");
+        var missingVerification = SyncStore.TestIssueUid(t, 0, "verification:77:north-wall");
+        var notAVerification = SyncStore.TestIssueUid(t, 0, "free text");
+
+        Assert.All(new[] { missingSession, missingVerification, notAVerification }, uid => Assert.True(SyncUid.IsValid(uid), uid));
+        Assert.NotEqual(missingSession, SyncStore.TestIssueUid(t, 999, "CT-01"));
+        Assert.NotEqual(SyncUid.Deterministic("TestIssues", "verification:77:north-wall"), missingVerification);
+    }
+
+    [Fact]
+    public void A_suite_version_and_release_a_person_made_keep_a_random_uid_and_the_systems_get_the_computed_one()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        using (var c = db.Open())
+        {
+            Db.Execute(c, """
+                          UPDATE TestSuiteVersions SET Uid = NULL, CreatedBy = 'alice'
+                          WHERE SuiteID = (SELECT ID FROM TestSuites WHERE Modality = $m)
+                          """, ("$m", Modalities.CT));
+            Db.Execute(c, """
+                          UPDATE TestSuiteVersions SET Uid = NULL
+                          WHERE SuiteID = (SELECT ID FROM TestSuites WHERE Modality = $m)
+                          """, ("$m", Modalities.MRI));
+            Db.Execute(c, "UPDATE Releases SET Uid = NULL, CreatedBy = 'alice'");
+        }
+
+        SyncStore.EnsureSchema();
+
+        using var check = db.Open();
+        string VersionUid(string modality) => Db.Query(check, """
+                                                               SELECT v.Uid FROM TestSuiteVersions v JOIN TestSuites s ON s.ID = v.SuiteID
+                                                               WHERE s.Modality = $m
+                                                               """, r => r.Str(0), ("$m", modality)).Single()!;
+        Assert.Equal(SyncStore.SuiteVersionUid(Modalities.MRI, 1), VersionUid(Modalities.MRI));
+        Assert.True(SyncUid.IsValid(VersionUid(Modalities.CT)));
+        Assert.NotEqual(SyncStore.SuiteVersionUid(Modalities.CT, 1), VersionUid(Modalities.CT));
+        var release = Db.Query(check, "SELECT Uid FROM Releases", r => r.Str(0)).Single();
+        Assert.True(SyncUid.IsValid(release));
+        Assert.NotEqual(SyncStore.Seeded("Releases", SuiteSeeder.ImportedReleaseName), release);
     }
 
     [Fact]

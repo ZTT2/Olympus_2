@@ -127,7 +127,7 @@ public class OrphanAndAtomicDeleteTests
         var signed = TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1));
         TestManager.Sign(signed.Id!.Value, "Tester", "PhD");
         TestingTestData.CompleteSession(unit, new DateTime(2026, 4, 1));
-        var checkId = QualityControl.AddCheck(new QcCheck { UnitId = u, Name = "Daily output", Frequency = QcCheck.Daily });
+        QualityControl.AddCheck(new QcCheck { UnitId = u, Name = "Daily output", Frequency = QcCheck.Daily });
 
         var error = Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteUnit(u));
 
@@ -137,7 +137,6 @@ public class OrphanAndAtomicDeleteTests
         Assert.Equal(2, TestManager.GetSessions(u).Count);
         Assert.Single(QualityControl.ChecksFor(u));
         Assert.Equal(0, DeleteChecks.Count(db, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'Unit' AND Action = 'Deleted'"));
-        Assert.True(checkId > 0);
     }
 
     [Fact]
@@ -331,7 +330,7 @@ public class AuditCoverageTests
     public void Units_are_audited_when_created_and_edits_name_the_site_and_model_not_their_ids()
     {
         using var db = NewDatabase();
-        var (site, unit) = db.AddSiteAndUnit("North", "SN-9");
+        var (_, unit) = db.AddSiteAndUnit("North", "SN-9");
         var key = unit.id!.Value.ToString();
         var created = Assert.Single(AuditTrail.For("Unit", key), e => e.Action == AuditTrail.Created);
         Assert.Equal("Siemens Ysio, S/N SN-9, site North", created.NewValue);
@@ -345,7 +344,6 @@ public class AuditCoverageTests
         Assert.Contains(audit, e => e.Field == "Site" && e.OldValue == "North" && e.NewValue == "South");
         Assert.Contains(audit, e => e.Field == "ReferenceModel" && e.NewValue == "Siemens Ysio");
         Assert.DoesNotContain(audit, e => e.Field is "SiteID" or "ReferenceModelID");
-        Assert.True(site.SiteID > 0);
     }
 
     [Fact]
@@ -479,7 +477,7 @@ public class AuditCoverageTests
         using var db = NewDatabase();
         // Burn some row IDs so that an ID can't match by luck.
         for (var i = 0; i < 3; i++) db.AddSiteAndUnit($"Filler {i}", $"FILL-{i}");
-        var (site, unit) = db.AddSiteAndUnit("Scan Site", "SN-SCAN");
+        var (_, unit) = db.AddSiteAndUnit("Scan Site", "SN-SCAN");
         var meter = new TestInstrument { Name = "Scan chamber", Category = TestInstrument.SurveyMeterCategory, SerialNumber = "SC-1" };
         InstrumentManager.Save(meter);
         var session = TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1));
@@ -506,6 +504,5 @@ public class AuditCoverageTests
                 Assert.False(text is not null && idText.IsMatch(text), $"Audit text contains a row ID: {e.Entity} {e.Field}: {text}");
         }
 
-        Assert.True(site.SiteID > 0);
     }
 }

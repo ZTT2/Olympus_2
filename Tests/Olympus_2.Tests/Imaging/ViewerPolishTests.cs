@@ -99,16 +99,6 @@ public class ViewerPolishTests
         };
 
     [Fact]
-    public void Patient_position_of_pixel_centre_zero_is_image_position()
-    {
-        var f = Plane(8, 0.7, new[] { -5.0, -7, 30 });
-        var p = ImageGeometry.ToPatient(f, new PixelPoint(0.5, 0.5))!;
-        Assert.Equal(-5, p[0], 6);
-        Assert.Equal(-7, p[1], 6);
-        Assert.Equal(30, p[2], 6);
-    }
-
-    [Fact]
     public void Mirror_between_different_spacings_is_centred()
     {
         // Both cover the same 32 mm field centred on the isocentre; Image Position is the centre of pixel (0, 0).
@@ -286,30 +276,20 @@ public class ViewerPolishTests
 
             vm.ToggleExpandSidePanelCommand.Execute(null);
             Assert.Equal(SidePanelMode.Expanded, vm.SidePanelMode);
+            Assert.True(vm.IsSidePanelExpanded);
             var shared = view.FindControl<Grid>("PanesColumn")!.Bounds.Width + host.Bounds.Width;
             Assert.Equal(SidePanelLayout.ExpandedWidth(shared), host.Width, 3);
             Assert.True(host.Width > SidePanelLayout.Docked);
 
             vm.ToggleExpandSidePanelCommand.Execute(null);
             Assert.Equal(SidePanelMode.Docked, vm.SidePanelMode);
+            Assert.False(vm.IsSidePanelExpanded);
             Assert.Equal(SidePanelLayout.Docked, host.Width);
         }
         finally
         {
             window.Close();
         }
-    }
-
-    [AvaloniaFact]
-    public void Expand_toggles_between_docked_and_expanded()
-    {
-        using var vm = new DicomViewerViewModel();
-        vm.ToggleExpandSidePanelCommand.Execute(null);
-        Assert.Equal(SidePanelMode.Expanded, vm.SidePanelMode);
-        Assert.True(vm.IsSidePanelExpanded);
-        vm.ToggleExpandSidePanelCommand.Execute(null);
-        Assert.Equal(SidePanelMode.Docked, vm.SidePanelMode);
-        Assert.False(vm.IsSidePanelExpanded);
     }
 
     private static (Window Window, DicomViewerView View) Show(DicomViewerViewModel vm)
@@ -585,16 +565,24 @@ public class ViewerPolishTests
         Assert.DoesNotContain(vm.BuiltInPresets, p => p.IsCurrent);
     }
 
-    [AvaloniaFact]
-    public async Task A_key_press_makes_its_preset_current()
+    [AvaloniaTheory]
+    [InlineData(Key.D1, 0)]
+    [InlineData(Key.D2, 1)]
+    [InlineData(Key.D3, 2)]
+    [InlineData(Key.D4, 3)]
+    [InlineData(Key.D5, 4)]
+    [InlineData(Key.D6, 5)]
+    public async Task A_number_key_applies_its_preset_and_makes_it_current(Key key, int index)
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t, two: false);
         var (window, view) = Show(vm);
         try
         {
-            Press(view, Key.D3);
-            Assert.Equal("Bone", vm.CurrentPreset?.Name);
+            var preset = vm.ActivePane.Presets[index];
+            Press(view, key);
+            Assert.Equal(preset.Value, vm.ActivePane.Window);
+            Assert.Equal(preset.Name, vm.CurrentPreset?.Name);
         }
         finally
         {
@@ -607,9 +595,6 @@ public class ViewerPolishTests
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t);
-        vm.SetLayoutCommand.Execute("2");
-        vm.OpenInPane(vm.Series[1], vm.Panes[1]);
-        vm.ActivePane = vm.Panes[0];
         vm.SyncWindow = true;
         vm.NudgeWindowCommand.Execute("L+");
         Assert.Equal(vm.Panes[0].Window, vm.Panes[1].Window);
@@ -624,24 +609,6 @@ public class ViewerPolishTests
         await vm.ActivePane.LoadTask;
         Assert.True(vm.HasNoPresets);
         Assert.Empty(vm.BuiltInPresets);
-    }
-
-    [AvaloniaFact]
-    public async Task Key_6_applies_sixth_preset()
-    {
-        using var t = new TempFolder();
-        using var vm = await Viewer(t, two: false);
-        var (window, view) = Show(vm);
-        try
-        {
-            var sixth = vm.ActivePane.Presets[5].Value;
-            Press(view, Key.D6);
-            Assert.Equal(sixth, vm.ActivePane.Window);
-        }
-        finally
-        {
-            window.Close();
-        }
     }
 
     [AvaloniaFact]

@@ -56,7 +56,7 @@ public class ClientImagesTests
         window.Close();
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task Clients_do_not_see_test_series_of_draft_sessions()
     {
         using var db = TestDatabase.Create();
@@ -103,7 +103,7 @@ public class ClientImagesTests
         Assert.NotNull(ImageSeriesManager.Get(s.Id));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task Client_zip_of_other_site_is_refused()
     {
         using var db = TestDatabase.Create();

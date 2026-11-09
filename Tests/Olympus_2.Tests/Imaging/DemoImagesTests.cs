@@ -43,13 +43,8 @@ public class DemoImagesTests
         return sum / 81;
     }
 
-    [Fact]
-    // Over 3 s: generating the synthetic DICOM series. Not shared: series folders are keyed by unit id under one
-    // folder for the whole run, so a second test's Remove would delete the files of a shared database.
-    public async Task Demo_add_creates_series_and_baselines()
+    private static async Task AssertAddedWithBaselines(DemoDataResult result)
     {
-        using var db = TestDatabase.Create();
-        var result = AddDemo();
         Assert.True(result.ImageSeries > 0, result.Message);
         Assert.Equal(result.ImageSeries, SeriesCount());
         Assert.Contains("image series", result.Message);
@@ -90,11 +85,8 @@ public class DemoImagesTests
         Assert.Equal(106, latestMean, 1);
     }
 
-    [Fact]
-    public async Task Demo_series_are_anonymised()
+    private static async Task AssertAnonymised()
     {
-        using var db = TestDatabase.Create();
-        AddDemo();
         var units = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
         var checkedFiles = 0;
         foreach (var s in units.SelectMany(u => ImageSeriesManager.ForUnit(u.id!.Value)))
@@ -113,12 +105,8 @@ public class DemoImagesTests
         Assert.True(checkedFiles > 50, $"{checkedFiles} files checked");
     }
 
-    [Fact]
-    // Over 3 s: generating the synthetic DICOM series, then removing them.
-    public void Demo_remove_deletes_series_rows_and_folders()
+    private static void AssertRemoved()
     {
-        using var db = TestDatabase.Create();
-        AddDemo();
         var unitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
             .Select(u => u.id!.Value).ToList();
         Assert.Contains(unitIds, id => Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString())));
@@ -130,5 +118,18 @@ public class DemoImagesTests
         Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageAnnotations", r => r.Int(0) ?? 0).Single());
         Assert.All(unitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
         Assert.False(Directory.Exists(DemoDataService.ImageTempRoot) && Directory.EnumerateFileSystemEntries(DemoDataService.ImageTempRoot).Any());
+    }
+
+    [Fact]
+    // Over 3 s: generating the synthetic DICOM series. One test, in order: series folders are keyed by unit id under one
+    // folder for the whole run, so the removal must follow the checks on the same database.
+    public async Task Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them()
+    {
+        using var db = TestDatabase.Create();
+        var result = AddDemo();
+
+        await AssertAddedWithBaselines(result);
+        await AssertAnonymised();
+        AssertRemoved();
     }
 }

@@ -81,15 +81,18 @@ public class SuiteSeederTests
     }
 
     [Fact]
-    public void A_database_without_the_marker_is_seeded_again_without_duplicating_the_tables()
+    public void The_suite_schema_step_can_run_again_over_an_existing_set_without_changing_it()
     {
         using var db = TestDatabase.Create(includeSuites: false);
         DatabaseSchema.EnsureCreated(includeSuites: true);
-        Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        var objects = Scalar(db, "SELECT COUNT(*) FROM sqlite_master");
+        var columns = Scalar(db, "SELECT COUNT(*) FROM pragma_table_info('TestSessions')");
 
         // The tables are additive: running the schema step again over an existing set is harmless.
         using (var c = db.Open()) SuiteSeeder.CreateSuiteSchema(c);
         Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
+        Assert.Equal(objects, Scalar(db, "SELECT COUNT(*) FROM sqlite_master"));
+        Assert.Equal(columns, Scalar(db, "SELECT COUNT(*) FROM pragma_table_info('TestSessions')"));
     }
 
     // ------------------------------------------------------------------ what is seeded
@@ -119,7 +122,7 @@ public class SuiteSeederTests
             tests += definition.Tests.Count;
         }
 
-        Assert.Equal(87, tests);
+        Assert.Equal(Modalities.All.Sum(m => TestProtocolService.For(m)!.Tests.Count), tests);
         Assert.Equal(14, manager.GetSuites().Count);
     }
 
@@ -239,7 +242,28 @@ public class SuiteSeederTests
     }
 
     [Fact]
-    public void Back_fill_keeps_stored_results_and_ignores_sessions_that_are_already_linked()
+    public void Back_fill_leaves_a_session_that_is_already_linked_alone()
+    {
+        using var db = TestDatabase.Create(includeSuites: false);
+        var linked = AddSession("CT");
+        var unlinked = AddSession("MRI");
+        using (var c = db.Open())
+        {
+            SuiteSeeder.CreateSuiteSchema(c);
+            Db.Execute(c, "UPDATE TestSessions SET SuiteVersionID = 99, AssignmentSource = 'default' WHERE ID = $id", ("$id", linked));
+        }
+
+        var result = SuiteSeeder.Run();
+
+        Assert.Equal(SeedOutcome.Seeded, result.Outcome);
+        Assert.Equal(99, Scalar(db, $"SELECT SuiteVersionID FROM TestSessions WHERE ID = {linked}"));
+        Assert.Equal("default", Text(db, $"SELECT AssignmentSource FROM TestSessions WHERE ID = {linked}"));
+        Assert.Equal("legacy", Text(db, $"SELECT AssignmentSource FROM TestSessions WHERE ID = {unlinked}"));
+        Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM TestSessions WHERE ID = {unlinked} AND SuiteVersionID IS NOT NULL AND SuiteVersionID <> 99"));
+    }
+
+    [Fact]
+    public void A_reseed_over_existing_suites_fails_and_leaves_the_linked_sessions_and_suites_as_they_were()
     {
         using var db = TestDatabase.Create(includeSuites: true);                                // seeded: v1 exists
         var already = AddSession("CT");                                      // saved after the seed, not stamped by the old code path
@@ -359,10 +383,17 @@ public class SuiteSeederTests
     {
         using var db = TestDatabase.Create(includeSuites: false);
         ResetBackups();
-        BackupService.CreateBackup(BackupService.BeforeUpgradePrefix, Now);
-        for (var i = 0; i < 15; i++) BackupService.CreateBackup(BackupService.AutomaticPrefix, Now.AddDays(i + 1));
-        BackupService.Prune();
-        Assert.Single(UpgradeBackups());
+        var keep = BackupService.Settings.KeepCount;
+        BackupService.Settings.KeepCount = 1;
+        try
+        {
+            BackupService.CreateBackup(BackupService.BeforeUpgradePrefix, Now);
+            for (var i = 0; i < 3; i++) BackupService.CreateBackup(BackupService.AutomaticPrefix, Now.AddDays(i + 1));
+            BackupService.Prune();
+            Assert.Single(UpgradeBackups());
+            Assert.Single(BackupService.GetBackups(), b => b.IsAutomatic);
+        }
+        finally { BackupService.Settings.KeepCount = keep; }
     }
 
     [Fact]

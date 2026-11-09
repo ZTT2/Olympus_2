@@ -493,12 +493,12 @@ public class AdminPageTests
         {
             Username = "jdoe", FirstName = "Jane", LastName = "Doe", Password = "first-pass", ConfirmPassword = "other"
         };
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { /* dialog never shown */ }
+        editor.SaveCommand.Execute(null);
         Assert.Equal("The passwords don't match.", editor.ValidationMessage);
 
         editor.ConfirmPassword = "first-pass";
         editor.AccessLevelName = "Administrator";
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
+        editor.SaveCommand.Execute(null);
         var saved = UserManager.GetUsers().Single(u => u.Username == "jdoe");
         Assert.True(saved.IsAdministrator);
         Assert.True(saved.PasswordResetRequired);   // asked to choose their own password
@@ -506,11 +506,11 @@ public class AdminPageTests
         var edit = new UserEditorViewModel(new DialogManager(), saved) { Role = "Physicist" };
         Assert.False(edit.IsNew);
         Assert.Equal("Administrator", edit.AccessLevelName);
-        try { edit.SaveCommand.Execute(null); } catch (Exception) { }
+        edit.SaveCommand.Execute(null);
         Assert.Equal("Physicist", UserManager.GetUser(saved.UserId)!.Role);
 
         var reset = new SetPasswordViewModel(new DialogManager(), saved) { Password = "temp-pass", ConfirmPassword = "temp-pass" };
-        try { reset.SaveCommand.Execute(null); } catch (Exception) { }
+        reset.SaveCommand.Execute(null);
         Assert.True(reset.Saved);
         Assert.NotNull(UserManager.Authenticate("jdoe", "temp-pass"));
     }

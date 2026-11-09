@@ -6,7 +6,7 @@ namespace Olympus_2.Tests.Infrastructure;
 public class TestDatabaseTests
 {
     [Fact]
-    public void Template_is_built_once_per_variant()
+    public void The_plain_template_is_built_once()
     {
         using (TestDatabase.Create()) { }
         var builds = TestDatabase.TemplateBuilds;
@@ -25,6 +25,7 @@ public class TestDatabaseTests
     [Fact]
     public void Each_database_starts_signed_out_with_the_seeded_administrator()
     {
+        GlobalConfig.currentUser = new User { Username = "left.signed.in", AccessLevel = AccessLevels.Physicist };
         using var db = TestDatabase.Create();
         Assert.Null(GlobalConfig.currentUser);
         Assert.NotNull(db.StoredPassword("Admin"));

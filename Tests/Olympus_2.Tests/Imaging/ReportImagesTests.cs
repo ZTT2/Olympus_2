@@ -120,22 +120,6 @@ public class ReportImagesTests
         Assert.Empty(new TestReportData(null!, null!, null!, null).Images);
     }
 
-    [AvaloniaFact]
-    public async Task Marking_a_key_image_puts_it_in_the_report()
-    {
-        using var db = TestDatabase.Create();
-        var (_, unit) = db.AddSiteAndUnit();
-        var s = await UnitImagesTests.SaveCt(unit.id!.Value);
-        using var vm = new DicomViewerViewModel(new ViewerHostOptions(ReadOnly: false, SaveAnnotations: true));
-        await vm.OpenSavedAsync(s);
-        await vm.ActivePane.LoadTask;
-
-        vm.MarkAsKeyImageCommand.Execute(null);
-
-        var key = Assert.Single(ImageSeriesManager.Annotations(s.Id), a => a.IsKeyImage);
-        Assert.True(key.ShowInReport);
-    }
-
     // ------------------------------------------------------------------ testing dialog › Images tab: Show in report
 
     private static TestSessionEditorViewModel Editor(Sites site, Units unit, TestSession existing) =>

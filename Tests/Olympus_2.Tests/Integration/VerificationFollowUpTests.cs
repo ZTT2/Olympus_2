@@ -184,5 +184,9 @@ public class VerificationFollowUpTests
         vm.SignCommand.Execute(null);
         Assert.True(vm.HasValidationMessage);
         Assert.Null(signed);
+
+        vm.Credentials = "DABR";
+        vm.SignCommand.Execute(null);
+        Assert.Equal(("T. Physicist", "DABR"), signed);
     }
 }

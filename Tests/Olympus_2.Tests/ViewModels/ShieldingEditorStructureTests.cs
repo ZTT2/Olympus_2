@@ -26,9 +26,7 @@ public class ShieldingEditorStructureTests
     private static ShieldingDesignEditorViewModel NewEditor(Units unit, ShieldingEditorMode mode = ShieldingEditorMode.Create,
         ShieldingDesign? design = null)
     {
-        TestEnvironment.UseInvariantNumbers();
-        GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
-        return new ShieldingDesignEditorViewModel(mode, Site, unit, design, new DialogManager());
+        return ShieldingEditorTestHelper.NewEditor(Site, unit, mode, design);
     }
 
     /// <summary>A CT room: the isocentre 3 m from the north wall (2.7 m + 0.3 m), a corridor beyond it at T = 0.2.</summary>

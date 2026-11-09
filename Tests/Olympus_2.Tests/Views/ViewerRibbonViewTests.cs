@@ -12,7 +12,7 @@ namespace Olympus_2.Tests.Views;
 /// <summary>The viewer's ribbon: the custom preset row and the status line beside the tab headers.</summary>
 public class ViewerRibbonViewTests
 {
-    [AvaloniaFact]
+    [Fact]
     public void A_custom_preset_row_has_a_column_each_for_the_check_the_name_and_the_value()
     {
         // The XAML is compiled into the assembly, so read the source file of the page.

@@ -245,9 +245,9 @@ public class ImageTextLayoutTests
         new(bar.X1, bar.Y - bar.TickHeight, bar.X2 - bar.X1, 2 * bar.TickHeight);
 
     [Theory]
-    [InlineData(1400.0)]
-    [InlineData(700.0)]
-    public void A_long_technique_list_wraps_beside_the_scale_bar_instead_of_going(double w)
+    [InlineData(1400.0, 2)]
+    [InlineData(700.0, 1)]
+    public void A_long_technique_list_wraps_beside_the_scale_bar_instead_of_going(double w, int minimumLines)
     {
         var c = Content() with { Technique = NineItems, MmPerPixel = 0.35 };
         var p = Plan(c, w, 850);
@@ -256,7 +256,7 @@ public class ImageTextLayoutTests
         AssertNoOverlap(p);
         Assert.True(p.BottomLeft!.Box.Right < p.ScaleBar!.X1, "the technique block runs into the scale bar");
         Assert.False(p.BottomLeft.Box.Intersects(BarRect(p.ScaleBar)));
-        if (w == 1400) Assert.True(p.BottomLeft.Runs.Count >= 2);
+        Assert.True(p.BottomLeft.Runs.Count >= minimumLines, $"{p.BottomLeft.Runs.Count} lines");
     }
 
     [Fact]

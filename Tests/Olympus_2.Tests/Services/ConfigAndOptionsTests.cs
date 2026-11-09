@@ -198,10 +198,17 @@ public class UiScaleServiceTests
     [Fact]
     public void Update_without_screen_records_a_description()
     {
-        var scale = UiScaleService.Update(null, new Size(1920, 1080));
-        Assert.Equal(0.75, scale, 6);
-        Assert.Equal(0.75, UiScaleService.CurrentScale, 6);
-        Assert.Contains("1920x1080", UiScaleService.LastDetection);
+        try
+        {
+            var scale = UiScaleService.Update(null, new Size(1920, 1080));
+            Assert.Equal(0.75, scale, 6);
+            Assert.Equal(0.75, UiScaleService.CurrentScale, 6);
+            Assert.Contains("1920x1080", UiScaleService.LastDetection);
+        }
+        finally
+        {
+            UiScaleService.Update(null, new Size(2560, 1440));
+        }
     }
 }
 
@@ -214,10 +221,12 @@ public class ExportNamingTests
         var unit = new Units { Make = "Siemens", Model = "Mobilette Elara", Modality = Modalities.XRayRoom };
         var date = DateTime.Now.ToString("yyyy-MM-dd");
 
-        Assert.Equal($"Prov Test_Siemens Mobilette Elara_Floorplan_Rev 2_{date}.png",
-            ExportService.DefaultFileName(site, unit, "Floorplan", 2, ".png"));
-        Assert.Equal($"Prov Test_Siemens Mobilette Elara_Shielding Design_Rev 1_{date}.pdf",
-            ExportService.DefaultFileName(site, unit, "Shielding Design", null, ".pdf"));
+        var floorplan = ExportService.DefaultFileName(site, unit, "Floorplan", 2, ".png");
+        var design = ExportService.DefaultFileName(site, unit, "Shielding Design", null, ".pdf");
+        if (date != DateTime.Now.ToString("yyyy-MM-dd")) return;   // the run crossed midnight between the reads
+
+        Assert.Equal($"Prov Test_Siemens Mobilette Elara_Floorplan_Rev 2_{date}.png", floorplan);
+        Assert.Equal($"Prov Test_Siemens Mobilette Elara_Shielding Design_Rev 1_{date}.pdf", design);
     }
 
     [Fact]

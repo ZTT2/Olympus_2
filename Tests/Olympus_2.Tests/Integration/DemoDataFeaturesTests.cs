@@ -56,7 +56,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         TestingTestData.AddSite(DemoDataService.MainSite);
         TestingTestData.AddSite(DemoDataService.SecondSite);
-        return DemoDataService.Add(Today);
+        return DemoDataService.Add(Today, includeImages: false);
     }
 
     private static Units Unit(string serial) => EquipmentManager.GetUnits().First(u => u.SerialNumber == serial);
@@ -126,7 +126,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             Assert.Equal(4, extras.CalendarTasks);
 
             // Added only once.
-            var again = DemoDataService.Add(Today);
+            var again = DemoDataService.Add(Today, includeImages: false);
             Assert.Equal(0, again.Units);
             Assert.Equal(DemoDataExtras.None, again.Extras);
         }
@@ -177,7 +177,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
     }
 
     [Fact]
-    // Over 3 s: it adds the demonstration data, removes it and adds it again, so it needs a database of its own.
+    // It adds the demonstration data, removes it and adds it again, so it needs a database of its own.
     public void Demo_remove_deletes_every_record_of_the_newer_features()
     {
         using var db = TestDatabase.Create();
@@ -197,11 +197,29 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
                 Assert.True(Count($"SELECT COUNT(*) FROM {table}") == 0, table);
 
             // And it can be added again.
-            Assert.True(DemoDataService.Add(Today).Units >= 15);
+            Assert.True(DemoDataService.Add(Today, includeImages: false).Units >= 15);
         }
         finally
         {
             GlobalConfig.currentUser = null;
         }
+    }
+
+    [Fact]
+    public void Demo_remove_is_refused_while_a_demo_unit_has_a_test_signed_by_someone_else()
+    {
+        using var db = TestDatabase.Create();
+        AddSignedIn(db);
+        var demoUnits = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+        var unsigned = demoUnits.SelectMany(u => TestManager.GetSessions(u.id!.Value))
+            .Select(s => TestManager.GetSession(s.Id!.Value)!).First(s => s.IsComplete && !s.IsSigned);
+        TestManager.Sign(unsigned.Id!.Value, "Other Physicist", "MS");
+
+        var error = Assert.Throws<InvalidOperationException>(() => DemoDataService.Remove());
+
+        Assert.Contains("not created as demonstration data", error.Message);
+        Assert.True(DemoDataService.IsInstalled());
+        Assert.Equal("Other Physicist", TestManager.GetSession(unsigned.Id!.Value)!.SignedBy);
+        Assert.Equal(demoUnits.Count, EquipmentManager.GetUnits().Count(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)));
     }
 }

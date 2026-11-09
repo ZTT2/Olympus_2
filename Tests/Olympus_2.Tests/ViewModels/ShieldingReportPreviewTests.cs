@@ -85,7 +85,7 @@ public class ShieldingReportPreviewTests
         Assert.False(File.Exists(viewer.FilePath));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Ordinary_document_viewers_keep_their_source_files()
     {
         var file = Path.Combine(Path.GetTempPath(), $"olympus-viewer-test-{Guid.NewGuid():N}.txt");

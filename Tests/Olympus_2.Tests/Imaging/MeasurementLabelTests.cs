@@ -68,7 +68,7 @@ public class MeasurementLabelTests
     }
 
     [Fact]
-    public void Shapes_has_no_text_and_a_cross_for_a_probe()
+    public void A_probe_is_one_cross_and_a_measured_ellipse_is_one_ellipse()
     {
         var probe = Make(AnnotationKind.Probe, (5, 5));
         var probeShapes = OverlayLayout.Shapes(probe);

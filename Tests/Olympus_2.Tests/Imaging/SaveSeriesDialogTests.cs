@@ -185,7 +185,8 @@ public class SaveSeriesDialogTests
         Assert.All(saved, s => Assert.Equal(session.Id, s.TestSessionId));
         Assert.True(saved.Single(s => s.ScanSetting == "Daily water").IsBaseline);
         Assert.Equal(new[] { vm.Tests.First().Id }, ImageSeriesManager.LinkedTests(saved[0].Id));
-        Assert.Contains(vm.Rows[0].Status, new[] { "Saved" });
+        Assert.Equal("Saved", vm.Rows[0].Status);
+        Assert.NotEqual("Saved", vm.Rows[2].Status);
     }
 
     [AvaloniaFact]
@@ -215,6 +216,7 @@ public class SaveSeriesDialogTests
         window.Show();
         vm.IsArtifactRecord = true;
         vm.IsTestSeries = true;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         window.Close();
         Assert.NotEmpty(vm.PreviewText);
     }

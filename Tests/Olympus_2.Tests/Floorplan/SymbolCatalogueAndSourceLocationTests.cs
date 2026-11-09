@@ -16,6 +16,23 @@ public class SymbolCatalogueAndSourceLocationTests
             if (s.SourceKind is not null)
                 Assert.Contains(s.SourceKind, FloorplanSourceKinds.All);
         }
+
+        foreach (var kind in new[]
+                 {
+                     FloorplanSymbols.Door, FloorplanSymbols.Window, FloorplanSymbols.WallBucky, FloorplanSymbols.XrayTable,
+                     FloorplanSymbols.XrayTube, FloorplanSymbols.Monitor, FloorplanSymbols.Desk, FloorplanSymbols.Cabinet,
+                     FloorplanSymbols.Keyboard, FloorplanSymbols.Chair, FloorplanSymbols.Person, FloorplanSymbols.Text,
+                     FloorplanSymbols.Image
+                 })
+        {
+            var s = FloorplanSymbols.Get(kind);
+            Assert.NotNull(s);
+            Assert.InRange(s!.Width, 0.1, 3);
+            Assert.InRange(s.Height, 0.1, 3);
+        }
+
+        Assert.Null(FloorplanSymbols.Get("Spaceship"));
+        Assert.Equal(FloorplanSymbols.All.Count, FloorplanSymbols.All.Select(s => s.Kind).Distinct().Count());
     }
 
     [Theory]

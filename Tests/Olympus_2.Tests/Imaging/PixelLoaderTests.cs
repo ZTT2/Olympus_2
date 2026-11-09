@@ -67,7 +67,7 @@ public class PixelLoaderTests
     }
 
     [Fact]
-    public void Undecodable_transfer_syntax_is_reported_not_thrown()
+    public void Undecodable_transfer_syntax_throws_a_DicomPixelException()
     {
         var e = Assert.Throws<DicomPixelException>(() => Load(SyntheticDicom.UndecodableSlice()));
         Assert.True(e.Message.StartsWith("Codec not available") || e.Message.StartsWith("Could not decode"), e.Message);

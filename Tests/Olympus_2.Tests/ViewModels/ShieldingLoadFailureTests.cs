@@ -158,15 +158,16 @@ public class ShieldingLoadFailureTests
         return (page, ids.FirstDesign, first, second);
     }
 
-    [AvaloniaFact]
-    public void Shielding_retry_keeps_the_verification_chosen_after_the_failure()
+    [AvaloniaTheory]
+    [InlineData(true)]    // the editor saved the first verification and asks for it to be selected
+    [InlineData(false)]   // a plain reload
+    public void Shielding_retry_keeps_the_verification_chosen_after_the_failure(bool selectFirst)
     {
         using var db = TestDatabase.Create();
         var (page, design, first, second) = OpenDesignWithTwoVerifications(db);
 
-        // The editor saved the first verification and asks for it to be selected; the read fails.
         db.RenameTable("ShieldingVerifications", "ShieldingVerifications_x");
-        RefreshVerifications(page, design, select: first);
+        RefreshVerifications(page, design, select: selectFirst ? first : null);
         Assert.True(page.Loading.HasError);
         Assert.Equal(2, page.VerificationList.Count);   // the rows stay
 
@@ -176,23 +177,6 @@ public class ShieldingLoadFailureTests
         page.Loading.RetryCommand.Execute(null);
 
         Assert.False(page.Loading.HasError);
-        Assert.Equal(second, page.SelectedVerification?.Verification.Id);
-    }
-
-    [AvaloniaFact]
-    public void Shielding_retry_of_a_plain_reload_keeps_the_verification_chosen_after_the_failure()
-    {
-        using var db = TestDatabase.Create();
-        var (page, design, first, second) = OpenDesignWithTwoVerifications(db);
-
-        db.RenameTable("ShieldingVerifications", "ShieldingVerifications_x");
-        RefreshVerifications(page, design, select: null);
-        Assert.True(page.Loading.HasError);
-
-        page.SelectedVerification = page.VerificationList.Single(r => r.Verification.Id == second);
-        db.RenameTable("ShieldingVerifications_x", "ShieldingVerifications");
-        page.Loading.RetryCommand.Execute(null);
-
         Assert.Equal(second, page.SelectedVerification?.Verification.Id);
         Assert.NotEqual(first, page.SelectedVerification?.Verification.Id);
     }

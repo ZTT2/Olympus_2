@@ -25,6 +25,11 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
     {
         private readonly List<TestDatabase> _databases = [];
         private readonly Dictionary<string, (TestDatabase Db, Dictionary<string, long> RowCountsBefore)> _bySchema = new();
+        private readonly Dictionary<string, List<UpgradeCopy>> _copiesBySchema = new();
+        private HashSet<string>? _newDatabaseSchema;
+
+        /// <summary>A before-upgrade backup the first start took, as it was when taken.</summary>
+        public sealed record UpgradeCopy(string FileName, bool IsAutomatic, bool HasUid);
 
         public MigratedDatabases()
         {
@@ -34,9 +39,28 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
                 _databases.Add(db);
                 Dictionary<string, long> before;
                 using (var c = db.Open()) before = RowCounts(c);
+                var known = PreUpgradeBackups().Select(b => b.Path).ToHashSet();
                 DatabaseSchema.EnsureCreated(includeSuites: true);
+                _copiesBySchema[schema] = PreUpgradeBackups().Where(b => !known.Contains(b.Path)).Select(b =>
+                {
+                    using var copy = new SqliteConnection($"Data Source={b.Path};Mode=ReadOnly;Pooling=False");
+                    copy.Open();
+                    return new UpgradeCopy(b.FileName, b.IsAutomatic, Db.HasColumn(copy, "Sites", "Uid"));
+                }).ToList();
                 _bySchema[schema] = (db, before);
             }
+        }
+
+        /// <summary>The before-upgrade copies the first start of <paramref name="schema"/> added to the Backups folder.</summary>
+        public IReadOnlyList<UpgradeCopy> UpgradeCopies(string schema) => _copiesBySchema[schema];
+
+        /// <summary>The tables, columns, indexes and triggers of a database built as a first start builds it (made once).</summary>
+        public HashSet<string> NewDatabaseSchema()
+        {
+            if (_newDatabaseSchema is not null) return _newDatabaseSchema;
+            using var created = TestDatabase.Create(includeSuites: true, fromEmpty: true);
+            using var c = created.Open();
+            return _newDatabaseSchema = DumpSchema(c);
         }
 
         /// <summary>Points the current database at the shared upgraded one: another class may have switched it since.</summary>
@@ -73,6 +97,20 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
 
         SqliteConnection.ClearAllPools();
         return db;
+    }
+
+    private static List<BackupInfo> PreUpgradeBackups() =>
+        BackupService.GetBackups().Where(b => b.FileName.StartsWith(SyncStore.PreUpgradePrefix)).ToList();
+
+    private static HashSet<string> DumpSchema(SqliteConnection c)
+    {
+        var lines = new HashSet<string>();
+        foreach (var table in Db.Query(c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", r => r.GetString(0)))
+            foreach (var column in Db.Query(c, $"PRAGMA table_info({table})", r => $"{table}.{r.GetString(1)} {r.GetString(2)} notnull={r.GetInt32(3)} default={r.Str(4)} pk={r.GetInt32(5)}"))
+                lines.Add(column);
+        foreach (var name in Db.Query(c, "SELECT type || ' ' || name || ' on ' || tbl_name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%'", r => r.GetString(0)))
+            lines.Add(name);
+        return lines;
     }
 
     private static Dictionary<string, long> RowCounts(SqliteConnection c) =>
@@ -129,13 +167,14 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
 
     [Theory]
     [MemberData(nameof(Schemas))]
-    public void Units_link_to_the_reference_model_with_the_lowest_uid(string schema)
+    public void Units_are_linked_to_a_reference_model_with_the_same_make_and_model_during_the_upgrade(string schema)
     {
         var db = migrated.For(schema, out _);
 
         using var c = db.Open();
-        var lowest = Db.ScalarLong(c, "SELECT ID FROM ReferenceUnitModels ORDER BY Uid LIMIT 1");
-        Assert.Equal(lowest, Db.ScalarLong(c, "SELECT ReferenceModelID FROM Units WHERE ID = 1"));
+        var linked = Db.Query(c, "SELECT ReferenceModelID FROM Units WHERE ID = 1", r => r.Str(0)).Single();
+        Assert.Contains(linked, new string?[] { "1", "2" });                // both models match; which one is chosen is UidTests' subject
+        Assert.Null(Db.Query(c, "SELECT ReferenceModelID FROM Units WHERE ID = 2", r => r.Str(0)).Single());   // no model for Other Mag 3
     }
 
     [Theory]
@@ -168,16 +207,12 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
     [MemberData(nameof(Schemas))]
     public void A_second_start_changes_nothing(string schema)
     {
-        using var db = OldDatabase(schema);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        var db = migrated.For(schema, out _);
         Dictionary<string, List<string?>> first;
-        int backups;
         using (var c = db.Open())
-        {
             first = SyncSchema.Tables.Where(t => t.IsRecord).ToDictionary(t => t.Name,
                 t => Db.Query(c, $"SELECT Uid FROM {t.Name} ORDER BY rowid", r => r.Str(0)));
-            backups = BackupService.GetBackups().Count;
-        }
+        var backups = BackupService.GetBackups().Count;
 
         DatabaseSchema.EnsureCreated(includeSuites: true);
 
@@ -191,18 +226,27 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
     [MemberData(nameof(Schemas))]
     public void A_database_with_data_is_backed_up_once_before_the_change_and_the_backup_is_kept(string schema)
     {
-        using var db = OldDatabase(schema);
-        var before = BackupService.GetBackups().Count(b => b.FileName.StartsWith(SyncStore.PreUpgradePrefix));
+        var copy = Assert.Single(migrated.UpgradeCopies(schema));
+        Assert.False(copy.IsAutomatic);                                    // manual kind: pruning keeps it
+        Assert.False(copy.HasUid);                                         // taken before the change
 
-        DatabaseSchema.EnsureCreated(includeSuites: true);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        migrated.For(schema, out _);
+        var copies = PreUpgradeBackups().Count;
+        DatabaseSchema.EnsureCreated(includeSuites: true);                 // a second start takes no second copy
+        Assert.Equal(copies, PreUpgradeBackups().Count);
+    }
 
-        var backups = BackupService.GetBackups().Where(b => b.FileName.StartsWith(SyncStore.PreUpgradePrefix)).ToList();
-        Assert.Equal(before + 1, backups.Count);
-        Assert.False(backups[0].IsAutomatic);                              // manual kind: pruning keeps it
-        using var copy = new SqliteConnection($"Data Source={backups[0].Path};Mode=ReadOnly;Pooling=False");
-        copy.Open();
-        Assert.False(Db.HasColumn(copy, "Sites", "Uid"));                  // taken before the change
+    [Fact]
+    public void A_failed_backup_does_not_stop_the_upgrade()
+    {
+        using var db = OldDatabase("schema-post-oly17.sql");
+        using (Suites.SuiteTestHelpers.BlockBackups())
+            DatabaseSchema.EnsureCreated(includeSuites: true);
+
+        using var c = db.Open();
+        Assert.Equal(0, Db.ScalarLong(c, "SELECT COUNT(*) FROM Sites WHERE Uid IS NULL"));
+        Assert.Equal(2, Db.ScalarLong(c, "SELECT COUNT(*) FROM Sites"));
+        Assert.Equal(1, Db.ScalarLong(c, "PRAGMA user_version"));
     }
 
     [Fact]
@@ -217,26 +261,10 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
     [MemberData(nameof(Schemas))]
     public void A_migrated_database_has_the_same_schema_as_a_new_one(string schema)
     {
-        HashSet<string> Dump(SqliteConnection c)
-        {
-            var lines = new HashSet<string>();
-            foreach (var table in Db.Query(c, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", r => r.GetString(0)))
-                foreach (var column in Db.Query(c, $"PRAGMA table_info({table})", r => $"{table}.{r.GetString(1)} {r.GetString(2)} notnull={r.GetInt32(3)} default={r.Str(4)} pk={r.GetInt32(5)}"))
-                    lines.Add(column);
-            foreach (var name in Db.Query(c, "SELECT type || ' ' || name || ' on ' || tbl_name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%'", r => r.GetString(0)))
-                lines.Add(name);
-            return lines;
-        }
-
-        HashSet<string> fresh;
-        using (var created = TestDatabase.Create(includeSuites: true, fromEmpty: true))
-        using (var c = created.Open())
-            fresh = Dump(c);
-
-        using var db = OldDatabase(schema);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
-        using var migrated = db.Open();
-        var other = Dump(migrated);
+        var fresh = migrated.NewDatabaseSchema();
+        var db = migrated.For(schema, out _);
+        using var c = db.Open();
+        var other = DumpSchema(c);
 
         Assert.Empty(fresh.Except(other));
         Assert.Empty(other.Except(fresh));
@@ -262,6 +290,11 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
         output.WriteLine($"Sync schema migration of a database with 50,000 audit entries: {clock.Elapsed.TotalSeconds:F2} s");
         using var check = db.Open();
         Assert.Equal(0, Db.ScalarLong(check, "SELECT COUNT(*) FROM AuditLog WHERE Uid IS NULL"));
+        // Site 1-2 and unit 1-2 exist; of the sessions only 1 does, so exactly the TestSession entries of ID 2 stay unlinked.
+        const string inserted = "FROM AuditLog WHERE UserName = 'chief' AND Action = 'Changed'";
+        Assert.Equal(Db.ScalarLong(check, $"SELECT COUNT(*) {inserted} AND Entity = 'TestSession' AND EntityID = '2'"),
+            Db.ScalarLong(check, $"SELECT COUNT(*) {inserted} AND EntityUid IS NULL"));
+        Assert.True(Db.ScalarLong(check, $"SELECT COUNT(*) {inserted} AND EntityUid IS NOT NULL") > 40000);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"took {clock.Elapsed.TotalSeconds:F1} s");
     }
 }
