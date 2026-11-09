@@ -65,9 +65,8 @@
                              PasswordChar="•"
                              Text="{Binding ConfirmNewPassword}" />
                     <TextBlock Classes="Hint" Text="{Binding PasswordRules}" TextWrapping="Wrap" />
-                    <TextBlock Foreground="{DynamicResource ErrorColor}"
+                    <TextBlock Classes="ErrorText"
                                Text="{Binding PasswordChangeMessage}"
-                               TextWrapping="Wrap"
                                IsVisible="{Binding HasPasswordChangeMessage}" />
                 </StackPanel>
             </Panel>

@@ -110,7 +110,7 @@
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Column="0"
                            IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
                 <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
                     <StackPanel Classes="ButtonContent">
