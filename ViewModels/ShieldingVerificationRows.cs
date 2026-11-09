@@ -11,6 +11,35 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>
+///     Calls <c>onChanged</c> on the target whenever the colour theme changes, without keeping the target alive.
+///     <see cref="ThemeService.Changed"/> is static, so a strong subscription would keep every editor that was ever
+///     opened. When the target has been collected the subscription removes itself at the next change.
+///     Brush getters on view models read the theme when a binding evaluates them, so a view model that exposes them
+///     re-raises their change on a theme change through this.
+/// </summary>
+public sealed class WeakThemeSubscription<T> where T : class
+{
+    private readonly WeakReference<T> _target;
+    private readonly Action<T> _onChanged;
+
+    public WeakThemeSubscription(T target, Action<T> onChanged)
+    {
+        _target = new WeakReference<T>(target);
+        _onChanged = onChanged;
+        ThemeService.Changed += Handle;
+    }
+
+    /// <summary>Stops listening (a view model with a close hook calls this).</summary>
+    public void Dispose() => ThemeService.Changed -= Handle;
+
+    private void Handle()
+    {
+        if (_target.TryGetTarget(out var target)) _onChanged(target);
+        else Dispose();
+    }
+}
+
 /// <summary>Number entry and display for the verification editor (current culture first, then invariant).</summary>
 public static class VerificationText
 {
@@ -127,6 +156,13 @@ public partial class VerificationPointViewModel : ObservableObject
 
     public IBrush ResultBrush => FloorplanMarkerRenderer.BrushFor(State);
     public IBrush ResultForegroundBrush => FloorplanMarkerRenderer.ForegroundFor(State);
+
+    /// <summary>The theme changed: the brushes come from the theme when read, so bindings read them again.</summary>
+    public void RefreshThemeBrushes()
+    {
+        OnPropertyChanged(nameof(ResultBrush));
+        OnPropertyChanged(nameof(ResultForegroundBrush));
+    }
     partial void OnStateChanged(FloorplanMarkerState value)
     {
         OnPropertyChanged(nameof(ResultBrush));
@@ -255,6 +291,14 @@ public partial class VerificationBarrierViewModel : ObservableObject
 
     public IBrush ResultBrush => FloorplanMarkerRenderer.BrushFor(State);
     partial void OnStateChanged(FloorplanMarkerState value) => OnPropertyChanged(nameof(ResultBrush));
+
+    /// <summary>The theme changed: bindings read <see cref="ResultBrush"/> again.</summary>
+    public void RefreshThemeBrushes()
+    {
+        OnPropertyChanged(nameof(ResultBrush));
+        foreach (var point in Points) point.RefreshThemeBrushes();
+        Inspection.RefreshThemeBrushes();
+    }
 
     /// <summary>The survey planner's expectation at this barrier with the chosen check source (one line).</summary>
     [ObservableProperty] private string? _planText;
