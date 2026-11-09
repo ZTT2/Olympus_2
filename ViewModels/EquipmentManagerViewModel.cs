@@ -94,8 +94,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     public EquipmentManagerViewModel()
     {
         Dialog = new DialogManager();
-        Dialog.Register<AddSiteView, AddSiteViewModel>();
-        Dialog.Register<EditSiteView, EditSiteViewModel>();
+        Dialog.Register<SiteEditorView, SiteEditorViewModel>();
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
         Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
@@ -105,26 +104,31 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<SiteVisitView, SiteVisitViewModel>();
         Toast = new ToastManager();
-        Testing = new UnitTestingViewModel(Dialog, IsReadOnly, Notify);
+        Testing = new UnitTestingViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += RefreshSelectedUnitStatus;
         Testing.Changed += ContinueVisit;
-        Images = new UnitImagesViewModel(Dialog, IsReadOnly, Notify);
+        Images = new UnitImagesViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
-            .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", r => r.ReportType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithReadOnlyText("Date", r => r.ReportDateDisplay)
+            .WithReadOnlyText("Report", r => r.Title)
+            .WithReadOnlyText("Type", r => r.ReportType)
+            .WithReadOnlyText("File", r => r.FileType);
         ReportSource.RowSelection!.SelectionChanged += (_, _) => SelectedReport = ReportSource.RowSelection?.SelectedItem;
         DesignSource = new FlatTreeDataGridSource<ShieldingDesign>(Designs)
-            .WithTextColumn("Design", d => d.Name, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Revision", d => d.RevisionDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", d => d.DesignType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Status", d => d.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Updated", d => d.ModifiedDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithReadOnlyText("Design", d => d.Name)
+            .WithReadOnlyText("Revision", d => d.RevisionDisplay)
+            .WithReadOnlyText("Type", d => d.DesignType)
+            .WithReadOnlyText("Status", d => d.Status)
+            .WithReadOnlyText("Updated", d => d.ModifiedDisplay);
         DesignSource.RowSelection!.SelectionChanged += (_, _) => SelectedDesign = DesignSource.RowSelection?.SelectedItem;
+
+        // Until the first load has worked the page is empty; a read-only page shows no site before then.
+        ShowLoaded(IsReadOnly ? new HashSet<int>() : null, Array.Empty<Sites>(), Array.Empty<Units>());
         LoadSource();
     }
+
+    protected override ToastManager? Toasts => Toast;
 
     /// <summary>
     /// True on the Client Report Viewer: nothing can be added, changed or deleted. (The data classes
@@ -137,12 +141,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// <summary>The sites this page may show; null for every site.</summary>
     protected virtual IReadOnlySet<int>? VisibleSiteIds() => null;
 
-    private IReadOnlySet<int>? _visibleSiteIds;
+    private IReadOnlySet<int>? _visibleSiteIds;   // null: every site
 
     private bool IsVisible(int? siteId) => _visibleSiteIds is null || (siteId is { } id && _visibleSiteIds.Contains(id));
 
     /* Site Subinfo */
-    public ObservableCollection<Sites> SiteList { get; set; } = new();
+    public BulkObservableCollection<Sites> SiteList { get; set; } = new();
 
     public bool HasSites => SiteList.Count > 0;
     public bool HasNoSites => SiteList.Count == 0;
@@ -192,7 +196,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                                 !UnitList.Any(u => u.SiteID == siteId && UnitMatchesFilter(u, _unitFilterString));
 
     /* Unit Subinfo */
-    public ObservableCollection<Units> UnitList { get; set; } = new();
+    public BulkObservableCollection<Units> UnitList { get; set; } = new();
 
     public string UnitFilterString
     {
@@ -261,22 +265,14 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private void AddNewSite()
     {
         if (IsReadOnly) return;
-        AddSiteViewModel addSiteVm = new(Dialog);
-        Dialog.CreateDialog(addSiteVm)
+        SiteEditorViewModel editor = new(Dialog, null);
+        Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(vm =>
             {
                 RefreshSites();
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site added successfully")
-                    .DismissOnClick()
-                    .Show();
+                NotifyUser("Site Manager", "Site added successfully");
             })
-            .WithCancelCallback(() =>
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site addition canceled")
-                    .DismissOnClick()
-                    .Show())
             .Show();
     }
 
@@ -287,22 +283,14 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var site = Source.RowSelection?.SelectedItem;
         if (site is null) return;
 
-        EditSiteViewModel editSiteVm = new(site, Dialog);
-        Dialog.CreateDialog(editSiteVm)
+        SiteEditorViewModel editor = new(Dialog, site);
+        Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(vm =>
             {
                 RefreshSites();
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site edited successfully")
-                    .DismissOnClick()
-                    .Show();
+                NotifyUser("Site Manager", "Site edited successfully");
             })
-            .WithCancelCallback(() =>
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site edit canceled")
-                    .DismissOnClick()
-                    .Show())
             .Show();
     }
 
@@ -316,24 +304,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.CreateDialog("Delete the selected site?", "WARNING: This action cannot be undone")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
+                    if (!Try("Site Manager", () => EquipmentManager.DeleteSite(site.SiteID), "Site deleted successfully",
+                            "Could not delete the site."))
                     {
-                        EquipmentManager.DeleteSite(site.SiteID);
-                    }
-                    catch (InvalidOperationException e)
-                    {
-                        Toast.CreateToast("Site Manager")
-                            .WithContent(e.Message)
-                            .DismissOnClick()
-                            .Show();
                         Dialog.Close(false);
                         return;
                     }
-
-                    Toast.CreateToast("Site Manager")
-                        .WithContent("Site deleted successfully")
-                        .DismissOnClick()
-                        .ShowSuccess();
 
                     SiteList.Remove(site);
                     Source.RowSelection?.Clear();
@@ -349,18 +325,25 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [RelayCommand]
     public void LoadSource()
     {
-        try
+        // A failed reload keeps the sites and units already shown (apply is not called) and shows the banner.
+        _ = Loading.Run("the sites and units", () =>
         {
-            _visibleSiteIds = VisibleSiteIds();
-            SiteList = new ObservableCollection<Sites>(EquipmentManager.GetSites().Where(s => IsVisible(s.SiteID)));
-            UnitList = new ObservableCollection<Units>(EquipmentManager.GetUnits().Where(u => IsVisible(u.SiteID)));
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load equipment: {e.Message}");
-            SiteList = new ObservableCollection<Sites>();
-            UnitList = new ObservableCollection<Units>();
-        }
+            var visible = VisibleSiteIds();
+            bool Show(int? siteId) => visible is null || (siteId is { } id && visible.Contains(id));
+            return (Visible: visible,
+                Sites: EquipmentManager.GetSites().Where(s => Show(s.SiteID)).ToList(),
+                Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).ToList());
+        }, loaded => ShowLoaded(loaded.Visible, loaded.Sites, loaded.Units));
+    }
+
+    /// <summary>Shows freshly read sites and units: new grids over new lists, nothing selected, filters re-applied.</summary>
+    private void ShowLoaded(IReadOnlySet<int>? visible, IReadOnlyList<Sites> sites, IReadOnlyList<Units> units)
+    {
+        _visibleSiteIds = visible;
+        SiteList = new BulkObservableCollection<Sites>();
+        SiteList.ReplaceAll(sites);
+        UnitList = new BulkObservableCollection<Units>();
+        UnitList.ReplaceAll(units);
 
         SiteList.CollectionChanged += (_, _) =>
         {
@@ -370,56 +353,16 @@ public partial class EquipmentManagerViewModel : PageViewModel
         };
 
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
-            .WithTextColumn("State", s => s.State, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Facility", s => s.FacilityName, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Site", s => s.Name, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Shortcode", s => s.Shortcode, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
+            .WithReadOnlyText("State", s => s.State)
+            .WithReadOnlyText("Facility", s => s.FacilityName)
+            .WithReadOnlyText("Site", s => s.Name)
+            .WithReadOnlyText("Shortcode", s => s.Shortcode);
 
         SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
-            .WithTextColumn("Modality", u => u.Modality, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Make", u => u.Make, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Model", u => u.Model, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Serial Number", u => u.SerialNumber, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
+            .WithReadOnlyText("Modality", u => u.Modality)
+            .WithReadOnlyText("Manufacturer", u => u.Make)
+            .WithReadOnlyText("Model", u => u.Model)
+            .WithReadOnlyText("Serial Number", u => u.SerialNumber);
 
         Source.RowSelection?.Clear();
         SourceUnit.RowSelection?.Clear();
@@ -486,7 +429,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         OnSiteSelected(site);
     }
 
-    /// <summary>Called after the selected site changes (the Client Report Viewer loads the site's dosimetry reports).</summary>
+    /// <summary>Called after the selected site changes (the Client Report Viewer loads the site's dose reports).</summary>
     protected virtual void OnSiteSelected(Sites? site)
     {
     }

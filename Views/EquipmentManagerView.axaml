@@ -13,7 +13,9 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
 
         <!-- ================= Selected site summary ================= -->
-        <Border Grid.Row="0" Classes="Panel Padded">
+        <StackPanel Grid.Row="0">
+            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+        <Border Classes="Panel Padded">
             <Grid ColumnDefinitions="Auto,2*,Auto,3*,Auto,1.4*" ColumnSpacing="{DynamicResource SpaceXl}">
 
                 <!-- Site photo -->
@@ -177,6 +179,7 @@
                 </StackPanel>
             </Grid>
         </Border>
+        </StackPanel>
 
         <!-- ================= Sites | Units | Unit details ================= -->
         <Grid Grid.Row="1" ColumnDefinitions="7*,7*,10*" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -406,14 +409,14 @@
                                                     <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Department" />
                                                     <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitDepartment, TargetNullValue='—'}" />
-                                                    <TextBlock Grid.Row="3" Grid.Column="2" Classes="FieldLabel" Text="Physicist" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="2" Classes="FieldLabel" Text="Primary physicist" />
                                                     <TextBlock Grid.Row="3" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitOwner, TargetNullValue='—'}" />
 
                                                     <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Next due" />
                                                     <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitNextDue, TargetNullValue='—'}" />
-                                                    <TextBlock Grid.Row="4" Grid.Column="2" Classes="FieldLabel" Text="Interval" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="2" Classes="FieldLabel" Text="Test interval" />
                                                     <TextBlock Grid.Row="4" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitTestInterval, TargetNullValue='—'}" />
                                                 </Grid>

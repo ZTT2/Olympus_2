@@ -16,7 +16,9 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
 
         <!-- ================= Selected site summary ================= -->
-        <Border Grid.Row="0" Classes="Panel Padded">
+        <StackPanel Grid.Row="0">
+            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+        <Border Classes="Panel Padded">
             <Grid ColumnDefinitions="Auto,2*,Auto,3*,Auto,1.4*" ColumnSpacing="{DynamicResource SpaceXl}">
 
                 <!-- Site photo -->
@@ -180,6 +182,7 @@
                 </StackPanel>
             </Grid>
         </Border>
+        </StackPanel>
 
         <!-- ================= Sites | Units | Unit details ================= -->
         <Grid Grid.Row="1" ColumnDefinitions="7*,7*,10*" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -239,7 +242,7 @@
                     <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <ComboBox Grid.Column="0" MinWidth="{DynamicResource FilterBoxMinWidth}" ToolTip.Tip="Show the site's units or its dosimetry reports"
+                                <ComboBox Grid.Column="0" MinWidth="{DynamicResource FilterBoxMinWidth}" ToolTip.Tip="Show the site's units or its dose reports"
                                           ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" />
                                 <TextBox Grid.Column="1"
                                          MinWidth="{DynamicResource FilterBoxMinWidth}"
@@ -282,7 +285,7 @@
                     <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                      ToolTip.Tip="Show the site's units or its dosimetry reports"
+                                      ToolTip.Tip="Show the site's units or its dose reports"
                                       ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" />
                         </Border>
                         <ListBox Grid.Row="1" BorderThickness="0" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
@@ -298,11 +301,11 @@
                         </ListBox>
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !FacilitySelected}">
                             <LucideIcon Kind="FileText" />
-                            <TextBlock Text="Select a site to list its dosimetry reports" />
+                            <TextBlock Text="Select a site to list its dose reports" />
                         </StackPanel>
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoDoseReports}">
                             <LucideIcon Kind="FileText" />
-                            <TextBlock Text="No dosimetry reports for this site" />
+                            <TextBlock Text="No dose reports for this site" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -313,7 +316,7 @@
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Dosimetry Report" />
+                            <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Dose Report" />
                             <Button Grid.Column="1" Classes="Outline" IsEnabled="{Binding HasSelectedDoseReport}"
                                     Command="{Binding ExportDoseReportCommand}" CommandParameter="{Binding $self}">
                                 <StackPanel Classes="ButtonContent">
@@ -405,14 +408,14 @@
                                                     <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Department" />
                                                     <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitDepartment, TargetNullValue='—'}" />
-                                                    <TextBlock Grid.Row="3" Grid.Column="2" Classes="FieldLabel" Text="Physicist" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="2" Classes="FieldLabel" Text="Primary physicist" />
                                                     <TextBlock Grid.Row="3" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitOwner, TargetNullValue='—'}" />
 
                                                     <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Next due" />
                                                     <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitNextDue, TargetNullValue='—'}" />
-                                                    <TextBlock Grid.Row="4" Grid.Column="2" Classes="FieldLabel" Text="Interval" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="2" Classes="FieldLabel" Text="Test interval" />
                                                     <TextBlock Grid.Row="4" Grid.Column="3" Classes="FieldValue"
                                                                Text="{Binding SelectedUnitTestInterval, TargetNullValue='—'}" />
                                                 </Grid>

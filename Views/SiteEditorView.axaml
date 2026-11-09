@@ -5,18 +5,18 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="700"
-             x:Class="Olympus_2.Views.EditSiteView"
-             x:DataType="viewmodel:EditSiteViewModel">
+             x:Class="Olympus_2.Views.SiteEditorView"
+             x:DataType="viewmodel:SiteEditorViewModel">
     <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding EditFacilityCommand}" />
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
         <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
     </UserControl.KeyBindings>
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <StackPanel Spacing="4">
-                <shadUi:CardTitle>Edit Site</shadUi:CardTitle>
-                <shadUi:CardDescription>Update the site details below. Fields marked * are required.</shadUi:CardDescription>
+                <shadUi:CardTitle Content="{Binding DialogTitle}" />
+                <shadUi:CardDescription Content="{Binding DialogDescription}" />
             </StackPanel>
         </shadUi:Card.Header>
 
@@ -113,10 +113,11 @@
                         <TextBlock Text="Cancel" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding EditFacilityCommand}">
+                <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding SaveCommand}">
                     <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="Save Changes" />
+                        <LucideIcon Kind="Plus" IsVisible="{Binding IsNew}" />
+                        <LucideIcon Kind="Save" IsVisible="{Binding IsEditing}" />
+                        <TextBlock Text="{Binding SaveText}" />
                     </StackPanel>
                 </Button>
             </Grid>

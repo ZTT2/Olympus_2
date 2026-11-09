@@ -22,7 +22,7 @@ public partial class EquipmentManagerViewModel
     // ------------------------------------------------------------- points of contact
 
     /// <summary>The selected site's contacts, primary first.</summary>
-    public ObservableCollection<SiteContact> Contacts { get; } = new();
+    public BulkObservableCollection<SiteContact> Contacts { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasContact), nameof(HasNoContact))]
     private SiteContact? _primaryContact;
@@ -32,19 +32,35 @@ public partial class EquipmentManagerViewModel
 
     [ObservableProperty] private string? _otherContactsText;
 
+    /// <summary>The site the contacts were last loaded for.</summary>
+    private int? _contactsSiteId;
+
     private void LoadContacts(Sites? site)
     {
-        Contacts.Clear();
-        try
+        var siteId = site?.SiteID;
+        if (_contactsSiteId != siteId)
         {
-            if (site?.SiteID is { } id)
-                foreach (var c in SiteContacts.ForSite(id)) Contacts.Add(c);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load the site's contacts: {e.Message}");
+            _contactsSiteId = siteId;   // the contacts of another site must never stay on screen
+            Contacts.Clear();
+            ShowContacts();
         }
 
+        if (siteId is not { } id)
+        {
+            Loading.Forget("the site's contacts");
+            ShowContacts();
+            return;
+        }
+
+        _ = Loading.Run("the site's contacts", () => SiteContacts.ForSite(id), contacts =>
+        {
+            Contacts.ReplaceAll(contacts);
+            ShowContacts();
+        });
+    }
+
+    private void ShowContacts()
+    {
         PrimaryContact = Contacts.FirstOrDefault(c => c.IsPrimary) ?? Contacts.FirstOrDefault();
         OtherContactsText = Contacts.Count > 1 ? $"+{Contacts.Count - 1} more" : null;
         OnPropertyChanged(nameof(HasNoContact));
@@ -92,11 +108,14 @@ public partial class EquipmentManagerViewModel
             // A byte-order mark lets Excel read accented names and units (µGy, °) correctly.
             var saved = await ExportService.SaveAsync(anchor, title, fileName, ExportService.CsvFile,
                 () => Task.Run(() => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(build())).ToArray()));
-            if (saved is not null) Notify("Export", $"Saved {saved}");
+            if (saved is not null) NotifyUser("Export", $"Saved {saved}");
         }
         catch (Exception e)
         {
-            Notify("Export", $"Could not export: {e.Message}", false);
+            // Async, so it can't go through Try: same logging and message rules as Attempt.
+            const string fallback = "Could not export.";
+            LogService.Error($"{nameof(EquipmentManagerViewModel)}: {fallback}", e);
+            NotifyUser("Export", UserMessages.For(e, fallback), false);
         }
     }
 
@@ -131,7 +150,7 @@ public partial class EquipmentManagerViewModel
         if (SiteVisit.Plan(siteId, DateTime.Today).Count == 0)
         {
             _visitSiteId = null;
-            Notify("Site visit", $"Every unit due at {site.Name} has been tested. Export the visit report from Plan Visit.");
+            NotifyUser("Site visit", $"Every unit due at {site.Name} has been tested. Export the visit report from Plan Visit.");
             return;
         }
 

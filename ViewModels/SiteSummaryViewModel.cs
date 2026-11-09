@@ -78,15 +78,10 @@ public partial class SiteSummaryViewModel : ViewModelBase
     {
         _modalityUnits = _units.Where(u => Modalities.Is(u.Modality, SelectedModality ?? ""))
             .OrderBy(UnitName, StringComparer.CurrentCultureIgnoreCase).ToList();
-        try
-        {
-            _results = TestManager.GetResults(_modalityUnits.Select(u => u.id!.Value).ToList());
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not read test results: {e.Message}");
-            _results = new List<ResultPoint>();
-        }
+        // A dialog has no banner: a failed read is logged (by Attempt) and the table and charts stay empty.
+        var unitIds = _modalityUnits.Select(u => u.id!.Value).ToList();
+        _results = new List<ResultPoint>();
+        _ = Attempt(() => _results = TestManager.GetResults(unitIds), "Could not read the test results.");
 
         ResultCount = _results.Count;
         _siteTests = TestStatistics.Summarize(_results);
@@ -112,21 +107,17 @@ public partial class SiteSummaryViewModel : ViewModelBase
     /// <summary>The next due date among this modality's units, with how many are overdue or due soon.</summary>
     private StatTile DueTile(CultureInfo c)
     {
-        try
-        {
-            var schedule = TestSchedule.GetSchedule(_modalityUnits, new[] { Site }, DateTime.Today);
-            var overdue = schedule.Count(i => i.IsOverdue);
-            var soon = schedule.Count(i => i.IsDueSoon);
-            var next = schedule.Where(i => i.NextDue is not null).Select(i => i.NextDue!.Value).DefaultIfEmpty().Min();
-            var value = schedule.Any(i => i.State == DueState.NeverTested) ? "Now"
-                : next == default ? "—" : next.ToString("d", c);
-            return new StatTile("Next due", value, $"{overdue} overdue · {soon} due in {TestSchedule.DueSoonDays} days");
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not work out due dates: {e.Message}");
+        var schedule = new List<DueItem>();
+        if (Attempt(() => schedule = TestSchedule.GetSchedule(_modalityUnits, new[] { Site }, DateTime.Today).ToList(),
+                "Could not work out the due dates.") is not null)
             return new StatTile("Next due", "—", "Due dates unavailable");
-        }
+
+        var overdue = schedule.Count(i => i.IsOverdue);
+        var soon = schedule.Count(i => i.IsDueSoon);
+        var next = schedule.Where(i => i.NextDue is not null).Select(i => i.NextDue!.Value).DefaultIfEmpty().Min();
+        var value = schedule.Any(i => i.State == DueState.NeverTested) ? "Now"
+            : next == default ? "—" : next.ToString("d", c);
+        return new StatTile("Next due", value, $"{overdue} overdue · {soon} due in {TestSchedule.DueSoonDays} days");
     }
 
     /// <summary>One row per test: limits, the site average, then each unit's average (or latest) result.</summary>
@@ -139,7 +130,7 @@ public partial class SiteSummaryViewModel : ViewModelBase
             perUnit.Select(d => d.TryGetValue(t.TestId, out var a) ? Cell(a) : "—").ToArray())).ToList();
 
         var source = new FlatTreeDataGridSource<SiteSummaryRow>(rows)
-            .WithTextColumn("Test", r => r.Test.TestName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Test", r => r.Test.TestName)
             .WithTextColumn("Limits", r => r.Test.LimitText, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Site average", r => r.SiteValue, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Within limits", r => r.Test.PassRateText, o => { o.CanUserResize = true; o.IsReadOnly = true; });
