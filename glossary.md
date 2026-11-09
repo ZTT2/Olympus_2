@@ -91,7 +91,7 @@ use the **canonical term**.
 | Overall result | Session-level outcome: Fail if any test failed, Pass if every performed test passed, otherwise Incomplete. | Overall result | `TestSession.OverallResult`; `TestStatus.Overall` |
 | Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
 | Last tested | The test date of a unit's latest Complete test session. | Last Tested | `Units.LastTested` |
-| Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Test Status | `Sites.CurrentTestStatus` |
+| Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Site Test Status (site header) | `Sites.CurrentTestStatus` |
 | Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary, Test Equipment and Images tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
 | Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
 | Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote` |
@@ -318,7 +318,7 @@ use the **canonical term**.
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
 | Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
-| Unit tab | A tab of the selected unit: Details, Testing, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | see Known drift | `SelectedUnitTabIndex` |
+| Unit tab | A tab of the selected unit: Details, Test Results, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | Test Results (both views) | `SelectedUnitTabIndex` |
 | Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
@@ -393,9 +393,8 @@ code and on screen when the area is next touched (it needs a build and tests), t
 
 | Where | Problem | Canonical fix |
 |---|---|---|
-| Unit tab names | The same tab is "Testing" in the Equipment Manager and "Test Results" in the Client Report Viewer. | Pick one label for both. |
 | Dashboard "Total Facility Count" | Counts sites (`SubfacilityCount`), but "facility" means parent facility. | "Sites" / `SiteCount`. |
-| "Test Status" vs "Testing Status" | Site test status (site details) and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
+| "Test Status" vs "Testing Status" | Site test status (site details, labelled "Site Test Status") and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
 | Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
 | `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
 | `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |
