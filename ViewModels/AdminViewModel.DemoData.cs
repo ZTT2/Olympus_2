@@ -98,7 +98,4 @@ public partial class AdminViewModel
 
     /// <summary>Writes a consistent copy of the current database to <paramref name="path"/> (replacing it).</summary>
     public static void BackupTo(string path) => BackupService.BackupTo(path);
-
-    // The other Admin partial files (AssetBackup, PracticeBrand) still call Notify; they are another task's.
-    private void Notify(string title, string message, bool success = true) => NotifyUser(title, message, success);
 }

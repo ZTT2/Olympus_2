@@ -8,7 +8,6 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services;
@@ -66,7 +65,7 @@ public partial class AdminViewModel
         settings.AssetBackupFolder = string.IsNullOrWhiteSpace(AssetBackupFolder) ? null : AssetBackupFolder.Trim();
         settings.AssetBackupAfterAutomatic = AssetBackupAfterAutomatic;
         if (!BackupService.SaveSettings())
-            Notify("Backups", "The backup settings could not be saved.", success: false);
+            NotifyUser("Backups", "The backup settings could not be saved.", success: false);
     }
 
     /// <summary>Called with the other backup settings when the page loads.</summary>
@@ -89,17 +88,9 @@ public partial class AdminViewModel
     /// <summary>Works out the storage used by image series and the whole asset folder (folder walk off the UI thread).</summary>
     public async Task RefreshAssetStorageAsync()
     {
-        long images;
-        try
-        {
-            images = ImageSeriesManager.TotalSizeBytes();
-        }
-        catch (SqliteException)
-        {
-            images = 0;
-        }
         var assets = await Task.Run(() => FolderSize(GlobalConfig.assetsRoot));
-        AssetStorageText = $"Image series {ImageSeries.FormatSize(images)} · asset folder {ImageSeries.FormatSize(assets)}";
+        await Loading.Run("the image storage used", () => ImageSeriesManager.TotalSizeBytes(),
+            images => AssetStorageText = $"Image series {ImageSeries.FormatSize(images)} · asset folder {ImageSeries.FormatSize(assets)}");
     }
 
     private static long FolderSize(string folder)
@@ -141,16 +132,19 @@ public partial class AdminViewModel
         });
         try
         {
-            var result = await AssetBackupService.RunAsync(folder, progress, CancellationToken.None);
-            _lastAssetProblem = result.Completed ? null : result.Errors.FirstOrDefault();
-            Notify("Backups", result.Completed
-                ? $"Assets backed up: {AssetBackupService.Summary(result)}."
-                : $"The asset backup didn't complete: {result.Errors.FirstOrDefault()}", success: result.Completed);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            _lastAssetProblem = e.Message;
-            Notify("Backups", $"The asset backup failed: {e.Message}", success: false);
+            var problem = await AttemptAsync(async () =>
+            {
+                var result = await AssetBackupService.RunAsync(folder, progress, CancellationToken.None);
+                _lastAssetProblem = result.Completed ? null : result.Errors.FirstOrDefault();
+                NotifyUser("Backups", result.Completed
+                    ? $"Assets backed up: {AssetBackupService.Summary(result)}."
+                    : $"The asset backup didn't complete: {result.Errors.FirstOrDefault()}", success: result.Completed);
+            }, "The asset backup failed.");
+            if (problem is not null)
+            {
+                _lastAssetProblem = problem;
+                NotifyUser("Backups", problem, success: false);
+            }
         }
         finally
         {
