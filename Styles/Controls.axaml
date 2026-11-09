@@ -1,7 +1,30 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
+        xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+        xmlns:controls="clr-namespace:Olympus_2.Controls"
+        xmlns:vm="clr-namespace:Olympus_2.ViewModels">
     <!-- Shared Olympus styles. Use these classes in views instead of per-control font sizes/colors. -->
+
+    <Styles.Resources>
+        <!-- An imported series as a row: thumbnail, title, detail, patient and study, warning. Shared by the DICOM
+             Viewer's series list and the series picker so the two never drift. -->
+        <DataTemplate x:Key="ImportedSeriesRowTemplate" x:DataType="vm:ImportedSeriesItem">
+            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
+                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                    <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
+                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="Sorted by instance number" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Styles.Resources>
 
     <!-- Popups (combo box lists, tooltips, flyouts) inherit the UI scale applied in MainWindow -->
     <Style Selector="Popup">
@@ -244,6 +267,170 @@
     <Style Selector="TabControl.SubTabs TabItem:selected">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
+    <!-- Strip: a TabControl whose tab strip is one row that scrolls sideways (DICOM Viewer ribbon and side panel,
+         so the two tab rows look the same) -->
+    <Style Selector="TabControl.Strip">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Background="{TemplateBinding Background}"
+                        HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
+                    <DockPanel>
+                        <ScrollViewer DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled">
+                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </ScrollViewer>
+                        <Panel ClipToBounds="True">
+                            <ContentPresenter Name="PART_SelectedContentHost2"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              IsVisible="False" />
+                            <ContentPresenter Name="PART_SelectedContentHost"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Panel>
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- ===== DICOM Viewer ribbon ===== -->
+    <!-- The row of ribbon groups under the ribbon's tabs: fixed height, scrolls sideways (no visible bar), never wraps -->
+    <Style Selector="ScrollViewer.RibbonRow">
+        <Setter Property="Height" Value="{DynamicResource RibbonRowHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource RibbonRowPadding}" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="StackPanel.RibbonGroups">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceMd}" />
+    </Style>
+    <!-- Ribbon group: content centred above its title (Hint style); a divider after every group but the last -->
+    <Style Selector="controls|RibbonGroup">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ContentPresenter Name="PART_HeaderPresenter" Grid.Row="1"
+                                      Content="{TemplateBinding Header}"
+                                      HorizontalAlignment="Center"
+                                      FontSize="{DynamicResource FontSizeCaption}"
+                                      Foreground="{DynamicResource MutedColor}" />
+                    <Rectangle Name="PART_Divider" Grid.Column="1" Grid.RowSpan="2" Classes="VDivider" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="controls|RibbonGroup:nth-last-child(1) /template/ Rectangle#PART_Divider">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- Controls inside a ribbon group sit in one row, SpaceSm apart -->
+    <Style Selector="StackPanel.RibbonControls">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- The Tools group: a list whose items are icon-above-label tiles; the chosen tool has the Segment.Active colours -->
+    <Style Selector="ListBox.RibbonTools">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- The theme's list item draws its own selected background and tick: a tool tile draws the selection itself -->
+    <Style Selector="ListBox.RibbonTools > ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="Transparent"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Border.RibbonTool">
+        <Setter Property="MinWidth" Value="52" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox.RibbonTools > ListBoxItem:pointerover Border.RibbonTool">
+        <Setter Property="Background" Value="{DynamicResource BorderColor60}" />
+    </Style>
+    <Style Selector="ListBox.RibbonTools > ListBoxItem:selected Border.RibbonTool">
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Border.RibbonTool LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.RibbonTool TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Series picker rows: the accent edge of the active series; slice rows indented, 28 px high -->
+    <Style Selector="Rectangle.PickerCurrentEdge">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Grid.PickerSliceRow">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Margin" Value="24,0,0,0" />
+    </Style>
+
+    <!-- A row of the preset dropdown: full width, 32 px high -->
+    <Style Selector="Button.PresetRow">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Dropdown surface: the body of a dropdown (a Flyout with FlyoutPresenterClasses="Dropdown"), drawn like the
+         app's panels in both themes -->
+    <Style Selector="Border.DropdownSurface">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+    <Style Selector="FlyoutPresenter.Dropdown">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MaxWidth" Value="10000" />
+        <Setter Property="MaxHeight" Value="10000" />
     </Style>
 
     <!-- Search / filter icon inside a filter box -->

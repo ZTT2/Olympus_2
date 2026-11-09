@@ -79,7 +79,14 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>The load started by the last slice change; tests and callers can await it.</summary>
     public Task LoadTask { get; private set; } = Task.CompletedTask;
 
-    public IReadOnlyList<WindowPreset> Presets => WindowPresets.For(Series?.Modality ?? string.Empty);
+    /// <summary>
+    /// The built-in presets of the series' modality (keys 1–6), then the signed-in account's custom window/level presets
+    /// (no key). Read from the <see cref="WindowPresetManager"/> cache, so it costs no database query.
+    /// </summary>
+    public IReadOnlyList<WindowPreset> Presets => WindowPresetManager.All(Series?.Modality ?? string.Empty);
+
+    /// <summary>Tells bindings that <see cref="Presets"/> changed (a custom preset was saved or deleted).</summary>
+    public void RefreshPresets() => OnPropertyChanged(nameof(Presets));
 
     public string WindowText => $"W {Window.Width.ToString("0", CultureInfo.CurrentCulture)}  L {Window.Centre.ToString("0", CultureInfo.CurrentCulture)}";
 
@@ -231,6 +238,18 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     {
         var step = Window.Width / 256;
         SetWindow(new WindowLevel(Window.Centre + dy * step, Window.Width + dx * step), notify: true);
+    }
+
+    /// <summary>
+    /// Fine-tunes the window: each step is 1 % of the current width, at least 1; <paramref name="widthSteps"/> widens
+    /// (or narrows) the window, <paramref name="levelSteps"/> raises (or lowers) the level. The width stays at least 1.
+    /// No effect without a series. Notifies, so Sync W/L follows.
+    /// </summary>
+    public void NudgeWindow(int widthSteps, int levelSteps)
+    {
+        if (Series is null) return;
+        var step = Math.Max(1, Window.Width / 100);
+        SetWindow(new WindowLevel(Window.Centre + levelSteps * step, Math.Max(1, Window.Width + widthSteps * step)), notify: true);
     }
 
     public void SetWindow(WindowLevel value, bool notify)
