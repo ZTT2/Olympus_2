@@ -110,7 +110,7 @@ public partial class ShieldingDesignEditorViewModel
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not open PDF drawing: {e.Message}");
+            LogService.Error("Could not open PDF drawing", e);
             ValidationMessage = "That PDF could not be opened. Check it isn't password-protected or damaged.";
             return false;
         }
@@ -146,7 +146,7 @@ public partial class ShieldingDesignEditorViewModel
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not render page {number} of the PDF drawing: {e.Message}");
+            LogService.Error($"Could not render page {number} of the PDF drawing", e);
             ValidationMessage = $"Page {number} of the PDF could not be shown.";
             return false;
         }
@@ -283,10 +283,10 @@ public partial class ShieldingDesignEditorViewModel
 
     public ObservableCollection<BarrierRowViewModel> Barriers { get; } = new();
 
-    public ObservableCollection<ZoneChoice> ZoneChoices { get; } = new();
+    public BulkObservableCollection<ZoneChoice> ZoneChoices { get; } = new();
 
     /// <summary>The selected barrier's sources, ticked when included in its calculation.</summary>
-    public ObservableCollection<SourceChoice> SelectedWallSourceChoices { get; } = new();
+    public BulkObservableCollection<SourceChoice> SelectedWallSourceChoices { get; } = new();
 
     /// <summary>The checklist only matters once there is more than one source.</summary>
     public bool ShowWallSourceChoices => IsWallSelected && Floorplan.Sources.Count > 1;
@@ -333,9 +333,8 @@ public partial class ShieldingDesignEditorViewModel
         if (wanted.SequenceEqual(SelectedWallSourceChoices.Select(c => (c.Id, c.Label, Included: c.IsIncluded))))
             return;
 
-        SelectedWallSourceChoices.Clear();
-        foreach (var (id, label, included) in wanted)
-            SelectedWallSourceChoices.Add(new SourceChoice(id, label, included, OnSourceChoiceToggled));
+        SelectedWallSourceChoices.ReplaceAll(
+            wanted.Select(w => new SourceChoice(w.Id, w.Label, w.Included, OnSourceChoiceToggled)));
     }
 
     private void OnSourceChoiceToggled(SourceChoice choice)
