@@ -54,6 +54,12 @@ otherwise you are a **Desktop session** on the user's PC. Rules marked *Desktop*
 - **Backlog:** `docs/backlog.md` is the user's living list of bugs, layout errors and
   wanted changes. When asked to triage, plan or fix from it, read its "How to use this
   file" block first; archive finished entries to `docs/backlog-archive.md`.
+- **Version number:** `<Version>` in `Olympus_2.csproj` (shown in Settings › About Olympus; keep
+  the two strings in `Packaging/macOS/Info.plist` equal to it)
+  follows semantic versioning, `major.minor.patch`. Raise **patch** by one, once, in every
+  branch or PR that changes the app (code, assets, packaging); docs-only work doesn't.
+  Minor and major change only when the user says so. If `master` already has your number
+  when you merge or rebase, take the next one. Never go below `SyncOptions.MinimumAppVersion`.
 - **Task tiers:**
   - **Small** (≤ 3 files, no schema, access-rule or page change): one line (in chat, or
     in the start comment under Paperclip) saying what you'll touch, then do it directly —

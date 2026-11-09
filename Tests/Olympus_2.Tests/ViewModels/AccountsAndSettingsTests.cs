@@ -314,6 +314,21 @@ public class LoginLogoutAndNavigationTests
         Assert.Equal("Ada Lovelace, PhD", main.UsersName);
         Assert.True(main.IsAdministrator);   // access level is untouched by your own profile
     }
+
+    [AvaloniaFact]
+    public void About_shows_the_three_part_version_of_the_app()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        NewMain().LoginCommand.Execute(new[] { "Admin", "Admin" });
+
+        var shown = new SettingsViewModel().Version;
+
+        // major.minor.patch from <Version> in Olympus_2.csproj, without the "+commit" suffix.
+        Assert.Equal(3, shown.Split('.').Length);
+        Assert.True(Version.TryParse(shown, out var parsed));
+        Assert.Equal(typeof(SettingsViewModel).Assembly.GetName().Version!.ToString(3), parsed!.ToString(3));
+    }
 }
 
 public class ClientAccessTests
