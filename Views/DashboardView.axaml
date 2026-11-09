@@ -145,7 +145,7 @@
 
                 <Border Grid.Column="1" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
+                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Total Unit Count" />
                             <TextBlock Classes="Hint" Text="All units in database" />
                         </StackPanel>
@@ -157,13 +157,13 @@
 
                 <Border Grid.Column="2" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
+                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="PanelTitle" Text="Due State" />
                             <TextBlock Classes="Hint" Text="Units by test due date" />
                         </StackPanel>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"
                                     Spacing="{DynamicResource SpaceXl}">
-                            <StackPanel Spacing="2" ToolTip.Tip="Past their due date, or never tested">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="Past their due date, or never tested">
                                 <TextBlock Classes="StatValue" Text="{Binding OverdueCount}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <Border Classes="StatusBadge Fail" Padding="0" Width="{DynamicResource BadgeIconSize}"
@@ -172,12 +172,12 @@
                                 </StackPanel>
                             </StackPanel>
                             <Rectangle Classes="VDivider" Height="40" VerticalAlignment="Center" />
-                            <StackPanel Spacing="2">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="StatValue" Text="{Binding DueSoonCount}" />
                                 <TextBlock Classes="Hint" Text="Due in 30 days" />
                             </StackPanel>
                             <Rectangle Classes="VDivider" Height="40" VerticalAlignment="Center" />
-                            <StackPanel Spacing="2">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="StatValue" Text="{Binding UpToDateCount}" />
                                 <TextBlock Classes="Hint" Text="Up to date" />
                             </StackPanel>
@@ -254,7 +254,7 @@
                                     <DataTemplate x:DataType="testing:DueItem">
                                         <StackPanel>
                                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding UnitLabel}" />
                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
                                                 </StackPanel>
@@ -285,7 +285,7 @@
                                     <DataTemplate x:DataType="testing:CalibrationDueItem">
                                         <StackPanel>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
                                                 </StackPanel>
@@ -331,7 +331,7 @@
                 <!-- Month grid -->
                 <StackPanel Grid.Row="1" Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
-                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                             <TextBlock Classes="SectionTitle" Text="{Binding MonthTitle}" />
                             <TextBlock Classes="Hint" Text="{Binding MonthSummary}" />
                         </StackPanel>
@@ -377,8 +377,8 @@
                                                 Classes.selected="{Binding IsSelected}">
                                             <Grid>
                                                 <TextBlock Classes="DayNumber" Text="{Binding DayNumber}" VerticalAlignment="Center" />
-                                                <StackPanel Orientation="Horizontal" Spacing="3"
-                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"
                                                             IsVisible="{Binding HasTasks}">
                                                     <Ellipse Classes="TaskDot" />
                                                     <Ellipse Classes="TaskDot" IsVisible="{Binding HasManyTasks}" />
@@ -425,12 +425,12 @@
                                                         Classes.approved="{Binding IsApprovedPending}" />
                                                 <StackPanel Grid.Column="1" Spacing="4">
                                                     <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                         <LucideIcon Classes="Meta" Kind="Clock" />
                                                         <TextBlock Classes="Meta" Text="{Binding ScheduleText}" />
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <Border Classes="StatusBadge" HorizontalAlignment="Right"
                                                             Classes.Fail="{Binding IsOverdue}"
                                                             Classes.Accent="{Binding IsAwaitingApproval}">
@@ -503,7 +503,7 @@
                                 <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="10,8"
                                         Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                        <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,4,0,0" />
                                         <TextBlock Grid.Column="1" Classes="Meta" TextWrapping="Wrap" Text="{Binding SelectedTask.Notes}" />
                                     </Grid>
                                 </Border>

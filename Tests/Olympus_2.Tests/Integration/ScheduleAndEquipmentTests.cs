@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -306,7 +307,10 @@ public class TestEquipmentTests
             Assert.True(page.CanEdit);
             Assert.Empty(page.Items);
 
-            var editor = new InstrumentEditorViewModel(new DialogManager(), null) { Name = "Light meter", CalibrationDateText = "2026-03-01" };
+            var editor = new InstrumentEditorViewModel(new DialogManager(), null)
+            {
+                Name = "Light meter", Category = "Light meter / photometer", CalibrationDateText = "2026-03-01"
+            };
             Assert.Equal("2027-03-01", editor.CalibrationDueText);         // one year on, filled in
             editor.CalibrationDueText = "not a date";
             editor.SaveCommand.Execute(null);
@@ -317,10 +321,17 @@ public class TestEquipmentTests
 
             page.Refresh();
             page.Selected = Assert.Single(page.Items);
+            var group = Assert.Single(page.Groups);
+            Assert.Equal("Light meter / photometer", group.Name);
+            Assert.Same(page.Items[0], Assert.Single(group.Children).Instrument);
+            page.Source.RowSelection!.SelectedIndex = new IndexPath(new[] { 0, 0 });
+            Assert.Same(page.Items[0], page.Selected);
+
             page.ToggleRetiredCommand.Execute(null);
             Assert.Empty(page.Items);
             page.ShowRetired = true;
             Assert.True(Assert.Single(page.Items).IsRetired);
+            Assert.True(Assert.Single(page.Groups).Children.Single().Instrument!.IsRetired);
         }
         finally
         {

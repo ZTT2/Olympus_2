@@ -44,7 +44,7 @@
                         </Grid>
                     </Border>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <TextBlock Classes="FieldLabel" HorizontalAlignment="Right" Text="Overall result" />
                     <Panel HorizontalAlignment="Right">
                         <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
@@ -85,7 +85,7 @@
             <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
-                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSigned}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSigned}">
                         <LucideIcon Kind="Signature" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource SuccessColor}" />
                         <TextBlock Classes="Secondary" Text="{Binding SignedText}" />
                     </StackPanel>
@@ -132,20 +132,20 @@
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
                     <ScrollViewer Name="TestsScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-                        <ItemsControl Name="TestsList" ItemsSource="{Binding Tests}" Margin="0,0,14,0">
+                        <ItemsControl Name="TestsList" ItemsSource="{Binding Tests}" Margin="{DynamicResource ScrollGutterMargin}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TestEntryViewModel">
-                                    <StackPanel Spacing="6" Margin="0,0,0,12">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
                                         <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
                                                    Text="{Binding SectionHeader}" />
                                         <Border Classes="Panel Padded">
                                             <StackPanel Spacing="{DynamicResource SpaceMd}">
                                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                     <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number}" />
-                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                             <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
-                                                            <Button Classes="Ghost" Padding="6,0" Height="NaN" VerticalAlignment="Center"
+                                                            <Button Classes="Ghost" Padding="8,0" Height="NaN" VerticalAlignment="Center"
                                                                     IsVisible="{Binding HasImages}" Content="{Binding ImageChipText}"
                                                                     ToolTip.Tip="Open the image series linked to this test"
                                                                     Command="{Binding OpenImagesCommand}" />
@@ -184,7 +184,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:TestInputViewModel">
                                                             <Grid ColumnDefinitions="2.6*,1.1*,1.3*,0.7*,2.2*" ColumnSpacing="{DynamicResource SpaceMd}"
-                                                                  Margin="0,3">
+                                                                  Margin="0,4">
                                                                 <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center"
                                                                            TextWrapping="Wrap" Text="{Binding Label}" />
                                                                 <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
@@ -194,7 +194,7 @@
                                                                          PlaceholderText="Target" IsReadOnly="{Binding IsReadOnly}"
                                                                          Text="{Binding Target}">
                                                                     <TextBox.InnerLeftContent>
-                                                                        <TextBlock Classes="Hint" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                                        <TextBlock Classes="Hint" Margin="12,0,0,0" VerticalAlignment="Center"
                                                                                    Text="Target" />
                                                                     </TextBox.InnerLeftContent>
                                                                 </TextBox>
@@ -206,12 +206,12 @@
                                                                           PlaceholderText="Pass / Fail / N/A" IsEnabled="{Binding CanEdit}"
                                                                           ToolTip.Tip="Type P, F or N to choose, then Enter for the next item"
                                                                           ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
-                                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
+                                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                                                                     <TextBlock Classes="Hint" Text="{Binding Unit}" />
                                                                     <TextBlock Classes="ErrorText" IsVisible="{Binding IsInvalid}" Text="Not a number" />
                                                                 </StackPanel>
                                                                 <!-- Live result and the limits, beside where the readings are typed -->
-                                                                <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="1"
+                                                                <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}"
                                                                             IsVisible="{Binding IsFirst}">
                                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                                         <TextBlock Classes="FieldValue" Text="{Binding Entry.ResultText}" />
@@ -249,12 +249,12 @@
                                                 <Rectangle Classes="HDivider" />
 
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                                    <StackPanel Grid.Column="0" Spacing="2" MinWidth="240">
+                                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" MinWidth="240">
                                                         <TextBlock Classes="FieldLabel" Text="Result" />
                                                         <TextBlock Classes="FieldValue" Text="{Binding ResultText}" />
                                                         <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" />
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                         <TextBlock Classes="FieldLabel" Text="Limits" />
                                                         <TextBlock Classes="Body" Text="{Binding LimitText}" />
                                                         <TextBlock Classes="Hint" IsVisible="{Binding HasReference}" Text="{Binding Reference}" />
@@ -276,12 +276,12 @@
                 <!-- ================= Testing Walkthrough ================= -->
                 <TabItem Header="Testing Walkthrough">
                     <ScrollViewer Name="WalkthroughScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="Panel Padded">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="PanelTitle" Text="Before you start" />
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProtocolDescription}" />
-                                    <TextBlock Classes="GroupLabel" Margin="0,6,0,0" IsVisible="{Binding HasEquipment}" Text="EQUIPMENT" />
+                                    <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding HasEquipment}" Text="EQUIPMENT" />
                                     <ItemsControl ItemsSource="{Binding Equipment}" IsVisible="{Binding HasEquipment}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="sys:String">
@@ -289,7 +289,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Classes="GroupLabel" Margin="0,6,0,0" IsVisible="{Binding HasGeneralNotes}" Text="NOTES" />
+                                    <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding HasGeneralNotes}" Text="NOTES" />
                                     <ItemsControl ItemsSource="{Binding GeneralNotes}" IsVisible="{Binding HasGeneralNotes}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="sys:String">
@@ -303,7 +303,7 @@
                             <ItemsControl Name="WalkthroughList" ItemsSource="{Binding Walkthrough}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:WalkthroughEntryViewModel">
-                                        <StackPanel Spacing="6" Margin="0,0,0,12">
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
                                             <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
                                                        Text="{Binding SectionHeader}" />
                                             <Border Classes="Panel Padded">
@@ -325,11 +325,11 @@
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}"
                                                                Text="{Binding EquipmentText, StringFormat='Equipment: {0}'}" />
 
-                                                    <TextBlock Classes="GroupLabel" Margin="0,6,0,0" IsVisible="{Binding HasSteps}" Text="STEPS" />
+                                                    <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding HasSteps}" Text="STEPS" />
                                                     <ItemsControl ItemsSource="{Binding Steps}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="sys:String">
-                                                                <TextBlock Classes="Body" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+                                                                <TextBlock Classes="Body" TextWrapping="Wrap" Margin="0,4" Text="{Binding}" />
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
@@ -358,7 +358,7 @@
                                                         </StackPanel>
                                                     </Border>
 
-                                                    <StackPanel Spacing="2" IsVisible="{Binding HasOtherNotes}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasOtherNotes}">
                                                         <TextBlock Classes="FieldLabel" Text="Other manufacturers" />
                                                         <ItemsControl ItemsSource="{Binding OtherNotes}">
                                                             <ItemsControl.ItemTemplate>
@@ -386,7 +386,7 @@
                 <!-- ================= Summary ================= -->
                 <TabItem Header="Summary">
                     <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-                        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,0,14,0">
+                        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                             <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource SuccessColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
@@ -476,7 +476,7 @@
                 <!-- ================= Test equipment ================= -->
                 <TabItem Header="Test Equipment">
                     <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="Callout">
                                 <TextBlock Classes="Body" TextWrapping="Wrap"
                                            Text="Tick the instruments used for this test. They are printed on the report with their calibration. An instrument whose calibration had expired by the test date can't be used to complete a test." />
@@ -491,7 +491,7 @@
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
                                                 <CheckBox Grid.Column="0" VerticalAlignment="Center" IsEnabled="{Binding CanSelect}"
                                                           IsChecked="{Binding IsSelected}" />
-                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                     <TextBlock Classes="FieldValue" Text="{Binding Name}" />
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" />
                                                 </StackPanel>
@@ -556,7 +556,7 @@
                                        Text="This test is signed: enter the reason for amendment below before adding or unlinking images." />
                         </WrapPanel>
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,14,0">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
                                 <TextBlock Classes="Hint" IsVisible="{Binding !HasLinkedSeries}" TextWrapping="Wrap"
                                            Text="No image series linked to this test yet. Linked series appear on the unit's Images tab too." />
                                 <ItemsControl ItemsSource="{Binding LinkedSeries}">
@@ -564,7 +564,7 @@
                                         <DataTemplate x:DataType="img:ImageSeries">
                                             <StackPanel>
                                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,8">
-                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                         <TextBlock Classes="FieldValue" Text="{Binding ScanSetting}" />
                                                         <TextBlock Classes="Hint">
                                                             <TextBlock.Text>

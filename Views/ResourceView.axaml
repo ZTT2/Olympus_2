@@ -160,7 +160,7 @@
                                                 SelectedIndex="{Binding DetailsTabIndex}">
                                         <TabItem Header="Basic Details">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                <StackPanel Margin="0,16,12,20" Spacing="{DynamicResource SpaceXl}">
+                                                <StackPanel Margin="0,16,12,24" Spacing="{DynamicResource SpaceXl}">
                                                     <ItemsControl ItemsSource="{Binding ModelSections}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
@@ -203,13 +203,13 @@
                                         </TabItem>
                                         <TabItem Header="Performance Averages">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                <views:PerformanceAveragesView Margin="0,16,12,20"
+                                                <views:PerformanceAveragesView Margin="0,16,12,24"
                                                                                DataContext="{Binding SelectedModelPerformance}" />
                                             </ScrollViewer>
                                         </TabItem>
                                         <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                <views:CtProtocolsView Margin="0,16,12,20"
+                                                <views:CtProtocolsView Margin="0,16,12,24"
                                                                        DataContext="{Binding SelectedModelProtocols}" />
                                             </ScrollViewer>
                                         </TabItem>

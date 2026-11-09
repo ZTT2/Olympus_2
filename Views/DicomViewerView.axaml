@@ -114,6 +114,19 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,2" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" Text="W" ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
+                        <NumericUpDown Width="96" Minimum="1" Maximum="1000000000" Increment="10" FormatString="0.##"
+                                        Value="{Binding ActivePane.WindowWidthEditor}"
+                                        ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" Text="L" ToolTip.Tip="Window level: the centre of the image intensity range." />
+                        <NumericUpDown Width="96" Minimum="-1000000000" Maximum="1000000000" Increment="10" FormatString="0.##"
+                                        Value="{Binding ActivePane.WindowLevelEditor}"
+                                        ToolTip.Tip="Window level: the centre of the image intensity range." />
+                    </StackPanel>
                     <Button Classes="Outline IconButton" ToolTip.Tip="Invert grey scale" Command="{Binding ToggleInvertCommand}">
                         <LucideIcon Kind="Contrast" />
                     </Button>
@@ -199,6 +212,45 @@
         <!-- Measurements, header, profile -->
         <Border Grid.Column="2" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
             <TabControl x:Name="SideTabs">
+                <TabControl.Styles>
+                    <Style Selector="TabControl#SideTabs">
+                        <Setter Property="ItemsPanel">
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </Setter>
+                        <Setter Property="Template">
+                            <ControlTemplate>
+                                <Border BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                        Background="{TemplateBinding Background}"
+                                        HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
+                                    <DockPanel>
+                                        <ScrollViewer DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                                                      HorizontalScrollBarVisibility="Auto"
+                                                      VerticalScrollBarVisibility="Disabled">
+                                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                        </ScrollViewer>
+                                        <Panel ClipToBounds="True">
+                                            <ContentPresenter Name="PART_SelectedContentHost2"
+                                                              Margin="{TemplateBinding Padding}"
+                                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                              IsVisible="False" />
+                                            <ContentPresenter Name="PART_SelectedContentHost"
+                                                              Margin="{TemplateBinding Padding}"
+                                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                        </Panel>
+                                    </DockPanel>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter>
+                    </Style>
+                </TabControl.Styles>
                 <TabItem Header="Measurements">
                     <Grid RowDefinitions="*,Auto">
                         <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">

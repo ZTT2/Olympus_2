@@ -78,7 +78,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ImageSeriesRow">
                         <StackPanel Spacing="4">
-                            <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="0,6,0,2" />
+                            <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="0,8,0,4" />
                             <Grid ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -110,14 +110,14 @@
                 <ItemsControl ItemsSource="{Binding BaselineHistory}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ImageSeriesRow">
-                            <StackPanel Margin="0,0,0,6">
+                            <StackPanel Margin="0,0,0,8">
                                 <TextBlock Classes="Body" Text="{Binding DateText}" />
                                 <TextBlock Classes="Hint" Text="{Binding BaselineText}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel IsVisible="{Binding HasSelected}" Spacing="2" Margin="0,8,0,0">
+                <StackPanel IsVisible="{Binding HasSelected}" Spacing="{DynamicResource SpaceXs}" Margin="0,8,0,0">
                     <TextBlock Classes="GroupLabel" Text="DETAILS" />
                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.Series.Description}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Selected.Series.Notes}" />

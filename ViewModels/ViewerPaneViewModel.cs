@@ -83,6 +83,18 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
 
     public string WindowText => $"W {Window.Width.ToString("0", CultureInfo.CurrentCulture)}  L {Window.Centre.ToString("0", CultureInfo.CurrentCulture)}";
 
+    public decimal WindowWidthEditor
+    {
+        get => (decimal)Window.Width;
+        set => SetWindow(new WindowLevel(Window.Centre, (double)value), notify: true);
+    }
+
+    public decimal WindowLevelEditor
+    {
+        get => (decimal)Window.Centre;
+        set => SetWindow(new WindowLevel((double)value, Window.Width), notify: true);
+    }
+
     public string Title => Series is null ? "Drop DICOM files or folders here, or double-click a series in the list." : $"{Series.Modality} · {Series.Description}";
 
     public bool HasSeries => Series is not null;
@@ -267,7 +279,12 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         IsPlaying = false;
     }
 
-    partial void OnWindowChanged(WindowLevel value) => OnPropertyChanged(nameof(WindowText));
+    partial void OnWindowChanged(WindowLevel value)
+    {
+        OnPropertyChanged(nameof(WindowText));
+        OnPropertyChanged(nameof(WindowWidthEditor));
+        OnPropertyChanged(nameof(WindowLevelEditor));
+    }
 
     public void Dispose()
     {

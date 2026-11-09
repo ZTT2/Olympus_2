@@ -37,7 +37,7 @@
                        IsVisible="{Binding HasNoUnits}" Text="This site has no units yet." />
 
             <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" IsVisible="{Binding HasUnits}" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,14,0">
+                <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                     <ItemsControl ItemsSource="{Binding Tiles}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

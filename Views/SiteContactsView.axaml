@@ -33,8 +33,8 @@
                     <ListBox Grid.Row="0" ItemsSource="{Binding Contacts}" SelectedItem="{Binding Selected}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="m:SiteContact">
-                                <StackPanel Spacing="2" Margin="0,4">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                         <TextBlock Classes="FieldValue" Text="{Binding Name}" />
                                         <LucideIcon Kind="Star" Size="12" Foreground="{DynamicResource AccentColor}"
                                                     IsVisible="{Binding IsPrimary}" ToolTip.Tip="Primary contact" />

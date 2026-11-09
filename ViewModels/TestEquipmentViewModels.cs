@@ -3,7 +3,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -31,16 +36,49 @@ public partial class TestEquipmentViewModel : PageViewModel
         Dialog.Register<InstrumentEditorView, InstrumentEditorViewModel>();
         Toast = new ToastManager();
 
-        Source = new FlatTreeDataGridSource<TestInstrument>(Items)
-            .WithTextColumn("Instrument", i => i.Name, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", i => i.Category, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Make / model", i => i.MakeModel, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Serial number", i => i.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Source / range", i => i.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Calibrated", i => i.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Calibration due", i => i.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Status", i => i.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
-        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        var instrumentNameTemplate = new FuncDataTemplate<TestEquipmentTreeRow>((row, _) =>
+        {
+            var label = new TextBlock
+            {
+                Text = row.Name,
+                FontSize = row.IsCategoryHeader ? 14 : 13,
+                FontWeight = row.IsCategoryHeader ? FontWeight.Bold : FontWeight.Normal,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var cell = new Border
+            {
+                Child = label,
+                Padding = row.IsCategoryHeader ? new Thickness(8, 5) : new Thickness(0, 2)
+            };
+            if (row.IsCategoryHeader) cell.Classes.Add("EquipmentTypeHeader");
+            return cell;
+        });
+
+        Source = new HierarchicalTreeDataGridSource<TestEquipmentTreeRow>(Groups)
+        {
+            Columns =
+            {
+                new HierarchicalExpanderColumn<TestEquipmentTreeRow>(
+                    new TemplateColumn<TestEquipmentTreeRow>("Instrument", instrumentNameTemplate, null!, null,
+                        new TemplateColumnOptions<TestEquipmentTreeRow>
+                        {
+                            CanUserResizeColumn = true,
+                            CanUserSortColumn = true,
+                            CompareAscending = (left, right) => string.Compare(left?.Name, right?.Name, StringComparison.CurrentCultureIgnoreCase),
+                            CompareDescending = (left, right) => string.Compare(right?.Name, left?.Name, StringComparison.CurrentCultureIgnoreCase)
+                        }),
+                    row => row.Children),
+            }
+        }
+            .WithTextColumn("Type", row => row.Type, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Make / model", row => row.MakeModel, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Serial number", row => row.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithTextColumn("Source / range", row => row.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Calibrated", row => row.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Calibration due", row => row.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
+            .WithTextColumn("Status", row => row.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection.SelectedItem?.Instrument;
+
         Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
 
         CanEdit = HomeViewModel.CanOpenPhysicistApplications;
@@ -48,8 +86,9 @@ public partial class TestEquipmentViewModel : PageViewModel
     }
 
     public ObservableCollection<TestInstrument> Items { get; } = new();
-    public FlatTreeDataGridSource<TestInstrument> Source { get; }
     public bool HasNoItems => Items.Count == 0;
+    public ObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
+    public HierarchicalTreeDataGridSource<TestEquipmentTreeRow> Source { get; }
 
     public bool CanEdit { get; }
 
@@ -76,6 +115,7 @@ public partial class TestEquipmentViewModel : PageViewModel
         try
         {
             foreach (var i in InstrumentManager.GetInstruments(ShowRetired)) Items.Add(i);
+            BuildGroups();
         }
         catch (Exception e)
         {
@@ -94,12 +134,44 @@ public partial class TestEquipmentViewModel : PageViewModel
     {
         Selected = instrument;
         if (instrument is null) return;
-        for (var i = 0; i < Source.Rows.Count; i++)
+
+        var groupIndex = Groups.ToList().FindIndex(group => group.Children.Any(child => child.Instrument?.Id == instrument.Id));
+        if (groupIndex < 0) return;
+        var childIndex = Groups[groupIndex].Children.ToList().FindIndex(child => child.Instrument?.Id == instrument.Id);
+        Source.Expand(new IndexPath(groupIndex));
+        Source.RowSelection!.SelectedIndex = new IndexPath(new[] { groupIndex, childIndex });
+    }
+
+    private void BuildGroups()
+    {
+        Groups.Clear();
+        var knownCategories = new HashSet<string>(TestInstrument.Categories, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var category in TestInstrument.Categories)
         {
-            if (!ReferenceEquals(Source.Rows[i].Model, instrument)) continue;
-            Source.RowSelection!.SelectedIndex = new IndexPath(i);
-            return;
+            AddGroup(category, Items.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase)));
         }
+
+        var otherCategories = Items.Select(item => item.Category?.Trim())
+            .Where(category => !string.IsNullOrWhiteSpace(category) && !knownCategories.Contains(category))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(category => category, StringComparer.OrdinalIgnoreCase);
+        foreach (var category in otherCategories)
+            AddGroup(category!, Items.Where(item => string.Equals(item.Category?.Trim(), category, StringComparison.OrdinalIgnoreCase)));
+
+        AddGroup("Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
+        Source.ExpandAll();
+    }
+
+    private void AddGroup(string category, IEnumerable<TestInstrument> instruments)
+    {
+        var items = instruments.ToList();
+        if (items.Count == 0) return;
+
+        var group = new TestEquipmentTreeRow(category);
+        foreach (var instrument in items)
+            group.Children.Add(new TestEquipmentTreeRow(instrument.Name, instrument));
+        Groups.Add(group);
     }
 
     [RelayCommand]
@@ -194,6 +266,25 @@ public partial class TestEquipmentViewModel : PageViewModel
         if (success) toast.ShowSuccess();
         else toast.Show();
     }
+}
+
+/// <summary>A display row in the Test Equipment hierarchy: a category group or one instrument.</summary>
+public sealed class TestEquipmentTreeRow(string name, TestInstrument? instrument = null)
+{
+    public string Name { get; } = name;
+    public TestInstrument? Instrument { get; } = instrument;
+    public bool IsCategoryHeader => Instrument is null;
+    public ObservableCollection<TestEquipmentTreeRow> Children { get; } = new();
+
+    public string Type => Instrument is null
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(Instrument.Category) ? "Uncategorized" : Instrument.Category;
+    public string MakeModel => Instrument?.MakeModel ?? string.Empty;
+    public string SerialNumber => Instrument?.SerialNumber ?? string.Empty;
+    public string InventoryDetail => Instrument?.InventoryDetail ?? string.Empty;
+    public string CalibrationDateDisplay => Instrument?.CalibrationDateDisplay ?? string.Empty;
+    public string CalibrationDueDisplay => Instrument?.CalibrationDueDisplay ?? string.Empty;
+    public string StatusText => Instrument?.StatusText ?? string.Empty;
 }
 
 /// <summary>
