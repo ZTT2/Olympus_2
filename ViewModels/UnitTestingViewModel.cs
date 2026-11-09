@@ -33,6 +33,9 @@ public partial class UnitTestingViewModel : ViewModelBase
     private bool _performanceBuilt;
     private bool _comparisonBuilt;
 
+    /// <summary>The tab has no toasts of its own: they go to the page that hosts it.</summary>
+    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
+
     public UnitTestingViewModel(DialogManager dialog, bool readOnly, Action<string, string, bool> notify)
     {
         _dialog = dialog;

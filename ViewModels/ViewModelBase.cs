@@ -20,8 +20,11 @@ public abstract class ViewModelBase : ObservableObject
     /// <summary>Where <see cref="NotifyUser"/> shows its toasts; a page returns its ToastManager. Null: no toasts.</summary>
     protected virtual ToastManager? Toasts => null;
 
-    /// <summary>Shows a toast (a success toast unless <paramref name="success"/> is false); nothing when there is no <see cref="Toasts"/>.</summary>
-    protected void NotifyUser(string title, string message, bool success = true)
+    /// <summary>
+    /// Shows a toast (a success toast unless <paramref name="success"/> is false); nothing when there is no
+    /// <see cref="Toasts"/>. A child view model shown inside a page overrides this to hand the toast to the page.
+    /// </summary>
+    protected virtual void NotifyUser(string title, string message, bool success = true)
     {
         if (Toasts is not { } toasts) return;
         var toast = toasts.CreateToast(title).WithContent(message).DismissOnClick();

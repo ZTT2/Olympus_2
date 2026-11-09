@@ -223,30 +223,8 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
             });
     }
 
-    /// <summary>Runs <paramref name="action"/>; a refusal or failure goes to the page's toasts as a plain toast.</summary>
-    private bool TryNotify(Action action, string? success, string failure)
-    {
-        if (Attempt(action, failure) is { } message)
-        {
-            _notify("Images", message, false);
-            return false;
-        }
-
-        if (success is not null) _notify("Images", success, true);
-        return true;
-    }
-
-    private async Task<bool> TryNotifyAsync(Func<Task> action, string? success, string failure)
-    {
-        if (await AttemptAsync(action, failure) is { } message)
-        {
-            _notify("Images", message, false);
-            return false;
-        }
-
-        if (success is not null) _notify("Images", success, true);
-        return true;
-    }
+    /// <summary>The tab has no toasts of its own: they go to the page that hosts it.</summary>
+    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
 
     // ------------------------------------------------------------------ commands
 
@@ -276,7 +254,7 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
             _notify("Images", "Only test series can be baselines.", false);
             return;
         }
-        if (!TryNotify(() => ImageSeriesManager.SetBaseline(row.Series.Id, DateTime.UtcNow),
+        if (!Try("Images", () => ImageSeriesManager.SetBaseline(row.Series.Id, DateTime.UtcNow),
                 $"Baseline for {row.Series.ScanSetting} set.", "Could not set the baseline.")) return;
         Reload(null, keepSelection: true);
     }
@@ -316,7 +294,7 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
     /// <summary>Deletes a series (after the confirmation); a series linked to a signed test is refused with a message.</summary>
     public bool DeleteSeries(ImageSeriesRow row)
     {
-        if (!TryNotify(() => ImageSeriesManager.Delete(row.Series.Id), "Image series deleted.", "Could not delete the image series."))
+        if (!Try("Images", () => ImageSeriesManager.Delete(row.Series.Id), "Image series deleted.", "Could not delete the image series."))
             return false;
         Reload(null);
         return true;
@@ -339,7 +317,7 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            await TryNotifyAsync(async () =>
+            await TryAsync("Images", async () =>
             {
                 var moved = false;
                 try
