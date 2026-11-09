@@ -127,6 +127,38 @@ public sealed class SuiteManager
         return (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 
+    /// <summary>Creates the suite for a modality (administrators only).</summary>
+    public TestSuite CreateSuite(string modality, string name, string? description) => throw new NotImplementedException();
+
+    /// <summary>Creates the suite's draft, optionally copied from a version; refused when a draft exists.</summary>
+    public SuiteVersion CreateDraft(int suiteId, int? copyFromVersionId) => throw new NotImplementedException();
+
+    /// <summary>Saves a draft's definition (not audited).</summary>
+    public void SaveDraft(int versionId, SuiteDefinition definition) => throw new NotImplementedException();
+
+    /// <summary>Deletes a draft; refused for a published or retired suite version.</summary>
+    public void DeleteDraft(int versionId) => throw new NotImplementedException();
+
+    /// <summary>Deletes a suite and its drafts; refused once it has a published suite version.</summary>
+    public void DeleteSuite(int suiteId) => throw new NotImplementedException();
+
+    /// <summary>Retires a published suite version; refused while a published release includes it.</summary>
+    public void Retire(int versionId) => throw new NotImplementedException();
+
+    /// <summary>Validates and publishes a draft; any error, or an unacknowledged warning, stops it and is returned.</summary>
+    public PublishResult Publish(int versionId, string changeNote, IReadOnlyCollection<string> acknowledgedWarningCodes) =>
+        throw new NotImplementedException();
+
+    /// <summary>True when the stored definition still matches its content hash.</summary>
+    public bool VerifyHash(SuiteVersion v) => throw new NotImplementedException();
+
+    /// <summary>Creates (or replaces) the suite's draft from an imported file.</summary>
+    public SuiteVersion ImportDraft(SuiteJsonReadResult read, string? sourceNote, bool replaceExistingDraft) =>
+        throw new NotImplementedException();
+
+    /// <summary>The file text for a suite version.</summary>
+    public string ExportVersion(int versionId) => throw new NotImplementedException();
+
     private static List<T> Read<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {
         try
@@ -138,4 +170,14 @@ public sealed class SuiteManager
             return new List<T>();
         }
     }
+}
+
+/// <summary>The outcome of publishing a draft: whether it was published, the errors and warnings found, a one-line summary of changes since the previous suite version, and the assigned number.</summary>
+public sealed record PublishResult(bool Published, IReadOnlyList<SuiteProblem> Problems, string? DiffSummary, int? VersionNumber);
+
+/// <summary>A suite lifecycle step was refused (for example retiring a suite version a published release includes).</summary>
+public sealed class SuiteLifecycleException : InvalidOperationException
+{
+    /// <summary>Creates the exception with the refusal text.</summary>
+    public SuiteLifecycleException(string message) : base(message) { }
 }
