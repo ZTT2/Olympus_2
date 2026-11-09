@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Olympus test suite file (*.olympus-suite.json)",
+  "description": "One suite version as exported by Olympus (spec 8.1 and 8.1.1). The reader treats unknown properties as errors, so every object is closed with additionalProperties false, except the merge patch under overrideOp.set. Uniqueness of ids (case-insensitive for constants, inputs and tests), modality normalisation, the content hash and the newer-schema refusal are checked by the reader, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "format", "schemaVersion", "suite", "definition" ],
+  "properties": {
+    "format": { "const": "olympus-test-suite" },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "description": "The file format version. This build reads version 1 and older; a newer version is refused."
+    },
+    "exportedAt": { "type": "string", "description": "Informational, ignored on import. ISO-8601 UTC." },
+    "exportedBy": { "type": "string", "description": "Informational, ignored on import." },
+    "app": { "type": "string", "description": "Informational, ignored on import." },
+    "suite": { "$ref": "#/$defs/suite" },
+    "version": { "$ref": "#/$defs/version" },
+    "definition": { "$ref": "#/$defs/definition" }
+  },
+  "$defs": {
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "modality", "name" ],
+      "properties": {
+        "modality": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Normalised to one of the 14 canonical modalities (Data/Modalities.cs), case-insensitively and with legacy spellings; anything else is an error."
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string" }
+      }
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "number": { "type": "integer" },
+        "state": { "type": "string", "description": "Draft, Published or Retired. Informational." },
+        "publishedDate": { "type": "string", "format": "date-time" },
+        "changeNote": { "type": "string" },
+        "contentHash": { "type": "string", "description": "Lower-case SHA-256 hex of the canonical definition. A mismatch is a warning, not an error." }
+      }
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "tests" ],
+      "properties": {
+        "equipment": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "generalNotes": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "constants": { "type": "array", "items": { "$ref": "#/$defs/constant" }, "default": [] },
+        "tests": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/test" } },
+        "overrides": { "type": "array", "items": { "$ref": "#/$defs/overrideLayer" }, "default": [] }
+      }
+    },
+    "constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "value" ],
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "value": { "type": "number", "description": "Finite." },
+        "unit": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "name", "inputs" ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-z][A-Za-z0-9]*$", "description": "Unique within the definition. Reserved words are allowed for tests." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "section": { "type": "string", "default": "General" },
+        "kind": { "enum": [ "numeric", "checklist" ], "default": "numeric" },
+        "reference": { "type": "string" },
+        "criteria": { "type": "string" },
+        "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/input" }, "description": "For a checklist test, the items." },
+        "formula": { "type": "string", "minLength": 1, "description": "Required for numeric tests; forbidden for checklist tests." },
+        "resultUnit": { "type": "string" },
+        "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 2 },
+        "limits": { "$ref": "#/$defs/limits" },
+        "walkthrough": { "$ref": "#/$defs/walkthrough" },
+        "sample": { "$ref": "#/$defs/sample" }
+      },
+      "allOf": [
+        {
+          "if": { "required": [ "kind" ], "properties": { "kind": { "const": "checklist" } } },
+          "then": { "not": { "anyOf": [ { "required": [ "formula" ] }, { "required": [ "limits" ] } ] } },
+          "else": { "required": [ "formula" ] }
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "label" ],
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "label": { "type": "string", "minLength": 1 },
+        "unit": { "type": "string", "description": "A display label." },
+        "nominal": { "type": "number", "description": "Finite. Absent means no target." }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": "string", "description": "A numeric formula string." },
+        "max": { "type": "string", "description": "A numeric formula string." },
+        "pass": { "type": "string", "description": "A boolean formula string. Not with min or max." }
+      },
+      "if": { "required": [ "pass" ] },
+      "then": { "not": { "anyOf": [ { "required": [ "min" ] }, { "required": [ "max" ] } ] } }
+    },
+    "walkthrough": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purpose": { "type": "string" },
+        "equipment": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "steps": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "notes": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "manufacturerNotes": { "type": "array", "items": { "$ref": "#/$defs/manufacturerNote" }, "default": [] }
+      }
+    },
+    "manufacturerNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "make", "note" ],
+      "properties": {
+        "make": { "type": "string", "minLength": 1 },
+        "model": { "type": [ "string", "null" ] },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Parameters for demonstration readings. When absent, the demo data uses the defaults shown.",
+      "properties": {
+        "spread": { "type": "number", "minimum": 0, "default": 0.05 },
+        "bias": { "type": "number", "default": 0 },
+        "absolute": { "type": "boolean", "default": false },
+        "scale": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "style": { "enum": [ "linearity", "repeat", null ], "default": null }
+      }
+    },
+    "overrideLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "make", "ops" ],
+      "properties": {
+        "make": { "type": "string", "minLength": 1 },
+        "model": { "type": [ "string", "null" ], "description": "Null means every model of the make." },
+        "note": { "type": "string" },
+        "ops": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/overrideOp" } }
+      }
+    },
+    "overrideOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "op" ],
+      "properties": {
+        "op": { "enum": [ "add", "replace", "remove", "patch" ] },
+        "id": { "type": "string" },
+        "test": { "$ref": "#/$defs/test" },
+        "after": { "type": "string" },
+        "set": { "type": "object", "description": "The merge patch for a patch op. Its keys are not checked by the reader." }
+      },
+      "allOf": [
+        { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "replace", "remove", "patch" ] } } }, "then": { "required": [ "id" ] } },
+        { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "add", "replace" ] } } }, "then": { "required": [ "test" ] } },
+        { "if": { "required": [ "op" ], "properties": { "op": { "const": "patch" } } }, "then": { "required": [ "set" ] } }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[a-z][A-Za-z0-9]*$",
+      "not": { "enum": [ "const", "result", "test", "unit", "session", "suite", "i", "n" ] },
+      "description": "An id: starts with a lower-case letter, letters and digits only, at most 40 characters, not a reserved word. Used for constants, inputs and tests."
+    }
+  }
+}
