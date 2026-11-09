@@ -258,6 +258,7 @@ public sealed partial class ImageSeriesLinkViewModel : ViewModelBase
     }
 
     public IReadOnlyList<ImageSeries> Candidates { get; }
+    public bool HasNoCandidates => Candidates.Count == 0;
     public IReadOnlyList<SelectableTest> Tests { get; }
 
     [ObservableProperty] private ImageSeries? _selected;

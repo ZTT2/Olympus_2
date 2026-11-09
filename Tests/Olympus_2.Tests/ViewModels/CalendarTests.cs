@@ -12,7 +12,6 @@ public class CalendarTests
     private static TestDatabase NewDatabase()
     {
         var db = TestDatabase.Create();
-        CalendarTaskRepository.EnsureTables();
         return db;
     }
 

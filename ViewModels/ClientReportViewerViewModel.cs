@@ -27,9 +27,6 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     /// <summary>True for client accounts (whose sites are limited); false for physicists and administrators.</summary>
     public bool IsClient => GlobalConfig.currentUser is { CanUsePhysicistApplications: false };
 
-    public bool HasSites => SiteList.Count > 0;
-    public bool HasNoSites => SiteList.Count == 0;
-
     /// <summary>What this page shows, at the top of the sites list.</summary>
     public string ScopeText => (IsClient, SiteList.Count) switch
     {
@@ -95,8 +92,6 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     private void Reload()
     {
         LoadSource();
-        OnPropertyChanged(nameof(HasSites));
-        OnPropertyChanged(nameof(HasNoSites));
         OnPropertyChanged(nameof(ScopeText));
     }
 }

@@ -441,7 +441,6 @@ public static partial class DemoDataService
     private static int AddCalendarTasks(DateTime today)
     {
         if (GlobalConfig.currentUser is not { UserId: { } userId } user) return 0;
-        CalendarTaskRepository.EnsureTables();
         if (DemoCalendarTaskIds().Count > 0) return 0;
 
         var tasks = new (string Name, DateTime Start, DateTime End, string Description)[]

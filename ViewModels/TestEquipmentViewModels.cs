@@ -41,6 +41,7 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithTextColumn("Calibration due", i => i.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Status", i => i.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
 
         CanEdit = HomeViewModel.CanOpenPhysicistApplications;
         Refresh();
@@ -48,6 +49,7 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     public ObservableCollection<TestInstrument> Items { get; } = new();
     public FlatTreeDataGridSource<TestInstrument> Source { get; }
+    public bool HasNoItems => Items.Count == 0;
 
     public bool CanEdit { get; }
 

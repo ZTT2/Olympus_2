@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 using Olympus.SyncService.Files;
@@ -28,7 +29,7 @@ public static class SyncEndpoints
         {
             if (string.IsNullOrWhiteSpace(request.Username) || (request.Password?.Length ?? 0) < MinPasswordLength)
                 return Error(400, "invalid_request");
-            var hash = PasswordHashing.Hash(request.Password!, options.Value.PasswordIterations);
+            var hash = PasswordHasher.Hash(request.Password!, options.Value.PasswordIterations);
             return accounts.CreateFirst(request.Username.Trim(), hash, AccessLevel.Administrator) is { } created
                 ? Results.Json(new { accountUid = created.AccountUid }, statusCode: 201)
                 : Error(409, "already_bootstrapped");
@@ -52,9 +53,9 @@ public static class SyncEndpoints
             if (string.IsNullOrWhiteSpace(request.Username) || request.CurrentPassword is null) return Error(400, "invalid_request");
             if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
             var account = accounts.FindByUsername(request.Username);
-            var ok = PasswordHashing.Verify(request.CurrentPassword, account?.PasswordHash ?? tokens.DummyHash);
+            var ok = PasswordHasher.Verify(request.CurrentPassword, account?.PasswordHash ?? tokens.DummyHash);
             if (account is null || account.Disabled || !ok) return Error(401, "invalid_credentials");
-            accounts.SetPassword(account.AccountUid, PasswordHashing.Hash(request.NewPassword!, options.Value.PasswordIterations));
+            accounts.SetPassword(account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
             tokens.RevokeOtherDevices(account.AccountUid, "");
             return Results.NoContent();
         });
@@ -95,8 +96,8 @@ public static class SyncEndpoints
         {
             var auth = context.Auth()!;
             if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
-            if (!PasswordHashing.Verify(request.CurrentPassword, auth.Account.PasswordHash)) return Error(403, "invalid_credentials");
-            accounts.SetPassword(auth.Account.AccountUid, PasswordHashing.Hash(request.NewPassword!, options.Value.PasswordIterations));
+            if (!PasswordHasher.Verify(request.CurrentPassword, auth.Account.PasswordHash)) return Error(403, "invalid_credentials");
+            accounts.SetPassword(auth.Account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
             tokens.RevokeOtherDevices(auth.Account.AccountUid, auth.DeviceUid);
             return Results.NoContent();
         }).AddEndpointFilter(SignedIn);

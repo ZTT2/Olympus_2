@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        Code shared by the desktop app and the sync service (design OLY-19 §10.1, §10.6): the password hash
+        format, the Uid rules and the SyncSchema catalogue. No Avalonia, no app references, no database package.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>Olympus.Sync.Contracts</RootNamespace>
+    </PropertyGroup>
+</Project>

@@ -12,5 +12,6 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+        <ProjectReference Include="..\Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
     </ItemGroup>
 </Project>

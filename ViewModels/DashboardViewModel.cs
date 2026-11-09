@@ -27,11 +27,21 @@ public sealed record ModalitySlice(string Name, int Count, string Color)
 
 public partial class DashboardViewModel : PageViewModel
 {
-    private const int SliceShades = 7;
+    // Slice colours come from the theme's ChartSeries1..8 tokens; this gray ramp is the fallback
+    // when a token cannot be found (for example before the theme is loaded).
+    private const int SliceCount = 8;
+    private static readonly string[] FallbackSliceColors =
+        { "#E8E8E8", "#C6C6CA", "#A6A6AB", "#88888D", "#6C6C71", "#545458", "#404044", "#303034" };
 
-    /// <summary>Slice colour ramp, strongest first: the theme's text colour fading toward its card colour.</summary>
-    private static string SliceColor(int index) =>
-        ChartStyle.Blend(ChartStyle.Primary, ChartStyle.Background, 0.7 * index / (SliceShades - 1));
+    private static string SliceColor(int index)
+    {
+        var app = Avalonia.Application.Current;
+        if (app != null
+            && app.TryGetResource("ChartSeries" + (index + 1), app.ActualThemeVariant, out var found)
+            && found is ISolidColorBrush brush)
+            return brush.Color.ToString();
+        return FallbackSliceColors[index];
+    }
 
     public ISeries[] Series { get; set; } = Array.Empty<ISeries>();
 
@@ -470,10 +480,10 @@ public partial class DashboardViewModel : PageViewModel
                 .ToList();
 
             // Keep the chart readable: show the largest groups and fold the rest into "Other".
-            if (groups.Count > SliceShades)
+            if (groups.Count > SliceCount)
             {
-                var head = groups.Take(SliceShades - 1).ToList();
-                head.Add(("Other", groups.Skip(SliceShades - 1).Sum(g => g.Count)));
+                var head = groups.Take(SliceCount - 1).ToList();
+                head.Add(("Other", groups.Skip(SliceCount - 1).Sum(g => g.Count)));
                 groups = head;
             }
 

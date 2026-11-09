@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 namespace Olympus.SyncService;
 
 /// <summary>Settings from the <c>Sync</c> configuration section.</summary>
@@ -9,7 +10,7 @@ public sealed class SyncOptions
     public string DataFolder { get; set; } = "data";
 
     /// <summary>Work factor for new password hashes. The tests lower it; the default matches the app.</summary>
-    public int PasswordIterations { get; set; } = PasswordHashing.DefaultIterations;
+    public int PasswordIterations { get; set; } = PasswordHasher.DefaultIterations;
 
     public int AccessTokenMinutes { get; set; } = 15;
 
