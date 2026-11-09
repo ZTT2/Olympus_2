@@ -257,11 +257,21 @@ public static class BackupService
     public static List<BackupInfo> GetBackups()
     {
         if (!Directory.Exists(Folder)) return new List<BackupInfo>();
-        return Directory.GetFiles(Folder, "*.db")
-            .Select(f => new FileInfo(f))
-            .Select(f => new BackupInfo(f.FullName, f.LastWriteTime, f.Length))
-            .OrderByDescending(b => b.Created)
-            .ToList();
+        var backups = new List<BackupInfo>();
+        foreach (var file in Directory.GetFiles(Folder, "*.db"))
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                backups.Add(new BackupInfo(info.FullName, info.LastWriteTime, info.Length));
+            }
+            catch (IOException)
+            {
+                // The file went away (or is locked) while listing: leave it out rather than fail the whole list.
+            }
+        }
+
+        return backups.OrderByDescending(b => b.Created).ToList();
     }
 
     public static BackupInfo? LatestAutomatic() => GetBackups().FirstOrDefault(b => b.IsAutomatic);
@@ -407,7 +417,18 @@ public static class BackupService
             throw new InvalidOperationException("That is the database Olympus is using now.");
 
         // No backup may read the database while it is being replaced.
-        lock (BackupGate) return RestoreLocked(path, now);
+        BackupInfo safety;
+        lock (BackupGate) safety = RestoreLocked(path, now);
+
+        // Raised after leaving the gate, so a handler that starts a backup is not holding it.
+        DatabaseRestored?.Invoke(null, EventArgs.Empty);
+        return safety;
+    }
+
+    /// <summary>Runs <paramref name="action"/> while no backup or restore is running (they take the same gate).</summary>
+    internal static void Serialised(Action action)
+    {
+        lock (BackupGate) action();
     }
 
     private static BackupInfo RestoreLocked(string path, DateTime now)
@@ -447,8 +468,10 @@ public static class BackupService
         DatabaseSchema.EnsureCreated();
         Prune();
 
+        // The restored file passed Validate, so a finding about the old database no longer applies.
+        StartupTasks.IntegrityProblem = null;
+
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
-        DatabaseRestored?.Invoke(null, EventArgs.Empty);
         return safety;
     }
 

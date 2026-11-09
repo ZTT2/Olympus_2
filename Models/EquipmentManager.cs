@@ -113,7 +113,8 @@ public class EquipmentManager
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         var name = Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var n, ..] ? n : null;
-        var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SiteID = $id", ("$id", id));
+        // Units.SiteID is a TEXT column: the cast counts a unit whatever text an older build or an import left in it.
+        var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
         var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
         if (units > 0 || reports > 0)
         {

@@ -40,12 +40,30 @@ public class DbHelperTests
     public void ParseIsoDay_round_trips() => Assert.Equal(new DateTime(2026, 11, 9), IsoDate.ParseIsoDay("2026-11-09"));
 
     [Fact]
-    public void Units_of_a_site_are_counted_without_a_cast()
+    public void TryCountRows_is_false_for_a_missing_table()
+    {
+        using var db = TestDatabase.Create();
+        Assert.False(Db.TryCountRows("NoSuchTable", out var count));
+        Assert.Equal(0, count);
+        Assert.True(Db.TryCountRows("Units", out _));
+    }
+
+    [Fact]
+    public void CountRows_ignores_the_case_of_the_table_name()
+    {
+        using var db = TestDatabase.Create();
+        db.AddSiteAndUnit();
+        Assert.Equal(1, Db.CountRows("units"));
+        Assert.True(Db.TryCountRows("UNITS", out var count));
+        Assert.Equal(1, count);
+    }
+
+    [Fact]
+    public void A_site_with_units_cannot_be_deleted_even_when_SiteID_text_is_not_canonical()
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit();
+        Db.Execute("UPDATE Units SET SiteID = ' ' || SiteID");
         Assert.Throws<InvalidOperationException>(() => new EquipmentManager().DeleteSite(site.SiteID));
-        var plan = string.Join(" ", Db.Query("EXPLAIN QUERY PLAN SELECT COUNT(*) FROM Units WHERE SiteID = $id", r => r.GetString(3), ("$id", site.SiteID)));
-        Assert.Contains("IX_Units_Site", plan);
     }
 }

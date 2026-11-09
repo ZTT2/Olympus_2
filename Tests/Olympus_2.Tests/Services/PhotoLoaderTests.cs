@@ -43,6 +43,20 @@ public class PhotoLoaderTests
     }
 
     [AvaloniaFact]
+    public async Task PhotoLoader_does_not_enlarge_a_narrow_photo()
+    {
+        PhotoLoader.Clear();
+        var path = WritePng(100);
+        try
+        {
+            var bmp = await PhotoLoader.LoadAsync(path, 200);
+            Assert.NotNull(bmp);
+            Assert.Equal(100, bmp!.PixelSize.Width);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [AvaloniaFact]
     public async Task PhotoLoader_returns_the_cached_bitmap_for_an_unchanged_file()
     {
         PhotoLoader.Clear();

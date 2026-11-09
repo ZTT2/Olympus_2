@@ -53,13 +53,16 @@ public static class GlobalConfig
             var cached = connectionStringCache;
             if (cached.Path == path) return cached.Value;
             var value = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
-            connectionStringCache = (path, value);
+            connectionStringCache = new ConnectionStringCache(path, value);
             return value;
         }
     }
 
     // Rebuilt only when the database path changes (tests switch databases by assigning dbLocation_test).
-    private static (string? Path, string Value) connectionStringCache = (null, "");
+    // One immutable object in one field, so a reader on another thread never sees a new path with an old value.
+    private sealed record ConnectionStringCache(string? Path, string Value);
+
+    private static volatile ConnectionStringCache connectionStringCache = new(null, "");
 
     private static readonly string[] AssetSubfolders = { "Sites", "Units", "Personnel", "Shielding", "Resources", "Images" };
 

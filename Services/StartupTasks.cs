@@ -17,7 +17,7 @@ public static class StartupTasks
     public static string? IntegrityProblem
     {
         get => Volatile.Read(ref _integrityProblem);
-        private set => Volatile.Write(ref _integrityProblem, value);
+        internal set => Volatile.Write(ref _integrityProblem, value);
     }
 
     /// <summary>
@@ -29,7 +29,7 @@ public static class StartupTasks
         try
         {
             using (LogService.Time("Start-up: integrity check"))
-                IntegrityProblem = DatabaseSchema.CheckIntegrity();
+                BackupService.Serialised(() => IntegrityProblem = DatabaseSchema.CheckIntegrity());
 
             BackupInfo? scheduledBackup;
             using (LogService.Time("Start-up: scheduled backup"))
@@ -38,7 +38,7 @@ public static class StartupTasks
             {
                 LogService.Info($"Automatic backup: {backup.FileName}");
                 // The asset backup (when ticked) copies files on the thread pool; it logs its own summary.
-                _ = AssetBackupService.RunAfterAutomaticBackupAsync(CancellationToken.None);
+                _ = AssetBackupService.RunAfterAutomaticBackupAsync(CancellationToken.None, systemTask: true);
             }
         }
         catch (Exception e) when (e is not OutOfMemoryException)

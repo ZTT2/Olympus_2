@@ -130,6 +130,25 @@ public class LoadStateTests
     }
 
     [AvaloniaFact]
+    public void Error_shows_the_most_recent_failure_that_is_still_failing()
+    {
+        var state = new LoadState();
+        state.Run<int>("a", () => throw new InvalidOperationException("a failed"), _ => { });
+        state.Run<int>("b", () => throw new InvalidOperationException("b failed"), _ => { });
+        state.Run<int>("c", () => throw new InvalidOperationException("c failed"), _ => { });
+        Assert.Equal("c failed", state.Error);
+
+        state.Run("b", () => 1, _ => { });
+        Assert.Equal("c failed", state.Error);
+
+        state.Run("c", () => 1, _ => { });
+        Assert.Equal("a failed", state.Error);
+
+        state.Run("a", () => 1, _ => { });
+        Assert.Null(state.Error);
+    }
+
+    [AvaloniaFact]
     public void LoadState_ignores_a_superseded_load()
     {
         var state = new LoadState();
@@ -240,5 +259,21 @@ public class LoadStateTests
         Assert.IsType<HomeViewModel>(main.CurrentPage);
         Assert.True(main.IsAdministrator);
         Assert.Equal("Admin", GlobalConfig.currentUser?.Username);
+    }
+
+    [AvaloniaFact]
+    public void CheckPassword_does_not_sign_anyone_in()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+
+        var result = UserAuthentication.CheckPassword("Admin", "Admin", out var account);
+
+        Assert.Equal(SignInResult.Succeeded, result);
+        Assert.NotNull(account);
+        Assert.Null(GlobalConfig.currentUser);
+
+        UserAuthentication.CompleteSignIn(account!);
+        Assert.Equal(account!.UserId, GlobalConfig.currentUser?.UserId);
     }
 }

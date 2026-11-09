@@ -137,8 +137,29 @@ public static class Db
     public static long CountRows(string table)
     {
         using var connection = Open();
-        if (!TableExists(connection, table)) throw new ArgumentException($"No table named '{table}'.", nameof(table));
-        return ScalarLong(connection, $"SELECT COUNT(*) FROM \"{table}\"");
+        // Looked up without regard to case; the name as stored is what gets quoted (a double quote in it is doubled).
+        var stored = Query(connection, "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $n COLLATE NOCASE",
+            r => r.GetString(0), ("$n", table)) is [var found, ..] ? found : null;
+        if (stored is null) throw new ArgumentException($"No table named '{table}'.", nameof(table));
+        return ScalarLong(connection, $"SELECT COUNT(*) FROM \"{stored.Replace("\"", "\"\"")}\"");
+    }
+
+    /// <summary>
+    /// The number of rows in a table, or false when the table does not exist or the count fails for any reason
+    /// (busy or damaged database). For screens that show a count and should carry on without it.
+    /// </summary>
+    public static bool TryCountRows(string table, out long count)
+    {
+        count = 0;
+        try
+        {
+            count = CountRows(table);
+            return true;
+        }
+        catch (Exception e) when (e is ArgumentException or SqliteException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     /// <summary>True when the table has the column (used by schema migrations).</summary>

@@ -150,6 +150,28 @@ public class BackupAndLogTests
         }
     }
 
+    [AvaloniaFact]
+    public void Restore_clears_the_integrity_warning()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        var before = StartupTasks.IntegrityProblem;
+        try
+        {
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+            StartupTasks.IntegrityProblem = "x";
+
+            BackupService.Restore(backup.Path, DateTime.Now);
+
+            Assert.Null(StartupTasks.IntegrityProblem);
+        }
+        finally
+        {
+            StartupTasks.IntegrityProblem = before;
+            ResetBackups();
+        }
+    }
+
     [Fact]
     public void Backup_settings_are_saved_and_kept_within_limits()
     {

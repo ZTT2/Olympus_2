@@ -29,10 +29,23 @@ public static class UserAuthentication
     /// </summary>
     public static SignInResult SignIn(string? username, string? password, out User? account)
     {
+        var result = CheckPassword(username, password, out account);
+        if (result == SignInResult.Succeeded) CompleteSignIn(account!);
+        if (result == SignInResult.Succeeded) account = GlobalConfig.currentUser;
+        return result;
+    }
+
+    /// <summary>
+    /// The password check alone: the same result as <see cref="SignIn"/>, but nobody is signed in and the
+    /// last sign-in is not recorded, so it is safe to run off the UI thread. Call <see cref="CompleteSignIn"/>
+    /// on the UI thread when the result is <see cref="SignInResult.Succeeded"/>.
+    /// </summary>
+    public static SignInResult CheckPassword(string? username, string? password, out User? account)
+    {
         account = null;
         try
         {
-            account = new UserManager().Authenticate(username, password);
+            account = new UserManager().Authenticate(username, password, recordSignIn: false);
         }
         catch (SqliteException e)
         {
@@ -42,8 +55,13 @@ public static class UserAuthentication
 
         if (account is null) return SignInResult.Failed;
         if (account.PasswordResetRequired) return SignInResult.PasswordChangeRequired;
-        GlobalConfig.currentUser = account;
         return SignInResult.Succeeded;
+    }
+
+    /// <summary>Signs the account in: records the sign-in and makes it the current user.</summary>
+    public static void CompleteSignIn(User account)
+    {
+        GlobalConfig.currentUser = new UserManager().RecordSignIn(account.UserId) ?? account;
     }
 
     /// <summary>
