@@ -33,7 +33,7 @@ public sealed class SuiteLifecycleTests : IDisposable
         var version = new SuiteVersion
         {
             SuiteId = CtSuiteId, State = SuiteStates.Published, VersionNumber = number, Definition = text,
-            SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = hash ?? SuiteDefinition.Hash(text),
+            SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = hash ?? SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
             CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
         };
         using var c = _db.Open();

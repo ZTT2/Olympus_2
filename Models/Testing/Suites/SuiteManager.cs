@@ -232,9 +232,46 @@ public sealed class SuiteManager
         if (state != SuiteStates.Draft) throw new SuiteLifecycleException(refusal);
     }
 
-    /// <summary>Validates and publishes a draft; any error, or an unacknowledged warning, stops it and is returned.</summary>
-    public PublishResult Publish(int versionId, string changeNote, IReadOnlyCollection<string> acknowledgedWarningCodes) =>
-        throw new NotImplementedException();
+    /// <summary>
+    /// Validates and publishes a draft in one transaction (administrators only). Any error, or a warning that is
+    /// not in <paramref name="acknowledgedWarningCodes"/>, stops it with nothing written and the problems returned.
+    /// The audit entry holds the change summary against the previous published version.
+    /// </summary>
+    public PublishResult Publish(int versionId, string changeNote, IReadOnlyCollection<string> acknowledgedWarningCodes)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can publish a suite version.");
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        RequireDraft(transaction, versionId, "Only a draft can be published.");
+        if (string.IsNullOrWhiteSpace(changeNote)) throw new SuiteLifecycleException("A change note is required");
+
+        var draft = Db.Query(transaction, $"SELECT {VersionColumns} FROM TestSuiteVersions WHERE ID = $id", ReadVersion, ("$id", versionId)).First();
+        var definition = SuiteDefinition.FromJson(draft.Definition);
+        SuiteDefinition? basedOn = null;
+        if (draft.BasedOnVersionId is { } basedOnId)
+            basedOn = Db.Query(transaction, "SELECT Definition FROM TestSuiteVersions WHERE ID = $id", r => r.GetString(0), ("$id", basedOnId))
+                .Select(SuiteDefinition.FromJson).FirstOrDefault();
+
+        var problems = SuiteValidator.Validate(definition, basedOn);
+        var acknowledged = new HashSet<string>(acknowledgedWarningCodes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        var warningCodes = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => p.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+        if (problems.Any(p => p.IsError) || warningCodes.Any(c => !acknowledged.Contains(c)))
+            return new PublishResult(false, problems, null, null);
+
+        var previous = Db.Query(transaction,
+                "SELECT Definition FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Published' ORDER BY VersionNumber DESC LIMIT 1",
+                r => r.GetString(0), ("$s", draft.SuiteId))
+            .Select(SuiteDefinition.FromJson).FirstOrDefault() ?? new SuiteDefinition();
+        var summary = SuiteDiff.Compare(previous, definition).Summary();
+        if (warningCodes.Count > 0) summary += "; acknowledged: " + string.Join(", ", warningCodes);
+
+        var number = Store.NextVersionNumber(transaction, draft.SuiteId) ?? 1;
+        var hash = ComputeStoredHash(draft.Definition);
+        Store.MarkPublished(transaction, versionId, number, hash, changeNote.Trim(), AuditTrail.CurrentUserName, DateTime.UtcNow);
+        AuditTrail.Record(transaction, "TestSuiteVersion", versionId.ToString(CultureInfo.InvariantCulture), "Published", newValue: summary);
+        transaction.Commit();
+        return new PublishResult(true, problems, summary, number);
+    }
 
     /// <summary>
     /// True when a published or retired suite version's stored definition still matches its content hash; a
@@ -251,15 +288,52 @@ public sealed class SuiteManager
     /// <summary>True when the suite version with this id exists and its stored definition matches its content hash.</summary>
     public bool IsHashValid(int versionId) => GetVersion(versionId) is { } v && VerifyHash(v);
 
-    // A4.8 switches to SuiteJson.CanonicalOfStored
-    private static string ComputeStoredHash(string stored) => SuiteDefinition.Hash(stored);
+    private static string ComputeStoredHash(string stored) => SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(stored));
 
-    /// <summary>Creates (or replaces) the suite's draft from an imported file.</summary>
-    public SuiteVersion ImportDraft(SuiteJsonReadResult read, string? sourceNote, bool replaceExistingDraft) =>
-        throw new NotImplementedException();
+    /// <summary>
+    /// Creates (or replaces) the suite's draft from an imported file (administrators only); the suite is created when
+    /// its modality has none. Refused over an existing draft unless <paramref name="replaceExistingDraft"/>.
+    /// </summary>
+    public SuiteVersion ImportDraft(SuiteJsonReadResult read, string? sourceNote, bool replaceExistingDraft)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can import a suite version.");
+        if (!read.Ok) throw new SuiteLifecycleException("The file could not be read, so it cannot be imported.");
+        var modality = Modalities.Normalize(read.Modality) is { } m && Array.IndexOf(Modalities.All, m) >= 0
+            ? m : throw new SuiteLifecycleException("The file names an unknown modality.");
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        var suiteId = Db.Query(transaction, "SELECT ID FROM TestSuites WHERE Modality = $m", r => r.GetInt32(0), ("$m", modality)).Select(i => (int?)i).FirstOrDefault();
+        suiteId ??= InsertSuite(transaction, new TestSuite
+        {
+            Modality = modality, Name = string.IsNullOrWhiteSpace(read.SuiteName) ? modality : read.SuiteName.Trim(),
+            Description = read.SuiteDescription, CreatedDate = DateTime.UtcNow, CreatedBy = AuditTrail.CurrentUserName
+        });
+        var existing = Db.Query(transaction, "SELECT ID FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", r => r.GetInt32(0), ("$s", suiteId)).ToList();
+        if (existing.Count > 0)
+        {
+            if (!replaceExistingDraft) throw new SuiteLifecycleException("This test suite already has a draft.");
+            foreach (var id in existing) Store.DeleteDraft(transaction, id);
+        }
+        var now = DateTime.UtcNow;
+        var draft = new SuiteVersion
+        {
+            SuiteId = suiteId.Value, State = SuiteStates.Draft, SchemaVersion = SuiteDefinition.CurrentSchemaVersion,
+            Definition = read.Definition!.ToJson(), CreatedDate = now, ModifiedDate = now, CreatedBy = AuditTrail.CurrentUserName,
+            Source = sourceNote ?? (read.IsLegacyProtocol ? "Imported legacy protocol" : "Imported from file")
+        };
+        draft.Id = InsertVersion(transaction, draft);
+        AuditTrail.Record(transaction, "TestSuiteVersion", draft.Id.ToString(CultureInfo.InvariantCulture), "Imported", newValue: draft.Source);
+        transaction.Commit();
+        return draft;
+    }
 
-    /// <summary>The file text for a suite version.</summary>
-    public string ExportVersion(int versionId) => throw new NotImplementedException();
+    /// <summary>The file text for a suite version, exported under the signed-in user's name.</summary>
+    public string ExportVersion(int versionId)
+    {
+        var version = GetVersion(versionId) ?? throw new SuiteLifecycleException("There is no such suite version.");
+        var suite = GetSuites().FirstOrDefault(s => s.Id == version.SuiteId) ?? throw new SuiteLifecycleException("There is no such test suite.");
+        return SuiteJson.Export(suite, version, AuditTrail.CurrentUserName);
+    }
 
     private static List<T> Read<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {

@@ -713,6 +713,20 @@ A Typst-subset formula language for test definitions, with `{path}` references t
 | `MathBlock`, `MathRenderer`, `MathPalette` | `Controls/MathBlock.cs`, `Controls/MathRenderer.cs` | Draws a layout with `DrawingContext` using theme colours; `RenderPng` for QuestPDF; shows raw text in the error colour for an invalid formula. |
 | `FormulaEditor` | `Controls/FormulaEditor.cs`, `.axaml` | Editor control: highlighting, error tooltips, completion, live `MathBlock` preview. |
 
+### 8.19 Suite lifecycle, resolution and validation (`Models/Testing/Suites/`, `Data/VersionedStore.cs`)
+
+Suites are versioned JSON snapshots (architecture.md D31, D34). Lifecycle rules: one draft per suite (partial unique index, D31); `Publish` numbers the version, hashes the stored definition and writes the publish in one transaction; a published version is immutable; `Retire` is refused while a published release uses the version.
+
+| Type | File | Role |
+|---|---|---|
+| `SuiteManager`, `SuiteLifecycleException`, `PublishResult` | `SuiteManager.cs` | Create suite, create/save/delete draft, publish, retire, verify hash, import and export a version. |
+| `VersionedStore` | `Data/VersionedStore.cs` | Table-agnostic draft/publish/retire SQL, reused by Stage D templates. |
+| `SuiteResolver`, `ResolvedSuite`, `ResolvedTest` | `SuiteResolver.cs`, `ResolvedSuite.cs` | Base, then make, then make + model layers; `ApplyMergePatch`; each test records its origin (base, make, model). Never stored. |
+| `SuiteValidator` | `SuiteValidator.cs` | `Validate(definition, basedOn)`: codes S401–S405, S407, W502, W504, W505, I506. W503 needs version history and is not computed here. S406 is a malformed op. |
+| `SuiteProblem` | `SuiteProblem.cs` | One finding: code, severity, scope, test id, message. |
+| `SuiteDiff`, `SuiteDiffResult`, `ReleaseDiff` | `SuiteDiff.cs`, `ReleaseDiff.cs` | `Compare` between versions (`Summary()`); `ReleaseDiff.Compare` between releases. |
+| `SuiteJson` | `SuiteJson.cs` | Canonical form and hash, strict reader with JSON-path errors, export, legacy protocol import. Schema: `docs/specs/olympus-suite.schema.json`. |
+
 ## 9. Shielding design
 
 ### 9.1 Models

@@ -275,7 +275,7 @@ public static class SuiteSeeder
             var versionId = SuiteManager.InsertVersion(t, new SuiteVersion
             {
                 SuiteId = suiteId, VersionNumber = 1, State = SuiteStates.Published,
-                SchemaVersion = SuiteDefinition.CurrentSchemaVersion, Definition = json, ContentHash = SuiteDefinition.Hash(json),
+                SchemaVersion = SuiteDefinition.CurrentSchemaVersion, Definition = json, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(json)),
                 ChangeNote = entry.Source, Source = entry.Source, CreatedDate = seedDate, CreatedBy = SystemUser, ModifiedDate = seedDate,
                 PublishedDate = seedDate, PublishedBy = SystemUser
             }, SyncStore.SuiteVersionUid(entry.Modality, 1));

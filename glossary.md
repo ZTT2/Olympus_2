@@ -123,7 +123,8 @@ use the **canonical term**.
 | Stored value / compared value | A numeric result rounded to decimals + 2 (kept in `TestResults.ResultValue`, seen by other tests) and rounded to decimals (compared with limits). | | `SuiteTestResult.StoredValue`, `SuiteTestResult.CompareValue` |
 | Override layer | Changes for one make, or one make + model, as delta ops over the base tests of a suite version. Not an interval override. | | `OverrideLayer`; `SuiteDefinition.Overrides` |
 | Override op | One change in an override layer: add, replace, remove or patch a test. | | `OverrideOp` |
-| Resolved suite | The tests a unit actually gets: base, then make layer, then make + model layer. Never stored. | | Step 4: `ResolvedSuite`, `SuiteResolver` |
+| Resolved suite | The tests a unit actually gets: base, then make layer, then make + model layer. Never stored. | | `ResolvedSuite`, `SuiteResolver` |
+| Suite problem | A finding from the suite validator or resolver: a code (`S4xx`, `W5xx`, `I5xx`), a severity (error, warning or info), a scope and the test it concerns. | Problems | `SuiteProblem` |
 | Release | A bundle: per modality one published suite version, plus a report-template reference. Draft, published or retired. | | `Release`, `ReleaseItem`; tables `Releases`, `ReleaseItems` |
 | Practice default release | The one published release every user gets unless they have a release pin. The seed creates "Imported protocols" and makes it the default. | | `ReleaseManager.DefaultRelease`; `AppSettings['DefaultReleaseID']` |
 | Release pin | A published release assigned to one user, overriding the practice default. Not a floorplan marker. | | `UserReleasePin`; table `UserReleasePins` |
