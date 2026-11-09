@@ -125,6 +125,7 @@ public static class DatabaseSchema
         InstrumentManager.CreateTables();
         PracticeBrandManager.CreateTables();
         Models.Imaging.ImageSeriesManager.CreateTables();
+        Models.Imaging.WindowPresetManager.CreateTables();
 
         // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
         CalendarTaskRepository.EnsureTables();

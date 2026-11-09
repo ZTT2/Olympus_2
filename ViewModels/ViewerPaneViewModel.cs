@@ -79,7 +79,14 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>The load started by the last slice change; tests and callers can await it.</summary>
     public Task LoadTask { get; private set; } = Task.CompletedTask;
 
-    public IReadOnlyList<WindowPreset> Presets => WindowPresets.For(Series?.Modality ?? string.Empty);
+    /// <summary>
+    /// The built-in presets of the series' modality (keys 1–6), then the signed-in account's custom window/level presets
+    /// (no key). Read from the <see cref="WindowPresetManager"/> cache, so it costs no database query.
+    /// </summary>
+    public IReadOnlyList<WindowPreset> Presets => WindowPresetManager.All(Series?.Modality ?? string.Empty);
+
+    /// <summary>Tells bindings that <see cref="Presets"/> changed (a custom preset was saved or deleted).</summary>
+    public void RefreshPresets() => OnPropertyChanged(nameof(Presets));
 
     public string WindowText => $"W {Window.Width.ToString("0", CultureInfo.CurrentCulture)}  L {Window.Centre.ToString("0", CultureInfo.CurrentCulture)}";
 

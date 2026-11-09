@@ -260,6 +260,8 @@ public class UserManager
             throw new InvalidOperationException(
                 $"\"{stored.FirstOrDefault().Username}\" has {tasks} calendar {(tasks == 1 ? "task" : "tasks")} (assigned to, created by or approved by this account). " +
                 "Delete or reassign those tasks first, then delete the account.");
+        // The account's custom window/level presets go first: WindowLevelPresets.UserID references Users(ID).
+        Olympus_2.Models.Imaging.WindowPresetManager.ForgetUser(transaction, userId.Value);
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
         // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
         ReleaseManager.DeletePin(transaction, userId.Value);

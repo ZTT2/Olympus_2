@@ -76,6 +76,15 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
+        // A viewer always opens after sign-in: read this account's custom presets afresh (also after a restore or a
+        // sync). The hosted constructor chains to this one. Unsubscribed in Dispose: the event is static.
+        WindowPresetManager.Reload();
+        WindowPresetManager.Changed += OnCustomPresetsChanged;
+    }
+
+    private void OnCustomPresetsChanged(object? sender, EventArgs e)
+    {
+        foreach (var pane in Panes) pane.RefreshPresets();
     }
 
     public DialogManager Dialog { get; } = new();
@@ -393,6 +402,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     {
         if (IsDisposed) return;
         IsDisposed = true;
+        WindowPresetManager.Changed -= OnCustomPresetsChanged;
         // The side panel window shares this view model: close it first, so it never shows a disposed page.
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();

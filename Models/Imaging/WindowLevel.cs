@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Olympus_2.Models.Imaging;
 
@@ -53,8 +54,13 @@ public readonly record struct WindowLevel
     public override string ToString() => $"W {Width:0} L {Centre:0}";
 }
 
-/// <summary>A named window/level preset.</summary>
-public sealed record WindowPreset(string Name, WindowLevel Value);
+/// <summary>A named window/level preset: built in, or a custom window/level preset of the signed-in account (<paramref name="IsCustom"/>).</summary>
+public sealed record WindowPreset(string Name, WindowLevel Value, bool IsCustom = false)
+{
+    /// <summary>"W 400 · L 40": width and level, with decimals only when needed.</summary>
+    public string ValueText =>
+        $"W {Value.Width.ToString("0.##", CultureInfo.InvariantCulture)} · L {Value.Centre.ToString("0.##", CultureInfo.InvariantCulture)}";
+}
 
 public static class WindowPresets
 {
