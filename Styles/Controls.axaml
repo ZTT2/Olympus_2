@@ -379,4 +379,9 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
+    <!-- Segment: one button of a group where one is current (set Classes.Active) -->
+    <Style Selector="Button.Segment.Active">
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
 </Styles>
