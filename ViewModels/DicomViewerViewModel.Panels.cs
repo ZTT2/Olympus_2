@@ -9,16 +9,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
+using Lucide.Avalonia;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>A tool button on the DICOM Viewer toolbar.</summary>
-public sealed record ToolOption(ViewerTool Tool, string Label, string Tip);
+/// <summary>
+/// A tool in the ribbon's Tools group: icon above label. <paramref name="StartsGroup"/> draws a divider before it
+/// (navigate, measure, region and other tools).
+/// </summary>
+public sealed record ToolOption(ViewerTool Tool, string Label, string Tip, LucideIconKind Icon, bool StartsGroup = false);
 
-// Toolbar tools, the Measurements, Profile and Header tabs.
+// Ribbon tools, the side panel's Measurements, Profile and Header tabs.
 public sealed partial class DicomViewerViewModel
 {
     private List<DicomTagRow> _allHeaderRows = new();
@@ -26,20 +30,36 @@ public sealed partial class DicomViewerViewModel
 
     public IReadOnlyList<ToolOption> ToolOptions { get; } = new[]
     {
-        new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements (Esc)"),
-        new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or middle-drag with any tool)"),
-        new ToolOption(ViewerTool.Zoom, "Zoom", "Drag up or down to zoom (or Ctrl + wheel)"),
-        new ToolOption(ViewerTool.Distance, "Distance", "Length between two points"),
-        new ToolOption(ViewerTool.Angle, "Angle", "Draw one arm to the vertex, then click the end of the other arm"),
-        new ToolOption(ViewerTool.Ellipse, "Ellipse", "Elliptical ROI: mean, SD, area"),
-        new ToolOption(ViewerTool.Rectangle, "Rectangle", "Rectangular ROI: mean, SD, area"),
-        new ToolOption(ViewerTool.Freehand, "Freehand", "Freehand ROI: drag around the region"),
-        new ToolOption(ViewerTool.Profile, "Profile", "Line profile with FWHM (Profile tab)"),
-        new ToolOption(ViewerTool.Probe, "Probe", "Pixel value at a point"),
-        new ToolOption(ViewerTool.Text, "Text", "A note on the image (edit it in the Measurements tab)"),
+        new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements (Esc)", LucideIconKind.MousePointer2),
+        new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or middle-drag with any tool)", LucideIconKind.Hand),
+        new ToolOption(ViewerTool.Zoom, "Zoom", "Drag up or down to zoom (or Ctrl + wheel)", LucideIconKind.ZoomIn),
+        new ToolOption(ViewerTool.Distance, "Distance", "Length between two points", LucideIconKind.Ruler, StartsGroup: true),
+        new ToolOption(ViewerTool.Angle, "Angle", "Draw one arm to the vertex, then click the end of the other arm", LucideIconKind.Triangle),
+        new ToolOption(ViewerTool.Ellipse, "Ellipse", "Elliptical ROI: mean, SD, area", LucideIconKind.Circle, StartsGroup: true),
+        new ToolOption(ViewerTool.Rectangle, "Rectangle", "Rectangular ROI: mean, SD, area", LucideIconKind.Square),
+        new ToolOption(ViewerTool.Freehand, "Freehand", "Freehand ROI: drag around the region", LucideIconKind.PenLine),
+        new ToolOption(ViewerTool.Profile, "Profile", "Line profile with FWHM (Profile tab)", LucideIconKind.Activity, StartsGroup: true),
+        new ToolOption(ViewerTool.Probe, "Probe", "Pixel value at a point", LucideIconKind.Crosshair),
+        new ToolOption(ViewerTool.Text, "Text", "A note on the image (edit it in the Measurements tab)", LucideIconKind.Type),
     };
 
     [ObservableProperty] private ToolOption? _selectedToolOption;
+
+    /// <summary>The ribbon's selected tab (0 Home, then Series on the page, Layout, Image).</summary>
+    [ObservableProperty] private int _selectedRibbonTab;
+
+    /// <summary>True when the ribbon shows only its tab strip (the 72 px row of ribbon groups is hidden).</summary>
+    [ObservableProperty] private bool _isRibbonMinimised;
+
+    public string RibbonToggleTip => IsRibbonMinimised ? "Show the ribbon" : "Hide the ribbon";
+
+    partial void OnIsRibbonMinimisedChanged(bool value) => OnPropertyChanged(nameof(RibbonToggleTip));
+
+    /// <summary>Choosing a tab while the ribbon is hidden shows it again.</summary>
+    partial void OnSelectedRibbonTabChanged(int value) => IsRibbonMinimised = false;
+
+    [RelayCommand]
+    private void ToggleRibbon() => IsRibbonMinimised = !IsRibbonMinimised;
 
     public ObservableCollection<DicomTagRow> HeaderRows { get; } = new();
     public bool HasNoHeaderRows => HeaderRows.Count == 0;

@@ -342,6 +342,44 @@ public class ViewerPolishTests
     }
 
     [AvaloniaFact]
+    public async Task Keys_on_a_ribbon_tab_are_not_pane_shortcuts()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, view) = Show(vm);
+        try
+        {
+            var tab = view.GetVisualDescendants().OfType<TabItem>().First();
+            var before = vm.ActivePane.SliceIndex;
+            Press(tab, Key.Down);
+            Assert.Equal(before, vm.ActivePane.SliceIndex);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Keys_in_a_window_level_box_are_not_pane_shortcuts()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, view) = Show(vm);
+        try
+        {
+            var box = view.GetVisualDescendants().OfType<NumericUpDown>().First();
+            var before = vm.ActivePane.SliceIndex;
+            Press(box, Key.Down);
+            Assert.Equal(before, vm.ActivePane.SliceIndex);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Key_6_applies_sixth_preset()
     {
         using var t = new TempFolder();

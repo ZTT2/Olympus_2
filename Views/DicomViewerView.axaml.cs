@@ -32,7 +32,24 @@ public partial class DicomViewerView : UserControl
         SeriesList.AddHandler(PointerMovedEvent, OnSeriesPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         SeriesList.AddHandler(PointerReleasedEvent, OnSeriesPointerEnded, RoutingStrategies.Tunnel, handledEventsToo: true);
         SeriesList.AddHandler(InputElement.PointerCaptureLostEvent, OnSeriesPointerEnded, RoutingStrategies.Direct);
-        LayoutUpdated += (_, _) => UpdateSidePanelWidth();
+        // The expanded width follows the page's size; the mode change is handled in OnViewModelPropertyChanged.
+        PageBody.SizeChanged += (_, _) => UpdateSidePanelWidth();
+    }
+
+    /// <summary>Clicking a ribbon tab while the ribbon is hidden shows it again (also when the tab is already selected).</summary>
+    private void OnRibbonTapped(object? sender, TappedEventArgs e)
+    {
+        if (Vm is { IsRibbonMinimised: true } vm && (e.Source as Visual)?.FindAncestorOfType<TabItem>(includeSelf: true) is not null)
+            vm.IsRibbonMinimised = false;
+    }
+
+    /// <summary>After a tool is chosen, the active pane takes focus, so arrows, the wheel and 1–6 work without another click.</summary>
+    private void OnToolTapped(object? sender, TappedEventArgs e) => FocusActivePane();
+
+    private void FocusActivePane()
+    {
+        if (Vm is not { } vm) return;
+        this.GetVisualDescendants().OfType<DicomImageCanvas>().FirstOrDefault(c => ReferenceEquals(c.Pane, vm.ActivePane))?.Focus();
     }
 
     private DicomViewerViewModel? _watchedVm;
@@ -185,12 +202,13 @@ public partial class DicomViewerView : UserControl
     }
 
     /// <summary>
-    /// Keyboard shortcuts for the active pane. Ignored while an input control has focus (typing a label, a toolbar
-    /// button's Space, arrows in the series list); clicking a pane focuses it again.
+    /// Keyboard shortcuts for the active pane. Ignored while an input control has focus (typing a label, a ribbon
+    /// button's Space, arrows in the series list, on a ribbon or side panel tab, or in a W / L box); clicking a pane
+    /// focuses it again.
     /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (Vm is not { } vm || e.Source is TextBox or Button or ListBoxItem or ComboBox or CheckBox) return;
+        if (Vm is not { } vm || e.Source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown) return;
         var pane = vm.ActivePane;
         switch (e.Key)
         {

@@ -31,46 +31,7 @@
                 <LucideIcon Kind="AppWindow" />
             </Button>
         </StackPanel>
-    <TabControl Grid.Row="1" x:Name="SideTabs" SelectedIndex="{Binding SelectedSideTab, Mode=TwoWay}">
-        <TabControl.Styles>
-            <Style Selector="TabControl#SideTabs">
-                <Setter Property="ItemsPanel">
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </Setter>
-                <Setter Property="Template">
-                    <ControlTemplate>
-                        <Border BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{TemplateBinding CornerRadius}"
-                                Background="{TemplateBinding Background}"
-                                HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalAlignment}">
-                            <DockPanel>
-                                <ScrollViewer DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                                              HorizontalScrollBarVisibility="Auto"
-                                              VerticalScrollBarVisibility="Disabled">
-                                    <ItemsPresenter Name="PART_ItemsPresenter"
-                                                    ItemsPanel="{TemplateBinding ItemsPanel}" />
-                                </ScrollViewer>
-                                <Panel ClipToBounds="True">
-                                    <ContentPresenter Name="PART_SelectedContentHost2"
-                                                      Margin="{TemplateBinding Padding}"
-                                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                      IsVisible="False" />
-                                    <ContentPresenter Name="PART_SelectedContentHost"
-                                                      Margin="{TemplateBinding Padding}"
-                                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                </Panel>
-                            </DockPanel>
-                        </Border>
-                    </ControlTemplate>
-                </Setter>
-            </Style>
-        </TabControl.Styles>
+    <TabControl Grid.Row="1" x:Name="SideTabs" Classes="Strip" SelectedIndex="{Binding SelectedSideTab, Mode=TwoWay}">
         <TabItem Header="Measurements">
             <Grid RowDefinitions="*,Auto">
                 <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
