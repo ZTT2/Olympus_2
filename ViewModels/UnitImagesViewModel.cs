@@ -145,7 +145,7 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
         }
         catch (SqliteException e)
         {
-            LogService.Warn("[Olympus] Could not read the unit's image series.", e);
+            LogService.Warn("Could not read the unit's image series.", e);
             all = new List<ImageSeries>();
             sessions = new Dictionary<int, TestSession>();
         }
@@ -297,14 +297,14 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
                 await SeriesZipExporter.ExportAsync(row.Series, stream, null, CancellationToken.None);
             File.Move(partial, path, overwrite: true);
             if (IsReadOnly && GlobalConfig.currentUser is { } user)
-                LogService.Info($"[Olympus] Client {user.Username} downloaded series {row.Series.Uid}");
+                LogService.Info($"Client {user.Username} downloaded series {row.Series.Uid}");
             _notify("Images", "Saved " + Path.GetFileName(path), true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             try { if (File.Exists(partial)) File.Delete(partial); } catch (IOException) { }
             _notify("Images", "Could not save the ZIP: " + e.Message, false);
-            LogService.Warn("[Olympus] Image series ZIP export failed.", e);
+            LogService.Warn("Image series ZIP export failed.", e);
         }
         finally
         {

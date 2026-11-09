@@ -255,7 +255,7 @@ public sealed partial class DicomViewerViewModel
             }
             catch (Exception e) when (e is FellowOakDicom.DicomException or System.IO.IOException or UnauthorizedAccessException)
             {
-                LogService.Warn("[Olympus] Could not read the DICOM header.", e);
+                LogService.Warn("Could not read the DICOM header.", e);
                 rows = new List<DicomTagRow> { new("", "Could not read the header", "", e.Message) };
             }
         }

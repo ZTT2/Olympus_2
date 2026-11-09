@@ -63,7 +63,7 @@ public static class DicomFileReader
         catch (Exception e)
         {
             // fo-dicom can throw other exception types on arbitrary bytes; a bad file must never stop an import.
-            LogService.Warn($"[Olympus] Could not read {Path.GetFileName(path)} as DICOM.", e);
+            LogService.Warn($"Could not read {Path.GetFileName(path)} as DICOM.", e);
             return new DicomReadResult(null, "Could not read: " + e.Message);
         }
 
@@ -73,7 +73,7 @@ public static class DicomFileReader
         }
         catch (Exception e)
         {
-            LogService.Warn($"[Olympus] Could not read the header of {Path.GetFileName(path)}.", e);
+            LogService.Warn($"Could not read the header of {Path.GetFileName(path)}.", e);
             return new DicomReadResult(null, Truncated);
         }
     }

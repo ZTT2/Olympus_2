@@ -294,6 +294,26 @@ public class LoadStateTests
         public string? Run(Action action) => Attempt(action);
         public string? Run(Action action, string fallback) => Attempt(action, fallback);
         public bool RunWithToast(Action action) => Try("Saving", action, "Saved.", "Could not save.");
+        public Task<string?> RunAsync(Func<Task> action, string fallback) => AttemptAsync(action, fallback);
+        public Task<bool> RunWithToastAsync(Func<Task> action) => TryAsync("Saving", action, "Saved.", "Could not save.");
+    }
+
+    [AvaloniaFact]
+    public async Task AttemptAsync_returns_null_on_success_and_the_message_on_failure()
+    {
+        var probe = new Probe();
+        Assert.Null(await probe.RunAsync(() => Task.CompletedTask, "Could not export."));
+        Assert.Equal("Could not export.", await probe.RunAsync(() => Task.FromException(new IOException("disk")), "Could not export."));
+
+        // A failure after an await is caught too, and our own exception types keep their message.
+        Assert.Equal("refused", await probe.RunAsync(async () =>
+        {
+            await Task.Yield();
+            throw new UnauthorizedAccessException("refused");
+        }, "Could not export."));
+
+        Assert.True(await probe.RunWithToastAsync(() => Task.CompletedTask));
+        Assert.False(await probe.RunWithToastAsync(() => Task.FromException(new IOException("disk"))));
     }
 
     [AvaloniaFact]

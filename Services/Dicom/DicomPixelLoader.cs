@@ -67,12 +67,12 @@ public static class DicomPixelLoader
             }
             catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or TypeInitializationException)
             {
-                LogService.Warn($"[Olympus] DICOM codec not available for {syntax.UID.Name}.", e);
+                LogService.Warn($"DICOM codec not available for {syntax.UID.Name}.", e);
                 throw new DicomPixelException($"Codec not available for {syntax.UID.Name}", e);
             }
             catch (DicomCodecException e) when (e.Message.Contains("codec", StringComparison.OrdinalIgnoreCase))
             {
-                LogService.Warn($"[Olympus] No DICOM codec registered for {syntax.UID.Name}.", e);
+                LogService.Warn($"No DICOM codec registered for {syntax.UID.Name}.", e);
                 throw new DicomPixelException($"Codec not available for {syntax.UID.Name}", e);
             }
             catch (Exception e)

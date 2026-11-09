@@ -296,7 +296,7 @@ public static partial class DemoDataService
         catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or DicomException
                                        or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
-            LogService.Warn($"[Olympus] Demonstration image series \"{scanSetting}\" for unit {unitId} was not saved.", e);
+            LogService.Warn($"Demonstration image series \"{scanSetting}\" for unit {unitId} was not saved.", e);
             return 0;
         }
         finally

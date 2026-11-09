@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Services;
 using ShadUI;
@@ -52,6 +53,39 @@ public abstract class ViewModelBase : ObservableObject
     protected bool Try(string title, Action action, string? success = null, string? failure = null)
     {
         if (Attempt(action, failure ?? DefaultFailure) is { } message)
+        {
+            NotifyUser(title, message, success: false);
+            return false;
+        }
+
+        if (success is not null) NotifyUser(title, success);
+        return true;
+    }
+
+    /// <summary>
+    /// <see cref="Attempt"/> for awaited work (a file picker, a report built on the thread pool). The continuation
+    /// runs where the caller awaits it. A cancellation the user asked for is the action's own business: catch
+    /// <see cref="OperationCanceledException"/> inside <paramref name="action"/> if it is not an error.
+    /// </summary>
+    protected async Task<string?> AttemptAsync(Func<Task> action, string fallback = DefaultFailure)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (Exception e)
+        {
+            LogService.Error($"{GetType().Name}: {fallback}", e);
+            return UserMessages.For(e, fallback);
+        }
+    }
+
+    /// <summary><see cref="Try"/> for awaited work: <see cref="AttemptAsync"/> plus the toasts.</summary>
+    protected async Task<bool> TryAsync(string title, Func<Task> action, string? success = null, string? failure = null)
+    {
+        if (await AttemptAsync(action, failure ?? DefaultFailure) is { } message)
         {
             NotifyUser(title, message, success: false);
             return false;

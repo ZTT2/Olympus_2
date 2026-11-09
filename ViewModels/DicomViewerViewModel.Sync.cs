@@ -228,7 +228,7 @@ public sealed partial class DicomViewerViewModel
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             StatusText = "Could not save the image: " + e.Message;
-            LogService.Warn("[Olympus] PNG export failed.", e);
+            LogService.Warn("PNG export failed.", e);
         }
     }
 }

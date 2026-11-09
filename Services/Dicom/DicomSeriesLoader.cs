@@ -74,7 +74,7 @@ public static class DicomSeriesLoader
     private static void DeleteFolder(string folder)
     {
         try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("[Olympus] Could not delete " + folder, e); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + folder, e); }
     }
 
     private static SeriesScanResult ScanInto(IReadOnlyList<string> paths, IProgress<int>? filesRead, List<string> temps, CancellationToken ct)

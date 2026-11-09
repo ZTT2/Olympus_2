@@ -46,8 +46,8 @@ public static class AssetBackupService
             BackupService.SaveSettings();
         }
         var summary = Summary(result);
-        if (result.Completed) LogService.Info($"[Olympus] Asset backup to {destination}: {summary}.");
-        else LogService.Warn($"[Olympus] Asset backup to {destination} did not complete: {summary}. {string.Join(" | ", result.Errors.Take(10))}");
+        if (result.Completed) LogService.Info($"Asset backup to {destination}: {summary}.");
+        else LogService.Warn($"Asset backup to {destination} did not complete: {summary}. {string.Join(" | ", result.Errors.Take(10))}");
         return result;
     }
 
@@ -65,7 +65,7 @@ public static class AssetBackupService
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            LogService.Warn("[Olympus] Automatic asset backup failed.", e);
+            LogService.Warn("Automatic asset backup failed.", e);
             return null;
         }
     }
@@ -89,7 +89,7 @@ public static class AssetBackupService
         }
         catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
-            LogService.Warn("[Olympus] Could not audit the asset backup run.", e);
+            LogService.Warn("Could not audit the asset backup run.", e);
         }
     }
 

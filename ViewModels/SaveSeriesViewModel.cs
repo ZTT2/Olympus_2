@@ -417,7 +417,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
                 {
                     row.Status = "Not saved";
                     ValidationMessage = $"{row.Title}: {e.Message}";
-                    LogService.Warn("[Olympus] An image series could not be saved.", e);
+                    LogService.Warn("An image series could not be saved.", e);
                     return;
                 }
                 before += row.Series.Slices.Count;

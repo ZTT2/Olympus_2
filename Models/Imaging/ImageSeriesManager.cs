@@ -458,7 +458,7 @@ public static class ImageSeriesManager
         try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            LogService.Warn("[Olympus] Could not delete the image series folder " + folder, e);
+            LogService.Warn("Could not delete the image series folder " + folder, e);
         }
     }
 

@@ -185,7 +185,7 @@ public sealed partial class DicomViewerViewModel
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
         {
             StatusText = "Could not save the measurements: " + e.Message;
-            LogService.Warn("[Olympus] Could not save image series annotations.", e);
+            LogService.Warn("Could not save image series annotations.", e);
         }
     }
 

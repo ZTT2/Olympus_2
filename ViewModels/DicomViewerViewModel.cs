@@ -167,7 +167,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         {
             // Never let an unexpected file bring the app down: report it and keep what was imported before.
             StatusText = "Could not read the files: " + e.Message;
-            LogService.Error("[Olympus] DICOM import failed.", e);
+            LogService.Error("DICOM import failed.", e);
         }
         finally
         {
@@ -421,7 +421,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         foreach (var folder in folders)
         {
             try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("[Olympus] Could not delete " + folder, e); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + folder, e); }
         }
     }
 }
