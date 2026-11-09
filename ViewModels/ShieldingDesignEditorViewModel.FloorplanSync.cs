@@ -114,8 +114,7 @@ public partial class ShieldingDesignEditorViewModel
             .ToList();
         if (wanted.SequenceEqual(ZoneChoices)) return;
 
-        ZoneChoices.Clear();
-        foreach (var c in wanted) ZoneChoices.Add(c);
+        ZoneChoices.ReplaceAll(wanted);
         OnPropertyChanged(nameof(SelectedWallZoneChoice));
     }
 
@@ -140,7 +139,7 @@ public partial class ShieldingDesignEditorViewModel
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not render floorplan: {e.Message}");
+            LogService.Error("Could not render floorplan", e);
             FloorplanPreview = UnderlayImage ?? _storedImage;
         }
     }

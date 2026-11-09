@@ -10,7 +10,6 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -45,6 +44,7 @@ public partial class ShieldingDesignEditorViewModel
         }
         catch (Exception e)
         {
+            LogService.Error("Could not save the floorplan image", e);
             ValidationMessage = $"Could not save the floorplan image: {e.Message}";
         }
     }
@@ -78,6 +78,7 @@ public partial class ShieldingDesignEditorViewModel
         }
         catch (Exception e)
         {
+            LogService.Error("Could not create the shielding report", e);
             ValidationMessage = $"Could not create the report: {e.Message}";
         }
         finally
@@ -199,18 +200,14 @@ public partial class ShieldingDesignEditorViewModel
 
         SaveFloorplanFiles();
 
-        try
+        ValidationMessage = Attempt(() =>
         {
             if (_design.DesignID is null)
                 ShieldingManager.AddDesign(_design);
             else
                 ShieldingManager.UpdateDesign(_design);
-        }
-        catch (SqliteException e)
-        {
-            ValidationMessage = $"Could not save the design: {e.Message}";
-            return;
-        }
+        }, "Could not save the design.");
+        if (ValidationMessage is not null) return;
 
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
