@@ -5,6 +5,8 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using FellowOakDicom;
 using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
@@ -475,6 +477,153 @@ public class ViewerPolishTests
         vm.ActivePane = vm.Panes[1];
         Assert.Same(vm.Series.Single(s => s.Title == "CT · B"), vm.ActiveSeriesItem);
         Assert.Contains(nameof(DicomViewerViewModel.ActiveSeriesItem), raised);
+    }
+
+    // ------------------------------------------------------------------ preset dropdown and window fine-tuning
+
+    /// <summary>A test database with Admin signed in, and the preset cache read for it.</summary>
+    private static TestDatabase SignedInDatabase()
+    {
+        var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        WindowPresetManager.Reload();
+        return db;
+    }
+
+    [AvaloniaFact]
+    public async Task Saving_the_current_window_adds_a_custom_preset_and_it_becomes_current()
+    {
+        using var db = SignedInDatabase();
+        try
+        {
+            using var t = new TempFolder();
+            using var vm = await Viewer(t);
+            vm.ActivePane.SetWindow(new WindowLevel(60, 150), notify: true);
+            Assert.Null(vm.CurrentPreset);
+            Assert.Equal("Custom", vm.PresetButtonText);
+            vm.NewPresetName = "Liver";
+            vm.SavePresetCommand.Execute(null);
+            Assert.Null(vm.PresetError);
+            Assert.Equal("", vm.NewPresetName);
+            Assert.Equal("Liver", vm.CurrentPreset?.Name);
+            Assert.Equal("Liver", vm.PresetButtonText);
+            var custom = Assert.Single(vm.CustomPresets);
+            Assert.True(custom.IsCurrent);
+            Assert.Equal(6, vm.BuiltInPresets.Count);
+            Assert.Equal("1", vm.BuiltInPresets[0].Key);
+            Assert.Contains(vm.ActivePane.Presets, p => p.Name == "Liver");
+            Assert.Contains(vm.Panes[1].Presets, p => p.Name == "Liver");               // every pane of the viewer
+
+            vm.NewPresetName = "liver";
+            vm.SavePresetCommand.Execute(null);
+            Assert.Equal("A preset with this name already exists.", vm.PresetError);
+            Assert.Equal("liver", vm.NewPresetName);                                      // kept, to correct it
+
+            vm.DeletePresetCommand.Execute(custom.Preset);
+            Assert.Empty(vm.CustomPresets);
+            Assert.Null(vm.CurrentPreset);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+            WindowPresetManager.Reload();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_client_in_a_read_only_viewer_window_can_save_its_own_preset()
+    {
+        using var db = SignedInDatabase();
+        try
+        {
+            var users = new UserManager();
+            var client = users.GetUser(users.AddUser(new User { Username = "client.presets", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+            GlobalConfig.currentUser = client;
+            using var t = new TempFolder();
+            SyntheticDicom.WriteCtSeries(Path.Combine(t.Path, "a"), 4, seriesDescription: "A");
+            using var vm = new DicomViewerViewModel(DicomViewerWindow.OptionsForCurrentUser());
+            Assert.True(vm.IsReadOnly);
+            var scan = await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, CancellationToken.None);
+            vm.ActivePane.Load(scan.Series.Single());
+            await vm.ActivePane.LoadTask;
+            Assert.True(vm.SavePresetCommand.CanExecute(null));
+            vm.ActivePane.SetWindow(new WindowLevel(55, 333), notify: true);   // matches no built-in preset
+            vm.NewPresetName = "My window";
+            vm.SavePresetCommand.Execute(null);
+            Assert.Null(vm.PresetError);
+            Assert.Equal("My window", vm.CurrentPreset?.Name);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+            WindowPresetManager.Reload();
+        }
+    }
+
+    [AvaloniaFact]
+    public void With_no_series_the_preset_dropdown_says_presets_and_save_is_off()
+    {
+        using var vm = new DicomViewerViewModel();
+        Assert.Equal("Presets", vm.PresetButtonText);
+        Assert.Null(vm.CurrentPreset);
+        Assert.False(vm.SavePresetCommand.CanExecute(null));
+        Assert.False(vm.HasNoPresets);
+    }
+
+    [AvaloniaFact]
+    public async Task Changing_the_window_by_hand_leaves_no_current_preset()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        vm.ApplyPresetCommand.Execute(vm.ActivePane.Presets[1]);
+        Assert.Equal("Lung", vm.CurrentPreset?.Name);
+        Assert.True(vm.BuiltInPresets[1].IsCurrent);
+        vm.NudgeWindowCommand.Execute("W+");
+        Assert.Null(vm.CurrentPreset);
+        Assert.Equal("Custom", vm.PresetButtonText);
+        Assert.DoesNotContain(vm.BuiltInPresets, p => p.IsCurrent);
+    }
+
+    [AvaloniaFact]
+    public async Task A_key_press_makes_its_preset_current()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t, two: false);
+        var (window, view) = Show(vm);
+        try
+        {
+            Press(view, Key.D3);
+            Assert.Equal("Bone", vm.CurrentPreset?.Name);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_nudge_follows_window_sync()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        vm.SetLayoutCommand.Execute("2");
+        vm.OpenInPane(vm.Series[1], vm.Panes[1]);
+        vm.ActivePane = vm.Panes[0];
+        vm.SyncWindow = true;
+        vm.NudgeWindowCommand.Execute("L+");
+        Assert.Equal(vm.Panes[0].Window, vm.Panes[1].Window);
+    }
+
+    [AvaloniaFact]
+    public async Task An_mr_series_without_presets_shows_the_empty_hint()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t, two: false);
+        vm.ActivePane.Load(vm.Series[0].Series with { Modality = "MR" });
+        await vm.ActivePane.LoadTask;
+        Assert.True(vm.HasNoPresets);
+        Assert.Empty(vm.BuiltInPresets);
     }
 
     [AvaloniaFact]

@@ -27,7 +27,9 @@ public static class ViewerRibbonLayout
                 new RibbonGroupInfo("Tools", new[] { nameof(DicomViewerViewModel.SelectedToolOption) }),
                 new RibbonGroupInfo("Window", new[]
                 {
-                    nameof(DicomViewerViewModel.ApplyPresetCommand), nameof(DicomViewerViewModel.ToggleInvertCommand),
+                    nameof(DicomViewerViewModel.ApplyPresetCommand), nameof(DicomViewerViewModel.SavePresetCommand),
+                    nameof(DicomViewerViewModel.DeletePresetCommand), nameof(DicomViewerViewModel.NudgeWindowCommand),
+                    nameof(DicomViewerViewModel.ToggleInvertCommand),
                     nameof(DicomViewerViewModel.ResetViewCommand), nameof(DicomViewerViewModel.ToggleCineCommand),
                 }),
             }),

@@ -180,6 +180,11 @@ public sealed partial class DicomViewerViewModel
                 RefreshHeader();
                 OnPropertyChanged(nameof(SidePanelWindowTitle));
                 OnPropertyChanged(nameof(ActiveSeriesItem));
+                RefreshCurrentPreset();
+                SavePresetCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(ViewerPaneViewModel.Window) or nameof(ViewerPaneViewModel.Presets):
+                RefreshCurrentPreset();
                 break;
             case nameof(ViewerPaneViewModel.SelectedProfile) or nameof(ViewerPaneViewModel.Selected):
                 RefreshProfile();
@@ -193,6 +198,8 @@ public sealed partial class DicomViewerViewModel
         RefreshProfile();
         OnPropertyChanged(nameof(SidePanelWindowTitle));
         OnPropertyChanged(nameof(ActiveSeriesItem));
+        RefreshCurrentPreset();
+        SavePresetCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]

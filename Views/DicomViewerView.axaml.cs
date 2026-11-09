@@ -43,6 +43,21 @@ public partial class DicomViewerView : UserControl
             vm.IsRibbonMinimised = false;
     }
 
+    /// <summary>Choosing a preset in the preset dropdown applies it, closes the dropdown and gives the active pane focus.</summary>
+    private void OnPresetChosen(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || (sender as Control)?.DataContext is not PresetChoice choice) return;
+        vm.ApplyPresetCommand.Execute(choice.Preset);
+        PresetButton.Flyout?.Hide();
+        FocusActivePane();
+    }
+
+    /// <summary>Deleting a custom window/level preset keeps the dropdown open.</summary>
+    private void OnPresetDeleteClick(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && (sender as Control)?.DataContext is PresetChoice choice) vm.DeletePresetCommand.Execute(choice.Preset);
+    }
+
     /// <summary>After a tool is chosen, the active pane takes focus, so arrows, the wheel and 1–6 work without another click.</summary>
     private void OnToolTapped(object? sender, TappedEventArgs e) => FocusActivePane();
 

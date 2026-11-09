@@ -202,4 +202,44 @@ public class ViewerPaneTests
         Assert.Equal(150, back.X, 3);
         window.Close();
     }
+
+    // ------------------------------------------------------------------ window fine-tuning
+
+    [AvaloniaFact]
+    public async Task Nudge_steps_by_one_percent_of_the_width_and_at_least_one()
+    {
+        using var t = new TempFolder();
+        var pane = await Loaded(t);
+        pane.SetWindow(new WindowLevel(40, 400), notify: true);
+        pane.NudgeWindow(1, 0);
+        Assert.Equal(new WindowLevel(40, 404), pane.Window);
+        pane.NudgeWindow(0, -1);
+        Assert.Equal(40 - 4.04, pane.Window.Centre, 3);
+        pane.SetWindow(new WindowLevel(0, 50), notify: true);
+        pane.NudgeWindow(1, 0);                                   // 1 % would be 0.5
+        Assert.Equal(51, pane.Window.Width);
+        pane.SetWindow(new WindowLevel(0, 1), notify: true);
+        pane.NudgeWindow(-1, 0);
+        Assert.Equal(1, pane.Window.Width);
+    }
+
+    [AvaloniaFact]
+    public async Task A_nudge_notifies_so_window_sync_can_follow()
+    {
+        using var t = new TempFolder();
+        var pane = await Loaded(t);
+        var kinds = new List<ViewChangeKind>();
+        pane.ViewChanged += (_, k) => kinds.Add(k);
+        pane.NudgeWindow(0, 1);
+        Assert.Equal(new[] { ViewChangeKind.Window }, kinds);
+    }
+
+    [Fact]
+    public void Nudging_an_empty_pane_does_nothing()
+    {
+        using var pane = new ViewerPaneViewModel();
+        var before = pane.Window;
+        pane.NudgeWindow(1, 1);
+        Assert.Equal(before, pane.Window);
+    }
 }

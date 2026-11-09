@@ -349,27 +349,34 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+    <!-- The theme's list item draws its own selected background and tick: a tool tile draws the selection itself -->
     <Style Selector="ListBox.RibbonTools > ListBoxItem">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.RibbonTools > ListBoxItem:selected">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.RibbonTools > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="Transparent"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </ControlTemplate>
+        </Setter>
     </Style>
     <Style Selector="Border.RibbonTool">
-        <Setter Property="MinWidth" Value="56" />
+        <Setter Property="MinWidth" Value="52" />
         <Setter Property="Padding" Value="4" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
     </Style>
-    <Style Selector="Border.RibbonTool.Active">
+    <Style Selector="ListBox.RibbonTools > ListBoxItem:pointerover Border.RibbonTool">
+        <Setter Property="Background" Value="{DynamicResource BorderColor60}" />
+    </Style>
+    <Style Selector="ListBox.RibbonTools > ListBoxItem:selected Border.RibbonTool">
         <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
@@ -392,6 +399,15 @@
     <Style Selector="Grid.PickerSliceRow">
         <Setter Property="Height" Value="28" />
         <Setter Property="Margin" Value="24,0,0,0" />
+    </Style>
+
+    <!-- A row of the preset dropdown: full width, 32 px high -->
+    <Style Selector="Button.PresetRow">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
     <!-- Dropdown surface: the body of a dropdown (a Flyout with FlyoutPresenterClasses="Dropdown"), drawn like the

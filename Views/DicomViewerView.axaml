@@ -43,7 +43,7 @@
                                             <DataTemplate x:DataType="vm:ToolOption">
                                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                     <Rectangle Classes="VDivider" IsVisible="{Binding StartsGroup}" />
-                                                    <Border Classes="RibbonTool" Classes.Active="{Binding $parent[ListBoxItem].IsSelected}"
+                                                    <Border Classes="RibbonTool"
                                                             ToolTip.Tip="{Binding Tip}">
                                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                             <LucideIcon Kind="{Binding Icon}" />
@@ -57,31 +57,99 @@
                                 </controls:RibbonGroup>
                                 <controls:RibbonGroup Header="Window">
                                     <StackPanel Classes="RibbonControls">
-                                        <ItemsControl ItemsSource="{Binding ActivePane.Presets}" VerticalAlignment="Center">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="img:WindowPreset">
-                                                    <Button Classes="Outline" Content="{Binding Name}"
-                                                            Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ApplyPresetCommand}"
-                                                            CommandParameter="{Binding}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="W" ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
-                                            <NumericUpDown Width="96" Minimum="1" Maximum="1000000000" Increment="10" FormatString="0.##"
-                                                           Value="{Binding ActivePane.WindowWidthEditor}"
-                                                           ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="L" ToolTip.Tip="Window level: the centre of the image intensity range." />
-                                            <NumericUpDown Width="96" Minimum="-1000000000" Maximum="1000000000" Increment="10" FormatString="0.##"
-                                                           Value="{Binding ActivePane.WindowLevelEditor}"
-                                                           ToolTip.Tip="Window level: the centre of the image intensity range." />
+                                        <!-- Preset dropdown, W and L with fine-tuning: disabled with no series in the active pane -->
+                                        <StackPanel Classes="RibbonControls" IsEnabled="{Binding ActivePane.HasSeries}">
+                                            <Button x:Name="PresetButton" Classes="Outline" Width="160" HorizontalContentAlignment="Stretch"
+                                                    ToolTip.Tip="Window/level presets (keys 1–6), and your own presets">
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                                        <Border Classes="DropdownSurface" Width="280">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                <ItemsControl ItemsSource="{Binding BuiltInPresets}" IsVisible="{Binding HasBuiltInPresets}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:PresetChoice">
+                                                                            <Button Classes="Ghost PresetRow" Click="OnPresetChosen">
+                                                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Key}" />
+                                                                                    <Panel Grid.Column="1" Width="{DynamicResource IconSizeSm}">
+                                                                                        <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
+                                                                                    </Panel>
+                                                                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Preset.Name}" TextTrimming="CharacterEllipsis" />
+                                                                                    <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Preset.ValueText}" />
+                                                                                </Grid>
+                                                                            </Button>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <Rectangle Classes="HDivider" IsVisible="{Binding HasCustomPresets}" />
+                                                                <ItemsControl ItemsSource="{Binding CustomPresets}" IsVisible="{Binding HasCustomPresets}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:PresetChoice">
+                                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                                                <Button Classes="Ghost PresetRow" Click="OnPresetChosen">
+                                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                                        <Panel Width="{DynamicResource IconSizeSm}">
+                                                                                            <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
+                                                                                        </Panel>
+                                                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Preset.Name}" TextTrimming="CharacterEllipsis" />
+                                                                                        <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Preset.ValueText}" />
+                                                                                    </Grid>
+                                                                                </Button>
+                                                                                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this preset"
+                                                                                        Click="OnPresetDeleteClick">
+                                                                                    <LucideIcon Kind="Trash" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoPresets}"
+                                                                           Text="No presets for this modality yet. Set the window, then save it here." />
+                                                                <Rectangle Classes="HDivider" />
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                                    <TextBox Text="{Binding NewPresetName}" MaxLength="40" PlaceholderText="Name for the current window">
+                                                                        <TextBox.KeyBindings>
+                                                                            <KeyBinding Gesture="Enter" Command="{Binding SavePresetCommand}" />
+                                                                        </TextBox.KeyBindings>
+                                                                    </TextBox>
+                                                                    <Button Grid.Column="1" Classes="Outline" Content="Save" Command="{Binding SavePresetCommand}"
+                                                                            ToolTip.Tip="Save the current window as your own preset for this modality" />
+                                                                </Grid>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                                                           Text="{Binding PresetError}" IsVisible="{Binding PresetError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                    <TextBlock VerticalAlignment="Center" Text="{Binding PresetButtonText}" TextTrimming="CharacterEllipsis" />
+                                                    <LucideIcon Grid.Column="1" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="W" ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Narrower window (1 %)" Command="{Binding NudgeWindowCommand}" CommandParameter="W-">
+                                                    <LucideIcon Kind="Minus" />
+                                                </Button>
+                                                <NumericUpDown Width="76" ShowButtonSpinner="False" Minimum="1" Maximum="1000000000" Increment="10" FormatString="0.##"
+                                                               Value="{Binding ActivePane.WindowWidthEditor}"
+                                                               ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Wider window (1 %)" Command="{Binding NudgeWindowCommand}" CommandParameter="W+">
+                                                    <LucideIcon Kind="Plus" />
+                                                </Button>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="L" ToolTip.Tip="Window level: the centre of the image intensity range." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Lower level (1 % of the width)" Command="{Binding NudgeWindowCommand}" CommandParameter="L-">
+                                                    <LucideIcon Kind="Minus" />
+                                                </Button>
+                                                <NumericUpDown Width="76" ShowButtonSpinner="False" Minimum="-1000000000" Maximum="1000000000" Increment="10" FormatString="0.##"
+                                                               Value="{Binding ActivePane.WindowLevelEditor}"
+                                                               ToolTip.Tip="Window level: the centre of the image intensity range." />
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Higher level (1 % of the width)" Command="{Binding NudgeWindowCommand}" CommandParameter="L+">
+                                                    <LucideIcon Kind="Plus" />
+                                                </Button>
+                                            </StackPanel>
                                         </StackPanel>
                                         <Rectangle Classes="VDivider" />
                                         <Button Classes="Outline IconButton" ToolTip.Tip="Invert grey scale" Command="{Binding ToggleInvertCommand}">
