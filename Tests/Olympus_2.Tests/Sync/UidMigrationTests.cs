@@ -22,7 +22,7 @@ public class UidTests
             r => (Name: r.GetString(1), Type: r.GetString(2).ToUpperInvariant(), NotNull: r.GetInt32(3) == 1, Default: r.Str(4), Pk: r.GetInt32(5) > 0));
         var names = new List<string>();
         var values = new List<string>();
-        foreach (var column in columns.Where(col => col.NotNull && col.Default is null && !col.Pk && col.Name != "Uid"))
+        foreach (var column in columns.Where(col => col.NotNull && col.Default is null && !(col.Pk && col.Type == "INTEGER") && col.Name != "Uid"))
         {
             names.Add(column.Name);
             values.Add(column.Type.Contains("INT") ? "1" : column.Type.Contains("REAL") ? "1.5" : column.Type.Contains("BLOB") ? "zeroblob(1)" : $"'{table}'");

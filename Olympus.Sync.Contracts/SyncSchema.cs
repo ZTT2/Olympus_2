@@ -220,7 +220,7 @@ public static class SyncSchema
                 note: "SessionID is 0 for a verification follow-up."),
             Root("TestInstruments", B,
                 "ID# Name Category Make Model SerialNumber CalibrationDate CalibrationDue CalibratedBy CertificateNumber Notes Retired " +
-                "CreatedDate ModifiedDate Nuclide Activity ActivityUnit ActivityReferenceDate MaxReading ReadingUnit"),
+                "CreatedDate ModifiedDate Nuclide Activity ActivityUnit ActivityReferenceDate MaxReading ReadingUnit ActivityReferenceTime"),
             Root("ReferenceUnitModels", B, "ID# Modality Make Model UnitType Data Notes CreatedDate ModifiedDate",
                 natural: new[] { "Make", "Model", "Modality" }),
             Root("Resources", B,
