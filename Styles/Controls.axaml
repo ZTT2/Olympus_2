@@ -226,11 +226,25 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- SubTabs: underline tabs for a TabControl nested inside another TabControl, so the two strips differ -->
+    <Style Selector="TabControl.SubTabs TabItem">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="TabControl.SubTabs TabItem:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+    </Style>
+
     <!-- Search / filter icon inside a filter box -->
     <Style Selector="LucideIcon.FilterIcon">
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource FilterIconMargin}" />
     </Style>
 
     <!-- Initials circle (assignee) -->

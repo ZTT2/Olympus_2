@@ -28,11 +28,16 @@ public sealed record TestAverage(
     public string MeanText => TestFormat.Number(Mean, Decimals);
     public string StandardDeviationText => TestFormat.Number(StandardDeviation, Decimals);
     public string RangeText => Min is null ? "—" : $"{TestFormat.Number(Min, Decimals)} – {TestFormat.Number(Max, Decimals)}";
+    public bool HasPassRate => PassRate is not null;
+    public bool AllWithinLimits => PassRate is >= 1;
+    public bool SomeOutsideLimits => PassRate is < 1;
     public string PassRateText => PassRate is { } p ? $"{p * 100:0} %" : "—";
     public string LimitText => TestFormat.Limits(LimitMin, LimitMax, Decimals, Unit, TestMethods.Is(Method, TestMethods.Checklist));
     public string LatestText => Latest.Value is { } v ? TestFormat.Number(v, Decimals) : Latest.Status;
     public string LatestDate => Latest.Date.ToString("yyyy-MM-dd");
     public string LatestStatus => Latest.Status;
+    public bool LatestPassed => Latest.Status == TestStatus.Pass;
+    public bool LatestFailed => Latest.Status == TestStatus.Fail;
 }
 
 /// <summary>The yearly mean of one test.</summary>

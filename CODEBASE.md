@@ -557,7 +557,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 * `Load(unit, site)` reads the sessions and the unit's protocol and marks the analysis tabs as stale.
 * `ActiveTab` (bound to the unit tab index) builds the Performance tab (`EnsurePerformance`) or the Reference Comparisons tab (`EnsureComparison`) only when shown.
-* Testing tab: `Sessions` / `SessionSource`, `NewTest`, `OpenTest`, `ViewReport`, `ExportReport`, `DeleteSession`. Clients see only completed sessions and can't add, edit or delete.
+* Test Results tab: `Sessions` / `SessionSource`, `NewTest`, `OpenTest`, `ViewReport`, `ExportReport`, `DeleteSession`. Clients see only completed sessions and can't add, edit or delete.
 * Performance tab: `PerformanceTiles`, `PerformanceTests`, `ChartTests` / `SelectedChartTest` → `HistorySeries` (results over time with limit lines), `PassRateSeries`.
 * Reference Comparisons tab: `ComparisonSummary`, `ComparisonTiles`, `ComparisonRows` (`ComparisonRow(Unit, Fleet)` with `DifferenceText`, `ZScore`, `IsUnusual` at |z| ≥ 2), `DeviationSeries` (z-score bars), `SelectedComparison` → `TrendSeries` (this unit vs model average by year). The fleet is every unit linked to the same reference model at any site, this unit included.
 * `Changed` event: raised after a save or delete so the Equipment Manager refreshes the unit's last-tested date and status.
@@ -606,7 +606,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 ### 8.12 Follow-ups and retests (`Models/Testing/TestIssues.cs`, `TestSessionFactory.cs`)
 
 * Completing a test session opens one follow-up per failed test result; completing a shielding verification opens one per failed barrier (`TestIssues.OpenForVerification`: SessionID 0, `VerificationID`, TestID `verification:{id}:{barrier key}`, name "Shielding verification · {barrier}"; `Get` joins sessions or verifications for the unit; architecture.md D26) and one per void (`VerificationVoidTestId`: `verification:{id}:void:{void key}`, "Shielding verification · {barrier} · void {label}"); a barrier failing only because of voids gets no barrier follow-up (D27). The Follow-ups page sets severity, responsible and date told, and resolves with a description.
-* Retest Failed (unit Testing tab; Test Results in the Client Report Viewer) opens the testing dialog with only the failed tests; completing it sets `RetestOfSessionID` and links the original's follow-ups.
+* Retest Failed (unit Test Results tab) opens the testing dialog with only the failed tests; completing it sets `RetestOfSessionID` and links the original's follow-ups.
 
 ### 8.13 Testing dialog time-savers and keyboard entry
 
@@ -652,7 +652,7 @@ D22, D28–D30 in `architecture.md`.
 | `FrameCache`, `LatestOnly<T>` | Decoding off the UI thread, two at a time, 40 MB per pane, evicting the frames farthest from the one shown; stale loads are dropped. |
 | `DicomViewerViewModel` (+ `.Panels`, `.Sync`) | Import, series list with thumbnails, skipped files, tools, Measurements/Profile/Header tabs, 1/2/4 panes, slice/W-L/zoom sync, mirrored ROIs with Δ mean, PNG export. |
 | `ViewerPaneViewModel` (+ `.Annotations`) | One pane: slice, window, zoom/pan, cine, annotations; `NearestSliceTo` for sync by position. |
-| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). |
+| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). Overlay colors, under-strokes and the label box come from `OverlayPalette` (theme-independent); the measurement and selection ARGB values live in `Services/Imaging/OverlayColors`, shared with the PNG export. |
 
 While a slice decodes, the pane keeps the previous image dimmed with "Loading slice…", hides the measurements and refuses new ones (`ViewerPaneViewModel.IsFrameCurrent`); when the frame arrives every annotation of that slice is measured on it and mirrors' Δ are refreshed. Loads far from the slice shown are skipped (`FrameCache`), compressed multi-frame objects decode only the frame asked for, ROI statistics are computed when drawing or moving ends, and the Header tab reads the file 150 ms after scrolling stops.
 
@@ -674,7 +674,7 @@ test series, artifact record).
 | Viewer window | `DicomViewerWindow.OpenAsync(series, slice, compareWithBaseline)` hosts the viewer for saved series (`ViewerHostOptions`: read-only for clients); measurements are saved per slice 0.5 s after a change (`SavedAnnotationMapper`, JSON `{kind, points}`), not audited; key images (`ViewerPaneViewModel.KeyImages`, *Mark as key image*) are audited and ticked *Show in report*. |
 | Images tab | `UnitImagesViewModel` + `UnitImagesPanel` (Equipment Manager; read-only in the Client Report Viewer): groups by scan setting, baseline history, storage used, *Open*, *Compare with baseline*, *Mark as baseline*, *Edit details*, *Download DICOM (ZIP)* (`SeriesZipExporter`; client downloads logged), *Delete*. |
 | Links | Testing dialog › Images tab (`TestSessionEditorViewModel.Images.cs`: linked series, *Add from unit library…*, *Unlink*, test chips, key images with *Show in report*); follow-ups (*Link artifact record*); Daily QC records (`QcHistoryRow`, *Attach image series…*). |
-| Report images | `ReportImages.ForSessionAsync` renders the session's key images ticked *Show in report* (window/level, the slice's measurements, ≤ 1024 px, caption "scan setting · slice n/N · position · values"); `TestReportService` prints them two per row after Readings (`TestReportData.Images`); a missing file prints "Image file missing: …". Used by the Testing tab, the testing dialog's PDF and the site visit report. |
+| Report images | `ReportImages.ForSessionAsync` renders the session's key images ticked *Show in report* (window/level, the slice's measurements, ≤ 1024 px, caption "scan setting · slice n/N · position · values"); `TestReportService` prints them two per row after Readings (`TestReportData.Images`); a missing file prints "Image file missing: …". Used by the Test Results tab, the testing dialog's PDF and the site visit report. |
 | Asset backup | `AssetBackupService` (Admin › Backups › Asset backup, `AdminViewModel.AssetBackup.cs`): see `architecture.md` §6.6 and D30. |
 | Demonstration series | `DemoDataService.AddImages`: per test session of DEMO-CT-401/402/904 "ACR – Adult abdomen" (8 slices) and "Daily water" (4), first year the baseline, 401's latest +6 HU; DEMO-MR-501 "ACR – T1"/"ACR – T2"; a ring-artifact record on 402. Written to `%TEMP%/Olympus/DemoImages`, saved through `SeriesSaver`, removed with the units. |
 
@@ -787,7 +787,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | `ImageService` | `TryLoad(storedPath)` (never throws), `PickImageAsync(anchor, title)`, `SavePng(bitmap, folder, name)` → portable path. |
 | `LauncherService` | `OpenFileAsync`, `OpenFolderAsync`, `OpenUrlAsync`, `TryMakeWebUri`. |
 | `DocumentReaders` | `DocumentTypes.KindOf(path)` (Pdf, Word, Image, Text, Unsupported), `PdfRenderer` (PDFium page rendering on white), `DocxReader.Read` (paragraphs, headings, lists, tables, images) → `DocxDocument`. Used by `DocumentViewerViewModel`. |
-| `ChartStyle` | Shared LiveCharts look: colours (`Primary`, `Secondary`, `Limit`, `Palette`), `Axis(labels, labeler)`, `Line`, `LimitLine`, `Columns`, `Rows`, `AddLimits(series, key, min, max, count)`, `ShortName`; and `ChartKey` (legend entries). |
+| `ChartStyle` | Shared LiveCharts look: colours read from the theme tokens (`Primary`, `Secondary`, `Limit`, `Palette`, `Background`, `Token(key, fallback)`, `Blend`), `Axis(labels, labeler)`, `Line`, `LimitLine`, `Columns`, `Rows`, `AddLimits(series, key, min, max, count)`, `ShortName`; and `ChartKey` (legend entries). |
 | `ColorParser` | Hex / rgb() / hsl() / named colours for the colour picker. |
 | `UiScaleService` / `DisplaySettings` | Fits the UI to the screen (one uniform scale against a reference size), user multiplier or fixed scale, full screen; `display-settings.json`; `OLYMPUS_UI_SCALE` override. |
 | `ThemeService` | JSON colour themes (`Themes/*.json`: Dark, Light, Aurora, Nord and Synthwave in dark and light) plus System (`Apply`, `Normalize`, `ToVariant`). |
@@ -1200,6 +1200,7 @@ Test kinds:
   * Surfaces: `Panel`, `PanelHeader`, `Callout` (+ `.Warning`), `StackPanel.EmptyState` (icon, text, action), `HDivider` (+ `.Subtle`), `VDivider`; `Grid.MetricRow`, `Grid.CountRow`.
   * `Border.StatusBadge` + `.Pass` / `.Fail` / `.Warning` / `.Pending` / `.Neutral` / `.Accent`: a pill with a `TextBlock` and an optional `LucideIcon` (12 px; CircleCheck, CircleX, TriangleAlert, Clock) in a horizontal `StackPanel`. `Border.Avatar`, `LucideIcon.FilterIcon`.
   * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth`, `SidePanelWidth`, `InspectorWidth`, `FieldCellPadding`, `OverlayMargin`, `OverlayPadding`, `FlyoutWidthSm`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
+  * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth` (220), `InsetRowPadding`, `SidePanelWidth`, `InspectorWidth`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
 * **Label case**: buttons and tabs use Title Case ("Save Profile", "New Test"); field labels use sentence case ("Serial number").
 * **Writes are guarded**: every manager method that changes data calls `ClientAccess.EnsureCanEdit()`.
 * **Portable paths** for anything under `Assets`; never store absolute paths for copied files.
