@@ -1199,7 +1199,7 @@ Test kinds:
   * Text roles (match `SelectableTextBlock` too): `PageTitle`, `Title`, `SectionTitle`, `PanelTitle`, `GroupLabel`, `Body`, `Secondary`, `FieldLabel`, `FieldValue` (+ `.Empty`), `StatValue`, `TileValue`, `ItemTitle`, `PanelIntro`, `ErrorText`, `Hint`.
   * Surfaces: `Panel`, `PanelHeader`, `Callout` (+ `.Warning`), `StackPanel.EmptyState` (icon, text, action), `HDivider` (+ `.Subtle`), `VDivider`; `Grid.MetricRow`, `Grid.CountRow`.
   * `Border.StatusBadge` + `.Pass` / `.Fail` / `.Warning` / `.Pending` / `.Neutral` / `.Accent`: a pill with a `TextBlock` and an optional `LucideIcon` (12 px; CircleCheck, CircleX, TriangleAlert, Clock) in a horizontal `StackPanel`. `Border.Avatar`, `LucideIcon.FilterIcon`.
-  * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth`, `SidePanelWidth`, `InspectorWidth`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
+  * Size tokens (`Styles/Theme.axaml`): `IconSizeSm/Md/Lg`, `BadgePadding`, `BadgeIconSize`, `DialogWidthSm/Md/Lg/Xl`, `DialogBodyMaxHeight`, `EditorTabBodyHeight`, `ScrollGutter`, `DetailLabelWidth` (220), `InsetRowPadding`, `SidePanelWidth`, `InspectorWidth`. New colour keys go in both `Theme.axaml` dictionaries and all 8 `Themes/*.json`.
 * **Label case**: buttons and tabs use Title Case ("Save Profile", "New Test"); field labels use sentence case ("Serial number").
 * **Writes are guarded**: every manager method that changes data calls `ClientAccess.EnsureCanEdit()`.
 * **Portable paths** for anything under `Assets`; never store absolute paths for copied files.
