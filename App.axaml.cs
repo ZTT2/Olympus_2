@@ -1,8 +1,10 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Olympus_2.Data;
 using Olympus_2.Factories;
@@ -97,17 +99,8 @@ public partial class App : Application
 
         if (desktopLifetime is not null)
         {
-            // Automatic backup when the last one is older than the interval (Admin › Backups), and another on
+            // The scheduled backup runs after the first frame (StartupTasks.RunDeferred, below); another is made on
             // exit if the database changed since.
-            var backupTiming = Services.LogService.Time("Start-up: scheduled backup");
-            var scheduledBackup = Services.BackupService.RunScheduledBackup(DateTime.Now);
-            backupTiming.Dispose();
-            if (scheduledBackup is { } backup)
-            {
-                Console.WriteLine($"[Olympus] Automatic backup: {backup.FileName}");
-                // The asset backup (when ticked) copies files off the UI thread; it logs its own summary.
-                _ = Services.AssetBackupService.RunAfterAutomaticBackupAsync(System.Threading.CancellationToken.None);
-            }
             desktopLifetime.Exit += (_, _) =>
             {
                 if (Services.BackupService.RunExitBackup(DateTime.Now) is null) return;
@@ -141,6 +134,10 @@ public partial class App : Application
                 {
                     DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
                 };
+
+            // The integrity check and the scheduled backup grow with the database: run them on the thread pool once
+            // the window is up.
+            Dispatcher.UIThread.Post(() => Task.Run(() => Services.StartupTasks.RunDeferred(DateTime.Now)), DispatcherPriority.Background);
         }
 
         base.OnFrameworkInitializationCompleted();

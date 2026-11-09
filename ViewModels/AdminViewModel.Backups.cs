@@ -36,6 +36,13 @@ public partial class AdminViewModel
 
     [ObservableProperty] private string _backupSummary = string.Empty;
 
+    /// <summary>The warning shown when the integrity check after start-up found damage, or null.</summary>
+    public string? IntegrityWarning => StartupTasks.IntegrityProblem is { } problem
+        ? $"The database failed its integrity check when Olympus started ({problem}). Restore it from a backup if the data looks wrong."
+        : null;
+
+    public bool HasIntegrityWarning => StartupTasks.IntegrityProblem is not null;
+
     public IReadOnlyList<int> KeepCountOptions { get; } = new[] { 5, 10, 20, 30, 60, 90 };
     public IReadOnlyList<int> IntervalOptions { get; } = new[] { 4, 8, 12, 24, 48, 168 };
 
@@ -94,6 +101,9 @@ public partial class AdminViewModel
 
         SelectedBackup = Backups.FirstOrDefault(b => b.Path == selected);
         OnPropertyChanged(nameof(HasBackups));
+        // The check runs after the first frame, so it may have finished since the page opened.
+        OnPropertyChanged(nameof(IntegrityWarning));
+        OnPropertyChanged(nameof(HasIntegrityWarning));
         UpdateBackupSummary();
     }
 
