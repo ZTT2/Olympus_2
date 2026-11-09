@@ -22,7 +22,7 @@ public partial class EquipmentManagerViewModel
     // ------------------------------------------------------------- reports and shielding designs
 
     /// <summary>Report files attached to the selected unit (surveys, acceptance tests …).</summary>
-    public ObservableCollection<UnitReport> Reports { get; } = new();
+    public BulkObservableCollection<UnitReport> Reports { get; } = new();
     public FlatTreeDataGridSource<UnitReport> ReportSource { get; }
 
     [ObservableProperty]
@@ -36,7 +36,7 @@ public partial class EquipmentManagerViewModel
     public bool ShowNoReports => UnitSelected && ReportCount == 0;
 
     /// <summary>The selected unit's shielding designs.</summary>
-    public ObservableCollection<ShieldingDesign> Designs { get; } = new();
+    public BulkObservableCollection<ShieldingDesign> Designs { get; } = new();
     public FlatTreeDataGridSource<ShieldingDesign> DesignSource { get; }
 
     [ObservableProperty]
@@ -62,35 +62,42 @@ public partial class EquipmentManagerViewModel
         OnPropertyChanged(nameof(ShowNoDesigns));
     }
 
+    /// <summary>The unit the reports and designs were last loaded for.</summary>
+    private int? _reportsUnitId;
+
     private void LoadReportsAndDesigns(Units? unit)
     {
-        Reports.Clear();
-        Designs.Clear();
-        if (unit?.id is { } unitId && IsVisible(unit.SiteID))
+        var unitId = unit is not null && IsVisible(unit.SiteID) ? unit.id : null;
+        if (_reportsUnitId != unitId)
         {
-            try
-            {
-                foreach (var r in UnitReportManager.GetReports(unitId)) Reports.Add(r);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load reports: {e.Message}");
-            }
-
-            try
-            {
-                foreach (var d in ShieldingManager.GetDesignsForUnit(unitId)) Designs.Add(d);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load shielding designs: {e.Message}");
-            }
+            _reportsUnitId = unitId;   // the rows of another unit must never stay on screen
+            Reports.Clear();
+            Designs.Clear();
+            ReportCount = 0;
+            DesignCount = 0;
+            SelectedReport = null;
+            SelectedDesign = null;
         }
 
-        ReportCount = Reports.Count;
-        DesignCount = Designs.Count;
-        SelectedReport = null;
-        SelectedDesign = null;
+        if (unitId is not { } id)
+        {
+            Loading.Forget("the reports");
+            Loading.Forget("the shielding designs");
+            return;
+        }
+
+        _ = Loading.Run("the reports", () => UnitReportManager.GetReports(id), reports =>
+        {
+            Reports.ReplaceAll(reports);
+            ReportCount = Reports.Count;
+            SelectedReport = null;
+        });
+        _ = Loading.Run("the shielding designs", () => ShieldingManager.GetDesignsForUnit(id), designs =>
+        {
+            Designs.ReplaceAll(designs);
+            DesignCount = Designs.Count;
+            SelectedDesign = null;
+        });
     }
 
     private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem;
@@ -102,7 +109,7 @@ public partial class EquipmentManagerViewModel
         if (SelectedReport is not { } report) return;
         if (report.ResolvedFile is not { } file)
         {
-            Notify("Reports", "The report file could not be found.", success: false);
+            NotifyUser("Reports", "The report file could not be found.", success: false);
             return;
         }
 
@@ -119,7 +126,7 @@ public partial class EquipmentManagerViewModel
             .WithSuccessCallback(_ =>
             {
                 LoadReportsAndDesigns(unit);
-                Notify("Reports", "Report added");
+                NotifyUser("Reports", "Report added");
             })
             .Show();
     }
@@ -131,16 +138,7 @@ public partial class EquipmentManagerViewModel
         Dialog.CreateDialog($"Delete \"{report.Title}\"?", "The report and its file in Olympus will be permanently removed.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
-                    {
-                        UnitReportManager.DeleteReport(report);
-                        Notify("Reports", "Report deleted");
-                    }
-                    catch (Exception e)
-                    {
-                        Notify("Reports", $"Could not delete the report: {e.Message}", success: false);
-                    }
-
+                    Try("Reports", () => UnitReportManager.DeleteReport(report), "Report deleted", "Could not delete the report.");
                     Dialog.Close(true);
                     LoadReportsAndDesigns(unit);
                 },
@@ -172,7 +170,10 @@ public partial class EquipmentManagerViewModel
         }
         catch (Exception e)
         {
-            Notify("Shielding designs", $"Could not create the design report: {e.Message}", success: false);
+            // Async, so it can't go through Try: same logging and message rules as Attempt.
+            const string fallback = "Could not create the design report.";
+            LogService.Error($"{nameof(EquipmentManagerViewModel)}: {fallback}", e);
+            NotifyUser("Shielding designs", UserMessages.For(e, fallback), success: false);
         }
     }
 
@@ -181,13 +182,6 @@ public partial class EquipmentManagerViewModel
         var viewer = new DocumentViewerViewModel(Dialog, title, file);
         Dialog.CreateDialog(viewer).Dismissible().Show();
         _ = viewer.LoadAsync();
-    }
-
-    private void Notify(string title, string message, bool success = true)
-    {
-        var toast = Toast.CreateToast(title).WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
     }
 
     [RelayCommand]
@@ -213,7 +207,7 @@ public partial class EquipmentManagerViewModel
             .WithSuccessCallback(_ =>
             {
                 RefreshUnits();
-                Notify("Unit Manager", unit is null ? "Unit added" : "Unit saved");
+                NotifyUser("Unit Manager", unit is null ? "Unit added" : "Unit saved");
             })
             .Show();
     }
@@ -230,25 +224,14 @@ public partial class EquipmentManagerViewModel
                 {
                     // Previously this called DeleteSite(unit.id), which deleted the *site*
                     // whose ID happened to match the unit's ID.
-                    try
+                    // A unit with signed tests or signed shielding verifications can't be deleted: the refusal
+                    // message reaches the user through Try.
+                    if (!Try("Unit Manager", () => EquipmentManager.DeleteUnit(unit.id), "Unit deleted successfully",
+                            "Could not delete the unit."))
                     {
-                        EquipmentManager.DeleteUnit(unit.id);
-                    }
-                    catch (InvalidOperationException e)
-                    {
-                        // A unit with signed tests or signed shielding verifications can't be deleted.
-                        Toast.CreateToast("Unit Manager")
-                            .WithContent(e.Message)
-                            .DismissOnClick()
-                            .Show();
                         Dialog.Close(false);
                         return;
                     }
-
-                    Toast.CreateToast("Unit Manager")
-                        .WithContent("Unit deleted successfully")
-                        .DismissOnClick()
-                        .ShowSuccess();
 
                     Dialog.Close(true);
                     RefreshUnits();
@@ -263,36 +246,20 @@ public partial class EquipmentManagerViewModel
     /// <summary>Re-reads sites into the existing collection (the grid updates in place).</summary>
     private void RefreshSites()
     {
-        try
+        _ = Loading.Run("the sites", () => EquipmentManager.GetSites(), sites =>
         {
-            var sites = EquipmentManager.GetSites();
-            SiteList.Clear();
-            foreach (var site in sites.Where(s => IsVisible(s.SiteID)))
-                SiteList.Add(site);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not reload sites: {e.Message}");
-        }
-
-        UpdateSelectedSite();
+            SiteList.ReplaceAll(sites.Where(s => IsVisible(s.SiteID)));
+            UpdateSelectedSite();
+        });
     }
 
     /// <summary>Re-reads units in place so the selected site stays selected, then refreshes counts.</summary>
     private void RefreshUnits()
     {
-        try
+        _ = Loading.Run("the units", () => EquipmentManager.GetUnits(), units =>
         {
-            var units = EquipmentManager.GetUnits();
-            UnitList.Clear();
-            foreach (var unit in units.Where(u => IsVisible(u.SiteID)))
-                UnitList.Add(unit);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not reload units: {e.Message}");
-        }
-
-        UpdateSelectedSite();
+            UnitList.ReplaceAll(units.Where(u => IsVisible(u.SiteID)));
+            UpdateSelectedSite();
+        });
     }
 }

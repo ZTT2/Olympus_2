@@ -35,34 +35,42 @@ public partial class EquipmentManagerViewModel
     /// <summary>After a test is saved: shows the unit's new last-tested date and status without reloading the list.</summary>
     private void RefreshSelectedUnitStatus()
     {
-        if (SelectedUnitItem is not { id: { } id } unit) return;
-        try
+        if (SelectedUnitItem is not { id: { } id }) return;
+        _ = Loading.Run("the unit's last test", () => EquipmentManager.GetUnit(id), fresh =>
         {
-            if (EquipmentManager.GetUnit(id) is not { } fresh) return;
+            // Retry runs this later: only the unit still selected is updated.
+            if (fresh is null || SelectedUnitItem is not { } unit || unit.id != id) return;
             unit.LastTested = fresh.LastTested;
             unit.CurrentStatus = fresh.CurrentStatus;
             SelectedUnitLastTestDate = unit.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
             SelectedUnitCurrentTestStatus = unit.CurrentStatus;
             UpdateSelectedUnitDue(unit);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not refresh the unit: {e.Message}");
-        }
+        });
     }
+
+    /// <summary>The unit the next-due text was last worked out for.</summary>
+    private int? _dueUnitId;
 
     private void UpdateSelectedUnitDue(Units? unit)
     {
-        if (unit is null)
+        var unitId = unit?.id;
+        if (unit is null || _dueUnitId != unitId)
         {
+            _dueUnitId = unitId;   // the due date of another unit must never stay on screen
             SelectedUnitNextDue = null;
             SelectedUnitTestInterval = null;
+        }
+
+        if (unit is null)
+        {
+            Loading.Forget("the test schedule");
             return;
         }
 
-        try
+        _ = Loading.Run("the test schedule", () => Olympus_2.Models.Testing.TestSchedule.GetIntervals(), intervals =>
         {
-            var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(unit, Olympus_2.Models.Testing.TestSchedule.GetIntervals(), DateTime.Today);
+            if (SelectedUnitItem is not { } current || current.id != unitId) return;
+            var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(current, intervals, DateTime.Today);
             SelectedUnitTestInterval = due.IntervalText;
             SelectedUnitNextDue = due.State switch
             {
@@ -70,13 +78,7 @@ public partial class EquipmentManagerViewModel
                 Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
                 _ => $"{due.NextDueDisplay} · {due.StateText}"
             };
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not work out the unit's due date: {e.Message}");
-            SelectedUnitNextDue = null;
-            SelectedUnitTestInterval = null;
-        }
+        });
     }
 
     /// <summary>Opens the summary of every unit of a modality at the selected site.</summary>
@@ -92,6 +94,7 @@ public partial class EquipmentManagerViewModel
     private void UpdateSelectedUnit()
     {
         var unit = SourceUnit.RowSelection?.SelectedItem;
+        Loading.Forget("the unit's last test");   // a failed refresh of the unit no longer selected is dropped
         UnitSelected = unit != null;
         SelectedUnitModality = unit?.Modality;
         SelectedUnitModel = unit?.Model;

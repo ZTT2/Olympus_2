@@ -36,20 +36,20 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
         _ => "You're seeing every site. Client accounts see only the sites assigned to them on the Admin page."
     };
 
-    // ------------------------------------------------------------- units or dosimetry
+    // ------------------------------------------------------------- units or dose reports
 
     public const string UnitsMode = "Units";
-    public const string DosimetryMode = "Dosimetry reports";
+    public const string DosimetryMode = "Dose reports";
     public IReadOnlyList<string> ViewModes { get; } = new[] { UnitsMode, DosimetryMode };
 
-    /// <summary>What the page shows for the selected site: its units, or its patients' dosimetry reports.</summary>
+    /// <summary>What the page shows for the selected site: its units, or its patients' dose reports.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowUnits), nameof(ShowDosimetry))]
     private string _viewMode = UnitsMode;
 
     public bool ShowUnits => ViewMode != DosimetryMode;
     public bool ShowDosimetry => ViewMode == DosimetryMode;
 
-    public ObservableCollection<DoseReportDisplay> DoseReports { get; } = new();
+    public BulkObservableCollection<DoseReportDisplay> DoseReports { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelectedDoseReport))]
     private DoseReportDisplay? _selectedDoseReport;
@@ -57,34 +57,42 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     public bool HasSelectedDoseReport => SelectedDoseReport is not null;
     public bool HasNoDoseReports => FacilitySelected && DoseReports.Count == 0;
 
+    private int? _doseReportsSiteId;
+
     protected override void OnSiteSelected(Sites? site)
     {
-        DoseReports.Clear();
-        SelectedDoseReport = null;
         // Only sites this account may see are ever selectable, so the reports follow the same rule.
-        if (site?.SiteID is { } siteId)
+        var siteId = site?.SiteID;
+        if (_doseReportsSiteId != siteId)
         {
-            try
-            {
-                var units = UnitList.Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
-                foreach (var r in Olympus_2.Models.Dosimetry.DoseReports.ForSites(new[] { siteId }))
-                    DoseReports.Add(new DoseReportDisplay(r, site.Name, r.UnitIds.Where(units.ContainsKey).Select(id => units[id]).ToList()));
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load dosimetry reports: {e.Message}");
-            }
+            _doseReportsSiteId = siteId;
+            DoseReports.Clear();   // the reports of another site must never stay on screen
+            SelectedDoseReport = null;
+            OnPropertyChanged(nameof(HasNoDoseReports));
         }
 
-        SelectedDoseReport = DoseReports.FirstOrDefault();
-        OnPropertyChanged(nameof(HasNoDoseReports));
+        if (siteId is not { } id)
+        {
+            Loading.Forget("the dose reports");
+            return;
+        }
+
+        _ = Loading.Run("the dose reports", () => Olympus_2.Models.Dosimetry.DoseReports.ForSites(new[] { id }), reports =>
+        {
+            if (Source.RowSelection?.SelectedItem is not { } current || current.SiteID != id) return;
+            var units = UnitList.Where(u => u.SiteID == id && u.id is not null).ToDictionary(u => u.id!.Value);
+            DoseReports.ReplaceAll(reports.Select(r =>
+                new DoseReportDisplay(r, current.Name, r.UnitIds.Where(units.ContainsKey).Select(unitId => units[unitId]).ToList())));
+            SelectedDoseReport = DoseReports.FirstOrDefault();
+            OnPropertyChanged(nameof(HasNoDoseReports));
+        });
     }
 
     [RelayCommand]
     private async Task ExportDoseReport(Control? anchor)
     {
         if (SelectedDoseReport is not { } d) return;
-        await DosimetryViewModel.ExportDoseReport(anchor, d, m => Toast.CreateToast("Dosimetry").WithContent(m).DismissOnClick().Show());
+        await DosimetryViewModel.ExportDoseReport(anchor, d, m => NotifyUser("Dosimetry", m, false));
     }
 
     /// <summary>Reloads (the toolbar's refresh button) and updates the scope text.</summary>
