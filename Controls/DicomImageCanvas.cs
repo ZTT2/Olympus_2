@@ -188,7 +188,7 @@ public partial class DicomImageCanvas : Control
         foreach (var r in rects)
         {
             var area = new Rect(ImageToScreen(new PixelPoint(r.X, r.Y)), ImageToScreen(new PixelPoint(r.X + r.Width, r.Y + r.Height)));
-            if (pane.BlackoutFill) context.FillRectangle(Brushes.Black, area);
+            if (pane.BlackoutFill) context.FillRectangle(OverlayPalette.BlackoutFill, area);
             else context.DrawRectangle(null, OverlayPalette.BlackoutOutline, area);
         }
     }

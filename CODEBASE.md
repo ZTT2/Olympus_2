@@ -652,7 +652,7 @@ D22, D28–D30 in `architecture.md`.
 | `FrameCache`, `LatestOnly<T>` | Decoding off the UI thread, two at a time, 40 MB per pane, evicting the frames farthest from the one shown; stale loads are dropped. |
 | `DicomViewerViewModel` (+ `.Panels`, `.Sync`) | Import, series list with thumbnails, skipped files, tools, Measurements/Profile/Header tabs, 1/2/4 panes, slice/W-L/zoom sync, mirrored ROIs with Δ mean, PNG export. |
 | `ViewerPaneViewModel` (+ `.Annotations`) | One pane: slice, window, zoom/pan, cine, annotations; `NearestSliceTo` for sync by position. |
-| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). |
+| `Controls/DicomImageCanvas` (+ `.Tools`) | Drawing and mouse input (wheel slice, Ctrl+wheel zoom, right-drag W/L, middle-drag pan, left = tool). Overlay colors, under-strokes and the label box come from `OverlayPalette` (theme-independent); the measurement and selection ARGB values live in `Services/Imaging/OverlayColors`, shared with the PNG export. |
 
 While a slice decodes, the pane keeps the previous image dimmed with "Loading slice…", hides the measurements and refuses new ones (`ViewerPaneViewModel.IsFrameCurrent`); when the frame arrives every annotation of that slice is measured on it and mirrors' Δ are refreshed. Loads far from the slice shown are skipped (`FrameCache`), compressed multi-frame objects decode only the frame asked for, ROI statistics are computed when drawing or moving ends, and the Header tab reads the file 150 ms after scrolling stops.
 

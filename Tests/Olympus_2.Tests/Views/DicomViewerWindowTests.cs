@@ -18,7 +18,7 @@ public class DicomViewerWindowTests
     {
         // 1280 × 720 screen at 125 % scaling = 1024 × 576 device-independent pixels.
         var (w, h) = DicomViewerWindow.InitialSize(new Size(1300, 700), new PixelSize(1280, 720), 1.25);
-        Assert.Equal(1280 / 1.25, w, 3);
-        Assert.Equal(720 / 1.25, h, 3);
+        Assert.Equal(1280 / 1.25 * 0.95, w, 3);
+        Assert.Equal(720 / 1.25 - 48, h, 3);
     }
 }

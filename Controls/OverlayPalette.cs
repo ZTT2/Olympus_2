@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Olympus_2.Services.Imaging;
 
 namespace Olympus_2.Controls;
 
@@ -10,14 +11,15 @@ namespace Olympus_2.Controls;
 internal static class OverlayPalette
 {
     public static readonly IBrush Viewport = Brushes.Black;
+    public static readonly IBrush BlackoutFill = Brushes.Black;
     public static readonly IBrush CornerText = Brushes.White;
     public static readonly IBrush HintText = new SolidColorBrush(Color.FromRgb(0xC8, 0xC8, 0xCC));
     public static readonly IBrush ErrorText = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80));
     public static readonly IBrush LabelBackground = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0));
     public static readonly IBrush Dimmer = new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0));
 
-    private static readonly IBrush MeasurementBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xD4, 0x00));
-    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+    private static readonly IBrush MeasurementBrush = new SolidColorBrush(Color.FromUInt32(OverlayColors.Measurement));
+    private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.FromUInt32(OverlayColors.Selection));
     private static readonly IBrush UnderStrokeBrush = new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0));
 
     /// <summary>Measurement lines (1.5 px).</summary>

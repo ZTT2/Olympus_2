@@ -39,7 +39,8 @@ public partial class DicomViewerWindow : Window
 
     /// <summary>
     /// 80 % of the owner window, at least 1000 × 700, but never larger than the screen's working area (so a small or
-    /// scaled display doesn't push the toolbar or the status line off screen).
+    /// scaled display doesn't push the toolbar or the status line off screen). Width and Height are the client size, so
+    /// the cap leaves room for the title bar and borders.
     /// </summary>
     internal static (double Width, double Height) InitialSize(Size owner, PixelSize? workingArea, double scaling)
     {
@@ -47,8 +48,8 @@ public partial class DicomViewerWindow : Window
         var height = Math.Max(700, owner.Height * 0.8);
         if (workingArea is { } area && scaling > 0)
         {
-            width = Math.Min(width, area.Width / scaling);
-            height = Math.Min(height, area.Height / scaling);
+            width = Math.Min(width, area.Width / scaling * 0.95);
+            height = Math.Min(height, area.Height / scaling - 48);
         }
         return (width, height);
     }
