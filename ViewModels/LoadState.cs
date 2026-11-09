@@ -53,7 +53,9 @@ public sealed partial class LoadState : ObservableObject
     /// Reads through <see cref="Loader.Read{T}"/> and passes the result to <paramref name="apply"/> on the calling
     /// thread. <paramref name="what"/> is a noun phrase ("test sessions"); a newer load with the same
     /// <paramref name="what"/> supersedes an older one, whose result is dropped. Never throws. Inline (the default),
-    /// it has finished when it returns.
+    /// it has finished when it returns. Retry runs the same two lambdas again later, so they may capture what the load
+    /// is for (an id) but must read anything that can change meanwhile (the selection to restore, today's date) when
+    /// they run.
     /// </summary>
     public Task Run<T>(string what, Func<T> read, Action<T> apply)
     {
@@ -131,9 +133,14 @@ public sealed partial class LoadState : ObservableObject
         Error = _failedOrder.Count == 0 ? null : _failed[_failedOrder[^1]].Message;
     }
 
-    private Task RetryAsync()
+    private async Task RetryAsync()
     {
-        var reruns = _failed.Values.Select(f => f.Rerun).ToList();
-        return Task.WhenAll(reruns.Select(rerun => rerun()));
+        // One at a time, oldest failure first. A rerun can reload what hangs off it (a list reloads its details), so a
+        // later failure is retried only if it is still the same failed load when its turn comes.
+        var failures = _failedOrder.Select(what => (What: what, _failed[what].Rerun)).ToList();
+        foreach (var (what, rerun) in failures)
+        {
+            if (_failed.TryGetValue(what, out var current) && ReferenceEquals(current.Rerun, rerun)) await rerun();
+        }
     }
 }

@@ -153,6 +153,36 @@ public class TestEquipmentListTests
     }
 
     [AvaloniaFact]
+    public void Test_Equipment_retry_keeps_the_instrument_chosen_after_the_failure()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            var page = new TestEquipmentViewModel();
+            page.Selected = page.Items[0];
+
+            Rename(db, "TestInstruments", "TestInstruments_x");
+            page.RefreshCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+            var chosen = page.Items[1];
+            page.Selected = chosen;   // the user moves on while the banner shows
+
+            Rename(db, "TestInstruments_x", "TestInstruments");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(chosen.Id, page.Selected?.Id);
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void Test_Equipment_view_shows_the_load_error_banner_only_after_a_failed_load()
     {
         using var db = TestDatabase.Create();

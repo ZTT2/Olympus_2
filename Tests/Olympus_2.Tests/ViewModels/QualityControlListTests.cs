@@ -212,6 +212,76 @@ public class QualityControlListTests
         }
     }
 
+    /// <summary>One site with two CT units (CT has standard checks), neither with a checklist yet.</summary>
+    private static (int First, int Second) TwoCtUnits(TestDatabase db)
+    {
+        var (site, first) = db.AddSiteAndUnit();
+        first.Modality = Modalities.CT;
+        EquipmentManager.EditUnit(first);
+        EquipmentManager.AddUnit(new Units
+        {
+            SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution",
+            SerialNumber = "SN-2", Room = "9", Department = "Radiology"
+        });
+        var second = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-2");
+        return (first.id!.Value, second.id!.Value);
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_retry_keeps_the_unit_chosen_after_the_failure()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            SignIn(AccessLevels.Physicist);
+            var (first, second) = TwoCtUnits(db);
+            var page = new QualityControlViewModel();
+            Assert.Equal(first, page.SelectedUnit?.Unit.id);
+
+            Rename(db, "QcChecks", "QcChecks_x");
+            page.LoadUnitsCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+            page.SelectedUnit = page.Units.Single(u => u.Unit.id == second);   // the user moves on while the banner shows
+
+            Rename(db, "QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(second, page.SelectedUnit?.Unit.id);   // Retry reloads; it does not go back to the unit chosen before
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_does_not_offer_the_standard_checks_while_the_checklist_failed_to_load()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            SignIn(AccessLevels.Physicist);
+            var (_, second) = TwoCtUnits(db);
+            var page = new QualityControlViewModel();
+            Assert.True(page.CanAddStandard);   // loaded, and the unit has no checks yet
+
+            Rename(db, "QcChecks", "QcChecks_x");
+            page.SelectedUnit = page.Units.Single(u => u.Unit.id == second);
+            Assert.True(page.Loading.HasError);
+            Assert.Empty(page.Checks);
+            Assert.False(page.CanAddStandard);  // empty because the read failed, not because there are none
+
+            Rename(db, "QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+            Assert.True(page.CanAddStandard);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [AvaloniaFact]
     public void Daily_QC_clears_the_units_when_another_site_fails_to_load()
     {

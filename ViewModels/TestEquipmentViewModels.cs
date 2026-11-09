@@ -152,10 +152,10 @@ public partial class TestEquipmentViewModel : PageViewModel
     [RelayCommand]
     public void Refresh()
     {
-        var selectedId = Selected?.Id;
         var showRetired = ShowRetired;
         _ = Loading.Run("the test equipment", () => InstrumentManager.GetInstruments(showRetired), instruments =>
         {
+            var selectedId = Selected?.Id;   // read here, not captured: Retry runs this again later
             Items.ReplaceAll(instruments);
             BuildGroups();
 

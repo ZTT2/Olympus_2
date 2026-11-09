@@ -175,6 +175,57 @@ public class LoadStateTests
     }
 
     [AvaloniaFact]
+    public void Retry_skips_a_failure_that_an_earlier_rerun_already_reloaded()
+    {
+        var state = new LoadState();
+        var fail = true;
+        var details = new List<string>();
+        void LoadDetails(string from) =>
+            state.Run("details", () => fail ? throw new InvalidOperationException("details failed") : from, details.Add);
+
+        // The list fails, then its details fail on their own; a list reload always reloads the details.
+        state.Run("list", () => fail ? throw new InvalidOperationException("list failed") : 1, _ => LoadDetails("from the list"));
+        LoadDetails("stale");
+        Assert.Equal("details failed", state.Error);
+
+        fail = false;
+        state.RetryCommand.Execute(null);
+
+        Assert.Equal(new[] { "from the list" }, details);   // the stale details load was not run a second time
+        Assert.False(state.HasError);
+    }
+
+    [AvaloniaFact]
+    public void Forget_supersedes_a_running_load()
+    {
+        var state = new LoadState();
+        var applied = 0;
+        using var gate = new ManualResetEventSlim(false);
+        Loader.RunInline = false;
+        try
+        {
+            var running = state.Run("units", () =>
+            {
+                gate.Wait(Patience);
+                return 1;
+            }, _ => applied++);
+
+            state.Forget("units");
+            gate.Set();
+            PumpUntil(running);
+
+            Assert.Equal(0, applied);
+            Assert.False(state.HasError);
+            Assert.False(state.IsLoading);
+        }
+        finally
+        {
+            gate.Set();
+            Loader.RunInline = true;
+        }
+    }
+
+    [AvaloniaFact]
     public void LoadState_ignores_a_superseded_load()
     {
         var state = new LoadState();

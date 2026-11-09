@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -119,6 +118,9 @@ public partial class QualityControlViewModel : PageViewModel
     private int? _checksUnitId;
     private int? _historyCheckId;
 
+    /// <summary>The checklist shown was read for the selected unit (false while its load has not worked yet).</summary>
+    private bool _checksLoaded;
+
     /// <summary>No site is chosen (the empty state over the units list).</summary>
     public bool HasNoSite => SelectedSite is null;
 
@@ -144,12 +146,12 @@ public partial class QualityControlViewModel : PageViewModel
     [ObservableProperty] private string _unitSummary = string.Empty;
 
     public bool HasNoChecks => HasUnit && Checks.Count == 0;
-    public bool CanAddStandard => CanEdit && HasUnit && Checks.Count == 0 && QualityControl.StandardChecks(SelectedUnit?.Unit.Modality).Count > 0;
+    // An empty checklist that merely failed to load must not offer the standard checks: adding them would duplicate the unit's own.
+    public bool CanAddStandard => CanEdit && HasUnit && _checksLoaded && Checks.Count == 0 && QualityControl.StandardChecks(SelectedUnit?.Unit.Modality).Count > 0;
 
     [RelayCommand]
     public void LoadUnits()
     {
-        var keep = SelectedUnit?.Unit.id;
         var site = SelectedSite?.SiteID;
         if (site != _unitsSiteId)
         {
@@ -165,9 +167,9 @@ public partial class QualityControlViewModel : PageViewModel
             return;
         }
 
-        var today = DateTime.Today;
-        _ = Loading.Run("the units", () => ReadUnits(siteId, today), loaded =>
+        _ = Loading.Run("the units", () => ReadUnits(siteId, DateTime.Today), loaded =>
         {
+            var keep = SelectedUnit?.Unit.id;   // read here, not captured: Retry runs this again later
             Units.ReplaceAll(loaded.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
             SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
             SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
@@ -191,11 +193,11 @@ public partial class QualityControlViewModel : PageViewModel
 
     private void LoadChecks()
     {
-        var keep = SelectedCheck?.Check.Id;
         var unit = SelectedUnit;
         if (unit?.Unit.id != _checksUnitId)
         {
             _checksUnitId = unit?.Unit.id;
+            _checksLoaded = false;
             Checks.Clear();
             UnitSummary = string.Empty;
             OnPropertyChanged(nameof(HasNoChecks));
@@ -209,11 +211,12 @@ public partial class QualityControlViewModel : PageViewModel
             return;
         }
 
-        var today = DateTime.Today;
-        _ = Loading.Run("the checklist", () => QualityControl.DueFor(unitId, today), items =>
+        _ = Loading.Run("the checklist", () => QualityControl.DueFor(unitId, DateTime.Today), items =>
         {
+            var keep = SelectedCheck?.Check.Id;   // read here, not captured: Retry runs this again later
             Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item)));
-            UnitSummary = $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {unit.StatusText}";
+            _checksLoaded = true;
+            UnitSummary = $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {SelectedUnit?.StatusText}";
             OnPropertyChanged(nameof(HasNoChecks));
             OnPropertyChanged(nameof(CanAddStandard));
             SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
