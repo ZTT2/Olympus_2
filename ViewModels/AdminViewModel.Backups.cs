@@ -10,7 +10,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;

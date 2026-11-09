@@ -132,8 +132,38 @@ public class AdminLoadFailureTests
             };
             editor.SaveCommand.Execute(null);
 
-            Assert.True(editor.HasValidationMessage);
+            Assert.Equal("The username \"Admin\" is already taken.", editor.ValidationMessage);
             Assert.Null(editor.Result);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_account_editor_does_not_save_a_client_account_whose_sites_did_not_load()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            SignInAsAdmin(db);
+            var (site, _) = db.AddSiteAndUnit();
+            var clientId = UserManager.AddUser(new User { Username = "acme", FirstName = "Ann", AccessLevel = AccessLevels.Client }, "first-pass");
+            ClientAccess.SetSites(clientId, [site.SiteID!.Value]);
+            var client = UserManager.GetUsers().Single(u => u.UserId == clientId);
+
+            db.RenameTable("Sites", "Sites_x");
+            var editor = new UserEditorViewModel(new ShadUI.DialogManager(), client);
+            Assert.True(editor.Loading.HasError);
+            editor.SaveCommand.Execute(null);
+
+            Assert.True(editor.HasValidationMessage);
+            Assert.Contains("not saved", editor.ValidationMessage);
+            Assert.Null(editor.Result);
+
+            db.RenameTable("Sites_x", "Sites");
+            Assert.Equal([site.SiteID!.Value], ClientAccess.GetSiteIds(clientId));
         }
         finally
         {

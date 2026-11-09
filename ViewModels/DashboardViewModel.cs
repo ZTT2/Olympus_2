@@ -119,7 +119,7 @@ public partial class DashboardViewModel : PageViewModel
         if (item is null) return;
         if (TestSchedule.HasOpenTask(item.TaskName))
         {
-            NotifyUser("Calendar", "This test is already on the schedule");
+            NotifyUser("Calendar", "This test is already on the schedule", false);
             return;
         }
 

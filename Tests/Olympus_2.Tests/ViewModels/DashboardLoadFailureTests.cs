@@ -150,6 +150,38 @@ public class DashboardLoadFailureTests
     }
 
     [AvaloniaFact]
+    public void Home_does_not_rebuild_a_failed_search_index_on_every_keystroke()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            db.AddSiteAndUnit("Searchable Site", "SN-1");
+            var home = new HomeViewModel(new PageFactory(name => new PageViewModel { PageName = name }));
+
+            db.RenameTable("Sites", "Sites_x");
+            home.SearchText = "S";
+            Assert.True(home.Loading.HasError);
+
+            // The read works again, but only focus or Retry may re-run the build: typing must not.
+            db.RenameTable("Sites_x", "Sites");
+            home.SearchText = "Se";
+            home.SearchText = "Sea";
+
+            Assert.True(home.Loading.HasError);
+            Assert.Empty(home.SearchResults);
+
+            home.Loading.RetryCommand.Execute(null);
+            home.SearchText = "Searchable";
+            Assert.Contains(home.SearchResults, hit => hit.Kind == SearchHit.Site);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void Home_shows_an_error_when_the_search_index_cannot_be_read_and_recovers_on_retry()
     {
         using var db = TestDatabase.Create();
