@@ -10,9 +10,43 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>Demonstration Data for the features added after the first version, and their removal.</summary>
-public class DemoDataFeaturesTests
+public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDemoData>
 {
-    public DemoDataFeaturesTests() => TestEnvironment.UseInvariantNumbers();
+    /// <summary>
+    /// A database with the demonstration data added once, for the two tests that only read it. The test that removes
+    /// the data keeps its own database.
+    /// </summary>
+    public sealed class AddedDemoData : IDisposable
+    {
+        private readonly TestDatabase _db;
+        private readonly DemoDataResult _result;
+
+        public AddedDemoData()
+        {
+            TestEnvironment.UseInvariantNumbers();
+            _db = TestDatabase.Create();
+            _result = AddSignedIn(_db);
+            GlobalConfig.currentUser = null;
+        }
+
+        /// <summary>Points the current database back at the shared one (another class may have switched it) and signs in as Admin.</summary>
+        public DemoDataResult Use()
+        {
+            GlobalConfig.dbLocation_test = _db.Path;
+            GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+            return _result;
+        }
+
+        public void Dispose() => _db.Dispose();
+    }
+
+    private readonly AddedDemoData _demo;
+
+    public DemoDataFeaturesTests(AddedDemoData demo)
+    {
+        _demo = demo;
+        TestEnvironment.UseInvariantNumbers();
+    }
 
     private static readonly DateTime Today = new(2026, 11, 6);
 
@@ -32,10 +66,9 @@ public class DemoDataFeaturesTests
     [Fact]
     public void Demo_add_fills_equipment_signatures_follow_ups_due_dates_qc_dosimetry_contacts_and_calendar()
     {
-        using var db = TestDatabase.Create();
         try
         {
-            var result = AddSignedIn(db);
+            var result = _demo.Use();
             var extras = Assert.IsType<DemoDataExtras>(result.Extras);
             Assert.Contains("Also added", result.Message);
 
@@ -106,10 +139,9 @@ public class DemoDataFeaturesTests
     [Fact]
     public void Demo_add_creates_calculated_shielding_designs_and_verifications()
     {
-        using var db = TestDatabase.Create();
         try
         {
-            var result = AddSignedIn(db);
+            var result = _demo.Use();
             Assert.Equal(3, result.Extras!.ShieldingDesigns);
             Assert.Equal(2, result.Extras.Verifications);
 
@@ -146,6 +178,7 @@ public class DemoDataFeaturesTests
     }
 
     [Fact]
+    // Over 3 s: it adds the demonstration data, removes it and adds it again, so it needs a database of its own.
     public void Demo_remove_deletes_every_record_of_the_newer_features()
     {
         using var db = TestDatabase.Create();
