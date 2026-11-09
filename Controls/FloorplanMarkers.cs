@@ -35,11 +35,19 @@ public static class FloorplanMarkerRenderer
 {
     public const double Radius = 9;
 
-    public static readonly IBrush PassBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x5B));
-    public static readonly IBrush FailBrush = new ImmutableSolidColorBrush(Color.FromRgb(0xD6, 0x45, 0x45));
-    public static readonly IBrush WarningBrush = new ImmutableSolidColorBrush(Color.FromRgb(0xE0, 0xA0, 0x30));
-    public static readonly IBrush PendingBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x8A, 0x8F, 0x98));
+    // Fallbacks for when no theme is loaded (unit tests); the app reads the Result*Color tokens (Styles/Theme.axaml).
+    private static readonly IBrush PassFallback = new ImmutableSolidColorBrush(Color.FromRgb(0x2E, 0x8A, 0x57));
+    private static readonly IBrush FailFallback = new ImmutableSolidColorBrush(Color.FromRgb(0xC0, 0x39, 0x3C));
+    private static readonly IBrush WarningFallback = new ImmutableSolidColorBrush(Color.FromRgb(0xC2, 0x7C, 0x0E));
+    private static readonly IBrush PendingFallback = new ImmutableSolidColorBrush(Color.FromRgb(0x6E, 0x6E, 0x74));
+    private static readonly IBrush ForegroundFallback = new ImmutableSolidColorBrush(Color.FromRgb(0x11, 0x11, 0x12));
 
+    public static IBrush PassBrush => Token("ResultPassColor", PassFallback);
+    public static IBrush FailBrush => Token("ResultFailColor", FailFallback);
+    public static IBrush WarningBrush => Token("ResultWarningColor", WarningFallback);
+    public static IBrush PendingBrush => Token("ResultPendingColor", PendingFallback);
+
+    /// <summary>The fill colour of a result: a Result*Color token of the current theme.</summary>
     public static IBrush BrushFor(FloorplanMarkerState state) => state switch
     {
         FloorplanMarkerState.Pass => PassBrush,
@@ -47,6 +55,21 @@ public static class FloorplanMarkerRenderer
         FloorplanMarkerState.Warning => WarningBrush,
         _ => PendingBrush
     };
+
+    /// <summary>Text on a <see cref="BrushFor"/> fill: the matching Result*ForegroundColor token.</summary>
+    public static IBrush ForegroundFor(FloorplanMarkerState state) => state switch
+    {
+        FloorplanMarkerState.Pass => Token("ResultPassForegroundColor", ForegroundFallback),
+        FloorplanMarkerState.Fail or FloorplanMarkerState.Void => Token("ResultFailForegroundColor", ForegroundFallback),
+        FloorplanMarkerState.Warning => Token("ResultWarningForegroundColor", ForegroundFallback),
+        _ => Token("ResultPendingForegroundColor", ForegroundFallback)
+    };
+
+    private static IBrush Token(string key, IBrush fallback)
+    {
+        var app = Application.Current;
+        return app is not null && app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush ? brush : fallback;
+    }
 
     public static void Render(DrawingContext ctx, IEnumerable<FloorplanMarker>? markers, FloorplanView view, FloorplanPalette pal,
         object? selectedTag)
@@ -70,7 +93,7 @@ public static class FloorplanMarkerRenderer
             if (selectedTag is not null && ReferenceEquals(m.Tag, selectedTag))
                 ctx.DrawEllipse(null, ring, c, Radius + 4, Radius + 4);
             if (string.IsNullOrEmpty(m.Label)) continue;
-            var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, Brushes.White);
+            var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, ForegroundFor(m.State));
             ctx.DrawText(text, new Point(c.X - text.Width / 2, c.Y - text.Height / 2));
         }
     }

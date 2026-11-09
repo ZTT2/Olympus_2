@@ -338,6 +338,7 @@
     <x:Double x:Key="IconSizeLg">32</x:Double>
     <!-- Status badge (Border.StatusBadge): padding and icon size -->
     <Thickness x:Key="BadgePadding">8,2</Thickness>
+    <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
     <!-- Accent edge on top of a count card (Testing dialog Summary) -->
     <Thickness x:Key="CountCardAccentThickness">0,3,0,0</Thickness>
@@ -349,6 +350,8 @@
     <x:Double x:Key="DialogBodyMaxHeight">640</x:Double>
     <!-- Height of the body of one tab in a tabbed editor dialog -->
     <x:Double x:Key="EditorTabBodyHeight">640</x:Double>
+    <!-- Taller tab body for the shielding verification editor (its tables need more room) -->
+    <x:Double x:Key="VerificationTabBodyHeight">790</x:Double>
     <!-- Right margin that keeps content clear of a vertical scrollbar -->
     <x:Double x:Key="ScrollGutter">12</x:Double>
     <Thickness x:Key="ScrollGutterMargin">0,0,12,0</Thickness>
