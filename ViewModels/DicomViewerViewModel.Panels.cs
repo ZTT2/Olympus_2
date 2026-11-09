@@ -179,6 +179,7 @@ public sealed partial class DicomViewerViewModel
             case nameof(ViewerPaneViewModel.Series):
                 RefreshHeader();
                 OnPropertyChanged(nameof(SidePanelWindowTitle));
+                OnPropertyChanged(nameof(ActiveSeriesItem));
                 break;
             case nameof(ViewerPaneViewModel.SelectedProfile) or nameof(ViewerPaneViewModel.Selected):
                 RefreshProfile();
@@ -191,6 +192,7 @@ public sealed partial class DicomViewerViewModel
         RefreshHeader();
         RefreshProfile();
         OnPropertyChanged(nameof(SidePanelWindowTitle));
+        OnPropertyChanged(nameof(ActiveSeriesItem));
     }
 
     [RelayCommand]

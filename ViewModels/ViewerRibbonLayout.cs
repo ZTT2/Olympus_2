@@ -39,6 +39,10 @@ public static class ViewerRibbonLayout
                 {
                     nameof(DicomViewerViewModel.ImportFilesCommand), nameof(DicomViewerViewModel.ImportFolderCommand),
                 }),
+                new RibbonGroupInfo("Series", new[]
+                {
+                    nameof(DicomViewerViewModel.ToggleSeriesExpandedCommand), nameof(DicomViewerViewModel.OpenSliceCommand),
+                }),
             }));
         tabs.Add(new RibbonTabInfo("Layout", new[]
         {

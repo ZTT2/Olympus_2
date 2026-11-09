@@ -1,8 +1,30 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-        xmlns:controls="clr-namespace:Olympus_2.Controls">
+        xmlns:controls="clr-namespace:Olympus_2.Controls"
+        xmlns:vm="clr-namespace:Olympus_2.ViewModels">
     <!-- Shared Olympus styles. Use these classes in views instead of per-control font sizes/colors. -->
+
+    <Styles.Resources>
+        <!-- An imported series as a row: thumbnail, title, detail, patient and study, warning. Shared by the DICOM
+             Viewer's series list and the series picker so the two never drift. -->
+        <DataTemplate x:Key="ImportedSeriesRowTemplate" x:DataType="vm:ImportedSeriesItem">
+            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
+                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                    <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
+                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="Sorted by instance number" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Styles.Resources>
 
     <!-- Popups (combo box lists, tooltips, flyouts) inherit the UI scale applied in MainWindow -->
     <Style Selector="Popup">
@@ -359,6 +381,17 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Series picker rows: the accent edge of the active series; slice rows indented, 28 px high -->
+    <Style Selector="Rectangle.PickerCurrentEdge">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Grid.PickerSliceRow">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Margin" Value="24,0,0,0" />
     </Style>
 
     <!-- Dropdown surface: the body of a dropdown (a Flyout with FlyoutPresenterClasses="Dropdown"), drawn like the

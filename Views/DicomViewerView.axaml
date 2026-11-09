@@ -13,6 +13,13 @@
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
+    <UserControl.Styles>
+        <!-- Series list rows: how to open the series (the series picker shares the row but not the drag) -->
+        <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">
+            <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
         <!-- Ribbon: tabs across the whole page; each tab is one fixed-height row of ribbon groups (ViewerRibbonLayout
@@ -113,6 +120,9 @@
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
+                                </controls:RibbonGroup>
+                                <controls:RibbonGroup Header="Series">
+                                    <controls:SeriesPicker />
                                 </controls:RibbonGroup>
                             </StackPanel>
                         </ScrollViewer>
@@ -269,26 +279,7 @@
                     </StackPanel>
 
                     <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
-                             DoubleTapped="OnSeriesDoubleTapped">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ImportedSeriesItem">
-                                <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding Tip}">
-                                    <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
-                                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
-                                        <TextBlock Classes="Secondary" Text="{Binding Detail}" />
-                                        <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
-                                            <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
-                                            <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="Sorted by instance number" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                             DoubleTapped="OnSeriesDoubleTapped" ItemTemplate="{DynamicResource ImportedSeriesRowTemplate}" />
 
                     <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
                         <Grid RowDefinitions="*,Auto">

@@ -48,6 +48,9 @@ public sealed partial class ImportedSeriesItem : ObservableObject
     public string Tip => HasWarnings ? $"{WarningText}\nDrag onto a pane, or double-click" : "Drag onto a pane, or double-click";
 
     [ObservableProperty] private Bitmap? _thumbnail;
+
+    /// <summary>True while the series picker lists this series' slice rows under it.</summary>
+    [ObservableProperty] private bool _isExpanded;
 }
 
 /// <summary>
@@ -66,6 +69,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     {
         PageName = ApplicationPageNames.DicomViewer;
         HeaderRows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHeaderRows));
+        Series.CollectionChanged += OnSeriesCollectionChanged;
         var first = new ViewerPaneViewModel { IsActive = true };
         Panes.Add(first);
         Attach(first);
@@ -220,6 +224,78 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         if (!Series.Contains(item) || !Panes.Contains(pane)) return false;
         OpenInPane(item, pane);
         return true;
+    }
+
+    // ------------------------------------------------------------------ series picker
+
+    /// <summary>The series picker's rows: every imported series, each followed by its slice rows while it is expanded.</summary>
+    public ObservableCollection<SeriesPickerRow> PickerRows { get; } = new();
+
+    /// <summary>The imported series shown in the active pane (null when it shows none, or a saved series).</summary>
+    public ImportedSeriesItem? ActiveSeriesItem =>
+        ActivePane.Series is { } shown ? Series.FirstOrDefault(i => ReferenceEquals(i.Series, shown)) : null;
+
+    /// <summary>Keeps the picker in step with the series list: a removed or replaced series loses its slice rows.</summary>
+    private void OnSeriesCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+            foreach (var old in e.OldItems.OfType<ImportedSeriesItem>())
+                if (!Series.Contains(old)) old.IsExpanded = false;
+        PickerRows.Clear();
+        foreach (var item in Series)
+        {
+            PickerRows.Add(new SeriesRow(item));
+            if (item.IsExpanded)
+                foreach (var row in SliceRowsOf(item)) PickerRows.Add(row);
+        }
+        OnPropertyChanged(nameof(ActiveSeriesItem));
+    }
+
+    /// <summary>Lists a series' slice rows under it in the series picker, or removes them.</summary>
+    [RelayCommand]
+    private void ToggleSeriesExpanded(ImportedSeriesItem? item)
+    {
+        if (item is null) return;
+        var at = -1;
+        for (var i = 0; i < PickerRows.Count; i++)
+            if (PickerRows[i] is SeriesRow s && ReferenceEquals(s.Item, item)) { at = i; break; }
+        if (at < 0) return;
+        if (item.IsExpanded)
+        {
+            item.IsExpanded = false;
+            while (at + 1 < PickerRows.Count && PickerRows[at + 1] is SliceRow slice && ReferenceEquals(slice.Item, item))
+                PickerRows.RemoveAt(at + 1);
+        }
+        else
+        {
+            item.IsExpanded = true;
+            var next = at + 1;
+            foreach (var row in SliceRowsOf(item)) PickerRows.Insert(next++, row);
+        }
+    }
+
+    /// <summary>"n / N · position mm" for every slice, from the headers already in memory (no file is read).</summary>
+    private static IEnumerable<SliceRow> SliceRowsOf(ImportedSeriesItem item)
+    {
+        var series = item.Series;
+        var count = series.FrameCount;
+        var c = System.Globalization.CultureInfo.CurrentCulture;
+        for (var i = 0; i < count; i++)
+        {
+            var header = series.FrameAt(i).Header;
+            var position = header.FrameCount > 1 ? null : ImageGeometry.SlicePosition(header.Image?.Position, header.Image?.Orientation);
+            var label = position is { } z ? $"{i + 1} / {count} · {z.ToString("0.0", c)} mm" : $"{i + 1} / {count}";
+            yield return new SliceRow(item, i, label);
+        }
+    }
+
+    /// <summary>Shows the slice in the active pane, opening its series there first when it shows another one.</summary>
+    [RelayCommand]
+    private void OpenSlice(SliceRow? row)
+    {
+        if (row is null || !Series.Contains(row.Item)) return;
+        if (!ReferenceEquals(ActivePane.Series, row.Item.Series)) OpenInPane(row.Item);
+        ActivePane.ShowSlice(row.Index, notify: true);
     }
 
     [RelayCommand]

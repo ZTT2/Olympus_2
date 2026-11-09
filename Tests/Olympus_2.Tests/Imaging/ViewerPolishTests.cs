@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using FellowOakDicom;
+using Olympus_2.Controls;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
@@ -377,6 +378,103 @@ public class ViewerPolishTests
         {
             window.Close();
         }
+    }
+
+    // ------------------------------------------------------------------ series picker
+
+    [AvaloniaFact]
+    public async Task Expanding_a_series_lists_its_slices_under_it_and_collapsing_removes_them()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var n = vm.Series[0].Series.FrameCount;
+        Assert.Equal(2, vm.PickerRows.Count);
+        vm.ToggleSeriesExpandedCommand.Execute(vm.Series[0]);
+        Assert.Equal(2 + n, vm.PickerRows.Count);
+        Assert.StartsWith($"1 / {n}", ((SliceRow)vm.PickerRows[1]).Label);
+        Assert.IsType<SeriesRow>(vm.PickerRows[1 + n]);
+        vm.ToggleSeriesExpandedCommand.Execute(vm.Series[0]);
+        Assert.Equal(2, vm.PickerRows.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task A_slice_row_shows_its_position_when_the_header_has_one()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        vm.ToggleSeriesExpandedCommand.Execute(vm.Series[1]);
+        var slices = vm.PickerRows.OfType<SliceRow>().ToList();
+        Assert.Equal(vm.Series[1].Series.FrameCount, slices.Count);
+        Assert.All(slices, s => Assert.Same(vm.Series[1], s.Item));
+        Assert.Matches(@"^1 / 4 · -?\d+\.\d mm$", slices[0].Label);
+    }
+
+    [AvaloniaFact]
+    public async Task Choosing_a_slice_opens_that_series_at_that_slice()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        vm.OpenSliceCommand.Execute(new SliceRow(vm.Series[1], 3, ""));
+        Assert.Same(vm.Series[1].Series, vm.ActivePane.Series);
+        Assert.Equal(3, vm.ActivePane.SliceIndex);
+        Assert.Same(vm.Series[1], vm.ActiveSeriesItem);
+    }
+
+    [AvaloniaFact]
+    public async Task Re_importing_a_series_drops_its_slice_rows()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        vm.ToggleSeriesExpandedCommand.Execute(vm.Series[0]);
+        vm.Series[0] = new ImportedSeriesItem(vm.Series[0].Series);     // what a re-import does
+        Assert.Equal(2, vm.PickerRows.Count);
+        Assert.False(vm.Series[0].IsExpanded);
+    }
+
+    [AvaloniaFact]
+    public async Task The_picker_dropdown_marks_the_active_series_and_slice()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        vm.SelectedRibbonTab = 1;                                          // Series
+        var (window, view) = Show(vm);
+        try
+        {
+            var picker = view.GetVisualDescendants().OfType<SeriesPicker>().Single();
+            var button = picker.FindControl<Button>("PickerButton")!;
+            vm.ToggleSeriesExpandedCommand.Execute(vm.ActiveSeriesItem);
+            vm.ActivePane.ShowSlice(2, notify: false);
+            button.Flyout!.ShowAt(button);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var surface = (Control)((Flyout)button.Flyout).Content!;
+            var rows = surface.GetVisualDescendants().OfType<ListBoxItem>().ToList();
+            Assert.Equal(vm.PickerRows.Count, rows.Count);
+            var edges = surface.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>()
+                .Where(r => r.Classes.Contains("PickerCurrentEdge")).ToList();
+            Assert.Single(edges, e => e.IsVisible);
+            var checks = surface.GetVisualDescendants().OfType<Lucide.Avalonia.LucideIcon>()
+                .Where(i => i.Kind == Lucide.Avalonia.LucideIconKind.Check).ToList();
+            Assert.Equal(vm.ActiveSeriesItem!.Series.FrameCount, checks.Count);
+            var shown = Assert.Single(checks, c => c.IsVisible);
+            Assert.Equal(2, ((SliceRow)shown.DataContext!).Index);
+            button.Flyout.Hide();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_active_series_follows_the_active_pane()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.ActivePane = vm.Panes[1];
+        Assert.Same(vm.Series.Single(s => s.Title == "CT · B"), vm.ActiveSeriesItem);
+        Assert.Contains(nameof(DicomViewerViewModel.ActiveSeriesItem), raised);
     }
 
     [AvaloniaFact]

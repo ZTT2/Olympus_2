@@ -46,7 +46,7 @@ public partial class DicomViewerView : UserControl
     /// <summary>After a tool is chosen, the active pane takes focus, so arrows, the wheel and 1–6 work without another click.</summary>
     private void OnToolTapped(object? sender, TappedEventArgs e) => FocusActivePane();
 
-    private void FocusActivePane()
+    internal void FocusActivePane()
     {
         if (Vm is not { } vm) return;
         this.GetVisualDescendants().OfType<DicomImageCanvas>().FirstOrDefault(c => ReferenceEquals(c.Pane, vm.ActivePane))?.Focus();

@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Controls.SeriesPicker">
+
+    <!-- Series picker: shows the active pane's series; the dropdown lists every imported series, and the slices of an
+         expanded one, in one flat virtualised list (a list per series would create every slice row at once). -->
+    <Button x:Name="PickerButton" Classes="Outline" Width="260" Height="48" Padding="4"
+            HorizontalContentAlignment="Stretch" ToolTip.Tip="Choose the series, or one of its slices, for the active pane">
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                <Border Classes="DropdownSurface" Width="380" MaxHeight="480">
+                    <ListBox x:Name="PickerList" ItemsSource="{Binding PickerRows}" Background="Transparent">
+                        <ListBox.DataTemplates>
+                            <DataTemplate DataType="vm:SeriesRow">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Background="Transparent"
+                                      Tapped="OnSeriesRowTapped">
+                                    <!-- Accent left edge: the series in the active pane -->
+                                    <Rectangle Classes="PickerCurrentEdge">
+                                        <Rectangle.IsVisible>
+                                            <MultiBinding Converter="{x:Static controls:SeriesPicker.PairsEqual}">
+                                                <Binding Path="Item" />
+                                                <Binding Path="$parent[ListBox].((vm:DicomViewerViewModel)DataContext).ActiveSeriesItem" />
+                                            </MultiBinding>
+                                        </Rectangle.IsVisible>
+                                    </Rectangle>
+                                    <ContentControl Grid.Column="1" Content="{Binding Item}" ContentTemplate="{DynamicResource ImportedSeriesRowTemplate}" />
+                                    <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                            ToolTip.Tip="Show or hide the slices of this series" Click="OnExpandClick">
+                                        <Panel>
+                                            <LucideIcon Kind="ChevronRight" IsVisible="{Binding !Item.IsExpanded}" />
+                                            <LucideIcon Kind="ChevronDown" IsVisible="{Binding Item.IsExpanded}" />
+                                        </Panel>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                            <DataTemplate DataType="vm:SliceRow">
+                                <Grid Classes="PickerSliceRow" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Background="Transparent"
+                                      Tapped="OnSliceRowTapped">
+                                    <Panel Width="{DynamicResource IconSizeSm}">
+                                        <!-- The slice shown in the active pane -->
+                                        <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource AccentColor}">
+                                            <LucideIcon.IsVisible>
+                                                <MultiBinding Converter="{x:Static controls:SeriesPicker.PairsEqual}">
+                                                    <Binding Path="Item" />
+                                                    <Binding Path="$parent[ListBox].((vm:DicomViewerViewModel)DataContext).ActiveSeriesItem" />
+                                                    <Binding Path="Index" />
+                                                    <Binding Path="$parent[ListBox].((vm:DicomViewerViewModel)DataContext).ActivePane.SliceIndex" />
+                                                </MultiBinding>
+                                            </LucideIcon.IsVisible>
+                                        </LucideIcon>
+                                    </Panel>
+                                    <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Label}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.DataTemplates>
+                    </ListBox>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+        <Grid ColumnDefinitions="40,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Border Width="40" Height="40" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
+                <Image Source="{Binding ActiveSeriesItem.Thumbnail}" Stretch="Uniform" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding ActiveSeriesItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="ItemTitle" Text="{Binding ActiveSeriesItem.Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="Hint" Text="{Binding ActiveSeriesItem.Detail}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="No series loaded"
+                       IsVisible="{Binding ActiveSeriesItem, Converter={x:Static ObjectConverters.IsNull}}" />
+            <LucideIcon Grid.Column="2" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+        </Grid>
+    </Button>
+</UserControl>
