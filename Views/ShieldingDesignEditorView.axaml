@@ -532,11 +532,11 @@
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedLeft">
                                         <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
-                                            <ItemsControl Width="390" Margin="2"
+                                            <ItemsControl Width="390" Margin="4"
                                                           ItemsSource="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SymbolGroups}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:SymbolMenuGroup">
-                                                        <StackPanel Spacing="2">
+                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                             <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
                                                             <ItemsControl ItemsSource="{Binding Items}">
                                                                 <ItemsControl.ItemsPanel>
@@ -628,7 +628,7 @@
                                             </UniformGrid>
                                             <TextBox shadUi:ControlAssist.Label="Custom size (m)" IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
                                                      Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridSize}" />
-                                            <StackPanel Spacing="2">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                 <Grid ColumnDefinitions="*,Auto">
                                                     <TextBlock Classes="FieldLabel" Text="Grid opacity" />
                                                     <TextBlock Grid.Column="1" Classes="Hint"

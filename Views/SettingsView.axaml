@@ -21,7 +21,7 @@
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="Appearance" />
                             </Border>
-                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                 <ComboBox HorizontalAlignment="Left" Width="420"
                                           shadUi:ControlAssist.Label="Theme"
                                           ItemsSource="{Binding ThemeOptions}"
@@ -41,7 +41,7 @@
                                                Text="{Binding CurrentScaleText}" />
                                 </Grid>
                             </Border>
-                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}">
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
                                 <ComboBox HorizontalAlignment="Left" Width="420"
                                           shadUi:ControlAssist.Label="UI scale"
                                           ItemsSource="{Binding ScaleModes}"
@@ -98,7 +98,7 @@
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="About Olympus" />
                             </Border>
-                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
                                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
                                     <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Version" />
@@ -135,7 +135,7 @@
                                                Text="{Binding AccessLevelName}" />
                                 </Grid>
                             </Border>
-                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}"
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}"
                                         IsEnabled="{Binding HasAccount}">
                                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"
                                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
@@ -179,9 +179,9 @@
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="Password" />
                             </Border>
-                            <StackPanel Grid.Row="1" Margin="20" Spacing="{DynamicResource SpaceLg}"
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}"
                                         IsEnabled="{Binding HasAccount}">
-                                <Border Classes="PhotoFrame" Padding="14,10"
+                                <Border Classes="PhotoFrame" Padding="12,8"
                                         IsVisible="{Binding PasswordChangeRequired}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <LucideIcon Kind="TriangleAlert" Size="18" VerticalAlignment="Center"

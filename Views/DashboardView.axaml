@@ -378,7 +378,7 @@
                                             <Grid>
                                                 <TextBlock Classes="DayNumber" Text="{Binding DayNumber}" VerticalAlignment="Center" />
                                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
-                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"
                                                             IsVisible="{Binding HasTasks}">
                                                     <Ellipse Classes="TaskDot" />
                                                     <Ellipse Classes="TaskDot" IsVisible="{Binding HasManyTasks}" />
@@ -503,7 +503,7 @@
                                 <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="12,8"
                                         Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                        <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,4,0,0" />
                                         <TextBlock Grid.Column="1" Classes="Meta" TextWrapping="Wrap" Text="{Binding SelectedTask.Notes}" />
                                     </Grid>
                                 </Border>

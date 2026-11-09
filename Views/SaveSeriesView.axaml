@@ -75,7 +75,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:SaveSeriesRow">
-                                <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,6">
+                                <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,8">
                                     <Grid ColumnDefinitions="Auto,2*,3*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding Include}" ToolTip.Tip="Save this series" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -88,7 +88,7 @@
                                                          ItemsSource="{Binding $parent[UserControl].((vm:SaveSeriesViewModel)DataContext).ScanSettingOptions}" />
                                         <CheckBox Grid.Column="3" VerticalAlignment="Center" Content="Mark as baseline" IsChecked="{Binding MarkBaseline}"
                                                   IsVisible="{Binding !$parent[UserControl].((vm:SaveSeriesViewModel)DataContext).IsArtifactRecord}" />
-                                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                                             <Button Classes="Outline" Content="Black out…" IsVisible="{Binding NeedsBlackout}"
                                                     IsEnabled="{Binding $parent[UserControl].((vm:SaveSeriesViewModel)DataContext).CanBlackOut}"
                                                     Command="{Binding $parent[UserControl].((vm:SaveSeriesViewModel)DataContext).BlackOutCommand}"
