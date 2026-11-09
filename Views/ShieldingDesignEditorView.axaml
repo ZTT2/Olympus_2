@@ -417,8 +417,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource ErrorColor}"
+                                <TextBlock Classes="ErrorText"
                                            IsVisible="{Binding HasCalculationStatus}"
                                            Text="{Binding CalculationStatus}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -694,7 +693,7 @@
                                                  PlaceholderText="e.g. 3.5 m, 350 cm, 12' 6&quot;"
                                                  Text="{Binding ScaleRealDistanceText}" />
                                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ScalePreviewDisplay}" />
-                                        <TextBlock Classes="Hint" Foreground="{DynamicResource ErrorColor}" TextWrapping="Wrap"
+                                        <TextBlock Classes="ErrorText"
                                                    IsVisible="{Binding HasScaleMessage}" Text="{Binding ScaleMessage}" />
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                             <Button Classes="Primary" Content="Apply" Command="{Binding ApplyScaleCommand}" IsDefault="True" />
@@ -1078,11 +1077,7 @@
 
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           Foreground="{DynamicResource ErrorColor}"
+                <TextBlock Classes="ErrorText" Grid.Column="0"
                            IsVisible="{Binding HasValidationMessage}"
                            Text="{Binding ValidationMessage}" />
                 <SelectableTextBlock Grid.Column="0"
