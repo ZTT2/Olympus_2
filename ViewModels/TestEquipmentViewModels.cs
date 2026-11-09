@@ -79,11 +79,14 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithTextColumn("Status", row => row.StatusText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection.SelectedItem?.Instrument;
 
+        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
+
         CanEdit = HomeViewModel.CanOpenPhysicistApplications;
         Refresh();
     }
 
     public ObservableCollection<TestInstrument> Items { get; } = new();
+    public bool HasNoItems => Items.Count == 0;
     public ObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
     public HierarchicalTreeDataGridSource<TestEquipmentTreeRow> Source { get; }
 
