@@ -280,7 +280,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
                 Sessions.Add(SessionOptionFor(own));
 
             foreach (var issue in TestIssues.Get(unitId).Where(i => i.IsOpen))
-                Issues.Add(new IssueOption(issue.Id, $"{issue.TestName} · opened {issue.OpenedDate.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}"));
+                Issues.Add(new IssueOption(issue.Id, $"{issue.TestName} · opened {issue.OpenedDate.ToIsoDay()}"));
         }
         SelectedSession = NoSession;
         SelectedIssue = NoIssue;

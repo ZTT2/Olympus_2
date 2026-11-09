@@ -171,7 +171,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not show {FilePath}: {e}");
+            LogService.Error($"Could not show {FilePath}", e);
             Message = $"The {KindText.ToLowerInvariant()} could not be shown: {e.Message}";
         }
         finally
@@ -201,7 +201,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not render page {PageNumber} of {FilePath}: {e}");
+            LogService.Error($"Could not render page {PageNumber} of {FilePath}", e);
             Message = $"Page {PageNumber} could not be shown: {e.Message}";
         }
     }
@@ -268,7 +268,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         try { File.Delete(FilePath); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine($"[Olympus] Could not remove temporary report {FilePath}: {e.Message}");
+            LogService.Error($"Could not remove temporary report {FilePath}", e);
         }
     }
 }
