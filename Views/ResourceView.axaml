@@ -67,6 +67,7 @@
                                                 <TextBox.InnerRightContent>
                                                     <PathIcon Data="{x:Static shadUi:Icons.Search}"
                                                               Opacity="0.6" Width="14" Margin="0,0,12,0" />
+                                                    <LucideIcon Classes="FilterIcon" Kind="Search" Margin="0,0,10,0" />
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
                                             <ComboBox Grid.Column="1" MinWidth="190"
@@ -148,7 +149,7 @@
 
                                 <!-- Reference model details: Basic Details, Performance Averages (read-only)
                                      and, for CT, Default Manufacturer Protocols -->
-                                <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="20,16,20,0"
+                                <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}"
                                       IsVisible="{Binding IsModelsView}">
                                     <StackPanel Grid.Row="0" Spacing="4" IsVisible="{Binding HasSelectedModel}">
                                         <TextBlock Classes="GroupLabel" Text="{Binding ModelHeader}" />
@@ -157,7 +158,7 @@
                                                    Text="{Binding SelectedModel.UnitType, TargetNullValue='Unit type not set'}" />
                                     </StackPanel>
 
-                                    <TabControl Grid.Row="1" Margin="0,8,0,0" IsVisible="{Binding HasSelectedModel}"
+                                    <TabControl Grid.Row="1" Classes="SubTabs" Margin="0,8,0,0" IsVisible="{Binding HasSelectedModel}"
                                                 SelectedIndex="{Binding DetailsTabIndex}">
                                         <TabItem Header="Basic Details">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -176,9 +177,9 @@
                                                                     <ItemsControl ItemsSource="{Binding Rows}">
                                                                         <ItemsControl.ItemTemplate>
                                                                             <DataTemplate x:DataType="vm:DetailRow">
-                                                                                <Grid Classes="DetailRow" ColumnDefinitions="300,*"
+                                                                                <Grid Classes="DetailRow" ColumnDefinitions="Auto,*"
                                                                                       ColumnSpacing="{DynamicResource SpaceLg}">
-                                                                                    <TextBlock Grid.Column="0" Classes="FieldLabel"
+                                                                                    <TextBlock Grid.Column="0" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}"
                                                                                                TextWrapping="Wrap" Text="{Binding Label}" />
                                                                                     <TextBlock Grid.Column="1" Classes="FieldValue"
                                                                                                Classes.Empty="{Binding IsEmpty}"
@@ -234,24 +235,29 @@
                                             <Grid ColumnDefinitions="300,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
                                                   ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                                                 <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Type" />
+                                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="6">
+                                                <TextBlock Grid.Row="0" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Type" />
                                                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
                                                            Text="{Binding SelectedResource.SubType}" />
-                                                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Publisher" />
+                                                <TextBlock Grid.Row="1" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Publisher" />
                                                 <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
                                                            Text="{Binding SelectedResource.Publisher, TargetNullValue='—'}" />
-                                                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Year" />
+                                                <TextBlock Grid.Row="2" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Year" />
                                                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
                                                            Text="{Binding SelectedResource.Year, TargetNullValue='—'}" />
                                                 <TextBlock Grid.Row="3" Classes="FieldLabel" Text="File" />
                                                 <StackPanel Grid.Row="3" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Grid.Row="3" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="File" />
+                                                <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
                                                     <TextBlock Classes="FieldValue" TextWrapping="Wrap"
                                                                Text="{Binding SelectedResource.FileName}" />
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FileStatus}" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Web address" />
+                                                <TextBlock Grid.Row="4" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Web address" />
                                                 <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
                                                            Text="{Binding SelectedResource.Url, TargetNullValue='—'}" />
-                                                <TextBlock Grid.Row="5" Classes="FieldLabel" Text="Added" />
+                                                <TextBlock Grid.Row="5" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="Added" />
                                                 <TextBlock Grid.Row="5" Grid.Column="1" Classes="FieldValue"
                                                            Text="{Binding SelectedResource.AddedDisplay}" />
                                             </Grid>

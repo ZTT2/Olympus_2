@@ -12,10 +12,6 @@ namespace Olympus_2.Controls;
 // Measurement tools (left button) and annotation drawing for the DICOM image canvas.
 public partial class DicomImageCanvas
 {
-    private static readonly IPen OverlayPen = new Pen(new SolidColorBrush(Color.FromRgb(0xFF, 0xD4, 0x00)), 1.5);
-    private static readonly IPen HighlightPen = new Pen(new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)), 2);
-    private static readonly IBrush LabelBackground = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0));
-
     private Annotation? _moving;
     private PixelPoint _lastImagePoint;
     private bool _drawingShape;
@@ -96,14 +92,18 @@ public partial class DicomImageCanvas
         foreach (var a in pane.Annotations)
         foreach (var primitive in OverlayLayout.Build(a))
         {
-            var pen = primitive.Highlighted ? HighlightPen : OverlayPen;
+            var pen = primitive.Highlighted ? OverlayPalette.Selection : OverlayPalette.Measurement;
+            var under = primitive.Highlighted ? OverlayPalette.SelectionUnderStroke : OverlayPalette.MeasurementUnderStroke;
             switch (primitive)
             {
                 case OverlayLine l:
+                    context.DrawLine(under, ImageToScreen(l.A), ImageToScreen(l.B));
                     context.DrawLine(pen, ImageToScreen(l.A), ImageToScreen(l.B));
                     break;
                 case OverlayEllipse el:
-                    context.DrawEllipse(null, pen, new Rect(ImageToScreen(el.TopLeft), ImageToScreen(el.BottomRight)));
+                    var ellipse = new Rect(ImageToScreen(el.TopLeft), ImageToScreen(el.BottomRight));
+                    context.DrawEllipse(null, under, ellipse);
+                    context.DrawEllipse(null, pen, ellipse);
                     break;
                 case OverlayPolygon poly when poly.Points.Count > 1:
                     var geometry = new StreamGeometry();
@@ -113,12 +113,13 @@ public partial class DicomImageCanvas
                         for (var i = 1; i < poly.Points.Count; i++) g.LineTo(ImageToScreen(poly.Points[i]));
                         g.EndFigure(poly.Closed);
                     }
+                    context.DrawGeometry(null, under, geometry);
                     context.DrawGeometry(null, pen, geometry);
                     break;
                 case OverlayText t:
                     var text = new FormattedText(t.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 12, pen.Brush);
                     var at = ImageToScreen(t.Anchor) + new Point(4, 0);
-                    context.FillRectangle(LabelBackground, new Rect(at.X - 2, at.Y - 1, text.Width + 4, text.Height + 2), 3);
+                    context.FillRectangle(OverlayPalette.LabelBackground, new Rect(at.X - 2, at.Y - 1, text.Width + 4, text.Height + 2), 3);
                     context.DrawText(text, at);
                     break;
             }

@@ -13,10 +13,10 @@
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
-    <Grid ColumnDefinitions="Auto,*,360" ColumnSpacing="{DynamicResource SpaceMd}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
 
         <!-- Series list (not in a viewer window for saved series) -->
-        <Border Grid.Column="0" Classes="Panel" Width="300" IsVisible="{Binding !IsHosted}">
+        <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding !IsHosted}">
             <Grid RowDefinitions="Auto,Auto,*,Auto">
                 <Border Grid.Row="0" Classes="PanelHeader">
                     <Grid ColumnDefinitions="*,Auto">
@@ -52,9 +52,17 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
+                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
                                     <TextBlock Classes="Secondary" Text="{Binding Detail}" />
                                     <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="Hint" Foreground="OrangeRed" Text="Sorted by instance number" IsVisible="{Binding HasWarnings}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
+                                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                                        <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="Sorted by instance number" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
@@ -97,6 +105,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                     <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,4" />
+                    <Rectangle Classes="VDivider" Margin="4,2" />
                     <ItemsControl ItemsSource="{Binding ActivePane.Presets}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -118,18 +127,23 @@
                         <LucideIcon Kind="Maximize" />
                     </Button>
                     <Button Classes="Outline IconButton" ToolTip.Tip="Play or stop cine (Space)" Command="{Binding ToggleCineCommand}">
-                        <LucideIcon Kind="Play" />
+                        <Panel>
+                            <LucideIcon Kind="Play" IsVisible="{Binding !ActivePane.IsPlaying}" />
+                            <LucideIcon Kind="Square" IsVisible="{Binding ActivePane.IsPlaying}" />
+                        </Panel>
                     </Button>
                     <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,4" />
+                    <Rectangle Classes="VDivider" Margin="4,2" />
                     <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Panes" />
-                    <Button Classes="Outline" Content="1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
-                    <Button Classes="Outline" Content="2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
-                    <Button Classes="Outline" Content="4" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
+                    <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout1}" Content="1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
+                    <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout2}" Content="2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
+                    <Button Classes="Outline Segment" Classes.Active="{Binding IsLayout4}" Content="4" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
                     <CheckBox VerticalAlignment="Center" Content="Sync slices" IsChecked="{Binding SyncSlices}"
                               ToolTip.Tip="Panes follow each other by slice position; new ROIs are copied to the other panes with the difference" />
                     <CheckBox VerticalAlignment="Center" Content="Sync W/L" IsChecked="{Binding SyncWindow}" />
                     <CheckBox VerticalAlignment="Center" Content="Sync zoom" IsChecked="{Binding SyncZoom}" />
                     <Border Width="1" Background="{DynamicResource BorderColor}" Margin="4,4" />
+                    <Rectangle Classes="VDivider" Margin="4,2" />
                     <Button Classes="Outline" ToolTip.Tip="Save the active pane's series, anonymised, to a unit's image library" Command="{Binding SaveToUnitCommand}"
                             IsVisible="{Binding !IsHosted}">
                         <StackPanel Classes="ButtonContent">
@@ -152,7 +166,12 @@
                                 <TextBlock Text="Mark as key image" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="★ Key image" IsVisible="{Binding ActivePane.IsKeyImage}" />
+                        <Border Classes="StatusBadge Accent" IsVisible="{Binding ActivePane.IsKeyImage}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="Star" />
+                                <TextBlock Text="Key image" />
+                            </StackPanel>
+                        </Border>
                         <Button Classes="Outline" Command="{Binding MarkAsBaselineCommand}" IsVisible="{Binding CanEdit}"
                                 ToolTip.Tip="Make this series the baseline for its unit and scan setting (the previous one is kept in the history)">
                             <StackPanel Classes="ButtonContent">
@@ -186,7 +205,7 @@
         </Grid>
 
         <!-- Measurements, header, profile -->
-        <Border Grid.Column="2" Classes="Panel">
+        <Border Grid.Column="2" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
             <TabControl x:Name="SideTabs">
                 <TabItem Header="Measurements">
                     <Grid RowDefinitions="*,Auto">

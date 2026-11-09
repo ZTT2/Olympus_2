@@ -9,6 +9,7 @@
         x:DataType="vm:DicomViewerViewModel"
         Title="{Binding HostTitle}"
         Background="{DynamicResource WindowBackgroundColor}"
+        MinWidth="720" MinHeight="480"
         WindowStartupLocation="CenterOwner">
     <views:DicomViewerView Margin="16" />
 </Window>
