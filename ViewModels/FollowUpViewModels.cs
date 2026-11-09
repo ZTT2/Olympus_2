@@ -1,15 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Templates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Controls;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing;
@@ -36,8 +35,8 @@ public sealed class IssueRow
     public Units? Unit { get; }
     public string? SiteName { get; }
     public string UnitText => Unit is null ? "(deleted unit)" : $"{ExportService.UnitLabel(Unit)} · {Unit.Modality}";
-    public string Opened => Issue.OpenedDate.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    public string Notified => Issue.NotifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+    public string Opened => Issue.OpenedDate.ToLocalTime().ToIsoDay();
+    public string Notified => Issue.NotifiedDate?.ToIsoDay() ?? "—";
     public bool IsCritical => Issue.Severity == TestIssues.Critical;
     public bool IsMajor => Issue.Severity == TestIssues.Major;
     public bool IsMinor => !IsCritical && !IsMajor;
@@ -56,6 +55,8 @@ public partial class FollowUpsViewModel : PageViewModel
 {
     [ObservableProperty] private ToastManager _toast;
 
+    protected override ToastManager? Toasts => Toast;
+
     public FollowUpsViewModel()
     {
         Toast = new ToastManager();
@@ -69,18 +70,18 @@ public partial class FollowUpsViewModel : PageViewModel
                 CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
             });
         var source = new FlatTreeDataGridSource<IssueRow>(Items)
-            .WithTextColumn("Site", r => r.SiteName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Unit", r => r.UnitText, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Failed test", r => r.Issue.TestName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Site", r => r.SiteName)
+            .WithReadOnlyText("Unit", r => r.UnitText)
+            .WithReadOnlyText("Failed test", r => r.Issue.TestName)
             .WithTemplateColumn<IssueRow>("Severity", new FuncDataTemplate<IssueRow>((row, _) => SeverityCell(row)))
-            .WithTextColumn("Opened", r => r.Opened, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Opened", r => r.Opened)
             .WithTextColumn("Days", r => r.DaysOpen, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Site told", r => r.Notified, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Responsible", r => r.Issue.Responsible, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Site told", r => r.Notified)
+            .WithReadOnlyText("Responsible", r => r.Issue.Responsible)
             ;
         source.Columns.Add(statusColumn);
         Source = source
-            .WithTextColumn("Images", r => r.ArtifactCount, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithReadOnlyText("Images", r => r.ArtifactCount);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
         Refresh();
     }
@@ -91,7 +92,7 @@ public partial class FollowUpsViewModel : PageViewModel
     /// <summary>Every loaded follow-up; <see cref="Items"/> holds the ones that match the filter.</summary>
     private List<IssueRow> _all = new();
 
-    public ObservableCollection<IssueRow> Items { get; } = new();
+    public BulkObservableCollection<IssueRow> Items { get; } = new();
 
     /// <summary>No follow-ups loaded at all (drives the empty state).</summary>
     public bool HasNoItems => _all.Count == 0;
@@ -138,7 +139,7 @@ public partial class FollowUpsViewModel : PageViewModel
         ValidationMessage = null;
         Severity = value?.Issue.Severity ?? TestIssues.Major;
         Responsible = value?.Issue.Responsible;
-        NotifiedText = value?.Issue.NotifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        NotifiedText = value?.Issue.NotifiedDate?.ToIsoDay();
         Resolution = value?.Issue.Resolution;
         LoadArtifacts();
     }
@@ -146,32 +147,31 @@ public partial class FollowUpsViewModel : PageViewModel
     [RelayCommand]
     public void Refresh()
     {
-        var keep = Selected?.Issue.Id;
-        var loaded = new List<IssueRow>();
-        try
+        var showResolved = ShowResolved;   // what the load is for: captured, so Retry reloads the same list
+        _ = Loading.Run("the follow-ups", () =>
         {
             var units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
             var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
-            var issues = TestIssues.Get(includeResolved: ShowResolved);
-            var artifacts = ArtifactCounts(issues.Select(i => i.UnitId));
-            foreach (var issue in issues)
-            {
-                units.TryGetValue(issue.UnitId, out var unit);
-                var site = unit?.SiteID is { } sid && sites.TryGetValue(sid, out var n) ? n : null;
-                loaded.Add(new IssueRow(issue, unit, site, artifacts.GetValueOrDefault(issue.Id)));
-            }
-        }
-        catch (Exception e)
+            var issues = TestIssues.Get(includeResolved: showResolved);
+            return (Issues: issues, Units: units, Sites: sites, Artifacts: ArtifactCounts(issues.Select(i => i.UnitId)));
+        }, data =>
         {
-            Notify($"Could not load the follow-ups: {e.Message}", false);
-        }
+            var keep = Selected?.Issue.Id;   // read here, not captured: Retry runs this again later
+            var loaded = new List<IssueRow>();
+            foreach (var issue in data.Issues)
+            {
+                data.Units.TryGetValue(issue.UnitId, out var unit);
+                var site = unit?.SiteID is { } sid && data.Sites.TryGetValue(sid, out var n) ? n : null;
+                loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id)));
+            }
 
-        _all = loaded;
-        var open = _all.Count(i => i.Issue.IsOpen);
-        var critical = _all.Count(i => i.Issue.IsOpen && i.Issue.Severity == TestIssues.Critical);
-        var untold = _all.Count(i => i.Issue.IsOpen && i.Issue.NotifiedDate is null);
-        Summary = $"{open} open · {critical} critical · {untold} not yet reported to the site";
-        ApplyFilter(keep);
+            _all = loaded;
+            var open = _all.Count(i => i.Issue.IsOpen);
+            var critical = _all.Count(i => i.Issue.IsOpen && i.Issue.Severity == TestIssues.Critical);
+            var untold = _all.Count(i => i.Issue.IsOpen && i.Issue.NotifiedDate is null);
+            Summary = $"{open} open · {critical} critical · {untold} not yet reported to the site";
+            ApplyFilter(keep);
+        });
     }
 
     private void ApplyFilter() => ApplyFilter(Selected?.Issue.Id);
@@ -180,10 +180,7 @@ public partial class FollowUpsViewModel : PageViewModel
     private void ApplyFilter(int? keep)
     {
         var text = FilterText.Trim();
-        Items.Clear();
-        foreach (var row in _all)
-            if (text.Length == 0 || Matches(row, text))
-                Items.Add(row);
+        Items.ReplaceAll(_all.Where(row => text.Length == 0 || Matches(row, text)));
 
         Selected = null;
         for (var i = 0; i < Source.Rows.Count; i++)
@@ -215,23 +212,17 @@ public partial class FollowUpsViewModel : PageViewModel
             return;
         }
 
-        try
-        {
-            TestIssues.Update(row.Issue.Id, Severity, Responsible, notified);
-            Notify("Follow-up saved");
-            Refresh();
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {
-            ValidationMessage = e.Message;
-        }
+        ValidationMessage = Attempt(() => TestIssues.Update(row.Issue.Id, Severity, Responsible, notified), "Could not save the follow-up.");
+        if (ValidationMessage is not null) return;
+        NotifyUser("Follow-ups", "Follow-up saved");
+        Refresh();
     }
 
     /// <summary>"Told the site today": the most common update, in one click.</summary>
     [RelayCommand]
     private void NotifiedToday()
     {
-        NotifiedText = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        NotifiedText = DateTime.Today.ToIsoDay();
         SaveDetails();
     }
 
@@ -252,25 +243,15 @@ public partial class FollowUpsViewModel : PageViewModel
             return;
         }
 
-        try
+        ValidationMessage = Attempt(() =>
         {
             // Resolve saves the details too, so nothing typed above is lost.
             TestIssues.Update(row.Issue.Id, Severity, Responsible, notified);
             TestIssues.Resolve(row.Issue.Id, Resolution, DateTime.UtcNow);
-            Notify("Follow-up resolved");
-            Refresh();
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {
-            ValidationMessage = e.Message;
-        }
-    }
-
-    private void Notify(string message, bool success = true)
-    {
-        var toast = Toast.CreateToast("Follow-ups").WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
+        }, "Could not resolve the follow-up.");
+        if (ValidationMessage is not null) return;
+        NotifyUser("Follow-ups", "Follow-up resolved");
+        Refresh();
     }
 }
 
@@ -283,19 +264,11 @@ public partial class AuditLogViewModel : ViewModelBase
     public AuditLogViewModel(DialogManager dialog)
     {
         _dialog = dialog;
-        try
-        {
-            _all = AuditTrail.Recent(2000);
-        }
-        catch (SqliteException e)
-        {
-            Message = $"Could not read the audit trail: {e.Message}";
-        }
-
+        Message = Attempt(() => _all = AuditTrail.Recent(2000), "Could not read the audit trail.");
         ApplyFilter();
     }
 
-    public ObservableCollection<AuditEntry> Entries { get; } = new();
+    public BulkObservableCollection<AuditEntry> Entries { get; } = new();
     public bool HasNoEntries => Entries.Count == 0;
 
     [ObservableProperty] private string? _filterText;
@@ -307,13 +280,12 @@ public partial class AuditLogViewModel : ViewModelBase
 
     private void ApplyFilter()
     {
-        Entries.Clear();
         var words = (FilterText ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        foreach (var e in _all)
+        Entries.ReplaceAll(_all.Where(e =>
         {
             var text = $"{e.UserName} {e.Entity} {e.EntityId} {e.Action} {e.Field} {e.OldValue} {e.NewValue}";
-            if (words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase))) Entries.Add(e);
-        }
+            return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
+        }));
 
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(HasNoEntries));
