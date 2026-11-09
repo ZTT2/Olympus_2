@@ -135,17 +135,21 @@ public class LoadStateTests
         var state = new LoadState();
         state.Run<int>("a", () => throw new InvalidOperationException("a failed"), _ => { });
         state.Run<int>("b", () => throw new InvalidOperationException("b failed"), _ => { });
-        state.Run<int>("c", () => throw new InvalidOperationException("c failed"), _ => { });
+        state.Run("a", () => 1, _ => { });   // frees a's slot in a dictionary
+        state.Run<int>("c", () => throw new InvalidOperationException("c failed"), _ => { });   // c reuses it, so it enumerates before b
+        Assert.Equal("c failed", state.Error);
+
+        // d fails and succeeds while b and c are still failing: the message is recomputed from the failures that remain.
+        state.Run<int>("d", () => throw new InvalidOperationException("d failed"), _ => { });
+        state.Run("d", () => 1, _ => { });
         Assert.Equal("c failed", state.Error);
 
         state.Run("b", () => 1, _ => { });
         Assert.Equal("c failed", state.Error);
 
         state.Run("c", () => 1, _ => { });
-        Assert.Equal("a failed", state.Error);
-
-        state.Run("a", () => 1, _ => { });
         Assert.Null(state.Error);
+        Assert.False(state.HasError);
     }
 
     [AvaloniaFact]
@@ -273,7 +277,24 @@ public class LoadStateTests
         Assert.NotNull(account);
         Assert.Null(GlobalConfig.currentUser);
 
-        UserAuthentication.CompleteSignIn(account!);
+        Assert.True(UserAuthentication.CompleteSignIn(account!));
         Assert.Equal(account!.UserId, GlobalConfig.currentUser?.UserId);
+    }
+
+    [AvaloniaFact]
+    public void Sign_in_fails_cleanly_when_the_sign_in_cannot_be_recorded()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        Db.Execute("CREATE TRIGGER block_users BEFORE UPDATE ON Users BEGIN SELECT RAISE(ABORT, 'blocked'); END");
+
+        // The password check alone succeeds under the trigger, so no re-hash UPDATE fires: only the last sign-in one is blocked.
+        Assert.Equal(SignInResult.Succeeded, UserAuthentication.CheckPassword("Admin", "Admin", out _));
+
+        var result = UserAuthentication.SignIn("Admin", "Admin", out var account);
+
+        Assert.Equal(SignInResult.Failed, result);
+        Assert.Null(account);
+        Assert.Null(GlobalConfig.currentUser);
     }
 }

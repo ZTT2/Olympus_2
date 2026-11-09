@@ -187,7 +187,8 @@ public partial class MainViewModel : PageViewModel
             if (loginPage is not null) loginPage.IsCheckingPassword = false;
         }
 
-        if (result == SignInResult.Succeeded) UserAuthentication.CompleteSignIn(account!);
+        if (result == SignInResult.Succeeded && !UserAuthentication.CompleteSignIn(account!))
+            result = SignInResult.Failed;
 
         switch (result)
         {
