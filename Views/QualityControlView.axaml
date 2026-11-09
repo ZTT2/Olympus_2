@@ -18,6 +18,8 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
+    <DockPanel>
+    <controls:LoadErrorBanner DockPanel.Dock="Top" Margin="{DynamicResource SectionGap}" DataContext="{Binding Loading}" />
     <Grid>
         <Grid ColumnDefinitions="2*,4*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
 
@@ -235,4 +237,5 @@
         <shadUi:DialogHost Manager="{Binding Dialog}" />
         <shadUi:ToastHost Manager="{Binding Toast}" />
     </Grid>
+    </DockPanel>
 </UserControl>

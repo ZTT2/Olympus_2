@@ -145,4 +145,82 @@ public class QualityControlListTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    private static void Rename(TestDatabase db, string from, string to)
+    {
+        using var connection = db.Open();
+        Db.Execute(connection, $"ALTER TABLE {from} RENAME TO {to}");
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            SignIn(AccessLevels.Physicist);
+            var page = new QualityControlViewModel();
+            Assert.Equal(site.SiteID, page.SelectedSite?.SiteID);
+            Assert.Single(page.Units);
+            Assert.False(page.Loading.HasError);
+
+            Rename(db, "QcChecks", "QcChecks_x");
+            page.LoadUnitsCommand.Execute(null);
+
+            Assert.Single(page.Units);
+            Assert.True(page.Loading.HasError);
+
+            Rename(db, "QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Single(page.Units);
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_clears_the_units_when_another_site_fails_to_load()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (first, _) = db.AddSiteAndUnit();
+            EquipmentManager.AddSite(new Sites
+            {
+                Name = "Second Clinic", FacilityName = "Second Health", AddressLine1 = "2 Main St", City = "Anchorage",
+                State = "Alaska", ZIP = "99501", Shortcode = "SC"
+            });
+            var second = EquipmentManager.GetSites().Single(s => s.Name == "Second Clinic");
+            EquipmentManager.AddUnit(new Units
+            {
+                SiteID = second.SiteID, Modality = Modalities.XRayRoom, Make = "Siemens", Model = "Ysio",
+                SerialNumber = "SN-2", Room = "4", Department = "Radiology"
+            });
+            SignIn(AccessLevels.Physicist);
+            var page = new QualityControlViewModel();
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == first.SiteID);
+            Assert.Single(page.Units);
+
+            Rename(db, "QcChecks", "QcChecks_x");
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == second.SiteID);
+
+            Assert.Empty(page.Units);
+            Assert.True(page.Loading.HasError);
+
+            Rename(db, "QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Single(page.Units);
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

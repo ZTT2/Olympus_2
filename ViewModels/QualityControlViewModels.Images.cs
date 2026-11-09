@@ -52,6 +52,6 @@ public partial class QualityControlViewModel
     {
         if (!CanEdit) return Task.CompletedTask;
         var context = new SaveSeriesContext(row.Record.UnitId, null, SeriesKinds.Test, QcRecordId: row.Record.Id);
-        return ImageSeriesPicker.AddAsync(Dialog, context, folder, _ => LoadHistory(), (_, message, success) => Notify(message, success));
+        return ImageSeriesPicker.AddAsync(Dialog, context, folder, _ => LoadHistory(), (_, message, success) => NotifyUser("QC", message, success));
     }
 }
