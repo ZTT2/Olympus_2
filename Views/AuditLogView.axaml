@@ -23,15 +23,28 @@
                 </shadUi:CardDescription>
             </StackPanel>
         </shadUi:Card.Header>
-        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0" Height="500">
-            <TextBox Grid.Row="0" PlaceholderText="Filter by user, record, field or value" Text="{Binding FilterText}" />
+        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0" MaxHeight="500">
+            <TextBox Grid.Row="0" PlaceholderText="Filter by user, record, field or value" Text="{Binding FilterText}">
+                <TextBox.InnerRightContent>
+                    <PathIcon Data="{x:Static shadUi:Icons.Search}"
+                              Opacity="0.6" Width="14" Margin="0,0,10,0" />
+                </TextBox.InnerRightContent>
+            </TextBox>
             <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding CountText}" />
-            <ListBox Grid.Row="2" ItemsSource="{Binding Entries}">
+            <Grid Grid.Row="2" ColumnDefinitions="170,150,200,*" ColumnSpacing="{DynamicResource SpaceMd}"
+                  Margin="12,0">
+                <TextBlock Grid.Column="0" Classes="GroupLabel" Text="WHEN" />
+                <TextBlock Grid.Column="1" Classes="GroupLabel" Text="USER" />
+                <TextBlock Grid.Column="2" Classes="GroupLabel" Text="RECORD" />
+                <TextBlock Grid.Column="3" Classes="GroupLabel" Text="CHANGE" />
+            </Grid>
+            <ListBox Grid.Row="3" ItemsSource="{Binding Entries}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="a:AuditEntry">
                         <Grid ColumnDefinitions="170,150,200,*" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding At, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" />
-                            <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding UserName}" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding UserName}" ToolTip.Tip="{Binding UserName}" />
                             <TextBlock Grid.Column="2" Classes="Body" TextTrimming="CharacterEllipsis">
                                 <Run Text="{Binding Entity}" />
                                 <Run Text=" " />
@@ -46,6 +59,10 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <StackPanel Grid.Row="3" Classes="EmptyState" IsVisible="{Binding HasNoEntries}">
+                <LucideIcon Kind="ScrollText" />
+                <TextBlock Text="No audit entries match this filter." />
+            </StackPanel>
         </Grid>
         <shadUi:Card.Footer>
             <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">

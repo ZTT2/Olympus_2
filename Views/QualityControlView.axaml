@@ -9,6 +9,14 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:QualityControlViewModel"
              x:Class="Olympus_2.Views.QualityControlView">
+    <UserControl.Styles>
+        <Style Selector="Ellipse.AttentionDot">
+            <Setter Property="Width" Value="{DynamicResource BadgeIconSize}" />
+            <Setter Property="Height" Value="{DynamicResource BadgeIconSize}" />
+            <Setter Property="Fill" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
     <Grid>
         <Grid ColumnDefinitions="2*,4*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
 
@@ -16,25 +24,29 @@
             <Border Grid.Column="0" Classes="Panel">
                 <Grid RowDefinitions="Auto,Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose a site"
-                                  ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="m:Sites">
-                                    <TextBlock Text="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Units" />
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="Choose a site"
+                                      ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="m:Sites">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" Margin="16,10" TextWrapping="Wrap" Text="{Binding SiteSummary}" />
+                    <TextBlock Grid.Row="1" Classes="PanelIntro" Text="{Binding SiteSummary}" />
                     <ListBox Grid.Row="2" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcUnitRow">
                                 <StackPanel Spacing="2" Margin="0,4">
                                     <TextBlock Classes="FieldValue" Text="{Binding Label}" />
                                     <TextBlock Classes="Hint" Text="{Binding Detail}" />
-                                    <TextBlock Classes="Hint" IsVisible="{Binding !NeedsAttention}" Text="{Binding StatusText}" />
-                                    <TextBlock Foreground="{DynamicResource ErrorColor}" FontSize="{DynamicResource FontSizeSmall}"
-                                               IsVisible="{Binding NeedsAttention}" Text="{Binding StatusText}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Ellipse Classes="AttentionDot" IsVisible="{Binding NeedsAttention}" />
+                                        <TextBlock Classes="Hint" Text="{Binding StatusText}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -50,9 +62,12 @@
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="QC Checklist" />
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding UnitSummary}" />
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Add a check" IsEnabled="{Binding HasUnit}"
+                                <Button Classes="Primary" ToolTip.Tip="Add a check" IsEnabled="{Binding HasUnit}"
                                         IsVisible="{Binding CanEdit}" Command="{Binding AddCheckCommand}">
-                                    <LucideIcon Kind="Plus" />
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add" />
+                                    </StackPanel>
                                 </Button>
                                 <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected check" IsEnabled="{Binding HasCheck}"
                                         IsVisible="{Binding CanEdit}" Command="{Binding EditCheckCommand}">
@@ -68,8 +83,8 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <StackPanel Grid.Row="1" Margin="16,10" Spacing="8" IsVisible="{Binding HasNoChecks}">
-                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                    <StackPanel Grid.Row="1" Margin="20,12" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoChecks}">
+                        <TextBlock Classes="PanelIntro" Margin="0"
                                    Text="This unit has no QC checklist yet. Add checks one by one, or start from the standard checks for its modality." />
                         <Button Classes="Primary" HorizontalAlignment="Left" IsVisible="{Binding CanAddStandard}"
                                 Command="{Binding AddStandardChecksCommand}">
@@ -82,7 +97,7 @@
                     <ListBox Grid.Row="2" ItemsSource="{Binding Checks}" SelectedItem="{Binding SelectedCheck}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcCheckRow">
-                                <Grid ColumnDefinitions="*,Auto,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,6">
+                                <Grid ColumnDefinitions="*,Auto,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
                                     <StackPanel Grid.Column="0" Spacing="2">
                                         <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
                                         <TextBlock Classes="Hint">
@@ -94,9 +109,24 @@
                                         </TextBlock>
                                     </StackPanel>
                                     <Panel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Foreground="{DynamicResource SuccessColor}" IsVisible="{Binding IsDone}" Text="{Binding StateText}" />
-                                        <TextBlock Foreground="{DynamicResource ErrorColor}" IsVisible="{Binding IsMissed}" Text="{Binding StateText}" />
-                                        <TextBlock Classes="Secondary" IsVisible="{Binding IsDue}" Text="{Binding StateText}" />
+                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding IsDone}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CircleCheck" />
+                                                <TextBlock Text="{Binding StateText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding IsMissed}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CircleX" />
+                                                <TextBlock Text="{Binding StateText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Pending" IsVisible="{Binding IsDue}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="Clock" />
+                                                <TextBlock Text="{Binding StateText}" />
+                                            </StackPanel>
+                                        </Border>
                                     </Panel>
                                     <TextBox Grid.Column="2" PlaceholderText="Value" VerticalAlignment="Center"
                                              IsVisible="{Binding $parent[UserControl].((vm:QualityControlViewModel)DataContext).CanEdit}"
@@ -126,15 +156,35 @@
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <TextBlock Classes="PanelTitle" Text="History" />
                     </Border>
-                    <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsVisible="{Binding !HasCheck}" Text="Select a check" />
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasCheck}">
+                        <LucideIcon Kind="ClipboardList" />
+                        <TextBlock Text="Select a check to see its history" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasEmptyHistory}">
+                        <LucideIcon Kind="ClipboardList" />
+                        <TextBlock Text="Nothing recorded for this check yet" />
+                    </StackPanel>
                     <ListBox Grid.Row="1" ItemsSource="{Binding History}" IsVisible="{Binding HasCheck}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcHistoryRow">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
                                     <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Record.Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
                                     <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Record.Value, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Record.Status}" />
+                                    <Border Grid.Column="2" Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleCheck" />
+                                            <TextBlock Text="{Binding Record.Status}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Classes="StatusBadge Fail" IsVisible="{Binding IsFail}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleX" />
+                                            <TextBlock Text="{Binding Record.Status}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Classes="StatusBadge Neutral" IsVisible="{Binding IsOtherStatus}">
+                                        <TextBlock Text="{Binding Record.Status}" />
+                                    </Border>
                                     <Panel Grid.Column="3">
                                         <Button Classes="Ghost" Padding="6,0" Height="NaN" IsVisible="{Binding HasImages}"
                                                 ToolTip.Tip="Open the image series attached to this record"
