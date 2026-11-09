@@ -7,6 +7,7 @@
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:DicomViewerViewModel"
@@ -211,103 +212,7 @@
 
         <!-- Measurements, header, profile -->
         <Border Grid.Column="2" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
-            <TabControl x:Name="SideTabs">
-                <TabControl.Styles>
-                    <Style Selector="TabControl#SideTabs">
-                        <Setter Property="ItemsPanel">
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </Setter>
-                        <Setter Property="Template">
-                            <ControlTemplate>
-                                <Border BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="{TemplateBinding CornerRadius}"
-                                        Background="{TemplateBinding Background}"
-                                        HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
-                                    <DockPanel>
-                                        <ScrollViewer DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                                                      HorizontalScrollBarVisibility="Auto"
-                                                      VerticalScrollBarVisibility="Disabled">
-                                            <ItemsPresenter Name="PART_ItemsPresenter"
-                                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
-                                        </ScrollViewer>
-                                        <Panel ClipToBounds="True">
-                                            <ContentPresenter Name="PART_SelectedContentHost2"
-                                                              Margin="{TemplateBinding Padding}"
-                                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                              IsVisible="False" />
-                                            <ContentPresenter Name="PART_SelectedContentHost"
-                                                              Margin="{TemplateBinding Padding}"
-                                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                        </Panel>
-                                    </DockPanel>
-                                </Border>
-                            </ControlTemplate>
-                        </Setter>
-                    </Style>
-                </TabControl.Styles>
-                <TabItem Header="Measurements">
-                    <Grid RowDefinitions="*,Auto">
-                        <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="img:Annotation">
-                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
-                                        <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding Label}" PlaceholderText="{Binding Kind}" />
-                                        <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this measurement"
-                                                Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).DeleteAnnotationCommand}"
-                                                CommandParameter="{Binding}">
-                                            <LucideIcon Kind="Trash" />
-                                        </Button>
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
-                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding DetailText}"
-                                                   IsVisible="{Binding DetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding ActivePane.HasNoAnnotations}">
-                            <LucideIcon Kind="Ruler" />
-                            <TextBlock Text="No measurements on this slice" />
-                            <TextBlock Classes="Hint" Text="Choose a tool, then draw on the image." />
-                        </StackPanel>
-                        <TextBlock Grid.Row="1" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
-                                   Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one." />
-                    </Grid>
-                </TabItem>
-                <TabItem Header="Profile">
-                    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
-                        <lvc:CartesianChart Grid.Row="1" MinHeight="240" Series="{Binding ProfileSeries}"
-                                            XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
-                    </Grid>
-                </TabItem>
-                <TabItem Header="Header">
-                    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
-                        <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
-                        <ListBox Grid.Row="1" ItemsSource="{Binding HeaderRows}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="dicom:DicomTagRow">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="Hint" Text="{Binding Tag}" />
-                                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" />
-                                        <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Value}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
-                            <LucideIcon Kind="FileText" />
-                            <TextBlock Text="No header tags to show" />
-                            <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
-                        </StackPanel>
-                    </Grid>
-                </TabItem>
-            </TabControl>
+            <views:ViewerSidePanelView />
         </Border>
         <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="3" Manager="{Binding Dialog}" />
     </Grid>

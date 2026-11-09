@@ -244,6 +244,29 @@ public class ViewerPolishTests
         Assert.Empty(pane.Annotations);
     }
 
+    [AvaloniaFact]
+    public async Task The_side_panel_is_one_control_and_its_tab_is_kept_on_the_view_model()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, view) = Show(vm);
+        try
+        {
+            var panel = view.GetVisualDescendants().OfType<ViewerSidePanelView>().Single();
+            var tabs = panel.GetVisualDescendants().OfType<TabControl>().Single();
+
+            vm.SelectedSideTab = 1;
+            Assert.Equal(1, tabs.SelectedIndex);
+
+            tabs.SelectedIndex = 2;
+            Assert.Equal(2, vm.SelectedSideTab);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static (Window Window, DicomViewerView View) Show(DicomViewerViewModel vm)
     {
         var view = new DicomViewerView { DataContext = vm };

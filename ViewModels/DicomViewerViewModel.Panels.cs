@@ -46,6 +46,10 @@ public sealed partial class DicomViewerViewModel
 
     [ObservableProperty] private string _headerFilter = string.Empty;
 
+    /// <summary>The side panel's selected tab: 0 Measurements, 1 Profile, 2 Header.</summary>
+    [ObservableProperty] private int _selectedSideTab;
+
+
     /// <summary>Reads a file's header rows (replaceable, e.g. to count reads).</summary>
     public Func<string, IReadOnlyList<DicomTagRow>> HeaderReader { get; set; } = DicomFileReader.ReadTags;
 

@@ -75,7 +75,7 @@ public class ViewerPaneTests
             Assert.Equal(32, pane.Frame!.Width);
 
             release.Set();
-            await Task.Delay(200);   // give the superseded decode time to finish
+            await Task.Delay(200, TestContext.Current.CancellationToken);   // give the superseded decode time to finish
             Assert.Same(b, pane.Series);
             Assert.Equal(32, pane.Frame!.Width);
         }
