@@ -26,7 +26,7 @@
                 <ComboBox Grid.Column="1" MinWidth="280" VerticalAlignment="Center" IsVisible="{Binding HasUnits}"
                           shadUi:ControlAssist.Label="Modality"
                           ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding SelectedModality}" />
-                <CheckBox Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,8" IsVisible="{Binding HasUnits}"
+                <CheckBox Grid.Column="2" VerticalAlignment="Bottom" IsVisible="{Binding HasUnits}"
                           ToolTip.Tip="Show each unit's most recent result instead of its average over all tests"
                           Content="Latest results" IsChecked="{Binding ShowLatest}" />
             </Grid>
@@ -36,8 +36,8 @@
             <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,80"
                        IsVisible="{Binding HasNoUnits}" Text="This site has no units yet." />
 
-            <ScrollViewer Height="680" IsVisible="{Binding HasUnits}" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutter}">
+            <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" IsVisible="{Binding HasUnits}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,14,0">
                     <ItemsControl ItemsSource="{Binding Tiles}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -62,7 +62,7 @@
 
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasResults}">
                         <TextBlock Classes="GroupLabel" Text="AVERAGE BY TEST AND UNIT (WITHIN-LIMITS RATE IN BRACKETS)" />
-                        <Border Classes="Panel" Height="300">
+                        <Border Classes="Panel" MaxHeight="420">
                             <TreeDataGrid Source="{Binding TableSource}" SelectionMode="Row" />
                         </Border>
                     </StackPanel>
@@ -81,7 +81,7 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                 </Grid>
-                                <lvc:CartesianChart Grid.Row="1" Height="260" Series="{Binding TestSeries}"
+                                <lvc:CartesianChart Grid.Row="1" Height="280" Series="{Binding TestSeries}"
                                                     XAxes="{Binding TestXAxes}" YAxes="{Binding TestYAxes}" />
                                 <ItemsControl Grid.Row="2" ItemsSource="{Binding TestKey}">
                                     <ItemsControl.ItemsPanel>
@@ -103,7 +103,7 @@
                         <Border Grid.Column="1" Classes="Panel Padded">
                             <Grid RowDefinitions="Auto,*" RowSpacing="8">
                                 <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Results within limits, by unit" />
-                                <lvc:CartesianChart Grid.Row="1" Height="290" Series="{Binding PassRateSeries}"
+                                <lvc:CartesianChart Grid.Row="1" Height="280" Series="{Binding PassRateSeries}"
                                                     XAxes="{Binding PassRateXAxes}" YAxes="{Binding PassRateYAxes}" />
                             </Grid>
                         </Border>
