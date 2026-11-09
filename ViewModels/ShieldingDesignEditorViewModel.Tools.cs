@@ -133,7 +133,7 @@ public partial class ShieldingDesignEditorViewModel
         FloorplanTool.Zone => "Drag a rectangle over the room on the other side of a barrier.",
         FloorplanTool.Source => "Click to add a source; click an existing source to move it. Every barrier combines all sources unless you single some out.",
         FloorplanTool.Pan => "Drag to move the view. Scroll or + / − to zoom.",
-        FloorplanTool.SetScale => IsScaleMeasured
+        FloorplanTool.SetScale => DrawingImport.IsScaleMeasured
             ? "Type the real distance between the two points, then Apply. Click again to measure another line."
             : "Click two points a known distance apart on the drawing (a dimensioned wall or door). Esc to cancel.",
         FloorplanTool.Insert => InsertKind switch

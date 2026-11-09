@@ -20,11 +20,13 @@ namespace Olympus_2.ViewModels;
 
 public partial class ShieldingDesignEditorViewModel
 {
-    // ----- Outside designs (no calculation)
-    [ObservableProperty] private string? _outsideDesigner;
-    [ObservableProperty] private string? _outsideCompany;
-    [ObservableProperty] private string? _outsideReportReference;
+    /// <summary>
+    /// The outside, nuclear medicine and CT workload inputs. The editor recalculates its barriers when one that feeds
+    /// the calculation changes (<see cref="ShieldingWorkloadViewModel.Changed"/>).
+    /// </summary>
+    public ShieldingWorkloadViewModel Workload { get; }
 
+    // ----- Outside designs (no calculation)
     /// <summary>The design records an outside designer's specification: nothing is calculated.</summary>
     public bool IsOutsideMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodOutside;
 
@@ -34,11 +36,6 @@ public partial class ShieldingDesignEditorViewModel
     public string RequiredColumnHeader => IsOutsideMethod ? "REQUIRED (DESIGNER)" : "REQUIRED";
 
     // ----- Nuclear medicine (TG-108 method)
-    /// <summary>Hold uncontrolled areas to 0.02 mSv in any hour as well as the weekly goal.</summary>
-    [ObservableProperty] private bool _nmHourlyCheck = true;
-
-    partial void OnNmHourlyCheckChanged(bool value) => Recalculate();
-
     /// <summary>The design uses the nuclear medicine (TG-108) method: workload lives on the source locations.</summary>
     public bool IsNmMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodNuclearMedicine;
 
@@ -74,38 +71,20 @@ public partial class ShieldingDesignEditorViewModel
         : "";
 
     // ----- CT workload (NCRP 147 DLP method)
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _headProceduresText;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _bodyProceduresText;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _headDlpText;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _bodyDlpText;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtWeeklyKermaDisplay))] private string? _ctContrastPercentText;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CtKvp))] private string? _ctKvpChoice = KvpLabel(NcrpCtData.DefaultKvp);
-
-    public string[] CtKvpOptions { get; } = NcrpCtData.KvpValues.Select(KvpLabel).ToArray();
-
-    public int? CtKvp => NcrpCtData.KvpValues.FirstOrDefault(k => KvpLabel(k) == CtKvpChoice) is var k && k > 0 ? k : null;
-
     /// <summary>The design uses the NCRP 147 CT (DLP) method: the CT workload replaces the radiographic one.</summary>
     public bool IsCtMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodCt;
 
     public bool IsRadiographicMethod => ShieldingOptions.EffectiveCalculationMethod(CalculationMethod) == ShieldingOptions.MethodRadiographic;
-
-    /// <summary>Weekly secondary air kerma at 1 m from the isocentre, e.g. "0.98 mGy/wk at 1 m".</summary>
-    public string CtWeeklyKermaDisplay => CtShieldingCalculator.WeeklyKermaAt1m(
-            ParseNumber(HeadProceduresText), ParseNumber(BodyProceduresText), ParseNumber(HeadDlpText),
-            ParseNumber(BodyDlpText), ParseNumber(CtContrastPercentText)) is { } k
-        ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} mGy/wk at 1 m", k)
-        : "—";
 
     partial void OnCalculationMethodChanged(string? value)
     {
         // Switching a design to CT pre-fills NCRP 147 Table 5.2 typical values where nothing is entered yet.
         if (IsCtMethod && !IsReadOnly)
         {
-            if (string.IsNullOrWhiteSpace(HeadDlpText)) HeadDlpText = Format(NcrpCtData.TypicalHeadDlp);
-            if (string.IsNullOrWhiteSpace(BodyDlpText)) BodyDlpText = Format(NcrpCtData.TypicalBodyDlp);
-            if (string.IsNullOrWhiteSpace(CtContrastPercentText)) CtContrastPercentText = Format(NcrpCtData.TypicalContrastRepeatPercent);
-            CtKvpChoice ??= KvpLabel(NcrpCtData.DefaultKvp);
+            if (string.IsNullOrWhiteSpace(Workload.HeadDlpText)) Workload.HeadDlpText = Format(NcrpCtData.TypicalHeadDlp);
+            if (string.IsNullOrWhiteSpace(Workload.BodyDlpText)) Workload.BodyDlpText = Format(NcrpCtData.TypicalBodyDlp);
+            if (string.IsNullOrWhiteSpace(Workload.CtContrastPercentText)) Workload.CtContrastPercentText = Format(NcrpCtData.TypicalContrastRepeatPercent);
+            Workload.CtKvpChoice ??= KvpLabel(NcrpCtData.DefaultKvp);
         }
 
         foreach (var row in Barriers)
@@ -126,12 +105,6 @@ public partial class ShieldingDesignEditorViewModel
             s.Nuclide = DefaultNuclide;
     }
 
-    partial void OnHeadProceduresTextChanged(string? value) => Recalculate();
-    partial void OnBodyProceduresTextChanged(string? value) => Recalculate();
-    partial void OnHeadDlpTextChanged(string? value) => Recalculate();
-    partial void OnBodyDlpTextChanged(string? value) => Recalculate();
-    partial void OnCtContrastPercentTextChanged(string? value) => Recalculate();
-    partial void OnCtKvpChoiceChanged(string? value) => Recalculate();
     [ObservableProperty] private string? _status;
     [ObservableProperty] private string? _designer;
     [ObservableProperty] private string? _workloadDistribution;

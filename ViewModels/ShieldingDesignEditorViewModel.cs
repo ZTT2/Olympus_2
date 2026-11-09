@@ -109,7 +109,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     public bool CancelTool()
     {
         if (Tool == FloorplanTool.Select) return false;
-        if (Tool == FloorplanTool.SetScale) CancelScale();
+        if (Tool == FloorplanTool.SetScale) DrawingImport.CancelScale();
         else Tool = FloorplanTool.Select;
         return true;
     }
@@ -265,12 +265,12 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             return "Tube output must be a non-negative number.";
         foreach (var (text, label) in new[]
                  {
-                     (HeadProceduresText, "Head procedures per week"), (BodyProceduresText, "Body procedures per week"),
-                     (HeadDlpText, "Head DLP"), (BodyDlpText, "Body DLP")
+                     (Workload.HeadProceduresText, "Head procedures per week"), (Workload.BodyProceduresText, "Body procedures per week"),
+                     (Workload.HeadDlpText, "Head DLP"), (Workload.BodyDlpText, "Body DLP")
                  })
             if (!string.IsNullOrWhiteSpace(text) && ParseNumber(text) is null or < 0)
                 return $"{label} must be a non-negative number.";
-        if (!string.IsNullOrWhiteSpace(CtContrastPercentText) && ParseNumber(CtContrastPercentText) is null or < 0 or > 100)
+        if (!string.IsNullOrWhiteSpace(Workload.CtContrastPercentText) && ParseNumber(Workload.CtContrastPercentText) is null or < 0 or > 100)
             return "Contrast repeat must be a percentage from 0 to 100.";
 
         for (var i = 0; i < Barriers.Count; i++)
@@ -304,8 +304,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     /// <summary>One barrier of a CT design (NCRP 147 DLP method), from the CT workload and the drawing.</summary>
     private BarrierResult CalculateCt(BarrierRowViewModel row, FloorplanWall? wall) =>
         CtShieldingCalculator.Calculate(new CtBarrierInputs(
-            ParseNumber(HeadProceduresText), ParseNumber(BodyProceduresText), ParseNumber(HeadDlpText), ParseNumber(BodyDlpText),
-            ParseNumber(CtContrastPercentText), CtKvp, row.Material, ParseNumber(row.DistanceText),
+            ParseNumber(Workload.HeadProceduresText), ParseNumber(Workload.BodyProceduresText), ParseNumber(Workload.HeadDlpText),
+            ParseNumber(Workload.BodyDlpText), ParseNumber(Workload.CtContrastPercentText), Workload.CtKvp, row.Material, ParseNumber(row.DistanceText),
             ParseNumber(row.OccupancyText), ParseNumber(row.DesignGoalText), row.IsPrimary, Floorplan.CtSharesFor(wall)));
 
     /// <summary>One barrier of a nuclear medicine design (TG-108 method): drawn walls use each source's distance;
@@ -315,7 +315,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         var sources = Floorplan.NmSourcesFor(wall)
                       ?? (ParseNumber(row.DistanceText) is double d and > 0 ? Floorplan.NmSourcesAt(d) : new List<NmSourceInput>());
         return NmShieldingCalculator.Calculate(new NmBarrierInputs(sources, row.Material, ParseNumber(row.OccupancyText),
-            ParseNumber(row.DesignGoalText), NmHourlyCheck));
+            ParseNumber(row.DesignGoalText), Workload.NmHourlyCheck));
     }
 
     internal static double? ParseNumber(string? text)

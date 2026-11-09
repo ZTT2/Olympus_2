@@ -54,7 +54,7 @@ public class NmDesignEditorTests
         Assert.False(vm.IsCtMethod);
         Assert.Equal("P (mSv/wk)", vm.DesignGoalHeader);
         Assert.Equal(FloorplanSourceKinds.NmSourceLocation, vm.NewSourceKind);
-        Assert.True(vm.NmHourlyCheck);
+        Assert.True(vm.Workload.NmHourlyCheck);
         Assert.Contains("Tc-99m", vm.NuclideOptions);
 
         var (source, _, row) = Room(vm);
@@ -95,7 +95,7 @@ public class NmDesignEditorTests
         source.PatientsPerWeek = 1;
         row.OccupancyText = "0.2";
         var withHour = row.ToModel().RequiredThickness!.Value;
-        vm.NmHourlyCheck = false;
+        vm.Workload.NmHourlyCheck = false;
         Assert.True(row.ToModel().RequiredThickness < withHour);
     }
 
@@ -147,14 +147,14 @@ public class NmDesignEditorTests
         var (source, _, _) = Room(vm);
         source.DelayHours = 0.25;
         source.VoidsBeforeArriving = true;
-        vm.NmHourlyCheck = false;
+        vm.Workload.NmHourlyCheck = false;
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
         var saved = ShieldingManager.GetDesign(Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id)).DesignID)!;
         Assert.True(saved.IsNm);
         Assert.False(saved.NmHourlyCheck);
         var reopened = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Edit, site, unit, saved, new DialogManager());
-        Assert.False(reopened.NmHourlyCheck);
+        Assert.False(reopened.Workload.NmHourlyCheck);
         var s = Assert.Single(reopened.Floorplan.Sources);
         Assert.Equal(("F-18", 370.0, 30.0, 0.25, 1.0, true), (s.Nuclide, s.ActivityMBq, s.PatientsPerWeek, s.DelayHours, s.HoursAtLocation, s.VoidsBeforeArriving));
         Assert.Null(new ShieldingDesign().NmHourlyCheck);    // older designs: checked by default

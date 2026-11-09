@@ -114,33 +114,33 @@
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 40"
                                          shadUi:ControlAssist.Label="Head Procedures per Week"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeadProceduresText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.HeadProceduresText}" />
                                 <TextBox Grid.Column="1" PlaceholderText="1200"
                                          shadUi:ControlAssist.Label="Head DLP per Procedure (mGy·cm)"
                                          ToolTip.Tip="NCRP 147 Table 5.2 typical head DLP: 1200 mGy·cm (CTDIvol 60 mGy × 20 cm)"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeadDlpText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.HeadDlpText}" />
                                 <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
                                           shadUi:ControlAssist.Label="CT kVp (transmission fits)"
                                           IsEnabled="{Binding IsEditable}"
-                                          ItemsSource="{Binding CtKvpOptions}"
-                                          SelectedItem="{Binding CtKvpChoice}" />
+                                          ItemsSource="{Binding Workload.CtKvpOptions}"
+                                          SelectedItem="{Binding Workload.CtKvpChoice}" />
                             </Grid>
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 160"
                                          shadUi:ControlAssist.Label="Body Procedures per Week"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding BodyProceduresText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.BodyProceduresText}" />
                                 <TextBox Grid.Column="1" PlaceholderText="550"
                                          shadUi:ControlAssist.Label="Body DLP per Procedure (mGy·cm)"
                                          ToolTip.Tip="NCRP 147 Table 5.2 typical body DLP: 550 mGy·cm (chest, abdomen, pelvis average)"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding BodyDlpText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.BodyDlpText}" />
                                 <TextBox Grid.Column="2" PlaceholderText="40"
                                          shadUi:ControlAssist.Label="Scanned With and Without Contrast (%)"
                                          ToolTip.Tip="Share of procedures repeated with contrast. NCRP 147's example uses 40 %, which multiplies the kerma by 1.4."
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding CtContrastPercentText}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.CtContrastPercentText}" />
                             </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="FieldLabel" Text="Secondary kerma" />
-                                <TextBlock Classes="FieldValue" Text="{Binding CtWeeklyKermaDisplay}" />
+                                <TextBlock Classes="FieldValue" Text="{Binding Workload.CtWeeklyKermaDisplay}" />
                             </StackPanel>
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="K¹sec = κ·DLP per procedure (κ_head 9×10⁻⁵ cm⁻¹; κ_body 3×10⁻⁴ cm⁻¹ × 1.2). Distances run from the CT isocentre. Lead and concrete use the NCRP 147 CT-scatter fits." />
@@ -152,13 +152,13 @@
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. J. Smith, DABR"
                                          shadUi:ControlAssist.Label="Outside Designer"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OutsideDesigner}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.OutsideDesigner}" />
                                 <TextBox Grid.Column="1" PlaceholderText="Company or practice"
                                          shadUi:ControlAssist.Label="Company"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OutsideCompany}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.OutsideCompany}" />
                                 <TextBox Grid.Column="2" PlaceholderText="Report title, number or date"
                                          shadUi:ControlAssist.Label="Design Report"
-                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding OutsideReportReference}" />
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Workload.OutsideReportReference}" />
                             </Grid>
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="Record each barrier's Specified shielding and the Required shielding from the outside report. Nothing is calculated; Additional compares Required with Existing." />
@@ -169,7 +169,7 @@
                             <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE (AAPM TG-108 METHOD)" />
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="The workload is entered on each source location on the Floorplan tab: nuclide, activity per patient, patients per week, the delay before arriving and the time spent there. Every barrier adds up all its source locations, each through its own nuclide's transmission curve. Design goals are in mSv/week." />
-                            <CheckBox IsEnabled="{Binding IsEditable}" IsChecked="{Binding NmHourlyCheck}"
+                            <CheckBox IsEnabled="{Binding IsEditable}" IsChecked="{Binding Workload.NmHourlyCheck}"
                                       Content="Also limit uncontrolled areas to 0.02 mSv in any one hour"
                                       ToolTip.Tip="Each source location's busiest hour (its first hour, one patient at a time), summed, must stay under 0.02 mSv behind the barrier. No occupancy factor is applied." />
                         </StackPanel>
@@ -237,7 +237,7 @@
                                     <Button Classes="Outline"
                                             IsVisible="{Binding IsEditable}"
                                             ToolTip.Tip="Import a page of a PDF drawing (rendered at 200 dpi) to trace over"
-                                            Command="{Binding ImportFloorplanPdfCommand}"
+                                            Command="{Binding DrawingImport.ImportFloorplanPdfCommand}"
                                             CommandParameter="{Binding $self}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="FileText" />
@@ -665,7 +665,7 @@
                                              ShowGrid="{Binding ShowGrid}"
                                              InsertKind="{Binding InsertKind}"
                                              NewSourceKind="{Binding NewSourceKind}"
-                                             MeasuredLength="{Binding MeasuredScaleLength}"
+                                             MeasuredLength="{Binding DrawingImport.MeasuredScaleLength}"
                                              InsertImagePath="{Binding InsertImagePath}"
                                              Underlay="{Binding UnderlayImage}"
                                              CursorText="{Binding CursorText}" />
@@ -704,18 +704,18 @@
                                                Text="Click two points a known distance apart. The imported drawing and everything traced on it are resized together; symbols keep their real size." />
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Measured" />
-                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding MeasuredScaleDisplay}" />
+                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding DrawingImport.MeasuredScaleDisplay}" />
                                     </Grid>
-                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsScaleMeasured}">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding DrawingImport.IsScaleMeasured}">
                                         <TextBox Name="ScaleDistanceBox" shadUi:ControlAssist.Label="Real distance"
                                                  PlaceholderText="e.g. 3.5 m, 350 cm, 12' 6&quot;"
-                                                 Text="{Binding ScaleRealDistanceText}" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ScalePreviewDisplay}" />
+                                                 Text="{Binding DrawingImport.ScaleRealDistanceText}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DrawingImport.ScalePreviewDisplay}" />
                                         <TextBlock Classes="ErrorText"
-                                                   IsVisible="{Binding HasScaleMessage}" Text="{Binding ScaleMessage}" />
+                                                   IsVisible="{Binding DrawingImport.HasScaleMessage}" Text="{Binding DrawingImport.ScaleMessage}" />
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                            <Button Classes="Primary" Content="Apply" Command="{Binding ApplyScaleCommand}" IsDefault="True" />
-                                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelScaleCommand}" />
+                                            <Button Classes="Primary" Content="Apply" Command="{Binding DrawingImport.ApplyScaleCommand}" IsDefault="True" />
+                                            <Button Classes="Outline" Content="Cancel" Command="{Binding DrawingImport.CancelScaleCommand}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
@@ -731,16 +731,16 @@
                                              ToolTip.Tip="NCRP 147 assumes 0.3 m beyond the barrier" />
                                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnderlay}">
                                         <TextBlock Classes="GroupLabel" Text="IMPORTED DRAWING" />
-                                        <Panel IsVisible="{Binding HasPdfPages}">
+                                        <Panel IsVisible="{Binding DrawingImport.HasPdfPages}">
                                             <Grid ColumnDefinitions="Auto,*,Auto">
                                                 <Button Grid.Column="0" Classes="Ghost IconButton" ToolTip.Tip="Previous page"
-                                                        Command="{Binding PreviousPdfPageCommand}">
+                                                        Command="{Binding DrawingImport.PreviousPdfPageCommand}">
                                                     <LucideIcon Kind="ChevronLeft" />
                                                 </Button>
                                                 <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Text="{Binding PdfPageDisplay}" />
+                                                           Text="{Binding DrawingImport.PdfPageDisplay}" />
                                                 <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Next page"
-                                                        Command="{Binding NextPdfPageCommand}">
+                                                        Command="{Binding DrawingImport.NextPdfPageCommand}">
                                                     <LucideIcon Kind="ChevronRight" />
                                                 </Button>
                                             </Grid>
