@@ -64,9 +64,40 @@ public sealed class Radionuclide
     /// <summary>Fraction of the activity left after <paramref name="hours"/> (negative = before the reference time).</summary>
     public double DecayFactor(double hours) => Math.Exp(-Math.Log(2) * hours / HalfLifeHours);
 
-    /// <summary>Activity on <paramref name="at"/> of a source calibrated to <paramref name="activity"/> on <paramref name="referenceDate"/>.</summary>
-    public double ActivityAt(double activity, DateTime referenceDate, DateTime at) =>
+    /// <summary>Half-lives under this many hours make decay within a day matter (Tc-99m, F-18, I-123, In-111, Ga-67).</summary>
+    public const double ShortLivedHours = 48;
+
+    /// <summary>True when the half-life is under <see cref="ShortLivedHours"/>: the time of day matters for decay.</summary>
+    public bool IsShortLived => HalfLifeHours < ShortLivedHours;
+
+    /// <summary>
+    /// Activity at <paramref name="at"/> of a source calibrated to <paramref name="activity"/> at <paramref name="referenceDate"/>.
+    /// Both are local wall-clock times in this computer's time zone; the interval is taken in UTC, so a daylight-saving change between them counts.
+    /// </summary>
+    public double ActivityAt(double activity, DateTime referenceDate, DateTime at) => ActivityAt(activity, referenceDate, at, TimeZoneInfo.Local);
+
+    /// <summary><see cref="ActivityAt(double, DateTime, DateTime)"/> for local times in <paramref name="zone"/>.</summary>
+    public double ActivityAt(double activity, DateTime referenceDate, DateTime at, TimeZoneInfo zone) =>
+        activity * DecayFactor((ToUtc(at, zone) - ToUtc(referenceDate, zone)).TotalHours);
+
+    /// <summary>
+    /// Activity at <paramref name="at"/> (date only) of a source calibrated at <paramref name="referenceDate"/>, as the plain difference
+    /// of the two values with no time zone (24 h per day): the calculation used when a reference time or survey time is missing.
+    /// </summary>
+    public double ActivityAtDay(double activity, DateTime referenceDate, DateTime at) =>
         activity * DecayFactor((at - referenceDate).TotalHours);
+
+    /// <summary>
+    /// The UTC time of a local wall-clock time. A time that does not exist (skipped by the spring change) uses the standard offset;
+    /// one that happens twice (the autumn change) is taken as standard time.
+    /// </summary>
+    public static DateTime ToUtc(DateTime local, TimeZoneInfo zone)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        if (local.Kind == DateTimeKind.Utc) return local;
+        if (zone.IsInvalidTime(unspecified)) return DateTime.SpecifyKind(unspecified - zone.BaseUtcOffset, DateTimeKind.Utc);
+        return TimeZoneInfo.ConvertTimeToUtc(unspecified, zone);
+    }
 
     /// <summary>Air kerma rate (µGy/h) at <paramref name="distanceMetres"/> from an unshielded point source of <paramref name="activityMBq"/>.</summary>
     public double? AirKermaRate(double activityMBq, double distanceMetres) =>

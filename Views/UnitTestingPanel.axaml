@@ -9,10 +9,10 @@
 
     <!-- The selected unit's test sessions: start, continue, view, export and delete. -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnit}">
-            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnit}">
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
                        Text="{Binding ProtocolText}" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                 <Button Classes="Primary" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddTest}"
                         ToolTip.Tip="Start testing this unit" Command="{Binding NewTestCommand}">
                     <StackPanel Classes="ButtonContent">
@@ -56,8 +56,8 @@
                         ToolTip.Tip="Delete the selected test (signed tests can't be deleted)" Command="{Binding DeleteSessionCommand}">
                     <LucideIcon Kind="Trash" />
                 </Button>
-            </StackPanel>
-        </Grid>
+            </WrapPanel>
+        </StackPanel>
         <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" SelectionMode="Row" IsVisible="{Binding HasUnit}"
                       DoubleTapped="OnSessionDoubleTapped" />
         <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"

@@ -11,33 +11,6 @@
              x:DataType="vm:TestSessionEditorViewModel">
 
     <UserControl.Styles>
-        <Style Selector="Border.Badge">
-            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
-            <Setter Property="Padding" Value="10,3" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.Badge > TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="Border.Badge.Pass">
-            <Setter Property="Background" Value="{DynamicResource SuccessColor10}" />
-        </Style>
-        <Style Selector="Border.Badge.Pass > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource SuccessColor}" />
-        </Style>
-        <Style Selector="Border.Badge.Fail">
-            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
-        </Style>
-        <Style Selector="Border.Badge.Fail > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
-        </Style>
-        <Style Selector="Border.Badge.Pending">
-            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        </Style>
-        <Style Selector="Border.Badge.Pending > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
-        </Style>
         <Style Selector="TextBlock.Number">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -63,12 +36,33 @@
                     <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
                                ToolTip.Tip="{Binding ProtocolFile}" />
-                    <TextBlock IsVisible="{Binding HasProtocolProblem}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource WarningColor}" Text="{Binding ProtocolProblem}" />
+                    <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                       Text="{Binding ProtocolProblem}" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <TextBlock Classes="FieldLabel" HorizontalAlignment="Right" Text="Overall result" />
-                    <TextBlock Classes="Title" HorizontalAlignment="Right" Text="{Binding OverallResult}" />
+                    <Panel HorizontalAlignment="Right">
+                        <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock FontSize="{DynamicResource FontSizeSubtitle}" Text="{Binding OverallResult}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Fail" IsVisible="{Binding OverallIsFail}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleX" />
+                                <TextBlock FontSize="{DynamicResource FontSizeSubtitle}" Text="{Binding OverallResult}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Pending" IsVisible="{Binding OverallIsIncomplete}">
+                            <TextBlock FontSize="{DynamicResource FontSizeSubtitle}" Text="{Binding OverallResult}" />
+                        </Border>
+                    </Panel>
                     <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding ProgressText}" />
                 </StackPanel>
             </Grid>
@@ -92,7 +86,7 @@
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSigned}">
-                        <LucideIcon Kind="Signature" Size="14" Foreground="{DynamicResource SuccessColor}" />
+                        <LucideIcon Kind="Signature" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource SuccessColor}" />
                         <TextBlock Classes="Secondary" Text="{Binding SignedText}" />
                     </StackPanel>
                     <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" />
@@ -116,11 +110,28 @@
                 </Button>
             </Grid>
 
-            <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
+            <Panel Grid.Row="2">
+            <!-- Keyboard shortcuts, beside the tab headers -->
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" HorizontalAlignment="Right"
+                        VerticalAlignment="Top" IsVisible="{Binding CanEdit}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Border Classes="KeyChip"><TextBlock Text="Enter" /></Border>
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="next reading" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Border Classes="KeyChip"><TextBlock Text="Ctrl+S" /></Border>
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="save draft" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Border Classes="KeyChip"><TextBlock Text="Ctrl+Enter" /></Border>
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="complete" />
+                </StackPanel>
+            </StackPanel>
+            <TabControl SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
-                    <ScrollViewer Name="TestsScroll" Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer Name="TestsScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <ItemsControl Name="TestsList" ItemsSource="{Binding Tests}" Margin="0,0,14,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TestEntryViewModel">
@@ -150,13 +161,19 @@
                                                         </StackPanel>
                                                     </Button>
                                                     <Panel Grid.Column="3" VerticalAlignment="Top">
-                                                        <Border Classes="Badge Pass" IsVisible="{Binding IsPass}">
-                                                            <TextBlock Text="{Binding Status}" />
+                                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleCheck" />
+                                                                <TextBlock Text="{Binding Status}" />
+                                                            </StackPanel>
                                                         </Border>
-                                                        <Border Classes="Badge Fail" IsVisible="{Binding IsFail}">
-                                                            <TextBlock Text="{Binding Status}" />
+                                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding IsFail}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleX" />
+                                                                <TextBlock Text="{Binding Status}" />
+                                                            </StackPanel>
                                                         </Border>
-                                                        <Border Classes="Badge Pending" IsVisible="{Binding IsPending}">
+                                                        <Border Classes="StatusBadge Pending" IsVisible="{Binding IsPending}">
                                                             <TextBlock Text="{Binding Status}" />
                                                         </Border>
                                                     </Panel>
@@ -170,6 +187,8 @@
                                                                   Margin="0,3">
                                                                 <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center"
                                                                            TextWrapping="Wrap" Text="{Binding Label}" />
+                                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                                                           IsVisible="{Binding !HasTarget}" Text="—" />
                                                                 <TextBox Grid.Column="1" IsVisible="{Binding HasTarget}"
                                                                          ToolTip.Tip="Target (from the protocol; change it if the set value differs)"
                                                                          PlaceholderText="Target" IsReadOnly="{Binding IsReadOnly}"
@@ -179,7 +198,7 @@
                                                                                    Text="Target" />
                                                                     </TextBox.InnerLeftContent>
                                                                 </TextBox>
-                                                                <TextBox Grid.Column="2" Classes="Reading" IsVisible="{Binding IsNumeric}"
+                                                                <TextBox Grid.Column="2" Classes="Reading" Classes.Error="{Binding IsInvalid}" IsVisible="{Binding IsNumeric}"
                                                                          PlaceholderText="{Binding ValuePlaceholder}"
                                                                          ToolTip.Tip="Type the reading, then Enter for the next one"
                                                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
@@ -189,18 +208,25 @@
                                                                           ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
                                                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
                                                                     <TextBlock Classes="Hint" Text="{Binding Unit}" />
-                                                                    <TextBlock IsVisible="{Binding IsInvalid}" FontSize="{DynamicResource FontSizeSmall}"
-                                                                               Foreground="{DynamicResource ErrorColor}" Text="Not a number" />
+                                                                    <TextBlock Classes="ErrorText" IsVisible="{Binding IsInvalid}" Text="Not a number" />
                                                                 </StackPanel>
                                                                 <!-- Live result and the limits, beside where the readings are typed -->
                                                                 <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="1"
                                                                             IsVisible="{Binding IsFirst}">
-                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                                         <TextBlock Classes="FieldValue" Text="{Binding Entry.ResultText}" />
-                                                                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}"
-                                                                                   IsVisible="{Binding Entry.IsPass}" Text="✓ Pass" />
-                                                                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource ErrorColor}"
-                                                                                   IsVisible="{Binding Entry.IsFail}" Text="✗ Fail" />
+                                                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding Entry.IsPass}">
+                                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                                <LucideIcon Kind="CircleCheck" />
+                                                                                <TextBlock Text="Pass" />
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding Entry.IsFail}">
+                                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                                <LucideIcon Kind="CircleX" />
+                                                                                <TextBlock Text="Fail" />
+                                                                            </StackPanel>
+                                                                        </Border>
                                                                     </StackPanel>
                                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis"
                                                                                Text="{Binding Entry.LimitText, StringFormat='Limits: {0}'}" />
@@ -212,11 +238,13 @@
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
 
-                                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSharpChange}">
-                                                    <LucideIcon Kind="TriangleAlert" Size="14" Foreground="{DynamicResource WarningColor}" />
-                                                    <TextBlock Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
-                                                               Text="{Binding ChangeText}" />
-                                                </StackPanel>
+                                                <Border Classes="Callout Warning" IsVisible="{Binding IsSharpChange}">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                                        <TextBlock Grid.Column="1" Classes="Body" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
+                                                                   Text="{Binding ChangeText}" />
+                                                    </Grid>
+                                                </Border>
 
                                                 <Rectangle Classes="HDivider" />
 
@@ -247,7 +275,7 @@
 
                 <!-- ================= Testing Walkthrough ================= -->
                 <TabItem Header="Testing Walkthrough">
-                    <ScrollViewer Name="WalkthroughScroll" Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer Name="WalkthroughScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
                             <Border Classes="Panel Padded">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
@@ -317,7 +345,7 @@
                                                     <Border Classes="Callout" IsVisible="{Binding HasUnitNotes}">
                                                         <StackPanel Spacing="4">
                                                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                <LucideIcon Kind="Wrench" Size="14" Foreground="{DynamicResource ForegroundColor}" />
+                                                                <LucideIcon Kind="Wrench" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource ForegroundColor}" />
                                                                 <TextBlock Classes="GroupLabel" Text="{Binding UnitNotesHeader}" />
                                                             </StackPanel>
                                                             <ItemsControl ItemsSource="{Binding UnitNotes}">
@@ -357,37 +385,41 @@
 
                 <!-- ================= Summary ================= -->
                 <TabItem Header="Summary">
-                    <ScrollViewer Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,0,14,0">
-                            <UniformGrid Columns="4">
-                                <Border Classes="Panel Padded" Margin="0,0,12,0">
-                                    <StackPanel Spacing="4">
+                            <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Border Classes="Panel Padded" BorderBrush="{DynamicResource SuccessColor}"
+                                        BorderThickness="{DynamicResource CountCardAccentThickness}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Passed" />
-                                        <TextBlock Classes="Title" Text="{Binding PassCount}" />
+                                        <TextBlock Classes="Title" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding PassCount}" />
                                     </StackPanel>
                                 </Border>
-                                <Border Classes="Panel Padded" Margin="0,0,12,0">
-                                    <StackPanel Spacing="4">
+                                <Border Classes="Panel Padded" BorderBrush="{DynamicResource ErrorColor}"
+                                        BorderThickness="{DynamicResource CountCardAccentThickness}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Failed" />
-                                        <TextBlock Classes="Title" Text="{Binding FailCount}" />
+                                        <TextBlock Classes="Title" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding FailCount}" />
                                     </StackPanel>
                                 </Border>
-                                <Border Classes="Panel Padded" Margin="0,0,12,0">
-                                    <StackPanel Spacing="4">
+                                <Border Classes="Panel Padded" BorderBrush="{DynamicResource WarningColor}"
+                                        BorderThickness="{DynamicResource CountCardAccentThickness}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Still to do" />
-                                        <TextBlock Classes="Title" Text="{Binding IncompleteCount}" />
+                                        <TextBlock Classes="Title" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding IncompleteCount}" />
                                     </StackPanel>
                                 </Border>
-                                <Border Classes="Panel Padded">
-                                    <StackPanel Spacing="4">
+                                <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
+                                        BorderThickness="{DynamicResource CountCardAccentThickness}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Not performed" />
-                                        <TextBlock Classes="Title" Text="{Binding NotPerformedCount}" />
+                                        <TextBlock Classes="Title" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding NotPerformedCount}" />
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
 
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="#" />
                                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Test" />
                                     <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Result" />
@@ -399,25 +431,31 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TestEntryViewModel">
                                             <StackPanel>
-                                                <Rectangle Classes="HDivider" Opacity="0.6" />
-                                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="12" Margin="0,7">
+                                                <Rectangle Classes="HDivider Subtle" />
+                                                <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
                                                     <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Number}" />
                                                     <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                                        <LucideIcon Kind="TriangleAlert" Size="12" Foreground="{DynamicResource WarningColor}"
+                                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource BadgeIconSize}" Foreground="{DynamicResource WarningForegroundColor}"
                                                                     IsVisible="{Binding IsSharpChange}" ToolTip.Tip="{Binding ChangeText}" />
                                                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="3" Classes="Hint" Text="{Binding PreviousText}" />
-                                                    <TextBlock Grid.Column="4" Classes="Body" Text="{Binding LimitText}" />
+                                                    <TextBlock Grid.Column="3" Classes="Hint" TextWrapping="Wrap" Text="{Binding PreviousText}" />
+                                                    <TextBlock Grid.Column="4" Classes="Body" TextWrapping="Wrap" Text="{Binding LimitText}" />
                                                     <Panel Grid.Column="5" HorizontalAlignment="Left">
-                                                        <Border Classes="Badge Pass" IsVisible="{Binding IsPass}">
-                                                            <TextBlock Text="{Binding Status}" />
+                                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleCheck" />
+                                                                <TextBlock Text="{Binding Status}" />
+                                                            </StackPanel>
                                                         </Border>
-                                                        <Border Classes="Badge Fail" IsVisible="{Binding IsFail}">
-                                                            <TextBlock Text="{Binding Status}" />
+                                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding IsFail}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleX" />
+                                                                <TextBlock Text="{Binding Status}" />
+                                                            </StackPanel>
                                                         </Border>
-                                                        <Border Classes="Badge Pending" IsVisible="{Binding IsPending}">
+                                                        <Border Classes="StatusBadge Pending" IsVisible="{Binding IsPending}">
                                                             <TextBlock Text="{Binding Status}" />
                                                         </Border>
                                                     </Panel>
@@ -437,7 +475,7 @@
 
                 <!-- ================= Test equipment ================= -->
                 <TabItem Header="Test Equipment">
-                    <ScrollViewer Height="560" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,14,0">
                             <Border Classes="Callout">
                                 <TextBlock Classes="Body" TextWrapping="Wrap"
@@ -458,15 +496,30 @@
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" />
                                                 </StackPanel>
                                                 <Panel Grid.Column="2" VerticalAlignment="Center">
-                                                    <Border Classes="Badge Fail" IsVisible="{Binding IsExpired}">
-                                                        <TextBlock Text="{Binding StatusText}" />
+                                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding IsExpired}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <LucideIcon Kind="CircleX" />
+                                                            <TextBlock Text="{Binding StatusText}" />
+                                                        </StackPanel>
                                                     </Border>
-                                                    <Border Classes="Badge Pending" IsVisible="{Binding !IsExpired}">
+                                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding IsDueSoon}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <LucideIcon Kind="TriangleAlert" />
+                                                            <TextBlock Text="{Binding StatusText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Classes="StatusBadge Pass" IsVisible="{Binding IsCurrent}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <LucideIcon Kind="CircleCheck" />
+                                                            <TextBlock Text="{Binding StatusText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Classes="StatusBadge Pending" IsVisible="{Binding IsPending}">
                                                         <TextBlock Text="{Binding StatusText}" />
                                                     </Border>
                                                 </Panel>
                                             </Grid>
-                                            <Rectangle Classes="HDivider" Opacity="0.6" />
+                                            <Rectangle Classes="HDivider Subtle" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -477,7 +530,7 @@
 
                 <!-- ================= Images ================= -->
                 <TabItem Header="Images">
-                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Height="560" Margin="0,8,0,0">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Height="{DynamicResource EditorTabBodyHeight}" Margin="0,8,0,0">
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding CanEdit}">
                             <Button Classes="Outline" ToolTip.Tip="Save anonymised phantom images and link them to this test">
@@ -534,9 +587,14 @@
                                                     <Button Grid.Column="2" Classes="Ghost"
                                                             IsVisible="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).CanEdit}"
                                                             Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).UnlinkCommand}"
-                                                            CommandParameter="{Binding}" Content="Unlink" />
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="Unlink" />
+                                                            <TextBlock Text="Unlink" />
+                                                        </StackPanel>
+                                                    </Button>
                                                 </Grid>
-                                                <Rectangle Classes="HDivider" Opacity="0.6" />
+                                                <Rectangle Classes="HDivider Subtle" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -552,7 +610,12 @@
                                                     <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Caption}" />
                                                     <CheckBox Grid.Column="1" Content="Show in report" IsChecked="{Binding ShowInReport}"
                                                               IsEnabled="{Binding CanEdit}" VerticalAlignment="Center" />
-                                                    <Button Grid.Column="2" Classes="Ghost" Command="{Binding OpenCommand}" Content="Open" />
+                                                    <Button Grid.Column="2" Classes="Outline" Command="{Binding OpenCommand}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="Eye" />
+                                                            <TextBlock Text="Open" />
+                                                        </StackPanel>
+                                                    </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -563,10 +626,11 @@
                     </Grid>
                 </TabItem>
             </TabControl>
+            </Panel>
         </Grid>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                   RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
                 <TextBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" IsVisible="{Binding NeedsAmendmentReason}"
                          shadUi:ControlAssist.Label="Reason for amendment *"
@@ -579,12 +643,15 @@
                                Text="Enter: next reading · Ctrl+S: save draft · Ctrl+Enter: complete" />
                 </StackPanel>
                 <Button Grid.Row="1" Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
+                <Button Grid.Row="1" Grid.Column="0" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="ErrorText" VerticalAlignment="Center"
+                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
                 <Button Grid.Row="1" Grid.Column="2" Classes="Outline" Command="{Binding CancelCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="X" />
