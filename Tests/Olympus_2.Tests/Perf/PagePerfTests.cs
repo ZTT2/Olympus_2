@@ -81,4 +81,16 @@ public class PagePerfTests
         try { Measure("FollowUpsViewModel", () => new FollowUpsViewModel()); }
         finally { GlobalConfig.currentUser = null; }
     }
+
+    /// <summary>What every start pays: the schema step on a database that already exists and is fully migrated.</summary>
+    [AvaloniaFact(Explicit = true)]
+    public void Schema_check_is_quick_on_an_existing_large_database()
+    {
+        using (TestDatabase.Create())
+            Measure("DatabaseSchema.EnsureCreated (small database)", () => { DatabaseSchema.EnsureCreated(); return 0; });
+
+        using var db = FilledDatabase();
+        try { Measure("DatabaseSchema.EnsureCreated", () => { DatabaseSchema.EnsureCreated(); return 0; }); }
+        finally { GlobalConfig.currentUser = null; }
+    }
 }
