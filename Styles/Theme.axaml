@@ -333,6 +333,8 @@
     <!-- Status badge (Border.StatusBadge): padding and icon size -->
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- Accent edge on top of a count card (Testing dialog Summary) -->
+    <Thickness x:Key="CountCardAccentThickness">0,3,0,0</Thickness>
     <!-- Dialog widths and the tallest scrolling body inside a dialog -->
     <x:Double x:Key="DialogWidthSm">420</x:Double>
     <x:Double x:Key="DialogWidthMd">560</x:Double>
@@ -340,7 +342,7 @@
     <x:Double x:Key="DialogWidthXl">980</x:Double>
     <x:Double x:Key="DialogBodyMaxHeight">640</x:Double>
     <!-- Height of the body of one tab in a tabbed editor dialog -->
-    <x:Double x:Key="EditorTabBodyHeight">520</x:Double>
+    <x:Double x:Key="EditorTabBodyHeight">640</x:Double>
     <!-- Right margin that keeps content clear of a vertical scrollbar -->
     <x:Double x:Key="ScrollGutter">12</x:Double>
     <!-- Fixed width of a label column in a detail list -->

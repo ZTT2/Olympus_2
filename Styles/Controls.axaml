@@ -181,6 +181,25 @@
         <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
     </Style>
 
+    <!-- Reading box with an invalid value: ErrorColor border (pair with an ErrorText message) -->
+    <Style Selector="TextBox.Error">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+    </Style>
+
+    <!-- KeyChip: a keyboard shortcut key, e.g. Ctrl+S -->
+    <Style Selector="Border.KeyChip">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.KeyChip > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+
     <!-- EmptyState: centred message (icon, text, optional action) for a list or panel with nothing in it -->
     <Style Selector="StackPanel.EmptyState">
         <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
