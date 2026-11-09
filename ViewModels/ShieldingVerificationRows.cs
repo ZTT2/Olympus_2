@@ -127,6 +127,13 @@ public partial class VerificationPointViewModel : ObservableObject
 
     public IBrush ResultBrush => FloorplanMarkerRenderer.BrushFor(State);
     public IBrush ResultForegroundBrush => FloorplanMarkerRenderer.ForegroundFor(State);
+
+    /// <summary>The theme changed: the brushes come from the theme when read, so bindings read them again.</summary>
+    public void RefreshThemeBrushes()
+    {
+        OnPropertyChanged(nameof(ResultBrush));
+        OnPropertyChanged(nameof(ResultForegroundBrush));
+    }
     partial void OnStateChanged(FloorplanMarkerState value)
     {
         OnPropertyChanged(nameof(ResultBrush));
@@ -255,6 +262,14 @@ public partial class VerificationBarrierViewModel : ObservableObject
 
     public IBrush ResultBrush => FloorplanMarkerRenderer.BrushFor(State);
     partial void OnStateChanged(FloorplanMarkerState value) => OnPropertyChanged(nameof(ResultBrush));
+
+    /// <summary>The theme changed: bindings read <see cref="ResultBrush"/> again.</summary>
+    public void RefreshThemeBrushes()
+    {
+        OnPropertyChanged(nameof(ResultBrush));
+        foreach (var point in Points) point.RefreshThemeBrushes();
+        Inspection.RefreshThemeBrushes();
+    }
 
     /// <summary>The survey planner's expectation at this barrier with the chosen check source (one line).</summary>
     [ObservableProperty] private string? _planText;

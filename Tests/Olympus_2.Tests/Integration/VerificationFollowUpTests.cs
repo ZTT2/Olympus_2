@@ -28,8 +28,7 @@ public class VerificationFollowUpTests
     internal static (int UnitId, ShieldingDesign Design) AddDesign(TestDatabase db, string serial = "SN-1")
     {
         var (_, unit) = db.AddSiteAndUnit("Test Hospital", serial);
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Rad Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0],
             Barriers =
@@ -38,7 +37,7 @@ public class VerificationFollowUpTests
                 new ShieldingBarrier { Name = "Floor", Material = "Concrete", Thickness = "6 in" }
             }
         });
-        return (unit.id!.Value, manager.GetDesign(id)!);
+        return (unit.id!.Value, ShieldingManager.GetDesign(id)!);
     }
 
     /// <summary>The North wall fails (98 % transmission through 1/16 in lead at Cs-137).</summary>

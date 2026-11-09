@@ -178,9 +178,8 @@ public static partial class DemoDataService
         }
 
         design.FloorplanData = plan.ToJson();
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(design);
-        return manager.GetDesign(id);
+        var id = ShieldingManager.AddDesign(design);
+        return ShieldingManager.GetDesign(id);
     }
 
     private static void Zone(FloorplanModel plan, string name, double x, double y, double width, double height, double occupancy,

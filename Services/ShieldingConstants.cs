@@ -133,7 +133,7 @@ public static class ShieldingConstantsService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not read {FilePath}: {e.Message}. Using an empty template.");
+            LogService.Warn($"Could not read {FilePath}. Using an empty template.", e);
             return Template();
         }
 
@@ -181,7 +181,7 @@ public static class ShieldingConstantsService
             }
             catch (Exception e)
             {
-                Console.WriteLine($"[Olympus] Could not write {FilePath}: {e.Message}");
+                LogService.Error($"Could not write {FilePath}", e);
             }
         }
 

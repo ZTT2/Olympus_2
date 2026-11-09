@@ -89,8 +89,9 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <Panel>
-        <shadUi:Card Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <Grid RowDefinitions="Auto,*">
+        <ctl:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <shadUi:Card Grid.Row="1" Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
             <shadUi:Card.Header>
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -136,7 +137,7 @@
                                         </StackPanel>
                                         <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Surveyor" IsReadOnly="{Binding IsReadOnly}"
                                                  Text="{Binding Surveyor}" />
-                                        <ComboBox Grid.Column="2" shadUi:ControlAssist.Label="Verification method" IsEnabled="{Binding IsEditable}"
+                                        <ComboBox Grid.Column="2" shadUi:ControlAssist.Label="Method" IsEnabled="{Binding IsEditable}"
                                                   ItemsSource="{Binding MethodOptions}" SelectedItem="{Binding Method}" />
                                     </Grid>
 
@@ -789,6 +790,6 @@
             </shadUi:Card.Footer>
         </shadUi:Card>
 
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
-    </Panel>
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+    </Grid>
 </UserControl>

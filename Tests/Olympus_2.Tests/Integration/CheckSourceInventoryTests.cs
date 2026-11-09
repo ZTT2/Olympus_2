@@ -97,8 +97,7 @@ public class CheckSourceInventoryTests
         var source = CheckSource();
         InstrumentManager.Save(source);
         var (_, unit) = db.AddSiteAndUnit("Site", "SN-1");
-        var manager = new ShieldingManager();
-        var designId = manager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0] });
+        var designId = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0] });
 
         Assert.Equal(0, InstrumentManager.UsageCount(source.Id!.Value));
         var v = new ShieldingVerification { DesignId = designId, UnitId = unit.id!.Value, Date = Survey };
@@ -145,8 +144,7 @@ public class CheckSourceInventoryTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit("Site", "SN-1");
-        var manager = new ShieldingManager();
-        var designId = manager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0] });
+        var designId = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0] });
 
         var v = new ShieldingVerification { DesignId = designId, UnitId = unit.id!.Value, Date = Survey };
         v.UseCheckSource(CheckSource(due: Survey.AddDays(-1)));
@@ -198,7 +196,7 @@ public class CheckSourceInventoryTests
 
             InstrumentManager.CreateTables();
             InstrumentManager.CreateTables();                                       // idempotent
-            new ShieldingManager().CreateTables();
+            ShieldingManager.CreateTables();
 
             using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
             {

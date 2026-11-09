@@ -21,10 +21,9 @@ public class ClientImagesTests
     private static User AddClient(params int[] siteIds)
     {
         GlobalConfig.currentUser = null;
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
-        var client = users.GetUser(id)!;
-        new ClientAccess().SetSites(client.UserId, siteIds);
+        var id = UserManager.AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
+        var client = UserManager.GetUser(id)!;
+        ClientAccess.SetSites(client.UserId, siteIds);
         return client;
     }
 

@@ -16,9 +16,9 @@ public static class SiteVisit
 {
     public static IReadOnlyList<VisitItem> Plan(int siteId, DateTime today, int windowDays = TestSchedule.DueSoonDays)
     {
-        var site = new EquipmentManager().GetSite(siteId);
+        var site = EquipmentManager.GetSite(siteId);
         if (site is null) return Array.Empty<VisitItem>();
-        var units = new EquipmentManager().GetUnits().Where(u => u.SiteID == siteId).ToList();
+        var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId).ToList();
         var schedule = TestSchedule.GetSchedule(units, new[] { site }, today);
         return schedule
             .Where(d => d.State is DueState.Overdue or DueState.NeverTested || d.DaysUntilDue is { } days && days <= windowDays)
@@ -43,7 +43,7 @@ public static class SiteVisitReport
     public static List<(Units Unit, TestSession Session)> CompletedOn(int siteId, DateTime day)
     {
         var result = new List<(Units, TestSession)>();
-        foreach (var unit in new EquipmentManager().GetUnits().Where(u => u.SiteID == siteId).OrderBy(u => u.Modality).ThenBy(u => u.Room))
+        foreach (var unit in EquipmentManager.GetUnits().Where(u => u.SiteID == siteId).OrderBy(u => u.Modality).ThenBy(u => u.Room))
         {
             if (unit.id is not { } id) continue;
             foreach (var header in TestManager.GetSessions(id).Where(s => s.IsComplete && s.TestDate.Date == day.Date))

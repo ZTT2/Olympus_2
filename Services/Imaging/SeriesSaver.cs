@@ -98,7 +98,7 @@ public static class SeriesSaver
             }
             // Only test series are baselines (D29); an artifact record ticked by mistake is saved without it.
             if (r.MarkBaseline && r.Kind == SeriesKinds.Test) ImageSeriesManager.SetBaseline(id, now ?? DateTime.UtcNow);
-            LogService.Info($"[Olympus] Saved image series {uid} to unit {r.UnitId}: {files.Count} files, {series.SizeBytes} bytes.");
+            LogService.Info($"Saved image series {uid} to unit {r.UnitId}: {files.Count} files, {series.SizeBytes} bytes.");
             return new SaveSeriesResult(id, files.Count, series.SizeBytes, staged.LeftoverHits);
         }
         finally
@@ -108,7 +108,7 @@ public static class SeriesSaver
     }
 
     private static string UnitText(int unitId) =>
-        new EquipmentManager().GetUnit(unitId) is { } unit ? $"{ExportService.UnitLabel(unit)} ({unit.SerialNumber})" : $"unit {unitId}";
+        EquipmentManager.GetUnit(unitId) is { } unit ? $"{ExportService.UnitLabel(unit)} ({unit.SerialNumber})" : $"unit {unitId}";
 
     /// <summary>Black-out, anonymise and write every file of the series into <paramref name="staging"/> (thread pool).</summary>
     private static Staged Stage(SaveSeriesRequest r, string staging, IProgress<int>? filesDone, CancellationToken ct)
@@ -142,7 +142,7 @@ public static class SeriesSaver
         try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            LogService.Warn("[Olympus] Could not delete the staging folder " + folder, e);
+            LogService.Warn("Could not delete the staging folder " + folder, e);
         }
     }
 }

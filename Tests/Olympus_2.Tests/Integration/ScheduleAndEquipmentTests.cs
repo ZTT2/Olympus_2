@@ -54,8 +54,8 @@ public class TestScheduleTests
         Assert.Equal((24, false), TestSchedule.IntervalFor(unit, intervals));
 
         unit.TestIntervalMonths = 3;
-        new EquipmentManager().EditUnit(unit);
-        var stored = new EquipmentManager().GetUnit(unit.id!.Value)!;
+        EquipmentManager.EditUnit(unit);
+        var stored = EquipmentManager.GetUnit(unit.id!.Value)!;
         Assert.Equal(3, stored.TestIntervalMonths);
         Assert.Equal((3, true), TestSchedule.IntervalFor(stored, intervals));
 
@@ -71,7 +71,7 @@ public class TestScheduleTests
     {
         using var db = TestDatabase.Create();
         var siteId = TestingTestData.AddSite("Schedule Site");
-        var sites = new EquipmentManager().GetSites();
+        var sites = EquipmentManager.GetSites();
         var overdue = TestingTestData.AddUnit(siteId, Modalities.XRayRoom, "Siemens", "Ysio", "SN-OVERDUE", null);
         var soon = TestingTestData.AddUnit(siteId, Modalities.XRayRoom, "Siemens", "Ysio", "SN-SOON", null);
         var fine = TestingTestData.AddUnit(siteId, Modalities.XRayRoom, "Siemens", "Ysio", "SN-FINE", null);
@@ -83,7 +83,7 @@ public class TestScheduleTests
         TestingTestData.CompleteSession(fine, today.AddMonths(-2));
         TestingTestData.CompleteSession(fine, today.AddMonths(-14), status: TestSession.Draft);   // drafts don't count
 
-        var schedule = TestSchedule.GetSchedule(new EquipmentManager().GetUnits(), sites, today);
+        var schedule = TestSchedule.GetSchedule(EquipmentManager.GetUnits(), sites, today);
         Assert.Equal(new[] { "SN-NEVER", "SN-OVERDUE", "SN-SOON", "SN-FINE" }, schedule.Select(i => i.Unit.SerialNumber));
         Assert.Equal(new[] { DueState.NeverTested, DueState.Overdue, DueState.DueSoon, DueState.UpToDate }, schedule.Select(i => i.State));
         Assert.Equal("Schedule Site", schedule[0].SiteName);
@@ -94,7 +94,7 @@ public class TestScheduleTests
 
         // Testing the overdue unit today makes it up to date.
         TestingTestData.CompleteSession(overdue, today);
-        var after = TestSchedule.GetSchedule(new EquipmentManager().GetUnits(), sites, today);
+        var after = TestSchedule.GetSchedule(EquipmentManager.GetUnits(), sites, today);
         Assert.Equal(DueState.UpToDate, after.Single(i => i.Unit.SerialNumber == "SN-OVERDUE").State);
     }
 
@@ -112,9 +112,9 @@ public class TestScheduleTests
         editor.SelectedInterval = editor.IntervalOptions.Single(o => o.Months == 6);
         editor.SaveCommand.Execute(null);
         Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
-        Assert.Equal(6, new EquipmentManager().GetUnit(unit.id!.Value)!.TestIntervalMonths);
+        Assert.Equal(6, EquipmentManager.GetUnit(unit.id!.Value)!.TestIntervalMonths);
 
-        var reopened = new UnitEditorViewModel(new DialogManager(), site, new EquipmentManager().GetUnit(unit.id!.Value));
+        var reopened = new UnitEditorViewModel(new DialogManager(), site, EquipmentManager.GetUnit(unit.id!.Value));
         Assert.Equal(6, reopened.SelectedInterval?.Months);
         reopened.Modality = Modalities.CT;                               // the choice survives a modality change
         Assert.Equal(6, reopened.SelectedInterval?.Months);
@@ -128,7 +128,7 @@ public class TestScheduleTests
         db.SkipAdminPasswordChange();
         var (_, unit) = db.AddSiteAndUnit();
         TestingTestData.CompleteSession(unit, DateTime.Today.AddMonths(-12).AddDays(5));
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             var dashboard = new DashboardViewModel();
@@ -253,7 +253,7 @@ public class TestEquipmentTests
 
         // Deleting the session and the unit removes the records of what they used.
         TestManager.DeleteSession(withStale.Id!.Value);
-        new EquipmentManager().DeleteUnit(unit.id);
+        EquipmentManager.DeleteUnit(unit.id);
         Assert.Equal(0, InstrumentManager.UsageCount(good.Id!.Value));
         Assert.Equal(0, InstrumentManager.UsageCount(stale.Id!.Value));
     }
@@ -300,7 +300,7 @@ public class TestEquipmentTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             var page = new TestEquipmentViewModel();

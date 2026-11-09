@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -61,7 +62,7 @@ public partial class MainViewModel : PageViewModel
         if (CurrentUser?.UserId is not { } id) return;
         try
         {
-            if (new UserManager().GetUser(id) is { } fresh)
+            if (UserManager.GetUser(id) is { } fresh)
             {
                 GlobalConfig.currentUser = fresh;
                 CurrentUser = fresh;
@@ -69,7 +70,7 @@ public partial class MainViewModel : PageViewModel
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not reload the signed-in account: {e.Message}");
+            Services.LogService.Error("Could not reload the signed-in account", e);
         }
     }
 
@@ -133,7 +134,7 @@ public partial class MainViewModel : PageViewModel
     /// a "choose a new password" step and the same command then saves it and opens the app.
     /// </summary>
     [RelayCommand]
-    private void Login(object? Parameters)
+    private async Task Login(object? Parameters)
     {
         if (CurrentPage is LoginViewModel { IsPasswordChangeRequired: true } changing)
         {
@@ -167,7 +168,29 @@ public partial class MainViewModel : PageViewModel
             return;
         }
 
-        switch (UserAuthentication.SignIn(username, password, out var account))
+        // The password check (600,000 hash rounds) runs on the pool in the app, so the window stays responsive.
+        // Nothing is written off the UI thread: the sign-in itself is completed below, after the await.
+        var loginPage = CurrentPage as LoginViewModel;
+        if (loginPage is not null) loginPage.IsCheckingPassword = true;
+        SignInResult result;
+        User? account;
+        try
+        {
+            (result, account) = await Loader.Heavy(() =>
+            {
+                var r = UserAuthentication.CheckPassword(username, password, out var a);
+                return (r, a);
+            });
+        }
+        finally
+        {
+            if (loginPage is not null) loginPage.IsCheckingPassword = false;
+        }
+
+        if (result == SignInResult.Succeeded && !UserAuthentication.CompleteSignIn(account!))
+            result = SignInResult.Failed;
+
+        switch (result)
         {
             case SignInResult.Succeeded:
                 CurrentUser = GlobalConfig.currentUser;

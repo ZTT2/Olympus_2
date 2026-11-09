@@ -55,6 +55,25 @@ public static class LogService
     public static void Warn(string message, Exception? error = null) => Write("WARN", message, error);
     public static void Error(string message, Exception? error = null) => Write("ERROR", message, error);
 
+    /// <summary>Times a block: on dispose, logs "<paramref name="name"/>: N ms".</summary>
+    public static IDisposable Time(string name) => new Timer(name);
+
+    private sealed class Timer : IDisposable
+    {
+        private readonly string _name;
+        private readonly System.Diagnostics.Stopwatch _watch = System.Diagnostics.Stopwatch.StartNew();
+        private bool _done;
+
+        public Timer(string name) => _name = name;
+
+        public void Dispose()
+        {
+            if (_done) return;
+            _done = true;
+            Info($"{_name}: {_watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} ms");
+        }
+    }
+
     private static void Write(string level, string message, Exception? error)
     {
         var text = error is null ? message : message + Environment.NewLine + error;

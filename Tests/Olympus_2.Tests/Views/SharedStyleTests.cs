@@ -207,7 +207,7 @@ public class SharedStyleTests
         // The demonstration data fills every page: sites, units, tests, follow-ups, QC, dosimetry and designs.
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         TestingTestData.AddSite(DemoDataService.MainSite);
         TestingTestData.AddSite(DemoDataService.SecondSite);
         DemoDataService.Add(new DateTime(2026, 11, 6));

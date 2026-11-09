@@ -11,8 +11,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Controls;
+using Olympus_2.Data;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -30,6 +30,8 @@ public partial class TestEquipmentViewModel : PageViewModel
 {
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
+
+    protected override ToastManager? Toasts => Toast;
 
     public TestEquipmentViewModel()
     {
@@ -71,9 +73,9 @@ public partial class TestEquipmentViewModel : PageViewModel
                     row => row.Children),
             }
         }
-            .WithTextColumn("Type", row => row.Type, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Make / model", row => row.MakeModel, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Serial number", row => row.SerialNumber, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Type", row => row.Type)
+            .WithReadOnlyText("Make / model", row => row.MakeModel)
+            .WithReadOnlyText("Serial number", row => row.SerialNumber)
             .WithTextColumn("Source / range", row => row.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibrated", row => row.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
             .WithTextColumn("Calibration due", row => row.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; });
@@ -94,7 +96,7 @@ public partial class TestEquipmentViewModel : PageViewModel
         Refresh();
     }
 
-    public ObservableCollection<TestInstrument> Items { get; } = new();
+    public BulkObservableCollection<TestInstrument> Items { get; } = new();
     public bool HasNoItems => Items.Count == 0;
 
     /// <summary>Case-insensitive "contains" match on an instrument's name, type, make/model and serial number.</summary>
@@ -127,7 +129,7 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     private static bool Contains(string? value, string text) =>
         value is not null && value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
-    public ObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
+    public BulkObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
     public HierarchicalTreeDataGridSource<TestEquipmentTreeRow> Source { get; }
 
     public bool CanEdit { get; }
@@ -150,24 +152,20 @@ public partial class TestEquipmentViewModel : PageViewModel
     [RelayCommand]
     public void Refresh()
     {
-        var selectedId = Selected?.Id;
-        Items.Clear();
-        try
+        var showRetired = ShowRetired;
+        _ = Loading.Run("the test equipment", () => InstrumentManager.GetInstruments(showRetired), instruments =>
         {
-            foreach (var i in InstrumentManager.GetInstruments(ShowRetired)) Items.Add(i);
+            var selectedId = Selected?.Id;   // read here, not captured: Retry runs this again later
+            Items.ReplaceAll(instruments);
             BuildGroups();
-        }
-        catch (Exception e)
-        {
-            Notify($"Could not load the test equipment: {e.Message}", success: false);
-        }
 
-        var today = DateTime.Today;
-        var active = Items.Where(i => !i.IsRetired).ToList();
-        var expired = active.Count(i => i.StateOn(today) == CalibrationState.Expired);
-        var soon = active.Count(i => i.StateOn(today) == CalibrationState.DueSoon);
-        Summary = $"{active.Count} in use · {expired} calibration expired · {soon} due within {TestInstrument.DueSoonDays} days";
-        Select(Items.FirstOrDefault(i => i.Id == selectedId));
+            var today = DateTime.Today;
+            var active = Items.Where(i => !i.IsRetired).ToList();
+            var expired = active.Count(i => i.StateOn(today) == CalibrationState.Expired);
+            var soon = active.Count(i => i.StateOn(today) == CalibrationState.DueSoon);
+            Summary = $"{active.Count} in use · {expired} calibration expired · {soon} due within {TestInstrument.DueSoonDays} days";
+            Select(Items.FirstOrDefault(i => i.Id == selectedId));
+        });
     }
 
     private void Select(TestInstrument? instrument)
@@ -184,12 +182,12 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     private void BuildGroups()
     {
-        Groups.Clear();
+        var groups = new List<TestEquipmentTreeRow>();
         var knownCategories = new HashSet<string>(TestInstrument.Categories, StringComparer.OrdinalIgnoreCase);
 
         foreach (var category in TestInstrument.Categories)
         {
-            AddGroup(category, Items.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase)));
+            AddGroup(groups, category, Items.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase)));
         }
 
         var otherCategories = Items.Select(item => item.Category?.Trim())
@@ -197,14 +195,15 @@ public partial class TestEquipmentViewModel : PageViewModel
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(category => category, StringComparer.OrdinalIgnoreCase);
         foreach (var category in otherCategories)
-            AddGroup(category!, Items.Where(item => string.Equals(item.Category?.Trim(), category, StringComparison.OrdinalIgnoreCase)));
+            AddGroup(groups, category!, Items.Where(item => string.Equals(item.Category?.Trim(), category, StringComparison.OrdinalIgnoreCase)));
 
-        AddGroup("Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
+        AddGroup(groups, "Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
+        Groups.ReplaceAll(groups);
         Source.ExpandAll();
         OnPropertyChanged(nameof(NoMatches));
     }
 
-    private void AddGroup(string category, IEnumerable<TestInstrument> instruments)
+    private void AddGroup(List<TestEquipmentTreeRow> groups, string category, IEnumerable<TestInstrument> instruments)
     {
         var items = instruments.Where(MatchesFilter).ToList();
         if (items.Count == 0) return;
@@ -212,7 +211,7 @@ public partial class TestEquipmentViewModel : PageViewModel
         var group = new TestEquipmentTreeRow(category);
         foreach (var instrument in items)
             group.Children.Add(new TestEquipmentTreeRow(instrument.Name, instrument));
-        Groups.Add(group);
+        groups.Add(group);
     }
 
     [RelayCommand]
@@ -233,7 +232,7 @@ public partial class TestEquipmentViewModel : PageViewModel
             {
                 Refresh();
                 Select(Items.FirstOrDefault(i => i.Id == editor.Result?.Id));
-                Notify(existing is null ? "Instrument added" : "Instrument saved");
+                NotifyUser("Test equipment", existing is null ? "Instrument added" : "Instrument saved");
             })
             .Show();
     }
@@ -243,38 +242,28 @@ public partial class TestEquipmentViewModel : PageViewModel
     private void ToggleRetired()
     {
         if (!CanEdit || Selected is not { } instrument) return;
-        try
+        instrument.IsRetired = !instrument.IsRetired;
+        if (!Try("Test equipment", () => InstrumentManager.Save(instrument), failure: "Could not change the instrument."))
         {
             instrument.IsRetired = !instrument.IsRetired;
-            InstrumentManager.Save(instrument);
-            Notify(instrument.IsRetired ? $"{instrument.Name} retired" : $"{instrument.Name} is back in use");
-            Refresh();
+            return;
         }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
-        {
-            instrument.IsRetired = !instrument.IsRetired;
-            Notify($"Could not change the instrument: {e.Message}", success: false);
-        }
+
+        NotifyUser("Test equipment", instrument.IsRetired ? $"{instrument.Name} retired" : $"{instrument.Name} is back in use");
+        Refresh();
     }
 
     [RelayCommand]
     private void Delete()
     {
         if (!CanEdit || Selected is not { Id: { } id } instrument) return;
-        int uses;
-        try
-        {
-            uses = InstrumentManager.UsageCount(id);
-        }
-        catch (SqliteException e)
-        {
-            Notify($"Could not check the instrument: {e.Message}", success: false);
-            return;
-        }
+        var uses = 0;
+        if (!Try("Test equipment", () => uses = InstrumentManager.UsageCount(id), failure: "Could not check the instrument.")) return;
 
         if (uses > 0)
         {
-            Notify($"{instrument.Name} was used in {uses} recorded test{(uses == 1 ? "" : "s")} or verification{(uses == 1 ? "" : "s")}, so it can't be deleted. Retire it instead.",
+            NotifyUser("Test equipment",
+                $"{instrument.Name} was used in {uses} recorded test{(uses == 1 ? "" : "s")} or verification{(uses == 1 ? "" : "s")}, so it can't be deleted. Retire it instead.",
                 success: false);
             return;
         }
@@ -283,29 +272,14 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithPrimaryButton("Delete", () =>
                 {
                     Dialog.Close(true);
-                    try
-                    {
-                        InstrumentManager.Delete(id);
-                        Selected = null;
-                        Refresh();
-                        Notify("Instrument deleted");
-                    }
-                    catch (Exception e)
-                    {
-                        Notify(e.Message, success: false);
-                    }
+                    if (!Try("Test equipment", () => InstrumentManager.Delete(id), "Instrument deleted", "Could not delete the instrument.")) return;
+                    Selected = null;
+                    Refresh();
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
             .Dismissible()
             .Show();
-    }
-
-    private void Notify(string message, bool success = true)
-    {
-        var toast = Toast.CreateToast("Test equipment").WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
     }
 }
 
@@ -559,15 +533,8 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         instrument.MaxReading = maxReading;
         instrument.ReadingUnit = maxReading is null ? null : ReadingUnit;
 
-        try
-        {
-            InstrumentManager.Save(instrument);
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
-        {
-            ValidationMessage = $"Could not save the instrument: {e.Message}";
-            return;
-        }
+        ValidationMessage = Attempt(() => InstrumentManager.Save(instrument), "Could not save the instrument.");
+        if (ValidationMessage is not null) return;
 
         Result = instrument;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
@@ -578,7 +545,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-    private static string DateText(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    private static string DateText(DateTime? d) => d?.ToIsoDay() ?? string.Empty;
 
     private static string NumberText(double? d) => d?.ToString("0.######", CultureInfo.CurrentCulture) ?? string.Empty;
 

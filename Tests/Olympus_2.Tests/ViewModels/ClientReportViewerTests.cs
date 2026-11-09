@@ -19,17 +19,16 @@ public class ClientReportViewerTests
     /// <summary>Three sites with one unit each (and a second unit at North), returning the site IDs.</summary>
     private static (int North, int South, int East) SeedSites()
     {
-        var equipment = new EquipmentManager();
         foreach (var name in new[] { "North Clinic", "South Hospital", "East Imaging" })
-            equipment.AddSite(NewSite(name));
-        var sites = equipment.GetSites().ToDictionary(s => s.Name!, s => s.SiteID!.Value);
+            EquipmentManager.AddSite(NewSite(name));
+        var sites = EquipmentManager.GetSites().ToDictionary(s => s.Name!, s => s.SiteID!.Value);
         var serial = 0;
         foreach (var (site, modality) in new[]
                  {
                      ("North Clinic", Modalities.XRayRoom), ("North Clinic", Modalities.CT),
                      ("South Hospital", Modalities.MammoRoom), ("East Imaging", Modalities.MRI)
                  })
-            equipment.AddUnit(new Units
+            EquipmentManager.AddUnit(new Units
             {
                 SiteID = sites[site], Modality = modality, Make = "Acme", Model = $"M{++serial}", SerialNumber = $"SN-{serial}"
             });
@@ -53,9 +52,8 @@ public class ClientReportViewerTests
         GlobalConfig.currentUser = null;
         try
         {
-            var users = new UserManager();
-            var id = users.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
-            return users.GetUser(id)!;
+            var id = UserManager.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
+            return UserManager.GetUser(id)!;
         }
         finally
         {
@@ -77,27 +75,25 @@ public class ClientReportViewerTests
         var (north, south, east) = SeedSites();
         var client = AddAccount("client", AccessLevels.Client);
         var physicist = AddAccount("phys", AccessLevels.Physicist);
-        var access = new ClientAccess();
 
         Assert.Empty(ClientAccess.VisibleSiteIds(client)!);           // nothing assigned yet
-        access.SetSites(client.UserId, new[] { north, south, north });
-        Assert.Equal(new[] { north, south }.OrderBy(i => i), access.GetSiteIds(client.UserId).OrderBy(i => i));
+        ClientAccess.SetSites(client.UserId, new[] { north, south, north });
+        Assert.Equal(new[] { north, south }.OrderBy(i => i), ClientAccess.GetSiteIds(client.UserId).OrderBy(i => i));
         Assert.Equal(new HashSet<int> { north, south }, ClientAccess.VisibleSiteIds(client));
         Assert.Null(ClientAccess.VisibleSiteIds(physicist));            // everyone else sees every site
         Assert.Empty(ClientAccess.VisibleSiteIds(null)!);
-        Assert.Equal(2, access.CountSitesByUser()[client.UserId!.Value]);
+        Assert.Equal(2, ClientAccess.CountSitesByUser()[client.UserId!.Value]);
 
-        access.SetSites(client.UserId, new[] { east });                 // replaces the list
-        Assert.Equal(new HashSet<int> { east }, access.GetSiteIds(client.UserId));
+        ClientAccess.SetSites(client.UserId, new[] { east });                 // replaces the list
+        Assert.Equal(new HashSet<int> { east }, ClientAccess.GetSiteIds(client.UserId));
 
-        var equipment = new EquipmentManager();
-        foreach (var u in equipment.GetUnits().Where(u => u.SiteID == east)) equipment.DeleteUnit(u.id);
-        equipment.DeleteSite(east);                         // a deleted site is forgotten
-        Assert.Empty(access.GetSiteIds(client.UserId));
+        foreach (var u in EquipmentManager.GetUnits().Where(u => u.SiteID == east)) EquipmentManager.DeleteUnit(u.id);
+        EquipmentManager.DeleteSite(east);                         // a deleted site is forgotten
+        Assert.Empty(ClientAccess.GetSiteIds(client.UserId));
 
-        access.SetSites(client.UserId, new[] { north });
-        new UserManager().DeleteUser(client.UserId, signedInUserId: null);
-        Assert.Empty(access.GetSiteIds(client.UserId));                  // and so is a deleted account
+        ClientAccess.SetSites(client.UserId, new[] { north });
+        UserManager.DeleteUser(client.UserId, signedInUserId: null);
+        Assert.Empty(ClientAccess.GetSiteIds(client.UserId));                  // and so is a deleted account
     }
 
     [Fact]
@@ -106,40 +102,38 @@ public class ClientReportViewerTests
         using var db = TestDatabase.Create();
         var (north, south, _) = SeedSites();
         var client = AddAccount("client", AccessLevels.Client);
-        var equipment = new EquipmentManager();
-        var unit = equipment.GetUnits().First(u => u.SiteID == north);
-        var site = equipment.GetSites().First(s => s.SiteID == north);
+        var unit = EquipmentManager.GetUnits().First(u => u.SiteID == north);
+        var site = EquipmentManager.GetSites().First(s => s.SiteID == north);
         var report = TempFile(".pdf");
 
         GlobalConfig.currentUser = client;
         try
         {
-            Assert.Throws<UnauthorizedAccessException>(() => equipment.AddSite(new Sites { Name = "New" }));
-            Assert.Throws<UnauthorizedAccessException>(() => equipment.EditSite(site));
-            Assert.Throws<UnauthorizedAccessException>(() => equipment.DeleteSite(south));
-            Assert.Throws<UnauthorizedAccessException>(() => equipment.AddUnit(new Units { SiteID = north, SerialNumber = "X" }));
-            Assert.Throws<UnauthorizedAccessException>(() => equipment.EditUnit(unit));
-            Assert.Throws<UnauthorizedAccessException>(() => equipment.DeleteUnit(unit.id));
+            Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.AddSite(new Sites { Name = "New" }));
+            Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.EditSite(site));
+            Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.DeleteSite(south));
+            Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.AddUnit(new Units { SiteID = north, SerialNumber = "X" }));
+            Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.EditUnit(unit));
+            Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.DeleteUnit(unit.id));
             Assert.Throws<UnauthorizedAccessException>(() =>
-                new ShieldingManager().AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "D" }));
+                ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "D" }));
             Assert.Throws<UnauthorizedAccessException>(() => ShieldingVerificationManager.Save(
                 new ShieldingVerification { DesignId = 1, UnitId = unit.id ?? 0 }));
             Assert.Throws<UnauthorizedAccessException>(() => ShieldingVerificationManager.Sign(1, "Client", null, DateTime.Today));
             Assert.Throws<UnauthorizedAccessException>(() => ShieldingVerificationManager.Delete(1));
             Assert.Throws<UnauthorizedAccessException>(() =>
-                new UnitReportManager().AddReport(new UnitReport { UnitID = unit.id, Title = "R" }, report));
-            Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south }));
+                UnitReportManager.AddReport(new UnitReport { UnitID = unit.id, Title = "R" }, report));
+            Assert.Throws<UnauthorizedAccessException>(() => ClientAccess.SetSites(client.UserId, new[] { south }));
             Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("Practice", Array.Empty<string>()));
             Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.SetLogo("logo.png"));
             Assert.Throws<UnauthorizedAccessException>(PracticeBrandManager.RemoveLogo);
 
-            var reference = new ReferenceDataManager();                   // reference models and resources
-            Assert.Throws<UnauthorizedAccessException>(() => reference.AddReferenceModel(XRayModel("Client", "Model")));
-            Assert.Throws<UnauthorizedAccessException>(() => reference.UpdateReferenceModel(new ReferenceModel { Id = 1 }));
-            Assert.Throws<UnauthorizedAccessException>(() => reference.DeleteReferenceModel(1));
-            Assert.Throws<UnauthorizedAccessException>(() => reference.AddResource(new ResourceItem { Title = "R" }));
-            Assert.Throws<UnauthorizedAccessException>(() => reference.UpdateResource(new ResourceItem { Id = 1, Title = "R" }));
-            Assert.Throws<UnauthorizedAccessException>(() => reference.DeleteResource(new ResourceItem { Id = 1 }));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.AddReferenceModel(XRayModel("Client", "Model")));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.UpdateReferenceModel(new ReferenceModel { Id = 1 }));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.DeleteReferenceModel(1));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.AddResource(new ResourceItem { Title = "R" }));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.UpdateResource(new ResourceItem { Id = 1, Title = "R" }));
+            Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.DeleteResource(new ResourceItem { Id = 1 }));
             Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.CopyIntoLibrary(report, ModalityGroup.XRay));
             Assert.False(ClientAccess.CanEdit(client));
         }
@@ -148,19 +142,19 @@ public class ClientReportViewerTests
             GlobalConfig.currentUser = null;
         }
 
-        Assert.Equal(3, equipment.GetSites().Count);                     // nothing changed
-        Assert.Equal(4, equipment.GetUnits().Count);
+        Assert.Equal(3, EquipmentManager.GetSites().Count);                     // nothing changed
+        Assert.Equal(4, EquipmentManager.GetUnits().Count);
 
         GlobalConfig.currentUser = AddAccount("phys", AccessLevels.Physicist);
         try
         {
             Assert.True(ClientAccess.CanEdit(GlobalConfig.currentUser));
-            equipment.AddSite(NewSite("Physicist site"));                // physicists still can
-            Assert.Equal(4, equipment.GetSites().Count);
-            new ReferenceDataManager().AddReferenceModel(XRayModel("Physicist", "Model"));
-            Assert.Single(new ReferenceDataManager().GetReferenceModels(), m => m.Make == "Physicist");
-            Assert.DoesNotContain(new ReferenceDataManager().GetReferenceModels(), m => m.Make == "Client");
-            Assert.Throws<UnauthorizedAccessException>(() => new ClientAccess().SetSites(client.UserId, new[] { south })); // admins only
+            EquipmentManager.AddSite(NewSite("Physicist site"));                // physicists still can
+            Assert.Equal(4, EquipmentManager.GetSites().Count);
+            ReferenceDataManager.AddReferenceModel(XRayModel("Physicist", "Model"));
+            Assert.Single(ReferenceDataManager.GetReferenceModels(), m => m.Make == "Physicist");
+            Assert.DoesNotContain(ReferenceDataManager.GetReferenceModels(), m => m.Make == "Client");
+            Assert.Throws<UnauthorizedAccessException>(() => ClientAccess.SetSites(client.UserId, new[] { south })); // admins only
         }
         finally
         {
@@ -174,15 +168,14 @@ public class ClientReportViewerTests
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
 
-        var equipment = new EquipmentManager();
         var page = new EquipmentManagerViewModel();
         Assert.True(page.HasNoSites);
         Assert.False(page.HasSites);
 
         var changes = new List<string?>();
         page.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
-        equipment.AddSite(NewSite("Lonely Clinic"));
-        page.SiteList.Add(equipment.GetSites().Single());
+        EquipmentManager.AddSite(NewSite("Lonely Clinic"));
+        page.SiteList.Add(EquipmentManager.GetSites().Single());
         Assert.Contains(nameof(EquipmentManagerViewModel.HasNoSites), changes);
         Assert.True(page.HasSites);
         Assert.False(page.HasNoSites);
@@ -201,7 +194,7 @@ public class ClientReportViewerTests
         using var db = TestDatabase.Create();
         var (north, south, east) = SeedSites();
         var client = AddAccount("client", AccessLevels.Client);
-        new ClientAccess().SetSites(client.UserId, new[] { north, south });
+        ClientAccess.SetSites(client.UserId, new[] { north, south });
         GlobalConfig.currentUser = client;
 
         var vm = new ClientReportViewerViewModel();
@@ -227,9 +220,9 @@ public class ClientReportViewerTests
         vm.EditSelectedSiteCommand.Execute(null);
         vm.DeleteSelectedSiteCommand.Execute(null);
         vm.AddNewUnitCommand.Execute(null);
-        vm.AddReportCommand.Execute(null);
+        vm.ReportsTab.AddReportCommand.Execute(null);
         GlobalConfig.currentUser = null;
-        Assert.Equal(3, new EquipmentManager().GetSites().Count);
+        Assert.Equal(3, EquipmentManager.GetSites().Count);
 
         // A client with no sites sees an explanation; a physicist sees every site.
         var nobody = AddAccount("nobody", AccessLevels.Client);
@@ -248,7 +241,7 @@ public class ClientReportViewerTests
 
         // Assignments made after the page opened show up on reload.
         GlobalConfig.currentUser = null;
-        new ClientAccess().SetSites(nobody.UserId, new[] { east });
+        ClientAccess.SetSites(nobody.UserId, new[] { east });
         GlobalConfig.currentUser = nobody;
         empty.ReloadCommand.Execute(null);
         Assert.True(empty.HasSites);
@@ -261,8 +254,8 @@ public class ClientReportViewerTests
     {
         using var db = TestDatabase.Create();
         var (north, _, _) = SeedSites();
-        var unit = new EquipmentManager().GetUnits().First(u => u.SiteID == north && u.Modality == Modalities.CT);
-        new ShieldingManager().AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "CT room", Revision = 2, Status = "Approved", DesignType = "New Installation" });
+        var unit = EquipmentManager.GetUnits().First(u => u.SiteID == north && u.Modality == Modalities.CT);
+        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "CT room", Revision = 2, Status = "Approved", DesignType = "New Installation" });
 
         // A physicist attaches a report on the Equipment Manager page.
         var file = TempFile(".pdf");
@@ -275,49 +268,51 @@ public class ClientReportViewerTests
         editor.ReportDate = new DateTime(2026, 3, 14);
         try { editor.SaveCommand.Execute(null); } catch (Exception) { }
 
-        var saved = Assert.Single(new UnitReportManager().GetReports(unit.id));
+        var saved = Assert.Single(UnitReportManager.GetReports(unit.id));
         Assert.Equal("2026 annual survey", saved.Title);
         Assert.Equal(new DateTime(2026, 3, 14), saved.ReportDate);
         Assert.StartsWith($"Reports/{unit.id}/", saved.FilePath);
         Assert.NotNull(saved.ResolvedFile);
         Assert.Equal("PDF", saved.FileType);
         Assert.True(File.Exists(file));                                  // the original stays where it was
-        Assert.Equal(1, new UnitReportManager().CountReportsByUnit()[unit.id!.Value]);
+        Assert.Equal(1, UnitReportManager.CountReportsByUnit()[unit.id!.Value]);
 
         // The client assigned to the site sees both, read-only.
         var client = AddAccount("client", AccessLevels.Client);
-        new ClientAccess().SetSites(client.UserId, new[] { north });
+        ClientAccess.SetSites(client.UserId, new[] { north });
         GlobalConfig.currentUser = client;
         var vm = new ClientReportViewerViewModel();
         vm.Source.RowSelection!.SelectedIndex = new IndexPath(0);
         var units = Enumerable.Range(0, vm.SourceUnit.Rows.Count).Select(i => (Units)vm.SourceUnit.Rows[i].Model!).ToList();
         vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(units.FindIndex(u => u.id == unit.id));
-        Assert.Equal(1, vm.ReportCount);
-        Assert.Equal(1, vm.DesignCount);
-        Assert.False(vm.ShowNoReports);
-        vm.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
-        Assert.True(vm.HasSelectedReport);
-        Assert.False(vm.CanDeleteReport);                                // view only
-        vm.DeleteReportCommand.Execute(null);
-        vm.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
-        Assert.Contains("Approved", vm.SelectedDesignSummary);
-        Assert.Throws<UnauthorizedAccessException>(() => new UnitReportManager().DeleteReport(saved));
+        vm.SelectedUnitTabIndex = 4;                                     // Shielding Designs (read when first shown)
+        vm.SelectedUnitTabIndex = 5;                                     // Reports
+        Assert.Equal(1, vm.ReportsTab.ReportCount);
+        Assert.Equal(1, vm.DesignsTab.DesignCount);
+        Assert.False(vm.ReportsTab.ShowNoReports);
+        vm.ReportsTab.ReportSource.RowSelection!.SelectedIndex = new IndexPath(0);
+        Assert.True(vm.ReportsTab.HasSelectedReport);
+        Assert.False(vm.ReportsTab.CanDeleteReport);                     // view only
+        vm.ReportsTab.DeleteReportCommand.Execute(null);
+        vm.DesignsTab.DesignSource.RowSelection!.SelectedIndex = new IndexPath(0);
+        Assert.Contains("Approved", vm.DesignsTab.SelectedDesignSummary);
+        Assert.Throws<UnauthorizedAccessException>(() => UnitReportManager.DeleteReport(saved));
         GlobalConfig.currentUser = null;
-        Assert.Single(new UnitReportManager().GetReports(unit.id));
+        Assert.Single(UnitReportManager.GetReports(unit.id));
 
         // The other unit at the site has none.
         vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(units.FindIndex(u => u.id != unit.id));
-        Assert.True(vm.ShowNoReports);
-        Assert.True(vm.ShowNoDesigns);
+        Assert.True(vm.ReportsTab.ShowNoReports);
+        Assert.True(vm.DesignsTab.ShowNoDesigns);
 
         // Deleting a report removes its copy; deleting a unit removes its reports.
         var resolved = saved.ResolvedFile!;
-        new UnitReportManager().DeleteReport(saved);
+        UnitReportManager.DeleteReport(saved);
         Assert.False(File.Exists(resolved));
         var second = new UnitReport { UnitID = unit.id, Title = "Acceptance", ReportType = "Acceptance test" };
-        new UnitReportManager().AddReport(second, TempFile(".docx"));
-        new EquipmentManager().DeleteUnit(unit.id);
-        Assert.Empty(new UnitReportManager().GetReports(unit.id));
+        UnitReportManager.AddReport(second, TempFile(".docx"));
+        EquipmentManager.DeleteUnit(unit.id);
+        Assert.Empty(UnitReportManager.GetReports(unit.id));
         Assert.False(File.Exists(GlobalConfig.ResolveAssetPath(second.FilePath) ?? "missing"));
     }
 
@@ -340,7 +335,7 @@ public class ClientReportViewerTests
         try { editor.SaveCommand.Execute(null); } catch (Exception) { /* dialog not shown */ }
         Assert.Null(editor.ValidationMessage);
         var saved = editor.Result!;
-        Assert.Equal(new HashSet<int> { south, east }, new ClientAccess().GetSiteIds(saved.UserId));
+        Assert.Equal(new HashSet<int> { south, east }, ClientAccess.GetSiteIds(saved.UserId));
 
         // Editing starts from the saved ticks.
         var edit = new UserEditorViewModel(new DialogManager(), saved);
@@ -352,12 +347,12 @@ public class ClientReportViewerTests
         Assert.All(edit.SiteChoices, c => Assert.False(c.IsSelected));
         edit.SiteChoices.Single(c => c.SiteId == north).IsSelected = true;
         try { edit.SaveCommand.Execute(null); } catch (Exception) { }
-        Assert.Equal(new HashSet<int> { north }, new ClientAccess().GetSiteIds(saved.UserId));
+        Assert.Equal(new HashSet<int> { north }, ClientAccess.GetSiteIds(saved.UserId));
 
         // Making the account a physicist clears its site list (physicists see every site).
-        var promote = new UserEditorViewModel(new DialogManager(), new UserManager().GetUser(saved.UserId)) { AccessLevelName = "Physicist" };
+        var promote = new UserEditorViewModel(new DialogManager(), UserManager.GetUser(saved.UserId)) { AccessLevelName = "Physicist" };
         try { promote.SaveCommand.Execute(null); } catch (Exception) { }
-        Assert.Empty(new ClientAccess().GetSiteIds(saved.UserId));
+        Assert.Empty(ClientAccess.GetSiteIds(saved.UserId));
     }
 
     [AvaloniaFact]
@@ -366,7 +361,7 @@ public class ClientReportViewerTests
         using var db = TestDatabase.Create();
         var (north, _, _) = SeedSites();
         var client = AddAccount("client", AccessLevels.Client);
-        new ClientAccess().SetSites(client.UserId, new[] { north });
+        ClientAccess.SetSites(client.UserId, new[] { north });
         GlobalConfig.currentUser = client;
         try
         {

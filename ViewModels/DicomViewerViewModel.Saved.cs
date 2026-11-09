@@ -96,7 +96,7 @@ public sealed partial class DicomViewerViewModel
 
     private static string TitleFor(ImageSeries s)
     {
-        var unit = new EquipmentManager().GetUnits().FirstOrDefault(u => u.id == s.UnitId);
+        var unit = EquipmentManager.GetUnits().FirstOrDefault(u => u.id == s.UnitId);
         var label = unit is null ? $"Unit {s.UnitId}" : $"{unit.Make} {unit.Model} ({unit.SerialNumber})";
         return $"{label} · {s.ScanSetting}";
     }
@@ -186,7 +186,7 @@ public sealed partial class DicomViewerViewModel
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
         {
             StatusText = "Could not save the measurements: " + e.Message;
-            LogService.Warn("[Olympus] Could not save image series annotations.", e);
+            LogService.Warn("Could not save image series annotations.", e);
         }
     }
 

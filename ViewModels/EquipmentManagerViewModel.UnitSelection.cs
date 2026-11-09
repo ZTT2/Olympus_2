@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using Olympus_2.Views;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+public partial class EquipmentManagerViewModel
+{
+    // ------------------------------------------------------------- testing
+
+    /// <summary>The selected unit's Testing, Performance and Reference Comparisons tabs.</summary>
+    public UnitTestingViewModel Testing { get; }
+
+    /// <summary>The selected unit's Images tab (saved image series).</summary>
+    public UnitImagesViewModel Images { get; }
+
+    /// <summary>
+    /// The selected unit tab (Details, Test Results, Performance, Reference Comparisons, then Reports and Images; the
+    /// Client Report Viewer has Shielding Designs before Reports).
+    /// </summary>
+    [ObservableProperty] private int _selectedUnitTabIndex;
+
+    partial void OnSelectedUnitTabIndexChanged(int value)
+    {
+        Testing.ActiveTab = value;
+        if (value == ReportsTabIndex) ReportsTab.EnsureLoaded();
+        if (DesignsTabIndex >= 0 && value == DesignsTabIndex) DesignsTab.EnsureLoaded();   // -1: this page has no Designs tab
+    }
+
+    /// <summary>What the Details tab shows about the selected unit; null when no unit is selected.</summary>
+    [ObservableProperty] private SelectedUnitDetails? _selectedUnit;
+
+    /// <summary>After a test is saved: shows the unit's new last-tested date and status without reloading the list.</summary>
+    private void RefreshSelectedUnitStatus()
+    {
+        if (SelectedUnitItem is not { id: { } id }) return;
+        _ = Loading.Run("the unit's last test", () => EquipmentManager.GetUnit(id), fresh =>
+        {
+            // Retry runs this later: only the unit still selected is updated.
+            if (fresh is null || SelectedUnitItem is not { } unit || unit.id != id) return;
+            unit.LastTested = fresh.LastTested;
+            unit.CurrentStatus = fresh.CurrentStatus;
+            if (SelectedUnit is { } details)
+                SelectedUnit = details with
+                {
+                    LastTestDate = SelectedUnitDetails.LastTestDateText(unit), CurrentTestStatus = unit.CurrentStatus
+                };
+            UpdateSelectedUnitDue(unit);
+        });
+    }
+
+    /// <summary>The unit the next-due text was last worked out for.</summary>
+    private int? _dueUnitId;
+
+    private void UpdateSelectedUnitDue(Units? unit)
+    {
+        var unitId = unit?.id;
+        if (unit is null || _dueUnitId != unitId)
+        {
+            _dueUnitId = unitId;   // the due date of another unit must never stay on screen
+            if (SelectedUnit is { } details) SelectedUnit = details with { NextDue = null, TestInterval = null };
+        }
+
+        if (unit is null)
+        {
+            Loading.Forget("the test schedule");
+            return;
+        }
+
+        _ = Loading.Run("the test schedule", () => Olympus_2.Models.Testing.TestSchedule.GetIntervals(), intervals =>
+        {
+            if (SelectedUnitItem is not { } current || current.id != unitId || SelectedUnit is not { } details) return;
+            var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(current, intervals, DateTime.Today);
+            SelectedUnit = details with
+            {
+                TestInterval = due.IntervalText,
+                NextDue = due.State switch
+                {
+                    Olympus_2.Models.Testing.DueState.NotScheduled => "Not scheduled",
+                    Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
+                    _ => $"{due.NextDueDisplay} · {due.StateText}"
+                }
+            };
+        });
+    }
+
+    /// <summary>Opens the summary of every unit of a modality at the selected site.</summary>
+    [RelayCommand]
+    private void ShowSiteSummary()
+    {
+        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
+        var summary = new SiteSummaryViewModel(Dialog, site, units, SelectedUnitItem?.Modality);
+        Dialog.CreateDialog(summary).Dismissible().Show();
+    }
+
+    private void UpdateSelectedUnit()
+    {
+        var unit = SourceUnit.RowSelection?.SelectedItem;
+        Loading.Forget("the unit's last test");   // a failed refresh of the unit no longer selected is dropped
+        UnitSelected = unit != null;
+        // The due text of the same unit stays until it is worked out again (UpdateSelectedUnitDue clears another unit's).
+        var sameUnitDue = unit is not null && _dueUnitId == unit.id ? SelectedUnit : null;
+        SelectedUnit = unit is null
+            ? null
+            : SelectedUnitDetails.For(unit) with { NextDue = sameUnitDue?.NextDue, TestInterval = sameUnitDue?.TestInterval };
+        UpdateSelectedUnitDue(unit);
+        _ = ShowUnitPhotoAsync(unit?.PhotoPath);
+        var shown = unit is not null && IsVisible(unit.SiteID) ? unit : null;
+        ShowReportsAndDesigns(shown);
+        Testing.Load(shown, Source.RowSelection?.SelectedItem);
+        Images.Load(shown, Source.RowSelection?.SelectedItem);
+    }
+
+    /// <summary>Width the unit and site photos are decoded to (they are shown much smaller).</summary>
+    // The photo box is 280 px high and fills it (UniformToFill): a landscape photo at 200% display scaling needs
+    // about 750 px of width to stay sharp.
+    private const int PhotoWidth = 960;
+
+    private int _unitPhotoVersion;
+
+    /// <summary>Shows the unit's photo (none when it is missing or does not decode); a later selection's photo wins.</summary>
+    private async Task ShowUnitPhotoAsync(string? path)
+    {
+        var version = ++_unitPhotoVersion;
+        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth);
+        if (version == _unitPhotoVersion) UnitPhoto = photo;
+    }
+}

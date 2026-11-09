@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -50,20 +51,25 @@ public partial class AdminViewModel : IDisposable
 
     private void LoadPracticeBrand()
     {
-        try
-        {
-            var brand = PracticeBrandManager.Get();
-            BrandName = brand.Name ?? string.Empty;
-            BrandLine1 = brand.ContactLines.ElementAtOrDefault(0) ?? string.Empty;
-            BrandLine2 = brand.ContactLines.ElementAtOrDefault(1) ?? string.Empty;
-            BrandLine3 = brand.ContactLines.ElementAtOrDefault(2) ?? string.Empty;
-            ShowLogo(PracticeBrandManager.LoadLogo(brand));
-        }
-        catch (Exception e)
-        {
-            Notify("Practice brand", $"Could not load the practice brand: {e.Message}", success: false);
-        }
+        _ = Loading.Run("the practice brand",
+            () =>
+            {
+                var brand = PracticeBrandManager.Get();
+                return (Brand: brand, Logo: PracticeBrandManager.LoadLogo(brand));
+            },
+            data =>
+            {
+                BrandName = data.Brand.Name ?? string.Empty;
+                BrandLine1 = data.Brand.ContactLines.ElementAtOrDefault(0) ?? string.Empty;
+                BrandLine2 = data.Brand.ContactLines.ElementAtOrDefault(1) ?? string.Empty;
+                BrandLine3 = data.Brand.ContactLines.ElementAtOrDefault(2) ?? string.Empty;
+                ShowLogo(data.Logo);
+                _brandLoaded = true;
+            });
     }
+
+    // The form shows the stored brand only once its read has worked; saving before that would write a blank brand over it.
+    private bool _brandLoaded;
 
     /// <summary>Shows the logo from its bytes: assign the new bitmap, raise the change, then dispose the old one.</summary>
     private void ShowLogo(byte[]? png)
@@ -73,7 +79,12 @@ public partial class AdminViewModel : IDisposable
         if (png is { Length: > 0 })
         {
             try { next = new Bitmap(new MemoryStream(png)); }
-            catch (Exception) { next = null; }
+            catch (Exception e)
+            {
+                // A logo that does not decode is shown as no logo; the stored file is left alone.
+                LogService.Warn("The practice logo could not be shown", e);
+                next = null;
+            }
         }
 
         BrandLogo = next;
@@ -83,19 +94,14 @@ public partial class AdminViewModel : IDisposable
     [RelayCommand]
     private void SavePracticeBrand()
     {
-        try
+        if (!_brandLoaded)
         {
-            PracticeBrandManager.Save(BrandName, BrandLines());
-            Notify("Practice brand", "Practice brand saved");
+            NotifyUser("Practice brand", "The practice brand could not be loaded, so it was not saved. Use Retry first.", success: false);
+            return;
         }
-        catch (Exception e) when (e is ArgumentException or UnauthorizedAccessException)
-        {
-            Notify("Practice brand", e.Message, success: false);
-        }
-        catch (Exception e)
-        {
-            Notify("Practice brand", $"Could not save the practice brand: {e.Message}", success: false);
-        }
+
+        _ = Try("Practice brand", () => PracticeBrandManager.Save(BrandName, BrandLines()),
+            "Practice brand saved", "Could not save the practice brand.");
     }
 
     /// <summary>*Choose logo…*: the picker runs on the UI thread, the checks and the resize on a pool thread.</summary>
@@ -115,29 +121,23 @@ public partial class AdminViewModel : IDisposable
         string? temp = null;
         try
         {
-            var path = file.TryGetLocalPath();
-            if (path is null)
+            _ = await TryAsync("Practice brand", async () =>
             {
-                // A sandboxed picker may give a stream only; the checks work on a file.
-                temp = Path.Combine(Path.GetTempPath(), $"olympus-logo-{Guid.NewGuid():N}{Path.GetExtension(file.Name)}");
-                await using (var input = await file.OpenReadAsync())
-                await using (var output = File.Create(temp))
-                    await input.CopyToAsync(output);
-                path = temp;
-            }
+                var path = file.TryGetLocalPath();
+                if (path is null)
+                {
+                    // A sandboxed picker may give a stream only; the checks work on a file.
+                    temp = Path.Combine(Path.GetTempPath(), $"olympus-logo-{Guid.NewGuid():N}{Path.GetExtension(file.Name)}");
+                    await using (var input = await file.OpenReadAsync())
+                    await using (var output = File.Create(temp))
+                        await input.CopyToAsync(output);
+                    path = temp;
+                }
 
-            var source = path;
-            await Task.Run(() => PracticeBrandManager.SetLogo(source));
-            ShowLogo(PracticeBrandManager.LoadLogo(PracticeBrandManager.Get()));
-            Notify("Practice brand", "Logo saved");
-        }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException)
-        {
-            Notify("Practice brand", e.Message, success: false);
-        }
-        catch (Exception e)
-        {
-            Notify("Practice brand", $"Could not set the logo: {e.Message}", success: false);
+                var source = path;
+                await Task.Run(() => PracticeBrandManager.SetLogo(source));
+                ShowLogo(PracticeBrandManager.LoadLogo(PracticeBrandManager.Get()));
+            }, "Logo saved", "Could not set the logo.");
         }
         finally
         {
@@ -150,16 +150,11 @@ public partial class AdminViewModel : IDisposable
     [RelayCommand(CanExecute = nameof(CanRemoveLogo))]
     private void RemoveLogo()
     {
-        try
+        _ = Try("Practice brand", () =>
         {
             PracticeBrandManager.RemoveLogo();
             ShowLogo(null);
-            Notify("Practice brand", "Logo removed");
-        }
-        catch (Exception e)
-        {
-            Notify("Practice brand", e is UnauthorizedAccessException ? e.Message : $"Could not remove the logo: {e.Message}", success: false);
-        }
+        }, "Logo removed", "Could not remove the logo.");
     }
 
     public void Dispose()

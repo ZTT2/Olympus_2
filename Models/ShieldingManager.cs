@@ -9,9 +9,9 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models;
 
 /// <summary>SQLite storage for shielding designs and their barriers.</summary>
-public class ShieldingManager
+public static class ShieldingManager
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
         const string designsSql = """
                                   CREATE TABLE IF NOT EXISTS ShieldingDesigns (
@@ -49,7 +49,7 @@ public class ShieldingManager
                                 CREATE INDEX IF NOT EXISTS IX_ShieldingBarriers_DesignID ON ShieldingBarriers(DesignID);
                                 """;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         foreach (var sql in new[] { designsSql, barriersSql, indexSql })
         {
             using var command = connection.CreateCommand();
@@ -103,12 +103,12 @@ public class ShieldingManager
     }
 
     /// <summary>All designs for a unit (without barriers), newest first.</summary>
-    public List<ShieldingDesign> GetDesignsForUnit(int? unitId)
+    public static List<ShieldingDesign> GetDesignsForUnit(int? unitId)
     {
         var designs = new List<ShieldingDesign>();
         if (unitId is null) return designs;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                                   SELECT * FROM ShieldingDesigns
@@ -123,10 +123,10 @@ public class ShieldingManager
     }
 
     /// <summary>Number of designs per unit, used for the counts shown next to units.</summary>
-    public Dictionary<int, int> GetDesignCountsByUnit()
+    public static Dictionary<int, int> GetDesignCountsByUnit()
     {
         var counts = new Dictionary<int, int>();
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT UnitID, COUNT(*) FROM ShieldingDesigns GROUP BY UnitID";
         using var reader = command.ExecuteReader();
@@ -136,11 +136,11 @@ public class ShieldingManager
     }
 
     /// <summary>Loads one design including its barriers.</summary>
-    public ShieldingDesign? GetDesign(int? designId)
+    public static ShieldingDesign? GetDesign(int? designId)
     {
         if (designId is null) return null;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         ShieldingDesign? design = null;
         using (var command = connection.CreateCommand())
         {
@@ -190,10 +190,10 @@ public class ShieldingManager
     }
 
     /// <summary>Inserts a design and its barriers; returns the new design ID.</summary>
-    public int AddDesign(ShieldingDesign design)
+    public static int AddDesign(ShieldingDesign design)
     {
         ClientAccess.EnsureCanEdit();
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
 
         var now = DateTime.UtcNow;
@@ -227,13 +227,13 @@ public class ShieldingManager
     }
 
     /// <summary>Updates a design and replaces its barrier list.</summary>
-    public void UpdateDesign(ShieldingDesign design)
+    public static void UpdateDesign(ShieldingDesign design)
     {
         if (design.DesignID is null) return;
         ClientAccess.EnsureCanEdit();
 
         var before = GetDesign(design.DesignID);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         design.ModifiedDate = DateTime.UtcNow;
 
@@ -294,12 +294,12 @@ public class ShieldingManager
     /// Deletes a design with its barriers, unsigned verifications and image files. Refused while a signed
     /// verification of the design exists.
     /// </summary>
-    public void DeleteDesign(int? designId)
+    public static void DeleteDesign(int? designId)
     {
         if (designId is null) return;
         ClientAccess.EnsureCanEdit();
         var afterCommit = new List<Action>();
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         DeleteDesign(transaction, designId.Value, afterCommit);
         transaction.Commit();
@@ -342,7 +342,7 @@ public class ShieldingManager
             {
                 if (GlobalConfig.ResolveAssetPath(path) is not { } file) return;
                 try { System.IO.File.Delete(file); }
-                catch (Exception e) { Console.WriteLine($"[Olympus] Could not delete {file}: {e.Message}"); }
+                catch (Exception e) { Services.LogService.Error($"Could not delete {file}", e); }
             });
 
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ShieldingBarriers WHERE DesignID=$id", ("$id", designId));
@@ -355,12 +355,6 @@ public class ShieldingManager
 
     // ---------------------------------------------------------------- helpers
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 
     private static void WriteBarriers(SqliteConnection connection, SqliteTransaction transaction, ShieldingDesign design)
     {

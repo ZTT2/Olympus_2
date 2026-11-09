@@ -10,7 +10,7 @@
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
         <Version>2.0.1</Version>
-        <!-- The ViewLocator and EF Core use reflection, so never trim. -->
+        <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
         <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**</DefaultItemExcludes>
@@ -37,47 +37,32 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.1.1" />
-        <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
-        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.1" />
-        <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Themes.Fluent" />
+        <PackageReference Include="Avalonia.Fonts.Inter" />
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
             <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
         </PackageReference>
-        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-        <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.1.0-dev-798" />
-        <PackageReference Include="Docnet.Core" Version="2.6.0" />
-        <PackageReference Include="fo-dicom" Version="5.2.6" />
-        <PackageReference Include="fo-dicom.Codecs" Version="5.16.7" />
-        <PackageReference Include="Lucide.Avalonia" Version="0.2.23" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" />
+        <PackageReference Include="Docnet.Core" />
+        <PackageReference Include="fo-dicom" />
+        <PackageReference Include="fo-dicom.Codecs" />
+        <PackageReference Include="Lucide.Avalonia" />
+        <PackageReference Include="Microsoft.Data.Sqlite" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <!-- Direct reference at the version Avalonia.Skia already brings (LiveCharts asks for 2.88.9; the higher one wins). -->
-        <PackageReference Include="SkiaSharp" Version="3.119.4" />
-        <PackageReference Include="QuestPDF" Version="2026.9.1" />
-        <PackageReference Include="ShadUI" Version="0.2.4" />
-        <PackageReference Include="TreeDataGrid.Controls.Avalonia" Version="12.0.0.7" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="QuestPDF" />
+        <PackageReference Include="ShadUI" />
+        <PackageReference Include="TreeDataGrid.Controls.Avalonia" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Assets\SubfacilityImages\" />
-      <Folder Include="Data\Images\UserAvatars\" />
-    </ItemGroup>
 
-    <ItemGroup>
-      <Compile Update="Views\ResourceView.axaml.cs">
-        <DependentUpon>ResourceView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\EditSiteView.axaml.cs">
-        <DependentUpon>EditSiteView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-    </ItemGroup>
 </Project>

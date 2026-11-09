@@ -8,7 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -40,7 +40,7 @@ public partial class SiteContactsViewModel : ViewModelBase
     public bool CanEdit => !IsReadOnly;
     public string Title => $"Points of Contact · {Site.Name}";
 
-    public ObservableCollection<SiteContact> Contacts { get; } = new();
+    public BulkObservableCollection<SiteContact> Contacts { get; } = new();
 
     /// <summary>True after any contact was saved or deleted (the page refreshes its summary).</summary>
     public bool Changed { get; private set; }
@@ -78,15 +78,12 @@ public partial class SiteContactsViewModel : ViewModelBase
 
     private void Reload()
     {
-        Contacts.Clear();
-        try
-        {
-            foreach (var c in SiteContacts.ForSite(Site.SiteID ?? 0)) Contacts.Add(c);
-        }
-        catch (SqliteException e)
-        {
-            ValidationMessage = $"Could not load the contacts: {e.Message}";
-        }
+        // A dialog has no banner: a failed read is logged and shown as the dialog's message; the rows stay as they were.
+        List<SiteContact>? contacts = null;
+        if (Attempt(() => contacts = SiteContacts.ForSite(Site.SiteID ?? 0), "Could not load the contacts.") is { } failure)
+            ValidationMessage = failure;
+        else
+            Contacts.ReplaceAll(contacts!);
 
         OnPropertyChanged(nameof(HasNoContacts));
     }
@@ -114,35 +111,26 @@ public partial class SiteContactsViewModel : ViewModelBase
             return;
         }
 
-        try
-        {
-            var id = SiteContacts.Save(contact);
-            Changed = true;
-            Reload();
-            Selected = Contacts.FirstOrDefault(c => c.Id == id);
-            ValidationMessage = null;
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
-        {
-            ValidationMessage = $"Could not save the contact: {e.Message}";
-        }
+        var id = 0;
+        ValidationMessage = Attempt(() => id = SiteContacts.Save(contact), "Could not save the contact.");
+        if (ValidationMessage is not null) return;
+
+        Changed = true;
+        Reload();
+        Selected = Contacts.FirstOrDefault(c => c.Id == id);
+        ValidationMessage = null;
     }
 
     [RelayCommand]
     private void Delete()
     {
         if (!CanDelete || Selected?.Id is not { } id) return;
-        try
-        {
-            SiteContacts.Delete(id);
-            Changed = true;
-            Reload();
-            Selected = Contacts.FirstOrDefault();
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException)
-        {
-            ValidationMessage = $"Could not delete the contact: {e.Message}";
-        }
+        ValidationMessage = Attempt(() => SiteContacts.Delete(id), "Could not delete the contact.");
+        if (ValidationMessage is not null) return;
+
+        Changed = true;
+        Reload();
+        Selected = Contacts.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -173,8 +161,8 @@ public partial class SiteVisitViewModel : ViewModelBase
     public string Title => $"Site Visit · {Site.Name}";
     public string DayText => Day.ToString("D", System.Globalization.CultureInfo.CurrentCulture);
 
-    public ObservableCollection<VisitItem> Items { get; } = new();
-    public ObservableCollection<string> DoneToday { get; } = new();
+    public BulkObservableCollection<VisitItem> Items { get; } = new();
+    public BulkObservableCollection<string> DoneToday { get; } = new();
 
     public bool HasItems => Items.Count > 0;
     public bool HasNoItems => Items.Count == 0;
@@ -193,17 +181,20 @@ public partial class SiteVisitViewModel : ViewModelBase
 
     public void Reload()
     {
-        Items.Clear();
-        DoneToday.Clear();
-        try
+        // A dialog has no banner: a failed read is logged and shown as the dialog's message; the rows stay as they were.
+        IReadOnlyList<VisitItem> plan = Array.Empty<VisitItem>();
+        var done = new List<string>();
+        var failure = Attempt(() =>
         {
-            foreach (var item in SiteVisit.Plan(Site.SiteID ?? 0, Day)) Items.Add(item);
+            plan = SiteVisit.Plan(Site.SiteID ?? 0, Day);
             foreach (var (unit, session) in SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day))
-                DoneToday.Add($"{ExportService.UnitLabel(unit)} · {unit.Modality} · {session.OverallResult}");
-        }
-        catch (Exception e)
+                done.Add($"{ExportService.UnitLabel(unit)} · {unit.Modality} · {session.OverallResult}");
+        }, "Could not plan the visit.");
+        if (failure is not null) Message = failure;
+        else
         {
-            Message = $"Could not plan the visit: {e.Message}";
+            Items.ReplaceAll(plan);
+            DoneToday.ReplaceAll(done);
         }
 
         OnPropertyChanged(nameof(HasItems));
@@ -224,51 +215,47 @@ public partial class SiteVisitViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportPlan(Control? anchor)
     {
-        try
-        {
-            var saved = await ExportService.SaveAsync(anchor, "Export visit plan",
-                $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_visit_{Day:yyyy-MM-dd}.csv", ExportService.CsvFile,
-                () => Task.FromResult(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(SiteVisit.ToCsv(Items))).ToArray()));
-            if (saved is not null) Message = $"Plan saved: {saved}";
-        }
-        catch (Exception e)
-        {
-            Message = $"Could not export the plan: {e.Message}";
-        }
+        // Only a failure sets Message here: a success sets it inside the action.
+        if (await AttemptAsync(async () =>
+            {
+                var saved = await ExportService.SaveAsync(anchor, "Export visit plan",
+                    $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_visit_{Day.ToIsoDay()}.csv", ExportService.CsvFile,
+                    () => Task.FromResult(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(SiteVisit.ToCsv(Items))).ToArray()));
+                if (saved is not null) Message = $"Plan saved: {saved}";
+            }, "Could not export the plan.") is { } failure)
+            Message = failure;
     }
 
     /// <summary>One PDF with every test completed at the site on the visit day.</summary>
     [RelayCommand]
     private async Task ExportVisitReport(Control? anchor)
     {
-        try
-        {
-            var done = SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day);
-            if (done.Count == 0)
+        // Only a failure sets Message here: the outcomes of a working export are set inside the action.
+        if (await AttemptAsync(async () =>
             {
-                Message = "No tests have been completed at this site today yet.";
-                return;
-            }
-
-            var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestProtocolService.For(d.Session.UnitType))).ToList();
-            var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
-                $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day:yyyy-MM-dd}.pdf", ExportService.PdfFile,
-                async () =>
+                var done = SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day);
+                if (done.Count == 0)
                 {
-                    var withImages = new List<TestReportData>();
-                    foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
-                    return await Task.Run(() =>
+                    Message = "No tests have been completed at this site today yet.";
+                    return;
+                }
+
+                var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestProtocolService.For(d.Session.UnitType))).ToList();
+                var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
+                    $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
+                    async () =>
                     {
-                        var letterhead = PracticeBrandManager.LoadLetterhead();
-                        return TestReportService.GenerateCombinedPdf(withImages.Select(r => r with { Letterhead = letterhead }).ToList(), $"Site visit – {Site.Name} – {DayText}");
+                        var withImages = new List<TestReportData>();
+                        foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
+                        return await Task.Run(() =>
+                        {
+                            var letterhead = PracticeBrandManager.LoadLetterhead();
+                            return TestReportService.GenerateCombinedPdf(withImages.Select(r => r with { Letterhead = letterhead }).ToList(), $"Site visit – {Site.Name} – {DayText}");
+                        });
                     });
-                });
-            if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
-        }
-        catch (Exception e)
-        {
-            Message = $"Could not create the visit report: {e.Message}";
-        }
+                if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
+            }, "Could not create the visit report.") is { } failure)
+            Message = failure;
     }
 
     [RelayCommand]

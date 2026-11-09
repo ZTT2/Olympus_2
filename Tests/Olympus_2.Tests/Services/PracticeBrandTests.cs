@@ -83,12 +83,11 @@ public class PracticeBrandTests
     public void Only_administrators_change_the_practice_brand_and_everyone_reads_it()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var physicist = users.AddUser(new User { Username = "phys", FirstName = "Test", LastName = "phys", AccessLevel = AccessLevels.Physicist, Role = "Physicist" }, "first-pass");
-        var client = users.AddUser(new User { Username = "cli", FirstName = "Test", LastName = "cli", AccessLevel = AccessLevels.Client, Role = "Physicist" }, "first-pass");
+        var physicist = UserManager.AddUser(new User { Username = "phys", FirstName = "Test", LastName = "phys", AccessLevel = AccessLevels.Physicist, Role = "Physicist" }, "first-pass");
+        var client = UserManager.AddUser(new User { Username = "cli", FirstName = "Test", LastName = "cli", AccessLevel = AccessLevels.Client, Role = "Physicist" }, "first-pass");
         foreach (var id in new[] { physicist, client })
         {
-            GlobalConfig.currentUser = users.GetUser(id);
+            GlobalConfig.currentUser = UserManager.GetUser(id);
             try
             {
                 Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("X", Array.Empty<string>()));

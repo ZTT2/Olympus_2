@@ -17,11 +17,11 @@ namespace Olympus_2.Models;
 /// units, shielding designs or unit reports however the change is attempted.
 /// </para>
 /// </summary>
-public class ClientAccess
+public static class ClientAccess
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                               CREATE TABLE IF NOT EXISTS ClientSites (
@@ -33,11 +33,11 @@ public class ClientAccess
     }
 
     /// <summary>The sites assigned to an account (empty for none or an unsaved account).</summary>
-    public HashSet<int> GetSiteIds(int? userId)
+    public static HashSet<int> GetSiteIds(int? userId)
     {
         var ids = new HashSet<int>();
         if (userId is null) return ids;
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT SiteID FROM ClientSites WHERE UserID = $user";
         command.Parameters.AddWithValue("$user", userId);
@@ -47,10 +47,10 @@ public class ClientAccess
     }
 
     /// <summary>Number of assigned sites per account, for the Admin page.</summary>
-    public Dictionary<int, int> CountSitesByUser()
+    public static Dictionary<int, int> CountSitesByUser()
     {
         var counts = new Dictionary<int, int>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT UserID, COUNT(*) FROM ClientSites GROUP BY UserID";
         using var reader = command.ExecuteReader();
@@ -59,12 +59,12 @@ public class ClientAccess
     }
 
     /// <summary>Replaces an account's site assignments (administrators only).</summary>
-    public void SetSites(int? userId, IEnumerable<int> siteIds)
+    public static void SetSites(int? userId, IEnumerable<int> siteIds)
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         EnsureAdministrator("Only an administrator can assign sites to client accounts.");
 
-        using var connection = Open();
+        using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         using (var delete = connection.CreateCommand())
         {
@@ -99,11 +99,11 @@ public class ClientAccess
         if (user.CanUsePhysicistApplications) return null;
         try
         {
-            return new ClientAccess().GetSiteIds(user.UserId);
+            return ClientAccess.GetSiteIds(user.UserId);
         }
         catch (SqliteException e)
         {
-            Console.WriteLine($"[Olympus] Could not read the client's sites: {e.Message}");
+            Services.LogService.Error("Could not read the client's sites", e);
             return new HashSet<int>();
         }
     }
@@ -152,12 +152,6 @@ public class ClientAccess
         }
     }
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 }
 
 /// <summary>A report file attached to a unit (survey, acceptance test, service report …).</summary>
@@ -199,11 +193,11 @@ public static class UnitReportTypes
 }
 
 /// <summary>Reads and changes the report files attached to units (table UnitReports, files under Assets/Reports).</summary>
-public class UnitReportManager
+public static class UnitReportManager
 {
-    public void CreateTables()
+    public static void CreateTables()
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                               CREATE TABLE IF NOT EXISTS UnitReports (
@@ -221,11 +215,11 @@ public class UnitReportManager
     }
 
     /// <summary>A unit's reports, newest first.</summary>
-    public List<UnitReport> GetReports(int? unitId)
+    public static List<UnitReport> GetReports(int? unitId)
     {
         var reports = new List<UnitReport>();
         if (unitId is null) return reports;
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                               SELECT ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate
@@ -251,10 +245,10 @@ public class UnitReportManager
     }
 
     /// <summary>Number of reports per unit.</summary>
-    public Dictionary<int, int> CountReportsByUnit()
+    public static Dictionary<int, int> CountReportsByUnit()
     {
         var counts = new Dictionary<int, int>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT UnitID, COUNT(*) FROM UnitReports GROUP BY UnitID";
         using var reader = command.ExecuteReader();
@@ -263,7 +257,7 @@ public class UnitReportManager
     }
 
     /// <summary>Copies the file into Assets/Reports/&lt;unit&gt;/ and records the report; returns its ID.</summary>
-    public int AddReport(UnitReport report, string sourceFile)
+    public static int AddReport(UnitReport report, string sourceFile)
     {
         ClientAccess.EnsureCanEdit();
         if (report.UnitID is null) throw new ArgumentException("Choose the unit the report belongs to.");
@@ -284,7 +278,7 @@ public class UnitReportManager
 
         try
         {
-            using var connection = Open();
+            using var connection = Db.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
                                   INSERT INTO UnitReports (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate)
@@ -310,11 +304,11 @@ public class UnitReportManager
     }
 
     /// <summary>Removes the report and its copied file.</summary>
-    public void DeleteReport(UnitReport report)
+    public static void DeleteReport(UnitReport report)
     {
         ClientAccess.EnsureCanEdit();
         if (report.Id is null) return;
-        using (var connection = Open())
+        using (var connection = Db.Open())
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "DELETE FROM UnitReports WHERE ID = $id";
@@ -352,7 +346,7 @@ public class UnitReportManager
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not delete report file '{file}': {e.Message}");
+            Services.LogService.Error($"Could not delete report file '{file}'", e);
         }
     }
 
@@ -362,10 +356,4 @@ public class UnitReportManager
             ? d
             : null;
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 }

@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
@@ -26,6 +24,8 @@ public partial class DosimetryViewModel : PageViewModel
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
 
+    protected override ToastManager? Toasts => Toast;
+
     private Dictionary<int, Units> _units = new();
 
     public DosimetryViewModel()
@@ -34,13 +34,12 @@ public partial class DosimetryViewModel : PageViewModel
         Dialog.Register<DoseReportEditorView, DoseReportEditorViewModel>();
         Toast = new ToastManager();
         Source = new FlatTreeDataGridSource<DoseReportDisplay>(Items)
-            .WithTextColumn("Exam date", r => r.ExamDateText,
-                o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Exam", r => r.Report.ExamType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("MRN", r => r.Report.PatientMrn, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Patient", r => r.Report.PatientName, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            .WithReadOnlyText("Exam date", r => r.ExamDateText)
+            .WithReadOnlyText("Exam", r => r.Report.ExamType)
+            .WithReadOnlyText("MRN", r => r.Report.PatientMrn)
+            .WithReadOnlyText("Patient", r => r.Report.PatientName)
             .WithTextColumn("Result", r => r.ResultSummary, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Physicist", r => r.Report.Physicist, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithReadOnlyText("Physicist", r => r.Report.Physicist);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
         Items.CollectionChanged += (_, _) =>
         {
@@ -48,20 +47,18 @@ public partial class DosimetryViewModel : PageViewModel
             OnPropertyChanged(nameof(NoMatches));
         };
 
-        try
-        {
-            foreach (var site in new EquipmentManager().GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)) Sites.Add(site);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load sites: {e.Message}");
-        }
-
-        SelectedSite = Sites.FirstOrDefault();
+        _ = Loading.Run("the sites",
+            () => EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            sites =>
+            {
+                var keep = SelectedSite?.SiteID;   // read here, not captured: Retry runs this again later
+                Sites.ReplaceAll(sites);
+                SelectedSite = Sites.FirstOrDefault(s => s.SiteID == keep) ?? Sites.FirstOrDefault();
+            });
     }
 
-    public ObservableCollection<Sites> Sites { get; } = new();
-    public ObservableCollection<DoseReportDisplay> Items { get; } = new();
+    public BulkObservableCollection<Sites> Sites { get; } = new();
+    public BulkObservableCollection<DoseReportDisplay> Items { get; } = new();
     public FlatTreeDataGridSource<DoseReportDisplay> Source { get; }
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
@@ -108,29 +105,60 @@ public partial class DosimetryViewModel : PageViewModel
     [RelayCommand]
     public void Refresh()
     {
-        var keep = Selected?.Report.Id;
-        Items.Clear();
-        if (SelectedSite?.SiteID is not { } siteId)
+        var site = SelectedSite;
+        if (site?.SiteID != _reportsSiteId)
         {
+            // Another site (or none): its reports must never stay on screen under the new one.
+            _reportsSiteId = site?.SiteID;
+            ReportsLoaded = false;
+            _units = new Dictionary<int, Units>();
+            Items.Clear();
+            Summary = string.Empty;
+            Selected = null;
+        }
+
+        if (site?.SiteID is not { } siteId)
+        {
+            Loading.Forget("the dose reports");
             Summary = "Choose a site";
             return;
         }
 
-        try
+        var siteName = site.Name;
+        _ = Loading.Run("the dose reports", () =>
         {
-            _units = new EquipmentManager().GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
-            foreach (var r in DoseReports.ForSites(new[] { siteId }))
-                Items.Add(new DoseReportDisplay(r, SelectedSite.Name, r.UnitIds.Where(_units.ContainsKey).Select(id => _units[id]).ToList()));
-        }
-        catch (Exception e)
+            var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
+            return (Units: units, Reports: DoseReports.ForSites(new[] { siteId }));
+        }, loaded =>
         {
-            Notify($"Could not load the reports: {e.Message}", false);
-        }
-
-        Summary = Items.Count switch { 0 => "0 reports", 1 => "1 report", var n => $"{n} reports" };
-        ApplyFilter();
-        Select(Items.FirstOrDefault(i => i.Report.Id == keep));
+            var keep = Selected?.Report.Id;   // read here, not captured: Retry runs this again later
+            _units = loaded.Units;
+            Items.ReplaceAll(loaded.Reports.Select(r =>
+                new DoseReportDisplay(r, siteName, r.UnitIds.Where(loaded.Units.ContainsKey).Select(id => loaded.Units[id]).ToList())));
+            ReportsLoaded = true;
+            Summary = Items.Count switch { 0 => "0 reports", 1 => "1 report", var n => $"{n} reports" };
+            ApplyFilter();
+            Select(Items.FirstOrDefault(i => i.Report.Id == keep));
+        });
     }
+
+    // The site the reports were last loaded for, and whether that load has worked. A new report is not offered while
+    // the site's units failed to load with its reports: the editor would show a site with no units.
+    private int? _reportsSiteId;
+    private bool _reportsLoaded;
+
+    private bool ReportsLoaded
+    {
+        get => _reportsLoaded;
+        set
+        {
+            _reportsLoaded = value;
+            NewCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>A report can be added once a site is chosen and its reports and units have loaded.</summary>
+    private bool CanNew => CanEdit && SelectedSite is not null && _reportsLoaded;
 
     private void ApplyFilter()
     {
@@ -159,10 +187,10 @@ public partial class DosimetryViewModel : PageViewModel
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNew))]
     private void New()
     {
-        if (!CanEdit || SelectedSite is null) return;
+        if (!CanNew) return;
         Open(null);
     }
 
@@ -180,7 +208,7 @@ public partial class DosimetryViewModel : PageViewModel
             {
                 Refresh();
                 Select(Items.FirstOrDefault(i => i.Report.Id == editor.SavedId));
-                Notify(existing is null ? "Report added" : "Report saved");
+                NotifyUser("Dosimetry", existing is null ? "Report added" : "Report saved");
             })
             .Show();
     }
@@ -189,20 +217,12 @@ public partial class DosimetryViewModel : PageViewModel
     private void Delete()
     {
         if (!CanEdit || Selected?.Report.Id is not { } id) return;
-        Dialog.CreateDialog("Delete this dosimetry report?", $"{Selected.Title} for {Selected.PatientText}. This can't be undone.")
+        Dialog.CreateDialog("Delete this dose report?", $"{Selected.Title} for {Selected.PatientText}. This can't be undone.")
             .WithPrimaryButton("Delete", () =>
                 {
                     Dialog.Close(true);
-                    try
-                    {
-                        DoseReports.Delete(id);
-                        Refresh();
-                        Notify("Report deleted");
-                    }
-                    catch (Exception e)
-                    {
-                        Notify(e.Message, false);
-                    }
+                    if (!Try("Dosimetry", () => DoseReports.Delete(id), "Report deleted", "Could not delete the report.")) return;
+                    Refresh();
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
@@ -214,14 +234,14 @@ public partial class DosimetryViewModel : PageViewModel
     private async Task ExportPdf(Control? anchor)
     {
         if (Selected is not { } d) return;
-        await ExportDoseReport(anchor, d, m => Notify(m, !m.StartsWith("Could", StringComparison.Ordinal)));
+        await ExportDoseReport(anchor, d, m => NotifyUser("Dosimetry", m, !m.StartsWith("Could", StringComparison.Ordinal)));
     }
 
     internal static async Task ExportDoseReport(Control? anchor, DoseReportDisplay d, Action<string> notify)
     {
         try
         {
-            var saved = await ExportService.SaveAsync(anchor, "Export dosimetry report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
+            var saved = await ExportService.SaveAsync(anchor, "Export dose report", DoseReportService.DefaultFileName(d), ExportService.PdfFile,
                 () => Task.Run(() =>
                 {
                     d.Letterhead = PracticeBrandManager.LoadLetterhead();
@@ -231,15 +251,9 @@ public partial class DosimetryViewModel : PageViewModel
         }
         catch (Exception e)
         {
+            LogService.Error("Could not export the dose report", e);
             notify($"Could not export the report: {e.Message}");
         }
-    }
-
-    private void Notify(string message, bool success = true)
-    {
-        var toast = Toast.CreateToast("Dosimetry").WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
     }
 }
 
@@ -300,8 +314,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         Site = site;
         _patientMrn = existing?.PatientMrn;
         _patientName = existing?.PatientName;
-        _patientDobText = existing?.PatientDob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        _examDateText = (existing?.ExamDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        _patientDobText = existing?.PatientDob?.ToIsoDay();
+        _examDateText = (existing?.ExamDate ?? DateTime.Today).ToIsoDay();
         _physicist = existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _notes = existing?.Notes;
         if (existing is not null)
@@ -314,7 +328,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     }
 
     public Sites Site { get; }
-    public string DialogTitle => _existing is null ? $"New Dosimetry Report · {Site.Name}" : $"Edit Dosimetry Report · {Site.Name}";
+    public string DialogTitle => _existing is null ? $"New Dose Report · {Site.Name}" : $"Edit Dose Report · {Site.Name}";
     public IReadOnlyList<string> ExamTypes => DoseReport.ExamTypes;
     public ObservableCollection<DoseUnitChoice> Units { get; } = new();
     public bool HasNoUnits => Units.Count == 0;
@@ -422,15 +436,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
             return;
         }
 
-        try
-        {
-            SavedId = DoseReports.Save(report);
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException)
-        {
-            ValidationMessage = $"Could not save the report: {e.Message}";
-            return;
-        }
+        ValidationMessage = Attempt(() => SavedId = DoseReports.Save(report), "Could not save the report.");
+        if (ValidationMessage is not null) return;
 
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }

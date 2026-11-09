@@ -197,8 +197,7 @@ public class AssetBackupTests
         Assert.Contains($"{result.Copied} copied", entry.NewValue);
         Assert.DoesNotContain(dest.Path, entry.NewValue);   // destination paths may name people; the log has them
 
-        var users = new UserManager();
-        var client = users.GetUser(users.AddUser(new User { Username = "client.backup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+        var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.backup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
         GlobalConfig.currentUser = client;
         try
         {
@@ -233,6 +232,35 @@ public class AssetBackupTests
         }
     }
 
+    [Fact]
+    public async Task Start_up_asset_backup_runs_when_a_client_account_is_signed_in()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.startup", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+        var lastAssetBackup = BackupService.Settings.LastAssetBackup;
+        BackupService.Settings.AssetBackupFolder = dest.Path;
+        BackupService.Settings.AssetBackupAfterAutomatic = true;
+        GlobalConfig.currentUser = client;
+        try
+        {
+            var result = await AssetBackupService.RunAfterAutomaticBackupAsync(TestContext.Current.CancellationToken, systemTask: true);
+            Assert.True(result?.Completed);
+
+            // The same call as a signed-in client account's own request is still refused.
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                AssetBackupService.RunAsync(dest.Path, null, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+            BackupService.Settings.AssetBackupFolder = null;
+            BackupService.Settings.AssetBackupAfterAutomatic = false;
+            BackupService.Settings.LastAssetBackup = lastAssetBackup;
+        }
+    }
+
     [AvaloniaFact]
     public async Task Admin_backs_up_assets_now()
     {
@@ -240,7 +268,7 @@ public class AssetBackupTests
         db.SkipAdminPasswordChange();
         using var sample = new Sample();
         using var dest = new TempFolder();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         BackupService.Settings.LastAssetBackup = null;
         BackupService.Settings.AssetBackupFolder = null;
         try

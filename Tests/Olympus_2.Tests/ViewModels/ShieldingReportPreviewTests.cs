@@ -14,7 +14,7 @@ public class ShieldingReportPreviewTests
     private static (ShieldingViewModel Page, int DesignId, ShieldingVerification Verification) Setup(TestDatabase db)
     {
         var (_, unit) = db.AddSiteAndUnit();
-        var id = new ShieldingManager().AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Preview design", Revision = 2 });
+        var id = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Preview design", Revision = 2 });
         var verification = new ShieldingVerification { DesignId = id, UnitId = unit.id!.Value, Notes = "Saved verification" };
         ShieldingVerificationManager.Save(verification);
         var page = new ShieldingViewModel();
@@ -30,7 +30,7 @@ public class ShieldingReportPreviewTests
     {
         using var db = TestDatabase.Create();
         var (page, id, verification) = Setup(db);
-        var designBefore = JsonSerializer.Serialize(new ShieldingManager().GetDesign(id));
+        var designBefore = JsonSerializer.Serialize(ShieldingManager.GetDesign(id));
         var verificationBefore = JsonSerializer.Serialize(ShieldingVerificationManager.Get(verification.Id!.Value));
         // An edited list summary must not become the source of the report.
         page.SelectedVerification!.Verification.Notes = "Unsaved summary";
@@ -50,7 +50,7 @@ public class ShieldingReportPreviewTests
             finally { viewer.Dispose(); }
             Assert.False(File.Exists(file));
         }
-        Assert.Equal(designBefore, JsonSerializer.Serialize(new ShieldingManager().GetDesign(id)));
+        Assert.Equal(designBefore, JsonSerializer.Serialize(ShieldingManager.GetDesign(id)));
         Assert.Equal(verificationBefore, JsonSerializer.Serialize(ShieldingVerificationManager.Get(verification.Id.Value)));
         Assert.True(page.GenerateReportCommand.CanExecute(null));
         Assert.True(page.GenerateVerificationReportCommand.CanExecute(null));
@@ -104,7 +104,7 @@ public class ShieldingReportPreviewTests
     {
         using var db = TestDatabase.Create();
         var (page, id, _) = Setup(db);
-        new ShieldingManager().DeleteDesign(id);
+        ShieldingManager.DeleteDesign(id);
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await page.CreateDesignReportPreviewAsync());
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await page.CreateVerificationReportPreviewAsync());
     }
@@ -134,7 +134,7 @@ public class ShieldingReportPreviewTests
         Assert.True(page.ViewVerificationReportCommand.CanExecute(null));
         ShieldingVerificationManager.Delete(verification.Id!.Value);
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await page.CreateVerificationReportPreviewAsync());
-        var otherDesign = new ShieldingManager().AddDesign(new ShieldingDesign { UnitID = verification.UnitId, Name = "Other" });
+        var otherDesign = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = verification.UnitId, Name = "Other" });
         verification.Id = null;
         verification.DesignId = otherDesign;
         ShieldingVerificationManager.Save(verification);

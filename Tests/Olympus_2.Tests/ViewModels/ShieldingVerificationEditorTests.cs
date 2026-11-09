@@ -46,14 +46,13 @@ public class ShieldingVerificationEditorTests
     {
         var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        if (signIn) GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        if (signIn) GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var (site, unit) = db.AddSiteAndUnit();
 
         var floorplan = new FloorplanModel();
         var wall = new FloorplanWall { Id = "w1", X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North" };
         floorplan.Walls.Add(wall);
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Rad Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0],
             FloorplanData = floorplan.ToJson(),
@@ -86,7 +85,7 @@ public class ShieldingVerificationEditorTests
 
         return new Fixture
         {
-            Db = db, Site = site, Unit = unit, Design = manager.GetDesign(id)!, Wall = wall, Source = source, Meter = meter, ExpiredMeter = expired
+            Db = db, Site = site, Unit = unit, Design = ShieldingManager.GetDesign(id)!, Wall = wall, Source = source, Meter = meter, ExpiredMeter = expired
         };
     }
 

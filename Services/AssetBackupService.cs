@@ -34,9 +34,9 @@ public static class AssetBackupService
 
     /// <summary>Backs up the asset folder to <paramref name="destination"/> (an existing folder, e.g. on a backup drive).</summary>
     public static async Task<AssetBackupResult> RunAsync(string destination, IProgress<(int Done, int Total)>? progress, CancellationToken ct,
-        DateTime? now = null)
+        DateTime? now = null, bool systemTask = false)
     {
-        ClientAccess.EnsureCanEdit();
+        if (!systemTask) ClientAccess.EnsureCanEdit();
         var result = await Task.Run(() => Copy(destination, progress, ct), CancellationToken.None);
         var at = now ?? DateTime.UtcNow;
         Record(result, at);
@@ -46,8 +46,8 @@ public static class AssetBackupService
             BackupService.SaveSettings();
         }
         var summary = Summary(result);
-        if (result.Completed) LogService.Info($"[Olympus] Asset backup to {destination}: {summary}.");
-        else LogService.Warn($"[Olympus] Asset backup to {destination} did not complete: {summary}. {string.Join(" | ", result.Errors.Take(10))}");
+        if (result.Completed) LogService.Info($"Asset backup to {destination}: {summary}.");
+        else LogService.Warn($"Asset backup to {destination} did not complete: {summary}. {string.Join(" | ", result.Errors.Take(10))}");
         return result;
     }
 
@@ -55,17 +55,17 @@ public static class AssetBackupService
     /// The asset backup that follows an automatic database backup, when <see cref="BackupSettings.AssetBackupAfterAutomatic"/>
     /// is ticked and a folder is chosen; null otherwise.
     /// </summary>
-    public static async Task<AssetBackupResult?> RunAfterAutomaticBackupAsync(CancellationToken ct)
+    public static async Task<AssetBackupResult?> RunAfterAutomaticBackupAsync(CancellationToken ct, bool systemTask = false)
     {
         var s = BackupService.Settings;
         if (!s.AssetBackupAfterAutomatic || string.IsNullOrWhiteSpace(s.AssetBackupFolder)) return null;
         try
         {
-            return await RunAsync(s.AssetBackupFolder, null, ct);
+            return await RunAsync(s.AssetBackupFolder, null, ct, systemTask: systemTask);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            LogService.Warn("[Olympus] Automatic asset backup failed.", e);
+            LogService.Warn("Automatic asset backup failed.", e);
             return null;
         }
     }
@@ -89,7 +89,7 @@ public static class AssetBackupService
         }
         catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
-            LogService.Warn("[Olympus] Could not audit the asset backup run.", e);
+            LogService.Warn("Could not audit the asset backup run.", e);
         }
     }
 

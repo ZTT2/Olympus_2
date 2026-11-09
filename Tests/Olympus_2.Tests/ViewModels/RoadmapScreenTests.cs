@@ -224,13 +224,13 @@ public class RoadmapScreenTests
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit(serial: "FIND-7731");
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             var page = new EquipmentManagerViewModel();
             page.Reveal(site.SiteID, unit.id, 1);
             Assert.True(page.UnitSelected);
-            Assert.Equal("FIND-7731", page.SelectedUnitSerialNumber);
+            Assert.Equal("FIND-7731", page.SelectedUnit?.SerialNumber);
             Assert.Equal(1, page.SelectedUnitTabIndex);
 
             var hit = Assert.Single(GlobalSearch.Find("7731"), h => h.Kind == SearchHit.Unit);
@@ -249,12 +249,11 @@ public class RoadmapScreenTests
         using var db = TestDatabase.Create();
         var (mine, _) = db.AddSiteAndUnit("Client Hospital", "MINE-1");
         db.AddSiteAndUnit("Other Hospital", "THEIRS-1");
-        var users = new UserManager();
-        var clientId = users.AddUser(new User { Username = "client1", FirstName = "C", LastName = "L", AccessLevel = AccessLevels.Client },
+        var clientId = UserManager.AddUser(new User { Username = "client1", FirstName = "C", LastName = "L", AccessLevel = AccessLevels.Client },
             "Client-pass-123!");
-        new ClientAccess().SetSites(clientId, new[] { mine.SiteID!.Value });
+        ClientAccess.SetSites(clientId, new[] { mine.SiteID!.Value });
 
-        GlobalConfig.currentUser = users.GetUser(clientId);
+        GlobalConfig.currentUser = UserManager.GetUser(clientId);
         try
         {
             var index = GlobalSearch.BuildIndex();
@@ -285,11 +284,10 @@ public class RoadmapScreenTests
     public void The_qc_page_adds_standard_checks_and_records_a_value()
     {
         using var db = TestDatabase.Create();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");   // QC is for physicists
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");   // QC is for physicists
         var (site, _) = db.AddSiteAndUnit();
-        var equipment = new EquipmentManager();
         var ct = new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution", SerialNumber = "CT-QC-1" };
-        Assert.True(equipment.AddUnit(ct));
+        Assert.True(EquipmentManager.AddUnit(ct));
 
         var page = new QualityControlViewModel { SelectedSite = null };
         page.SelectedSite = page.Sites.Single(s => s.SiteID == site.SiteID);
@@ -404,7 +402,7 @@ public class RoadmapScreenTests
             Inputs = new Dictionary<string, string?> { ["fetal"] = "3" }, Results = new Dictionary<string, double?> { [DoseWorksheet.FetalDose] = 3 }
         });
 
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             var viewer = new ClientReportViewerViewModel();

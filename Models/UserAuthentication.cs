@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models;
 
@@ -29,21 +30,57 @@ public static class UserAuthentication
     /// </summary>
     public static SignInResult SignIn(string? username, string? password, out User? account)
     {
+        var result = CheckPassword(username, password, out account);
+        if (result != SignInResult.Succeeded) return result;
+        if (!CompleteSignIn(account!))
+        {
+            account = null;
+            return SignInResult.Failed;
+        }
+
+        account = GlobalConfig.currentUser;
+        return result;
+    }
+
+    /// <summary>
+    /// The password check alone: the same result as <see cref="SignIn"/>, but nobody is signed in and the
+    /// last sign-in is not recorded, so it is safe to run off the UI thread. Call <see cref="CompleteSignIn"/>
+    /// on the UI thread when the result is <see cref="SignInResult.Succeeded"/>.
+    /// </summary>
+    public static SignInResult CheckPassword(string? username, string? password, out User? account)
+    {
         account = null;
         try
         {
-            account = new UserManager().Authenticate(username, password);
+            account = UserManager.Authenticate(username, password, recordSignIn: false);
         }
         catch (SqliteException e)
         {
-            Console.WriteLine(e.Message);
+            Services.LogService.Error("The sign-in password check failed", e);
             return SignInResult.Failed;
         }
 
         if (account is null) return SignInResult.Failed;
         if (account.PasswordResetRequired) return SignInResult.PasswordChangeRequired;
-        GlobalConfig.currentUser = account;
         return SignInResult.Succeeded;
+    }
+
+    /// <summary>
+    /// Signs the account in: records the sign-in, then makes it the current user. Returns false, with nobody
+    /// signed in, when the sign-in cannot be recorded (a busy or locked database), as a failed sign-in.
+    /// </summary>
+    public static bool CompleteSignIn(User account)
+    {
+        try
+        {
+            GlobalConfig.currentUser = UserManager.RecordSignIn(account.UserId) ?? account;
+            return true;
+        }
+        catch (SqliteException e)
+        {
+            LogService.Error("Could not record the sign-in", e);
+            return false;
+        }
     }
 
     /// <summary>
@@ -60,9 +97,8 @@ public static class UserAuthentication
     /// </summary>
     public static User CompletePasswordChange(User account, string currentPassword, string newPassword)
     {
-        var manager = new UserManager();
-        manager.ChangePassword(account.UserId, currentPassword, newPassword);
-        var user = manager.RecordSignIn(account.UserId)
+        UserManager.ChangePassword(account.UserId, currentPassword, newPassword);
+        var user = UserManager.RecordSignIn(account.UserId)
                    ?? throw new InvalidOperationException("The account no longer exists.");
         GlobalConfig.currentUser = user;
         return user;

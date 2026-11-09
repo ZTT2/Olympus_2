@@ -45,8 +45,24 @@ public static class GlobalConfig
     /// Connection string that works identically on every OS. The builder quotes the path, so
     /// folders containing spaces or semicolons (e.g. macOS "Application Support") are safe.
     /// </summary>
-    public static string ConnectionString =>
-        new SqliteConnectionStringBuilder { DataSource = currentDBPath }.ToString();
+    public static string ConnectionString
+    {
+        get
+        {
+            var path = currentDBPath;
+            var cached = connectionStringCache;
+            if (cached.Path == path) return cached.Value;
+            var value = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
+            connectionStringCache = new ConnectionStringCache(path, value);
+            return value;
+        }
+    }
+
+    // Rebuilt only when the database path changes (tests switch databases by assigning dbLocation_test).
+    // One immutable object in one field, so a reader on another thread never sees a new path with an old value.
+    private sealed record ConnectionStringCache(string? Path, string Value);
+
+    private static volatile ConnectionStringCache connectionStringCache = new(null, "");
 
     private static readonly string[] AssetSubfolders = { "Sites", "Units", "Personnel", "Shielding", "Resources", "Images" };
 
@@ -151,7 +167,7 @@ public static class GlobalConfig
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not resolve asset path '{stored}': {e.Message}");
+            Services.LogService.Error($"Could not resolve asset path '{stored}'", e);
         }
 
         return null;

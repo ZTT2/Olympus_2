@@ -44,8 +44,7 @@ public static class GlobalSearch
         var visible = ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
         bool InSite(int? siteId) => visible is null || (siteId is { } id && visible.Contains(id));
 
-        var manager = new EquipmentManager();
-        var sites = manager.GetSites().Where(s => InSite(s.SiteID)).ToList();
+        var sites = EquipmentManager.GetSites().Where(s => InSite(s.SiteID)).ToList();
         var siteNames = sites.Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
         foreach (var site in sites)
             index.Entries.Add((new SearchHit(SearchHit.Site, site.Name ?? "(unnamed site)",
@@ -53,7 +52,7 @@ public static class GlobalSearch
                     site.SiteID ?? 0, site.SiteID),
                 new[] { site.Name, site.Shortcode, site.FacilityName, site.City, site.State }.Select(Norm).ToArray()));
 
-        var units = manager.GetUnits().Where(u => InSite(u.SiteID)).ToList();
+        var units = EquipmentManager.GetUnits().Where(u => InSite(u.SiteID)).ToList();
         var unitsById = new Dictionary<int, Units>();
         foreach (var unit in units)
         {
@@ -81,7 +80,7 @@ public static class GlobalSearch
             {
                 if (!unitsById.TryGetValue(s.UnitId, out var unit)) continue;
                 if (!canSeeDrafts && s.Status != TestSession.Complete) continue;
-                var date = s.Date?.ToString("yyyy-MM-dd") ?? "";
+                var date = s.Date?.ToIsoDay() ?? "";
                 index.Entries.Add((new SearchHit(SearchHit.Test, $"{s.Type} · {date}",
                         $"{ExportService.UnitLabel(unit)} · S/N {unit.SerialNumber} · {s.Status}{(s.Result is null ? "" : " · " + s.Result)}",
                         s.Id, unit.SiteID, unit.id),

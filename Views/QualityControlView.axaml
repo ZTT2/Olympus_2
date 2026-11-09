@@ -18,8 +18,9 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
-    <Grid>
-        <Grid ColumnDefinitions="2*,4*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <Grid Grid.Row="1" ColumnDefinitions="2*,4*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
 
             <!-- Units at the site -->
             <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
@@ -232,7 +233,7 @@
             </Border>
         </Grid>
 
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

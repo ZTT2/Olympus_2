@@ -24,6 +24,8 @@ public partial class SettingsViewModel : PageViewModel
 
     [ObservableProperty] private ToastManager _toast = new();
 
+    protected override ToastManager? Toasts => Toast;
+
     public SettingsViewModel()
     {
         var settings = UiScaleService.Settings;
@@ -145,39 +147,32 @@ public partial class SettingsViewModel : PageViewModel
 
     private void LoadProfile()
     {
-        User? user = null;
-        try
+        var userId = GlobalConfig.currentUser?.UserId;
+        _ = Loading.Run("your account", () => UserManager.GetUser(userId), found =>
         {
-            user = new UserManager().GetUser(GlobalConfig.currentUser?.UserId);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load your account: {e.Message}");
-        }
-
-        user ??= GlobalConfig.currentUser;
-        HasAccount = user?.UserId is not null;
-        Username = user?.Username;
-        AccessLevelName = user is null ? string.Empty : user.AccessLevelName;
-        FirstName = user?.FirstName;
-        LastName = user?.LastName;
-        UserTitle = user?.Title;
-        Role = user?.Role;
-        Email = user?.EMail;
-        Phone = user?.PhoneNumber;
-        Office = user?.OfficeNumber;
-        PasswordChangeRequired = user?.PasswordResetRequired == true;
+            var user = found ?? GlobalConfig.currentUser;
+            HasAccount = user?.UserId is not null;
+            Username = user?.Username;
+            AccessLevelName = user is null ? string.Empty : user.AccessLevelName;
+            FirstName = user?.FirstName;
+            LastName = user?.LastName;
+            UserTitle = user?.Title;
+            Role = user?.Role;
+            Email = user?.EMail;
+            Phone = user?.PhoneNumber;
+            Office = user?.OfficeNumber;
+            PasswordChangeRequired = user?.PasswordResetRequired == true;
+        });
     }
 
     [RelayCommand]
     private void SaveProfile()
     {
         ProfileMessage = null;
-        var manager = new UserManager();
-        try
+        ProfileMessage = Attempt(() =>
         {
             // Username and access level are kept as they are: only an administrator changes those (Admin page).
-            var user = manager.GetUser(GlobalConfig.currentUser?.UserId)
+            var user = UserManager.GetUser(GlobalConfig.currentUser?.UserId)
                        ?? throw new InvalidOperationException("Your account could not be found.");
             user.FirstName = Blank(FirstName);
             user.LastName = Blank(LastName);
@@ -186,13 +181,9 @@ public partial class SettingsViewModel : PageViewModel
             user.EMail = Blank(Email);
             user.PhoneNumber = Blank(Phone);
             user.OfficeNumber = Blank(Office);
-            manager.UpdateUser(user);
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
-        {
-            ProfileMessage = e.Message;
-            return;
-        }
+            UserManager.UpdateUser(user);
+        }, "Could not save your profile.");
+        if (ProfileMessage is not null) return;
 
         UserAuthentication.NotifyCurrentUserUpdated();
         Notify("Profile saved");
@@ -232,15 +223,10 @@ public partial class SettingsViewModel : PageViewModel
             return;
         }
 
-        try
-        {
-            new UserManager().ChangePassword(GlobalConfig.currentUser?.UserId, CurrentPassword, NewPassword!);
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
-        {
-            PasswordMessage = e.Message;
-            return;
-        }
+        PasswordMessage = Attempt(
+            () => UserManager.ChangePassword(GlobalConfig.currentUser?.UserId, CurrentPassword, NewPassword!),
+            "Could not change the password.");
+        if (PasswordMessage is not null) return;
 
         CurrentPassword = NewPassword = ConfirmPassword = null;
         PasswordChangeRequired = false;
@@ -267,12 +253,7 @@ public partial class SettingsViewModel : PageViewModel
             Notify("The data folder could not be opened.", success: false);
     }
 
-    private void Notify(string message, bool success = true)
-    {
-        var toast = Toast.CreateToast("Settings").WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
-    }
+    private void Notify(string message, bool success = true) => NotifyUser("Settings", message, success);
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

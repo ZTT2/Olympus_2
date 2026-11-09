@@ -183,7 +183,7 @@ public sealed partial class DicomViewerViewModel
             catch (Exception e)
             {
                 // Any failure shows the error row, so the rows of the previous file can never stay on screen.
-                LogService.Warn("[Olympus] Could not read the DICOM header.", e);
+                LogService.Warn("Could not read the DICOM header.", e);
                 rows = new List<DicomTagRow> { new("", "Could not read the header", "", e.Message) { Group = "Header" } };
             }
         }

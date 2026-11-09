@@ -487,7 +487,7 @@ public class ViewerPolishTests
     {
         var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         WindowPresetManager.Reload();
         return db;
     }
@@ -538,8 +538,7 @@ public class ViewerPolishTests
         using var db = SignedInDatabase();
         try
         {
-            var users = new UserManager();
-            var client = users.GetUser(users.AddUser(new User { Username = "client.presets", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+            var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.presets", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
             GlobalConfig.currentUser = client;
             using var t = new TempFolder();
             SyntheticDicom.WriteCtSeries(Path.Combine(t.Path, "a"), 4, seriesDescription: "A");

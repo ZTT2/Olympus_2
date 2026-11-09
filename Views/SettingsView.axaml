@@ -4,12 +4,14 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SettingsViewModel"
              x:Class="Olympus_2.Views.SettingsView">
 
-    <Grid>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
                 <!-- ================= Left: this computer ================= -->
@@ -216,6 +218,6 @@
             </Grid>
         </ScrollViewer>
 
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

@@ -41,29 +41,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [ObservableProperty] private int _nMPETCount;
     [ObservableProperty] private string? _parentFacility;
 
-    [ObservableProperty] private string? _selectedUnitCurrentTestStatus;
-    [ObservableProperty] private string? _selectedUnitDepartment;
-    [ObservableProperty] private string? _selectedUnitLastTestDate;
-
-    /// <summary>When the selected unit is next due for testing, and how far away that is.</summary>
-    [ObservableProperty] private string? _selectedUnitNextDue;
-
-    [ObservableProperty] private string? _selectedUnitTestInterval;
-    [ObservableProperty] private string? _selectedUnitLocalID;
-    [ObservableProperty] private string? _selectedUnitMake;
-
-    [ObservableProperty] private string? _selectedUnitModality;
-    [ObservableProperty] private string? _selectedUnitModel;
-    [ObservableProperty] private string? _selectedUnitModelNumber;
-    [ObservableProperty] private string? _selectedUnitNotes;
-    [ObservableProperty] private string? _selectedUnitRoomNumber;
-    [ObservableProperty] private string? _selectedUnitSerialNumber;
-    [ObservableProperty] private string? _selectedUnitOwner;
-
     [ObservableProperty]
-    private string? _selectedUnitPhotopath;
 
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UnitImageExists))]
     private Bitmap? _unitPhoto;
 
@@ -94,8 +73,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     public EquipmentManagerViewModel()
     {
         Dialog = new DialogManager();
-        Dialog.Register<AddSiteView, AddSiteViewModel>();
-        Dialog.Register<EditSiteView, EditSiteViewModel>();
+        Dialog.Register<SiteEditorView, SiteEditorViewModel>();
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
         Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
@@ -105,26 +83,20 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<SiteVisitView, SiteVisitViewModel>();
         Toast = new ToastManager();
-        Testing = new UnitTestingViewModel(Dialog, IsReadOnly, Notify);
+        Testing = new UnitTestingViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += RefreshSelectedUnitStatus;
         Testing.Changed += ContinueVisit;
-        Images = new UnitImagesViewModel(Dialog, IsReadOnly, Notify);
+        Images = new UnitImagesViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
-        ReportSource = new FlatTreeDataGridSource<UnitReport>(Reports)
-            .WithTextColumn("Date", r => r.ReportDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Report", r => r.Title, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", r => r.ReportType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
-        ReportSource.RowSelection!.SelectionChanged += (_, _) => SelectedReport = ReportSource.RowSelection?.SelectedItem;
-        DesignSource = new FlatTreeDataGridSource<ShieldingDesign>(Designs)
-            .WithTextColumn("Design", d => d.Name, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Revision", d => d.RevisionDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", d => d.DesignType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Status", d => d.Status, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Updated", d => d.ModifiedDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
-        DesignSource.RowSelection!.SelectionChanged += (_, _) => SelectedDesign = DesignSource.RowSelection?.SelectedItem;
+        ReportsTab = new UnitReportsViewModel(Dialog, IsReadOnly, NotifyUser);
+        DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
+
+        // Until the first load has worked the page is empty; a read-only page shows no site before then.
+        ShowLoaded(IsReadOnly ? new HashSet<int>() : null, Array.Empty<Sites>(), Array.Empty<Units>());
         LoadSource();
     }
+
+    protected override ToastManager? Toasts => Toast;
 
     /// <summary>
     /// True on the Client Report Viewer: nothing can be added, changed or deleted. (The data classes
@@ -137,12 +109,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// <summary>The sites this page may show; null for every site.</summary>
     protected virtual IReadOnlySet<int>? VisibleSiteIds() => null;
 
-    private IReadOnlySet<int>? _visibleSiteIds;
+    private IReadOnlySet<int>? _visibleSiteIds;   // null: every site
 
     private bool IsVisible(int? siteId) => _visibleSiteIds is null || (siteId is { } id && _visibleSiteIds.Contains(id));
 
     /* Site Subinfo */
-    public ObservableCollection<Sites> SiteList { get; set; } = new();
+    public BulkObservableCollection<Sites> SiteList { get; set; } = new();
 
     public bool HasSites => SiteList.Count > 0;
     public bool HasNoSites => SiteList.Count == 0;
@@ -192,7 +164,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                                 !UnitList.Any(u => u.SiteID == siteId && UnitMatchesFilter(u, _unitFilterString));
 
     /* Unit Subinfo */
-    public ObservableCollection<Units> UnitList { get; set; } = new();
+    public BulkObservableCollection<Units> UnitList { get; set; } = new();
 
     public string UnitFilterString
     {
@@ -261,22 +233,14 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private void AddNewSite()
     {
         if (IsReadOnly) return;
-        AddSiteViewModel addSiteVm = new(Dialog);
-        Dialog.CreateDialog(addSiteVm)
+        SiteEditorViewModel editor = new(Dialog, null);
+        Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(vm =>
             {
                 RefreshSites();
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site added successfully")
-                    .DismissOnClick()
-                    .Show();
+                NotifyUser("Site Manager", "Site added successfully");
             })
-            .WithCancelCallback(() =>
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site addition canceled")
-                    .DismissOnClick()
-                    .Show())
             .Show();
     }
 
@@ -287,22 +251,14 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var site = Source.RowSelection?.SelectedItem;
         if (site is null) return;
 
-        EditSiteViewModel editSiteVm = new(site, Dialog);
-        Dialog.CreateDialog(editSiteVm)
+        SiteEditorViewModel editor = new(Dialog, site);
+        Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(vm =>
             {
                 RefreshSites();
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site edited successfully")
-                    .DismissOnClick()
-                    .Show();
+                NotifyUser("Site Manager", "Site edited successfully");
             })
-            .WithCancelCallback(() =>
-                Toast.CreateToast("Site Manager")
-                    .WithContent("Site edit canceled")
-                    .DismissOnClick()
-                    .Show())
             .Show();
     }
 
@@ -316,24 +272,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.CreateDialog("Delete the selected site?", "WARNING: This action cannot be undone")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
+                    if (!Try("Site Manager", () => EquipmentManager.DeleteSite(site.SiteID), "Site deleted successfully",
+                            "Could not delete the site."))
                     {
-                        new EquipmentManager().DeleteSite(site.SiteID);
-                    }
-                    catch (InvalidOperationException e)
-                    {
-                        Toast.CreateToast("Site Manager")
-                            .WithContent(e.Message)
-                            .DismissOnClick()
-                            .Show();
                         Dialog.Close(false);
                         return;
                     }
-
-                    Toast.CreateToast("Site Manager")
-                        .WithContent("Site deleted successfully")
-                        .DismissOnClick()
-                        .ShowSuccess();
 
                     SiteList.Remove(site);
                     Source.RowSelection?.Clear();
@@ -349,19 +293,25 @@ public partial class EquipmentManagerViewModel : PageViewModel
     [RelayCommand]
     public void LoadSource()
     {
-        var manager = new EquipmentManager();
-        try
+        // A failed reload keeps the sites and units already shown (apply is not called) and shows the banner.
+        _ = Loading.Run("the sites and units", () =>
         {
-            _visibleSiteIds = VisibleSiteIds();
-            SiteList = new ObservableCollection<Sites>(manager.GetSites().Where(s => IsVisible(s.SiteID)));
-            UnitList = new ObservableCollection<Units>(manager.GetUnits().Where(u => IsVisible(u.SiteID)));
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load equipment: {e.Message}");
-            SiteList = new ObservableCollection<Sites>();
-            UnitList = new ObservableCollection<Units>();
-        }
+            var visible = VisibleSiteIds();
+            bool Show(int? siteId) => visible is null || (siteId is { } id && visible.Contains(id));
+            return (Visible: visible,
+                Sites: EquipmentManager.GetSites().Where(s => Show(s.SiteID)).ToList(),
+                Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).ToList());
+        }, loaded => ShowLoaded(loaded.Visible, loaded.Sites, loaded.Units));
+    }
+
+    /// <summary>Shows freshly read sites and units: new grids over new lists, nothing selected, filters re-applied.</summary>
+    private void ShowLoaded(IReadOnlySet<int>? visible, IReadOnlyList<Sites> sites, IReadOnlyList<Units> units)
+    {
+        _visibleSiteIds = visible;
+        SiteList = new BulkObservableCollection<Sites>();
+        SiteList.ReplaceAll(sites);
+        UnitList = new BulkObservableCollection<Units>();
+        UnitList.ReplaceAll(units);
 
         SiteList.CollectionChanged += (_, _) =>
         {
@@ -371,56 +321,16 @@ public partial class EquipmentManagerViewModel : PageViewModel
         };
 
         Source = new FlatTreeDataGridSource<Sites>(SiteList)
-            .WithTextColumn("State", s => s.State, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Facility", s => s.FacilityName, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Site", s => s.Name, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Shortcode", s => s.Shortcode, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
+            .WithReadOnlyText("State", s => s.State)
+            .WithReadOnlyText("Facility", s => s.FacilityName)
+            .WithReadOnlyText("Site", s => s.Name)
+            .WithReadOnlyText("Shortcode", s => s.Shortcode);
 
         SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
-            .WithTextColumn("Modality", u => u.Modality, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Make", u => u.Make, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Model", u => u.Model, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Serial Number", u => u.SerialNumber, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
+            .WithReadOnlyText("Modality", u => u.Modality)
+            .WithReadOnlyText("Manufacturer", u => u.Make)
+            .WithReadOnlyText("Model", u => u.Model)
+            .WithReadOnlyText("Serial Number", u => u.SerialNumber);
 
         Source.RowSelection?.Clear();
         SourceUnit.RowSelection?.Clear();
@@ -437,7 +347,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
         OnPropertyChanged(nameof(HasSites));
         OnPropertyChanged(nameof(HasNoSites));
         OnPropertyChanged(nameof(NoSitesMatch));
+        OnLoaded();
     }
+
+    /// <summary>Called whenever freshly read sites have been shown (first load, reload, Retry).</summary>
+    protected virtual void OnLoaded() { }
 
     private void UpdateSelectedSite()
     {
@@ -457,7 +371,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                 site.AddressLine2,
                 $"{site.City}, {site.State} {site.ZIP}".Trim(' ', ',')
             }.Where(l => !string.IsNullOrWhiteSpace(l)));
-        SitePhoto = ImageService.TryLoad(site?.PhotoPath);
+        _ = ShowSitePhotoAsync(site?.PhotoPath);
         LoadContacts(site);
 
         SourceUnit.RowSelection?.Clear();
@@ -487,128 +401,19 @@ public partial class EquipmentManagerViewModel : PageViewModel
         OnSiteSelected(site);
     }
 
-    /// <summary>Called after the selected site changes (the Client Report Viewer loads the site's dosimetry reports).</summary>
+    private int _sitePhotoVersion;
+
+    /// <summary>Shows the site's photo (none when it is missing or does not decode); a later selection's photo wins.</summary>
+    private async Task ShowSitePhotoAsync(string? path)
+    {
+        var version = ++_sitePhotoVersion;
+        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth);
+        if (version == _sitePhotoVersion) SitePhoto = photo;
+    }
+
+    /// <summary>Called after the selected site changes (the Client Report Viewer loads the site's dose reports).</summary>
     protected virtual void OnSiteSelected(Sites? site)
     {
-    }
-
-    // ------------------------------------------------------------- points of contact
-
-    /// <summary>The selected site's contacts, primary first.</summary>
-    public ObservableCollection<SiteContact> Contacts { get; } = new();
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasContact), nameof(HasNoContact))]
-    private SiteContact? _primaryContact;
-
-    public bool HasContact => PrimaryContact is not null;
-    public bool HasNoContact => FacilitySelected && PrimaryContact is null;
-
-    [ObservableProperty] private string? _otherContactsText;
-
-    private void LoadContacts(Sites? site)
-    {
-        Contacts.Clear();
-        try
-        {
-            if (site?.SiteID is { } id)
-                foreach (var c in SiteContacts.ForSite(id)) Contacts.Add(c);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load the site's contacts: {e.Message}");
-        }
-
-        PrimaryContact = Contacts.FirstOrDefault(c => c.IsPrimary) ?? Contacts.FirstOrDefault();
-        OtherContactsText = Contacts.Count > 1 ? $"+{Contacts.Count - 1} more" : null;
-        OnPropertyChanged(nameof(HasNoContact));
-    }
-
-    /// <summary>Shows the site's contacts (editable on the Equipment Manager, read-only for clients).</summary>
-    [RelayCommand]
-    private void ManageContacts()
-    {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
-        var contacts = new SiteContactsViewModel(Dialog, site, IsReadOnly);
-        Dialog.CreateDialog(contacts)
-            .WithSuccessCallback(_ => LoadContacts(site))
-            .Dismissible()
-            .Show();
-    }
-
-    // ------------------------------------------------------------- exports
-
-    /// <summary>The selected site's units as a spreadsheet (CSV opens in Excel).</summary>
-    [RelayCommand]
-    private async Task ExportUnitsCsv(Control? anchor)
-    {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
-        var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
-        await ExportCsv(anchor, "Export units", $"{GlobalConfig.SafeFileName(site.Name, "Site")}_units.csv",
-            () => CsvWriter.UnitList(units));
-    }
-
-    /// <summary>Every completed result for the selected site's units (or the selected unit), one row per result.</summary>
-    [RelayCommand]
-    private async Task ExportResultsCsv(Control? anchor)
-    {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
-        var unit = SelectedUnitItem;
-        var ids = unit?.id is { } one ? new List<int> { one } : UnitList.Where(u => u.SiteID == site.SiteID && u.id is not null).Select(u => u.id!.Value).ToList();
-        var name = unit is null ? GlobalConfig.SafeFileName(site.Name, "Site") : GlobalConfig.SafeFileName(ExportService.UnitLabel(unit), "Unit");
-        await ExportCsv(anchor, "Export test results", $"{name}_results.csv", () => CsvWriter.Results(ids));
-    }
-
-    private async Task ExportCsv(Control? anchor, string title, string fileName, Func<string> build)
-    {
-        try
-        {
-            // A byte-order mark lets Excel read accented names and units (µGy, °) correctly.
-            var saved = await ExportService.SaveAsync(anchor, title, fileName, ExportService.CsvFile,
-                () => Task.Run(() => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(build())).ToArray()));
-            if (saved is not null) Notify("Export", $"Saved {saved}");
-        }
-        catch (Exception e)
-        {
-            Notify("Export", $"Could not export: {e.Message}", false);
-        }
-    }
-
-    // ------------------------------------------------------------- site visits
-
-    /// <summary>The site whose visit plan comes back after each test (null when no visit is under way).</summary>
-    private int? _visitSiteId;
-
-    /// <summary>Opens today's visit plan for the selected site.</summary>
-    [RelayCommand]
-    private void PlanSiteVisit()
-    {
-        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site) return;
-        _visitSiteId = site.SiteID;
-        ShowVisit(site);
-    }
-
-    private void ShowVisit(Sites site)
-    {
-        var visit = new SiteVisitViewModel(Dialog, site, unit =>
-        {
-            Reveal(unit.SiteID, unit.id, 1);
-            if (Testing.NewTestCommand.CanExecute(null)) Testing.NewTestCommand.Execute(null);
-        });
-        Dialog.CreateDialog(visit).WithCancelCallback(() => { }).Dismissible().Show();
-    }
-
-    /// <summary>After a test during a visit, the plan comes back with what is left (or ends when nothing is).</summary>
-    private void ContinueVisit()
-    {
-        if (_visitSiteId is not { } siteId || SiteList.FirstOrDefault(s => s.SiteID == siteId) is not { } site) return;
-        if (SiteVisit.Plan(siteId, DateTime.Today).Count == 0)
-        {
-            _visitSiteId = null;
-            Notify("Site visit", $"Every unit due at {site.Name} has been tested. Export the visit report from Plan Visit.");
-            return;
-        }
-
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowVisit(site), Avalonia.Threading.DispatcherPriority.Background);
     }
 
     // ------------------------------------------------------------- jumping to a site or unit
@@ -638,376 +443,5 @@ public partial class EquipmentManagerViewModel : PageViewModel
         }
 
         if (unitTab is { } tab) SelectedUnitTabIndex = tab;
-    }
-
-    // ------------------------------------------------------------- testing
-
-    /// <summary>The selected unit's Testing, Performance and Reference Comparisons tabs.</summary>
-    public UnitTestingViewModel Testing { get; }
-
-    /// <summary>The selected unit's Images tab (saved image series).</summary>
-    public UnitImagesViewModel Images { get; }
-
-    /// <summary>The selected unit tab (Details, Testing, Performance, Reference Comparisons, Reports).</summary>
-    [ObservableProperty] private int _selectedUnitTabIndex;
-
-    partial void OnSelectedUnitTabIndexChanged(int value) => Testing.ActiveTab = value;
-
-    /// <summary>After a test is saved: shows the unit's new last-tested date and status without reloading the list.</summary>
-    private void RefreshSelectedUnitStatus()
-    {
-        if (SelectedUnitItem is not { id: { } id } unit) return;
-        try
-        {
-            if (new EquipmentManager().GetUnit(id) is not { } fresh) return;
-            unit.LastTested = fresh.LastTested;
-            unit.CurrentStatus = fresh.CurrentStatus;
-            SelectedUnitLastTestDate = unit.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
-            SelectedUnitCurrentTestStatus = unit.CurrentStatus;
-            UpdateSelectedUnitDue(unit);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not refresh the unit: {e.Message}");
-        }
-    }
-
-    private void UpdateSelectedUnitDue(Units? unit)
-    {
-        if (unit is null)
-        {
-            SelectedUnitNextDue = null;
-            SelectedUnitTestInterval = null;
-            return;
-        }
-
-        try
-        {
-            var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(unit, Olympus_2.Models.Testing.TestSchedule.GetIntervals(), DateTime.Today);
-            SelectedUnitTestInterval = due.IntervalText;
-            SelectedUnitNextDue = due.State switch
-            {
-                Olympus_2.Models.Testing.DueState.NotScheduled => "Not scheduled",
-                Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
-                _ => $"{due.NextDueDisplay} · {due.StateText}"
-            };
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not work out the unit's due date: {e.Message}");
-            SelectedUnitNextDue = null;
-            SelectedUnitTestInterval = null;
-        }
-    }
-
-    /// <summary>Opens the summary of every unit of a modality at the selected site.</summary>
-    [RelayCommand]
-    private void ShowSiteSummary()
-    {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
-        var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
-        var summary = new SiteSummaryViewModel(Dialog, site, units, SelectedUnitItem?.Modality);
-        Dialog.CreateDialog(summary).Dismissible().Show();
-    }
-
-    private void UpdateSelectedUnit()
-    {
-        var unit = SourceUnit.RowSelection?.SelectedItem;
-        UnitSelected = unit != null;
-        SelectedUnitModality = unit?.Modality;
-        SelectedUnitModel = unit?.Model;
-        SelectedUnitMake = unit?.Make;
-        SelectedUnitSerialNumber = unit?.SerialNumber;
-        SelectedUnitModelNumber = unit?.ModelNumber;
-        SelectedUnitLocalID = unit?.LocalID;
-        SelectedUnitDepartment = unit?.Department;
-        SelectedUnitLastTestDate = unit?.LastTested?.ToString("d", CultureInfo.CurrentCulture) ?? "Never";
-        SelectedUnitCurrentTestStatus = unit?.CurrentStatus;
-        UpdateSelectedUnitDue(unit);
-        SelectedUnitNotes = unit?.Notes;
-        SelectedUnitRoomNumber = unit?.Room;
-        SelectedUnitOwner = unit?.Owner;
-        SelectedUnitPhotopath = unit?.PhotoPath;
-        UnitPhoto = ImageService.TryLoad(unit?.PhotoPath);
-        LoadReportsAndDesigns(unit);
-        Testing.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
-        Images.Load(unit is not null && IsVisible(unit.SiteID) ? unit : null, Source.RowSelection?.SelectedItem);
-    }
-
-    // ------------------------------------------------------------- reports and shielding designs
-
-    /// <summary>Report files attached to the selected unit (surveys, acceptance tests …).</summary>
-    public ObservableCollection<UnitReport> Reports { get; } = new();
-    public FlatTreeDataGridSource<UnitReport> ReportSource { get; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedReport), nameof(CanDeleteReport))]
-    private UnitReport? _selectedReport;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoReports))] private int _reportCount;
-
-    public bool HasSelectedReport => SelectedReport is not null;
-    public bool CanDeleteReport => HasSelectedReport && CanEdit;
-    public bool ShowNoReports => UnitSelected && ReportCount == 0;
-
-    /// <summary>The selected unit's shielding designs.</summary>
-    public ObservableCollection<ShieldingDesign> Designs { get; } = new();
-    public FlatTreeDataGridSource<ShieldingDesign> DesignSource { get; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedDesign), nameof(SelectedDesignSummary))]
-    private ShieldingDesign? _selectedDesign;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoDesigns))] private int _designCount;
-
-    public bool HasSelectedDesign => SelectedDesign is not null;
-    public bool ShowNoDesigns => UnitSelected && DesignCount == 0;
-
-    public string SelectedDesignSummary => SelectedDesign is not { } d
-        ? string.Empty
-        : string.Join(" · ", new[]
-        {
-            d.DesignType, d.Status, d.Designer is { Length: > 0 } who ? $"Designed by {who}" : null,
-            d.PatientsPerWeek is { } n ? $"{n.ToString("0.#", CultureInfo.CurrentCulture)} patients/week" : null
-        }.Where(x => !string.IsNullOrWhiteSpace(x)));
-
-    partial void OnUnitSelectedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(ShowNoReports));
-        OnPropertyChanged(nameof(ShowNoDesigns));
-    }
-
-    private void LoadReportsAndDesigns(Units? unit)
-    {
-        Reports.Clear();
-        Designs.Clear();
-        if (unit?.id is { } unitId && IsVisible(unit.SiteID))
-        {
-            try
-            {
-                foreach (var r in new UnitReportManager().GetReports(unitId)) Reports.Add(r);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load reports: {e.Message}");
-            }
-
-            try
-            {
-                foreach (var d in new ShieldingManager().GetDesignsForUnit(unitId)) Designs.Add(d);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load shielding designs: {e.Message}");
-            }
-        }
-
-        ReportCount = Reports.Count;
-        DesignCount = Designs.Count;
-        SelectedReport = null;
-        SelectedDesign = null;
-    }
-
-    private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem;
-
-    /// <summary>Opens the selected report's file in the document viewer.</summary>
-    [RelayCommand]
-    private void ViewReport()
-    {
-        if (SelectedReport is not { } report) return;
-        if (report.ResolvedFile is not { } file)
-        {
-            Notify("Reports", "The report file could not be found.", success: false);
-            return;
-        }
-
-        ShowDocument(report.Title ?? "Report", file);
-    }
-
-    [RelayCommand]
-    private void AddReport()
-    {
-        if (IsReadOnly || SelectedUnitItem is not { id: not null } unit) return;
-        var editor = new UnitReportEditorViewModel(Dialog, unit);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                LoadReportsAndDesigns(unit);
-                Notify("Reports", "Report added");
-            })
-            .Show();
-    }
-
-    [RelayCommand]
-    private void DeleteReport()
-    {
-        if (IsReadOnly || SelectedReport is not { } report || SelectedUnitItem is not { } unit) return;
-        Dialog.CreateDialog($"Delete \"{report.Title}\"?", "The report and its file in Olympus will be permanently removed.")
-            .WithPrimaryButton("Delete", () =>
-                {
-                    try
-                    {
-                        new UnitReportManager().DeleteReport(report);
-                        Notify("Reports", "Report deleted");
-                    }
-                    catch (Exception e)
-                    {
-                        Notify("Reports", $"Could not delete the report: {e.Message}", success: false);
-                    }
-
-                    Dialog.Close(true);
-                    LoadReportsAndDesigns(unit);
-                },
-                DialogButtonStyle.Destructive)
-            .WithCancelButton("Cancel", () => Dialog.Close(false))
-            .Dismissible()
-            .Show();
-    }
-
-    /// <summary>Creates the selected shielding design's PDF report and shows it in the document viewer.</summary>
-    [RelayCommand]
-    private async Task ViewDesignReport()
-    {
-        if (SelectedDesign?.DesignID is not { } designId || SelectedUnitItem is not { } unit ||
-            Source.RowSelection?.SelectedItem is not { } site || !IsVisible(site.SiteID))
-            return;
-
-        try
-        {
-            var design = new ShieldingManager().GetDesign(designId)
-                         ?? throw new InvalidOperationException("The design no longer exists.");
-            var data = ShieldingReportService.CreateData(site, unit, design);
-            var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports",
-                ExportService.DefaultFileName(site, unit, "Shielding Design", design.Revision, ".pdf"));
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            var pdf = await Task.Run(() => ShieldingReportService.GeneratePdf(data));
-            await File.WriteAllBytesAsync(file, pdf);
-            ShowDocument($"{design.Name} ({design.RevisionDisplay})", file);
-        }
-        catch (Exception e)
-        {
-            Notify("Shielding designs", $"Could not create the design report: {e.Message}", success: false);
-        }
-    }
-
-    private void ShowDocument(string title, string file)
-    {
-        var viewer = new DocumentViewerViewModel(Dialog, title, file);
-        Dialog.CreateDialog(viewer).Dismissible().Show();
-        _ = viewer.LoadAsync();
-    }
-
-    private void Notify(string title, string message, bool success = true)
-    {
-        var toast = Toast.CreateToast(title).WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
-    }
-
-    [RelayCommand]
-    private void AddNewUnit()
-    {
-        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site) return;
-        OpenUnitEditor(site, null);
-    }
-
-    [RelayCommand]
-    private void EditSelectedUnit()
-    {
-        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site ||
-            SourceUnit.RowSelection?.SelectedItem is not { } unit) return;
-        OpenUnitEditor(site, unit);
-    }
-
-    private void OpenUnitEditor(Sites site, Units? unit)
-    {
-        var editor = new UnitEditorViewModel(Dialog, site, unit);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                RefreshUnits();
-                Notify("Unit Manager", unit is null ? "Unit added" : "Unit saved");
-            })
-            .Show();
-    }
-
-    [RelayCommand]
-    private void DeleteSelectedUnit()
-    {
-        if (IsReadOnly) return;
-        var unit = SourceUnit.RowSelection?.SelectedItem;
-        if (unit is null) return;
-
-        Dialog.CreateDialog("Delete the selected unit?", "WARNING: This action cannot be undone")
-            .WithPrimaryButton("Delete", () =>
-                {
-                    // Previously this called DeleteSite(unit.id), which deleted the *site*
-                    // whose ID happened to match the unit's ID.
-                    try
-                    {
-                        new EquipmentManager().DeleteUnit(unit.id);
-                    }
-                    catch (InvalidOperationException e)
-                    {
-                        // A unit with signed tests or signed shielding verifications can't be deleted.
-                        Toast.CreateToast("Unit Manager")
-                            .WithContent(e.Message)
-                            .DismissOnClick()
-                            .Show();
-                        Dialog.Close(false);
-                        return;
-                    }
-
-                    Toast.CreateToast("Unit Manager")
-                        .WithContent("Unit deleted successfully")
-                        .DismissOnClick()
-                        .ShowSuccess();
-
-                    Dialog.Close(true);
-                    RefreshUnits();
-                },
-                DialogButtonStyle.Destructive)
-            .WithCancelButton("Cancel", () =>
-                Dialog.Close(false))
-            .Dismissible()
-            .Show();
-    }
-
-    /// <summary>Re-reads sites into the existing collection (the grid updates in place).</summary>
-    private void RefreshSites()
-    {
-        try
-        {
-            var sites = new EquipmentManager().GetSites();
-            SiteList.Clear();
-            foreach (var site in sites.Where(s => IsVisible(s.SiteID)))
-                SiteList.Add(site);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not reload sites: {e.Message}");
-        }
-
-        UpdateSelectedSite();
-    }
-
-    /// <summary>Re-reads units in place so the selected site stays selected, then refreshes counts.</summary>
-    private void RefreshUnits()
-    {
-        try
-        {
-            var units = new EquipmentManager().GetUnits();
-            UnitList.Clear();
-            foreach (var unit in units.Where(u => IsVisible(u.SiteID)))
-                UnitList.Add(unit);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not reload units: {e.Message}");
-        }
-
-        UpdateSelectedSite();
     }
 }

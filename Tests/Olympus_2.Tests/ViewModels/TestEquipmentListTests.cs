@@ -1,10 +1,14 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Views;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -23,7 +27,7 @@ public class TestEquipmentListTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             Seed();
@@ -58,7 +62,7 @@ public class TestEquipmentListTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             var empty = new TestEquipmentViewModel { FilterText = "anything" };
@@ -108,5 +112,101 @@ public class TestEquipmentListTests
         var header = new TestEquipmentTreeRow("Ion chamber");
         Assert.Null(header.StatusBadgeClass);
         Assert.Equal(string.Empty, header.StatusText);
+    }
+
+    [AvaloniaFact]
+    public void Test_Equipment_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            var page = new TestEquipmentViewModel();
+            Assert.Equal(3, page.Items.Count);
+            Assert.False(page.Loading.HasError);
+
+            db.RenameTable("TestInstruments", "TestInstruments_x");
+            page.RefreshCommand.Execute(null);
+
+            Assert.Equal(3, page.Items.Count);
+            Assert.Equal(3, page.Groups.Count);
+            Assert.True(page.Loading.HasError);
+
+            db.RenameTable("TestInstruments_x", "TestInstruments");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(3, page.Items.Count);
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Test_Equipment_retry_keeps_the_instrument_chosen_after_the_failure()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            var page = new TestEquipmentViewModel();
+            page.Selected = page.Items[0];
+
+            db.RenameTable("TestInstruments", "TestInstruments_x");
+            page.RefreshCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+            var chosen = page.Items[1];
+            page.Selected = chosen;   // the user moves on while the banner shows
+
+            db.RenameTable("TestInstruments_x", "TestInstruments");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(chosen.Id, page.Selected?.Id);
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Test_Equipment_view_shows_the_load_error_banner_only_after_a_failed_load()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            var page = new TestEquipmentViewModel();
+            var window = new Window { Width = 1600, Height = 900, Content = new TestEquipmentView { DataContext = page } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
+            var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));
+            Assert.False(callout.IsVisible);
+            Assert.Equal(0, banner.DesiredSize.Height);   // and it takes no room from the page (DesiredSize counts a margin)
+
+            db.RenameTable("TestInstruments", "TestInstruments_x");
+            page.RefreshCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(callout.IsVisible);
+            Assert.NotNull(page.Loading.Error);
+            Assert.Contains(callout.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == page.Loading.Error);
+            window.Close();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
     }
 }

@@ -160,23 +160,22 @@ public class CtShieldingTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "CT 1", CalculationMethod = ShieldingOptions.MethodCt,
             HeadProceduresPerWeek = 40, BodyProceduresPerWeek = 160, HeadDlp = 1100, BodyDlp = 600, CtKvp = 140,
             CtContrastRepeatPercent = 25
         });
 
-        var d = manager.GetDesign(id)!;
+        var d = ShieldingManager.GetDesign(id)!;
         Assert.True(d.IsCt);
         Assert.Equal((40.0, 160.0, 1100.0, 600.0, 140, 25.0),
             (d.HeadProceduresPerWeek!.Value, d.BodyProceduresPerWeek!.Value, d.HeadDlp!.Value, d.BodyDlp!.Value, d.CtKvp!.Value, d.CtContrastRepeatPercent!.Value));
 
         d.BodyDlp = null;
         d.CtKvp = 120;
-        manager.UpdateDesign(d);
-        var again = manager.GetDesign(id)!;
+        ShieldingManager.UpdateDesign(d);
+        var again = ShieldingManager.GetDesign(id)!;
         Assert.Null(again.BodyDlp);
         Assert.Equal(120, again.CtKvp);
         Assert.False(new ShieldingDesign().IsCt);

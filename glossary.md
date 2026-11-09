@@ -30,10 +30,10 @@ use the **canonical term**.
 | Practice | The medical physics practice that runs Olympus and looks after client sites. | | `PracticeBrand` (its identity on reports) |
 | Practice brand | The practice's name, up to three contact lines and logo, entered on the Admin page and printed as the report letterhead. Only an administrator changes it; one per installation. *Avoid:* company settings, branding (alone). | Admin › Practice Brand | `PracticeBrand`, `PracticeBrandManager`; table `PracticeBrand`; `Assets/Practice/` |
 | Report letterhead | The practice brand block at the top of the first page of a test, visit, shielding or dose report (in a visit report, at the start of each test); absent when no practice brand is set. *Avoid:* report header (that is the line repeated on every page). | | `ReportLetterhead`; `TestReportData.Letterhead`, `ShieldingReportData.Letterhead`, `DoseReportDisplay.Letterhead` |
-| Site | A client location where units are installed and tested. *Avoid:* facility, location, client. | Site, Sites | `Sites` class; table `Sites`; `SiteID` |
+| Site | A client location where units are installed and tested. *Avoid:* facility, location, client. | Site, Sites (Dashboard count); Add Site / Edit Site (one dialog) | `Sites` class; table `Sites`; `SiteID`; `SiteEditorViewModel`; Dashboard `SiteCount` |
 | Parent facility | The hospital or organisation a site belongs to. | Parent Facility | `Sites.FacilityName`; `EquipmentManagerViewModel.ParentFacility` |
 | Shortcode | A short abbreviation that identifies a site. | Shortcode | `Sites.Shortcode` |
-| Primary physicist | The physicist responsible for a site or unit. *Avoid:* owner. | Primary Physicist | `Sites.Owner`, `Units.Owner` |
+| Primary physicist | The physicist responsible for a site or unit. *Avoid:* owner. | Primary physicist (details panes); Primary Physicist (editors) | `Sites.Owner`, `Units.Owner` |
 | Site contact | A person to call at a site; at most one is the primary contact. *Avoid:* point of contact (code name only). | Point of Contact | `Models/SitePointsOfContact.cs`; table `SiteContacts` (`IsPrimary`) |
 | Unit | One piece of imaging equipment at a site. *Avoid:* machine, device, system, equipment. | Unit, Units | `Units` class; table `Units`; `UnitID` / `id` |
 | Make | The manufacturer of a unit or instrument. | Manufacturer | `Make` |
@@ -57,7 +57,7 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
-| Reference model | The baseline specification for one make and model in a modality group, kept on the Resources page. *Avoid:* reference unit model, model (alone). | Resources › models | `ReferenceModel`, `ReferenceDataManager`; table `ReferenceUnitModels`; `Units.ReferenceModelID` |
+| Reference model | The baseline specification for one make and model in a modality group, kept on the Resources page. *Avoid:* reference unit model, model (alone). | Resources › Reference Models | `ReferenceModel`, `ReferenceDataManager`; table `ReferenceUnitModels`; `Units.ReferenceModelID` |
 | Reference field | One specification field of a reference model, defined per modality group. | Basic Details tab | `ReferenceField`, `ReferenceModelSchema`; JSON in `ReferenceUnitModels.Data` |
 | Linked unit | A unit whose `ReferenceModelID` points at a reference model. | | `Units.ReferenceModelID` |
 | Legacy unit | A unit not yet linked to a reference model; it can't be compared until linked. *Avoid:* unlinked unit. | | `ReferenceModelID IS NULL` |
@@ -173,7 +173,7 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
-| Dose report | A patient dose estimate filed by site, listing the units used, the working and the results. *Avoid:* dosimetry report. | Dosimetry page | `DoseReports`; tables `DoseReports`, `DoseReportUnits` |
+| Dose report | A patient dose estimate filed by site, listing the units used, the working and the results. *Avoid:* dosimetry report. | Dosimetry page; Client Report Viewer (Dose Report) | `DoseReports`; tables `DoseReports`, `DoseReportUnits` |
 | Exam type | The kind of dose report: Radiography, Fluoroscopy, CT or Fetal dose. | | `DoseReports.ExamTypes` |
 | Worksheet | The fields and calculation for one exam type, showing the working. | Worksheet | `DoseWorksheet`, `DoseCalculator` |
 | MRN | The patient's medical record number. Never written to the audit trail. | MRN | `DoseReports.PatientMRN` |
@@ -197,8 +197,9 @@ use the **canonical term**.
 | Included sources | The sources a barrier is calculated for: all of them unless the barrier singles some out. Their unshielded kerma is summed. | Sources: All (n) / k of n sources | `FloorplanWall.SourceIds` (null = all), `FloorplanModel.IncludedSources`, `ContributionsFor`, `CombinedSourcesFor`; `BarrierInputs.Sources`, `SourceContribution` |
 | Source location | A source linked to a symbol (CT gantry, gamma camera, uptake chair…) that moves with it and is removed with it. | Use as source location | `FloorplanSource.LinkedItemId`, `FloorplanSymbols.Symbol.SourceKind`, `FloorplanModel.LinkSource`, `SyncLinkedSources` |
 | Floorplan item | A symbol, text box or image placed on a floorplan. | Symbols | `FloorplanItem`, `FloorplanSymbols` |
-| Imported drawing | An architect's drawing (image or one page of a PDF) shown under the floorplan to trace over. *Avoid:* background, underlay (code only). | Imported drawing, Import Image, Import PDF | `FloorplanModel.UnderlayPath`, `UnderlayWidth`, `UnderlayOpacity`; `PdfDrawingImporter` |
-| Set Scale | Tool that resizes the imported drawing and everything traced on it so two clicked points are a typed real distance apart; symbols keep their size. | Set Scale | `FloorplanTool.SetScale`, `FloorplanCanvas.MeasuredLength`, `FloorplanModel.Rescale`, `LengthParser` |
+| Imported drawing | An architect's drawing (image or one page of a PDF) shown under the floorplan to trace over. *Avoid:* background, underlay (code only). | Imported drawing, Import Image, Import PDF | `FloorplanModel.UnderlayPath`, `UnderlayWidth`, `UnderlayOpacity`; `PdfDrawingImporter`, `DrawingImportViewModel` |
+| Set Scale | Tool that resizes the imported drawing and everything traced on it so two clicked points are a typed real distance apart; symbols keep their size. | Set Scale | `FloorplanTool.SetScale`, `FloorplanCanvas.MeasuredLength`, `FloorplanModel.Rescale`, `LengthParser`, `DrawingImportViewModel` |
+| Method inputs | The shielding design editor's inputs that belong to one calculation method: the CT workload (procedures per week, DLP, kVp, contrast repeats), the nuclear medicine hourly check, and the outside designer's record (designer, company, report reference). Not the radiographic workload, which stays on the editor. *Avoid:* workload (for this group). | the method-specific panels of the Design tab | `ShieldingMethodInputsViewModel`, `ShieldingDesignEditorViewModel.MethodInputs` |
 | Shielding report | The PDF of a shielding design. | Report (save), View Report (local viewer) | `ShieldingReportService`; `GenerateReportCommand`, `ViewDesignReportCommand` |
 | Shielding verification report | PDF of a saved shielding verification, with recorded results, instrument snapshots, signature/version, barrier sections and photos; any floorplan is the current design drawing, not a historical snapshot. | Verification PDF (save), View Report (local viewer) | `ShieldingVerificationReportService`, `ShieldingVerificationReportData`; `GenerateVerificationReportCommand`, `ViewVerificationReportCommand` |
 | Shielding constants | The data-folder JSON of workload-distribution constants, Archer parameters and preshielding values. | | `shielding-constants.json`; `ShieldingConstants` |
@@ -318,7 +319,7 @@ use the **canonical term**.
 | Client account | An account with the Client access level: read-only, limited to its assigned sites. | Client | `AccessLevels.Client` |
 | Assigned site | A site a client account may view. | Sites this client can view | `ClientAccess`; table `ClientSites` |
 | Visible sites | The sites the signed-in account can see: all for administrators and physicists, assigned sites for clients. | | `ClientAccess.VisibleSiteIds` |
-| Sign in / sign out | Starting and ending a session in the app. *Avoid:* log in, log out, login. | Sign In; Log out (see drift) | `UserAuthentication.SignIn`, `Logout`; `LoginViewModel` |
+| Sign in / sign out | Starting and ending a session in the app. *Avoid:* log in, log out, login. | Sign In; Sign out (see drift for the code names) | `UserAuthentication.SignIn`, `Logout`; `LoginViewModel` |
 | Password change required | The flag that makes an account choose a new password before sign-in completes. *Avoid:* password reset (for the flag). | Choose a new password | `Users.PasswordResetFlag`; `User.PasswordResetRequired` |
 | Physicist applications / client applications | The two sidebar groups of pages, by access level. *Avoid:* page group (for these). | PHYSICIST APPLICATIONS, CLIENT APPLICATIONS | `CanUsePhysicistApplications` |
 | Page group | A sidebar header that opens and closes to show the pages under it; not a page. Opens by itself when one of its pages becomes the current page; when closed, its header is highlighted if it holds the current page. *Avoid:* sidebar group, section, menu. | the headers below | `SidebarPageGroup`; `HomeViewModel.PageGroups` |
@@ -334,6 +335,8 @@ use the **canonical term**.
 | Page | A sidebar destination. *Avoid:* screen, view (for a page). | sidebar entries | `ApplicationPageNames`, `PageViewModel` |
 | Dashboard | Start page for physicists: counts, due dates, calibrations, QC and the schedule. | Dashboard | `DashboardViewModel` |
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
+| Unit tab view model | The child view model of one tab of the selected unit, with its own load state and banner. The Reports and Shielding Designs tabs, and the Performance and Reference Comparisons tabs inside Testing, read when first shown for the unit; the Test Results and Images tabs read when the unit is selected. | Test Results, Performance, Reference Comparisons, Images, Reports, Shielding Designs tabs | `UnitTestingViewModel`, `UnitImagesViewModel`, `UnitReportsViewModel`, `UnitDesignsViewModel` |
+| Selected unit details | The values the Unit Details panel shows for the selected unit, as one record; null when no unit is selected. | Unit Details | `SelectedUnitDetails`, `EquipmentManagerViewModel.SelectedUnit` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
 | Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
 | Unit tab | A tab of the selected unit: Details, Test Results, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | Test Results (both views) | `SelectedUnitTabIndex` |
@@ -341,7 +344,8 @@ use the **canonical term**.
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
 | Global search | The Ctrl+K box in the header that finds sites, units and test sessions in visible sites. | Search sites, units, serial numbers, tests… | `Models/GlobalSearch.cs` |
 | List shortcuts | The keys and the double-click shared by the lists of the list pages: Ctrl+N add, F2 edit, Delete delete, F5 reload, Enter or double-click open, Ctrl+F filter box. *Avoid:* hotkeys, accelerators. | key in the button's tooltip, e.g. "Reload (F5)" | `Controls/ListShortcuts.cs` (attached properties) |
-| Toast | A short notification shown on a page. | | ShadUI `ToastManager` |
+| Toast | A short notification shown on a page. | | ShadUI `ToastManager`; `ViewModelBase.NotifyUser` |
+| Load state · load error banner | A view model's reads: whether one is running, the message of the last one that failed, and Retry. A failed load keeps what was shown and logs. The banner shows the message above the page's content with a Retry button, and is hidden when no load has failed. *Avoid:* error toast (for a failed load). | "Could not load …" and Retry | `LoadState` (`ViewModelBase.Loading`, `Loading.Run`), `Controls/LoadErrorBanner` |
 | Logo (Peak O) | The Olympus brand mark: the badge plus the outlined word OLYMPUS and the tagline MEDICAL PHYSICS SOLUTIONS. Versions: on dark, on light, one colour. *Avoid:* emblem, crest. Rules: `brand-guide` on OLY-31. | login page | `Assets/Logos/Olympus Logo-on-dark.*`, `…-on-light.*`; masters in `design/peak-o/` |
 | Badge · app icon | Badge: the ring with the Gaussian peak, without text. App icon: the badge on a dark rounded tile (exe, taskbar, window). *Avoid:* symbol, avatar (for the badge). | sidebar header | `Assets/Logos/Olympus Badge-on-dark.png`, `…-on-light.png`; `Assets/Icons/Olympus Icon.ico` |
 | Backlog | The user's living list of bugs, layout errors and wanted changes; entries have a Kind (BUG, LAY, CHG, ADD, REM) and an ID such as LAY-014. *Avoid:* issue list, bug list (Paperclip issues are a different system). | | `docs/backlog.md`, `docs/backlog-archive.md` |
@@ -420,15 +424,14 @@ code and on screen when the area is next touched (it needs a build and tests), t
 
 | Where | Problem | Canonical fix |
 |---|---|---|
-| Dashboard "Total Facility Count" | Counts sites (`SubfacilityCount`), but "facility" means parent facility. | "Sites" / `SiteCount`. |
 | Field label case | Details panes of the Equipment Manager and Client Report Viewer use sentence case ("Parent facility", "Serial no.", "Last tested", "Next due"); editor dialogs and grid columns still show Title Case ("Parent Facility", "Serial Number"), which is what this glossary's On screen column lists. | Sentence case for field labels everywhere (CODEBASE.md §14.1) when the dialogs and grids are next touched. |
-| Accent colour | This glossary says teal and that the primary button uses it; `Styles/Theme.axaml` has a blue `AccentColor` (architecture.md D33) and a neutral `PrimaryColor` button. | Board decides between the brand guide (OLY-31) and D33; then align this row or the theme. |
+| Accent colour | This glossary says teal and that the primary button uses it; `Styles/Theme.axaml` has a blue `AccentColor` (architecture.md D45) and a neutral `PrimaryColor` button. | Board decides between the brand guide (OLY-31) and D45; then align this row or the theme. |
 | "Test Status" vs "Testing Status" | Site test status (site details, labelled "Site test status") and due-state counts (Dashboard) have near-identical labels. | Rename the Dashboard panel, e.g. "Due for Testing" counts. |
 | Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
 | `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
 | `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |
 | `TestIssue` | Code name for a follow-up. | Keep in code; say "follow-up". |
-| Sign in / Log out | The login screen says "Sign In"; the sidebar menu says "Log out"; code says `Logout`/`LoginViewModel`. | "Sign out" on screen. |
+| `Logout` in code | The screen says "Sign In" and "Sign out"; the code still says `Logout` (`UserAuthentication.Logout`, `MainViewModel.Logout`, `LogoutCommand`, `OnLogoutClick`) and `LoginViewModel`. | `SignOut` in code when next touched. |
 | Test type "Quarterly QC" | A test session type that sounds like a QC check. | Consider "Quarterly test". |
 | "Default Manufacturer Protocols" tab | Holds the ACR CT accreditation protocols. | Consider "CT Default Protocols". |
 | `TestProtocol` / "Protocol:" label | The legacy name of a test suite; `TestSessions.ProtocolName` / `ProtocolVersion` hold the suite name and version number. | Test suite, once the legacy names go (Step 5 and later). |
@@ -436,9 +439,8 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
 | Serial No. / Model No. | Short forms of Serial Number / Model Number in grids. | Acceptable abbreviations. |
 | "Survey" in shielding verification labels | The start dialog and editor say "Survey date *", "Surveyor", "SURVEY", "barriers to survey", while the glossary avoids "shielding survey" for a verification; the editor's method label is "Verification method", glossary "Method". | Keep "survey" only for the act of measuring (date, surveyor); call the record a shielding verification. Align the method label when next touched. |
-| "dosimetry report" | Dosimetry page and Client Report Viewer text says "dosimetry report" (New button tooltip, delete title, empty-list hints, export title); the canonical term is dose report. | "dose report" on screen. |
-| "Reference Unit Models" | The Resources page's models/resources selector shows "Reference Unit Models" (`ResourceViewModel.ModelsView`) and its tooltip "reference unit models"; canonical term is reference model. | "Reference Models" on screen. |
-| Unit details labels | Unit Details tab says "Physicist" (primary physicist) and "Interval" (test interval); the unit grid's column says "Make" while the unit editor says "Manufacturer". | "Primary Physicist", "Test interval", "Manufacturer". |
+| "dosimetry report" | The dose report PDF's page header ("PATIENT DOSIMETRY REPORT") and the demonstration data summary text still say "dosimetry report"; the canonical term is dose report (the Dosimetry page and the Client Report Viewer now use it). | "dose report" there too. |
+| "Make" for the manufacturer | The Shielding page's unit grid, the Resources grids and the Equipment Manager's unit filter placeholder say "Make"; the canonical label is Manufacturer (the Equipment Manager unit grid and the unit editor use it). | "Manufacturer". |
 | "Session notes" | The testing dialog's notes field; on screen a test session is a "test". | "Test notes". |
-| "issue" in follow-up messages | `TestIssues` errors shown to users say "That issue no longer exists." / "That issue is already resolved or no longer exists." | "follow-up" in the messages. |
+| "issue" in follow-up messages | Two `TestIssues` errors (`Models/Testing/TestIssues.cs`) shown to users still say "That issue no longer exists." / "That issue is already resolved or no longer exists." | "follow-up" in the messages. |
 | Formula engine | Two formula engines coexist: the editor engine in `Models/Testing/Formulas/` (`FormulaNode`, `IFormulaScope`) and the suite engine in `Models/Testing/Suites/Formulas/` (`FormulaAst`, `FormulaScope`, `SuiteTestEvaluator`). | Stage B merges them on the suite AST and removes the older one. |

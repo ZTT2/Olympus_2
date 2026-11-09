@@ -320,7 +320,7 @@ public class ReferenceModel
         }
         catch (JsonException e)
         {
-            Console.WriteLine($"[Olympus] Ignoring unreadable reference model data: {e.Message}");
+            Services.LogService.Warn("Ignoring unreadable reference model data", e);
         }
 
         return result;

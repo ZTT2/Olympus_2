@@ -186,19 +186,12 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
     private void Save()
     {
         if (BuildModel() is not { } model) return;
-        try
+        ValidationMessage = Attempt(() =>
         {
-            var manager = new ReferenceDataManager();
-            if (model.Id is null) manager.AddReferenceModel(model);
-            else manager.UpdateReferenceModel(model);
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = e is InvalidOperationException or ArgumentException
-                ? e.Message
-                : $"Could not save the reference model: {e.Message}";
-            return;
-        }
+            if (model.Id is null) ReferenceDataManager.AddReferenceModel(model);
+            else ReferenceDataManager.UpdateReferenceModel(model);
+        }, "Could not save the reference model.");
+        if (ValidationMessage is not null) return;
 
         Result = model;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
@@ -341,21 +334,16 @@ public partial class ResourceEditorViewModel : ViewModelBase
         item.Description = Blank(Description);
         item.Url = Blank(Url);
 
-        try
+        ValidationMessage = Attempt(() =>
         {
             item.FilePath = NewFile is null
                 ? Blank(StoredPath)
                 : CopyIntoLibrary ? ReferenceDataManager.CopyIntoLibrary(NewFile, Modality) : NewFile;
 
-            var manager = new ReferenceDataManager();
-            if (item.Id is null) manager.AddResource(item);
-            else manager.UpdateResource(item);
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = e is ArgumentException ? e.Message : $"Could not save the resource: {e.Message}";
-            return;
-        }
+            if (item.Id is null) ReferenceDataManager.AddResource(item);
+            else ReferenceDataManager.UpdateResource(item);
+        }, "Could not save the resource.");
+        if (ValidationMessage is not null) return;
 
         Result = item;
         _dialog.Close(this, new CloseDialogOptions { Success = true });

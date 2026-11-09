@@ -84,9 +84,8 @@ public class OrphanAndAtomicDeleteTests
 
     private static User AddAccount(string username, int level)
     {
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = username, FirstName = username, LastName = "Test", AccessLevel = level }, "first-pass");
-        return users.GetUser(id)!;
+        var id = UserManager.AddUser(new User { Username = username, FirstName = username, LastName = "Test", AccessLevel = level }, "first-pass");
+        return UserManager.GetUser(id)!;
     }
 
     [Fact]
@@ -106,7 +105,7 @@ public class OrphanAndAtomicDeleteTests
         });
         Assert.True(DeleteChecks.Count(db, "SELECT COUNT(*) FROM TestResults") > 0);
 
-        new EquipmentManager().DeleteUnit(u);
+        EquipmentManager.DeleteUnit(u);
 
         DeleteChecks.AssertNoOrphans(db);
         Assert.Equal(0, DeleteChecks.Count(db, "SELECT COUNT(*) FROM TestSessions"));
@@ -130,11 +129,11 @@ public class OrphanAndAtomicDeleteTests
         TestingTestData.CompleteSession(unit, new DateTime(2026, 4, 1));
         var checkId = QualityControl.AddCheck(new QcCheck { UnitId = u, Name = "Daily output", Frequency = QcCheck.Daily });
 
-        var error = Assert.Throws<InvalidOperationException>(() => new EquipmentManager().DeleteUnit(u));
+        var error = Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteUnit(u));
 
         Assert.Contains("S/N SN-1", error.Message);
         Assert.Contains("1 signed test", error.Message);
-        Assert.NotNull(new EquipmentManager().GetUnit(u));
+        Assert.NotNull(EquipmentManager.GetUnit(u));
         Assert.Equal(2, TestManager.GetSessions(u).Count);
         Assert.Single(QualityControl.ChecksFor(u));
         Assert.Equal(0, DeleteChecks.Count(db, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'Unit' AND Action = 'Deleted'"));
@@ -152,7 +151,7 @@ public class OrphanAndAtomicDeleteTests
         QualityControl.Record(checkId, new DateTime(2026, 3, 2), 1.0, "Tech");
         DeleteChecks.Run(db, "CREATE TRIGGER block_unit_delete BEFORE DELETE ON Units BEGIN SELECT RAISE(ABORT, 'blocked'); END");
 
-        Assert.Throws<SqliteException>(() => new EquipmentManager().DeleteUnit(u));
+        Assert.Throws<SqliteException>(() => EquipmentManager.DeleteUnit(u));
 
         Assert.Equal(1, DeleteChecks.Count(db, "SELECT COUNT(*) FROM TestSessions"));
         Assert.True(DeleteChecks.Count(db, "SELECT COUNT(*) FROM TestResults") > 0);
@@ -161,7 +160,7 @@ public class OrphanAndAtomicDeleteTests
         Assert.Equal(0, DeleteChecks.Count(db, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'Unit' AND Action = 'Deleted'"));
 
         DeleteChecks.Run(db, "DROP TRIGGER block_unit_delete");
-        new EquipmentManager().DeleteUnit(u);
+        EquipmentManager.DeleteUnit(u);
         DeleteChecks.AssertNoOrphans(db);
     }
 
@@ -191,21 +190,20 @@ public class OrphanAndAtomicDeleteTests
     {
         using var db = NewDatabase();
         var (site, unit) = db.AddSiteAndUnit();
-        var equipment = new EquipmentManager();
 
-        var withUnit = Assert.Throws<InvalidOperationException>(() => equipment.DeleteSite(site.SiteID));
+        var withUnit = Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site.SiteID));
         Assert.Contains("Test Hospital", withUnit.Message);
         Assert.Contains("1 unit", withUnit.Message);
 
-        equipment.DeleteUnit(unit.id);
+        EquipmentManager.DeleteUnit(unit.id);
         var reportId = DoseReports.Save(new DoseReport { SiteId = site.SiteID!.Value, PatientMrn = "MRN1", ExamDate = new DateTime(2026, 3, 2) });
-        var withReport = Assert.Throws<InvalidOperationException>(() => equipment.DeleteSite(site.SiteID));
+        var withReport = Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site.SiteID));
         Assert.Contains("1 dose report", withReport.Message);
-        Assert.NotNull(equipment.GetSite(site.SiteID.Value));
+        Assert.NotNull(EquipmentManager.GetSite(site.SiteID.Value));
 
         DoseReports.Delete(reportId);
-        equipment.DeleteSite(site.SiteID);
-        Assert.Null(equipment.GetSite(site.SiteID.Value));
+        EquipmentManager.DeleteSite(site.SiteID);
+        Assert.Null(EquipmentManager.GetSite(site.SiteID.Value));
         DeleteChecks.AssertNoOrphans(db);
     }
 
@@ -214,19 +212,18 @@ public class OrphanAndAtomicDeleteTests
     {
         using var db = NewDatabase();
         var (site, unit) = db.AddSiteAndUnit();
-        var equipment = new EquipmentManager();
-        equipment.DeleteUnit(unit.id);
+        EquipmentManager.DeleteUnit(unit.id);
         var contact = SiteContacts.Save(new SiteContact { SiteId = site.SiteID!.Value, Name = "Cara" });
         var client = AddAccount("client-1", AccessLevels.Client);
-        new ClientAccess().SetSites(client.UserId, [site.SiteID.Value]);
+        ClientAccess.SetSites(client.UserId, [site.SiteID.Value]);
         DeleteChecks.Run(db, "CREATE TRIGGER block_client_sites BEFORE DELETE ON ClientSites BEGIN SELECT RAISE(ABORT, 'blocked'); END");
 
-        Assert.Throws<SqliteException>(() => equipment.DeleteSite(site.SiteID));
-        Assert.NotNull(equipment.GetSite(site.SiteID.Value));                      // the last step failed: nothing was removed
+        Assert.Throws<SqliteException>(() => EquipmentManager.DeleteSite(site.SiteID));
+        Assert.NotNull(EquipmentManager.GetSite(site.SiteID.Value));                      // the last step failed: nothing was removed
         Assert.Single(SiteContacts.ForSite(site.SiteID.Value));
 
         DeleteChecks.Run(db, "DROP TRIGGER block_client_sites");
-        equipment.DeleteSite(site.SiteID);
+        EquipmentManager.DeleteSite(site.SiteID);
         DeleteChecks.AssertNoOrphans(db);
         Assert.Empty(SiteContacts.ForSite(site.SiteID.Value));
         Assert.Contains(AuditTrail.For("SiteContact", contact.ToString()), e => e.Action == AuditTrail.Deleted && e.OldValue == "Cara");
@@ -239,22 +236,21 @@ public class OrphanAndAtomicDeleteTests
         using var db = NewDatabase();
         var admin = AddAccount("cal-admin", AccessLevels.Administrator);
         var physicist = AddAccount("cal-phys", AccessLevels.Physicist);
-        var users = new UserManager();
         var day = DateTime.Today;
         var taskId = CalendarTaskRepository.SaveTask(new CalendarTask
         {
             Name = "Check output", StartAt = day.AddHours(9), EndAt = day.AddHours(10), AssignedUserId = physicist.UserId!.Value
         }, [], [], admin);
 
-        var error = Assert.Throws<InvalidOperationException>(() => users.DeleteUser(physicist.UserId, admin.UserId));
+        var error = Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(physicist.UserId, admin.UserId));
         Assert.Contains("cal-phys", error.Message);
         Assert.Contains("1 calendar task", error.Message);
-        Assert.NotNull(users.GetUser(physicist.UserId));
+        Assert.NotNull(UserManager.GetUser(physicist.UserId));
 
         CalendarTaskRepository.MarkComplete(taskId, physicist.UserId.Value);
         Assert.True(CalendarTaskRepository.Approve(taskId, admin.UserId!.Value));    // finished tasks delete themselves
-        users.DeleteUser(physicist.UserId, admin.UserId);
-        Assert.Null(users.GetUser(physicist.UserId));
+        UserManager.DeleteUser(physicist.UserId, admin.UserId);
+        Assert.Null(UserManager.GetUser(physicist.UserId));
         DeleteChecks.AssertNoOrphans(db);
     }
 
@@ -264,15 +260,14 @@ public class OrphanAndAtomicDeleteTests
         using var db = NewDatabase();
         var (site, _) = db.AddSiteAndUnit();
         var client = AddAccount("client-2", AccessLevels.Client);
-        var users = new UserManager();
-        new ClientAccess().SetSites(client.UserId, [site.SiteID!.Value]);
+        ClientAccess.SetSites(client.UserId, [site.SiteID!.Value]);
         DeleteChecks.Run(db, "CREATE TRIGGER block_client_sites BEFORE DELETE ON ClientSites BEGIN SELECT RAISE(ABORT, 'blocked'); END");
 
-        Assert.Throws<SqliteException>(() => users.DeleteUser(client.UserId, null));
-        Assert.NotNull(users.GetUser(client.UserId));                              // the Users row was rolled back too
+        Assert.Throws<SqliteException>(() => UserManager.DeleteUser(client.UserId, null));
+        Assert.NotNull(UserManager.GetUser(client.UserId));                              // the Users row was rolled back too
 
         DeleteChecks.Run(db, "DROP TRIGGER block_client_sites");
-        users.DeleteUser(client.UserId, null);
+        UserManager.DeleteUser(client.UserId, null);
         DeleteChecks.AssertNoOrphans(db);
         Assert.Contains(AuditTrail.For("User", client.UserId!.Value.ToString()), e => e.Action == AuditTrail.Deleted && e.OldValue == "client-2");
     }
@@ -283,10 +278,9 @@ public class OrphanAndAtomicDeleteTests
         using var db = NewDatabase();
         var (_, unit) = db.AddSiteAndUnit();
         var modelId = TestingTestData.AddReferenceModel(ModalityGroup.XRay, Modalities.XRayRoom, "Siemens", "Ysio");
-        var manager = new ReferenceDataManager();
         DeleteChecks.Run(db, $"UPDATE Units SET ReferenceModelID = {modelId} WHERE ID = {unit.id}");
-        Assert.Throws<InvalidOperationException>(() => manager.DeleteReferenceModel(modelId));
-        Assert.NotNull(manager.GetReferenceModel(modelId));
+        Assert.Throws<InvalidOperationException>(() => ReferenceDataManager.DeleteReferenceModel(modelId));
+        Assert.NotNull(ReferenceDataManager.GetReferenceModel(modelId));
 
         var meter = new TestInstrument { Name = "Chamber", Category = TestInstrument.SurveyMeterCategory, SerialNumber = "C-1" };
         InstrumentManager.Save(meter);
@@ -296,8 +290,7 @@ public class OrphanAndAtomicDeleteTests
         Assert.Throws<InvalidOperationException>(() => InstrumentManager.Delete(meter.Id!.Value));
         Assert.NotNull(InstrumentManager.GetInstrument(meter.Id!.Value));
 
-        var report = new UnitReportManager();
-        Assert.Empty(report.GetReports(unit.id));
+        Assert.Empty(UnitReportManager.GetReports(unit.id));
         DeleteChecks.AssertNoOrphans(db);
     }
 }
@@ -313,26 +306,24 @@ public class AuditCoverageTests
 
     private static User AddAccount(string username, int level)
     {
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = username, FirstName = username, LastName = "Test", AccessLevel = level }, "first-pass");
-        return users.GetUser(id)!;
+        var id = UserManager.AddUser(new User { Username = username, FirstName = username, LastName = "Test", AccessLevel = level }, "first-pass");
+        return UserManager.GetUser(id)!;
     }
 
     [Fact]
     public void Sites_are_audited_when_created_edited_and_deleted()
     {
         using var db = NewDatabase();
-        var equipment = new EquipmentManager();
         var site = new Sites { Name = "Audit Site", FacilityName = "Audit Health", AddressLine1 = "1 Main St", City = "Juneau", State = "Alaska", ZIP = "99801", Shortcode = "AS" };
-        Assert.True(equipment.AddSite(site));
+        Assert.True(EquipmentManager.AddSite(site));
         var key = site.SiteID!.Value.ToString();
         Assert.Contains(AuditTrail.For("Site", key), e => e.Action == AuditTrail.Created && e.NewValue == "Audit Site, Juneau");
 
         site.City = "Sitka";
-        equipment.EditSite(site);
+        EquipmentManager.EditSite(site);
         Assert.Contains(AuditTrail.For("Site", key), e => e.Field == "City" && e.OldValue == "Juneau" && e.NewValue == "Sitka");
 
-        equipment.DeleteSite(site.SiteID);
+        EquipmentManager.DeleteSite(site.SiteID);
         Assert.Contains(AuditTrail.For("Site", key), e => e.Action == AuditTrail.Deleted && e.OldValue == "Audit Site");
     }
 
@@ -345,12 +336,11 @@ public class AuditCoverageTests
         var created = Assert.Single(AuditTrail.For("Unit", key), e => e.Action == AuditTrail.Created);
         Assert.Equal("Siemens Ysio, S/N SN-9, site North", created.NewValue);
 
-        var equipment = new EquipmentManager();
         var (south, _) = db.AddSiteAndUnit("South", "SN-10");
         var modelId = TestingTestData.AddReferenceModel(ModalityGroup.XRay, Modalities.XRayRoom, "Siemens", "Ysio");
         unit.SiteID = south.SiteID;
         unit.ReferenceModelID = modelId;
-        equipment.EditUnit(unit);
+        EquipmentManager.EditUnit(unit);
         var audit = AuditTrail.For("Unit", key);
         Assert.Contains(audit, e => e.Field == "Site" && e.OldValue == "North" && e.NewValue == "South");
         Assert.Contains(audit, e => e.Field == "ReferenceModel" && e.NewValue == "Siemens Ysio");
@@ -366,7 +356,7 @@ public class AuditCoverageTests
         var key = account.UserId!.Value.ToString();
         Assert.Contains(AuditTrail.For("User", key), e => e.Action == AuditTrail.Created && e.NewValue!.StartsWith("audited-user, "));
 
-        new UserManager().DeleteUser(account.UserId, null);
+        UserManager.DeleteUser(account.UserId, null);
         Assert.Contains(AuditTrail.For("User", key), e => e.Action == AuditTrail.Deleted && e.OldValue == "audited-user");
     }
 
@@ -374,20 +364,19 @@ public class AuditCoverageTests
     public void Reference_models_are_audited_when_added_changed_and_deleted()
     {
         using var db = NewDatabase();
-        var manager = new ReferenceDataManager();
         var id = TestingTestData.AddReferenceModel(ModalityGroup.CT, Modalities.CT, "GE", "Revolution");
         var key = id.ToString();
         Assert.Contains(AuditTrail.For("ReferenceModel", key), e => e.Action == AuditTrail.Created && e.NewValue!.StartsWith("GE Revolution"));
 
-        var model = manager.GetReferenceModel(id)!;
+        var model = ReferenceDataManager.GetReferenceModel(id)!;
         model.Model = "Revolution EVO";
         model.Notes = "Updated notes";
-        manager.UpdateReferenceModel(model);
+        ReferenceDataManager.UpdateReferenceModel(model);
         var audit = AuditTrail.For("ReferenceModel", key);
         Assert.Contains(audit, e => e.Field == "Model" && e.OldValue == "Revolution" && e.NewValue == "Revolution EVO");
         Assert.Contains(audit, e => e.Field == "Notes" && e.NewValue == "Updated notes");
 
-        manager.DeleteReferenceModel(id);
+        ReferenceDataManager.DeleteReferenceModel(id);
         Assert.Contains(AuditTrail.For("ReferenceModel", key), e => e.Action == AuditTrail.Deleted && e.OldValue!.StartsWith("GE Revolution EVO"));
     }
 
@@ -395,17 +384,16 @@ public class AuditCoverageTests
     public void Resources_are_audited_when_added_changed_and_deleted()
     {
         using var db = NewDatabase();
-        var manager = new ReferenceDataManager();
         var item = new ResourceItem { Title = "NCRP 147", SubType = "Publication", Modality = ModalityGroup.XRay, Url = "https://example.org/ncrp147" };
-        var id = manager.AddResource(item);
+        var id = ReferenceDataManager.AddResource(item);
         var key = id.ToString();
         Assert.Contains(AuditTrail.For("Resource", key), e => e.Action == AuditTrail.Created && e.NewValue!.StartsWith("NCRP 147"));
 
         item.Title = "NCRP Report 147";
-        manager.UpdateResource(item);
+        ReferenceDataManager.UpdateResource(item);
         Assert.Contains(AuditTrail.For("Resource", key), e => e.Field == "Title" && e.OldValue == "NCRP 147" && e.NewValue == "NCRP Report 147");
 
-        manager.DeleteResource(item);
+        ReferenceDataManager.DeleteResource(item);
         Assert.Contains(AuditTrail.For("Resource", key), e => e.Action == AuditTrail.Deleted && e.OldValue == "NCRP Report 147");
     }
 
@@ -414,8 +402,7 @@ public class AuditCoverageTests
     {
         using var db = NewDatabase();
         var (_, unit) = db.AddSiteAndUnit("Design Site", "SN-D");
-        var manager = new ShieldingManager();
-        var id = manager.AddDesign(new ShieldingDesign
+        var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "Rad Room", Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0],
             Barriers = { new ShieldingBarrier { Name = "North", Material = "Lead" } }
@@ -423,15 +410,15 @@ public class AuditCoverageTests
         var key = id.ToString();
         Assert.Contains(AuditTrail.For("ShieldingDesign", key), e => e.Action == AuditTrail.Created && e.NewValue == "Rad Room Rev 1, unit S/N SN-D");
 
-        var design = manager.GetDesign(id)!;
+        var design = ShieldingManager.GetDesign(id)!;
         design.Status = "Approved";
         design.Revision = 2;
-        manager.UpdateDesign(design);
+        ShieldingManager.UpdateDesign(design);
         var audit = AuditTrail.For("ShieldingDesign", key);
         Assert.Contains(audit, e => e.Field == "Status" && e.OldValue == "Draft" && e.NewValue == "Approved");
         Assert.Contains(audit, e => e.Field == "Revision" && e.OldValue == "1" && e.NewValue == "2");
 
-        manager.DeleteDesign(id);
+        ShieldingManager.DeleteDesign(id);
         Assert.Contains(AuditTrail.For("ShieldingDesign", key), e => e.Action == AuditTrail.Deleted && e.OldValue == "Rad Room Rev 2");
     }
 
@@ -502,11 +489,11 @@ public class AuditCoverageTests
         TestManager.DeleteSession(draft.Id!.Value);
         var modelId = TestingTestData.AddReferenceModel(ModalityGroup.XRay, Modalities.XRayRoom, "Siemens", "Ysio");
         unit.ReferenceModelID = modelId;
-        new EquipmentManager().EditUnit(unit);
-        new ShieldingManager().AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room", Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0] });
+        EquipmentManager.EditUnit(unit);
+        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room", Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0] });
         var (other, spare) = db.AddSiteAndUnit("Spare Site", "SN-SPARE");
-        new EquipmentManager().DeleteUnit(spare.id);
-        new EquipmentManager().DeleteSite(other.SiteID);
+        EquipmentManager.DeleteUnit(spare.id);
+        EquipmentManager.DeleteSite(other.SiteID);
 
         var idText = new Regex(@"\b(Unit|Site|User|Design|Session|Instrument|Model|ID)\s*#?\d+\b", RegexOptions.IgnoreCase);
         var entries = AuditTrail.Recent(10000);

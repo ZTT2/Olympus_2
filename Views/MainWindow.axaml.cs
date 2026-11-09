@@ -66,7 +66,7 @@ public partial class MainWindow : ShadUI.Window
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not query screens: {e.Message}");
+            Services.LogService.Error("Could not query screens", e);
         }
     }
 
@@ -95,7 +95,7 @@ public partial class MainWindow : ShadUI.Window
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not determine current screen: {e.Message}");
+            Services.LogService.Error("Could not determine current screen", e);
         }
 
         ApplyScale(useClientArea: IsVisible);
@@ -109,6 +109,6 @@ public partial class MainWindow : ShadUI.Window
 
         _appliedScale = scale;
         ScaleHost.LayoutTransform = new ScaleTransform(scale, scale);
-        Console.WriteLine($"[Olympus] {UiScaleService.LastDetection}");
+        Services.LogService.Info($"{UiScaleService.LastDetection}");
     }
 }

@@ -27,13 +27,12 @@ public class BackupAndLogTests
 
     private static Sites AddSite(string name)
     {
-        var equipment = new EquipmentManager();
-        equipment.AddSite(new Sites
+        EquipmentManager.AddSite(new Sites
         {
             Name = name, FacilityName = "F", AddressLine1 = "1 Main St", City = "Anchorage", State = "Alaska", ZIP = "99501",
             Shortcode = "S"
         });
-        return equipment.GetSites().Single(s => s.Name == name);
+        return EquipmentManager.GetSites().Single(s => s.Name == name);
     }
 
     [Fact]
@@ -132,7 +131,7 @@ public class BackupAndLogTests
         {
             var safety = BackupService.Restore(backup.Path, DateTime.Now);
 
-            var names = new EquipmentManager().GetSites().Select(s => s.Name).ToList();
+            var names = EquipmentManager.GetSites().Select(s => s.Name).ToList();
             Assert.Contains("Before Backup", names);
             Assert.DoesNotContain("After Backup", names);
             Assert.True(raised);
@@ -146,6 +145,28 @@ public class BackupAndLogTests
         finally
         {
             BackupService.DatabaseRestored -= handler;
+            ResetBackups();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Restore_clears_the_integrity_warning()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        var before = StartupTasks.IntegrityProblem;
+        try
+        {
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+            StartupTasks.IntegrityProblem = "x";
+
+            BackupService.Restore(backup.Path, DateTime.Now);
+
+            Assert.Null(StartupTasks.IntegrityProblem);
+        }
+        finally
+        {
+            StartupTasks.IntegrityProblem = before;
             ResetBackups();
         }
     }
@@ -172,7 +193,7 @@ public class BackupAndLogTests
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
         ResetBackups();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
             var admin = new AdminViewModel();

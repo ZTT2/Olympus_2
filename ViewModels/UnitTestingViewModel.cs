@@ -33,6 +33,9 @@ public partial class UnitTestingViewModel : ViewModelBase
     private bool _performanceBuilt;
     private bool _comparisonBuilt;
 
+    /// <summary>The tab has no toasts of its own: they go to the page that hosts it.</summary>
+    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
+
     public UnitTestingViewModel(DialogManager dialog, bool readOnly, Action<string, string, bool> notify)
     {
         _dialog = dialog;
@@ -81,6 +84,8 @@ public partial class UnitTestingViewModel : ViewModelBase
         _unitResults = null;
         _performanceBuilt = false;
         _comparisonBuilt = false;
+        Loading.Forget("this unit's test results");
+        Loading.Forget("the comparison with this model's other units");
         ClearPerformance();
         ClearComparison();
         LoadSessions();
@@ -101,21 +106,8 @@ public partial class UnitTestingViewModel : ViewModelBase
         if (value == ComparisonTab) EnsureComparison();
     }
 
-    private List<ResultPoint> UnitResults =>
-        _unitResults ??= _unit?.id is { } id ? SafeResults(new[] { id }) : new List<ResultPoint>();
-
-    private static List<ResultPoint> SafeResults(IReadOnlyCollection<int> ids)
-    {
-        try
-        {
-            return TestManager.GetResults(ids);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not read test results: {e.Message}");
-            return new List<ResultPoint>();
-        }
-    }
+    /// <summary>This unit's results once the Performance or Comparisons tab has read them; none before.</summary>
+    private List<ResultPoint> UnitResults => _unitResults ?? new List<ResultPoint>();
 
     // ================================================================== Test Results tab
 
@@ -147,24 +139,36 @@ public partial class UnitTestingViewModel : ViewModelBase
         ? "No tests yet. Use New Test to start one."
         : "No completed tests have been recorded for this unit.";
 
+    /// <summary>The unit the sessions were last loaded for.</summary>
+    private int? _sessionsUnitId;
+
     private void LoadSessions()
     {
-        Sessions.Clear();
-        if (_unit?.id is { } id)
+        var unitId = _unit?.id;
+        if (unitId != _sessionsUnitId)
         {
-            try
-            {
-                // Clients only see completed sessions; drafts are work in progress.
-                foreach (var s in TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete)) Sessions.Add(s);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load test sessions: {e.Message}");
-            }
+            // Another unit's sessions never stay on screen.
+            _sessionsUnitId = unitId;
+            Sessions.Clear();
+            SessionCount = 0;
+            SelectedSession = null;
         }
 
-        SessionCount = Sessions.Count;
-        SelectedSession = null;
+        if (unitId is not { } id)
+        {
+            Loading.Forget("test sessions");
+            return;
+        }
+
+        // Clients only see completed sessions; drafts are work in progress.
+        _ = Loading.Run("test sessions", () => TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList(),
+            sessions =>
+            {
+                Sessions.Clear();
+                foreach (var s in sessions) Sessions.Add(s);
+                SessionCount = Sessions.Count;
+                SelectedSession = null;
+            });
     }
 
     [RelayCommand]
@@ -379,10 +383,24 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     private void EnsurePerformance()
     {
-        if (_performanceBuilt || _unit is null) return;
-        _performanceBuilt = true;
+        if (_performanceBuilt || _unit?.id is not { } id) return;
+        if (_unitResults is { } known)
+        {
+            BuildPerformance(known);
+            return;
+        }
 
-        var results = UnitResults;
+        // Not marked built until the read has worked, so opening the tab again tries again.
+        _ = Loading.Run("this unit's test results", () => TestManager.GetResults(new[] { id }), results =>
+        {
+            _unitResults = results;
+            BuildPerformance(results);
+        });
+    }
+
+    private void BuildPerformance(List<ResultPoint> results)
+    {
+        _performanceBuilt = true;
         var tests = TestStatistics.Summarize(results);
         PerformanceTests = tests;
         var c = CultureInfo.CurrentCulture;
@@ -479,42 +497,50 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     private void EnsureComparison()
     {
-        if (_comparisonBuilt || _unit is null) return;
-        _comparisonBuilt = true;
+        if (_comparisonBuilt || _unit is not { id: { } unitId } unit) return;
 
-        var group = ModalityGroup.ForModality(_unit.Modality)?.Name;
+        var group = ModalityGroup.ForModality(unit.Modality)?.Name;
         if (group is null)
         {
+            _comparisonBuilt = true;
             ComparisonMessage = "This unit's modality has no reference models to compare with.";
             return;
         }
 
-        if (_unit.ReferenceModelID is null)
+        if (unit.ReferenceModelID is null)
         {
+            _comparisonBuilt = true;
             ComparisonMessage = "This unit isn't linked to a reference model. Edit the unit and choose its make and model " +
                                 "from the Resources list to compare it with other units of its kind.";
             return;
         }
 
-        List<PerformanceAverages.UnitRef> fleet;
-        try
-        {
-            fleet = PerformanceAverages.FindUnits(group, _unit.ReferenceModelID, _unit.Make, _unit.Model);
-        }
-        catch (Exception e)
-        {
-            ComparisonMessage = $"The comparison could not be worked out: {e.Message}";
-            return;
-        }
+        // Not marked built until the reads have worked, so opening the tab again tries again.
+        var known = _unitResults;
+        _ = Loading.Run("the comparison with this model's other units",
+            () =>
+            {
+                var units = PerformanceAverages.FindUnits(group, unit.ReferenceModelID, unit.Make, unit.Model);
+                return (Fleet: units,
+                    UnitResults: known ?? TestManager.GetResults(new[] { unitId }),
+                    FleetResults: TestManager.GetResults(units.Select(u => u.UnitId).ToList()));
+            },
+            data => BuildComparison(unit, data.Fleet, data.UnitResults, data.FleetResults));
+    }
 
-        _fleetResults = SafeResults(fleet.Select(u => u.UnitId).ToList());
+    private void BuildComparison(Units unit,List<PerformanceAverages.UnitRef> fleet, List<ResultPoint> unitResults,
+        List<ResultPoint> fleetResults)
+    {
+        _comparisonBuilt = true;
+        _unitResults = unitResults;
+        _fleetResults = fleetResults;
         var unitTests = TestStatistics.Summarize(UnitResults).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase);
         var fleetTests = TestStatistics.Summarize(_fleetResults);
         var sites = fleet.Select(u => u.SiteId).Distinct().Count();
         var testedUnits = _fleetResults.Select(r => r.UnitId).Distinct().Count();
 
         ComparisonSummary =
-            $"Compared with all {fleet.Count} {Plural(fleet.Count, "unit")} of the {_unit.Make} {_unit.Model} in Olympus " +
+            $"Compared with all {fleet.Count} {Plural(fleet.Count, "unit")} of the {unit.Make} {unit.Model} in Olympus " +
             $"({testedUnits} tested, across {sites} {Plural(sites, "site")}), including this one.";
 
         if (unitTests.Count == 0)

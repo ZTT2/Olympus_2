@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Views;
 
@@ -15,10 +13,10 @@ namespace Olympus_2.ViewModels;
 public partial class FollowUpsViewModel
 {
     /// <summary>Artifact records linked to the selected follow-up.</summary>
-    public ObservableCollection<ImageSeries> LinkedArtifacts { get; } = new();
+    public BulkObservableCollection<ImageSeries> LinkedArtifacts { get; } = new();
 
     /// <summary>The selected follow-up's unit's artifact records that aren't linked to a follow-up yet.</summary>
-    public ObservableCollection<ImageSeries> ArtifactCandidates { get; } = new();
+    public BulkObservableCollection<ImageSeries> ArtifactCandidates { get; } = new();
 
     [ObservableProperty] private ImageSeries? _selectedArtifactCandidate;
 
@@ -36,24 +34,44 @@ public partial class FollowUpsViewModel
         return counts;
     }
 
+    // The follow-up the two lists above were last loaded for. A load for another follow-up clears them first, so a
+    // failed load never leaves one follow-up's artifact records under another; a reload for the same one keeps its rows.
+    private int? _artifactsIssueId;
+
     private void LoadArtifacts()
     {
-        LinkedArtifacts.Clear();
-        ArtifactCandidates.Clear();
-        if (Selected is { } row)
+        var row = Selected;
+        if (row?.Issue.Id != _artifactsIssueId)
         {
-            try
-            {
-                foreach (var s in ImageSeriesManager.ForIssue(row.Issue.Id)) LinkedArtifacts.Add(s);
-                foreach (var s in ImageSeriesManager.ForUnit(row.Issue.UnitId).Where(s => s.Kind == SeriesKinds.Artifact && s.TestIssueId is null))
-                    ArtifactCandidates.Add(s);
-            }
-            catch (SqliteException e)
-            {
-                Notify($"Could not load the artifact records: {e.Message}", false);
-            }
+            _artifactsIssueId = row?.Issue.Id;
+            LinkedArtifacts.Clear();
+            ArtifactCandidates.Clear();
+            SelectedArtifactCandidate = null;
+            RaiseArtifactStates();
         }
-        SelectedArtifactCandidate = ArtifactCandidates.FirstOrDefault();
+
+        if (row is null)
+        {
+            Loading.Forget("the artifact records");
+            return;
+        }
+
+        var issueId = row.Issue.Id;
+        var unitId = row.Issue.UnitId;
+        _ = Loading.Run("the artifact records", () =>
+            (Linked: ImageSeriesManager.ForIssue(issueId),
+             Candidates: ImageSeriesManager.ForUnit(unitId).Where(s => s.Kind == SeriesKinds.Artifact && s.TestIssueId is null).ToList()),
+            loaded =>
+            {
+                LinkedArtifacts.ReplaceAll(loaded.Linked);
+                ArtifactCandidates.ReplaceAll(loaded.Candidates);
+                SelectedArtifactCandidate = ArtifactCandidates.FirstOrDefault();
+                RaiseArtifactStates();
+            });
+    }
+
+    private void RaiseArtifactStates()
+    {
         OnPropertyChanged(nameof(HasLinkedArtifacts));
         OnPropertyChanged(nameof(HasArtifactCandidates));
         OnPropertyChanged(nameof(CanLinkArtifact));
@@ -64,16 +82,8 @@ public partial class FollowUpsViewModel
     private void LinkArtifact()
     {
         if (!CanEdit || Selected is not { } row || SelectedArtifactCandidate is not { } series) return;
-        try
-        {
-            ImageSeriesManager.LinkIssue(series.Id, row.Issue.Id);
-        }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
-        {
-            Notify(e.Message, false);
-            return;
-        }
-        Notify("Artifact record linked to the follow-up.");
+        if (!Try("Follow-ups", () => ImageSeriesManager.LinkIssue(series.Id, row.Issue.Id), "Artifact record linked to the follow-up.",
+                "Could not link the artifact record.")) return;
         Refresh();
     }
 
@@ -81,16 +91,8 @@ public partial class FollowUpsViewModel
     private void UnlinkArtifact(ImageSeries? series)
     {
         if (!CanEdit || series is null) return;
-        try
-        {
-            ImageSeriesManager.LinkIssue(series.Id, null);
-        }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
-        {
-            Notify(e.Message, false);
-            return;
-        }
-        Notify("Artifact record unlinked.");
+        if (!Try("Follow-ups", () => ImageSeriesManager.LinkIssue(series.Id, null), "Artifact record unlinked.",
+                "Could not unlink the artifact record.")) return;
         Refresh();
     }
 

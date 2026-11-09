@@ -84,6 +84,16 @@ public static class BackupService
 
     public static BackupSettings Settings { get; private set; } = LoadSettings();
 
+    /// <summary>
+    /// Serialises the backups themselves: the scheduled one runs on the thread pool after the first frame
+    /// (<see cref="StartupTasks.RunDeferred"/>) while the Admin › Backups page, a restore or the exit backup may start
+    /// another. Re-entrant (<see cref="Restore"/> takes its safety copy inside it).
+    /// </summary>
+    private static readonly System.Threading.Lock BackupGate = new();
+
+    /// <summary>Serialises writing backup-settings.json (the Admin page and the asset backup both save it).</summary>
+    private static readonly System.Threading.Lock SettingsGate = new();
+
     /// <summary>Raised after a restore so the app can sign out (the accounts may have changed).</summary>
     public static event EventHandler? DatabaseRestored;
 
@@ -99,7 +109,7 @@ public static class BackupService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Using default backup settings ({SettingsFileName} unreadable: {e.Message})");
+            LogService.Warn($"Using default backup settings ({SettingsFileName} unreadable)", e);
         }
 
         return new BackupSettings();
@@ -110,16 +120,20 @@ public static class BackupService
 
     public static bool SaveSettings()
     {
-        Sanitize(Settings);
         try
         {
-            Directory.CreateDirectory(GlobalConfig.appFolder);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, JsonOptions));
+            lock (SettingsGate)
+            {
+                Sanitize(Settings);
+                Directory.CreateDirectory(GlobalConfig.appFolder);
+                File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, JsonOptions));
+            }
+
             return true;
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not save {SettingsPath}: {e.Message}");
+            LogService.Error($"Could not save {SettingsPath}", e);
             return false;
         }
     }
@@ -225,26 +239,39 @@ public static class BackupService
     /// <summary>A new backup in the Backups folder named with the prefix and time; returns it.</summary>
     public static BackupInfo CreateBackup(string prefix, DateTime now)
     {
-        Directory.CreateDirectory(Folder);
-        var stem = prefix + now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture);
-        var path = Path.Combine(Folder, stem + ".db");
-        for (var i = 2; File.Exists(path); i++) path = Path.Combine(Folder, $"{stem} ({i}).db");
-        BackupTo(path);
-        File.SetLastWriteTime(path, now);
-        var info = new FileInfo(path);
-        LogService.Info($"Database backed up to {info.Name} ({FormatSize(info.Length)})");
-        return new BackupInfo(path, now, info.Length);
+        lock (BackupGate)
+        {
+            Directory.CreateDirectory(Folder);
+            var stem = prefix + now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture);
+            var path = Path.Combine(Folder, stem + ".db");
+            for (var i = 2; File.Exists(path); i++) path = Path.Combine(Folder, $"{stem} ({i}).db");
+            BackupTo(path);
+            File.SetLastWriteTime(path, now);
+            var info = new FileInfo(path);
+            LogService.Info($"Database backed up to {info.Name} ({FormatSize(info.Length)})");
+            return new BackupInfo(path, now, info.Length);
+        }
     }
 
     /// <summary>Every backup in the Backups folder, newest first.</summary>
     public static List<BackupInfo> GetBackups()
     {
         if (!Directory.Exists(Folder)) return new List<BackupInfo>();
-        return Directory.GetFiles(Folder, "*.db")
-            .Select(f => new FileInfo(f))
-            .Select(f => new BackupInfo(f.FullName, f.LastWriteTime, f.Length))
-            .OrderByDescending(b => b.Created)
-            .ToList();
+        var backups = new List<BackupInfo>();
+        foreach (var file in Directory.GetFiles(Folder, "*.db"))
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                backups.Add(new BackupInfo(info.FullName, info.LastWriteTime, info.Length));
+            }
+            catch (IOException)
+            {
+                // The file went away (or is locked) while listing: leave it out rather than fail the whole list.
+            }
+        }
+
+        return backups.OrderByDescending(b => b.Created).ToList();
     }
 
     public static BackupInfo? LatestAutomatic() => GetBackups().FirstOrDefault(b => b.IsAutomatic);
@@ -259,10 +286,13 @@ public static class BackupService
     {
         try
         {
-            if (!HasDatabase() || !IsDue(now)) return null;
-            var backup = CreateBackup(AutomaticPrefix, now);
-            Prune();
-            return backup;
+            lock (BackupGate)
+            {
+                if (!HasDatabase() || !IsDue(now)) return null;
+                var backup = CreateBackup(AutomaticPrefix, now);
+                Prune();
+                return backup;
+            }
         }
         catch (Exception e)
         {
@@ -279,12 +309,16 @@ public static class BackupService
     {
         try
         {
-            if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
-            var changed = File.GetLastWriteTime(GlobalConfig.currentDBPath);
-            if (LatestAutomatic() is { } last && changed <= last.Created) return null;
-            var backup = CreateBackup(AutomaticPrefix, now);
-            Prune();
-            return backup;
+            // Waits for a scheduled backup that is still running, then decides against the copy it made.
+            lock (BackupGate)
+            {
+                if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
+                var changed = File.GetLastWriteTime(GlobalConfig.currentDBPath);
+                if (LatestAutomatic() is { } last && changed <= last.Created) return null;
+                var backup = CreateBackup(AutomaticPrefix, now);
+                Prune();
+                return backup;
+            }
         }
         catch (Exception e)
         {
@@ -301,6 +335,11 @@ public static class BackupService
 
     /// <summary>Deletes automatic backups beyond the keep count and old safety copies; returns how many were removed.</summary>
     public static int Prune()
+    {
+        lock (BackupGate) return PruneLocked();
+    }
+
+    private static int PruneLocked()
     {
         var backups = GetBackups();
         var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
@@ -377,6 +416,23 @@ public static class BackupService
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("That is the database Olympus is using now.");
 
+        // No backup may read the database while it is being replaced.
+        BackupInfo safety;
+        lock (BackupGate) safety = RestoreLocked(path, now);
+
+        // Raised after leaving the gate, so a handler that starts a backup is not holding it.
+        DatabaseRestored?.Invoke(null, EventArgs.Empty);
+        return safety;
+    }
+
+    /// <summary>Runs <paramref name="action"/> while no backup or restore is running (they take the same gate).</summary>
+    internal static void Serialised(Action action)
+    {
+        lock (BackupGate) action();
+    }
+
+    private static BackupInfo RestoreLocked(string path, DateTime now)
+    {
         var safety = CreateBackup(BeforeRestorePrefix, now);
 
         // Pooled connections would keep the old pages cached; close them before and after the copy.
@@ -412,8 +468,10 @@ public static class BackupService
         DatabaseSchema.EnsureCreated();
         Prune();
 
+        // The restored file passed Validate, so a finding about the old database no longer applies.
+        StartupTasks.IntegrityProblem = null;
+
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
-        DatabaseRestored?.Invoke(null, EventArgs.Empty);
         return safety;
     }
 

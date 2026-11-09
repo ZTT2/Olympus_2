@@ -350,23 +350,22 @@ public class CalculationMethodTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
-        var manager = new ShieldingManager();
 
-        var withMethod = manager.AddDesign(new ShieldingDesign
+        var withMethod = ShieldingManager.AddDesign(new ShieldingDesign
         {
             UnitID = unit.id, Name = "With method", CalculationMethod = ShieldingOptions.MethodRadiographic
         });
-        var without = manager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Older design" });
+        var without = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Older design" });
 
-        Assert.Equal(ShieldingOptions.MethodRadiographic, manager.GetDesign(withMethod)!.CalculationMethod);
-        var old = manager.GetDesign(without)!;
+        Assert.Equal(ShieldingOptions.MethodRadiographic, ShieldingManager.GetDesign(withMethod)!.CalculationMethod);
+        var old = ShieldingManager.GetDesign(without)!;
         Assert.Null(old.CalculationMethod);
         Assert.Equal(ShieldingOptions.MethodRadiographic, old.EffectiveCalculationMethod);
 
-        var d = manager.GetDesign(withMethod)!;
+        var d = ShieldingManager.GetDesign(withMethod)!;
         d.CalculationMethod = ShieldingOptions.MethodOutside;
-        manager.UpdateDesign(d);
-        Assert.Equal(ShieldingOptions.MethodOutside, manager.GetDesign(withMethod)!.CalculationMethod);
+        ShieldingManager.UpdateDesign(d);
+        Assert.Equal(ShieldingOptions.MethodOutside, ShieldingManager.GetDesign(withMethod)!.CalculationMethod);
     }
 
     [AvaloniaFact]
@@ -384,7 +383,7 @@ public class CalculationMethodTests
         vm.Name = "Method saved";
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
-        var saved = Assert.Single(new ShieldingManager().GetDesignsForUnit(unit.id));
-        Assert.Equal(vm.CalculationMethod, new ShieldingManager().GetDesign(saved.DesignID)!.CalculationMethod);
+        var saved = Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id));
+        Assert.Equal(vm.CalculationMethod, ShieldingManager.GetDesign(saved.DesignID)!.CalculationMethod);
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -32,7 +31,7 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
 
-    // Built by LoadSource() in the constructor.
+    // Built by BuildSources() in the constructor.
     [ObservableProperty] private FlatTreeDataGridSource<Sites> _source = null!;
     [ObservableProperty] private FlatTreeDataGridSource<Units> _sourceUnit = null!;
     [ObservableProperty] private FlatTreeDataGridSource<ShieldingDesign> _sourceDesign = null!;
@@ -104,23 +103,35 @@ public partial class ShieldingViewModel : PageViewModel
     private string _siteFilterString = string.Empty;
     private Dictionary<int, int> _designCounts = new();
 
+    // What the lists below were last loaded for, so a failed load never leaves another parent's rows on screen.
+    private int? _designsUnitId;
+    private int? _detailDesignId;
+    private int? _verificationsDesignId;
+
+    protected override ToastManager? Toasts => Toast;
+
     public ShieldingViewModel()
     {
+        _ = new WeakThemeSubscription<ShieldingViewModel>(this, page =>
+        {
+            foreach (var row in page.VerificationList) row.RefreshThemeBrushes();
+        });
         Dialog = new DialogManager();
         Dialog.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
         Dialog.Register<ShieldingVerificationStartView, ShieldingVerificationStartViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();
+        BuildSources();
         LoadSource();
     }
 
-    public ObservableCollection<Sites> SiteList { get; private set; } = new();
-    public ObservableCollection<Units> UnitList { get; private set; } = new();
-    public ObservableCollection<ShieldingDesign> DesignList { get; } = new();
+    public BulkObservableCollection<Sites> SiteList { get; } = new();
+    public BulkObservableCollection<Units> UnitList { get; } = new();
+    public BulkObservableCollection<ShieldingDesign> DesignList { get; } = new();
 
     /// <summary>The selected design's shielding verifications, newest first.</summary>
-    public ObservableCollection<VerificationListRow> VerificationList { get; } = new();
+    public BulkObservableCollection<VerificationListRow> VerificationList { get; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VerificationSelected), nameof(CanDeleteVerification))]
@@ -205,85 +216,47 @@ public partial class ShieldingViewModel : PageViewModel
 
     // ------------------------------------------------------------- loading
 
+    /// <summary>Reloads the sites, units and design counts. A failed reload keeps the rows and shows the banner.</summary>
     [RelayCommand]
     public void LoadSource()
     {
-        try
-        {
-            var equipment = new EquipmentManager();
-            SiteList = new ObservableCollection<Sites>(equipment.GetSites());
-            UnitList = new ObservableCollection<Units>(equipment.GetUnits());
-            _designCounts = new ShieldingManager().GetDesignCountsByUnit();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load shielding data: {e.Message}");
-            SiteList = new ObservableCollection<Sites>();
-            UnitList = new ObservableCollection<Units>();
-            _designCounts = new Dictionary<int, int>();
-        }
+        _ = Loading.Run("the shielding data",
+            () => (Sites: EquipmentManager.GetSites(), Units: EquipmentManager.GetUnits(),
+                   Counts: ShieldingManager.GetDesignCountsByUnit()),
+            data =>
+            {
+                SiteList.ReplaceAll(data.Sites);
+                UnitList.ReplaceAll(data.Units);
+                _designCounts = data.Counts;
 
-        Source = new FlatTreeDataGridSource<Sites>(SiteList)
-            .WithTextColumn("State", s => s.State, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Facility", s => s.FacilityName, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Site", s => s.Name, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Shortcode", s => s.Shortcode, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
+                OnPropertyChanged(nameof(HasNoSites));
+
+                if (!string.IsNullOrWhiteSpace(_siteFilterString))
+                    SiteFilterString = _siteFilterString;
+
+                // A reload starts from no selection, as a rebuilt grid always did.
+                UpdateSelectedSite();
             });
+    }
+
+    /// <summary>Builds the three grids once; <see cref="LoadSource"/> only replaces the rows behind them.</summary>
+    private void BuildSources()
+    {
+        Source = new FlatTreeDataGridSource<Sites>(SiteList)
+            .WithReadOnlyText("State", s => s.State)
+            .WithReadOnlyText("Facility", s => s.FacilityName)
+            .WithReadOnlyText("Site", s => s.Name)
+            .WithReadOnlyText("Shortcode", s => s.Shortcode);
 
         SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
-            .WithTextColumn("Modality", u => u.Modality, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Make", u => u.Make, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
+            .WithReadOnlyText("Modality", u => u.Modality)
+            .WithReadOnlyText("Make", u => u.Make)
             .WithTemplateColumn<Units>("Model", new FuncDataTemplate<Units>((unit, _) => ModelCell(unit)))
-            .WithTextColumn("Room", u => u.Room, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
+            .WithReadOnlyText("Room", u => u.Room);
 
-        DesignList.Clear();
         var designs = new FlatTreeDataGridSource<ShieldingDesign>(DesignList)
-            .WithTextColumn("Design", d => d.Name, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            })
-            .WithTextColumn("Revision", d => d.RevisionDisplay, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
+            .WithReadOnlyText("Design", d => d.Name)
+            .WithReadOnlyText("Revision", d => d.RevisionDisplay);
         designs.Columns.Add(new TemplateColumn<ShieldingDesign>("Status",
             new FuncDataTemplate<ShieldingDesign>((design, _) =>
                 StatusBadgeCell.Create(design?.Status, DesignStatusBadgeClass(design?.Status))), null!, null,
@@ -295,17 +268,7 @@ public partial class ShieldingViewModel : PageViewModel
                 CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
             }));
         SourceDesign = designs
-            .WithTextColumn("Modified", d => d.ModifiedDisplay, o =>
-            {
-                o.CanUserResize = true;
-                o.IsReadOnly = true;
-                o.CanUserSortColumn = true;
-            });
-
-        OnPropertyChanged(nameof(HasNoSites));
-
-        if (!string.IsNullOrWhiteSpace(_siteFilterString))
-            SiteFilterString = _siteFilterString;
+            .WithReadOnlyText("Modified", d => d.ModifiedDisplay);
 
         UpdateSelectedSite();
 
@@ -368,39 +331,60 @@ public partial class ShieldingViewModel : PageViewModel
     /// <summary>Reloads the selected unit's designs in place (the designs grid updates automatically).</summary>
     private void RefreshDesigns()
     {
-        SourceDesign.RowSelection?.Clear();
-        DesignList.Clear();
-
-        var unit = SelectedUnit;
-        if (unit is not null)
+        var unitId = SelectedUnit?.id;
+        if (unitId != _designsUnitId)
         {
-            try
-            {
-                foreach (var d in new ShieldingManager().GetDesignsForUnit(unit.id))
-                    DesignList.Add(d);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load shielding designs: {e.Message}");
-            }
+            // Another unit (or none): its designs must not stay on screen, nor what hangs off them.
+            _designsUnitId = unitId;
+            SourceDesign.RowSelection?.Clear();
+            DesignList.Clear();
+            UnitDesignCount = 0;
+            UpdateSelectedDesign();
         }
 
-        UnitDesignCount = DesignList.Count;
-        UpdateSelectedDesign();
+        if (unitId is null)
+        {
+            Loading.Forget("the shielding designs");
+            return;
+        }
+
+        _ = Loading.Run("the shielding designs", () => ShieldingManager.GetDesignsForUnit(unitId), designs =>
+        {
+            SourceDesign.RowSelection?.Clear();
+            DesignList.ReplaceAll(designs);
+            UnitDesignCount = DesignList.Count;
+            UpdateSelectedDesign();
+        });
     }
 
     private void UpdateSelectedDesign()
     {
-        var summary = SelectedDesign;
-        DesignSelected = summary != null;
+        DesignSelected = SelectedDesign != null;
+        LoadDesignDetail();
+        RefreshVerifications(SelectedDesign?.DesignID);
+    }
 
-        ShieldingDesign? design = null;
-        if (summary is not null)
+    /// <summary>Loads the selected design's full record for the details pane.</summary>
+    private void LoadDesignDetail()
+    {
+        var designId = SelectedDesign?.DesignID;
+        if (designId != _detailDesignId)
         {
-            try { design = new ShieldingManager().GetDesign(summary.DesignID); }
-            catch (Exception e) { Console.WriteLine($"[Olympus] Could not load design: {e.Message}"); }
+            _detailDesignId = designId;
+            ShowDesign(null);
         }
 
+        if (designId is null)
+        {
+            Loading.Forget("the shielding design");
+            return;
+        }
+
+        _ = Loading.Run("the shielding design", () => ShieldingManager.GetDesign(designId), ShowDesign);
+    }
+
+    private void ShowDesign(ShieldingDesign? design)
+    {
         DesignName = design?.Name;
         DesignRevision = design?.RevisionDisplay;
         DesignStatus = design?.Status;
@@ -415,40 +399,54 @@ public partial class ShieldingViewModel : PageViewModel
         DesignFloorplan = Olympus_2.Services.ImageService.TryLoad(design?.FloorplanImagePath);
         DesignBarriers = design?.Barriers ?? (IReadOnlyList<ShieldingBarrier>)Array.Empty<ShieldingBarrier>();
         DesignGoals = DesignGoalSummary.For(design?.CalculationMethod);
-        RefreshVerifications(design?.DesignID);
     }
 
-    private void RefreshVerifications(int? designId, int? select = null)
+    internal void RefreshVerifications(int? designId, int? select = null)
     {
-        VerificationList.Clear();
-        if (designId is { } id)
+        if (designId != _verificationsDesignId)
         {
-            try
-            {
-                foreach (var v in ShieldingVerificationManager.GetForDesign(id))
-                    VerificationList.Add(new VerificationListRow(v));
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"[Olympus] Could not load shielding verifications: {e.Message}");
-            }
+            // Another design (or none): its verifications must not stay on screen.
+            _verificationsDesignId = designId;
+            VerificationList.Clear();
+            SelectedVerification = null;
+            NotifyVerificationsChanged();
         }
 
-        SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == select);
+        if (designId is not { } id)
+        {
+            Loading.Forget("the shielding verifications");
+            return;
+        }
+
+        // Retry runs apply later. `select` is what this call asked for; the user's own choice since then wins.
+        var chosenAtCall = SelectedVerification?.Verification.Id;
+        _ = Loading.Run("the shielding verifications", () => ShieldingVerificationManager.GetForDesign(id), verifications =>
+        {
+            var current = SelectedVerification?.Verification.Id;
+            var keep = current != chosenAtCall ? current : select ?? current;
+            VerificationList.ReplaceAll(verifications.Select(v => new VerificationListRow(v)));
+            SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == keep);
+            NotifyVerificationsChanged();
+        });
+    }
+
+    private void NotifyVerificationsChanged()
+    {
         OnPropertyChanged(nameof(HasVerifications));
         OnPropertyChanged(nameof(ShowNoVerificationsHint));
     }
 
     private void RefreshCountsAndDesigns()
     {
-        try { _designCounts = new ShieldingManager().GetDesignCountsByUnit(); }
-        catch (Exception e) { Console.WriteLine($"[Olympus] Could not count designs: {e.Message}"); }
-
-        var site = SelectedSite;
-        SiteDesignCount = site is null
-            ? 0
-            : UnitList.Where(u => u.SiteID == site.SiteID)
-                .Sum(u => u.id is { } id && _designCounts.TryGetValue(id, out var c) ? c : 0);
+        _ = Loading.Run("the shielding design counts", () => ShieldingManager.GetDesignCountsByUnit(), counts =>
+        {
+            _designCounts = counts;
+            var site = SelectedSite;
+            SiteDesignCount = site is null
+                ? 0
+                : UnitList.Where(u => u.SiteID == site.SiteID)
+                    .Sum(u => u.id is { } id && _designCounts.TryGetValue(id, out var c) ? c : 0);
+        });
         RefreshDesigns();
     }
 
@@ -486,21 +484,8 @@ public partial class ShieldingViewModel : PageViewModel
                 "The design and all of its barriers will be permanently removed. This action cannot be undone.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
-                    {
-                        new ShieldingManager().DeleteDesign(design.DesignID);
-                        Toast.CreateToast("Shielding")
-                            .WithContent("Shielding design deleted")
-                            .DismissOnClick()
-                            .ShowSuccess();
-                    }
-                    catch (Exception e)
-                    {
-                        Toast.CreateToast("Shielding")
-                            .WithContent($"Could not delete the design: {e.Message}")
-                            .DismissOnClick()
-                            .Show();
-                    }
+                    Try("Shielding", () => ShieldingManager.DeleteDesign(design.DesignID),
+                        "Shielding design deleted", "Could not delete the design.");
 
                     Dialog.Close(true);
                     RefreshCountsAndDesigns();
@@ -518,7 +503,7 @@ public partial class ShieldingViewModel : PageViewModel
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design)
             return;
 
-        try
+        await TryAsync("Shielding report", async () =>
         {
             var data = ShieldingReportService.CreateData(site, unit, design);
             var path = await ExportService.SaveAsync(anchor, "Save Shielding Report",
@@ -527,18 +512,8 @@ public partial class ShieldingViewModel : PageViewModel
                 () => Task.Run(() => ShieldingReportService.GeneratePdf(data)));
 
             if (path is not null)
-                Toast.CreateToast("Shielding report")
-                    .WithContent($"Saved to {path}")
-                    .DismissOnClick()
-                    .ShowSuccess();
-        }
-        catch (Exception e)
-        {
-            Toast.CreateToast("Shielding report")
-                .WithContent($"Could not create the report: {e.Message}")
-                .DismissOnClick()
-                .Show();
-        }
+                NotifyUser("Shielding report", $"Saved to {path}");
+        }, failure: "Could not create the report.");
     }
 
     // ------------------------------------------------------------- verifications
@@ -553,7 +528,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } id)
             return Task.FromResult<DocumentViewerViewModel?>(null);
-        var design = new ShieldingManager().GetDesign(id)
+        var design = ShieldingManager.GetDesign(id)
             ?? throw new InvalidOperationException("The selected design no longer exists.");
         if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
         var data = ShieldingReportService.CreateData(site, unit, design);
@@ -564,7 +539,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } designId
             || SelectedVerification?.Verification.Id is not { } id) return Task.FromResult<DocumentViewerViewModel?>(null);
-        var design = new ShieldingManager().GetDesign(designId)
+        var design = ShieldingManager.GetDesign(designId)
             ?? throw new InvalidOperationException("The selected design no longer exists.");
         if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
         var verification = ShieldingVerificationManager.Get(id)
@@ -591,7 +566,7 @@ public partial class ShieldingViewModel : PageViewModel
             try { File.Delete(file); }
             catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
             {
-                Console.WriteLine($"[Olympus] Could not remove temporary report {file}: {cleanupError.Message}");
+                LogService.Warn($"ShieldingViewModel: could not remove temporary report {file}", cleanupError);
             }
             throw;
         }
@@ -600,18 +575,14 @@ public partial class ShieldingViewModel : PageViewModel
     private async Task ShowReportPreview(Func<Task<DocumentViewerViewModel?>> create)
     {
         DocumentViewerViewModel? viewer = null;
-        try
-        {
-            viewer = await create();
-            if (viewer is null) return;
-            Dialog.CreateDialog(viewer).Dismissible().Show();
-            await viewer.LoadAsync();
-        }
-        catch (Exception e)
-        {
+        if (!await TryAsync("Shielding report", async () =>
+            {
+                viewer = await create();
+                if (viewer is null) return;
+                Dialog.CreateDialog(viewer).Dismissible().Show();
+                await viewer.LoadAsync();
+            }, failure: "Could not open the report."))
             viewer?.Dispose();
-            Toast.CreateToast("Shielding report").WithContent($"Could not open the report: {e.Message}").DismissOnClick().Show();
-        }
     }
 
     [RelayCommand(CanExecute = nameof(VerificationSelected))]
@@ -619,7 +590,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design
             || SelectedVerification?.Verification.Id is not { } id) return;
-        try
+        await TryAsync("Shielding verification report", async () =>
         {
             var verification = ShieldingVerificationManager.Get(id)
                 ?? throw new InvalidOperationException("The selected verification no longer exists.");
@@ -627,15 +598,11 @@ public partial class ShieldingViewModel : PageViewModel
                 throw new InvalidOperationException("Select a verification belonging to the current design and unit.");
             var data = ShieldingVerificationReportService.CreateData(site, unit, design, verification);
             var path = await ExportService.SaveAsync(anchor, "Save Shielding Verification Report",
-                ExportService.DefaultFileName(site, unit, $"Shielding Verification {verification.Date:yyyy-MM-dd} ID {id}", verification.Version, ".pdf"),
+                ExportService.DefaultFileName(site, unit, $"Shielding Verification {verification.Date.ToIsoDay()} ID {id}", verification.Version, ".pdf"),
                 ExportService.PdfFile, () => Task.Run(() => ShieldingVerificationReportService.GeneratePdf(data)));
             if (path is not null)
-                Toast.CreateToast("Shielding verification report").WithContent($"Saved to {path}").DismissOnClick().ShowSuccess();
-        }
-        catch (Exception e)
-        {
-            Toast.CreateToast("Shielding verification report").WithContent($"Could not create the report: {e.Message}").DismissOnClick().Show();
-        }
+                NotifyUser("Shielding verification report", $"Saved to {path}");
+        }, failure: "Could not create the report.");
     }
 
     [RelayCommand]
@@ -644,10 +611,7 @@ public partial class ShieldingViewModel : PageViewModel
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design) return;
         if (design.Barriers.Count == 0)
         {
-            Toast.CreateToast("Shielding verification")
-                .WithContent("The design has no barriers to verify. Add barriers to the design first.")
-                .DismissOnClick()
-                .Show();
+            NotifyUser("Shielding verification", "The design has no barriers to verify. Add barriers to the design first.", false);
             return;
         }
 
@@ -679,10 +643,7 @@ public partial class ShieldingViewModel : PageViewModel
         if (SelectedVerification is not { } row || row.Verification.Id is not { } id) return;
         if (row.Verification.IsSigned)
         {
-            Toast.CreateToast("Shielding verification")
-                .WithContent("A signed verification can't be deleted; amend it instead.")
-                .DismissOnClick()
-                .Show();
+            NotifyUser("Shielding verification", "A signed verification can't be deleted; amend it instead.", false);
             return;
         }
 
@@ -690,15 +651,8 @@ public partial class ShieldingViewModel : PageViewModel
                 "Its points and results will be permanently removed. This can't be undone.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
-                    {
-                        ShieldingVerificationManager.Delete(id);
-                        Toast.CreateToast("Shielding verification").WithContent("Verification deleted").DismissOnClick().ShowSuccess();
-                    }
-                    catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
-                    {
-                        Toast.CreateToast("Shielding verification").WithContent($"Could not delete it: {e.Message}").DismissOnClick().Show();
-                    }
+                    Try("Shielding verification", () => ShieldingVerificationManager.Delete(id),
+                        "Verification deleted", "Could not delete the verification.");
 
                     Dialog.Close(true);
                     RefreshVerifications(SelectedDesign?.DesignID);
@@ -735,15 +689,10 @@ public partial class ShieldingViewModel : PageViewModel
     private ShieldingDesign? LoadSelectedDesign()
     {
         if (SelectedDesign is not { } summary) return null;
-        try
-        {
-            return new ShieldingManager().GetDesign(summary.DesignID);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load design: {e.Message}");
-            return null;
-        }
+        ShieldingDesign? design = null;
+        return Try("Shielding", () => design = ShieldingManager.GetDesign(summary.DesignID), failure: "Could not load the design.")
+            ? design
+            : null;
     }
 
     private void OpenEditor(ShieldingEditorMode mode, Sites site, Units unit, ShieldingDesign? design, string successMessage)
@@ -754,17 +703,14 @@ public partial class ShieldingViewModel : PageViewModel
             .WithSuccessCallback(_ =>
             {
                 RefreshCountsAndDesigns();
-                Toast.CreateToast("Shielding")
-                    .WithContent(successMessage)
-                    .DismissOnClick()
-                    .Show();
+                NotifyUser("Shielding", successMessage);
             })
             .Show();
     }
 }
 
 /// <summary>A shielding verification in the Shielding page's list: date, method, status and result.</summary>
-public sealed class VerificationListRow
+public sealed class VerificationListRow : ObservableObject
 {
     public VerificationListRow(ShieldingVerification verification) => Verification = verification;
 
@@ -783,4 +729,7 @@ public sealed class VerificationListRow
     public Controls.FloorplanMarkerState State => VerificationText.StateFor(Verification.Result, Verification.Points.Count > 0 || Verification.Result is not null);
     public Avalonia.Media.IBrush ResultBrush => Controls.FloorplanMarkerRenderer.BrushFor(State);
     public string? Surveyor => Verification.Surveyor;
+
+    /// <summary>The theme changed: the result colour is read again.</summary>
+    public void RefreshThemeBrushes() => OnPropertyChanged(nameof(ResultBrush));
 }

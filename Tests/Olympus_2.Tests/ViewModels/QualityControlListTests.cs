@@ -44,7 +44,7 @@ public class QualityControlListTests
         {
             SignIn(AccessLevels.Physicist);
             var (withUnits, _) = db.AddSiteAndUnit();
-            new EquipmentManager().AddSite(new Sites
+            EquipmentManager.AddSite(new Sites
             {
                 Name = "Empty Clinic", FacilityName = "Empty Health", AddressLine1 = "2 Main St", City = "Anchorage",
                 State = "Alaska", ZIP = "99501", Shortcode = "EC"
@@ -139,6 +139,177 @@ public class QualityControlListTests
             page.AddCheckCommand.Execute(null);
             page.EditCheckCommand.Execute(null);
             Assert.Empty(page.Checks);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            SignIn(AccessLevels.Physicist);
+            var page = new QualityControlViewModel();
+            Assert.Equal(site.SiteID, page.SelectedSite?.SiteID);
+            Assert.Single(page.Units);
+            Assert.False(page.Loading.HasError);
+
+            db.RenameTable("QcChecks", "QcChecks_x");
+            page.LoadUnitsCommand.Execute(null);
+
+            Assert.Single(page.Units);
+            Assert.True(page.Loading.HasError);
+
+            db.RenameTable("QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Single(page.Units);
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_drops_a_failed_load_when_its_site_is_no_longer_selected()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            db.AddSiteAndUnit();
+            SignIn(AccessLevels.Physicist);
+            var page = new QualityControlViewModel();
+            Assert.Single(page.Units);
+
+            db.RenameTable("QcChecks", "QcChecks_x");
+            page.LoadUnitsCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+
+            page.SelectedSite = null;
+            Assert.Empty(page.Units);
+            Assert.False(page.Loading.HasError);     // nothing is selected, so there is nothing left to report
+
+            db.RenameTable("QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+            Assert.Empty(page.Units);                // and Retry does not bring back the units of a site no longer chosen
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    /// <summary>One site with two CT units (CT has standard checks), neither with a checklist yet.</summary>
+    private static (int First, int Second) TwoCtUnits(TestDatabase db)
+    {
+        var (site, first) = db.AddSiteAndUnit();
+        first.Modality = Modalities.CT;
+        EquipmentManager.EditUnit(first);
+        EquipmentManager.AddUnit(new Units
+        {
+            SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution",
+            SerialNumber = "SN-2", Room = "9", Department = "Radiology"
+        });
+        var second = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-2");
+        return (first.id!.Value, second.id!.Value);
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_retry_keeps_the_unit_chosen_after_the_failure()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            SignIn(AccessLevels.Physicist);
+            var (first, second) = TwoCtUnits(db);
+            var page = new QualityControlViewModel();
+            Assert.Equal(first, page.SelectedUnit?.Unit.id);
+
+            db.RenameTable("QcChecks", "QcChecks_x");
+            page.LoadUnitsCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+            page.SelectedUnit = page.Units.Single(u => u.Unit.id == second);   // the user moves on while the banner shows
+
+            db.RenameTable("QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Equal(second, page.SelectedUnit?.Unit.id);   // Retry reloads; it does not go back to the unit chosen before
+            Assert.False(page.Loading.HasError);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_does_not_offer_the_standard_checks_while_the_checklist_failed_to_load()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            SignIn(AccessLevels.Physicist);
+            var (_, second) = TwoCtUnits(db);
+            var page = new QualityControlViewModel();
+            Assert.True(page.CanAddStandard);   // loaded, and the unit has no checks yet
+
+            db.RenameTable("QcChecks", "QcChecks_x");
+            page.SelectedUnit = page.Units.Single(u => u.Unit.id == second);
+            Assert.True(page.Loading.HasError);
+            Assert.Empty(page.Checks);
+            Assert.False(page.CanAddStandard);  // empty because the read failed, not because there are none
+
+            db.RenameTable("QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+            Assert.True(page.CanAddStandard);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Daily_QC_clears_the_units_when_another_site_fails_to_load()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (first, _) = db.AddSiteAndUnit();
+            EquipmentManager.AddSite(new Sites
+            {
+                Name = "Second Clinic", FacilityName = "Second Health", AddressLine1 = "2 Main St", City = "Anchorage",
+                State = "Alaska", ZIP = "99501", Shortcode = "SC"
+            });
+            var second = EquipmentManager.GetSites().Single(s => s.Name == "Second Clinic");
+            EquipmentManager.AddUnit(new Units
+            {
+                SiteID = second.SiteID, Modality = Modalities.XRayRoom, Make = "Siemens", Model = "Ysio",
+                SerialNumber = "SN-2", Room = "4", Department = "Radiology"
+            });
+            SignIn(AccessLevels.Physicist);
+            var page = new QualityControlViewModel();
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == first.SiteID);
+            Assert.Single(page.Units);
+
+            db.RenameTable("QcChecks", "QcChecks_x");
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == second.SiteID);
+
+            Assert.Empty(page.Units);
+            Assert.True(page.Loading.HasError);
+
+            db.RenameTable("QcChecks_x", "QcChecks");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.Single(page.Units);
+            Assert.False(page.Loading.HasError);
         }
         finally
         {

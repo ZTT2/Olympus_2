@@ -91,7 +91,7 @@ public static class ReportImages
         catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or NotSupportedException
                                        or FellowOakDicom.DicomException)
         {
-            LogService.Warn($"[Olympus] Report image of series {s.Uid}, slice {key.SliceIndex + 1} could not be read.", e);
+            LogService.Warn($"Report image of series {s.Uid}, slice {key.SliceIndex + 1} could not be read.", e);
             return null;
         }
         var window = key is { WindowCentre: { } c, WindowWidth: { } w } && w > 0 ? new WindowLevel(c, w) : WindowLevel.Default(frame);

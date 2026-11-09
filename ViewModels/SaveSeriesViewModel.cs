@@ -108,9 +108,8 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
             Rows.Add(row);
         }
 
-        var equipment = new EquipmentManager();
-        _allUnits = equipment.GetUnits();
-        Sites = equipment.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        _allUnits = EquipmentManager.GetUnits();
+        Sites = EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         Units? unit = null;
         if (context is not null)
@@ -281,7 +280,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
                 Sessions.Add(SessionOptionFor(own));
 
             foreach (var issue in TestIssues.Get(unitId).Where(i => i.IsOpen))
-                Issues.Add(new IssueOption(issue.Id, $"{issue.TestName} · opened {issue.OpenedDate.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}"));
+                Issues.Add(new IssueOption(issue.Id, $"{issue.TestName} · opened {issue.OpenedDate.ToIsoDay()}"));
         }
         SelectedSession = NoSession;
         SelectedIssue = NoIssue;
@@ -418,7 +417,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
                 {
                     row.Status = "Not saved";
                     ValidationMessage = $"{row.Title}: {e.Message}";
-                    LogService.Warn("[Olympus] An image series could not be saved.", e);
+                    LogService.Warn("An image series could not be saved.", e);
                     return;
                 }
                 before += row.Series.Slices.Count;

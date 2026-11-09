@@ -17,8 +17,10 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid>
-        <Border Classes="Panel"
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <Border Grid.Row="1"
+                Classes="Panel"
                 controls:ListShortcuts.AddCommand="{Binding AddCommand}"
                 controls:ListShortcuts.EditCommand="{Binding EditCommand}"
                 controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
@@ -96,7 +98,7 @@
             </Grid>
         </Border>
 
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

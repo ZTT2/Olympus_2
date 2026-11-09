@@ -25,7 +25,7 @@ public class DemoImagesTests
         return DemoDataService.Add(Today);
     }
 
-    private static Units Unit(string serial) => new EquipmentManager().GetUnits().First(u => u.SerialNumber == serial);
+    private static Units Unit(string serial) => EquipmentManager.GetUnits().First(u => u.SerialNumber == serial);
 
     internal static int SeriesCount() => Db.Query("SELECT COUNT(*) FROM ImageSeries", r => r.Int(0) ?? 0).Single();
 
@@ -44,6 +44,8 @@ public class DemoImagesTests
     }
 
     [Fact]
+    // Over 3 s: generating the synthetic DICOM series. Not shared: series folders are keyed by unit id under one
+    // folder for the whole run, so a second test's Remove would delete the files of a shared database.
     public async Task Demo_add_creates_series_and_baselines()
     {
         using var db = TestDatabase.Create();
@@ -93,7 +95,7 @@ public class DemoImagesTests
     {
         using var db = TestDatabase.Create();
         AddDemo();
-        var units = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+        var units = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
         var checkedFiles = 0;
         foreach (var s in units.SelectMany(u => ImageSeriesManager.ForUnit(u.id!.Value)))
         {
@@ -112,11 +114,12 @@ public class DemoImagesTests
     }
 
     [Fact]
+    // Over 3 s: generating the synthetic DICOM series, then removing them.
     public void Demo_remove_deletes_series_rows_and_folders()
     {
         using var db = TestDatabase.Create();
         AddDemo();
-        var unitIds = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
+        var unitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
             .Select(u => u.id!.Value).ToList();
         Assert.Contains(unitIds, id => Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString())));
 

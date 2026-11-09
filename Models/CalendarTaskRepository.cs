@@ -50,7 +50,7 @@ public static class CalendarTaskRepository
                 AddedAt      TEXT NOT NULL);
             """;
 
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = createTasks;
         command.ExecuteNonQuery();
@@ -62,7 +62,7 @@ public static class CalendarTaskRepository
     public static List<User> GetUsers()
     {
         var users = new List<User>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT ID, FirstName, LastName, Username, Title
@@ -95,7 +95,7 @@ public static class CalendarTaskRepository
         var dayEnd = dayStart.AddDays(1);
 
         var tasks = new List<CalendarTask>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = $"""
             {SelectTaskColumns}
@@ -133,7 +133,7 @@ public static class CalendarTaskRepository
         var rangeEnd = lastDay.Date.AddDays(1);
         var counts = new Dictionary<DateTime, int>();
 
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT t.StartAt, t.EndAt
@@ -162,7 +162,7 @@ public static class CalendarTaskRepository
 
     public static CalendarTask? GetTask(int taskId)
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = $"{SelectTaskColumns} WHERE t.ID = $id";
         command.Parameters.AddWithValue("$id", taskId);
@@ -173,7 +173,7 @@ public static class CalendarTaskRepository
     public static List<TaskAttachment> GetAttachments(int taskId)
     {
         var attachments = new List<TaskAttachment>();
-        using var connection = Open();
+        using var connection = Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT ID, TaskID, FileName, ContentType, Data, AddedAt
@@ -214,7 +214,7 @@ public static class CalendarTaskRepository
         }
 
         var actingUserId = actor.UserId ?? 0;
-        using var connection = Open();
+        using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         AuditFields? before = null;
 
@@ -314,7 +314,7 @@ public static class CalendarTaskRepository
             throw new UnauthorizedAccessException("Only admins can delete tasks.");
         }
 
-        using var connection = Open();
+        using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         var existing = ReadAuditFields(transaction, taskId);
         foreach (var sql in new[]
@@ -357,7 +357,7 @@ public static class CalendarTaskRepository
     /// </summary>
     public static bool MarkComplete(int taskId, int assignedUserId)
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -384,7 +384,7 @@ public static class CalendarTaskRepository
     /// </summary>
     public static bool Approve(int taskId, int adminUserId)
     {
-        using var connection = Open();
+        using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -486,10 +486,4 @@ public static class CalendarTaskRepository
     private static DateTime ParseDate(string text) =>
         DateTime.ParseExact(text, IsoFormat, CultureInfo.InvariantCulture);
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection($"DataSource={GlobalConfig.currentDBPath}");
-        connection.Open();
-        return connection;
-    }
 }

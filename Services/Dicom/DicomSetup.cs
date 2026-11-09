@@ -36,7 +36,7 @@ public static class DicomSetup
             }
             catch (Exception e)
             {
-                LogService.Warn("[Olympus] DICOM codecs could not be loaded; compressed images can't be shown.", e);
+                LogService.Warn("DICOM codecs could not be loaded; compressed images can't be shown.", e);
                 new DicomSetupBuilder()
                     .RegisterServices(s => s.AddFellowOakDicom())
                     .SkipValidation()

@@ -66,36 +66,35 @@ public class UserManagerTests
     public void Only_administrators_manage_accounts_and_others_edit_only_their_own_profile()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var physicistId = users.AddUser(Person("phys"), "first-pass");
-        var clientId = users.AddUser(Person("client", AccessLevels.Client), "first-pass");
+        var physicistId = UserManager.AddUser(Person("phys"), "first-pass");
+        var clientId = UserManager.AddUser(Person("client", AccessLevels.Client), "first-pass");
 
         foreach (var (id, otherId) in new[] { (physicistId, clientId), (clientId, physicistId) })
         {
-            GlobalConfig.currentUser = users.GetUser(id);
+            GlobalConfig.currentUser = UserManager.GetUser(id);
             try
             {
-                Assert.Throws<UnauthorizedAccessException>(() => users.AddUser(Person("newbie"), "first-pass"));
-                Assert.Throws<UnauthorizedAccessException>(() => users.DeleteUser(otherId, signedInUserId: id));
-                Assert.Throws<UnauthorizedAccessException>(() => users.SetPassword(otherId, "temp-pass"));
-                Assert.Throws<UnauthorizedAccessException>(() => users.SetPassword(id, "temp-pass"));
-                Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(users.GetUser(otherId)!));
-                Assert.Throws<UnauthorizedAccessException>(() => users.ChangePassword(otherId, "first-pass", "other-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.AddUser(Person("newbie"), "first-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.DeleteUser(otherId, signedInUserId: id));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.SetPassword(otherId, "temp-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.SetPassword(id, "temp-pass"));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.UpdateUser(UserManager.GetUser(otherId)!));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.ChangePassword(otherId, "first-pass", "other-pass"));
                 Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.Save("Practice", Array.Empty<string>()));
                 Assert.Throws<UnauthorizedAccessException>(() => PracticeBrandManager.SetLogo("logo.png"));
                 Assert.Throws<UnauthorizedAccessException>(PracticeBrandManager.RemoveLogo);
 
-                var promoted = users.GetUser(id)!;
+                var promoted = UserManager.GetUser(id)!;
                 promoted.AccessLevel = AccessLevels.Administrator;
-                Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(promoted));
-                var renamed = users.GetUser(id)!;
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.UpdateUser(promoted));
+                var renamed = UserManager.GetUser(id)!;
                 renamed.Username += "x";
-                Assert.Throws<UnauthorizedAccessException>(() => users.UpdateUser(renamed));
+                Assert.Throws<UnauthorizedAccessException>(() => UserManager.UpdateUser(renamed));
 
-                var profile = users.GetUser(id)!;                          // own profile and password: allowed
+                var profile = UserManager.GetUser(id)!;                          // own profile and password: allowed
                 profile.FirstName = "Edited";
-                users.UpdateUser(profile);
-                users.ChangePassword(id, "first-pass", "own-pass");
+                UserManager.UpdateUser(profile);
+                UserManager.ChangePassword(id, "first-pass", "own-pass");
             }
             finally
             {
@@ -103,66 +102,64 @@ public class UserManagerTests
             }
         }
 
-        Assert.Equal("Edited", users.GetUser(physicistId)!.FirstName);
-        Assert.Equal(AccessLevels.Client, users.GetUser(clientId)!.AccessLevel);
-        Assert.Equal("phys", users.GetUser(physicistId)!.Username);
-        Assert.DoesNotContain(users.GetUsers(), u => u.Username == "newbie");
+        Assert.Equal("Edited", UserManager.GetUser(physicistId)!.FirstName);
+        Assert.Equal(AccessLevels.Client, UserManager.GetUser(clientId)!.AccessLevel);
+        Assert.Equal("phys", UserManager.GetUser(physicistId)!.Username);
+        Assert.DoesNotContain(UserManager.GetUsers(), u => u.Username == "newbie");
 
-        GlobalConfig.currentUser = users.GetUsers().First(u => u.IsAdministrator);   // administrators still can
+        GlobalConfig.currentUser = UserManager.GetUsers().First(u => u.IsAdministrator);   // administrators still can
         try
         {
-            users.AddUser(Person("byadmin"), "first-pass");
-            users.SetPassword(clientId, "temp-pass", requireChange: true);
-            var promoted = users.GetUser(physicistId)!;
+            UserManager.AddUser(Person("byadmin"), "first-pass");
+            UserManager.SetPassword(clientId, "temp-pass", requireChange: true);
+            var promoted = UserManager.GetUser(physicistId)!;
             promoted.AccessLevel = AccessLevels.Administrator;
-            users.UpdateUser(promoted);
-            users.DeleteUser(clientId, signedInUserId: GlobalConfig.currentUser.UserId);
+            UserManager.UpdateUser(promoted);
+            UserManager.DeleteUser(clientId, signedInUserId: GlobalConfig.currentUser.UserId);
         }
         finally
         {
             GlobalConfig.currentUser = null;
         }
 
-        Assert.Contains(users.GetUsers(), u => u.Username == "byadmin");
-        Assert.Equal(AccessLevels.Administrator, users.GetUser(physicistId)!.AccessLevel);
-        Assert.Null(users.GetUser(clientId));
+        Assert.Contains(UserManager.GetUsers(), u => u.Username == "byadmin");
+        Assert.Equal(AccessLevels.Administrator, UserManager.GetUser(physicistId)!.AccessLevel);
+        Assert.Null(UserManager.GetUser(clientId));
     }
 
     [Fact]
     public void Accounts_are_added_listed_updated_and_deleted()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var id = users.AddUser(Person("jdoe"), "first-pass");
+        var id = UserManager.AddUser(Person("jdoe"), "first-pass");
 
-        var list = users.GetUsers();
+        var list = UserManager.GetUsers();
         Assert.Equal(2, list.Count);                               // + the default Admin
         Assert.Equal("Admin", list[0].Username);                   // administrators first
-        var jdoe = users.GetUser(id)!;
+        var jdoe = UserManager.GetUser(id)!;
         Assert.Equal("Physicist", jdoe.Role);
         Assert.False(jdoe.IsAdministrator);
 
         jdoe.Title = "MS, DABR";
         jdoe.AccessLevel = AccessLevels.Administrator;
-        users.UpdateUser(jdoe);
-        Assert.Equal("MS, DABR", users.GetUser(id)!.Title);
-        Assert.Equal(2, users.CountAdministrators());
+        UserManager.UpdateUser(jdoe);
+        Assert.Equal("MS, DABR", UserManager.GetUser(id)!.Title);
+        Assert.Equal(2, UserManager.CountAdministrators());
 
-        users.DeleteUser(id, signedInUserId: null);
-        Assert.Null(users.GetUser(id));
-        Assert.Single(users.GetUsers());
+        UserManager.DeleteUser(id, signedInUserId: null);
+        Assert.Null(UserManager.GetUser(id));
+        Assert.Single(UserManager.GetUsers());
     }
 
     [Fact]
     public void Sign_in_checks_the_password_and_records_the_time()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var id = users.AddUser(Person("jdoe"), "first-pass");
-        Assert.Null(users.Authenticate("jdoe", "wrong"));
-        Assert.Null(users.Authenticate("JDOE", "first-pass"));     // usernames are matched exactly, as before
-        Assert.Null(users.Authenticate("", ""));
-        var signedIn = users.Authenticate("jdoe", "first-pass")!;
+        var id = UserManager.AddUser(Person("jdoe"), "first-pass");
+        Assert.Null(UserManager.Authenticate("jdoe", "wrong"));
+        Assert.Null(UserManager.Authenticate("JDOE", "first-pass"));     // usernames are matched exactly, as before
+        Assert.Null(UserManager.Authenticate("", ""));
+        var signedIn = UserManager.Authenticate("jdoe", "first-pass")!;
         Assert.Equal(id, signedIn.UserId);
         Assert.NotNull(signedIn.LastLogin);
     }
@@ -171,59 +168,56 @@ public class UserManagerTests
     public void Usernames_must_be_unique_and_valid()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        users.AddUser(Person("jdoe"), "first-pass");
-        Assert.Throws<InvalidOperationException>(() => users.AddUser(Person("JDoe"), "first-pass"));
-        Assert.Throws<ArgumentException>(() => users.AddUser(Person("j doe"), "first-pass"));
-        Assert.Throws<ArgumentException>(() => users.AddUser(new User { Username = "x", AccessLevel = 1 }, "first-pass")); // no name
-        Assert.Throws<ArgumentException>(() => users.AddUser(Person("short"), "abc"));
-        Assert.Throws<ArgumentException>(() => users.AddUser(Person("badlevel", 9), "first-pass"));
+        UserManager.AddUser(Person("jdoe"), "first-pass");
+        Assert.Throws<InvalidOperationException>(() => UserManager.AddUser(Person("JDoe"), "first-pass"));
+        Assert.Throws<ArgumentException>(() => UserManager.AddUser(Person("j doe"), "first-pass"));
+        Assert.Throws<ArgumentException>(() => UserManager.AddUser(new User { Username = "x", AccessLevel = 1 }, "first-pass")); // no name
+        Assert.Throws<ArgumentException>(() => UserManager.AddUser(Person("short"), "abc"));
+        Assert.Throws<ArgumentException>(() => UserManager.AddUser(Person("badlevel", 9), "first-pass"));
 
         var other = Person("other");
-        users.AddUser(other, "first-pass");
+        UserManager.AddUser(other, "first-pass");
         other.Username = "JDOE";
-        Assert.Throws<InvalidOperationException>(() => users.UpdateUser(other));
+        Assert.Throws<InvalidOperationException>(() => UserManager.UpdateUser(other));
     }
 
     [Fact]
     public void There_is_always_an_administrator_and_you_cannot_delete_yourself()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var admin = users.GetUsers().Single(u => u.Username == "Admin");
+        var admin = UserManager.GetUsers().Single(u => u.Username == "Admin");
 
         var demote = admin.Clone();
         demote.AccessLevel = AccessLevels.Physicist;
-        Assert.Throws<InvalidOperationException>(() => users.UpdateUser(demote));
-        Assert.Throws<InvalidOperationException>(() => users.DeleteUser(admin.UserId, signedInUserId: null));
+        Assert.Throws<InvalidOperationException>(() => UserManager.UpdateUser(demote));
+        Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(admin.UserId, signedInUserId: null));
 
         var second = Person("second", AccessLevels.Administrator);
-        users.AddUser(second, "first-pass");
-        Assert.Throws<InvalidOperationException>(() => users.DeleteUser(second.UserId, signedInUserId: second.UserId));
-        users.DeleteUser(admin.UserId, signedInUserId: second.UserId);   // another administrator remains
-        Assert.Equal(1, users.CountAdministrators());
+        UserManager.AddUser(second, "first-pass");
+        Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(second.UserId, signedInUserId: second.UserId));
+        UserManager.DeleteUser(admin.UserId, signedInUserId: second.UserId);   // another administrator remains
+        Assert.Equal(1, UserManager.CountAdministrators());
     }
 
     [Fact]
     public void Passwords_can_be_reset_and_changed()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var id = users.AddUser(Person("jdoe"), "first-pass");
+        var id = UserManager.AddUser(Person("jdoe"), "first-pass");
 
-        users.SetPassword(id, "temp-pass", requireChange: true);
-        Assert.True(users.GetUser(id)!.PasswordResetRequired);
-        var held = users.Authenticate("jdoe", "temp-pass")!;     // right password ...
+        UserManager.SetPassword(id, "temp-pass", requireChange: true);
+        Assert.True(UserManager.GetUser(id)!.PasswordResetRequired);
+        var held = UserManager.Authenticate("jdoe", "temp-pass")!;     // right password ...
         Assert.True(held.PasswordResetRequired);                  // ... but a new one is needed first
         Assert.Null(held.LastLogin);
 
-        Assert.Throws<InvalidOperationException>(() => users.ChangePassword(id, "wrong", "new-pass"));
-        Assert.Throws<ArgumentException>(() => users.ChangePassword(id, "temp-pass", "temp-pass"));
-        users.ChangePassword(id, "temp-pass", "new-pass");
-        Assert.False(users.GetUser(id)!.PasswordResetRequired);
-        Assert.Null(users.Authenticate("jdoe", "temp-pass"));
-        Assert.NotNull(users.Authenticate("jdoe", "new-pass"));
-        Assert.Throws<InvalidOperationException>(() => users.SetPassword(9999, "whatever"));
+        Assert.Throws<InvalidOperationException>(() => UserManager.ChangePassword(id, "wrong", "new-pass"));
+        Assert.Throws<ArgumentException>(() => UserManager.ChangePassword(id, "temp-pass", "temp-pass"));
+        UserManager.ChangePassword(id, "temp-pass", "new-pass");
+        Assert.False(UserManager.GetUser(id)!.PasswordResetRequired);
+        Assert.Null(UserManager.Authenticate("jdoe", "temp-pass"));
+        Assert.NotNull(UserManager.Authenticate("jdoe", "new-pass"));
+        Assert.Throws<InvalidOperationException>(() => UserManager.SetPassword(9999, "whatever"));
     }
 }
 
@@ -281,7 +275,7 @@ public class LoginLogoutAndNavigationTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        new UserManager().AddUser(new User { Username = "tech", FirstName = "Tech", AccessLevel = AccessLevels.Physicist }, "tech-pass");
+        UserManager.AddUser(new User { Username = "tech", FirstName = "Tech", AccessLevel = AccessLevels.Physicist }, "tech-pass");
         var main = NewMain();
 
         main.LoginCommand.Execute(new[] { "tech", "tech-pass" });
@@ -355,7 +349,7 @@ public class ClientAccessTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        new UserManager().AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
+        UserManager.AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
         var main = NewMain();
 
         main.LoginCommand.Execute(new[] { "client", "client-pass" });
@@ -378,7 +372,7 @@ public class ClientAccessTests
 
         // A physicist signing in afterwards on the same window gets everything but Admin.
         main.LogoutCommand.Execute(null);
-        new UserManager().AddUser(new User { Username = "phys", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "phys-pass");
+        UserManager.AddUser(new User { Username = "phys", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "phys-pass");
         main.LoginCommand.Execute(new[] { "phys", "phys-pass" });
         home = Assert.IsType<HomeViewModel>(main.CurrentPage);
         Assert.True(main.CanUsePhysicistApplications);
@@ -394,7 +388,7 @@ public class ClientAccessTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        new UserManager().AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
+        UserManager.AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
         var main = NewMain();
         var window = new MainWindow { DataContext = main, Width = 1800, Height = 1100 };
         window.Show();
@@ -456,7 +450,7 @@ public class AdminPageTests
     {
         using var db = TestDatabase.Create();
         db.AddSiteAndUnit();
-        new UserManager().AddUser(new User { Username = "jdoe", FirstName = "Jane", AccessLevel = 1 }, "first-pass");
+        UserManager.AddUser(new User { Username = "jdoe", FirstName = "Jane", AccessLevel = 1 }, "first-pass");
         SignInAsAdmin(db);
 
         var admin = new AdminViewModel();
@@ -505,7 +499,7 @@ public class AdminPageTests
         editor.ConfirmPassword = "first-pass";
         editor.AccessLevelName = "Administrator";
         try { editor.SaveCommand.Execute(null); } catch (Exception) { }
-        var saved = new UserManager().GetUsers().Single(u => u.Username == "jdoe");
+        var saved = UserManager.GetUsers().Single(u => u.Username == "jdoe");
         Assert.True(saved.IsAdministrator);
         Assert.True(saved.PasswordResetRequired);   // asked to choose their own password
 
@@ -513,12 +507,12 @@ public class AdminPageTests
         Assert.False(edit.IsNew);
         Assert.Equal("Administrator", edit.AccessLevelName);
         try { edit.SaveCommand.Execute(null); } catch (Exception) { }
-        Assert.Equal("Physicist", new UserManager().GetUser(saved.UserId)!.Role);
+        Assert.Equal("Physicist", UserManager.GetUser(saved.UserId)!.Role);
 
         var reset = new SetPasswordViewModel(new DialogManager(), saved) { Password = "temp-pass", ConfirmPassword = "temp-pass" };
         try { reset.SaveCommand.Execute(null); } catch (Exception) { }
         Assert.True(reset.Saved);
-        Assert.NotNull(new UserManager().Authenticate("jdoe", "temp-pass"));
+        Assert.NotNull(UserManager.Authenticate("jdoe", "temp-pass"));
     }
 }
 
@@ -738,7 +732,7 @@ public class AccountPageViewTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        new UserManager().AddUser(new User { Username = "tech", FirstName = "Tech", AccessLevel = 1 }, "tech-pass");
+        UserManager.AddUser(new User { Username = "tech", FirstName = "Tech", AccessLevel = 1 }, "tech-pass");
         HomeViewModel? homeVm = null;
         PageFactory? factory = null;
         factory = new PageFactory(name => name switch
@@ -805,8 +799,7 @@ public class PasswordHashingTests
         Assert.True(PasswordHasher.DefaultIterations >= 600_000);
 
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        users.AddUser(new User { Username = "jdoe", FirstName = "Jane", AccessLevel = 1 }, "first-pass");
+        UserManager.AddUser(new User { Username = "jdoe", FirstName = "Jane", AccessLevel = 1 }, "first-pass");
         var weak = db.StoredPassword("jdoe")!;
         Assert.Contains("$1000$", weak);
 
@@ -815,7 +808,7 @@ public class PasswordHashingTests
         {
             PasswordHasher.Iterations = 2_000;                   // as if the app raised its work factor
             Assert.True(PasswordHasher.NeedsRehash(weak));
-            Assert.NotNull(users.Authenticate("jdoe", "first-pass"));
+            Assert.NotNull(UserManager.Authenticate("jdoe", "first-pass"));
             var upgraded = db.StoredPassword("jdoe")!;
             Assert.Contains("$2000$", upgraded);
             Assert.True(PasswordHasher.Verify("first-pass", upgraded));
@@ -830,14 +823,13 @@ public class PasswordHashingTests
     public void Every_way_of_setting_a_password_stores_a_hash()
     {
         using var db = TestDatabase.Create();
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = "jdoe", FirstName = "Jane", AccessLevel = 1 }, "first-pass");
+        var id = UserManager.AddUser(new User { Username = "jdoe", FirstName = "Jane", AccessLevel = 1 }, "first-pass");
         Assert.True(PasswordHasher.Verify("first-pass", db.StoredPassword("jdoe")));
 
-        users.SetPassword(id, "temp-pass", requireChange: true);
+        UserManager.SetPassword(id, "temp-pass", requireChange: true);
         Assert.True(PasswordHasher.Verify("temp-pass", db.StoredPassword("jdoe")));
 
-        users.ChangePassword(id, "temp-pass", "own-pass");
+        UserManager.ChangePassword(id, "temp-pass", "own-pass");
         Assert.True(PasswordHasher.Verify("own-pass", db.StoredPassword("jdoe")));
         Assert.False(PasswordHasher.Verify("temp-pass", db.StoredPassword("jdoe")));
     }
@@ -931,8 +923,8 @@ public class ForcedPasswordChangeTests
         Assert.Null(login.NewPassword);
         Assert.Null(GlobalConfig.currentUser);
         Assert.True(PasswordHasher.Verify("Admin", db.StoredPassword("Admin")));
-        Assert.True(new UserManager().GetUsers().Single(u => u.Username == "Admin").PasswordResetRequired);
-        Assert.Null(new UserManager().GetUsers().Single(u => u.Username == "Admin").LastLogin);
+        Assert.True(UserManager.GetUsers().Single(u => u.Username == "Admin").PasswordResetRequired);
+        Assert.Null(UserManager.GetUsers().Single(u => u.Username == "Admin").LastLogin);
     }
 
     [AvaloniaFact]
@@ -940,15 +932,14 @@ public class ForcedPasswordChangeTests
     {
         using var db = TestDatabase.Create();
         UserAuthentication.Logout();
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = "tech", FirstName = "Tech", AccessLevel = 1 }, "tech-pass");
+        var id = UserManager.AddUser(new User { Username = "tech", FirstName = "Tech", AccessLevel = 1 }, "tech-pass");
         var main = NewMain();
 
         SignIn(main, "tech", "tech-pass");                    // no flag: straight in
         Assert.IsType<HomeViewModel>(main.CurrentPage);
         main.LogoutCommand.Execute(null);
 
-        users.SetPassword(id, "temp-pass", requireChange: true);
+        UserManager.SetPassword(id, "temp-pass", requireChange: true);
         SignIn(main, "tech", "tech-pass");                    // the old password is gone
         Assert.False(main.IsSignedIn);
         Assert.False(Assert.IsType<LoginViewModel>(main.CurrentPage).IsPasswordChangeRequired);
@@ -961,6 +952,6 @@ public class ForcedPasswordChangeTests
         main.LoginCommand.Execute(login.LoginParameters);
         Assert.IsType<HomeViewModel>(main.CurrentPage);
         Assert.False(main.IsAdministrator);
-        Assert.False(users.GetUser(id)!.PasswordResetRequired);
+        Assert.False(UserManager.GetUser(id)!.PasswordResetRequired);
     }
 }

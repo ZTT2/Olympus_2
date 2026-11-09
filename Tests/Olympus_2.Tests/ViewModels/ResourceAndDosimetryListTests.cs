@@ -12,9 +12,8 @@ public class ResourceAndDosimetryListTests
 {
     private static void SeedResources()
     {
-        var manager = new ReferenceDataManager();
-        manager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Siemens", Model = "Ysio Max", UnitType = Modalities.XRayRoom });
-        manager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "NCRP Report", Title = "NCRP 147", Url = "https://ncrponline.org" });
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Siemens", Model = "Ysio Max", UnitType = Modalities.XRayRoom });
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "NCRP Report", Title = "NCRP 147", Url = "https://ncrponline.org" });
     }
 
     [AvaloniaFact]

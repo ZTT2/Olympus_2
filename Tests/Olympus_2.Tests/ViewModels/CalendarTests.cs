@@ -17,9 +17,8 @@ public class CalendarTests
 
     private static User AddAccount(string username, int level)
     {
-        var users = new UserManager();
-        var id = users.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
-        return users.GetUser(id)!;
+        var id = UserManager.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
+        return UserManager.GetUser(id)!;
     }
 
     private static CalendarTask NewTask(User assignee, DateTime start, DateTime end, string name = "Check linac output") => new()

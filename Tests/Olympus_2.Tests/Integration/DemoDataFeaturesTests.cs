@@ -10,32 +10,65 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>Demonstration Data for the features added after the first version, and their removal.</summary>
-public class DemoDataFeaturesTests
+public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDemoData>
 {
-    public DemoDataFeaturesTests() => TestEnvironment.UseInvariantNumbers();
+    /// <summary>
+    /// A database with the demonstration data added once, for the two tests that only read it. The test that removes
+    /// the data keeps its own database.
+    /// </summary>
+    public sealed class AddedDemoData : IDisposable
+    {
+        private readonly TestDatabase _db;
+        private readonly DemoDataResult _result;
+
+        public AddedDemoData()
+        {
+            TestEnvironment.UseInvariantNumbers();
+            _db = TestDatabase.Create();
+            _result = AddSignedIn(_db);
+            GlobalConfig.currentUser = null;
+        }
+
+        /// <summary>Points the current database back at the shared one (another class may have switched it) and signs in as Admin.</summary>
+        public DemoDataResult Use()
+        {
+            GlobalConfig.dbLocation_test = _db.Path;
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+            return _result;
+        }
+
+        public void Dispose() => _db.Dispose();
+    }
+
+    private readonly AddedDemoData _demo;
+
+    public DemoDataFeaturesTests(AddedDemoData demo)
+    {
+        _demo = demo;
+        TestEnvironment.UseInvariantNumbers();
+    }
 
     private static readonly DateTime Today = new(2026, 11, 6);
 
     private static DemoDataResult AddSignedIn(TestDatabase db)
     {
         db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         TestingTestData.AddSite(DemoDataService.MainSite);
         TestingTestData.AddSite(DemoDataService.SecondSite);
         return DemoDataService.Add(Today);
     }
 
-    private static Units Unit(string serial) => new EquipmentManager().GetUnits().First(u => u.SerialNumber == serial);
+    private static Units Unit(string serial) => EquipmentManager.GetUnits().First(u => u.SerialNumber == serial);
 
     private static int Count(string sql) => Db.Query(sql, r => r.Int(0) ?? 0).Single();
 
     [Fact]
     public void Demo_add_fills_equipment_signatures_follow_ups_due_dates_qc_dosimetry_contacts_and_calendar()
     {
-        using var db = TestDatabase.Create();
         try
         {
-            var result = AddSignedIn(db);
+            var result = _demo.Use();
             var extras = Assert.IsType<DemoDataExtras>(result.Extras);
             Assert.Contains("Also added", result.Message);
 
@@ -47,7 +80,7 @@ public class DemoDataFeaturesTests
             Assert.Contains(instruments, i => i.IsRetired);
             Assert.Contains(instruments, i => i.IsCheckSource && i.Nuclide == "Cs-137");
 
-            var demoUnits = new EquipmentManager().GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+            var demoUnits = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
             var sessions = demoUnits.SelectMany(u => TestManager.GetSessions(u.id!.Value)).Select(s => TestManager.GetSession(s.Id!.Value)!).ToList();
             Assert.All(sessions, s => Assert.NotEmpty(s.Instruments));
             Assert.All(sessions, s => Assert.Null(InstrumentManager.CalibrationProblem(s.Instruments, s.TestDate)));
@@ -106,18 +139,16 @@ public class DemoDataFeaturesTests
     [Fact]
     public void Demo_add_creates_calculated_shielding_designs_and_verifications()
     {
-        using var db = TestDatabase.Create();
         try
         {
-            var result = AddSignedIn(db);
+            var result = _demo.Use();
             Assert.Equal(3, result.Extras!.ShieldingDesigns);
             Assert.Equal(2, result.Extras.Verifications);
 
-            var manager = new ShieldingManager();
             foreach (var serial in new[] { DemoDataService.RadRoomUnit, DemoDataService.CtRoomUnit, DemoDataService.NmRoomUnit })
             {
-                var summary = Assert.Single(manager.GetDesignsForUnit(Unit(serial).id));
-                var design = manager.GetDesign(summary.DesignID)!;
+                var summary = Assert.Single(ShieldingManager.GetDesignsForUnit(Unit(serial).id));
+                var design = ShieldingManager.GetDesign(summary.DesignID)!;
                 Assert.False(FloorplanModel.FromJson(design.FloorplanData).IsEmpty);
                 Assert.NotEmpty(design.Barriers);
                 Assert.All(design.Barriers, b => Assert.True(b.RequiredThickness is not null, $"{serial} {b.Name}: {b.Notes}"));
@@ -146,6 +177,7 @@ public class DemoDataFeaturesTests
     }
 
     [Fact]
+    // Over 3 s: it adds the demonstration data, removes it and adds it again, so it needs a database of its own.
     public void Demo_remove_deletes_every_record_of_the_newer_features()
     {
         using var db = TestDatabase.Create();

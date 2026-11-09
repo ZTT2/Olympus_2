@@ -64,7 +64,7 @@ flowchart LR
 
 ## 2. Architectural style and layers
 
-A **layered MVVM monolith** in one project (`Olympus_2.csproj`) plus one test project.
+A **layered MVVM monolith** in one desktop project (`Olympus_2.csproj`), with four more projects in `Olympus_2.sln`: its test project (`Olympus_2.Tests`), the sync service (`Olympus.SyncService`) and its tests (`Olympus.SyncService.Tests`), and the shared `Olympus.Sync.Contracts` library (D41, D43). The layers below describe the desktop project.
 
 ```mermaid
 flowchart TB
@@ -87,18 +87,19 @@ flowchart TB
 | **Services** (`Services/`) | Cross-cutting and platform work: PDF/PNG/CSV export, images, files, logging, crash handling, backups, theme, scale, shielding constants, meter import. | Models, Data, Avalonia/QuestPDF/LiveCharts. | Hold page state. |
 | **Data** (`Data/`) | `Db` helper, `DatabaseSchema` (creation/migration), `GlobalConfig` (paths, signed-in account), static lookup tables (modalities, NCRP tables, options). | SQLite; Models only so `DatabaseSchema` can call each manager's `CreateTables`. | Hold business rules. |
 
-### 2.2 Measured dependencies (7 Nov 2026)
+### 2.2 Measured dependencies (9 Nov 2026)
 
-From `using` directives per folder:
+From `using` directives per folder of the desktop project (tracked `.cs` and `.axaml` files, tests excluded):
 
 | From | Uses |
 |---|---|
-| Data (10 files, ~1 k lines) | Sqlite; Models (schema calls each module's `CreateTables`); Services (`LogService` in `DatabaseSchema`). |
-| Models (43 files, ~7.2 k lines) | Data (19 files), Sqlite (15), Audit (6). Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps); `GlobalSearch`, `TestSchedule` use `ExportService` (unit labels). |
-| Services (19 files, ~4.4 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts. |
-| ViewModels (31 files, ~10.8 k lines) | Toolkit, Models, ShadUI, Services, Data. `Microsoft.Data.Sqlite` in 13 files, almost all only to catch `SqliteException`; `AdminViewModels` also opens a connection (§12). Views in 8 files, for `Dialog.Register<View, ViewModel>()`. |
-| Views (80 files, ~8.5 k lines) | ViewModels, Avalonia; Services in `MainWindow` and `DocumentViewerView` (scale, document rendering). |
-| Controls (3 files, ~2.3 k lines) | Models (floorplan), Services (palette/rendering helpers). |
+| Data (16 files, ~1.7 k lines) | Sqlite; Models (schema calls each module's `CreateTables`); Services (`LogService` in `DatabaseSchema`). |
+| Models (91 files, ~17.9 k lines) | Data (28 files), Sqlite (21), Audit (15). Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps); `GlobalSearch`, `TestSchedule` use `ExportService` (unit labels). |
+| Services (50 files, ~10.4 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts. |
+| ViewModels (85 files, ~19.1 k lines) | Toolkit, Models, ShadUI, Services, Data. `Microsoft.Data.Sqlite` in 7 files, only to catch `SqliteException`; none opens a connection. Views in 13 files, for `Dialog.Register<View, ViewModel>()`. |
+| Views (100 files, ~11.8 k lines) | ViewModels, Avalonia; Services in `MainWindow` and `DocumentViewerView` (scale, document rendering). |
+| Controls (23 files, ~5.4 k lines) | Models (floorplan), Services (palette/rendering helpers). |
+| `Olympus.Sync.Contracts`, `Olympus.SyncService` | Contracts: no Avalonia, no database package, referenced by the app and the service. Service: Contracts and `Microsoft.Data.Sqlite`; the app does not reference it (D43). |
 
 Nothing in Models, Services or Data depends on ViewModels or Views.
 
@@ -136,11 +137,14 @@ Vertical slices across the layers. Each module's manager owns its tables.
   `HomeViewModel`, `ResourceViewModel` and `DialogManager` are singletons; every other page view model
   is transient (rebuilt on each navigation). A `Func<ApplicationPageNames, PageViewModel>` wrapped by
   `PageFactory` creates pages.
-* **Everything else is static or created with `new`.** Most managers and all services are static
-  classes (`TestManager`, `InstrumentManager`, `AuditTrail`, `BackupService` …); the older managers
-  are instance classes with no state (`new EquipmentManager()`, `UserManager`, `ReferenceDataManager`,
-  `ShieldingManager`, `ClientAccess`, `UnitReportManager`). Either way they read the connection
+* **Everything else is static or created with `new`.** Managers and services are static, stateless
+  classes (`EquipmentManager`, `UserManager`, `TestManager`, `InstrumentManager`, `AuditTrail`,
+  `BackupService` …), called by class name (`EquipmentManager.GetSites()`); the two test suite
+  managers (`SuiteManager`, `ReleaseManager`) are instance classes. Either way they read the connection
   string and the signed-in account from `GlobalConfig`.
+* **Child view models** (a unit tab, the shielding design editor's `MethodInputs` and `DrawingImport`) hold
+  no reference to their parent: values and small delegates come in through the constructor, changes leave
+  through an event or a return value (D52). Each has its own `Loading`.
 * **Dialogs** are created by the page view model, registered with the page's ShadUI `DialogManager`
   (`Dialog.Register<XView, XViewModel>()`) and return results through a `Result` property and a
   success callback.
@@ -148,13 +152,20 @@ Vertical slices across the layers. Each module's manager owns its tables.
 ### 4.2 Start-up (`App.OnFrameworkInitializationCompleted`)
 
 1. Build the DI container.
-2. Desktop only: `LogService.Start()`, `CrashHandler.Install()`.
+2. `Loader.RunHeavyInline` is set to true only without a desktop lifetime (the password check runs on the
+   pool in the app, inline in tests). Desktop only: `LogService.Start()`, `CrashHandler.Install()`.
 3. `GlobalConfig.EnsureFolders()` → `DatabaseSchema.EnsureCreated()` (tables, migrations, WAL,
-   `quick_check`, default administrator, calendar tables, `SyncStore.EnsureSchema`). Failures are
+   default administrator, calendar tables, `SyncStore.EnsureSchema`, the hot-path indexes). Failures are
    logged and the app still opens, so a backup can be restored.
-4. Desktop only: `BackupService.RunScheduledBackup` now, `RunExitBackup` on exit.
+4. Desktop only: `RunExitBackup` is hooked to the exit event.
 5. `TestProtocolService.EnsureFiles()` writes missing or outdated protocol JSON.
 6. `ThemeService.Apply`, then the `MainWindow` with `MainViewModel`.
+7. Desktop only: `StartupTasks.RunDeferred` is posted at background priority and runs on the thread pool
+   after the window is up: integrity check, scheduled backup, then the asset backup (§6.6, D51).
+
+`LogService.Time` scopes write `Start-up: schema`, `Start-up: test protocols`, `Start-up: theme` and
+`Start-up: window` lines (and `Start-up: integrity check`, `Start-up: scheduled backup`); `HomeViewModel`
+writes an `Open page <page>` line for each page it opens (§6.5).
 
 ### 4.3 Navigation
 
@@ -187,10 +198,15 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
 
 * **Hand-written SQL, no ORM.** Every statement goes through `Data/Db.cs`: `Open()` (applies
   `busy_timeout` 5 s), `Execute` / `Query<T>` / `ScalarLong` with `("$name", value)` parameters and
-  transaction overloads, null-safe reader extensions.
+  transaction overloads, null-safe reader extensions. Every connection comes from `Db.Open()`; the only
+  other `new SqliteConnection(` is in `BackupService` (other database files) and `SuiteSeeder`
+  (`DebtRatchetTests` enforces it). `Db.CountRows(table)` counts a table (the name is checked against the
+  database's own table list); `Db.TryCountRows` returns false instead of throwing, for a screen that shows a count.
+  Three managers (`ReferenceDataManager`, `ShieldingManager`, `UserManager`) have a private method named `Db`
+  and call `Olympus_2.Data.Db.Open()` in full.
 * **Managers own their SQL and tables.** A manager's public methods are the only way to read or write
   its tables. Multi-row changes run in one transaction that also writes the audit entries.
-* **Value conventions:** dates as ISO-8601 text; booleans as 0/1; free-form structures as JSON text
+* **Value conventions:** dates as ISO-8601 text (stored days through `IsoDate.ToIsoDay` / `ParseIsoDay`); booleans as 0/1; free-form structures as JSON text
   (`ReferenceUnitModels.Data`, `ShieldingDesigns.FloorplanData`, `TestResults.InputData`,
   `DoseReports.InputsJson`/`ResultsJson`).
 
@@ -198,7 +214,10 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
 
 * `DatabaseSchema.EnsureCreated()` runs at every start-up: creates core tables (`Sites`, `Units`,
   `Users`), then calls each module's `CreateTables`; then data migrations (link units to reference
-  models, hash old passwords).
+  models, hash old passwords). After `SyncStore.EnsureSchema` it creates the two hot-path indexes
+  (`HotPathIndexesSql`: a unit's reports and the calendar's start time). There is no schema version: the
+  check that would skip `EnsureCreated` on an up-to-date database was measured (5–6 ms) and not built, and
+  `PRAGMA user_version` belongs to the sync schema (D51).
 * The suite tables, the `TestSessions` stamp columns and the seed are the **last** step of
   `EnsureCreated(bool includeSuites)` (`SuiteSeeder.Run`); `includeSuites` defaults to `false` until
   Step 5 (D35).
@@ -211,8 +230,8 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
   verifications, and drops it from dose reports; `DeleteSite`, `DeleteUnit` and `DeleteUser` each run in one
   transaction (files are deleted after the commit). A unit with signed test sessions or signed shielding
   verifications, a design with a signed verification, a site with units or dose reports, an account with
-  calendar tasks, a reference model with linked units and a used instrument can't be deleted (D31).
-* **Sync identifiers (D36).** `SyncStore.EnsureSchema` is the last step of `EnsureCreated` (and runs again
+  calendar tasks, a reference model with linked units and a used instrument can't be deleted (D42).
+* **Sync identifiers (D41).** `SyncStore.EnsureSchema` is the last step of `EnsureCreated` (and runs again
   when the suite tables are created). For each table that `Olympus.Sync.Contracts.SyncSchema` lists as a
   record (24 tables; `ImageSeries` and `ImageAnnotations` already had one) it adds the nullable column `Uid`,
   fills it (computed for seeded rows, random for the rest), creates `UX_<Table>_Uid` and the trigger
@@ -222,7 +241,8 @@ The data folder is per platform (`%APPDATA%\Olympus\Olympus2` etc.) and can be r
   (`SyncUid.Deterministic`). Later stages replace the fill trigger with the change-tracking triggers.
 * The default `Admin` is seeded only into an empty `Users` table of a database that has not joined a sync
   server; an `Admin` renamed on purpose is not recreated.
-* SQLite runs in **WAL** mode; a `PRAGMA quick_check` failure at start-up is logged, not fatal.
+* SQLite runs in **WAL** mode. `EnsureCreated` does not check integrity: `CheckIntegrity()` (`PRAGMA quick_check`)
+  runs after the window is shown (§6.6); a failure is logged, not fatal.
 
 ### 5.4 Snapshots instead of references
 
@@ -257,7 +277,7 @@ verification's first save are staged in `Verifications/_staging/<editor session>
 * **Themes** are JSON files in `Themes/`.
 * The **practice brand** is in the database (table `PracticeBrand`), not a JSON setting, because it is shared,
   administrator-only, audited and must travel with backups. Its logo is `Assets/Practice/logo-<timestamp>.png`.
-* **Formulas** are text in the test definition (Typst subset, `{path}` references), parsed, validated, evaluated and typeset by pure code in `Models/Testing/Formulas/`; the guide is `docs/formula-language.md` (D31).
+* **Formulas** are text in the test definition (Typst subset, `{path}` references), parsed, validated, evaluated and typeset by pure code in `Models/Testing/Formulas/`; the guide is `docs/formula-language.md` (D46).
 
 ---
 
@@ -281,19 +301,15 @@ accounts runs with nobody signed in.
 ### 6.2 Audit trail
 
 `AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a
-change and its audit entry commit together. Covered:
-sites, units, accounts (creation, update and deletion), reference models, resources, shielding designs,
-instruments, calendar tasks, test sessions and results (including signing and amendments), shielding
-verifications (including signing and amendments), site contacts, QC, follow-ups and dose reports (without
-patient names or MRNs). Audit text names records by label (serial number, site name, title, user name),
+change and its audit entry commit together. Covered (the entity names passed to those calls on 9 Nov 2026):
+`Site`, `SiteContact`, `Unit`, `User` (creation, update and deletion), `ReferenceModel`, `Resource`,
+`ShieldingDesign`, `TestInstrument`, `CalendarTask`, `TestSession` and `TestResult` (including signing and
+amendments), `ShieldingVerification` (including signing and amendments), `QcCheck` and `QcRecord`,
+`TestIssue` (follow-ups), `DoseReport` (without patient names or MRNs), `ImageSeries`, `PracticeBrand`,
+`AssetBackup` (each backup run), and the suite entities `TestSuiteVersion`, `Release`, `PracticeDefaultRelease`
+and `UserReleasePin`. Audit text names records by label (serial number, site name, title, user name),
 never by local row ID: IDs differ between installations. The `EntityID` column still holds the row ID, so
 a record's history can be found. New regulated data must be audited.
-change and its audit entry commit together. Covered (by the `AuditTrail` calls present on 7 Nov 2026):
-unit edits and deletions, account updates, test sessions and results (including signing and
-amendments), shielding verifications (including signing and amendments), site contacts, QC, follow-ups
-dose reports (without patient names or MRNs) and the practice brand. Not
-covered: sites, unit and account creation, account deletion, reference models, resources, shielding
-designs, instruments, calendar tasks. New regulated data must be audited.
 
 ### 6.3 Transactions
 
@@ -305,28 +321,44 @@ entries atomically). Services and view models never manage transactions.
 
 * Managers throw (`ArgumentException`, `InvalidOperationException`, `UnauthorizedAccessException`,
   `SqliteException`).
-* View models catch expected exceptions around commands and show a validation message or toast.
+* **View models have one error path (D49), in `ViewModels/ViewModelBase.cs`, `LoadState.cs` and `UserMessages.cs`.**
+  A read goes through `Loading.Run(what, read, apply)` (`LoadState`): a failed load keeps what was shown,
+  logs, and sets `Loading.Error`, which `LoadErrorBanner` (`Controls/`) shows with a Retry button. A list that
+  belongs to a selection remembers the key it was loaded for, clears when the key changes and calls
+  `Loading.Forget` when nothing is selected. A write goes through `Try` / `Attempt` (`TryAsync` /
+  `AttemptAsync` for awaited work), which log and return the sentence to show (`Attempt`) or toast it (`Try`).
+  `UserMessages.For` turns an exception into that sentence: the message of our own exceptions (access
+  refused, an invalid value, a broken rule), "The database is busy…" when `DbErrors.IsBusy`, otherwise the
+  caller's fallback. Toasts go through `NotifyUser` (a page overrides `Toasts`; a child view model overrides
+  `NotifyUser` to hand its toasts to the page). A few `catch (Exception` remain where a command does its own
+  recovery (§12).
 * `CrashHandler` catches anything unhandled (UI thread, tasks, process), logs it, saves the open test
   session as a draft and shows a message; more than five UI errors in ten seconds lets the app close.
 
 ### 6.5 Logging
 
 `LogService` writes daily files (`Logs/olympus-yyyy-MM-dd.log`, 14 days) and copies everything written
-to the console; code logs with `Console.WriteLine("[Olympus] …")` or `LogService.Info/Warn/Error`.
+to the console; code logs with `LogService.Info/Warn/Error` (which write to the log file only, not the
+console) and times a block with `using (LogService.Time("name"))`, which logs `name: N ms` (start-up steps and
+each opened page). Three files still write to the console (`TestProtocolService`, `TestSession`,
+`TestSessionEditorViewModel`, until the test suites work); `DebtRatchetTests` stops any other.
 Desktop lifetime only.
 
 ### 6.6 Backups and integrity
 
-`BackupService` uses SQLite online backup: automatic at start-up when due and on exit if the database
-changed, manual from Admin › Backups, pruned to a count (manual backups are kept). Restore validates
-the file (integrity check + core tables), takes a safety copy, upgrades the schema and signs everyone
-out (`DatabaseRestored`). Each backup also writes `<backup> assets.zip` beside it with the asset folders in
+`BackupService` uses SQLite online backup: automatic when due (after the window is shown, `StartupTasks.RunDeferred`,
+D51) and on exit if the database changed, manual from Admin › Backups, pruned to a count (manual backups are kept).
+`BackupService.Serialised` makes backups, restore, the integrity check and the exit backup take turns. Restore validates
+the file (integrity check + core tables), takes a safety copy, upgrades the schema, clears a recorded integrity
+problem and signs everyone out (`DatabaseRestored`).
+The start-up integrity check (`DatabaseSchema.CheckIntegrity`, `PRAGMA quick_check`) also runs in `RunDeferred`;
+its first finding is kept in `StartupTasks.IntegrityProblem` and shown as a warning on Admin › Backups. Each backup also writes `<backup> assets.zip` beside it with the asset folders in
 `BackupService.IncludedAssetFolders` (shielding verification photos; staging folders excluded); pruning removes
 it with its backup and restore extracts it into `Assets` (replacing same-named files, deleting nothing; D27).
 
 The rest of the asset folder (photos, attached reports, image series) is covered by the **asset backup**
 (`AssetBackupService`, D30): Admin › Backups › *Back up assets now*, or after each automatic backup when
-ticked. It copies new and changed files (size + modified time) into `<chosen folder>/Olympus Assets`
+ticked (at start-up that run is a system task: no account is signed in, so it skips the edit-access check). It copies new and changed files (size + modified time) into `<chosen folder>/Olympus Assets`
 through `.partial` files, never deletes at the destination, skips `Images/.staging`, runs on the thread
 pool with progress, is audited (entity `AssetBackup`) and logged, and records `LastAssetBackup` only when
 every file was copied. After the exit backup it gets at most 60 s; the next run copies the rest.
@@ -340,9 +372,14 @@ every file was copied. After the exit backup it gets at most 60 s; the next run 
 
 ### 6.8 Threading
 
-Database calls are **synchronous on the UI thread**; the data set is small enough that this has been
-acceptable. `Task.Run` / `Dispatcher.UIThread` appear in about a dozen places (document rendering,
-deferred scrolling, crash handling, some loading). Avalonia objects (bitmaps, charts, floorplan
+Page reads run **inline on the calling thread** by decision (D48): `LoadState.Run` and `Loader.Read` can move a
+read to the thread pool (`Loader.RunInline = false`, and a superseded read is dropped), but the app leaves
+them inline, because every page opened in 13–55 ms on 3,000 units and 30,000 test sessions. What leaves the UI
+thread: the sign-in password check (`Loader.Heavy`; `UserAuthentication.CheckPassword` runs on the pool, then
+`CompleteSignIn` on the UI thread, with `LoginViewModel.IsCheckingPassword` disabling the button meanwhile) and
+the start-up work that grows with the database (D51, §6.6). Writes, `TestProtocolService` calls and anything that
+creates Avalonia objects stay on the calling thread. `Task.Run` / `Dispatcher.UIThread` appear in about a dozen
+other places (document rendering, deferred scrolling, crash handling). Avalonia objects (bitmaps, charts, floorplan
 rendering) must be created on the UI thread; `ShieldingReportService.CreateData` renders the
 floorplan there before PDF generation.
 
@@ -394,6 +431,14 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 * **Compiled bindings everywhere** (`x:DataType`). Known traps are in CODEBASE.md §14.3.
 * **ShadUI** for cards, dialogs, toasts and the sidebar; **Lucide** icons; **TreeDataGrid** for grids
   (column lambdas are expression trees); **LiveCharts** via `ChartStyle`.
+* **Load errors:** a page's view puts `LoadErrorBanner` (`Controls/`, bound to the view model's `Loading`) above
+  its content; the gap below it is inside the control, so it takes no room while hidden. A child view model's
+  banner goes in the tab or panel that shows its load.
+* **Shared helpers:** `GridColumns.WithReadOnlyText` (a read-only, resizable, sortable text column for flat and
+  hierarchical grid sources); `BulkObservableCollection<T>.ReplaceAll` (swap a list's content with one change
+  notification); `PhotoLoader` (`Services/`; a stored photo decoded to a limited width, with a small cache of the
+  most recent bitmaps); `WeakThemeSubscription<T>` (a view model whose brushes must follow a theme change
+  re-raises them through it, without being kept alive by the static `ThemeService.Changed`).
 * **Styling** from `Styles/Theme.axaml` resources and `Styles/Controls.axaml` classes; JSON themes;
   `UiScaleService` scales the whole UI to the screen.
 * **Reports**: QuestPDF documents built in services from plain data records (`TestReportData`,
@@ -405,19 +450,31 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 
 * One xUnit v3 project, `Tests/Olympus_2.Tests`, folders mirror concerns: `Calculation`, `Floorplan`,
   `Integration` (real SQLite), `Services`, `ViewModels`, `Views`.
-* **Real database, no mocks**: `TestDatabase.Create()` builds a fresh, fully migrated file in a temp
-  data folder (`OLYMPUS_DATA_DIR`), so tests exercise the real SQL and migrations.
+* **Real database, no mocks**: `TestDatabase.Create()` gives a fresh, fully migrated file in a temp
+  data folder (`OLYMPUS_DATA_DIR`), so tests exercise the real SQL and migrations. It copies a **template** database
+  built once per run; `Create(includeSuites: true)` still builds (and seeds the suites) per test.
+  `TestDatabase.RenameTable(from, to)` makes a page's read fail and work again.
 * **Headless Avalonia** (`[AvaloniaFact]`) runs view models and renders views without a window.
-* **Serial execution** because of global state (§6.7).
+* **Serial execution** because of global state (§6.7). The run order is random, so every test ends signed
+  out (`SignedOutAfterEachTestAttribute`).
 * `PageOpeningTests` constructs every sidebar page signed in as Admin, catching runtime-only binding and
-  TreeDataGrid errors. New pages must be added to it.
+  TreeDataGrid errors. New pages must be added to it. Each page and tab also has load-failure tests
+  (`*LoadFailureTests`, `*ListTests`): break the read with `RenameTable`, check the rows are kept and
+  `Loading.HasError` is set, restore the table, retry.
+* `StressData` fills a database with a practice-sized data set (300 sites, 3,000 units, 30,000 test sessions);
+  `PagePerfTests` time every page on it. They are explicit (`-explicit only`, CODEBASE.md §13.1); the default
+  run skips them.
+* `DebtRatchetTests` (lists in `DebtAllowLists/`) fail when a file starts doing what a list records as debt (D50);
+  a raw `SqliteConnection` outside `Db.Open` is a plain rule with no list.
 * Bar for every change: 0 build warnings, all tests passing.
 
 ---
 
 ## 10. Build, platforms and deployment
 
-* .NET 10 (`net10.0`), nullable reference types, zero-warning builds.
+* .NET 10 (`net10.0`), nullable reference types, zero-warning builds: `Directory.Build.props` turns warnings into
+  errors and nullable on for every project (NuGet advisory warnings excepted); package versions live in
+  `Directory.Packages.props` (D50).
 * Developed in Rider on Windows; `dotnet build` / `dotnet test` work on all three platforms.
 * `Packaging/publish.ps1` and `publish.sh` produce self-contained builds (Windows, macOS, Linux).
 * Default test protocols are embedded resources (`LogicalName = TestProtocols.<file>`).
@@ -453,7 +510,6 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D22 | DICOM is read with **fo-dicom** (MS-PL) and compressed pixel data decoded with **fo-dicom.Codecs** (native libraries for Windows, Linux and macOS). If the codecs can't load, compressed images are reported as skipped and everything else works. | A mature parser for the hard parts (Part 10, sequences, transfer syntaxes, anonymisation); writing our own reader would not decode compressed files. Shared by the DICOM import plan and the DICOM Viewer. | 2026-11-07 |
 | D23 | Nuclear medicine designs (`NmShieldingCalculator`) keep the workload on each source location (in the floorplan JSON), attenuate each location by its own nuclide's curve and solve the thickness numerically; F-18 uses TG-108's dose rate constant, other nuclides the air-kerma constant as dose (flagged, overridable); an optional 0.02 mSv-in-any-hour check for uncontrolled areas. Outside designs are recorded, not calculated (`OutsideDesign`). All return the same `BarrierResult`. | Mixed nuclides need per-source curves (the user's rule that sources add, D20); per-location data in the drawing avoids a sources table. One result type keeps the table, report and Additional column unchanged. | 2026-11-07 |
 | D24 | Shielding verifications are their own records (`ShieldingVerificationManager`, three tables created with the design tables) linked to a design and unit. They key design barriers by floorplan wall id, else barrier name, and snapshot what the design specified, the check source and the meter, and store every computed result. Signed verifications are locked and amended like test sessions (D14), and audited. Results are worst-of: point → barrier → verification; an untested barrier makes the verification Incomplete. Deleting a unit now deletes its shielding designs (and so their verifications). | Design barrier rows are replaced on every design save, so their IDs can't be referenced; a signed survey must not change when the design, inventory or reference data change later (D7). Deleting a unit used to leave its designs orphaned. | 2026-11-07 |
-
 | D25 | Check sources live in the Test Equipment inventory (`TestInstruments`, category Check source, six nullable columns: nuclide, activity, unit, reference date, maximum reading, reading unit) rather than a table of their own; one editor (`InstrumentEditorViewModel`, `ForCheckSource`) adds and edits them from the Test Equipment page and the verification screen. A verification can't be completed with a meter or check source whose calibration had expired by its date (the test-session rule, `CalibrationProblem`). The survey planner (`SurveyPlanner`) is a pure calculation used as guidance only; nothing it produces is stored. | Check sources have calibrations (certificates, leak tests), retirement and history like other equipment, and a second inventory would split them. Shared expiry rule keeps tests and verifications consistent. Planner output depends on assumptions (distances, detection limit), so storing it would suggest it is a measurement. | 2026-11-07 |
 | D26 | Failed barriers of a completed shielding verification open follow-ups in the existing `TestIssues` table: a nullable `VerificationID` column, `SessionID` 0 and TestID `verification:{id}:{barrier key}` (keeps the table's uniqueness); `Get` LEFT JOINs test sessions and verifications for the unit, so follow-ups of deleted records drop out as before. Opened by `ShieldingVerificationManager.Save` when Complete, like `TestManager.SaveSession`. The verification editor is its own dialog view model with its own `DialogManager` for nested dialogs; the floorplan's marker layer is a separate renderer (`FloorplanMarkers.cs`) drawn by `FloorplanCanvas`, not a new tool mode. | One Follow-ups page for every failure the physicist must chase; no second issue table or page. A separate editor keeps the design editor from growing further; a few canvas properties were cheaper and safer than splitting the 1.8 k-line canvas now. | 2026-11-07 |
 | D27 | Shielding verification barriers have sections — Thickness (points), Inspection, Void test — and the barrier result is the worst of its *tested* sections (`ShieldingVerificationSections`, pure); any void fails the barrier. Inspection items, voids and photos are child tables of the verification (`ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`) replaced on every save like barriers and points, so signing, amendments and audit (counts and a per-barrier result summary) are unchanged. Children that others refer to carry stable keys (`PointKey`, `VoidKey`; inspection items by barrier + item code) because row IDs change on save. Each void opens its own follow-up (`verification:{id}:void:{key}`); a barrier failing only because of voids opens no barrier follow-up. Photo files sit under `Assets/Shielding/Verifications/<id>/` with portable paths, staged until the first save, deleted when unreferenced after an unsigned save (a signed verification keeps removed photos' files), and deleted with their verification, design or unit after the transaction commits. Backups write the photos to an assets ZIP beside each database copy. The editor's sections are child view models of the barrier row. | Row IDs aren't stable across saves, and photos and follow-ups must survive them. One worst-of rule keeps reasons traceable to a section. An amendment must never destroy what an earlier signed version showed. Backups were one `.db` file; a ZIP beside it is the smallest change that puts photos in every automatic and manual backup (it duplicates photos per kept backup; an incremental asset backup, as planned for DICOM originals, can replace it). Child view models keep the 0.8 k-line editor from growing. | 2026-11-07 |
@@ -461,22 +517,28 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D29 | One baseline series per unit and scan setting: marking a new one closes the previous one (`BaselineUntil`), nothing is deleted, every change audited. | The user's choice: baseline comparisons matter and the history must stay. | 2026-11-07 |
 | D30 | The asset folder has its own incremental backup (`AssetBackupService`) to a chosen folder; it never deletes at the destination and only a run that copied every file counts as complete. Database backups stay small (database plus verification photos). | Image series make the asset folder too large to copy with every database backup; never deleting means a mistake in Olympus can't empty the backup. | 2026-11-07 |
 | D31 | Test suites are versioned JSON snapshots in the database (`TestSuites`, `TestSuiteVersions`; one suite per modality, at most one draft per suite enforced by a partial unique index). Publishing makes a version immutable, numbers it and hashes the stored definition (SHA-256). The 14 effective protocols are imported once as published version 1 (`SuiteSeeder`); after that app updates no longer change tests. Built in Step 2 (model, tables, seed); lifecycle in Step 4. | Published tests must never change under a stamped test session; the data-folder JSON files can't guarantee that. | 2026-11-08 |
-| D32 | Suite tests use a formula language (Typst-math subset, pure engine in `Models/Testing/Suites/Formulas/`, namespace `Olympus_2.Models.Testing.Suites.Formulas`, Incomplete on error, cross-test results `{test.<id>.result}` evaluated in dependency order). The legacy test methods map to formulas (`LegacyProtocolMapper`, Step 2). The engine is built in Step 3 (`FormulaLexer` → `FormulaParser` → `FormulaValidator` / `FormulaEvaluator`, `SuiteDependencyGraph`, `SuiteTestEvaluator`); it is pure, throws nothing to callers, and nothing calls it yet. A test that reads a test that is Not performed is Not performed too (E307, naming the test the physicist marked; `MarkedNotPerformed` stays false), all along the chain, so a session can be finished without marking each dependant. This is a board-approved change to spec §4.8/N5 (2026-11-08); Incomplete and Failed propagation are unchanged. A test that reads a not performed test is Not performed whatever its own readings are, so a dependant with no readings is Not performed too (E307), not Incomplete (board decision 2026-11-08); the source name travels in `FormulaError.NotPerformedSource`. A result or limit that is not finite is Incomplete (E305). Until Stage B the older editor engine in `Models/Testing/Formulas/` (D31) and this engine coexist; Stage B merges them on one AST (board decision 2026-11-08). Step 3 adds the codes `E300` (formula not validated) and `F212` (wrong kind of value) to the spec's list. | One language for results and limits that administrators can write, diff and later typeset. | 2026-11-08 |
+| D32 | Suite tests use a formula language (Typst-math subset, pure engine in `Models/Testing/Suites/Formulas/`, namespace `Olympus_2.Models.Testing.Suites.Formulas`, Incomplete on error, cross-test results `{test.<id>.result}` evaluated in dependency order). The legacy test methods map to formulas (`LegacyProtocolMapper`, Step 2). The engine is built in Step 3 (`FormulaLexer` → `FormulaParser` → `FormulaValidator` / `FormulaEvaluator`, `SuiteDependencyGraph`, `SuiteTestEvaluator`); it is pure, throws nothing to callers, and nothing calls it yet. A test that reads a test that is Not performed is Not performed too (E307, naming the test the physicist marked; `MarkedNotPerformed` stays false), all along the chain, so a session can be finished without marking each dependant. This is a board-approved change to spec §4.8/N5 (2026-11-08); Incomplete and Failed propagation are unchanged. A test that reads a not performed test is Not performed whatever its own readings are, so a dependant with no readings is Not performed too (E307), not Incomplete (board decision 2026-11-08); the source name travels in `FormulaError.NotPerformedSource`. A result or limit that is not finite is Incomplete (E305). Until Stage B the older editor engine in `Models/Testing/Formulas/` (D46) and this engine coexist; Stage B merges them on one AST (board decision 2026-11-08). Step 3 adds the codes `E300` (formula not validated) and `F212` (wrong kind of value) to the spec's list. | One language for results and limits that administrators can write, diff and later typeset. | 2026-11-08 |
 | D33 | Releases bundle one published suite version per modality plus a report-template reference; one practice default release (`AppSettings['DefaultReleaseID']`); a user can be pinned to a published release in `UserReleasePins` (deleted with the user in code, D4); test sessions are stamped with the suite version, release and override layers they ran on. Tables and stamp columns are built in Step 2, assignment in Step 5. | Reproducible results per test session; `Users` stays owned by `UserManager`. | 2026-11-08 |
 | D34 | Make and make + model overrides are delta layers (add, replace, remove, patch) stored inside the suite version, so they are versioned, published and diffed with the base. The model classes are built in Step 2; resolution and validation are Step 4. | One immutable document per version; no separate override tables to keep in step. | 2026-11-08 |
 | D36 | Check-source decay is corrected to the hour: an optional local time of day (TEXT `HH:mm`, null = not recorded) is stored in its own column next to each date (`TestInstruments.ActivityReferenceTime`, `ShieldingVerifications.SourceReferenceTime`, `SurveyTime`); the day columns, calibration checks and audit day text are unchanged. `Radionuclide.ActivityAt` converts both local times to UTC through `TimeZoneInfo.Local` before subtracting. A short-lived nuclide (T½ < 48 h) without a time only warns; no save rule. | A date-only value gave a Tc-99m source (T½ 6 h) no decay on the same day (50 % error). Separate columns keep "not recorded" different from 00:00 and leave about 10 day comparisons alone; UTC removes the 1 h error across a daylight-saving change (OLY-79, OLY-81). | 2026-11-08 |
 | D35 | The suite seed takes a before-upgrade backup first, in the desktop lifetime only (D10 kept); if the backup fails the upgrade is postponed (no suite table is created, state kept in memory). `DatabaseSchema.EnsureCreated(includeSuites)` defaults to **false** until Step 5, so start-up, restore and `createTables` seed nothing and the `App` hook is not wired; `SuiteSeeder.PrepareStartup` is the callable hook. A seed failure rolls back, stores `SuiteSeedLastError` and retries at the next start or with an administrator's Try again. A before-upgrade copy is reused only when it was taken from the same database file (the file name is in the copy's name) and the live database already has the suite tables. A local protocol file that the loader rejected, or the mapper can't import, falls back to the built-in protocol for that modality (logged, and listed in `SuiteSeedFallbacks`). | No real database may be seeded before the formula engine is proven (differential test, Step 3). | 2026-11-08 |
-| D36 | `Olympus.Sync.Contracts` (no Avalonia, no app reference, no database package) holds `PasswordHasher` (moved from `Models`; `Iterations` public, hash format unchanged), `SyncUid` and `SyncSchema`, the catalogue that classifies every table and column for sync (group, aggregate root, natural key, site path, lock rule, column kinds). Every record table (aggregate roots and stand-alone rows, 26 tables) has `Uid TEXT` (32 lowercase hex), a unique index and an after-insert fill trigger; aggregate children (15) have none. Seeded rows get a computed Uid (SHA-256 of `olympus:<Table>:<key>`) and fixed seed dates. Artifact image series are local-only through a row filter until hosting is chosen (D-7); `DoseReports` patient columns are local-only (D-1). The schema step may be followed by `SyncTriggers.Install`, which drops and recreates `sync_*` triggers: the one exception to "nothing is dropped" in §5.3. | Offline-first sync needs a stable name for each record that is the same on every installation, and one list that both the app and the server read (design OLY-19 §4, §10.6). `PracticeBrand` (OLY-50, added after the design) is a record table too. | 2026-11-08 |
-| D31 | Deleting follows one rule per entity (decided in sync Stage 1a). **Refuse** while a signed record would be destroyed or while others still need the record: a unit with signed test sessions or signed shielding verifications (board decision D-6), a design with a signed verification, a site with units or dose reports, an account that has calendar tasks assigned, created or approved. **Cascade** the rest: unit → unsigned sessions with results and instruments, follow-ups, QC checks and records, reports with their files, image series, designs, unsigned verifications, and its link in dose reports; session and verification → follow-ups (retest links cleared); site → contacts and client access; account → client access. `DeleteUnit`, `DeleteSite` and `DeleteUser` run in one transaction, with files deleted after the commit. The refusal message names the record and says why. | A signed record is the permanent record of what was measured (D14); deleting it on one installation would remove it everywhere once data is synced. An orphan row would sync with a link to a record that never arrives. A half-finished delete after a crash left a unit half deleted. | 2026-11-08 |
-| D31 | The multi-user sync service is a separate ASP.NET Core project (`Olympus.SyncService`, minimal API) with its own test project, in `Olympus_2.sln` but not referenced by the app; its master database is a generic row store behind `IRowStore` (SQLite first, ANSI-simple SQL), with opaque hashed tokens and a content-addressed blob store. It shares `PasswordHasher` and the `SyncSchema` catalogue with the app through `Olympus.Sync.Contracts` (D36). | Offline-first sync needs a server; keeping it out of the app project keeps the desktop build and UI untouched (design OLY-19 §10.1, Q-B3, Q-B4). | 2026-11-08 |
-| D32 | The practice brand is one row in table `PracticeBrand` (`PracticeBrandManager`) plus a logo file in `Assets/Practice/`, not a JSON setting; only an administrator changes it, every change is audited, and `Assets/Practice` is in the asset backup. Client PDF reports (test, visit, shielding, dose) print it as the report letterhead (`ReportLetterhead`, first-page `ShowOnce` header item), not the Olympus brand; a reprint of a signed report uses the current brand. | It is shared practice data printed on documents that go to regulators and sites: a JSON file is per machine, outside database backups, unaudited and cannot enforce access (OLY-24, OLY-33). | 2026-11-08 |
-| D33 | Dark and Light have green, amber and blue status hues (`SuccessColor`, `WarningColor`, `InfoColor`) and one restrained `AccentColor` (blue; colored themes use their `PrimaryColor`). Status colors used as text come from `*ForegroundColor` tokens (>= 4.5:1 on cards); `*Color` is for fills and borders. Replaces the "dark grayscale layout" choice of 2026-11-05 (CODEBASE.md §15). | Board decision Q1 (a) on OLY-48, from the design review (OLY-49): grayscale status removed every pass/fail and "you are here" cue. Media, document, chart and result-marker tokens keep canvases off hard-coded colors. | 2026-11-08 |
-| D31 | Typst-subset formula language with brace references; hand-written lexer/parser/evaluator/validator/typesetter in `Models/Testing/Formulas` (pure); `MathBlock` draws with Avalonia `DrawingContext` (renders through Skia) and `MathRenderer.RenderPng` serves QuestPDF; no NuGet. | Formulas must be readable as maths, checkable as they are typed and printable in reports; a hand-written pure core keeps problems as values, is fully testable and adds no dependency or licence. | 2026-11-07 |
-| D39 | A selected grid row or list item shows the accent (`AccentColor20` fill, 3 px `AccentColor` edge on the left), the same cue as the current sidebar page; hover is `PrimaryColor10`. Styled once in `Styles/Controls.axaml` through TreeDataGrid's and ShadUI's template parts; `SharedStyleTests` fail if a part is renamed. Extends D33's accent. | Grids selected in the grey Fluent accent and lists in ShadUI's `GhostColor`, which several themes make the same as the card, so the selection had two looks and vanished in some themes. | 2026-11-08 |
+| D39 | A selected grid row or list item shows the accent (`AccentColor20` fill, 3 px `AccentColor` edge on the left), the same cue as the current sidebar page; hover is `PrimaryColor10`. Styled once in `Styles/Controls.axaml` through TreeDataGrid's and ShadUI's template parts; `SharedStyleTests` fail if a part is renamed. Extends D45's accent. | Grids selected in the grey Fluent accent and lists in ShadUI's `GhostColor`, which several themes make the same as the card, so the selection had two looks and vanished in some themes. | 2026-11-08 |
 | D40 | The lists of the list pages share their keys and double-click through one attached behaviour, `Controls/ListShortcuts` (commands set in markup on the list's panel); views don't handle `DoubleTapped` or those keys in code-behind. A command reachable by a shortcut enforces its own preconditions (selection, `CanEdit`), because a button's `IsEnabled` no longer stands between the user and the command. | Three pages had their own double-click code and one had a page-level Ctrl+N; the rest had neither. One behaviour gives every list the same keys and keeps the rule for read-only accounts in the view models. | 2026-11-08 |
 | D37 | A side panel window shares the DICOM Viewer page's view model and never disposes it; the page closes the window when it is disposed or leaves the screen. | The measurements and profile must follow the pane live. The existing viewer window (`DicomViewerWindow`) disposes its view model when closed, which would break the page. | 2026-11-08 |
 | D38 | Custom window/level presets are rows of `WindowLevelPresets`, one list per account. Any signed-in account, client accounts included, writes its own rows (an exception to the client write refusal in §6.1). Not audited; deleted with the account; group B in the sync catalogue with client push. | A preset is the account's display preference, not practice data. Every query is filtered by the signed-in account, so no account reaches another's rows. `AppSettings` could not be used because the running app does not create its table. | 2026-11-08 |
-| D41 | One pure layout (`ImageTextLayout`, `Models/Imaging/`) places the image text; the canvas and the PNG renderer only draw its plan, each supplying its own text measurer. | Screen and exports had drifted because each placed text itself. | 2026-11-09 |
+| D41 | `Olympus.Sync.Contracts` (no Avalonia, no app reference, no database package) holds `PasswordHasher` (moved from `Models`; `Iterations` public, hash format unchanged), `SyncUid` and `SyncSchema`, the catalogue that classifies every table and column for sync (group, aggregate root, natural key, site path, lock rule, column kinds). Every record table (aggregate roots and stand-alone rows, 26 tables) has `Uid TEXT` (32 lowercase hex), a unique index and an after-insert fill trigger; aggregate children (15) have none. Seeded rows get a computed Uid (SHA-256 of `olympus:<Table>:<key>`) and fixed seed dates. Artifact image series are local-only through a row filter until hosting is chosen (D-7); `DoseReports` patient columns are local-only (D-1). The schema step may be followed by `SyncTriggers.Install`, which drops and recreates `sync_*` triggers: the one exception to "nothing is dropped" in §5.3. | Offline-first sync needs a stable name for each record that is the same on every installation, and one list that both the app and the server read (design OLY-19 §4, §10.6). `PracticeBrand` (OLY-50, added after the design) is a record table too. | 2026-11-08 |
+| D42 | Deleting follows one rule per entity (decided in sync Stage 1a). **Refuse** while a signed record would be destroyed or while others still need the record: a unit with signed test sessions or signed shielding verifications (board decision D-6), a design with a signed verification, a site with units or dose reports, an account that has calendar tasks assigned, created or approved. **Cascade** the rest: unit → unsigned sessions with results and instruments, follow-ups, QC checks and records, reports with their files, image series, designs, unsigned verifications, and its link in dose reports; session and verification → follow-ups (retest links cleared); site → contacts and client access; account → client access. `DeleteUnit`, `DeleteSite` and `DeleteUser` run in one transaction, with files deleted after the commit. The refusal message names the record and says why. | A signed record is the permanent record of what was measured (D14); deleting it on one installation would remove it everywhere once data is synced. An orphan row would sync with a link to a record that never arrives. A half-finished delete after a crash left a unit half deleted. | 2026-11-08 |
+| D43 | The multi-user sync service is a separate ASP.NET Core project (`Olympus.SyncService`, minimal API) with its own test project, in `Olympus_2.sln` but not referenced by the app; its master database is a generic row store behind `IRowStore` (SQLite first, ANSI-simple SQL), with opaque hashed tokens and a content-addressed blob store. It shares `PasswordHasher` and the `SyncSchema` catalogue with the app through `Olympus.Sync.Contracts` (D41). | Offline-first sync needs a server; keeping it out of the app project keeps the desktop build and UI untouched (design OLY-19 §10.1, Q-B3, Q-B4). | 2026-11-08 |
+| D44 | The practice brand is one row in table `PracticeBrand` (`PracticeBrandManager`) plus a logo file in `Assets/Practice/`, not a JSON setting; only an administrator changes it, every change is audited, and `Assets/Practice` is in the asset backup. Client PDF reports (test, visit, shielding, dose) print it as the report letterhead (`ReportLetterhead`, first-page `ShowOnce` header item), not the Olympus brand; a reprint of a signed report uses the current brand. | It is shared practice data printed on documents that go to regulators and sites: a JSON file is per machine, outside database backups, unaudited and cannot enforce access (OLY-24, OLY-33). | 2026-11-08 |
+| D45 | Dark and Light have green, amber and blue status hues (`SuccessColor`, `WarningColor`, `InfoColor`) and one restrained `AccentColor` (blue; colored themes use their `PrimaryColor`). Status colors used as text come from `*ForegroundColor` tokens (>= 4.5:1 on cards); `*Color` is for fills and borders. Replaces the "dark grayscale layout" choice of 2026-11-05 (CODEBASE.md §15). | Board decision Q1 (a) on OLY-48, from the design review (OLY-49): grayscale status removed every pass/fail and "you are here" cue. Media, document, chart and result-marker tokens keep canvases off hard-coded colors. | 2026-11-08 |
+| D46 | Typst-subset formula language with brace references; hand-written lexer/parser/evaluator/validator/typesetter in `Models/Testing/Formulas` (pure); `MathBlock` draws with Avalonia `DrawingContext` (renders through Skia) and `MathRenderer.RenderPng` serves QuestPDF; no NuGet. | Formulas must be readable as maths, checkable as they are typed and printable in reports; a hand-written pure core keeps problems as values, is fully testable and adds no dependency or licence. | 2026-11-07 |
+| D47 | Every manager outside the test suites is a static, stateless class called by class name; the six older instance managers (`EquipmentManager`, `UserManager`, `ReferenceDataManager`, `ShieldingManager`, `ClientAccess`, `UnitReportManager`) were converted. | They held no state, so `new X()` only added an allocation per call and a second style; one style also lets a script rewrite callers. | 2026-11-09 |
+| D48 | Page reads run inline on the calling thread, through `LoadState.Run` and `Loader.Read`. `Loader` can move reads to the thread pool (`RunInline = false`) and `LoadState` drops a superseded read, but the app leaves reads inline. Only the password check leaves the UI thread (`Loader.Heavy`; PBKDF2 at 600,000 iterations), and start-up work that grows with the database (D51). Writes, `TestProtocolService` calls and anything that creates Avalonia objects stay on the calling thread. | Measured, not assumed: on a database of 3,000 units and 30,000 test sessions every page opened in 13–55 ms, so moving reads would add races for no visible gain. The capability stays for the day a measurement says otherwise. | 2026-11-09 |
+| D49 | One error path. A read goes through `Loading.Run(what, read, apply)`: a failed load keeps what was shown, logs, and shows `LoadErrorBanner` with Retry; a list that belongs to a selection remembers the key it was loaded for, clears when the key changes and forgets its load (`Loading.Forget`) when nothing is selected. A write goes through `Try` / `Attempt` (`TryAsync` / `AttemptAsync` for awaited work), which log and return the sentence to show; `UserMessages.For` shows our own exceptions' messages (access refused, an invalid value, a broken rule), "The database is busy…" for a busy database, and the caller's fallback sentence otherwise. Toasts go through `NotifyUser`; nothing writes to the console (`LogService`). | A failure used to look like an empty list, or show raw database text, differently on every page. | 2026-11-09 |
+| D50 | The build treats warnings as errors and nullable is on for every project (`Directory.Build.props`); package versions live in `Directory.Packages.props`. Debt ratchet tests (`DebtRatchetTests`, lists in `DebtAllowLists/`) fail when a file starts doing something a list records as debt: a console write, a SQLite reference in a view model or view, a file over 800 lines, or more `catch (Exception` under `ViewModels/` than the recorded count. A list may only shrink. A raw `SqliteConnection` outside `Db.Open` has no list: it is a plain rule. | Local builds and CI agree, and debt that was paid cannot come back unnoticed. | 2026-11-09 |
+| D51 | Start-up work whose cost grows with the database runs after the window is shown, on the thread pool: the integrity check, the scheduled backup and, after it, the asset backup (`StartupTasks.RunDeferred`). `BackupService.Serialised` makes backups, restore, the integrity check and the exit backup take turns; a restore clears a recorded integrity problem. `DatabaseSchema.EnsureCreated` stays on the UI thread before the window. | The window appears first. A schema-version fast path for `EnsureCreated` was measured and not built: the check takes 5–6 ms on an existing database, and `PRAGMA user_version` belongs to the sync schema (`SyncStore.SchemaVersion`). | 2026-11-09 |
+| D52 | A child view model (a unit tab, the shielding design editor's method inputs and drawing import) holds no reference to its parent: values and small delegates come in through its constructor, and changes leave through an event or a return value. Each has its own `Loading` and, where it has a load, its own banner; a child shown inside a page overrides `NotifyUser` to hand its toasts to the page. The Reports and Designs unit tabs read when first shown for the selected unit. | Large view models were split without turning one tangle into two. | 2026-11-09 |
+| D53 | One pure layout (`ImageTextLayout`, `Models/Imaging/`) places the image text; the canvas and the PNG renderer only draw its plan, each supplying its own text measurer. | Screen and exports had drifted because each placed text itself. | 2026-11-09 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -489,13 +551,14 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Area | Deviation | Risk | Direction |
 |---|---|---|---|
 | Backups | Each backup's assets ZIP holds every verification photo again (phase 8, D27), so ten automatic backups keep ten copies. | Backup folder grows with photo count. | The asset backup (D30) now copies photos incrementally; drop them from the per-backup ZIP once a restore can take them from there. |
-| Data access | `AdminViewModel` opens a `SqliteConnection` directly for record counts, bypassing `Db.Open` (no busy timeout) and the manager layer. | Inconsistent; lock errors possible during a backup. | Move counts to a manager or `Db`. |
-| Theme | `FloorplanMarkerRenderer` result brushes are read once per property get (`Token`), so an open shielding verification editor keeps the old result colors after a theme change until a point changes state. | Stale colors until the point state changes (canvas redraw is fine). | Bind with `DynamicResource` keys chosen by a converter. |
 | Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
-| Composition | Mixed static and instance managers. | Inconsistent style; static state complicates tests. | New managers: static, stateless, like `TestManager`. Don't convert old ones without a reason. |
-| Threading | All database work runs on the UI thread. | Pauses with large databases or a network drive. | Move long reads (statistics, search index, exports) off the UI thread first. |
-| Size | `FloorplanCanvas` (~1.8 k lines; phase 7 added only the marker properties, drawing in `FloorplanMarkers.cs`), `ShieldingDesignEditorViewModel` (~1.9 k; sources, Set Scale and PDF import added in phase 2), `ShieldingVerificationEditorViewModel` (~0.9 k; rows in `ShieldingVerificationRows.cs`, barrier sections and photos in `ShieldingVerificationSections.cs`), `EquipmentManagerViewModel` (~0.9 k), `AdminViewModels` (~0.8 k), `TestSessionEditorViewModel` (~0.8 k). | Hard to change safely. | Split by responsibility when next extended (e.g. Equipment Manager unit tabs into child view models, as `UnitTestingViewModel` already is). |
-| Formulas | Two formula engines coexist (D31 editor engine in `Models/Testing/Formulas/`, D32 suite engine in `Models/Testing/Suites/Formulas/`) with two ASTs. | Duplicate lexer/parser/evaluator code; a fix in one is not in the other. | Stage B: move the editor and typesetter to the suite AST, delete the older engine. |
+| Composition | Two instance managers remain (`SuiteManager`, `ReleaseManager`, test suites); every other manager is static. | Inconsistent style. | New managers: static, stateless, like `TestManager`. Convert these two when the test suites work lands. |
+| Theme | `ModalitySlice.Brush` (the Dashboard's modality chart key) and `ChartKey.Brush` (`Services/ChartStyle.cs`) are read once per binding, so they keep the old colours after a theme change until the page is opened again. | Stale chart-key colours until the page reloads. | Re-raise them on a theme change through `WeakThemeSubscription<T>`, as the shielding verification rows do. |
+| Size | No file is over 800 lines except `TestSessionEditorViewModel.cs` (left for the test suites work), but some classes still are, over several partial files: `FloorplanCanvas` with its renderer and palette (~1.9 k lines, four files), `ShieldingDesignEditorViewModel` (~1.5 k, six files; its method inputs and drawing import are child view models, the radiographic workload and the tools are not), `ShieldingVerificationEditorViewModel` (~1.0 k, five files), `AdminViewModel` (~0.9 k, five files), `EquipmentManagerViewModel` (~0.9 k, four files; its unit tabs are child view models). | Hard to change safely. | Split by responsibility when next extended, into child view models that hold no reference to their parent (as the unit tabs and `DrawingImportViewModel` are). |
+| Duplication | `UnitReportsViewModel` and `UnitDesignsViewModel` carry the same keyed-load code (`SetUnit`, `Load`, `EnsureLoaded`, `Read`, about 55 lines). | A fix to the keyed-load rule must be made twice. | Extract a small helper when a third keyed tab appears. |
+| Errors | Five `catch (Exception` remain in `UnitTestingViewModel` (delete, view, export and create report, sign) and others under `ViewModels/` (41 counted by `DebtRatchetTests`, which may only fall). | Some failures there bypass `Try` / `Attempt`. | Convert them when the page is next touched; lower `catch-count.txt`. |
+| Empty state | After a failed first load, the empty-state text of a list (for example "No reports") shows beside the `LoadErrorBanner` on several pages. | The page says both "failed" and "nothing here". | Hide the empty state while `Loading.HasError`. |
+| Formulas | Two formula engines coexist (D46 editor engine in `Models/Testing/Formulas/`, D32 suite engine in `Models/Testing/Suites/Formulas/`) with two ASTs. | Duplicate lexer/parser/evaluator code; a fix in one is not in the other. | Stage B: move the editor and typesetter to the suite AST, delete the older engine. |
 
 ---
 
@@ -507,6 +570,11 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | A column | The owning manager's `CreateTables` with `Db.HasColumn` + `ALTER TABLE` | Migration test. |
 | A page | `ApplicationPageNames`, `XViewModel : PageViewModel`, `XView`, DI registration, `GoTo…` command | Add to `PageOpeningTests`; sidebar access rule. |
 | A dialog | `XViewModel` + `XView`, registered by the page that opens it | Result via `Result` property. |
+| A page or tab load | `Loading.Run(what, read, apply)` in the view model | `LoadErrorBanner` in the view; capture what the load is for, read what can change when the lambda runs (CODEBASE.md §14.1). |
+| A command that writes | `Try` / `Attempt` (`TryAsync` / `AttemptAsync` for awaited work) | A fallback sentence for the user; no `catch (Exception` of your own. |
+| A message for the user or the log | `NotifyUser` for a toast; `LogService` for a line in the log | No `Console.WriteLine`. |
+| A new list | `BulkObservableCollection<T>` and `ReplaceAll` | One change notification per reload. |
+| A new child view model | A class with no reference to its parent (D52) | Values and delegates through the constructor; its own `Loading` and banner. |
 | A PDF/CSV/export | `Services/` with a plain data record as input | Save through `ExportService`. |
 | A calculation | Pure static class in `Models/` or `Services/` with unit tests | No UI or database dependency. |
 | Image maths or DICOM reading | Pure code in `Models/Imaging/`; fo-dicom calls only in `Services/Dicom/` | Test with `SyntheticDicom` datasets, never real patient files; heavy work off the UI thread. |

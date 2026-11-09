@@ -1,0 +1,2 @@
+# stays until test suites Step 5
+ViewModels/TestSessionEditorViewModel.cs

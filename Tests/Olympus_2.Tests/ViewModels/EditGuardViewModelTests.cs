@@ -85,7 +85,7 @@ public class EditGuardViewModelTests
     {
         var (site, unit) = db.AddSiteAndUnit();
         var ct = new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution", SerialNumber = "CT-GUARD-1" };
-        Assert.True(new EquipmentManager().AddUnit(ct));
+        Assert.True(EquipmentManager.AddUnit(ct));
         var checkId = QualityControl.AddCheck(new QcCheck
         {
             UnitId = unit.id!.Value, Name = "Output constancy", Frequency = QcCheck.Daily, LowLimit = 1, HighLimit = 3, Units = "mGy", CreatedDate = DateTime.Today

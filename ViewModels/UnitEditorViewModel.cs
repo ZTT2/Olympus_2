@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -25,11 +24,11 @@ public partial class UnitEditorViewModel : ViewModelBase
     private readonly DialogManager _dialog;
     private readonly Sites _site;
     private readonly Units? _existing;
-    private readonly IReadOnlyList<ReferenceModel> _referenceModels;
+    private IReadOnlyList<ReferenceModel> _referenceModels = Array.Empty<ReferenceModel>();
     private bool _photoChanged;
 
     /// <summary>An older unit whose make and model aren't a reference model: kept as they are unless changed.</summary>
-    private readonly (string? Make, string? Model)? _legacy;
+    private (string? Make, string? Model)? _legacy;
 
     public UnitEditorViewModel(DialogManager dialog, Sites site, Units? existing = null,
         IReadOnlyList<ReferenceModel>? referenceModels = null)
@@ -37,14 +36,20 @@ public partial class UnitEditorViewModel : ViewModelBase
         _dialog = dialog;
         _site = site;
         _existing = existing;
-        _referenceModels = referenceModels ?? LoadReferenceModels();
-        _standardIntervals = LoadIntervals();
+        if (referenceModels is not null) UseReferenceModels(referenceModels);
+        else _ = Loading.Run("reference models", () => ReferenceDataManager.GetReferenceModels(), models =>
+        {
+            UseReferenceModels(models);
+            _referenceModelsLoaded = true;
+        });
+        if (referenceModels is not null) _referenceModelsLoaded = true;
+        _ = Loading.Run("test intervals", () => TestSchedule.GetIntervals(), intervals => UseIntervals(intervals));
         RefreshIntervalChoices(existing?.TestIntervalMonths);
+        // The dialog has no banner: a read that failed is told to the user here. Save refuses only without the reference models.
+        if (Loading.HasError) ValidationMessage = ReadFailedMessage();
 
         if (existing is null) return;
 
-        if (FindReference(existing.Modality, existing.Make, existing.Model) is null)
-            _legacy = (existing.Make?.Trim(), existing.Model?.Trim());
         Modality = Modalities.Normalize(existing.Modality);   // lists the makes
         Make = existing.Make?.Trim();                         // lists the models
         Model = existing.Model?.Trim();
@@ -59,22 +64,32 @@ public partial class UnitEditorViewModel : ViewModelBase
         RefreshIntervalChoices(existing.TestIntervalMonths);
     }
 
-    private static IReadOnlyDictionary<string, int> LoadIntervals()
+    // True once the reference models are in hand (passed in, or read). Without them Save would unlink the unit from its model.
+    private bool _referenceModelsLoaded;
+
+    private string ReadFailedMessage() => $"{Loading.Error} Close this dialog and open it again.";
+
+    private void UseIntervals(IReadOnlyDictionary<string, int> intervals)
     {
-        try
-        {
-            return TestSchedule.GetIntervals();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load the test intervals: {e.Message}");
-            return new Dictionary<string, int>();
-        }
+        _standardIntervals = intervals;
+        RefreshIntervalChoices(SelectedInterval?.Months);
+    }
+
+    /// <summary>Takes the reference models; for an older unit, works out whether its make and model are among them.</summary>
+    private void UseReferenceModels(IReadOnlyList<ReferenceModel> models)
+    {
+        _referenceModels = models;
+        _legacy = _existing is not null && FindReference(_existing.Modality, _existing.Make, _existing.Model) is null
+            ? (_existing.Make?.Trim(), _existing.Model?.Trim())
+            : null;
+        RefreshMakes();
+        RefreshModels();
+        Hints();
     }
 
     // ------------------------------------------------------------------ test interval
 
-    private readonly IReadOnlyDictionary<string, int> _standardIntervals;
+    private IReadOnlyDictionary<string, int> _standardIntervals = new Dictionary<string, int>();
 
     /// <summary>The modality's standard interval first, then intervals for this unit only.</summary>
     [ObservableProperty] private IReadOnlyList<IntervalChoice> _intervalOptions = Array.Empty<IntervalChoice>();
@@ -90,19 +105,6 @@ public partial class UnitEditorViewModel : ViewModelBase
         var options = TestSchedule.UnitChoices(StandardInterval, months);
         IntervalOptions = options;
         SelectedInterval = options.FirstOrDefault(o => o.Months == months) ?? options[0];
-    }
-
-    private static IReadOnlyList<ReferenceModel> LoadReferenceModels()
-    {
-        try
-        {
-            return new ReferenceDataManager().GetReferenceModels();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load reference models: {e.Message}");
-            return Array.Empty<ReferenceModel>();
-        }
     }
 
     public bool IsNew => _existing is null;
@@ -234,6 +236,13 @@ public partial class UnitEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
+        if (!_referenceModelsLoaded)
+        {
+            // Without the reference models an older unit would be saved unlinked from its model.
+            ValidationMessage = "Could not load reference models, so the unit was not saved. Close this dialog and open it again.";
+            return;
+        }
+
         if (UnitValidation.MissingFields(Modality, Make, Model, SerialNumber) is { } missing)
         {
             ValidationMessage = missing;
@@ -265,25 +274,17 @@ public partial class UnitEditorViewModel : ViewModelBase
             unit.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units, $"{unit.SiteID}_{unit.SerialNumber}")
                              ?? unit.PhotoPath;
 
-        try
+        var duplicate = false;
+        ValidationMessage = Attempt(() =>
         {
-            var manager = new EquipmentManager();
-            if (IsNew)
-            {
-                if (!manager.AddUnit(unit))
-                {
-                    ValidationMessage = $"A unit with serial number {unit.SerialNumber} already exists.";
-                    return;
-                }
-            }
-            else
-            {
-                manager.EditUnit(unit);
-            }
-        }
-        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException)
+            if (IsNew) duplicate = !EquipmentManager.AddUnit(unit);
+            else EquipmentManager.EditUnit(unit);
+        }, "Could not save the unit.");
+        if (ValidationMessage is not null) return;
+
+        if (duplicate)
         {
-            ValidationMessage = $"Could not save the unit: {e.Message}";
+            ValidationMessage = $"A unit with serial number {unit.SerialNumber} already exists.";
             return;
         }
 

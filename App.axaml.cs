@@ -1,8 +1,10 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Olympus_2.Data;
 using Olympus_2.Factories;
@@ -68,16 +70,18 @@ public partial class App : Application
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
         // test runner has no desktop lifetime, so tests keep their own console and see errors directly).
         var desktopLifetime = ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        Loader.RunHeavyInline = desktopLifetime is null; // the app checks sign-in passwords on the pool; headless tests inline
         if (desktopLifetime is not null)
         {
             Services.LogService.Start();
             Services.CrashHandler.Install();
         }
 
-        Console.WriteLine($"[Olympus] OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
-        Console.WriteLine($"[Olympus] Data folder: {GlobalConfig.appFolder}");
-        Console.WriteLine($"[Olympus] Database: {GlobalConfig.currentDBPath}");
+        Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
+        Services.LogService.Info($"Data folder: {GlobalConfig.appFolder}");
+        Services.LogService.Info($"Database: {GlobalConfig.currentDBPath}");
 
+        using (Services.LogService.Time("Start-up: schema"))
         try
         {
             // The data folder must exist before SQLite can create the database file
@@ -90,19 +94,13 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not initialise local storage: {e}");
+            Services.LogService.Error("Could not initialise local storage", e);
         }
 
         if (desktopLifetime is not null)
         {
-            // Automatic backup when the last one is older than the interval (Admin › Backups), and another on
+            // The scheduled backup runs after the first frame (StartupTasks.RunDeferred, below); another is made on
             // exit if the database changed since.
-            if (Services.BackupService.RunScheduledBackup(DateTime.Now) is { } backup)
-            {
-                Console.WriteLine($"[Olympus] Automatic backup: {backup.FileName}");
-                // The asset backup (when ticked) copies files off the UI thread; it logs its own summary.
-                _ = Services.AssetBackupService.RunAfterAutomaticBackupAsync(System.Threading.CancellationToken.None);
-            }
             desktopLifetime.Exit += (_, _) =>
             {
                 if (Services.BackupService.RunExitBackup(DateTime.Now) is null) return;
@@ -110,10 +108,11 @@ public partial class App : Application
                 using var budget = new System.Threading.CancellationTokenSource(Services.AssetBackupService.ExitBudget);
                 // Run on the thread pool: blocking the UI thread on a task that resumes there would deadlock.
                 try { System.Threading.Tasks.Task.Run(() => Services.AssetBackupService.RunAfterAutomaticBackupAsync(budget.Token)).Wait(Services.AssetBackupService.ExitBudget + TimeSpan.FromSeconds(5)); }
-                catch (AggregateException e) { Console.WriteLine($"[Olympus] Asset backup on exit failed: {e.InnerException?.Message}"); }
+                catch (AggregateException e) { Services.LogService.Error("Asset backup on exit failed", e); }
             };
         }
 
+        using (Services.LogService.Time("Start-up: test protocols"))
         try
         {
             // Writes the default test protocol files (TestProtocols/*.json) that are missing or outdated.
@@ -121,18 +120,24 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not prepare the test protocols: {e.Message}");
+            Services.LogService.Error("Could not prepare the test protocols", e);
         }
 
         // Saved colour theme (Settings › Appearance); the XAML default is dark.
-        Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme);
+        using (Services.LogService.Time("Start-up: theme"))
+            Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
-            };
+            using (Services.LogService.Time("Start-up: window"))
+                desktop.MainWindow = new MainWindow
+                {
+                    DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
+                };
+
+            // The integrity check and the scheduled backup grow with the database: run them on the thread pool once
+            // the window is up.
+            Dispatcher.UIThread.Post(() => Task.Run(() => Services.StartupTasks.RunDeferred(DateTime.Now)), DispatcherPriority.Background);
         }
 
         base.OnFrameworkInitializationCompleted();

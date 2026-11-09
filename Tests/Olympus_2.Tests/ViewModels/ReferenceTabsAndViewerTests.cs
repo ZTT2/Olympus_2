@@ -63,7 +63,7 @@ public class PerformanceAveragesTests
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit();
-        var modelId = new ReferenceDataManager().AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
+        var modelId = ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
         using (var c = db.Open())
         {
             foreach (var (modality, make, model, serial, link) in new[]
@@ -247,8 +247,8 @@ public class ReferenceTabsTests
         using var db = TestDatabase.Create();
         var model = new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" };
         model["ctp.adultAbdomen.ctdivol"] = "33";
-        new ReferenceDataManager().AddReferenceModel(model);
-        new ReferenceDataManager().AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.MRI, Make = "Siemens", Model = "Vida" });
+        ReferenceDataManager.AddReferenceModel(model);
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.MRI, Make = "Siemens", Model = "Vida" });
 
         var page = new ResourceViewModel();
         var ct = page.Tabs.Single(t => t.Name == ModalityGroup.CT);
@@ -274,7 +274,7 @@ public class ReferenceTabsTests
         using var db = TestDatabase.Create();
         var model = new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" };
         model["ctp.adultHead.ctdivol"] = "57";
-        new ReferenceDataManager().AddReferenceModel(model);
+        ReferenceDataManager.AddReferenceModel(model);
         var original = Avalonia.Application.Current!.RequestedThemeVariant;
         try
         {
@@ -605,9 +605,8 @@ public class DocumentViewerTests
     {
         using var db = TestDatabase.Create();
         var file = TempFile(".pdf", Pdf(1));
-        var manager = new ReferenceDataManager();
-        manager.AddResource(new ResourceItem { Modality = ModalityGroup.CT, Title = "Here", FilePath = file });
-        manager.AddResource(new ResourceItem { Modality = ModalityGroup.CT, Title = "Web only", Url = "https://www.acr.org" });
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.CT, Title = "Here", FilePath = file });
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.CT, Title = "Web only", Url = "https://www.acr.org" });
 
         var ct = new ResourceViewModel().Tabs.Single(t => t.IsCt);
         ct.SelectedView = ResourceViewModel.ResourcesView;

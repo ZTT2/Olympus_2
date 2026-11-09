@@ -10,10 +10,11 @@
              x:DataType="vm:ShieldingViewModel"
              x:Class="Olympus_2.Views.ShieldingView">
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
         <!-- ================= Selection summary ================= -->
-        <Border Grid.Row="0" Classes="Panel Padded">
+        <Border Grid.Row="1" Classes="Panel Padded" Margin="{DynamicResource SectionGap}">
             <!-- MinHeight fits the tallest state (a unit selected), so the lists below don't jump as you select -->
             <Grid ColumnDefinitions="Auto,2*,Auto,Auto,2*,Auto,2*" ColumnSpacing="{DynamicResource SpaceXl}"
                   MinHeight="{DynamicResource SummaryHeaderMinHeight}">
@@ -107,7 +108,7 @@
         </Border>
 
         <!-- ================= Sites | Units | Designs | Design summary ================= -->
-        <Grid Grid.Row="1" ColumnDefinitions="6*,6*,7*,9*" ColumnSpacing="{DynamicResource SpaceLg}">
+        <Grid Grid.Row="2" ColumnDefinitions="6*,6*,7*,9*" ColumnSpacing="{DynamicResource SpaceLg}">
 
             <!-- Sites -->
             <Border Grid.Column="0" Classes="Panel"
@@ -426,7 +427,7 @@
             </Border>
         </Grid>
 
-        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

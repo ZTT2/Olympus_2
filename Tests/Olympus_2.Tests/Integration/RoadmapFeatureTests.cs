@@ -62,10 +62,9 @@ public class RoadmapFeatureTests
     {
         using var db = TestDatabase.Create();
         var unit = UnitAt("Unit Audit Site", "OLD-SN");
-        var manager = new EquipmentManager();
-        var stored = manager.GetUnit(unit.id!.Value)!;
+        var stored = EquipmentManager.GetUnit(unit.id!.Value)!;
         stored.SerialNumber = "NEW-SN";
-        manager.EditUnit(stored);
+        EquipmentManager.EditUnit(stored);
 
         var change = Assert.Single(AuditTrail.For("Unit", unit.id!.Value.ToString()), e => e.Field == "SerialNumber");
         Assert.Equal("OLD-SN", change.OldValue);
@@ -265,7 +264,7 @@ public class RoadmapFeatureTests
     public void Search_finds_a_unit_by_serial_number_and_a_site_by_name()
     {
         using var db = TestDatabase.Create();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var unit = UnitAt("Searchable General", "FIND-ME-99");
 
         Assert.Contains(GlobalSearch.Find("find-me"), h => h.Kind == "Unit" && h.Id == unit.id);
@@ -277,7 +276,7 @@ public class RoadmapFeatureTests
     public void Search_requires_every_word_to_match()
     {
         using var db = TestDatabase.Create();
-        GlobalConfig.currentUser = new UserManager().GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         UnitAt("Two Word Site", "WORD-7");
         Assert.Empty(GlobalSearch.Find("word-7 nowhere"));
         Assert.NotEmpty(GlobalSearch.Find("two word"));

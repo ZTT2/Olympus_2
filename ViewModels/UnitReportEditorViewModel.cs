@@ -97,20 +97,8 @@ public partial class UnitReportEditorViewModel : ViewModelBase
             Notes = Notes
         };
 
-        try
-        {
-            new UnitReportManager().AddReport(report, File);
-        }
-        catch (Exception e) when (e is ArgumentException or UnauthorizedAccessException)
-        {
-            ValidationMessage = e.Message;
-            return;
-        }
-        catch (Exception e)
-        {
-            ValidationMessage = $"Could not add the report: {e.Message}";
-            return;
-        }
+        ValidationMessage = Attempt(() => UnitReportManager.AddReport(report, File), "Could not add the report.");
+        if (ValidationMessage is not null) return;
 
         Result = report;
         _dialog.Close(this, new CloseDialogOptions { Success = true });

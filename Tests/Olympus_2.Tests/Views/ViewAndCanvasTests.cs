@@ -27,7 +27,7 @@ public class PageViewModelTests
         db.AddSiteAndUnit("Site 1", "SN-1");
         db.AddSiteAndUnit("Site 2", "SN-2");
         var vm = new DashboardViewModel();
-        Assert.Equal(2, vm.SubfacilityCount);
+        Assert.Equal(2, vm.SiteCount);
         Assert.Equal(2, vm.UnitCount);
         Assert.True(vm.HasUnits);
         Assert.Contains(vm.ModalityBreakdown, s => s.Name == Modalities.XRayRoom && s.Count == 2);
@@ -191,16 +191,16 @@ public class FloorplanCanvasInteractionTests
         var h = Open();
         h.Vm.SetToolCommand.Execute("SetScale");
         h.Click(new Point(100, 200));
-        Assert.Null(h.Vm.MeasuredScaleLength);
+        Assert.Null(h.Vm.DrawingImport.MeasuredScaleLength);
         h.Click(new Point(400, 200));
-        var measured = h.Vm.MeasuredScaleLength!.Value;
+        var measured = h.Vm.DrawingImport.MeasuredScaleLength!.Value;
         Assert.True(measured > 0);
         Assert.Equal(300 / h.Canvas.Scale, measured, 3);
 
         h.Click(new Point(150, 250));                 // a third click starts a new line
-        Assert.Null(h.Vm.MeasuredScaleLength);
+        Assert.Null(h.Vm.DrawingImport.MeasuredScaleLength);
         h.Vm.SetToolCommand.Execute("Select");
-        Assert.Null(h.Vm.MeasuredScaleLength);
+        Assert.Null(h.Vm.DrawingImport.MeasuredScaleLength);
         h.Window.Close();
     }
 

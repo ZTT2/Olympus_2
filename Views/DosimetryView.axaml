@@ -13,8 +13,9 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
     </UserControl.KeyBindings>
-    <Grid>
-        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
             <Border Grid.Column="0" Classes="Panel"
                     controls:ListShortcuts.AddCommand="{Binding NewCommand}"
                     controls:ListShortcuts.EditCommand="{Binding EditCommand}"
@@ -44,7 +45,7 @@
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dosimetry report (Ctrl+N)"
+                                <Button Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dose report (Ctrl+N)"
                                         Command="{Binding NewCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Plus" />
@@ -71,13 +72,13 @@
                     <!-- No site chosen -->
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSite}">
                         <LucideIcon Kind="Hospital" />
-                        <TextBlock Text="Choose a site to see its dosimetry reports" />
+                        <TextBlock Text="Choose a site to see its dose reports" />
                     </StackPanel>
 
                     <!-- The site has no dose reports at all -->
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
                         <LucideIcon Kind="FileText" />
-                        <TextBlock Text="No dosimetry reports for this site yet" />
+                        <TextBlock Text="No dose reports for this site yet" />
                         <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
                                 Command="{Binding NewCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -127,7 +128,7 @@
             </Border>
         </Grid>
 
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

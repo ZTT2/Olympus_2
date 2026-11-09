@@ -57,7 +57,8 @@ public partial class HomeViewModel : PageViewModel
     private void Open(ApplicationPageNames page, string title)
     {
         ViewTitleName = title;
-        CurrentView = _pageFactory.GetPageViewModel(page);
+        using (Services.LogService.Time($"Open page {page}"))
+            CurrentView = _pageFactory.GetPageViewModel(page);
         CurrentPageName = page;
         foreach (var group in PageGroups) group.ShowCurrentPage(page);
     }
@@ -166,26 +167,19 @@ public partial class HomeViewModel : PageViewModel
     public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0;
 
     /// <summary>Re-reads what can be searched (called when the box gets focus, so new units and tests are found).</summary>
-    public void RefreshSearchIndex()
-    {
-        try
-        {
-            _searchIndex = GlobalSearch.BuildIndex();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not prepare the search: {e.Message}");
-            _searchIndex = new SearchIndex();
-        }
-    }
+    public void RefreshSearchIndex() =>
+        _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index => _searchIndex = index);
 
     partial void OnSearchTextChanged(string? value)
     {
         SearchResults.Clear();
         if (!string.IsNullOrWhiteSpace(value))
         {
-            if (_searchIndex is null) RefreshSearchIndex();
-            foreach (var hit in GlobalSearch.Find(_searchIndex!, value, 12)) SearchResults.Add(hit);
+            if (_searchIndex is null && !Loading.HasError) RefreshSearchIndex();
+            // A failed index load leaves no index: the search finds nothing until the next focus or Retry
+            // (typing does not re-run the failed build).
+            if (_searchIndex is not null)
+                foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
         }
 
         SelectedHit = SearchResults.FirstOrDefault();

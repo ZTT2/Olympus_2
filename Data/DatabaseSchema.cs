@@ -84,6 +84,16 @@ public static class DatabaseSchema
                                       """;
 
     /// <summary>
+    /// Indexes for lookups that had none: a unit's dose reports and the calendar's day and month queries. They are
+    /// created after every manager has made its tables. (Follow-ups, test session instruments and client sites are
+    /// already found through the leading column of their table's own key.)
+    /// </summary>
+    private const string HotPathIndexesSql = """
+                                             CREATE INDEX IF NOT EXISTS IX_UnitReports_Unit ON UnitReports(UnitID);
+                                             CREATE INDEX IF NOT EXISTS IX_CalendarTasks_Start ON CalendarTasks(StartAt);
+                                             """;
+
+    /// <summary>
     /// Creates missing tables, applies upgrades and seeds the default administrator. With
     /// <paramref name="includeSuites"/> it also creates the test-suite tables and columns and runs
     /// <see cref="SuiteSeeder.Run"/> as the last step. It defaults to <c>false</c> until Step 5 of the
@@ -95,7 +105,6 @@ public static class DatabaseSchema
         using (var connection = Db.Open())
         {
             EnableWriteAheadLog(connection);
-            CheckIntegrity(connection);
             Db.Execute(connection, SitesSql);
             Db.Execute(connection, UnitsSql);
             Db.Execute(connection, UsersSql);
@@ -109,17 +118,17 @@ public static class DatabaseSchema
         }
 
         // Databases from earlier builds stored passwords as entered: hash them (a no-op once done).
-        new UserManager().UpgradeStoredPasswords();
+        UserManager.UpgradeStoredPasswords();
 
         AuditTrail.CreateTables();
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         QualityControl.CreateTables();
         DoseReports.CreateTables();
-        new ShieldingManager().CreateTables();
-        new ReferenceDataManager().CreateTables();
-        new ClientAccess().CreateTables();
-        new UnitReportManager().CreateTables();
+        ShieldingManager.CreateTables();
+        ReferenceDataManager.CreateTables();
+        ClientAccess.CreateTables();
+        UnitReportManager.CreateTables();
         TestManager.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
@@ -132,6 +141,9 @@ public static class DatabaseSchema
 
         // Last step of the schema: the Uid of every record table, then the data fixes that depend on it.
         SyncStore.EnsureSchema();
+
+        using (var connection = Db.Open())
+            Db.Execute(connection, HotPathIndexesSql);
 
         LinkUnitsToReferenceModels();
 
@@ -230,17 +242,29 @@ public static class DatabaseSchema
     }
 
     /// <summary>
-    /// A quick structural check at start-up. A damaged file is logged so it is found before a backup is
-    /// needed; the app still opens so the user can restore from a backup.
+    /// A quick structural check, run after the first frame at start-up (<see cref="StartupTasks.RunDeferred"/>).
+    /// Returns null when the database is sound, otherwise SQLite's first finding (also logged), so the damage is
+    /// found before a backup is needed; the app still opens so the user can restore from a backup.
     /// </summary>
-    private static void CheckIntegrity(SqliteConnection connection)
+    public static string? CheckIntegrity()
     {
-        using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA quick_check";
-        using var reader = command.ExecuteReader();
-        var first = reader.Read() ? reader.GetString(0) : "no result";
-        if (!string.Equals(first, "ok", StringComparison.OrdinalIgnoreCase))
-            LogService.Error($"Database integrity check failed at start-up: {first}. Restore from a backup if the data looks wrong.");
+        string first;
+        try
+        {
+            using var connection = Db.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA quick_check";
+            using var reader = command.ExecuteReader();
+            first = reader.Read() ? reader.GetString(0) : "no result";
+        }
+        catch (SqliteException e)
+        {
+            first = e.Message;
+        }
+
+        if (string.Equals(first, "ok", StringComparison.OrdinalIgnoreCase)) return null;
+        LogService.Error($"Database integrity check failed at start-up: {first}. Restore from a backup if the data looks wrong.");
+        return first;
     }
 
     /// <summary>True when the error is SQLite's "no such table" (an older database being cleaned up).</summary>

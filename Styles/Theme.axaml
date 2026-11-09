@@ -62,7 +62,7 @@
             <SolidColorBrush x:Key="DestructiveColor50">#809D4042</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveForegroundColor">#FFEDEDED</SolidColorBrush>
 
-            <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D33) -->
+            <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D45) -->
             <SolidColorBrush x:Key="InfoColor">#FF4F7FD6</SolidColorBrush>
             <SolidColorBrush x:Key="InfoColor60">#994F7FD6</SolidColorBrush>
             <SolidColorBrush x:Key="InfoColor20">#334F7FD6</SolidColorBrush>
@@ -199,7 +199,7 @@
             <SolidColorBrush x:Key="DestructiveColor50">#80C0393C</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveForegroundColor">#FFFFFFFF</SolidColorBrush>
 
-            <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D33) -->
+            <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D45) -->
             <SolidColorBrush x:Key="InfoColor">#FF3B6FD4</SolidColorBrush>
             <SolidColorBrush x:Key="InfoColor60">#993B6FD4</SolidColorBrush>
             <SolidColorBrush x:Key="InfoColor20">#333B6FD4</SolidColorBrush>
