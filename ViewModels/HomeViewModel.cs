@@ -57,7 +57,8 @@ public partial class HomeViewModel : PageViewModel
     private void Open(ApplicationPageNames page, string title)
     {
         ViewTitleName = title;
-        CurrentView = _pageFactory.GetPageViewModel(page);
+        using (Services.LogService.Time($"Open page {page}"))
+            CurrentView = _pageFactory.GetPageViewModel(page);
         CurrentPageName = page;
         foreach (var group in PageGroups) group.ShowCurrentPage(page);
     }

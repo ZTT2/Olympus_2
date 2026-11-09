@@ -78,6 +78,7 @@ public partial class App : Application
         Console.WriteLine($"[Olympus] Data folder: {GlobalConfig.appFolder}");
         Console.WriteLine($"[Olympus] Database: {GlobalConfig.currentDBPath}");
 
+        using (Services.LogService.Time("Start-up: schema"))
         try
         {
             // The data folder must exist before SQLite can create the database file
@@ -97,7 +98,10 @@ public partial class App : Application
         {
             // Automatic backup when the last one is older than the interval (Admin › Backups), and another on
             // exit if the database changed since.
-            if (Services.BackupService.RunScheduledBackup(DateTime.Now) is { } backup)
+            var backupTiming = Services.LogService.Time("Start-up: scheduled backup");
+            var scheduledBackup = Services.BackupService.RunScheduledBackup(DateTime.Now);
+            backupTiming.Dispose();
+            if (scheduledBackup is { } backup)
             {
                 Console.WriteLine($"[Olympus] Automatic backup: {backup.FileName}");
                 // The asset backup (when ticked) copies files off the UI thread; it logs its own summary.
@@ -114,6 +118,7 @@ public partial class App : Application
             };
         }
 
+        using (Services.LogService.Time("Start-up: test protocols"))
         try
         {
             // Writes the default test protocol files (TestProtocols/*.json) that are missing or outdated.
@@ -125,14 +130,16 @@ public partial class App : Application
         }
 
         // Saved colour theme (Settings › Appearance); the XAML default is dark.
-        Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme);
+        using (Services.LogService.Time("Start-up: theme"))
+            Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
-            };
+            using (Services.LogService.Time("Start-up: window"))
+                desktop.MainWindow = new MainWindow
+                {
+                    DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
+                };
         }
 
         base.OnFrameworkInitializationCompleted();
