@@ -25,7 +25,7 @@ public class UserManager
 
     public List<User> GetUsers()
     {
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = $"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE";
         using var reader = command.ExecuteReader();
@@ -37,7 +37,7 @@ public class UserManager
     public User? GetUser(int? id)
     {
         if (id is null) return null;
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = $"SELECT {Columns} FROM Users WHERE ID = $id";
         command.Parameters.AddWithValue("$id", id);
@@ -56,7 +56,7 @@ public class UserManager
     public User? Authenticate(string? username, string? password)
     {
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password)) return null;
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         int? id = null;
         string? stored = null;
         var found = false;
@@ -94,7 +94,7 @@ public class UserManager
     public User? RecordSignIn(int? userId)
     {
         if (userId is null) return null;
-        using (var connection = Open())
+        using (var connection = Olympus_2.Data.Db.Open())
         using (var update = connection.CreateCommand())
         {
             update.CommandText = "UPDATE Users SET LastLoggedIn = $now WHERE ID = $id";
@@ -112,7 +112,7 @@ public class UserManager
     /// </summary>
     public int UpgradeStoredPasswords()
     {
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         var plain = new List<(int Id, string Password)>();
         using (var command = connection.CreateCommand())
         {
@@ -138,7 +138,7 @@ public class UserManager
         ClientAccess.EnsureAdministrator("Only an administrator can add accounts.");
         ValidateProfile(user);
         ValidatePassword(password);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         EnsureUniqueUsername(connection, user.Username!, null);
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
@@ -166,7 +166,7 @@ public class UserManager
         if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
         EnsureCanUpdate(user);
         ValidateProfile(user);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         EnsureUniqueUsername(connection, user.Username!, user.UserId);
         if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId))
             throw new InvalidOperationException("This is the only administrator account. Make another account an administrator first.");
@@ -212,7 +212,7 @@ public class UserManager
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         ValidatePassword(newPassword);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id";
         command.Parameters.AddWithValue("$password", PasswordHasher.Hash(newPassword));
@@ -228,7 +228,7 @@ public class UserManager
         if (userId is null) throw new ArgumentException("No account is signed in.");
         if (GlobalConfig.currentUser is { IsAdministrator: false } signedIn && signedIn.UserId != userId)
             throw new UnauthorizedAccessException("You can only change your own password.");
-        using (var connection = Open())
+        using (var connection = Olympus_2.Data.Db.Open())
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "SELECT Password FROM Users WHERE ID = $id";
@@ -249,7 +249,7 @@ public class UserManager
         if (userId is null) return;
         if (userId == signedInUserId)
             throw new InvalidOperationException("You can't delete the account you're signed in with.");
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         if (IsLastAdministrator(connection, userId, transaction))
             throw new InvalidOperationException("This is the only administrator account and can't be deleted.");
@@ -307,7 +307,7 @@ public class UserManager
 
     public int CountAdministrators()
     {
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin";
         command.Parameters.AddWithValue("$admin", AccessLevels.Administrator);
@@ -417,10 +417,4 @@ public class UserManager
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture);
     private static object Db(string? s) => string.IsNullOrWhiteSpace(s) ? DBNull.Value : s.Trim();
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 }

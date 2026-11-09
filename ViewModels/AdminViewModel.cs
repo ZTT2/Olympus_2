@@ -10,7 +10,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -174,15 +173,13 @@ public partial class AdminViewModel : PageViewModel
         var counts = new List<SystemCount>();
         try
         {
-            using var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-            connection.Open();
             foreach (var (label, table) in new[]
                      {
                          ("Sites", "Sites"), ("Units", "Units"), ("Shielding designs", "ShieldingDesigns"),
                          ("Reference unit models", "ReferenceUnitModels"), ("Resources", "Resources"), ("Test sessions", "TestSessions"),
                          ("User accounts", "Users")
                      })
-                counts.Add(new SystemCount(label, CountRows(connection, table)));
+                counts.Add(new SystemCount(label, CountRows(table)));
         }
         catch (Exception e)
         {
@@ -192,15 +189,13 @@ public partial class AdminViewModel : PageViewModel
         Counts = counts;
     }
 
-    private static string CountRows(SqliteConnection connection, string table)
+    private static string CountRows(string table)
     {
         try
         {
-            using var command = connection.CreateCommand();
-            command.CommandText = $"SELECT COUNT(*) FROM \"{table}\"";
-            return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture);
+            return Db.CountRows(table).ToString("N0", CultureInfo.CurrentCulture);
         }
-        catch (SqliteException)
+        catch (ArgumentException)
         {
             return "—"; // table not created on this database yet
         }

@@ -47,7 +47,7 @@ public class ReferenceDataManager
                                 CREATE INDEX IF NOT EXISTS IX_Resources_Modality ON Resources(Modality);
                                 """;
 
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         foreach (var sql in new[] { modelsSql, resourcesSql, indexSql })
         {
             using var command = connection.CreateCommand();
@@ -61,7 +61,7 @@ public class ReferenceDataManager
     /// <summary>All reference models, or those of one modality group, ordered by make and model.</summary>
     public List<ReferenceModel> GetReferenceModels(string? modality = null)
     {
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate FROM ReferenceUnitModels" +
                               (modality is null ? "" : " WHERE Modality = $modality") +
@@ -97,7 +97,7 @@ public class ReferenceDataManager
     {
         ClientAccess.EnsureCanEdit();
         Validate(model);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         EnsureUniqueModel(connection, model);
         var now = DateTime.UtcNow;
         using var transaction = connection.BeginTransaction();
@@ -125,7 +125,7 @@ public class ReferenceDataManager
         ClientAccess.EnsureCanEdit();
         if (model.Id is null) throw new ArgumentException("The reference model has not been saved yet.");
         Validate(model);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         EnsureUniqueModel(connection, model);
         var before = GetReferenceModel(model.Id);
         var now = DateTime.UtcNow;
@@ -177,7 +177,7 @@ public class ReferenceDataManager
     public int CountLinkedUnits(int? id)
     {
         if (id is null) return 0;
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM Units WHERE ReferenceModelID = $id";
         command.Parameters.AddWithValue("$id", id);
@@ -195,7 +195,7 @@ public class ReferenceDataManager
                 $"{linked} {(linked == 1 ? "unit in the Equipment Manager is" : "units in the Equipment Manager are")} this make and model. " +
                 "Change or delete those units first.");
         var existing = GetReferenceModel(id);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -247,7 +247,7 @@ public class ReferenceDataManager
     /// <summary>All resources, or those of one modality group, ordered by sub-type and title.</summary>
     public List<ResourceItem> GetResources(string? modality = null)
     {
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT ID, Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate FROM Resources" +
                               (modality is null ? "" : " WHERE Modality = $modality") +
@@ -281,7 +281,7 @@ public class ReferenceDataManager
         ClientAccess.EnsureCanEdit();
         Validate(item);
         var now = DateTime.UtcNow;
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -307,7 +307,7 @@ public class ReferenceDataManager
         if (item.Id is null) throw new ArgumentException("The resource has not been saved yet.");
         Validate(item);
         var before = GetResources().FirstOrDefault(r => r.Id == item.Id);
-        using var connection = Open();
+        using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -342,7 +342,7 @@ public class ReferenceDataManager
     {
         ClientAccess.EnsureCanEdit();
         if (item.Id is null) return;
-        using (var connection = Open())
+        using (var connection = Olympus_2.Data.Db.Open())
         using (var transaction = connection.BeginTransaction())
         using (var command = connection.CreateCommand())
         {
@@ -430,10 +430,4 @@ public class ReferenceDataManager
             ? d
             : null;
 
-    private static SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(GlobalConfig.ConnectionString);
-        connection.Open();
-        return connection;
-    }
 }

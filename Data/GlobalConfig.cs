@@ -45,8 +45,21 @@ public static class GlobalConfig
     /// Connection string that works identically on every OS. The builder quotes the path, so
     /// folders containing spaces or semicolons (e.g. macOS "Application Support") are safe.
     /// </summary>
-    public static string ConnectionString =>
-        new SqliteConnectionStringBuilder { DataSource = currentDBPath }.ToString();
+    public static string ConnectionString
+    {
+        get
+        {
+            var path = currentDBPath;
+            var cached = connectionStringCache;
+            if (cached.Path == path) return cached.Value;
+            var value = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
+            connectionStringCache = (path, value);
+            return value;
+        }
+    }
+
+    // Rebuilt only when the database path changes (tests switch databases by assigning dbLocation_test).
+    private static (string? Path, string Value) connectionStringCache = (null, "");
 
     private static readonly string[] AssetSubfolders = { "Sites", "Units", "Personnel", "Shielding", "Resources", "Images" };
 
