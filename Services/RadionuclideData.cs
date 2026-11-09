@@ -81,11 +81,11 @@ public sealed class Radionuclide
         activity * DecayFactor((ToUtc(at, zone) - ToUtc(referenceDate, zone)).TotalHours);
 
     /// <summary>
-    /// Activity at <paramref name="at"/> (date only) of a source calibrated at <paramref name="referenceDate"/>, counting whole days
-    /// of 24 h with no time zone: the calculation used when a reference time or survey time is missing.
+    /// Activity at <paramref name="at"/> (date only) of a source calibrated at <paramref name="referenceDate"/>, as the plain difference
+    /// of the two values with no time zone (24 h per day): the calculation used when a reference time or survey time is missing.
     /// </summary>
     public double ActivityAtDay(double activity, DateTime referenceDate, DateTime at) =>
-        activity * DecayFactor((at.Date - referenceDate.Date).TotalHours);
+        activity * DecayFactor((at - referenceDate).TotalHours);
 
     /// <summary>
     /// The UTC time of a local wall-clock time. A time that does not exist (skipped by the spring change) uses the standard offset;
