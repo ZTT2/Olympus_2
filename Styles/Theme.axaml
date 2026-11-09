@@ -311,6 +311,9 @@
     <Thickness x:Key="PanelHeaderPadding">16,10</Thickness>
     <Thickness x:Key="SectionGap">0,0,0,16</Thickness>
     <Thickness x:Key="HeaderPadding">16,12</Thickness>
+    <Thickness x:Key="SidebarLogoMargin">4</Thickness>
+    <Thickness x:Key="IconButtonPadding">8</Thickness>
+    <Thickness x:Key="SearchIconMargin">12,0,0,0</Thickness>
     <Thickness x:Key="SidebarHeaderMargin">4,8</Thickness>
     <Thickness x:Key="SidebarHeaderTextMargin">8,0,4,0</Thickness>
     <Thickness x:Key="SidebarSeparatorGap">0,0,0,8</Thickness>

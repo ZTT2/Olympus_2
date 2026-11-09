@@ -25,7 +25,7 @@
                     <shadUi:Avatar Grid.Column="0"
                                    Background="Transparent"
                                    Source="../Assets/Icons/Olympus Icon.png"
-                                   Margin="{DynamicResource SpaceXs}" />
+                                   Margin="{DynamicResource SidebarLogoMargin}" />
                     <StackPanel Grid.Column="1"
                                 IsVisible="{Binding #Toggler.IsChecked}"
                                 VerticalAlignment="Center"
@@ -263,7 +263,7 @@
                                   Name="Toggler"
                                   Width="{DynamicResource IconButtonSize}"
                                   Height="{DynamicResource IconButtonSize}"
-                                  Padding="{DynamicResource SpaceSm}"
+                                  Padding="{DynamicResource IconButtonPadding}"
                                   IsChecked="True"
                                   ToolTip.Tip="Show / hide sidebar"
                                   Theme="{DynamicResource SideTogglerTheme}"
@@ -286,7 +286,7 @@
                                  GotFocus="OnSearchGotFocus"
                                  KeyDown="OnSearchKeyDown">
                             <TextBox.InnerLeftContent>
-                                <LucideIcon Kind="Search" Size="{DynamicResource IconSizeSm}" Margin="{DynamicResource SpaceMd},0,0,0" Foreground="{DynamicResource MutedColor}" />
+                                <LucideIcon Kind="Search" Size="{DynamicResource IconSizeSm}" Margin="{DynamicResource SearchIconMargin}" Foreground="{DynamicResource MutedColor}" />
                             </TextBox.InnerLeftContent>
                         </TextBox>
                         <Popup PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
