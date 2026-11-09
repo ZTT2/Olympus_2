@@ -31,7 +31,7 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
 
-    // Built by LoadSource() in the constructor.
+    // Built by BuildSources() in the constructor.
     [ObservableProperty] private FlatTreeDataGridSource<Sites> _source = null!;
     [ObservableProperty] private FlatTreeDataGridSource<Units> _sourceUnit = null!;
     [ObservableProperty] private FlatTreeDataGridSource<ShieldingDesign> _sourceDesign = null!;
@@ -414,10 +414,14 @@ public partial class ShieldingViewModel : PageViewModel
             return;
         }
 
+        // Retry runs apply later. `select` is what this call asked for; the user's own choice since then wins.
+        var chosenAtCall = SelectedVerification?.Verification.Id;
         _ = Loading.Run("the shielding verifications", () => ShieldingVerificationManager.GetForDesign(id), verifications =>
         {
+            var current = SelectedVerification?.Verification.Id;
+            var keep = current != chosenAtCall ? current : select ?? current;
             VerificationList.ReplaceAll(verifications.Select(v => new VerificationListRow(v)));
-            SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == select);
+            SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == keep);
             NotifyVerificationsChanged();
         });
     }
@@ -495,7 +499,7 @@ public partial class ShieldingViewModel : PageViewModel
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design)
             return;
 
-        try
+        await TryAsync("Shielding report", async () =>
         {
             var data = ShieldingReportService.CreateData(site, unit, design);
             var path = await ExportService.SaveAsync(anchor, "Save Shielding Report",
@@ -505,13 +509,7 @@ public partial class ShieldingViewModel : PageViewModel
 
             if (path is not null)
                 NotifyUser("Shielding report", $"Saved to {path}");
-        }
-        catch (Exception e)
-        {
-            // Awaited work, which Try cannot run.
-            LogService.Error("ShieldingViewModel: could not create the shielding report", e);
-            NotifyUser("Shielding report", UserMessages.For(e, "Could not create the report."), false);
-        }
+        }, failure: "Could not create the report.");
     }
 
     // ------------------------------------------------------------- verifications
@@ -573,19 +571,14 @@ public partial class ShieldingViewModel : PageViewModel
     private async Task ShowReportPreview(Func<Task<DocumentViewerViewModel?>> create)
     {
         DocumentViewerViewModel? viewer = null;
-        try
-        {
-            viewer = await create();
-            if (viewer is null) return;
-            Dialog.CreateDialog(viewer).Dismissible().Show();
-            await viewer.LoadAsync();
-        }
-        catch (Exception e)
-        {
+        if (!await TryAsync("Shielding report", async () =>
+            {
+                viewer = await create();
+                if (viewer is null) return;
+                Dialog.CreateDialog(viewer).Dismissible().Show();
+                await viewer.LoadAsync();
+            }, failure: "Could not open the report."))
             viewer?.Dispose();
-            LogService.Error("ShieldingViewModel: could not open the shielding report", e);
-            NotifyUser("Shielding report", UserMessages.For(e, "Could not open the report."), false);
-        }
     }
 
     [RelayCommand(CanExecute = nameof(VerificationSelected))]
@@ -593,7 +586,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design
             || SelectedVerification?.Verification.Id is not { } id) return;
-        try
+        await TryAsync("Shielding verification report", async () =>
         {
             var verification = ShieldingVerificationManager.Get(id)
                 ?? throw new InvalidOperationException("The selected verification no longer exists.");
@@ -605,13 +598,7 @@ public partial class ShieldingViewModel : PageViewModel
                 ExportService.PdfFile, () => Task.Run(() => ShieldingVerificationReportService.GeneratePdf(data)));
             if (path is not null)
                 NotifyUser("Shielding verification report", $"Saved to {path}");
-        }
-        catch (Exception e)
-        {
-            // Awaited work, which Try cannot run.
-            LogService.Error("ShieldingViewModel: could not create the shielding verification report", e);
-            NotifyUser("Shielding verification report", UserMessages.For(e, "Could not create the report."), false);
-        }
+        }, failure: "Could not create the report.");
     }
 
     [RelayCommand]

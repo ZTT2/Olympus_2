@@ -278,6 +278,66 @@ public class EquipmentManagerLoadFailureTests
         }
     }
 
+    /// <summary>A client account assigned the first two of three sites, signed in. The caller signs out.</summary>
+    private static (int Alpha, int Beta, int Gamma) SignInAsClientWithTwoOfThreeSites(TestDatabase db)
+    {
+        db.SkipAdminPasswordChange();
+        db.AddSiteAndUnit("Alpha Clinic", "SN-A");
+        db.AddSiteAndUnit("Beta Clinic", "SN-B");
+        db.AddSiteAndUnit("Gamma Clinic", "SN-G");
+        var ids = EquipmentManager.GetSites().ToDictionary(s => s.Name!, s => s.SiteID!.Value);
+        GlobalConfig.currentUser = null;   // accounts are created with nobody signed in
+        var id = UserManager.AddUser(new User { Username = "client", FirstName = "client", AccessLevel = AccessLevels.Client }, "test-pass");
+        var client = UserManager.GetUser(id)!;
+        ClientAccess.SetSites(client.UserId, new[] { ids["Alpha Clinic"], ids["Beta Clinic"] });
+        GlobalConfig.currentUser = client;
+        return (ids["Alpha Clinic"], ids["Beta Clinic"], ids["Gamma Clinic"]);
+    }
+
+    [AvaloniaFact]
+    public void Client_Report_Viewer_shows_a_client_only_its_own_sites_after_a_failed_first_load_and_a_failed_reload()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (alpha, beta, gamma) = SignInAsClientWithTwoOfThreeSites(db);
+
+            db.RenameTable("Sites", "Sites_x");
+            var page = new ClientReportViewerViewModel();
+            var scopeRaised = 0;
+            page.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ClientReportViewerViewModel.ScopeText)) scopeRaised++; };
+
+            Assert.Empty(page.SiteList);          // fails closed: nothing is shown
+            Assert.True(page.Loading.HasError);
+
+            db.RenameTable("Sites_x", "Sites");
+            page.Loading.RetryCommand.Execute(null);
+
+            Assert.False(page.Loading.HasError);
+            Assert.Equal(new[] { alpha, beta }.OrderBy(i => i), page.SiteList.Select(s => s.SiteID!.Value).OrderBy(i => i));
+            Assert.DoesNotContain(page.SiteList, s => s.SiteID == gamma);
+            Assert.True(scopeRaised > 0, "ScopeText must be raised when Retry shows the sites.");
+            Assert.Equal("Showing the 2 sites assigned to your account.", page.ScopeText);
+
+            // A failed reload keeps the client's own two sites (and no other).
+            db.RenameTable("Sites", "Sites_x");
+            page.ReloadCommand.Execute(null);
+            Assert.True(page.Loading.HasError);
+            Assert.Equal(2, page.SiteList.Count);
+            Assert.DoesNotContain(page.SiteList, s => s.SiteID == gamma);
+            Assert.Equal(2, page.UnitList.Count);
+
+            db.RenameTable("Sites_x", "Sites");
+            page.Loading.RetryCommand.Execute(null);
+            Assert.Equal(2, page.SiteList.Count);
+            Assert.DoesNotContain(page.SiteList, s => s.SiteID == gamma);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [AvaloniaFact]
     public void Client_Report_Viewer_clears_the_dose_reports_when_another_site_fails_to_load()
     {

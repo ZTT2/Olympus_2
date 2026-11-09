@@ -35,18 +35,14 @@ public partial class ShieldingDesignEditorViewModel
             return;
         }
 
-        try
+        // ValidationMessage was cleared above, so null here (it worked) leaves it clear.
+        ValidationMessage = await AttemptAsync(async () =>
         {
             var path = await ExportService.SaveAsync(anchor, "Save Floorplan Image",
                 ExportService.DefaultFileName(_site, _unit, "Floorplan", CurrentRevision, ".png"),
                 ExportService.PngFile, () => Task.FromResult(png));
             if (path is not null) InfoMessage = $"Floorplan saved to {path}";
-        }
-        catch (Exception e)
-        {
-            LogService.Error("Could not save the floorplan image", e);
-            ValidationMessage = $"Could not save the floorplan image: {e.Message}";
-        }
+        }, "Could not save the floorplan image.");
     }
 
     /// <summary>
@@ -66,25 +62,23 @@ public partial class ShieldingDesignEditorViewModel
                     ?? ExportService.ToPng(_storedImage);
         var data = new ShieldingReportData(_site, _unit, design, Floorplan.IsEmpty ? null : Floorplan, image);
 
-        try
+        ValidationMessage = await AttemptAsync(async () =>
         {
-            IsExporting = true;
-            var path = await ExportService.SaveAsync(anchor, "Save Shielding Report",
-                ExportService.DefaultFileName(_site, _unit, "Shielding Design", CurrentRevision, ".pdf"),
-                ExportService.PdfFile,
-                // QuestPDF layout is CPU-bound: build the PDF off the UI thread.
-                () => Task.Run(() => ShieldingReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() })));
-            if (path is not null) InfoMessage = $"Report saved to {path}";
-        }
-        catch (Exception e)
-        {
-            LogService.Error("Could not create the shielding report", e);
-            ValidationMessage = $"Could not create the report: {e.Message}";
-        }
-        finally
-        {
-            IsExporting = false;
-        }
+            try
+            {
+                IsExporting = true;
+                var path = await ExportService.SaveAsync(anchor, "Save Shielding Report",
+                    ExportService.DefaultFileName(_site, _unit, "Shielding Design", CurrentRevision, ".pdf"),
+                    ExportService.PdfFile,
+                    // QuestPDF layout is CPU-bound: build the PDF off the UI thread.
+                    () => Task.Run(() => ShieldingReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() })));
+                if (path is not null) InfoMessage = $"Report saved to {path}";
+            }
+            finally
+            {
+                IsExporting = false;
+            }
+        }, "Could not create the report.");
     }
 
     private int? CurrentRevision =>

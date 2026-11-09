@@ -97,9 +97,8 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 
     /// <summary>Reloads (the toolbar's refresh button) and updates the scope text.</summary>
     [RelayCommand]
-    private void Reload()
-    {
-        LoadSource();
-        OnPropertyChanged(nameof(ScopeText));
-    }
+    private void Reload() => LoadSource();
+
+    /// <summary>The scope text depends on the sites shown, so it is raised after every load, Retry included.</summary>
+    protected override void OnLoaded() => OnPropertyChanged(nameof(ScopeText));
 }
