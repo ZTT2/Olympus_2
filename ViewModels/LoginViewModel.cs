@@ -95,7 +95,7 @@ public partial class LoginViewModel : PageViewModel
         }
         catch (SqliteException e)
         {
-            Console.WriteLine(e.Message);
+            Services.LogService.Error("The new password could not be saved", e);
             PasswordChangeMessage = "The new password could not be saved. Please try again.";
         }
 

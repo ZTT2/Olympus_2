@@ -271,7 +271,7 @@ public static class RadionuclideDataService
                 continue;
             if (o.HalfLifeHours is not > 0)
             {
-                Console.WriteLine($"[Olympus] {FileName}: {o.Name} has no HalfLifeHours and was skipped.");
+                LogService.Warn($"{FileName}: {o.Name} has no HalfLifeHours and was skipped.");
                 continue;
             }
 
@@ -331,7 +331,7 @@ public static class RadionuclideDataService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not read {FilePath}: {e.Message}. Using the built-in radionuclide data only.");
+            LogService.Warn($"Could not read {FilePath}. Using the built-in radionuclide data only.", e);
             return new RadionuclideDataFile();
         }
     }

@@ -77,9 +77,9 @@ public partial class App : Application
             Services.CrashHandler.Install();
         }
 
-        Console.WriteLine($"[Olympus] OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
-        Console.WriteLine($"[Olympus] Data folder: {GlobalConfig.appFolder}");
-        Console.WriteLine($"[Olympus] Database: {GlobalConfig.currentDBPath}");
+        Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
+        Services.LogService.Info($"Data folder: {GlobalConfig.appFolder}");
+        Services.LogService.Info($"Database: {GlobalConfig.currentDBPath}");
 
         using (Services.LogService.Time("Start-up: schema"))
         try
@@ -94,7 +94,7 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not initialise local storage: {e}");
+            Services.LogService.Error("Could not initialise local storage", e);
         }
 
         if (desktopLifetime is not null)
@@ -108,7 +108,7 @@ public partial class App : Application
                 using var budget = new System.Threading.CancellationTokenSource(Services.AssetBackupService.ExitBudget);
                 // Run on the thread pool: blocking the UI thread on a task that resumes there would deadlock.
                 try { System.Threading.Tasks.Task.Run(() => Services.AssetBackupService.RunAfterAutomaticBackupAsync(budget.Token)).Wait(Services.AssetBackupService.ExitBudget + TimeSpan.FromSeconds(5)); }
-                catch (AggregateException e) { Console.WriteLine($"[Olympus] Asset backup on exit failed: {e.InnerException?.Message}"); }
+                catch (AggregateException e) { Services.LogService.Error("Asset backup on exit failed", e); }
             };
         }
 
@@ -120,7 +120,7 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not prepare the test protocols: {e.Message}");
+            Services.LogService.Error("Could not prepare the test protocols", e);
         }
 
         // Saved colour theme (Settings › Appearance); the XAML default is dark.

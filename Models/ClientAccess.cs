@@ -103,7 +103,7 @@ public static class ClientAccess
         }
         catch (SqliteException e)
         {
-            Console.WriteLine($"[Olympus] Could not read the client's sites: {e.Message}");
+            Services.LogService.Error("Could not read the client's sites", e);
             return new HashSet<int>();
         }
     }
@@ -346,7 +346,7 @@ public static class UnitReportManager
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not delete report file '{file}': {e.Message}");
+            Services.LogService.Error($"Could not delete report file '{file}'", e);
         }
     }
 

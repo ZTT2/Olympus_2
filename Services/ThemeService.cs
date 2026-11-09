@@ -104,7 +104,7 @@ public static class ThemeService
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine($"[Olympus] Could not read the themes in {UserFolder}: {e.Message}");
+            LogService.Error($"Could not read the themes in {UserFolder}", e);
         }
 
         _themes = themes;
@@ -172,12 +172,12 @@ public static class ThemeService
         {
             if (!Color.TryParse(text, out var colour))
             {
-                Console.WriteLine($"[Olympus] Theme '{theme.Name}': '{key}' has an invalid colour '{text}'; ignored.");
+                LogService.Warn($"Theme '{theme.Name}': '{key}' has an invalid colour '{text}'; ignored.");
                 continue;
             }
 
             if (baseColours.Count > 0 && !baseColours.ContainsKey(key))
-                Console.WriteLine($"[Olympus] Theme '{theme.Name}': '{key}' is not one of Olympus's theme colours.");
+                LogService.Info($"Theme '{theme.Name}': '{key}' is not one of Olympus's theme colours.");
             colours[key] = colour;
         }
 
@@ -188,8 +188,8 @@ public static class ThemeService
 
         var missing = baseColours.Keys.Where(k => !colours.ContainsKey(k)).ToList();
         if (missing.Count > 0)
-            Console.WriteLine(
-                $"[Olympus] Theme '{theme.Name}' leaves out {string.Join(", ", missing)}; using the built-in {variant} colours.");
+            LogService.Warn(
+                $"Theme '{theme.Name}' leaves out {string.Join(", ", missing)}; using the built-in {variant} colours.");
 
         var resources = new ResourceDictionary();
         foreach (var (key, colour) in colours)
@@ -231,14 +231,14 @@ public static class ThemeService
             var theme = JsonSerializer.Deserialize<ThemeDefinition>(json, Json);
             if (theme is null || string.IsNullOrWhiteSpace(theme.Name))
             {
-                Console.WriteLine($"[Olympus] Skipping theme {source}: it has no \"name\".");
+                LogService.Warn($"Skipping theme {source}: it has no \"name\".");
                 return null;
             }
 
             theme.Name = theme.Name.Trim();
             if (theme.Name.Equals(System, StringComparison.OrdinalIgnoreCase))
             {
-                Console.WriteLine($"[Olympus] Skipping theme {source}: \"System\" is reserved.");
+                LogService.Warn($"Skipping theme {source}: \"System\" is reserved.");
                 return null;
             }
 
@@ -247,7 +247,7 @@ public static class ThemeService
         }
         catch (JsonException e)
         {
-            Console.WriteLine($"[Olympus] Skipping theme {source}: {e.Message}");
+            LogService.Warn($"Skipping theme {source}", e);
             return null;
         }
     }

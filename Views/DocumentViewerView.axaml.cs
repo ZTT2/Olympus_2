@@ -156,7 +156,7 @@ internal static class WordRenderer
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Skipping a picture in a Word document: {e.Message}");
+            Services.LogService.Warn("Skipping a picture in a Word document", e);
             return new TextBlock { Text = "[picture]", Foreground = Rule, FontSize = BodySize };
         }
     }

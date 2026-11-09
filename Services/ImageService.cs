@@ -29,7 +29,7 @@ public static class ImageService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not load image '{path}': {e.Message}");
+            LogService.Error($"Could not load image '{path}'", e);
             return null;
         }
     }
@@ -63,7 +63,7 @@ public static class ImageService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not open selected image: {e.Message}");
+            LogService.Error("Could not open selected image", e);
             return null;
         }
     }
@@ -95,7 +95,7 @@ public static class ImageService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not open selected PDF: {e.Message}");
+            LogService.Error("Could not open selected PDF", e);
             return null;
         }
     }
@@ -119,7 +119,7 @@ public static class ImageService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not save image: {e.Message}");
+            LogService.Error("Could not save image", e);
             return null;
         }
     }

@@ -70,7 +70,7 @@ public partial class MainViewModel : PageViewModel
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not reload the signed-in account: {e.Message}");
+            Services.LogService.Error("Could not reload the signed-in account", e);
         }
     }
 

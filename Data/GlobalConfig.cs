@@ -167,7 +167,7 @@ public static class GlobalConfig
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not resolve asset path '{stored}': {e.Message}");
+            Services.LogService.Error($"Could not resolve asset path '{stored}'", e);
         }
 
         return null;
