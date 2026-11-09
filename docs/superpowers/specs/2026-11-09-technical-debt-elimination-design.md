@@ -34,7 +34,7 @@ command of that class must have at least one test; a missing one is written firs
 | Slowest test class | `Sync.FixtureMigrationTests`, 43 s for 20 tests |
 | **After wave 0** (template test database) | 1,893 tests pass (1,851 app + 42 sync service) in **2 min 1 s**; clean build 7 s |
 | **After wave 1** (file splits, shared read-only fixtures) | 1,893 tests pass in **1 min 43 s**; clean build 8 s; largest app `.cs` file 864 lines (`TestSessionEditorViewModel.cs`, left for test suites Step 5), next 786 |
-| **After wave 2** (foundations) | 1,926 tests pass in 2 min 11 s; clean build 8 s; raw connections outside `Db.Open`: 0 files (was 6) |
+| **After wave 2** (foundations, two fix rounds) | 1,934 tests pass in 1 min 38 s; clean build 8 s; raw connections outside `Db.Open`: 0 files (was 6) |
 | Schema check at start (`DatabaseSchema.EnsureCreated` on an existing database) | 5 ms on the stress database, 6 ms on a small one: a schema-version fast path is not worth building |
 | Page loads on the stress database (3,000 units, 30,000 test sessions; view model and queries only) | Dashboard 47 ms · Equipment Manager 11 ms · Follow-ups 36 ms · select a site and a unit 14 ms |
 
