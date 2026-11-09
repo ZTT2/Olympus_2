@@ -13,8 +13,48 @@ namespace Olympus_2.Tests.Sync;
 /// <see cref="DatabaseSchema.EnsureCreated(bool)"/> (design OLY-19 §4.4, §16.2). The schema files are written by
 /// <c>Fixtures/make_schema_fixture.py</c> from one commit each; the rows are in <c>Fixtures/fixture-data.sql</c>.
 /// </summary>
-public class FixtureMigrationTests(ITestOutputHelper output)
+public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migrated, ITestOutputHelper output)
+    : IClassFixture<FixtureMigrationTests.MigratedDatabases>
 {
+    /// <summary>
+    /// Each schema file loaded with the fixture rows and upgraded once for the whole class. Only the tests that
+    /// merely inspect the upgraded result use these; a test about the act of upgrading (a second start, the backup,
+    /// the time taken, a changed row, the schema comparison) upgrades a database of its own.
+    /// </summary>
+    public sealed class MigratedDatabases : IDisposable
+    {
+        private readonly List<TestDatabase> _databases = [];
+        private readonly Dictionary<string, (TestDatabase Db, Dictionary<string, long> RowCountsBefore)> _bySchema = new();
+
+        public MigratedDatabases()
+        {
+            foreach (var schema in new[] { "schema-640dd9b.sql", "schema-post-oly17.sql" })
+            {
+                var db = OldDatabase(schema);
+                _databases.Add(db);
+                Dictionary<string, long> before;
+                using (var c = db.Open()) before = RowCounts(c);
+                DatabaseSchema.EnsureCreated(includeSuites: true);
+                _bySchema[schema] = (db, before);
+            }
+        }
+
+        /// <summary>Points the current database at the shared upgraded one: another class may have switched it since.</summary>
+        public TestDatabase For(string schema, out Dictionary<string, long> rowCountsBefore)
+        {
+            var (db, before) = _bySchema[schema];
+            GlobalConfig.dbLocation_test = db.Path;
+            GlobalConfig.currentUser = null;
+            rowCountsBefore = before;
+            return db;
+        }
+
+        public void Dispose()
+        {
+            for (var i = _databases.Count - 1; i >= 0; i--) _databases[i].Dispose();   // each restores the path it replaced
+        }
+    }
+
     public static TheoryData<string> Schemas => new() { "schema-640dd9b.sql", "schema-post-oly17.sql" };
 
     private static string FixturePath(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
@@ -45,12 +85,7 @@ public class FixtureMigrationTests(ITestOutputHelper output)
     [MemberData(nameof(Schemas))]
     public void An_old_database_gets_a_uid_on_every_row_without_losing_data(string schema)
     {
-        using var db = OldDatabase(schema);
-        Dictionary<string, long> before;
-        using (var c = db.Open()) before = RowCounts(c);
-
-        DatabaseSchema.EnsureCreated(includeSuites: true);
-
+        var db = migrated.For(schema, out var before);
         using var after = db.Open();
         var counts = RowCounts(after);
         foreach (var (table, count) in before)
@@ -69,8 +104,7 @@ public class FixtureMigrationTests(ITestOutputHelper output)
     [MemberData(nameof(Schemas))]
     public void A_renamed_administrator_stays_the_only_account_and_intervals_get_computed_uids(string schema)
     {
-        using var db = OldDatabase(schema);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        var db = migrated.For(schema, out _);
 
         using var c = db.Open();
         Assert.Equal(3, Db.ScalarLong(c, "SELECT COUNT(*) FROM Users"));
@@ -97,8 +131,7 @@ public class FixtureMigrationTests(ITestOutputHelper output)
     [MemberData(nameof(Schemas))]
     public void Units_link_to_the_reference_model_with_the_lowest_uid(string schema)
     {
-        using var db = OldDatabase(schema);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        var db = migrated.For(schema, out _);
 
         using var c = db.Open();
         var lowest = Db.ScalarLong(c, "SELECT ID FROM ReferenceUnitModels ORDER BY Uid LIMIT 1");
@@ -109,8 +142,7 @@ public class FixtureMigrationTests(ITestOutputHelper output)
     [MemberData(nameof(Schemas))]
     public void Follow_ups_get_uids_computed_from_their_session_or_verification(string schema)
     {
-        using var db = OldDatabase(schema);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        var db = migrated.For(schema, out _);
 
         using var c = db.Open();
         var sessionUid = Uid(c, "SELECT Uid FROM TestSessions WHERE ID = 1");
@@ -123,8 +155,7 @@ public class FixtureMigrationTests(ITestOutputHelper output)
     [MemberData(nameof(Schemas))]
     public void Audit_entries_point_at_records_that_still_exist(string schema)
     {
-        using var db = OldDatabase(schema);
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        var db = migrated.For(schema, out _);
 
         using var c = db.Open();
         Assert.Equal(Uid(c, "SELECT Uid FROM Sites WHERE ID = 1"), Uid(c, "SELECT EntityUid FROM AuditLog WHERE ID = 1"));

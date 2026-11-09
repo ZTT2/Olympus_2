@@ -44,6 +44,8 @@ public class DemoImagesTests
     }
 
     [Fact]
+    // Over 3 s: generating the synthetic DICOM series. Not shared: series folders are keyed by unit id under one
+    // folder for the whole run, so a second test's Remove would delete the files of a shared database.
     public async Task Demo_add_creates_series_and_baselines()
     {
         using var db = TestDatabase.Create();
@@ -112,6 +114,7 @@ public class DemoImagesTests
     }
 
     [Fact]
+    // Over 3 s: generating the synthetic DICOM series, then removing them.
     public void Demo_remove_deletes_series_rows_and_folders()
     {
         using var db = TestDatabase.Create();
