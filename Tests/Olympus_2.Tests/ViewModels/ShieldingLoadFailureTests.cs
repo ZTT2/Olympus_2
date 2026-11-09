@@ -70,7 +70,8 @@ public class ShieldingLoadFailureTests
     public void Shielding_clears_the_designs_when_another_unit_fails_to_load()
     {
         using var db = TestDatabase.Create();
-        Seed(db);
+        var ids = Seed(db);
+        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = ids.SecondUnit, Name = "Design three", Revision = 1 });
         var page = new ShieldingViewModel();
         SelectSite(page);
         SelectUnit(page, 0);
@@ -85,7 +86,8 @@ public class ShieldingLoadFailureTests
         db.RenameTable("ShieldingDesigns_x", "ShieldingDesigns");
         page.Loading.RetryCommand.Execute(null);
 
-        Assert.Empty(page.DesignList);
+        // The failed parent (the second unit) has a design, so only a Retry that really re-ran the load shows it.
+        Assert.Equal("Design three", Assert.Single(page.DesignList).Name);
         Assert.False(page.Loading.HasError);
     }
 
@@ -93,7 +95,8 @@ public class ShieldingLoadFailureTests
     public void Shielding_drops_a_failed_load_when_its_unit_is_no_longer_selected()
     {
         using var db = TestDatabase.Create();
-        Seed(db);
+        var ids = Seed(db);
+        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = ids.SecondUnit, Name = "Design three", Revision = 1 });
         var page = new ShieldingViewModel();
         SelectSite(page);
         SelectUnit(page, 0);
@@ -114,7 +117,8 @@ public class ShieldingLoadFailureTests
     public void Shielding_clears_the_verifications_when_another_design_fails_to_load()
     {
         using var db = TestDatabase.Create();
-        Seed(db);
+        var ids = Seed(db);
+        ShieldingVerificationManager.Save(new ShieldingVerification { DesignId = ids.SecondDesign, UnitId = ids.FirstUnit, Notes = "On design two" });
         var page = new ShieldingViewModel();
         SelectSite(page);
         SelectUnit(page, 0);
@@ -131,8 +135,79 @@ public class ShieldingLoadFailureTests
         db.RenameTable("ShieldingVerifications_x", "ShieldingVerifications");
         page.Loading.RetryCommand.Execute(null);
 
-        Assert.Empty(page.VerificationList);
+        // The failed parent (design two) has a verification, so only a Retry that really re-ran the load shows it.
+        Assert.Equal("On design two", Assert.Single(page.VerificationList).Verification.Notes);
         Assert.False(page.Loading.HasError);
+    }
+
+    /// <summary>Reloads the verifications the way the editor's success callback does, asking for one to be selected.</summary>
+    private static void RefreshVerifications(ShieldingViewModel page, int designId, int? select) =>
+        typeof(ShieldingViewModel).GetMethod("RefreshVerifications", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(page, new object?[] { designId, select });
+
+    private static (ShieldingViewModel Page, int Design, int First, int Second) OpenDesignWithTwoVerifications(TestDatabase db)
+    {
+        var ids = Seed(db);
+        ShieldingVerificationManager.Save(new ShieldingVerification { DesignId = ids.FirstDesign, UnitId = ids.FirstUnit, Notes = "Second on design one" });
+        var page = new ShieldingViewModel();
+        SelectSite(page);
+        SelectUnit(page, 0);
+        page.SourceDesign.RowSelection!.SelectedIndex = new IndexPath(page.DesignList.ToList().FindIndex(d => d.Name == "Design one"));
+        Assert.Equal(2, page.VerificationList.Count);
+        var first = page.VerificationList[0].Verification.Id!.Value;
+        var second = page.VerificationList[1].Verification.Id!.Value;
+        return (page, ids.FirstDesign, first, second);
+    }
+
+    [AvaloniaFact]
+    public void Shielding_retry_keeps_the_verification_chosen_after_the_failure()
+    {
+        using var db = TestDatabase.Create();
+        var (page, design, first, second) = OpenDesignWithTwoVerifications(db);
+
+        // The editor saved the first verification and asks for it to be selected; the read fails.
+        db.RenameTable("ShieldingVerifications", "ShieldingVerifications_x");
+        RefreshVerifications(page, design, select: first);
+        Assert.True(page.Loading.HasError);
+        Assert.Equal(2, page.VerificationList.Count);   // the rows stay
+
+        // The user picks the other one, then presses Retry.
+        page.SelectedVerification = page.VerificationList.Single(r => r.Verification.Id == second);
+        db.RenameTable("ShieldingVerifications_x", "ShieldingVerifications");
+        page.Loading.RetryCommand.Execute(null);
+
+        Assert.False(page.Loading.HasError);
+        Assert.Equal(second, page.SelectedVerification?.Verification.Id);
+    }
+
+    [AvaloniaFact]
+    public void Shielding_retry_of_a_plain_reload_keeps_the_verification_chosen_after_the_failure()
+    {
+        using var db = TestDatabase.Create();
+        var (page, design, first, second) = OpenDesignWithTwoVerifications(db);
+
+        db.RenameTable("ShieldingVerifications", "ShieldingVerifications_x");
+        RefreshVerifications(page, design, select: null);
+        Assert.True(page.Loading.HasError);
+
+        page.SelectedVerification = page.VerificationList.Single(r => r.Verification.Id == second);
+        db.RenameTable("ShieldingVerifications_x", "ShieldingVerifications");
+        page.Loading.RetryCommand.Execute(null);
+
+        Assert.Equal(second, page.SelectedVerification?.Verification.Id);
+        Assert.NotEqual(first, page.SelectedVerification?.Verification.Id);
+    }
+
+    [AvaloniaFact]
+    public void Shielding_selects_the_verification_just_saved_when_the_reload_works()
+    {
+        using var db = TestDatabase.Create();
+        var (page, design, first, second) = OpenDesignWithTwoVerifications(db);
+        page.SelectedVerification = page.VerificationList.Single(r => r.Verification.Id == second);
+
+        RefreshVerifications(page, design, select: first);
+
+        Assert.Equal(first, page.SelectedVerification?.Verification.Id);
     }
 
     [AvaloniaFact]

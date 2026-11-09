@@ -215,56 +215,47 @@ public partial class SiteVisitViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportPlan(Control? anchor)
     {
-        try
-        {
-            var saved = await ExportService.SaveAsync(anchor, "Export visit plan",
-                $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_visit_{Day.ToIsoDay()}.csv", ExportService.CsvFile,
-                () => Task.FromResult(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(SiteVisit.ToCsv(Items))).ToArray()));
-            if (saved is not null) Message = $"Plan saved: {saved}";
-        }
-        catch (Exception e)
-        {
-            // Async, so it can't go through Attempt: same logging and message rules.
-            const string fallback = "Could not export the plan.";
-            LogService.Error($"{nameof(SiteVisitViewModel)}: {fallback}", e);
-            Message = UserMessages.For(e, fallback);
-        }
+        // Only a failure sets Message here: a success sets it inside the action.
+        if (await AttemptAsync(async () =>
+            {
+                var saved = await ExportService.SaveAsync(anchor, "Export visit plan",
+                    $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_visit_{Day.ToIsoDay()}.csv", ExportService.CsvFile,
+                    () => Task.FromResult(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(SiteVisit.ToCsv(Items))).ToArray()));
+                if (saved is not null) Message = $"Plan saved: {saved}";
+            }, "Could not export the plan.") is { } failure)
+            Message = failure;
     }
 
     /// <summary>One PDF with every test completed at the site on the visit day.</summary>
     [RelayCommand]
     private async Task ExportVisitReport(Control? anchor)
     {
-        try
-        {
-            var done = SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day);
-            if (done.Count == 0)
+        // Only a failure sets Message here: the outcomes of a working export are set inside the action.
+        if (await AttemptAsync(async () =>
             {
-                Message = "No tests have been completed at this site today yet.";
-                return;
-            }
-
-            var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestProtocolService.For(d.Session.UnitType))).ToList();
-            var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
-                $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
-                async () =>
+                var done = SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day);
+                if (done.Count == 0)
                 {
-                    var withImages = new List<TestReportData>();
-                    foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
-                    return await Task.Run(() =>
+                    Message = "No tests have been completed at this site today yet.";
+                    return;
+                }
+
+                var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestProtocolService.For(d.Session.UnitType))).ToList();
+                var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
+                    $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
+                    async () =>
                     {
-                        var letterhead = PracticeBrandManager.LoadLetterhead();
-                        return TestReportService.GenerateCombinedPdf(withImages.Select(r => r with { Letterhead = letterhead }).ToList(), $"Site visit – {Site.Name} – {DayText}");
+                        var withImages = new List<TestReportData>();
+                        foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
+                        return await Task.Run(() =>
+                        {
+                            var letterhead = PracticeBrandManager.LoadLetterhead();
+                            return TestReportService.GenerateCombinedPdf(withImages.Select(r => r with { Letterhead = letterhead }).ToList(), $"Site visit – {Site.Name} – {DayText}");
+                        });
                     });
-                });
-            if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
-        }
-        catch (Exception e)
-        {
-            const string fallback = "Could not create the visit report.";
-            LogService.Error($"{nameof(SiteVisitViewModel)}: {fallback}", e);
-            Message = UserMessages.For(e, fallback);
-        }
+                if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
+            }, "Could not create the visit report.") is { } failure)
+            Message = failure;
     }
 
     [RelayCommand]

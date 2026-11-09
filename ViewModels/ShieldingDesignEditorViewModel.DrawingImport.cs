@@ -103,15 +103,12 @@ public partial class ShieldingDesignEditorViewModel
     public async Task<bool> LoadPdfDrawingAsync(byte[] pdf)
     {
         if (IsReadOnly) return false;
-        int count;
-        try
+        var count = 0;
+        const string openFailure = "That PDF could not be opened. Check it isn't password-protected or damaged.";
+        if (await AttemptAsync(async () => count = await Task.Run(() => PdfDrawingImporter.PageCount(pdf)), openFailure) is not null)
         {
-            count = await Task.Run(() => PdfDrawingImporter.PageCount(pdf));
-        }
-        catch (Exception e)
-        {
-            LogService.Error("Could not open PDF drawing", e);
-            ValidationMessage = "That PDF could not be opened. Check it isn't password-protected or damaged.";
+            // The fixed sentence, not the exception's own text.
+            ValidationMessage = openFailure;
             return false;
         }
 
@@ -139,15 +136,15 @@ public partial class ShieldingDesignEditorViewModel
     private async Task<bool> ShowPdfPageAsync(int number)
     {
         if (_pdfDrawing is not { } pdf || number < 1 || number > PdfPageCount || IsReadOnly) return false;
-        try
+        var showFailure = $"Page {number} of the PDF could not be shown.";
+        if (await AttemptAsync(async () =>
+            {
+                var page = await Task.Run(() => PdfDrawingImporter.RenderPage(pdf, number - 1));
+                UnderlayImage = DocumentViewerViewModel.ToBitmap(page);
+            }, showFailure) is not null)
         {
-            var page = await Task.Run(() => PdfDrawingImporter.RenderPage(pdf, number - 1));
-            UnderlayImage = DocumentViewerViewModel.ToBitmap(page);
-        }
-        catch (Exception e)
-        {
-            LogService.Error($"Could not render page {number} of the PDF drawing", e);
-            ValidationMessage = $"Page {number} of the PDF could not be shown.";
+            // The fixed sentence, not the exception's own text.
+            ValidationMessage = showFailure;
             return false;
         }
 

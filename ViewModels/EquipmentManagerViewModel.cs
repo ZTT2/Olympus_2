@@ -379,7 +379,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
         OnPropertyChanged(nameof(HasSites));
         OnPropertyChanged(nameof(HasNoSites));
         OnPropertyChanged(nameof(NoSitesMatch));
+        OnLoaded();
     }
+
+    /// <summary>Called whenever freshly read sites have been shown (first load, reload, Retry).</summary>
+    protected virtual void OnLoaded() { }
 
     private void UpdateSelectedSite()
     {

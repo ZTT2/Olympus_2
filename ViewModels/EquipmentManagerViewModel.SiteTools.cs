@@ -103,20 +103,13 @@ public partial class EquipmentManagerViewModel
 
     private async Task ExportCsv(Control? anchor, string title, string fileName, Func<string> build)
     {
-        try
+        await TryAsync("Export", async () =>
         {
             // A byte-order mark lets Excel read accented names and units (µGy, °) correctly.
             var saved = await ExportService.SaveAsync(anchor, title, fileName, ExportService.CsvFile,
                 () => Task.Run(() => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(build())).ToArray()));
             if (saved is not null) NotifyUser("Export", $"Saved {saved}");
-        }
-        catch (Exception e)
-        {
-            // Async, so it can't go through Try: same logging and message rules as Attempt.
-            const string fallback = "Could not export.";
-            LogService.Error($"{nameof(EquipmentManagerViewModel)}: {fallback}", e);
-            NotifyUser("Export", UserMessages.For(e, fallback), false);
-        }
+        }, failure: "Could not export.");
     }
 
     // ------------------------------------------------------------- site visits

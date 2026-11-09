@@ -156,7 +156,7 @@ public partial class EquipmentManagerViewModel
             Source.RowSelection?.SelectedItem is not { } site || !IsVisible(site.SiteID))
             return;
 
-        try
+        await TryAsync("Shielding designs", async () =>
         {
             var design = ShieldingManager.GetDesign(designId)
                          ?? throw new InvalidOperationException("The design no longer exists.");
@@ -167,14 +167,7 @@ public partial class EquipmentManagerViewModel
             var pdf = await Task.Run(() => ShieldingReportService.GeneratePdf(data));
             await File.WriteAllBytesAsync(file, pdf);
             ShowDocument($"{design.Name} ({design.RevisionDisplay})", file);
-        }
-        catch (Exception e)
-        {
-            // Async, so it can't go through Try: same logging and message rules as Attempt.
-            const string fallback = "Could not create the design report.";
-            LogService.Error($"{nameof(EquipmentManagerViewModel)}: {fallback}", e);
-            NotifyUser("Shielding designs", UserMessages.For(e, fallback), success: false);
-        }
+        }, failure: "Could not create the design report.");
     }
 
     private void ShowDocument(string title, string file)
