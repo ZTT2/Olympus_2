@@ -19,12 +19,14 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public partial class ResourceViewModel : PageViewModel
 {
-    public const string ModelsView = "Reference Unit Models";
+    public const string ModelsView = "Reference Models";
     public const string ResourcesView = "Resources";
 
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
     [ObservableProperty] private ModalityResourcesViewModel? _selectedTab;
+
+    protected override ToastManager? Toasts => Toast;
 
     public ObservableCollection<ModalityResourcesViewModel> Tabs { get; } = new();
 
@@ -46,30 +48,14 @@ public partial class ResourceViewModel : PageViewModel
     [RelayCommand]
     public void Reload()
     {
-        List<ReferenceModel> models;
-        List<ResourceItem> resources;
-        try
-        {
-            models = ReferenceDataManager.GetReferenceModels();
-            resources = ReferenceDataManager.GetResources();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not load reference data: {e.Message}");
-            models = new List<ReferenceModel>();
-            resources = new List<ResourceItem>();
-        }
-
-        foreach (var tab in Tabs)
-            tab.Load(models.Where(m => string.Equals(m.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
-                resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)));
-    }
-
-    internal void Notify(string title, string message, bool success = true)
-    {
-        var toast = Toast.CreateToast(title).WithContent(message).DismissOnClick();
-        if (success) toast.ShowSuccess();
-        else toast.Show();
+        _ = Loading.Run("the reference models and resources",
+            () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources()),
+            loaded =>
+            {
+                foreach (var tab in Tabs)
+                    tab.Load(loaded.Models.Where(m => string.Equals(m.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
+                        loaded.Resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)));
+            });
     }
 }
 
@@ -102,6 +88,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         ModelSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedModel();
         ResourceSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedResource();
     }
+
+    protected override ToastManager? Toasts => _page.Toast;
 
     public ModalityGroup Group { get; }
     public string Name => Group.Name;
@@ -138,8 +126,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     // ------------------------------------------------------------- lists
 
-    public ObservableCollection<ReferenceModel> Models { get; } = new();
-    public ObservableCollection<ResourceItem> Resources { get; } = new();
+    public BulkObservableCollection<ReferenceModel> Models { get; } = new();
+    public BulkObservableCollection<ResourceItem> Resources { get; } = new();
 
     public FlatTreeDataGridSource<ReferenceModel> ModelSource { get; }
     public FlatTreeDataGridSource<ResourceItem> ResourceSource { get; }
@@ -201,10 +189,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     internal void Load(IEnumerable<ReferenceModel> models, IEnumerable<ResourceItem> resources)
     {
-        Models.Clear();
-        foreach (var m in models) Models.Add(m);
-        Resources.Clear();
-        foreach (var r in resources) Resources.Add(r);
+        Models.ReplaceAll(models);
+        Resources.ReplaceAll(resources);
         ModelCount = Models.Count;
         ResourceCount = Resources.Count;
         ApplyFilters();
@@ -248,17 +234,17 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     private FlatTreeDataGridSource<ReferenceModel> BuildModelSource() =>
         new FlatTreeDataGridSource<ReferenceModel>(Models)
-            .WithTextColumn("Make", m => m.Make, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Model", m => m.Model, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", m => m.UnitType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Filled", m => m.Completeness, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithReadOnlyText("Make", m => m.Make)
+            .WithReadOnlyText("Model", m => m.Model)
+            .WithReadOnlyText("Type", m => m.UnitType)
+            .WithReadOnlyText("Filled", m => m.Completeness);
 
     private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
         new FlatTreeDataGridSource<ResourceItem>(Resources)
-            .WithTextColumn("Title", r => r.Title, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", r => r.SubType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Year", r => r.Year, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("File", r => r.FileType, o => { o.CanUserResize = true; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+            .WithReadOnlyText("Title", r => r.Title)
+            .WithReadOnlyText("Type", r => r.SubType)
+            .WithReadOnlyText("Year", r => r.Year)
+            .WithReadOnlyText("File", r => r.FileType);
 
     // ------------------------------------------------------------- selection and details
 
@@ -402,22 +388,22 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         if (IsModelsView && SelectedModel is { } model)
             Confirm($"Delete {model.DisplayName}?",
                 "The reference model and all of its recorded information will be permanently removed.",
+                "Reference model deleted", "Could not delete the reference model.",
                 () =>
                 {
                     ReferenceDataManager.DeleteReferenceModel(model.Id);
                     Models.Remove(model);
                     ModelCount = Models.Count;
-                    return "Reference model deleted";
                 });
         else if (IsResourcesView && SelectedResource is { } item)
             Confirm($"Delete \"{item.Title}\"?",
                 DeleteMessage(item),
+                "Resource deleted", "Could not delete the resource.",
                 () =>
                 {
                     ReferenceDataManager.DeleteResource(item);
                     Resources.Remove(item);
                     ResourceCount = Resources.Count;
-                    return "Resource deleted";
                 });
     }
 
@@ -425,7 +411,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     private async Task OpenFile(Control? anchor)
     {
         if (SelectedResource?.ResolvedFile is not { } file || !await LauncherService.OpenFileAsync(anchor, file))
-            _page.Notify("Resources", "The file could not be opened.", success: false);
+            NotifyUser("Resources", "The file could not be opened.", success: false);
     }
 
     /// <summary>Shows the selected resource's file in the viewer dialog.</summary>
@@ -435,7 +421,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         if (!IsResourcesView || !CanView) return;
         if (SelectedResource is not { ResolvedFile: { } file } item)
         {
-            _page.Notify("Resources", "The file could not be found.", success: false);
+            NotifyUser("Resources", "The file could not be found.", success: false);
             return;
         }
 
@@ -448,31 +434,23 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     private async Task OpenFolder(Control? anchor)
     {
         if (SelectedResource?.ResolvedFile is not { } file || !await LauncherService.OpenFolderAsync(anchor, file))
-            _page.Notify("Resources", "The folder could not be opened.", success: false);
+            NotifyUser("Resources", "The folder could not be opened.", success: false);
     }
 
     [RelayCommand]
     private async Task OpenUrl(Control? anchor)
     {
         if (!await LauncherService.OpenUrlAsync(anchor, SelectedResource?.Url))
-            _page.Notify("Resources", "The web address could not be opened.", success: false);
+            NotifyUser("Resources", "The web address could not be opened.", success: false);
     }
 
-    private void Confirm(string title, string message, Func<string> action)
+    private void Confirm(string title, string message, string success, string failure, Action action)
     {
         var dialog = _page.Dialog;
         dialog.CreateDialog(title, message)
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
-                    {
-                        _page.Notify("Resources", action());
-                    }
-                    catch (Exception e)
-                    {
-                        _page.Notify("Resources", $"Could not delete: {e.Message}", success: false);
-                    }
-
+                    Try("Resources", action, success, failure);
                     dialog.Close(true);
                 },
                 DialogButtonStyle.Destructive)
@@ -493,7 +471,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 ModelCount = Models.Count;
                 Select(ModelSource, saved);
                 UpdateSelectedModel();
-                _page.Notify("Resources", existing is null ? "Reference model created" : "Reference model saved");
+                NotifyUser("Resources", existing is null ? "Reference model created" : "Reference model saved");
             })
             .Show();
     }
@@ -510,7 +488,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                 ResourceCount = Resources.Count;
                 Select(ResourceSource, saved);
                 UpdateSelectedResource();
-                _page.Notify("Resources", existing is null ? "Resource added" : "Resource saved");
+                NotifyUser("Resources", existing is null ? "Resource added" : "Resource saved");
             })
             .Show();
     }
@@ -536,7 +514,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         }
         catch (Exception e)
         {
-            Console.WriteLine($"[Olympus] Could not select the saved entry: {e.Message}");
+            LogService.Error("Could not select the saved entry", e);
         }
     }
 
