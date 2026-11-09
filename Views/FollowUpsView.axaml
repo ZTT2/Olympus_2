@@ -9,8 +9,9 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:FollowUpsViewModel"
              x:Class="Olympus_2.Views.FollowUpsView">
-    <Grid>
-        <Grid ColumnDefinitions="3*,1.2*" ColumnSpacing="{DynamicResource SpaceLg}">
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <Grid Grid.Row="1" ColumnDefinitions="3*,1.2*" ColumnSpacing="{DynamicResource SpaceLg}">
             <Border Grid.Column="0" Classes="Panel"
                     controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #FollowUpFilter}">
@@ -194,6 +195,6 @@
                 </Grid>
             </Border>
         </Grid>
-        <shadUi:ToastHost Manager="{Binding Toast}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>
