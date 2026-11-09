@@ -137,7 +137,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-003 · Version number: bump on every commit
 - Kind: CHG
-- Status: planned
+- Status: fixed (55155ad)
 - Priority: P2
 - Area: App structure
 - Where: Settings page › About Olympus (version label)
@@ -145,7 +145,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Agents update the version with each commit using industry-standard semantic versioning patch increments.
 - Repro: always
 - Evidence:
-- Acceptance:
+- Acceptance: Settings › About Olympus shows the three-part version from `Olympus_2.csproj`; CLAUDE.md §0c tells every agent to raise the patch number once per branch or PR.
 - Size: small
 - Depends:
 - Notes: DECIDED: bump the patch number once per PR/merge, not per commit. Needs a CLAUDE.md rule, and build settings changes need the board to merge (section 4.2). Version lives in `Olympus_2.csproj`; check it does not drop below `SyncOptions.MinimumAppVersion`. ASK: do minor and major bumps stay manual? PLAN: batch B1 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
