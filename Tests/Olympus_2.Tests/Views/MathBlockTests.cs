@@ -6,7 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Olympus_2.Controls;
-using Olympus_2.Models.Testing.Formulas;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.Views;
@@ -42,8 +42,8 @@ public class MathBlockTests
     [AvaloniaFact]
     public void Measures_a_fraction_taller_than_a_row()
     {
-        var fraction = MathRenderer.Measure(T("a / b"), 14);
-        var row = MathRenderer.Measure(T("a + b"), 14);
+        var fraction = MathRenderer.Measure(T("{a} / {b}"), 14);
+        var row = MathRenderer.Measure(T("{a} + {b}"), 14);
 
         Assert.True(fraction.Height > row.Height, $"fraction {fraction.Height} vs row {row.Height}");
         Assert.True(row.Width > 0);

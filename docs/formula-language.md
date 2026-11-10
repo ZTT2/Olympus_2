@@ -52,29 +52,22 @@ as `kvp80`). An input may take one reading, a fixed number of readings, or as ma
 
 An input with a single reading behaves as a one-item list: `{kvp80.average}` is that reading.
 
-> **Stage A:** inputs take one reading. `{kvp80}`, `{kvp80.average}` (or `{kvp80.mean}`) and `{kvp80.target}` work. The other input properties in the table above arrive in a later stage.
-
 ### 2.2 Other tests
 
-`{test.hvl.result}` is the result of the test with id `hvl` in the same session. A test may only
-refer to tests **earlier** in the suite, and cycles are rejected when the suite is published. If
-the referenced test is Incomplete or Not performed, this test is Incomplete too.
-
-> **Stage A:** `{test.hvl.result}` works and uses the stored result, rounded to the test's decimals plus two. Other properties, such as `{test.hvl.passed}`, and references to another session arrive in a later stage.
+`{test.hvl.result}` is the result of the test with id `hvl` in the same session. A test may refer to
+any other test of the suite, in **any order**; cycles are rejected when the suite is published. If
+the referenced test is Incomplete, this test is Incomplete too; if it is Not performed (for example it was left out of this unit's suite by its condition), this test is Not performed too.
 
 ### 2.3 Unit attributes
 
-`{unit.kvpMax}`, `{unit.hasTomo}`, `{unit.make}`, `{unit.model}`, `{unit.serial}` — values from
+`{unit.maxKvp}`, `{unit.tomosynthesis}`, `{unit.make}`, `{unit.model}`, `{unit.serial}` — values from
 the unit's reference model (its field values) and the unit record. Used for model-specific
 constants and for conditions (section 6).
-
-> **Later stage:** unit attributes are not in Stage A. Override layers cover model-specific values for now.
 
 ### 2.4 Constants
 
 `{const.mmAlPerMmCu}` — a constant from the suite's Constants table (id, value, unit, symbol).
 
-> **Stage A:** suite constants (`{const.name}`) are available.
 Built in: `{const.pi}`, `{const.e}`.
 
 ### 2.5 Typesetting of references
@@ -94,8 +87,6 @@ Each input, constant and attribute has a **Symbol**: Typst math for how it print
 
 "Shown work" on a report substitutes the session's values for the references.
 
-> **Stage B:** typeset rendering of the symbols and properties in this section. Stage A shows formulas as text.
-
 ## 3. Typst syntax supported
 
 The language is a strict subset of Typst's math mode (the content of `$ … $`, without the
@@ -104,7 +95,7 @@ dollars).
 | Write | Meaning | Typesets as |
 |---|---|---|
 | `a + b`, `a - b`, `-a` | add, subtract, negate | as written |
-| `a / b` | divide | a fraction |
+| `a / b`, `frac(a, b)` | divide | a fraction |
 | `a times b`, `a dot b`, `a * b` | multiply | ×, ·, (nothing) |
 | `2 {x}`, `{a} {b}` | juxtaposition multiplies | side by side |
 | `a^b`, `a^(b + c)` | power | superscript |
@@ -115,7 +106,7 @@ dollars).
 | `exp(a)`, `ln(a)`, `log(a)` | eˣ, natural log, log₁₀ | upright names |
 | `sum_(i=1)^({x.count}) …` | sum over an index | Σ with limits |
 | `product_(i=1)^(n) …` | product over an index | Π with limits |
-| `max(…)`, `min(…)`, `avg(…)`, `sd(…)`, `median(…)` | over a list `max({x})` or arguments `max({a}, {b})` | upright names |
+| `max(…)`, `min(…)`, `avg(…)`, `mean(…)`, `sd(…)`, `median(…)` | over a list `max({x})` or arguments `max({a}, {b})` | upright names |
 | `a < b`, `a <= b`, `a > b`, `a >= b`, `a = b`, `a != b` | comparisons (also `lt.eq`, `gt.eq`, `eq.not`) | <, ≤, >, ≥, =, ≠ |
 | `a and b`, `a or b`, `not a` | logic | ∧, ∨, ¬ |
 | `cases(a "if" c, b "otherwise")` | conditional: the first branch whose condition is true | brace with rows |
@@ -127,23 +118,19 @@ dollars).
 Inside `sum` and `product`, `n` is a shorthand for the count of the test's first list input, and
 `{x.i}` indexes the list with the bound variable.
 
-> **Stage A:** implements `frac`, `sqrt`, `root`, `abs`, `exp`, `ln`, `log`, `min`, `max`, `mean`, `sd`, `worst`, comparisons, `and`, `or`, `not`, `times`, `dot`, `*`, `/`, `^`, parentheses and juxtaposition, and numbers such as `1.5`. Stage A writes `mean` where this table says `avg`. **Later stage:** `floor`, `ceil`, `round`, `avg`, `median`, `cases`, `sum`, `product`, strings, `1e-3`, `//` comments, `[ ]` grouping and Greek letters as values.
-
 ### 3.1 Physics helpers
 
 | Function | Meaning |
 |---|---|
-| `percenterror({x}, {x.target})` | worst `(reading − target) / target × 100`, sign kept |
-| `deviation({x}, {x.target})` | worst `reading − target`, sign kept |
+| `percenterror({x}, {x.target})` | worst `(reading − target) / target × 100`, sign kept; the target is a number or a list of the same length |
+| `deviation({x}, {x.target})` | worst `reading − target`, sign kept; the target is a number or a list of the same length |
 | `cov({x})` | sd ÷ mean of the readings |
-| `linearity({x}, {x.target})` | `(max − min) / (max + min)` of reading ÷ target |
+| `linearity({x}, {x.target})` | `(max − min) / (max + min)` of reading ÷ target; the target is a number or a list of the same length (`{x.target}` itself is a single number) |
 | `worst({x})` | the value of largest magnitude, sign kept |
 | `interpolate({xs}, {ys}, at)` | linear interpolation of `ys` against `xs` at `at` |
 | `halfvalue({thickness}, {reading})` | thickness at which the reading falls to half of the unattenuated value, log-linear interpolation |
 | `linfit({xs}, {ys})` | least-squares line; `linfit(…)_1` slope, `_2` intercept, `_3` r² |
 | `count({x})` | number of readings |
-
-> **Later stage:** none of the physics helpers is in Stage A. The worked examples in section 7 that use them are marked.
 
 ### 3.2 What is *not* Typst here
 
@@ -174,14 +161,12 @@ The formula never crashes the app and never silently returns 0.
 
 ## 5. Limits
 
-> **Stage A:** limits may be numbers or formulas over the target. The example below uses `cases` and `{unit.kvpMax}`, which arrive in a later stage.
-
 Each test has an optional minimum and maximum. Either may be a number or a formula; a result on
 the boundary passes. Formulas let limits depend on the target or the unit:
 
 ```
 min: -0.1 times {kvp80.target}      max: 0.1 times {kvp80.target}
-max: cases(3 "if" {unit.kvpMax} > 125, 2.5 "otherwise")
+max: cases(3 "if" {unit.maxKvp} > 125, 2.5 "otherwise")
 ```
 
 The designer's "within ± % of target" quick-fill writes the first pair for you. Results are
@@ -189,25 +174,19 @@ rounded to the test's decimals before comparison.
 
 ## 6. Conditions
 
-> **Later stage:** conditional tests (the **when** field) are not in Stage A.
-
 A test's **when** field is a boolean formula over unit attributes. When it is false the test is
 left out of that unit's resolved suite entirely (it is not shown as Not performed):
 
 ```
-{unit.hasTomo}
-{unit.kvpMax} >= 125 and {unit.make} != "Siemens"
+{unit.tomosynthesis}
+{unit.maxKvp} >= 125 and {unit.make} != "Siemens"
 ```
 
 ## 7. Worked examples
 
-> Examples marked *Later stage* use features that Stage A does not yet implement.
-
 Each example is a complete test: inputs, formula, limits.
 
 ### 7.1 kVp accuracy (percent error)
-
-*Later stage: `percenterror`.*
 
 Input `kvp80`, one reading, nominal 80. Result unit `%`, 1 decimal, limits −5 … 5.
 
@@ -218,8 +197,6 @@ percenterror({kvp80}, {kvp80.target})
 Equivalent long form: `({kvp80.average} - {kvp80.target}) / {kvp80.target} times 100`.
 
 ### 7.2 Exposure reproducibility (coefficient of variation)
-
-*Later stage: `.cov`.*
 
 Input `exposure`, 5 readings, unit mGy. Result unit `%`, 2 decimals, max 5.
 
@@ -235,8 +212,6 @@ sqrt(sum_(i=1)^({exposure.count}) ({exposure.i} - {exposure.average})^2 / ({expo
 
 ### 7.3 Half-value layer by interpolation
 
-*Later stage: `halfvalue`.*
-
 Inputs `thickness` (n readings, mm Al) and `reading` (n readings, mGy, the first with no added
 filtration). Result unit `mm Al`, 2 decimals, min from the limits table (for example 2.9 at 80 kVp).
 
@@ -246,13 +221,11 @@ halfvalue({thickness}, {reading})
 
 ### 7.4 mAs linearity
 
-*Later stage: `linearity`.*
-
-Inputs `mas` (readings at several mAs stations, mGy) with targets set per station. Result
+Two inputs with the same number of readings (n readings each): `output` (the reading at each mAs station, mGy) and `mas` (the mAs set at each station). Result
 unitless, 3 decimals, max 0.1.
 
 ```
-linearity({mas}, {mas.target})
+linearity({output}, {mas})
 ```
 
 ### 7.5 CT noise
@@ -266,8 +239,6 @@ each. Result `%`, 2 decimals, max 0.6.
 
 ### 7.6 Collimation, a conditional limit
 
-*Later stage: `.worst`.*
-
 Input `misalignment` (mm, 4 readings: each edge). Limit depends on the source-image distance
 input `sid`:
 
@@ -278,18 +249,14 @@ max:     0.02 times {sid.average}
 
 ### 7.7 A derived result from another test
 
-*Later stage: `{unit.expectedOutput}`.*
-
-Test `output` (Informational) records tube output in mGy/mAs at 80 kVp. Test `outputCheck`
+Test `ctdi` (Informational) records the measured CTDIvol per 100 mAs, body, in mGy. Test `ctdiCheck`
 compares it with the model's expected value:
 
 ```
-({test.output.result} - {unit.expectedOutput}) / {unit.expectedOutput} times 100
+({test.ctdi.result} - {unit.ctdiBody}) / {unit.ctdiBody} times 100
 ```
 
 ### 7.8 Choosing by model
-
-*Later stage: `cases` and `{unit.make}`.*
 
 ```
 cases({dose.max} "if" {unit.make} = "GE", {dose.average} "otherwise")

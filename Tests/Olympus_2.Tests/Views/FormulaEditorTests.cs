@@ -6,7 +6,8 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
-using Olympus_2.Tests.Formulas;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Tests.SuiteFormulas;
 using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.Views;
@@ -28,7 +29,7 @@ public class FormulaEditorTests
     [AvaloniaFact]
     public void Typing_updates_highlight_runs()
     {
-        var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema() };
+        var editor = new FormulaEditor { Context = FormulaEditorModelTests.Context() };
         var window = Show(editor);
         try
         {
@@ -49,12 +50,12 @@ public class FormulaEditorTests
             Assert.Equal("1 + 2", editor.Text);
             Assert.Equal("1 + 2", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
 
-            // Characters the lexer rewrites are replaced in the text itself, so positions match the screen.
-            editor.Text = "2×3";
+            // Characters the lexer reads in place (×, ≤, curly quotes) stay as typed, so positions match the screen.
+            editor.Text = "2×3 // note";
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("2 times 3", editor.Text);
-            Assert.Equal("2 times 3", input.Text);
-            Assert.Equal("2 times 3", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
+            Assert.Equal("2×3 // note", editor.Text);
+            Assert.Equal("2×3 // note", input.Text);
+            Assert.Equal("2×3 // note", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
 
             Assert.NotNull(window.CaptureRenderedFrame());
         }
@@ -67,7 +68,7 @@ public class FormulaEditorTests
     [AvaloniaFact]
     public void Errors_property_updates_for_unknown_input()
     {
-        var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema() };
+        var editor = new FormulaEditor { Context = FormulaEditorModelTests.Context() };
         var window = Show(editor);
         try
         {
@@ -76,8 +77,8 @@ public class FormulaEditorTests
             editor.ValidateNow();
 
             var error = Assert.Single(editor.Errors);
-            Assert.Equal("Unknown input \"kvp8\" — did you mean \"kvp80\"?", error.Message);
-            Assert.Equal("{kvp80}", error.Replacement);
+            Assert.Equal("Unknown variable {kvp8} — did you mean {kvp80}?", error.Message);
+            Assert.Equal("{kvp80}", FormulaEditorModel.FixFor(editor.Text!, error));
             var highlight = Part<TextBlock>(editor, "PART_Highlight");
             Assert.Contains(highlight.Inlines!.OfType<Run>(), r => r.Text?.Contains("kvp8", StringComparison.Ordinal) == true && r.TextDecorations is not null);
 
@@ -95,13 +96,40 @@ public class FormulaEditorTests
         }
     }
 
+    [AvaloniaFact]
+    public void Without_a_context_only_parse_errors_are_shown()
+    {
+        var editor = new FormulaEditor();
+        var window = Show(editor);
+        try
+        {
+            editor.Text = "{kvp8} + 1";
+            editor.ValidateNow();
+            Assert.Empty(editor.Errors);
+
+            editor.Text = "(1 +";
+            editor.ValidateNow();
+            Assert.NotEmpty(editor.Errors);
+
+            // Setting a context re-validates.
+            editor.Text = "{kvp8} + 1";
+            editor.Context = FormulaEditorModelTests.Context();
+            editor.ValidateNow();
+            Assert.Single(editor.Errors);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     // Keys go through FormulaEditor.HandleKey (internal), which runs the editor's tunnelling KeyDown
     // handler and reports whether it handled the key.
 
     [AvaloniaFact]
     public void Ctrl_Enter_raises_FormulaChanged_once()
     {
-        var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema(), Text = "1 + 2" };
+        var editor = new FormulaEditor { Context = FormulaEditorModelTests.Context(), Text = "1 + 2" };
         var window = Show(editor);
         try
         {
@@ -122,7 +150,7 @@ public class FormulaEditorTests
     [AvaloniaFact]
     public void Enter_with_completions_closed_is_left_to_the_text_box()
     {
-        var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema(), Text = "1 + 2" };
+        var editor = new FormulaEditor { Context = FormulaEditorModelTests.Context(), Text = "1 + 2" };
         var window = Show(editor);
         try
         {
@@ -143,7 +171,7 @@ public class FormulaEditorTests
     [AvaloniaFact]
     public void Completion_list_accepts_with_Enter_and_closes_with_Escape()
     {
-        var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema() };
+        var editor = new FormulaEditor { Context = FormulaEditorModelTests.Context() };
         var window = Show(editor);
         try
         {
