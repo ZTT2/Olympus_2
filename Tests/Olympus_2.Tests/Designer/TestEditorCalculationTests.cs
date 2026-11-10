@@ -182,7 +182,7 @@ public sealed class TestEditorCalculationTests
 
             var groups = pane.GetVisualDescendants().OfType<Expander>()
                 .Where(e => e.Name != null && e.Name.EndsWith("Group", StringComparison.Ordinal)).ToList();
-            Assert.Equal(6, groups.Count);
+            Assert.Equal(7, groups.Count);
             foreach (var group in groups) Assert.True(group.Bounds.Height > 0, $"{group.Name} height {group.Bounds.Height}");
             Assert.False(groups.Single(g => g.Name == "LivePreviewGroup").IsExpanded);
             Assert.All(groups.Where(g => g.Name != "LivePreviewGroup"), g => Assert.True(g.IsExpanded));

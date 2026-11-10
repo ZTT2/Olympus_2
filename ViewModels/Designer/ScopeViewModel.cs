@@ -313,6 +313,10 @@ public sealed partial class ScopeViewModel : ObservableObject
 /// <param name="IsChanged">True when this scope's value differs from the base; the row is highlighted.</param>
 public sealed record TestComparisonRow(string Field, string BaseText, string ScopeText, bool IsChanged);
 
+/// <summary>One changed walkthrough step of the comparison, in words ("Step 2: image changed"); the pane highlights it like a changed row.</summary>
+/// <param name="Text">The wording, such as "Step 3: text changed" or "Step 4: added".</param>
+public sealed record TestComparisonStepLine(string Text);
+
 /// <summary>
 /// The selected test of an override layer's scope beside the base test, one <see cref="TestComparisonRow"/> per field. The rows are
 /// built by <see cref="Compare"/> and replaced by <see cref="Update"/>, so the pane keeps one view model while the test is edited.
@@ -343,6 +347,14 @@ public sealed partial class TestComparisonViewModel : ObservableObject
     /// <summary>How many rows are changed.</summary>
     [ObservableProperty] private int _changedCount;
 
+    /// <summary>The walkthrough steps that differ from the base, one line each ("Step 2: image changed"); empty when the walkthrough steps are the same or the test has no base test.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStepChanges))]
+    private System.Collections.Generic.IReadOnlyList<TestComparisonStepLine> _stepChanges = Array.Empty<TestComparisonStepLine>();
+
+    /// <summary>True when <see cref="StepChanges"/> has lines to show.</summary>
+    public bool HasStepChanges => StepChanges.Count > 0;
+
     /// <summary>Creates an empty comparison.</summary>
     public TestComparisonViewModel() { }
 
@@ -355,6 +367,7 @@ public sealed partial class TestComparisonViewModel : ObservableObject
         var rows = Compare(baseTest, scopeTest);
         Rows = rows;
         ChangedCount = rows.Count(r => r.IsChanged);
+        StepChanges = baseTest == null || scopeTest == null ? Array.Empty<TestComparisonStepLine>() : CompareSteps(baseTest, scopeTest);
         Notice = scopeTest != null && baseTest == null ? NotInBase : string.Empty;
         Summary = scopeTest == null ? string.Empty
             : baseTest == null ? string.Empty
@@ -398,6 +411,41 @@ public sealed partial class TestComparisonViewModel : ObservableObject
         Add("Inputs", InputsSummary, t => JsonSerializer.Serialize(t.Inputs, KeyJson));
         Add("Walkthrough", WalkthroughSummary, t => JsonSerializer.Serialize(t.Walkthrough, KeyJson));
         return rows;
+    }
+
+    /// <summary>
+    /// Says which walkthrough steps differ, comparing the two tests' steps by position (numbers start at 1): "Step 2: text changed",
+    /// "Step 2: image changed", "Step 2: caption changed", "Step 4: added" or "Step 4: removed", in step order. The wording is
+    /// <see cref="SuiteDiff.DescribeStepChange"/>'s, with a capital letter. No lines when the steps are the same.
+    /// </summary>
+    public static System.Collections.Generic.IReadOnlyList<TestComparisonStepLine> CompareSteps(SuiteTest baseTest, SuiteTest scopeTest)
+    {
+        var a = baseTest.Walkthrough?.Steps ?? new System.Collections.Generic.List<Olympus_2.Models.Testing.WalkthroughStep>();
+        var b = scopeTest.Walkthrough?.Steps ?? new System.Collections.Generic.List<Olympus_2.Models.Testing.WalkthroughStep>();
+        var changes = new System.Collections.Generic.List<FieldChange>();
+
+        void Field(int number, string field, string? before, string? after)
+        {
+            before = string.IsNullOrWhiteSpace(before) ? null : before;
+            after = string.IsNullOrWhiteSpace(after) ? null : after;
+            if (!string.Equals(before, after, StringComparison.Ordinal))
+                changes.Add(new FieldChange($"walkthrough.steps[{number}].{field}", before, after));
+        }
+
+        var common = Math.Min(a.Count, b.Count);
+        for (var i = 0; i < common; i++)
+        {
+            Field(i + 1, "text", a[i]?.Text, b[i]?.Text);
+            Field(i + 1, "image", a[i]?.Image, b[i]?.Image);
+            Field(i + 1, "caption", a[i]?.Caption, b[i]?.Caption);
+        }
+        for (var i = common; i < b.Count; i++) changes.Add(new FieldChange($"walkthrough.steps[{i + 1}]", null, b[i]?.Text ?? string.Empty));
+        for (var i = common; i < a.Count; i++) changes.Add(new FieldChange($"walkthrough.steps[{i + 1}]", a[i]?.Text ?? string.Empty, null));
+
+        return changes.Select(SuiteDiffResult.DescribeStepChange)
+            .Where(text => !string.IsNullOrEmpty(text))
+            .Select(text => new TestComparisonStepLine(char.ToUpperInvariant(text![0]) + text[1..]))
+            .ToList();
     }
 
     private static string Show(string? value) => string.IsNullOrEmpty(value) ? Dash : value;

@@ -1,11 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -56,7 +61,9 @@ public sealed class SuiteViewerTest
     /// <param name="constants">The resolved suite's suite constants, used for formula symbols.</param>
     /// <param name="make">The make that selects the manufacturer notes shown, or null.</param>
     /// <param name="model">The model that selects the manufacturer notes shown, or null.</param>
-    public SuiteViewerTest(int number, ResolvedTest resolved, IReadOnlyList<SuiteConstant> constants, string? make, string? model)
+    /// <param name="store">Where the step images are read from when they are opened full size; null for the walkthrough step image folder.</param>
+    public SuiteViewerTest(int number, ResolvedTest resolved, IReadOnlyList<SuiteConstant> constants, string? make, string? model,
+        Func<ContentImageStore>? store = null)
     {
         var test = resolved.Test;
         Test = test;
@@ -83,7 +90,13 @@ public sealed class SuiteViewerTest
         var w = test.Walkthrough;
         Purpose = w.Purpose ?? string.Empty;
         EquipmentText = string.Join(" · ", w.Equipment);
-        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s.Text}").ToList();
+        var images = store ?? (() => new ContentImageStore(TestSessionEditorViewModel.StepImageFolder));
+        Steps = w.Steps.Select((s, i) =>
+        {
+            var display = new WalkthroughStepDisplay(i + 1, s?.Text, s?.Image, s?.Caption);
+            display.Attach(images, null);
+            return display;
+        }).ToList();
         Notes = w.Notes.ToList();
         UnitNotes = w.ManufacturerNotes.Where(n => n.AppliesTo(make, model)).Select(n => $"{n.Heading}: {n.Note}").ToList();
     }
@@ -178,8 +191,8 @@ public sealed class SuiteViewerTest
     /// <summary>True when the walkthrough lists equipment.</summary>
     public bool HasEquipment => EquipmentText.Length > 0;
 
-    /// <summary>The walkthrough steps, numbered.</summary>
-    public IReadOnlyList<string> Steps { get; }
+    /// <summary>The walkthrough steps: number, text, step image and caption, as the testing dialog shows them.</summary>
+    public IReadOnlyList<WalkthroughStepDisplay> Steps { get; }
 
     /// <summary>True when the walkthrough has steps.</summary>
     public bool HasSteps => Steps.Count > 0;
@@ -286,18 +299,27 @@ public sealed class SuiteViewerSection
 /// applied) that a unit gets for the signed-in user, with its sections, tests, typeset formulas, limits, criteria and
 /// walkthroughs. It holds no readings and changes nothing.
 /// </summary>
-public sealed partial class SuiteViewerViewModel : ViewModelBase
+public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
 {
     private readonly DialogManager _dialog;
+    private readonly Olympus_2.Models.Imaging.LatestOnly<byte[]?[]> _latest = new();
+    private ContentImageStore _stepImageStore;
+    private Action<string, string>? _imageOpener;
+    private int _loadVersion;
+    private bool _imagesRequested;
 
     /// <summary>Creates the dialog for a suite assignment.</summary>
     /// <param name="dialog">The dialog manager that shows this dialog.</param>
     /// <param name="assignment">The unit's suite assignment, from <see cref="ReleaseManager.ResolveFor(int?, Olympus_2.Models.Units)"/>.</param>
     /// <param name="assignmentText">The suite assignment line exactly as the Testing tab shows it (suite, version, release, overrides).</param>
     /// <param name="noticeText">The release pin fallback notice the tab shows beside it, or empty.</param>
-    public SuiteViewerViewModel(DialogManager dialog, SuiteAssignment assignment, string assignmentText, string noticeText = "")
+    /// <param name="stepImageStore">Where the step images are read from; null for the walkthrough step image folder.</param>
+    public SuiteViewerViewModel(DialogManager dialog, SuiteAssignment assignment, string assignmentText, string noticeText = "",
+        ContentImageStore? stepImageStore = null)
     {
         _dialog = dialog;
+        _stepImageStore = stepImageStore ?? new ContentImageStore(TestSessionEditorViewModel.StepImageFolder);
+        _imageOpener = OpenStepImage;
         Assignment = assignment;
         AssignmentText = assignmentText;
         NoticeText = noticeText;
@@ -319,11 +341,12 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase
             var number = 0;
             foreach (var group in resolved.Tests.GroupBy(t => t.Test.Section,StringComparer.OrdinalIgnoreCase))
                 sections.Add(new SuiteViewerSection(group.Key,
-                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model)).ToList()));
+                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore)).ToList()));
         }
 
         Sections = sections;
         TestCount = sections.Sum(s => s.Tests.Count);
+        foreach (var step in AllSteps) step.SetOpener(_imageOpener);
     }
 
     /// <summary>The suite assignment shown.</summary>
@@ -386,7 +409,148 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase
     /// <summary>The count as text ("12 tests in 4 sections").</summary>
     public string CountText => $"{TestCount} test{(TestCount == 1 ? "" : "s")} in {Sections.Count} section{(Sections.Count == 1 ? "" : "s")}";
 
-    /// <summary>Closes the dialog.</summary>
+    /// <summary>Closes the dialog and lets go of the loaded step images.</summary>
     [RelayCommand]
-    private void Close() => _dialog.Close(this);
+    private void Close()
+    {
+        ReleaseImages();
+        _dialog.Close(this);
+    }
+
+    // ------------------------------------------------------------------ step images
+
+    /// <summary>Where the step images are read from; a test points it at a temporary folder. Set it before the pictures are loaded.</summary>
+    internal ContentImageStore StepImageStore
+    {
+        get => _stepImageStore;
+        set => _stepImageStore = value;
+    }
+
+    /// <summary>Every walkthrough step of every test shown, in the order shown.</summary>
+    private IEnumerable<WalkthroughStepDisplay> AllSteps => Sections.SelectMany(s => s.Tests).SelectMany(t => t.Steps);
+
+    /// <summary>Opens a step image full size, given a title and the picture's file; by default it opens in the document viewer. Null: pictures don't open.</summary>
+    public Action<string, string>? ImageOpener
+    {
+        get => _imageOpener;
+        set
+        {
+            _imageOpener = value;
+            foreach (var step in AllSteps) step.SetOpener(value);
+        }
+    }
+
+    /// <summary>The dialog layer inside View Suite, where a step picture opens full size over the suite (the same pattern as the testing dialog).</summary>
+    public DialogManager InnerDialog { get; } = CreateInnerDialog();
+
+    private static DialogManager CreateInnerDialog()
+    {
+        var manager = new DialogManager();
+        manager.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
+        return manager;
+    }
+
+    /// <summary>Opens a step image full size in the document viewer, on <see cref="InnerDialog"/> over this dialog.</summary>
+    internal void OpenStepImage(string title, string file)
+    {
+        var viewer = new DocumentViewerViewModel(InnerDialog, title, file);
+        InnerDialog.CreateDialog(viewer).Dismissible().Show();
+        _ = viewer.LoadAsync();
+    }
+
+    /// <summary>The load that <see cref="EnsureImagesLoading"/> started (completed when none has started).</summary>
+    internal Task ImagesLoad { get; private set; } = Task.CompletedTask;
+
+    /// <summary>How many times <see cref="LoadImagesAsync"/> was called (for tests).</summary>
+    internal int ImageLoadRequests { get; private set; }
+
+    /// <summary>How many loads got as far as showing their pictures; a load that a newer one replaced is not counted (for tests).</summary>
+    internal int ImageLoadsApplied { get; private set; }
+
+    /// <summary>Starts loading the step images when the dialog is first shown; later calls do nothing.</summary>
+    public void EnsureImagesLoading()
+    {
+        if (_imagesRequested) return;
+        ImagesLoad = LoadImagesAsync();
+    }
+
+    /// <summary>
+    /// Loads the step images of every test shown: the files are read on the thread pool and each picture is made on the UI thread. A step
+    /// whose file is missing (or whose folder is missing, or that can't be decoded) shows "Image missing"; nothing here throws. A second
+    /// call replaces a load that is still running, so only the newest request shows its pictures.
+    /// </summary>
+    public async Task LoadImagesAsync()
+    {
+        _imagesRequested = true;
+        ImageLoadRequests++;
+        var version = Interlocked.Increment(ref _loadVersion);
+        var pending = AllSteps.Where(s => s.HasImage).ToList();
+        if (pending.Count == 0) return;
+
+        var store = _stepImageStore;
+        var paths = pending.Select(s => s.ImagePath).ToList();
+        bool isCurrent;
+        byte[]?[] bytes;
+        try
+        {
+            (isCurrent, bytes) = await _latest.Run(ct => Task.Run(() =>
+            {
+                var read = new byte[]?[paths.Count];
+                for (var i = 0; i < paths.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    read[i] = store.ReadBytes(paths[i]);
+                }
+                return read;
+            }, ct));
+        }
+        catch (OperationCanceledException)
+        {
+            return;   // a newer request replaced this one
+        }
+
+        // A newer request, or a close, may have come in while the files were being read.
+        if (!isCurrent || version != Volatile.Read(ref _loadVersion)) return;
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Show(pending, bytes, version);
+        else await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Show(pending, bytes, version));
+    }
+
+    private void Show(IReadOnlyList<WalkthroughStepDisplay> steps, byte[]?[] bytes, int version)
+    {
+        if (version != Volatile.Read(ref _loadVersion)) return;
+        ImageLoadsApplied++;
+        for (var i = 0; i < steps.Count; i++) steps[i].ShowImage(PictureOf(bytes[i]));
+    }
+
+    private static Bitmap? PictureOf(byte[]? bytes)
+    {
+        if (bytes is null) return null;
+        try
+        {
+            return new Bitmap(new MemoryStream(bytes));
+        }
+        catch (ArgumentException)
+        {
+            return null;   // not a picture Avalonia can decode: shown as missing
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Lets go of the loaded pictures and discards the result of a load that is still running (the dialog has closed).</summary>
+    public void ReleaseImages()
+    {
+        _imagesRequested = false;
+        Interlocked.Increment(ref _loadVersion);
+        foreach (var step in AllSteps) step.ReleaseImage();
+    }
+
+    /// <summary>Lets go of the loaded step images.</summary>
+    public void Dispose() => ReleaseImages();
 }

@@ -79,6 +79,31 @@ Each group can be collapsed by clicking its heading.
 - **Problems**: the errors and warnings for the test. They are checked again about 300 ms after you
   stop typing.
 
+### Walkthrough editor
+
+The **Walkthrough** group of the test editor holds the instructions the physicist reads while doing
+the test. Each group can be collapsed by clicking its heading.
+
+- **Purpose** and **Equipment**: a short text, and a list of the equipment the test needs. Add, remove
+  and reorder equipment rows.
+- **Steps**: one card for each step. Type the step text in the box. Press **Add Step** to add a card
+  at the end, **Duplicate** to copy the selected card, and **Remove** to delete it. Drag a card to
+  move it, or select it and press **Alt+Up** or **Alt+Down**.
+- **Step picture**: press **Add Picture…** on a card and choose an image file (PNG, JPEG, BMP or WebP,
+  up to 20 MB). You can also drop an image file on a card, or copy a picture and press **Ctrl+V** with
+  the card selected. A large picture is made smaller automatically. Press **Replace** to change the
+  picture, or **Remove Picture** to take it off the step.
+- **Caption**: a short line under the picture. The caption box appears when the step has a picture.
+- **Notes**: a list of notes that apply to the whole test.
+- **Manufacturer notes**: a note for one make, and optionally one model. Choose **All models** or a
+  model. The make and model boxes suggest the makes and models of your units, and you can type new ones.
+- **Preview**: the step list as the physicist will see it. Choose a unit in the picker to show the
+  manufacturer notes that apply to it. Turn on **Fit To Tablet Width** to see the preview at the width
+  of a tablet (768 px).
+
+If a picture file is missing from the asset folder, its step shows **Image missing**. Publishing then
+stops with an error that names the step and the file, so fix or replace the picture before you publish.
+
 ### Undo and redo
 
 - **Ctrl+Z** undoes and **Ctrl+Y** redoes, up to 100 steps back.
@@ -198,6 +223,9 @@ release** applies to everyone, unless an administrator has pinned you to another
 default changes, the tests you start afterwards use the new versions. Tests you have already started
 keep the release they began on. The first time you sign in after a change, Olympus shows what changed
 in each modality you have units for, once.
+
+Walkthrough steps can show a picture. In the testing dialog's **Testing Walkthrough** tab, and in
+**View Suite**, each step shows its picture and caption. Click a picture to open it full size.
 
 ## Messages you may see
 

@@ -487,7 +487,8 @@ public class TestingViewModelTests
         (assignment, resolved) = TestingTestData.Resolve(unit);
         editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestingTestData.NewSession(unit, assignment));
         Assert.Single(editor.Walkthrough.Single(w => w.Test.Definition.Id == "kvpAccuracy").UnitNotes);
-        Assert.StartsWith("1. ", editor.Walkthrough[0].Steps[0]);
+        Assert.Equal(1, editor.Walkthrough[0].Steps[0].Number);
+        Assert.True(editor.Walkthrough[0].Steps[0].HasText);
     }
 
     [AvaloniaFact]

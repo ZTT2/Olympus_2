@@ -6,6 +6,15 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:TestEditorViewModel"
              x:Class="Olympus_2.Views.TestEditorPane">
+    <UserControl.Styles>
+        <!-- The preview scrolls sideways only when Fit To Tablet Width makes it wider than the form. -->
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll.Fit">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer>
         <StackPanel Spacing="{DynamicResource SpaceMd}">
 
@@ -169,6 +178,27 @@
                             <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                         </StackPanel>
                     </Grid>
+                </StackPanel>
+            </Expander>
+
+            <!-- Walkthrough: purpose, equipment, steps with pictures, notes and manufacturer notes, and the testing dialog's own entry as a preview. -->
+            <Expander x:Name="WalkthroughGroup" Header="Walkthrough" IsExpanded="True"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="{DynamicResource SpaceMd}">
+                    <views:WalkthroughEditorPane x:Name="WalkthroughEditor" DataContext="{Binding Walkthrough}" />
+                    <Rectangle Classes="HDivider" />
+                    <TextBlock Classes="FieldLabel" Text="Preview" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <ComboBox x:Name="PreviewUnitBox" ItemsSource="{Binding PreviewUnits}" SelectedItem="{Binding SelectedPreviewUnit}"
+                                  MinWidth="220" VerticalAlignment="Center" />
+                        <CheckBox x:Name="FitToTabletWidthBox" Content="Fit To Tablet Width" IsChecked="{Binding FitToTabletWidth}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ScrollViewer Classes="WalkthroughPreviewScroll" Classes.Fit="{Binding FitToTabletWidth}" VerticalScrollBarVisibility="Disabled">
+                        <Border x:Name="WalkthroughPreviewFrame" Width="{Binding PreviewWidth}" HorizontalAlignment="Stretch">
+                            <views:WalkthroughEntryView x:Name="WalkthroughPreviewEntry" DataContext="{Binding WalkthroughPreview}" />
+                        </Border>
+                    </ScrollViewer>
                 </StackPanel>
             </Expander>
 

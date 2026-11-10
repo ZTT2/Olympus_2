@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -102,6 +105,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         LoadInstruments(existing);
         UpdateSummary();
         InitImages();
+        InitWalkthroughImages();
 
         // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
         _savedState = CurrentState();
@@ -202,6 +206,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         LoadInstruments(_existing);
         UpdateSummary();
         InitImages();
+        InitWalkthroughImages();
 
         _savedState = CurrentState();
         // A trial run never saves a draft after an error, so it does not register.
@@ -706,6 +711,49 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProgressText));
     }
 
+    // ------------------------------------------------------------------ walkthrough step images
+
+    /// <summary>The Assets subfolder that holds step images.</summary>
+    internal const string StepImageFolder = "TestSuites/images";
+
+    private bool _walkthroughImagesRequested;
+
+    /// <summary>
+    /// Where the walkthrough's step images are read from. Tests point it at a store in a throw-away folder; it is read each time
+    /// pictures are loaded.
+    /// </summary>
+    internal ContentImageStore StepImageStore { get; set; } = new(StepImageFolder);
+
+    /// <summary>The load that the first showing of the Testing Walkthrough tab started (completed when none has started).</summary>
+    internal Task WalkthroughImagesLoad { get; private set; } = Task.CompletedTask;
+
+    private void InitWalkthroughImages() => InnerDialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
+
+    /// <summary>The first time the Testing Walkthrough tab is shown, its step images are loaded (later showings reuse them).</summary>
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        if (value != WalkthroughTab || _walkthroughImagesRequested) return;
+        _walkthroughImagesRequested = true;
+        WalkthroughImagesLoad = LoadWalkthroughImagesAsync();
+    }
+
+    /// <summary>Loads the step images of every test's walkthrough (a missing picture shows "Image missing"); a second call replaces one still running.</summary>
+    public Task LoadWalkthroughImagesAsync() => Task.WhenAll(Walkthrough.Select(entry => entry.LoadImagesAsync()));
+
+    /// <summary>Lets go of every loaded step image (the dialog has closed).</summary>
+    private void ReleaseWalkthroughImages()
+    {
+        foreach (var entry in Walkthrough) entry.ReleaseImages();
+    }
+
+    /// <summary>Opens a step image full size in the document viewer, over the testing dialog.</summary>
+    internal void OpenStepImage(string title, string file)
+    {
+        var viewer = new DocumentViewerViewModel(InnerDialog, title, file);
+        InnerDialog.CreateDialog(viewer).Dismissible().Show();
+        _ = viewer.LoadAsync();
+    }
+
     // ------------------------------------------------------------------ navigation
 
     /// <summary>Raised to ask the view to scroll a tab to an entry (the tab and the entry's index).</summary>
@@ -775,6 +823,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         if (!Persist(status)) return false;
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
+        ReleaseWalkthroughImages();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
         return true;
     }
@@ -939,6 +988,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
+        ReleaseWalkthroughImages();
         _dialog.Close(this);
     }
 
@@ -1435,82 +1485,347 @@ public sealed partial class ReadingViewModel : ObservableObject
     partial void OnValueChanged(string? value) => Input.ReadingChanged(this);
 }
 
+/// <summary>
+/// One step of a walkthrough as the testing dialog (and the designer preview and View Suite) shows it: its number, text, step image and caption.
+/// The step image arrives later than the step: <see cref="Image"/> is null until the entry has loaded it, and a picture whose file is gone
+/// shows <see cref="IsImageMissing"/> instead.
+/// </summary>
+public sealed partial class WalkthroughStepDisplay : ObservableObject
+{
+    private Func<ContentImageStore>? _store;
+    private Action<string, string>? _openViewer;
+
+    /// <summary>Creates the display of one step.</summary>
+    /// <param name="number">The step's place in the walkthrough, counting from 1.</param>
+    /// <param name="text">What to do; null or blank for a step that has only a picture.</param>
+    /// <param name="imagePath">The stored path of the step image, or null when the step has none.</param>
+    /// <param name="caption">The caption shown under the step image, or null.</param>
+    public WalkthroughStepDisplay(int number, string? text, string? imagePath, string? caption)
+    {
+        Number = number;
+        Text = text;
+        ImagePath = imagePath;
+        Caption = caption;
+    }
+
+    /// <summary>The step's place in the walkthrough, counting from 1.</summary>
+    public int Number { get; }
+
+    /// <summary>What to do; null or blank for a step that has only a picture.</summary>
+    public string? Text { get; }
+
+    /// <summary>The stored path of the step image, or null when the step has none.</summary>
+    public string? ImagePath { get; }
+
+    /// <summary>The caption shown under the step image, or null.</summary>
+    public string? Caption { get; }
+
+    /// <summary>True when the step has text to show.</summary>
+    public bool HasText => !string.IsNullOrWhiteSpace(Text);
+
+    /// <summary>True when the step names a step image (the file may still be missing).</summary>
+    public bool HasImage => !string.IsNullOrWhiteSpace(ImagePath);
+
+    /// <summary>True when there is a caption to show: a caption belongs to a step image, so a step without one shows none.</summary>
+    public bool HasCaption => HasImage && !string.IsNullOrWhiteSpace(Caption);
+
+    /// <summary>The loaded step image; null until it has been loaded, or when it is missing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsImageLoading), nameof(HasBitmap))]
+    private Bitmap? _image;
+
+    /// <summary>True when the step names a step image whose file is absent or can't be read ("Image missing").</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsImageLoading))]
+    private bool _isImageMissing;
+
+    /// <summary>True when the step image is still being loaded: it has a picture that is neither loaded nor missing yet.</summary>
+    public bool IsImageLoading => HasImage && Image is null && !IsImageMissing;
+
+    /// <summary>True when the step image has been loaded and can be drawn.</summary>
+    public bool HasBitmap => Image is not null;
+
+    /// <summary>Where the entry that owns this step looks up the image file, and what it uses to open the picture full size.</summary>
+    internal void Attach(Func<ContentImageStore> store, Action<string, string>? openViewer)
+    {
+        _store = store;
+        _openViewer = openViewer;
+    }
+
+    /// <summary>Sets the opener of the picture (the testing dialog shows it in the document viewer).</summary>
+    internal void SetOpener(Action<string, string>? openViewer) => _openViewer = openViewer;
+
+    /// <summary>Shows a loaded picture, or "Image missing" when there is none.</summary>
+    internal void ShowImage(Bitmap? picture)
+    {
+        var old = Image;
+        Image = picture;
+        IsImageMissing = picture is null;
+        if (!ReferenceEquals(old, picture)) old?.Dispose();
+    }
+
+    /// <summary>Lets go of the loaded picture (the testing dialog has closed).</summary>
+    internal void ReleaseImage()
+    {
+        var old = Image;
+        Image = null;
+        old?.Dispose();
+    }
+
+    /// <summary>Opens the step image full size in the document viewer; does nothing when the step has no picture or its file is missing.</summary>
+    [RelayCommand]
+    private void OpenImage()
+    {
+        if (_openViewer is null || _store is null || !HasImage) return;
+        if (_store().Resolve(ImagePath) is not { } file) return;
+        _openViewer(HasCaption ? Caption! : $"Step {Number}", file);
+    }
+}
+
 /// <summary>The walkthrough for one test, with the notes for this unit's make and model.</summary>
 public sealed partial class WalkthroughEntryViewModel : ObservableObject
 {
-    private readonly TestSessionEditorViewModel _owner;
+    /// <summary>What a walkthrough entry shows of its test when it has no <see cref="TestEntryViewModel"/> (the designer preview and View Suite).</summary>
+    private sealed record PreviewData(string Number, string Name, bool IsFirstInSection, string Section, string? Criteria,
+        string LimitText, string? Reference, string? ResultUnit);
 
+    private readonly TestSessionEditorViewModel? _owner;
+    private readonly TestEntryViewModel? _test;
+    private readonly PreviewData? _preview;
+    private readonly TestWalkthrough _walkthrough;
+    private readonly SuiteTest? _suiteTest;
+    private readonly Func<ContentImageStore> _store;
+    private readonly Olympus_2.Models.Imaging.LatestOnly<byte[]?[]> _latest = new();
+    private Action<string, string>? _imageOpener;
+    private int _loadVersion;
+
+    /// <summary>The walkthrough entry of a test in the testing dialog.</summary>
     public WalkthroughEntryViewModel(TestSessionEditorViewModel owner, TestEntryViewModel test, Units unit)
+        : this(owner, test, null, test.Definition.Walkthrough, test.SuiteTest, unit, owner.SuiteConstants,
+            () => owner.StepImageStore, owner.OpenStepImage)
     {
-        _owner = owner;
-        Test = test;
-        var w = test.Definition.Walkthrough;
-        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s.Text}").ToList();
-        UnitNotes = w.ManufacturerNotes.Where(n => n.AppliesTo(unit.Make, unit.Model))
-            .Select(n => $"{n.Heading}: {n.Note}").ToList();
-        OtherNotes = w.ManufacturerNotes.Where(n => !n.AppliesTo(unit.Make, unit.Model))
-            .Select(n => $"{n.Heading}: {n.Note}").ToList();
-        UnitNotesHeader = $"FOR THIS UNIT ({ExportService.UnitLabel(unit).ToUpperInvariant()})";
-        CalculationSymbols = new SuiteTestSymbols(test.SuiteTest?.Inputs ?? new List<SuiteInput>(), owner.SuiteConstants);
-        // The limits follow the test's result, so the block's limits line follows LimitText.
-        test.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName != nameof(TestEntryViewModel.LimitText)) return;
-            OnPropertyChanged(nameof(CalculationLimits));
-            OnPropertyChanged(nameof(HasCalculationLimits));
-        };
     }
 
-    public TestEntryViewModel Test { get; }
-    public string Number => Test.Number;
-    public string Name => Test.Name;
-    public bool IsFirstInSection => Test.IsFirstInSection;
-    public string SectionHeader => Test.SectionHeader;
-    public string? Purpose => Test.Definition.Walkthrough.Purpose;
+    private WalkthroughEntryViewModel(TestSessionEditorViewModel? owner, TestEntryViewModel? test, PreviewData? preview,
+        TestWalkthrough walkthrough, SuiteTest? suiteTest, Units unit, IReadOnlyList<SuiteConstant> constants,
+        Func<ContentImageStore> store, Action<string, string>? imageOpener)
+    {
+        _owner = owner;
+        _test = test;
+        _preview = preview;
+        _walkthrough = walkthrough;
+        _suiteTest = suiteTest;
+        _store = store;
+        _imageOpener = imageOpener;
+        var steps = new List<WalkthroughStepDisplay>();
+        for (var i = 0; i < walkthrough.Steps.Count; i++)
+        {
+            var step = walkthrough.Steps[i];
+            var display = new WalkthroughStepDisplay(i + 1, step?.Text, step?.Image, step?.Caption);
+            display.Attach(store, imageOpener);
+            steps.Add(display);
+        }
+        Steps = steps;
+        UnitNotes = walkthrough.ManufacturerNotes.Where(n => n.AppliesTo(unit.Make, unit.Model))
+            .Select(n => $"{n.Heading}: {n.Note}").ToList();
+        OtherNotes = walkthrough.ManufacturerNotes.Where(n => !n.AppliesTo(unit.Make, unit.Model))
+            .Select(n => $"{n.Heading}: {n.Note}").ToList();
+        UnitNotesHeader = $"FOR THIS UNIT ({ExportService.UnitLabel(unit).ToUpperInvariant()})";
+        CalculationSymbols = new SuiteTestSymbols(suiteTest?.Inputs ?? new List<SuiteInput>(), constants);
+        // The limits follow the test's result, so the block's limits line follows LimitText.
+        if (test is not null)
+            test.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(TestEntryViewModel.LimitText)) return;
+                OnPropertyChanged(nameof(CalculationLimits));
+                OnPropertyChanged(nameof(HasCalculationLimits));
+            };
+    }
+
+    /// <summary>
+    /// The walkthrough entry of a suite test shown without a testing dialog (the test designer's preview and View Suite): it has no
+    /// Back to test button (<see cref="CanGoBack"/> is false), and the number, name and section header come from the test.
+    /// </summary>
+    /// <param name="test">The suite test whose walkthrough is shown.</param>
+    /// <param name="unit">The unit whose make and model pick the manufacturer notes that apply.</param>
+    /// <param name="constants">The suite constants, for the symbols of the typeset formula.</param>
+    /// <param name="store">Where the step images are read from; null for the walkthrough step image folder.</param>
+    /// <param name="number">The test's number, counting from 1.</param>
+    /// <param name="showSectionHeader">True to show the section header above the entry (the first test of a section).</param>
+    public static WalkthroughEntryViewModel ForPreview(SuiteTest test, Units unit, IReadOnlyList<SuiteConstant> constants,
+        ContentImageStore? store = null, int number = 1, bool showSectionHeader = false)
+    {
+        var images = store ?? new ContentImageStore(TestSessionEditorViewModel.StepImageFolder);
+        var preview = new PreviewData(number.ToString(CultureInfo.CurrentCulture), test.Name, showSectionHeader,
+            (test.Section ?? string.Empty).ToUpperInvariant(), test.Criteria, test.IsInformational ? string.Empty : test.Criteria ?? string.Empty,
+            test.Reference, test.ResultUnit);
+        return new WalkthroughEntryViewModel(null, null, preview, test.Walkthrough ?? new TestWalkthrough(), test, unit, constants,
+            () => images, null);
+    }
+
+    /// <summary>The test's entry on the Tests tab; null for a preview made with <see cref="ForPreview"/>, which has no testing dialog.</summary>
+    public TestEntryViewModel Test => _test!;
+
+    /// <summary>True when the entry has a testing dialog to go back to, so the Back to test button shows.</summary>
+    public bool CanGoBack => _owner is not null;
+
+    /// <summary>Opens a step image full size, given a title and the picture's file; the testing dialog sets it to the document viewer. Null: pictures don't open.</summary>
+    public Action<string, string>? ImageOpener
+    {
+        get => _imageOpener;
+        set
+        {
+            _imageOpener = value;
+            foreach (var step in Steps) step.SetOpener(value);
+        }
+    }
+
+    public string Number => _test?.Number ?? _preview!.Number;
+    public string Name => _test?.Name ?? _preview!.Name;
+    public bool IsFirstInSection => _test?.IsFirstInSection ?? _preview!.IsFirstInSection;
+    public string SectionHeader => _test?.SectionHeader ?? _preview!.Section;
+    public string? Purpose => _walkthrough.Purpose;
     public bool HasPurpose => !string.IsNullOrWhiteSpace(Purpose);
-    public IReadOnlyList<string> Equipment => Test.Definition.Walkthrough.Equipment;
+    public IReadOnlyList<string> Equipment => _walkthrough.Equipment;
     public bool HasEquipment => Equipment.Count > 0;
     public string EquipmentText => string.Join(" · ", Equipment);
-    public IReadOnlyList<string> Steps { get; }
+
+    /// <summary>The numbered steps: number, text, step image and caption.</summary>
+    public IReadOnlyList<WalkthroughStepDisplay> Steps { get; }
     public bool HasSteps => Steps.Count > 0;
-    public IReadOnlyList<string> Notes => Test.Definition.Walkthrough.Notes;
+    public IReadOnlyList<string> Notes => _walkthrough.Notes;
     public bool HasNotes => Notes.Count > 0;
     public string UnitNotesHeader { get; }
     public IReadOnlyList<string> UnitNotes { get; }
     public bool HasUnitNotes => UnitNotes.Count > 0;
     public IReadOnlyList<string> OtherNotes { get; }
     public bool HasOtherNotes => OtherNotes.Count > 0;
-    public string CriteriaText => $"Pass criteria: {Test.Criteria ?? Test.LimitText}";
+
+    private string? CriteriaOrNull => _test is not null ? _test.Criteria : _preview!.Criteria;
+    private string LimitTextNow => _test is not null ? _test.LimitText : _preview!.LimitText;
+    public string CriteriaText => $"Pass criteria: {CriteriaOrNull ?? LimitTextNow}";
 
     /// <summary>False when the test has no criteria to show (an Informational test), so the walkthrough hides the line.</summary>
-    public bool HasCriteria => !string.IsNullOrWhiteSpace(Test.Criteria ?? Test.LimitText);
-    public string? Reference => Test.Reference;
-    public bool HasReference => Test.HasReference;
+    public bool HasCriteria => !string.IsNullOrWhiteSpace(CriteriaOrNull ?? LimitTextNow);
+    public string? Reference => _test is not null ? _test.Reference : _preview!.Reference;
+    public bool HasReference => !string.IsNullOrWhiteSpace(Reference);
 
     /// <summary>True when the walkthrough shows a Calculation block: a numeric suite test that has a formula. False for a checklist or any test with no formula, so the whole block is hidden.</summary>
-    public bool HasCalculation => Test.SuiteTest is { IsChecklist: false } suiteTest && !string.IsNullOrWhiteSpace(suiteTest.Formula);
+    public bool HasCalculation => _suiteTest is { IsChecklist: false } suiteTest && !string.IsNullOrWhiteSpace(suiteTest.Formula);
 
     /// <summary>The formula of the resolved suite test (override layers already applied), for the typeset Calculation block; empty when there is none.</summary>
-    public string CalculationFormula => HasCalculation ? Test.SuiteTest!.Formula! : string.Empty;
+    public string CalculationFormula => HasCalculation ? _suiteTest!.Formula! : string.Empty;
 
     /// <summary>The symbols the typeset formula shows: each input's and suite constant's Symbol field.</summary>
     public IFormulaSymbols CalculationSymbols { get; }
 
     /// <summary>The result unit line of the Calculation block, such as "Result unit: mm Al"; empty when the test has no result unit.</summary>
-    public string CalculationResultUnit =>
-        string.IsNullOrWhiteSpace(Test.Definition.ResultUnit) ? string.Empty : $"Result unit: {Test.Definition.ResultUnit}";
+    public string CalculationResultUnit
+    {
+        get
+        {
+            var unit = _test is not null ? _test.Definition.ResultUnit : _preview!.ResultUnit;
+            return string.IsNullOrWhiteSpace(unit) ? string.Empty : $"Result unit: {unit}";
+        }
+    }
 
     /// <summary>True when the Calculation block shows a result unit line.</summary>
     public bool HasCalculationResultUnit => CalculationResultUnit.Length > 0;
 
     /// <summary>The limits line of the Calculation block, in the Tests tab's wording (for example "Limits: 2.5 to 3.5 mm Al"); empty for an Informational test, which has no limits.</summary>
-    public string CalculationLimits => string.IsNullOrWhiteSpace(Test.LimitText) ? string.Empty : $"Limits: {Test.LimitText}";
+    public string CalculationLimits => string.IsNullOrWhiteSpace(LimitTextNow) ? string.Empty : $"Limits: {LimitTextNow}";
 
     /// <summary>True when the Calculation block shows a limits line.</summary>
     public bool HasCalculationLimits => CalculationLimits.Length > 0;
 
     [RelayCommand]
-    private void BackToTest() => _owner.ShowTest(Test.Index);
+    private void BackToTest()
+    {
+        if (_owner is not null && _test is not null) _owner.ShowTest(_test.Index);
+    }
+
+    // ------------------------------------------------------------------ step images
+
+    /// <summary>How many times <see cref="LoadImagesAsync"/> was called (for tests).</summary>
+    internal int ImageLoadRequests { get; private set; }
+
+    /// <summary>How many loads got as far as showing their pictures; a load that a newer one replaced is not counted (for tests).</summary>
+    internal int ImageLoadsApplied { get; private set; }
+
+    /// <summary>
+    /// Loads the step images: the files are read on the thread pool and each picture is made on the UI thread. A step whose file is
+    /// missing (or whose folder is missing, or that can't be decoded) shows "Image missing"; nothing here throws. A second call replaces
+    /// a load that is still running, so only the newest request shows its pictures.
+    /// </summary>
+    public async Task LoadImagesAsync()
+    {
+        ImageLoadRequests++;
+        var version = Interlocked.Increment(ref _loadVersion);
+        var pending = Steps.Where(s => s.HasImage).ToList();
+        if (pending.Count == 0) return;
+
+        var store = _store();
+        var paths = pending.Select(s => s.ImagePath).ToList();
+        bool isCurrent;
+        byte[]?[] bytes;
+        try
+        {
+            (isCurrent, bytes) = await _latest.Run(ct => Task.Run(() =>
+            {
+                var read = new byte[]?[paths.Count];
+                for (var i = 0; i < paths.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    read[i] = store.ReadBytes(paths[i]);
+                }
+                return read;
+            }, ct));
+        }
+        catch (OperationCanceledException)
+        {
+            return;   // a newer request replaced this one
+        }
+
+        // A newer request, or a close, may have come in while the files were being read.
+        if (!isCurrent || version != Volatile.Read(ref _loadVersion)) return;
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Show(pending, bytes, version);
+        else await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Show(pending, bytes, version));
+    }
+
+    private void Show(IReadOnlyList<WalkthroughStepDisplay> steps, byte[]?[] bytes, int version)
+    {
+        if (version != Volatile.Read(ref _loadVersion)) return;
+        ImageLoadsApplied++;
+        for (var i = 0; i < steps.Count; i++) steps[i].ShowImage(PictureOf(bytes[i]));
+    }
+
+    private static Bitmap? PictureOf(byte[]? bytes)
+    {
+        if (bytes is null) return null;
+        try
+        {
+            return new Bitmap(new MemoryStream(bytes));
+        }
+        catch (ArgumentException)
+        {
+            return null;   // not a picture Avalonia can decode: shown as missing
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Lets go of the loaded pictures and discards the result of a load that is still running (the testing dialog has closed).</summary>
+    public void ReleaseImages()
+    {
+        Interlocked.Increment(ref _loadVersion);
+        foreach (var step in Steps) step.ReleaseImage();
+    }
 }
 
 /// <summary>

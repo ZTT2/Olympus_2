@@ -39,5 +39,16 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- Which walkthrough steps differ; each line is highlighted like a changed field. -->
+        <TextBlock Classes="FieldLabel" Margin="6,6,0,0" Text="Changed steps" IsVisible="{Binding HasStepChanges}" />
+        <ItemsControl x:Name="StepChangeList" ItemsSource="{Binding StepChanges}" IsVisible="{Binding HasStepChanges}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TestComparisonStepLine">
+                    <Border Classes="cmp-row changed">
+                        <TextBlock Classes="Body cmp-scope" Text="{Binding Text}" TextWrapping="Wrap" />
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </StackPanel>
 </UserControl>
