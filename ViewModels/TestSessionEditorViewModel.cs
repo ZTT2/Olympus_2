@@ -252,7 +252,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         entry.ApplySuiteResult(result);
     }
 
-    /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
     /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>
     private static bool ReadsLeftOut(SuiteTest test, IReadOnlyList<string> leftOutIds)
     {
@@ -267,6 +266,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         return false;
     }
 
+    /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
     private static bool Comparable(TestResult earlier, SuiteTest test) =>
         TestMethods.Is(earlier.Method, TestMethods.Checklist) == test.IsChecklist &&
         string.Equals(string.IsNullOrWhiteSpace(earlier.ResultUnit) ? null : earlier.ResultUnit.Trim(),
