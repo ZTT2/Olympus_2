@@ -11,13 +11,22 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
         <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnit}">
             <TextBlock Classes="Hint" TextWrapping="Wrap"
-                       Text="{Binding ProtocolText}" />
+                       Text="{Binding AssignmentText}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}"
+                       Text="{Binding NoticeText}" />
             <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                 <Button Classes="Primary" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddTest}"
-                        ToolTip.Tip="Start testing this unit" Command="{Binding NewTestCommand}">
+                        ToolTip.Tip="{Binding NewTestTip}" Command="{Binding NewTestCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" />
                         <TextBlock Text="New Test" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanStartFromLast}"
+                        ToolTip.Tip="{Binding StartFromLastTip}" Command="{Binding StartFromLastCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Start from Last Test" />
                     </StackPanel>
                 </Button>
                 <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"

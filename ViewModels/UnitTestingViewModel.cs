@@ -10,8 +10,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Services.Imaging;
 using ShadUI;
@@ -59,20 +61,15 @@ public partial class UnitTestingViewModel : ViewModelBase
     public bool IsReadOnly { get; }
     public bool CanEdit => !IsReadOnly;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoUnit), nameof(CanAddTest))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoUnit), nameof(CanAddTest), nameof(CanStartFromLast), nameof(AssignmentText),
+        nameof(NewTestTip), nameof(StartFromLastTip))]
     private bool _hasUnit;
 
     public bool ShowNoUnit => !HasUnit;
 
-    /// <summary>The unit's protocol, or null when its modality has none.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanAddTest), nameof(ProtocolText))]
+    /// <summary>The unit's legacy test protocol, or null when its modality has none (used only to reopen test sessions from before suites).</summary>
+    [ObservableProperty]
     private TestProtocol? _protocol;
-
-    public bool CanAddTest => HasUnit && CanEdit && Protocol is not null;
-
-    public string ProtocolText => Protocol is { } p
-        ? $"Protocol: {p.Name} (v{p.Version})" + (p.SourceFile is { } f ? $" · {Path.GetFileName(f)}" : " · built-in default")
-        : HasUnit ? "No test protocol is defined for this unit's modality." : string.Empty;
 
     /// <summary>Loads a unit (or clears for none). The analysis tabs are rebuilt when next shown.</summary>
     public void Load(Units? unit, Sites? site)
@@ -81,6 +78,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         _site = site;
         HasUnit = _unit is not null;
         Protocol = _unit is null ? null : TestProtocolService.For(_unit.Modality);
+        LoadAssignment();
         _unitResults = null;
         _performanceBuilt = false;
         _comparisonBuilt = false;
@@ -172,13 +170,6 @@ public partial class UnitTestingViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void NewTest()
-    {
-        if (!CanAddTest || _unit is null || _site is null || Protocol is null) return;
-        OpenEditor(null);
-    }
-
-    [RelayCommand]
     private void OpenTest()
     {
         if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
@@ -200,6 +191,22 @@ public partial class UnitTestingViewModel : ViewModelBase
         if (!CanRetest || SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
         var original = TestManager.GetSession(id);
         if (original is null) return;
+
+        // A test session with a stamped suite version is retested on that version and its layers; one without keeps the protocol path.
+        if (original.SuiteVersionId is not null &&
+            new ReleaseManager().AssignmentFor(original, AssignmentSources.Retest) is { Resolved: not null } assignment)
+        {
+            var retest = TestSessionFactory.CreateRetest(original, DateTime.Today, CurrentPhysicist, assignment);
+            if (retest is null)
+            {
+                _notify("Testing", "The test has no failed items to retest.", false);
+                return;
+            }
+
+            OpenSuiteEditor(retest, assignment);
+            return;
+        }
+
         OpenEditor(null, original);
     }
 
@@ -222,6 +229,15 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Opens the testing dialog: an existing test, a new one, or a retest of an earlier test's failures.</summary>
     public void OpenEditor(TestSession? session, TestSession? retestOf = null)
     {
+        // A stored test session stamped with a suite version reopens on that version and its layers, whatever has changed since.
+        if (session?.SuiteVersionId is not null &&
+            new ReleaseManager().AssignmentFor(session) is { Resolved: not null } stamped)
+        {
+            OpenSuiteEditor(session, stamped);
+            return;
+        }
+
+        // No stamped suite version: the test session reopens through its protocol.
         var protocol = TestProtocolService.For(session?.UnitType ?? retestOf?.UnitType ?? _unit!.Modality) ?? Protocol;
         if (protocol is null)
         {
@@ -233,6 +249,15 @@ public partial class UnitTestingViewModel : ViewModelBase
         {
             ProtocolProblem = TestProtocolService.ProblemFor(protocol.UnitType)
         };
+        ShowEditor(editor);
+    }
+
+    /// <summary>Opens the testing dialog on a resolved suite.</summary>
+    private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment) =>
+        ShowEditor(new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly));
+
+    private void ShowEditor(TestSessionEditorViewModel editor)
+    {
         _dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {
@@ -315,7 +340,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         if (session is null) return;
         try
         {
-            var data = new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType));
+            var data = new TestReportData(_site, _unit, session, TestReportService.ProtocolFor(session));
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(_site, _unit, session), ExportService.PdfFile,
                 async () =>
@@ -337,7 +362,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         try
         {
             var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
-            var data = await ReportImages.AttachAsync(new TestReportData(_site, _unit, session, TestProtocolService.For(session.UnitType)));
+            var data = await ReportImages.AttachAsync(new TestReportData(_site, _unit, session, TestReportService.ProtocolFor(session)));
             var pdf = await Task.Run(() => TestReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
             return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(_site, _unit, session), pdf);
         }

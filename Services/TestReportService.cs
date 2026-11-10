@@ -38,6 +38,63 @@ public static class TestReportService
     private static CultureInfo C => CultureInfo.CurrentCulture;
     private static bool _configured;
 
+    /// <summary>
+    /// The tests of a test session as the report, the image-series test picker and the site batch report show them: the
+    /// resolved suite of the session's stamped suite version (with its override layers, whatever has been retired since).
+    /// A test session with no stamped suite version, or a database where test suites are not set up, gets the legacy
+    /// protocol for its unit type; null when there is none.
+    /// </summary>
+    public static TestProtocol? ProtocolFor(TestSession session)
+    {
+        if (session.SuiteVersionId is not null)
+        {
+            try
+            {
+                if (new Olympus_2.Models.Testing.Suites.ReleaseManager().AssignmentFor(session)?.Resolved is { } resolved)
+                    return ProtocolOf(resolved, session);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                // Suites are not set up in this database: the legacy protocol below.
+            }
+        }
+
+        return TestProtocolService.For(session.UnitType);
+    }
+
+    private static TestProtocol ProtocolOf(Olympus_2.Models.Testing.Suites.ResolvedSuite resolved, TestSession session) => new()
+    {
+        Name = session.ProtocolName ?? string.Empty,
+        Version = session.ProtocolVersion,
+        UnitType = session.UnitType,
+        Equipment = resolved.Equipment.ToList(),
+        GeneralNotes = resolved.GeneralNotes.ToList(),
+        Tests = resolved.TestList.Select(t => new TestDefinition
+        {
+            Id = t.Id,
+            Name = t.Name,
+            Section = t.Section,
+            Reference = t.Reference,
+            Method = t.IsChecklist ? TestMethods.Checklist : "formula",
+            ResultUnit = t.ResultUnit,
+            Decimals = t.Decimals,
+            Inputs = t.Inputs.Select(i => new TestInput { Id = i.Id, Label = i.Label, Unit = i.Unit, Nominal = i.Nominal }).ToList(),
+            Limits = LiteralLimits(t.Limits),
+            Criteria = t.Criteria,
+            Walkthrough = t.Walkthrough
+        }).ToList()
+    };
+
+    private static TestLimits? LiteralLimits(Olympus_2.Models.Testing.Suites.SuiteLimits? limits)
+    {
+        static double? Literal(string? text) =>
+            double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+        var min = Literal(limits?.Min);
+        var max = Literal(limits?.Max);
+        return min is null && max is null ? null : new TestLimits { Min = min, Max = max };
+    }
+
     internal static void Configure()
     {
         if (_configured) return;
