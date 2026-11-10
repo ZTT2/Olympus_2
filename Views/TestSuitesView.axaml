@@ -12,7 +12,7 @@
     <Grid>
         <TabControl>
             <TabItem Header="Suites">
-                <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,2*" Margin="{DynamicResource SpaceMd}"
+                <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,2*" Margin="{DynamicResource CardPadding}"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}">
                     <views:SuiteListPane Grid.Row="0" Grid.Column="0" DataContext="{Binding List}" />
                     <views:VersionListPane Grid.Row="0" Grid.Column="1" DataContext="{Binding List}" />
