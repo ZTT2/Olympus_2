@@ -77,6 +77,8 @@ public partial class App : Application
         {
             Services.LogService.Start();
             Services.CrashHandler.Install();
+            // Drafts in the test designer autosave on the UI thread's dispatcher (tests leave this null: no autosave).
+            SuiteDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 
         Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
@@ -109,6 +111,9 @@ public partial class App : Application
             // exit if the database changed since.
             desktopLifetime.Exit += (_, _) =>
             {
+                // The open test designer saves first, so the exit backup holds the latest draft.
+                try { TestSuitesViewModel.FlushOpenDraft(); }
+                catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }
                 if (Services.BackupService.RunExitBackup(DateTime.Now) is null) return;
                 // Closing waits at most ExitBudget; an unfinished run isn't marked complete and the next run copies the rest.
                 using var budget = new System.Threading.CancellationTokenSource(Services.AssetBackupService.ExitBudget);

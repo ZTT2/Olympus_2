@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,6 +30,12 @@ public sealed class TestEditorContext
 
     /// <summary>Counts the stored results and units that carry any id of an id set; null counts through <see cref="TestManager.CountStoredResults"/> for the suite's <see cref="Modality"/>.</summary>
     public Func<IReadOnlyCollection<string>, (int Results, int Units)>? CountResults { get; init; }
+
+    /// <summary>
+    /// The timer that delays the Problems strip until 300 ms after the last change (supplied by the page; tests inject a fake).
+    /// Null refreshes the strip immediately after every change.
+    /// </summary>
+    public IDraftTimer? ProblemsTimer { get; init; }
 }
 
 /// <summary>
@@ -40,6 +48,9 @@ public sealed partial class TestEditorViewModel : ObservableObject
     private static readonly Regex IdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
     private readonly Action _changed;
     private readonly TestEditorContext? _context;
+
+    /// <summary>How long after the last change the Problems strip is refreshed.</summary>
+    private static readonly TimeSpan ProblemsDelay = TimeSpan.FromMilliseconds(300);
 
     /// <summary>The suite test being edited (the model object, edited in place).</summary>
     public SuiteTest Test { get; }
@@ -60,7 +71,55 @@ public sealed partial class TestEditorViewModel : ObservableObject
         BaseTest = baseTest;
         _changed = changed;
         _context = context;
-        foreach (var i in test.Inputs) Inputs.Add(new InputRowViewModel(i, Edited));
+        foreach (var i in test.Inputs) Inputs.Add(new InputRowViewModel(i, InputEdited));
+        QuickFillInput = Inputs.FirstOrDefault();
+        Preview = new LivePreviewViewModel(test, context?.Definition, context?.Modality);
+        if (context?.ProblemsTimer is { } timer) timer.Tick += OnProblemsTick;
+        RefreshProblems();
+    }
+
+    /// <summary>The property name of the last edit made through the form (for example "Formula"), "Inputs" for an input grid edit; null before any edit. The draft editor coalesces undo entries by it.</summary>
+    public string? LastEditedField { get; private set; }
+
+    /// <summary>The live preview of the test: its entry form with sample values and the result it gives.</summary>
+    public LivePreviewViewModel? Preview { get; }
+
+    /// <summary>The problems of the draft that concern this test, errors first; refreshed 300 ms after the last change.</summary>
+    public ObservableCollection<SuiteProblem> Problems { get; } = new();
+
+    /// <summary>True when <see cref="Problems"/> is not empty.</summary>
+    public bool HasProblems => Problems.Count > 0;
+
+    /// <summary>
+    /// Validates the draft and lists the problems that concern this test, errors first. Only clears the list when the
+    /// form has no draft definition (a test edited in an override layer).
+    /// </summary>
+    public void RefreshProblems()
+    {
+        Problems.Clear();
+        if (_context?.Definition is { } definition)
+        {
+            IReadOnlyList<SuiteProblem> all;
+            try { all = SuiteValidator.Validate(definition, null, null, _context.Modality); }
+            catch (Exception) { all = Array.Empty<SuiteProblem>(); }
+            foreach (var p in all
+                         .Where(p => p.TestId != null && string.Equals(p.TestId, Test.Id, StringComparison.OrdinalIgnoreCase))
+                         .OrderBy(p => p.Severity == ProblemSeverity.Error ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2))
+                Problems.Add(p);
+        }
+        OnPropertyChanged(nameof(HasProblems));
+    }
+
+    private void OnProblemsTick()
+    {
+        _context?.ProblemsTimer?.Stop();
+        RefreshProblems();
+    }
+
+    private void InputEdited()
+    {
+        LastEditedField = "Inputs";
+        Edited();
     }
 
     /// <summary>True when base values are shown beside the fields.</summary>
@@ -69,13 +128,18 @@ public sealed partial class TestEditorViewModel : ObservableObject
     private void Edited()
     {
         OnPropertyChanged(string.Empty);
+        QuickFillCommand.NotifyCanExecuteChanged();
         _changed();
+        if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
+        else RefreshProblems();
+        Preview?.Refresh();
     }
 
-    private void Set<T>(T current, T value, Action<T> apply)
+    private void Set<T>(T current, T value, Action<T> apply, [CallerMemberName] string? field = null)
     {
         if (Equals(current, value)) return;
         apply(value);
+        LastEditedField = field;
         Edited();
     }
 
@@ -122,6 +186,7 @@ public sealed partial class TestEditorViewModel : ObservableObject
             if (string.Equals(Test.Kind, stored, StringComparison.OrdinalIgnoreCase)) return;
             Test.Kind = stored;
             if (stored == SuiteTest.Informational) Test.Limits = null;
+            LastEditedField = nameof(Kind);
             Edited();
         }
     }
@@ -138,26 +203,106 @@ public sealed partial class TestEditorViewModel : ObservableObject
     /// <summary>The condition (<c>when</c>): a yes or no formula over unit attributes and suite constants; empty means always included.</summary>
     public string Condition { get => Test.When ?? string.Empty; set => Set(Condition, value, v => Test.When = Blank(v)); }
 
-    /// <summary>The first problem of the condition (code and message, such as F216 for an input reference); empty when it is fine or empty.</summary>
+
     public string ConditionProblem
     {
         get
         {
             if (string.IsNullOrWhiteSpace(Test.When)) return string.Empty;
-            var tests = new Dictionary<string, bool>(StringComparer.Ordinal);
-            foreach (var t in _context?.Definition?.Tests ?? new List<SuiteTest>()) tests[t.Id] = t.IsChecklist;
-            tests[Test.Id] = Test.IsChecklist;
-            var readings = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var i in Test.Inputs) readings[i.Id] = i.ReadingRule;
-            var context = new ValidationContext(FormulaPart.When, Test.Id, Test.Inputs.Select(i => i.Id),
-                (_context?.Definition?.Constants ?? new List<SuiteConstant>()).Select(c => c.Id), tests)
-            {
-                InputReadings = readings,
-                UnitAttributes = UnitAttributeReader.KeysFor(_context?.Modality)
-            };
-            return FormulaValidator.Validate(Test.When, context).Errors.FirstOrDefault() is { } e ? $"{e.Code} {e.Message}" : string.Empty;
+            return FormulaValidator.Validate(Test.When, ConditionContext).Errors.FirstOrDefault() is { } e ? $"{e.Code} {e.Message}" : string.Empty;
         }
     }
+
+    /// <summary>What the condition editor checks against: unit attributes and suite constants (rebuilt on every read, so it follows the inputs).</summary>
+    public ValidationContext ConditionContext => ContextFor(FormulaPart.When);
+
+    /// <summary>What the result formula editor checks against: this test's inputs, the suite constants, the other tests and the unit attributes.</summary>
+    public ValidationContext FormulaContext => ContextFor(FormulaPart.Formula);
+
+    /// <summary>What the minimum and maximum limit editors check against (the same rules apply to both).</summary>
+    public ValidationContext LimitContext => ContextFor(FormulaPart.Min);
+
+    /// <summary>What the pass condition editor checks against.</summary>
+    public ValidationContext LimitPassContext => ContextFor(FormulaPart.Pass);
+
+    private ValidationContext ContextFor(FormulaPart part)
+    {
+        var tests = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var t in _context?.Definition?.Tests ?? new List<SuiteTest>()) tests[t.Id] = t.IsChecklist;
+        tests[Test.Id] = Test.IsChecklist;
+        var readings = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var i in Test.Inputs) readings[i.Id] = i.ReadingRule;
+        return new ValidationContext(part, Test.Id, Test.Inputs.Select(i => i.Id),
+            (_context?.Definition?.Constants ?? new List<SuiteConstant>()).Select(c => c.Id), tests)
+        {
+            InputReadings = readings,
+            UnitAttributes = UnitAttributeReader.KeysFor(_context?.Modality)
+        };
+    }
+
+    /// <summary>The symbols the typeset preview shows: each input's and suite constant's Symbol field (rebuilt on every read, so it follows edits).</summary>
+    public IFormulaSymbols FormulaSymbols => new SymbolSource(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList());
+
+    /// <summary>The Formula Reference text (the formula guide).</summary>
+    public string FormulaReferenceText => FormulaGuide.Markdown;
+
+    private sealed class SymbolSource : IFormulaSymbols
+    {
+        private readonly List<SuiteInput> _inputs;
+        private readonly List<SuiteConstant> _constants;
+
+        public SymbolSource(List<SuiteInput> inputs, List<SuiteConstant> constants)
+        {
+            _inputs = inputs;
+            _constants = constants;
+        }
+
+        public string? SymbolFor(ReferencePath path) => path.Kind switch
+        {
+            VariableKind.Input => Blank(_inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol),
+            VariableKind.Const => Blank(_constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol),
+            _ => null
+        };
+
+        public string? ValueTextFor(ReferencePath path) => path.Kind switch
+        {
+            VariableKind.Input => _inputs.FirstOrDefault(i => i.Id == path.Id)?.Nominal?.ToString("R", CultureInfo.InvariantCulture),
+            VariableKind.Const => _constants.FirstOrDefault(c => c.Id == path.Id)?.Value.ToString("R", CultureInfo.InvariantCulture),
+            _ => null
+        };
+    }
+
+    /// <summary>The percent of the target the "Within ± % Of Target" quick-fill allows, as text (default "5").</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(QuickFillCommand))]
+    private string _quickFillPercent = "5";
+
+    /// <summary>The input whose target the quick-fill uses; <see cref="Inputs"/> lists the choices.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(QuickFillCommand))]
+    private InputRowViewModel? _quickFillInput;
+
+    private bool CanQuickFill() =>
+        QuickFillInput != null && Inputs.Contains(QuickFillInput) && TryQuickFillPercent(out _);
+
+    private bool TryQuickFillPercent(out double percent) =>
+        double.TryParse((QuickFillPercent ?? string.Empty).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out percent)
+        && percent > 0 && !double.IsInfinity(percent);
+
+    /// <summary>Fills the limits with "within ± percent of the target": for 5 percent of input x the minimum is -0.05 times {x.target} and the maximum 0.05 times {x.target}; clears the pass condition.</summary>
+    [RelayCommand(CanExecute = nameof(CanQuickFill))]
+    private void QuickFill()
+    {
+        if (QuickFillInput is not { } input || !CanQuickFill() || !TryQuickFillPercent(out var percent)) return;
+        var factor = (percent / 100).ToString("R", CultureInfo.InvariantCulture);
+        var limits = Limits();
+        limits.Min = $"-{factor} times {{{input.Id}.target}}";
+        limits.Max = $"{factor} times {{{input.Id}.target}}";
+        limits.Pass = null;
+        LastEditedField = nameof(QuickFill);
+        Edited();
+    }
+
 
     /// <summary>The reference text (standard or protocol).</summary>
     public string Reference { get => Test.Reference ?? string.Empty; set => Set(Reference, value, v => Test.Reference = Blank(v)); }
@@ -233,10 +378,11 @@ public sealed partial class TestEditorViewModel : ObservableObject
         var n = Test.Inputs.Count + 1;
         var input = new SuiteInput { Id = $"input{n}", Label = $"Input {n}" };
         Test.Inputs.Add(input);
-        var row = new InputRowViewModel(input, Edited);
+        var row = new InputRowViewModel(input, InputEdited);
         Inputs.Add(row);
         SelectedInput = row;
-        Edited();
+        QuickFillInput ??= row;
+        InputEdited();
     }
 
     /// <summary>Removes the selected input.</summary>
@@ -247,7 +393,8 @@ public sealed partial class TestEditorViewModel : ObservableObject
         Test.Inputs.Remove(row.Input);
         Inputs.Remove(row);
         SelectedInput = Inputs.FirstOrDefault();
-        Edited();
+        if (QuickFillInput == row) QuickFillInput = Inputs.FirstOrDefault();
+        InputEdited();
     }
 
     /// <summary>True while the rename panel is open.</summary>
@@ -298,6 +445,7 @@ public sealed partial class TestEditorViewModel : ObservableObject
         Test.Id = id;
         RenameError = string.Empty;
         IsRenaming = false;
+        LastEditedField = null;
         Edited();
     }
 
