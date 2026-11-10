@@ -361,6 +361,39 @@ public class SchemaTwoTests
     }
 
     [Fact]
+    public void W507_a_layer_adds_a_condition_to_a_test_that_a_base_test_reads()
+    {
+        var layered = Def(T("hvl"), T("filtration", "{test.hvl.result}"));
+        layered.Overrides.Add(new OverrideLayer
+        {
+            Make = "Siemens",
+            Ops = { new OverrideOp { Op = OverrideOp.Patch, Id = "hvl", Set = new System.Text.Json.Nodes.JsonObject { ["when"] = "{unit.make} = \"Siemens\"" } } }
+        });
+
+        var problem = Assert.Single(SuiteValidator.Validate(layered, null, null, "CT"), p => p.Code == "W507");
+
+        Assert.Equal("filtration", problem.TestId);
+        Assert.Equal("Siemens", problem.Scope);
+        Assert.EndsWith("'filtration' uses 'hvl', which has a condition; it will be Not performed where 'hvl' is left out", problem.Message);
+    }
+
+    [Fact]
+    public void W507_the_base_warning_is_not_repeated_by_a_layer_that_touches_the_read_test()
+    {
+        var hvl = T("hvl"); hvl.When = "{unit.make} = \"Siemens\"";
+        var layered = Def(hvl, T("filtration", "{test.hvl.result}"));
+        layered.Overrides.Add(new OverrideLayer
+        {
+            Make = "Siemens",
+            Ops = { new OverrideOp { Op = OverrideOp.Patch, Id = "hvl", Set = new System.Text.Json.Nodes.JsonObject { ["decimals"] = 1 } } }
+        });
+
+        var problem = Assert.Single(SuiteValidator.Validate(layered, null, null, "CT"), p => p.Code == "W507");
+
+        Assert.Equal("base", problem.Scope);
+    }
+
+    [Fact]
     public void W507_does_not_fire_when_the_read_test_has_no_condition()
     {
         var filtration = T("filtration", "{test.hvl.result}");

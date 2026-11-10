@@ -87,7 +87,7 @@ public partial class SiteSummaryViewModel : ViewModelBase
         ResultCount = _results.Count;
         // The practice default release's suite for this modality joins renamed tests (previous ids) in every history.
         var selected = SelectedModality ?? "";
-        _idsOf = PerformanceAveragesViewModel.DefaultIdsOf(m => Modalities.Is(m, selected));
+        _idsOf = PerformanceAveragesViewModel.PublishedIdsOf(m => Modalities.Is(m, selected));
         _siteTests = TestStatistics.Summarize(_results, _idsOf);
 
         var c = CultureInfo.CurrentCulture;

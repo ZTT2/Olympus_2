@@ -54,6 +54,68 @@ public class RecordedDisplayTests
         return testing;
     }
 
+    private static SuiteTest Renamed(string id, params string[] previousIds) => new() { Id = id, Name = id, PreviousIds = previousIds.ToList() };
+
+    private static void InsertVersion(TestDatabase db, int versionNumber, SuiteDefinition definition, string state = SuiteStates.Published)
+    {
+        var text = definition.ToJson();
+        var version = new SuiteVersion
+        {
+            SuiteId = new SuiteManager().GetSuiteByModality(Modalities.XRayRoom)!.Id, State = state, VersionNumber = versionNumber, Definition = text,
+            SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
+            CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
+        };
+        using var connection = db.Open();
+        using var transaction = connection.BeginTransaction();
+        SuiteManager.InsertVersion(transaction, version);
+        transaction.Commit();
+    }
+
+    private static Func<string, IReadOnlyList<string>> PublishedIds() =>
+        PerformanceAveragesViewModel.PublishedIdsOf(m => Modalities.Is(m, Modalities.XRayRoom))!;
+
+    [AvaloniaFact]
+    public void A_rename_in_an_override_layer_joins_the_history()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var definition = new SuiteDefinition { Tests = { new SuiteTest { Id = "kvp", Name = "kvp" } } };
+        definition.Overrides.Add(new OverrideLayer
+        {
+            Make = "Siemens",
+            Ops =
+            {
+                new OverrideOp { Op = OverrideOp.Remove, Id = "kvp" },
+                new OverrideOp { Op = OverrideOp.Add, Test = Renamed("kvpAccuracy", "kvp") }
+            }
+        });
+        InsertVersion(db, 101, definition);
+
+        Assert.Equal(new[] { "kvpAccuracy", "kvp" }, PublishedIds()("kvp"));
+    }
+
+    [AvaloniaFact]
+    public void A_rename_on_a_version_outside_the_practice_default_joins_the_history()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        InsertVersion(db, 101, new SuiteDefinition { Tests = { Renamed("b", "a") } });
+        InsertVersion(db, 102, new SuiteDefinition { Tests = { Renamed("c", "a", "b") } });
+
+        var idsOf = PublishedIds();
+
+        Assert.Equal("c", idsOf("a")[0]);
+        Assert.Equal("c", idsOf("b")[0]);
+        Assert.Equal(new[] { "c", "a", "b" }, idsOf("a"));
+    }
+
+    [AvaloniaFact]
+    public void A_rename_only_in_a_draft_does_not_join_the_history()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        InsertVersion(db, 101, new SuiteDefinition { Tests = { Renamed("draftName", "seededId") } }, SuiteStates.Draft);
+
+        Assert.Equal(new[] { "seededId" }, PublishedIds()("seededId"));
+    }
+
     private static ResolvedSuite SuiteOf(params SuiteTest[] tests) => new()
     {
         Tests = tests.Select(t => new ResolvedTest(t, ResolvedOrigin.Base)).ToList()

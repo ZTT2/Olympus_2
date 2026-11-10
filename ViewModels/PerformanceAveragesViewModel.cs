@@ -51,29 +51,33 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
             return;
         }
 
-        _ = Loading.Run(What, () => PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model, DefaultIdsOf(m => string.Equals(ModalityGroup.ForModality(m)?.Name, _modality, StringComparison.OrdinalIgnoreCase))), Apply);
+        _ = Loading.Run(What, () => PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model, PublishedIdsOf(m => string.Equals(ModalityGroup.ForModality(m)?.Name, _modality, StringComparison.OrdinalIgnoreCase))), Apply);
 
         // A tab opened inside a dialog has no banner: say why it is empty there too (a retry replaces this).
         if (Loading.Error is { } error && Summary is null && EmptyMessage.Length == 0) Show(null, error);
     }
 
     /// <summary>
-    /// The history-join function of the practice default release's suites for the modalities that <paramref name="includeModality"/>
-    /// accepts: a test's id plus the previous ids it has in those suites (base layer, without make and model overrides).
-    /// Null when there is no practice default release, no suite, or the suites cannot be read (then ids are used as they are).
-    /// One read of the release and its suite versions, not one per row.
+    /// The history-join function for the modalities that <paramref name="includeModality"/> accepts: a test's id plus its previous
+    /// ids, from every published or retired suite version of those modalities and every override layer of each, because the units
+    /// joined here can be on any release and any layer. Newest versions first, so the current id leads the set.
+    /// Null when there is no such version or the suites cannot be read (then ids are used as they are).
+    /// One read of the suite versions, not one per row.
     /// </summary>
-    internal static Func<string, IReadOnlyList<string>>? DefaultIdsOf(Func<string, bool> includeModality)
+    internal static Func<string, IReadOnlyList<string>>? PublishedIdsOf(Func<string, bool> includeModality)
     {
         try
         {
-            var releases = new ReleaseManager();
-            if (releases.DefaultRelease() is not { } release) return null;
             var suites = new SuiteManager();
             var resolved = new List<ResolvedSuite>();
-            foreach (var item in releases.GetItems(release.Id).Where(i => includeModality(i.Modality)))
-                if (suites.GetVersion(item.SuiteVersionId) is { } version)
-                    resolved.Add(SuiteResolver.Resolve(version.ParseDefinition(), null, null));
+            foreach (var suite in suites.GetSuites().Where(s => includeModality(s.Modality)))
+                foreach (var version in suites.GetVersions(suite.Id).Where(v => v.State != SuiteStates.Draft).OrderByDescending(v => v.VersionNumber))
+                {
+                    var definition = version.ParseDefinition();
+                    resolved.Add(SuiteResolver.Resolve(definition, null, null));
+                    foreach (var layer in definition.Overrides) resolved.Add(SuiteResolver.Resolve(definition, layer.Make, layer.Model));
+                }
+
             if (resolved.Count == 0) return null;
             // A suite that does not know the id returns just the id, so the sets that join something come first and the current id stays first.
             return id => resolved.Select(s => s.IdsOf(id)).OrderByDescending(set => set.Count > 1).SelectMany(set => set)

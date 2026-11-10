@@ -131,6 +131,41 @@ public static class SuiteValidator
                 : $"The test id '{id}' must start with a lowercase letter, use only letters and digits, and be at most 40 characters."));
     }
 
+    /// <summary>
+    /// W507: a test reads a test that has a condition. In an override layer it covers the tests the layer touched and any test
+    /// reading a test the layer touched, because a layer can add the condition to a test that a base test reads. A warning
+    /// the parent layer already gave is not repeated.
+    /// </summary>
+    private static void AddConditionReadWarnings(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, string prefix, bool checkAll,
+        HashSet<string> ownKeys, HashSet<string> parentKeys)
+    {
+        var conditional = new HashSet<string>(resolved.TestList.Where(t => !string.IsNullOrWhiteSpace(t.When)).Select(t => t.Id), StringComparer.Ordinal);
+        if (conditional.Count == 0) return;
+        var touched = new HashSet<string>(resolved.Tests.Where(t => t.Origin != ResolvedOrigin.Base).Select(t => t.Test.Id), StringComparer.Ordinal);
+        foreach (var rt in resolved.Tests)
+        {
+            var test = rt.Test;
+            if (test.IsChecklist) continue;
+            var own = checkAll || rt.Origin != ResolvedOrigin.Base;
+            var read = new List<string>();
+            foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+            {
+                if (string.IsNullOrWhiteSpace(text) || FormulaParser.Parse(text).Root is not { } root) continue;
+                foreach (var id in FormulaWalker.TestIds(root))
+                    if (conditional.Contains(id) && !read.Contains(id, StringComparer.Ordinal)) read.Add(id);
+            }
+
+            foreach (var id in read.Where(id => !string.Equals(id, test.Id, StringComparison.Ordinal) && (own || touched.Contains(id))))
+            {
+                var message = $"'{test.Id}' uses '{id}', which has a condition; it will be Not performed where '{id}' is left out";
+                var key = Key("W507", test.Id, message);
+                ownKeys.Add(key);
+                if (parentKeys.Contains(key)) continue;
+                problems.Add(new SuiteProblem("W507", ProblemSeverity.Warning, scope, test.Id, prefix + message));
+            }
+        }
+    }
+
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
         HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys)
     {
@@ -149,8 +184,9 @@ public static class SuiteValidator
         // S408 (previous ids that clash inside this layer's resolved suite): only for tests the layer itself touched.
         if (!checkAll) AddLayerPreviousIdProblems(problems, resolved, scope, prefix);
 
-        // S409, S413, W507, W508: in a layer only for tests the layer itself touched.
-        var conditional = new HashSet<string>(resolved.TestList.Where(t => !string.IsNullOrWhiteSpace(t.When)).Select(t => t.Id), StringComparer.Ordinal);
+        AddConditionReadWarnings(problems, resolved, scope, prefix, checkAll, ownKeys, parentKeys);
+
+        // S409, S413, W508: in a layer only for tests the layer itself touched.
         foreach (var rt in resolved.Tests)
         {
             var test = rt.Test;
@@ -165,19 +201,6 @@ public static class SuiteValidator
             foreach (var input in test.Inputs.Where(i => !ReadingsPattern.IsMatch(i.ReadingRule)))
                 problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, scope, test.Id,
                     prefix + $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
-
-            if (test.IsChecklist || conditional.Count == 0) continue;
-            var read = new List<string>();
-            foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
-            {
-                if (string.IsNullOrWhiteSpace(text) || FormulaParser.Parse(text).Root is not { } root) continue;
-                foreach (var id in FormulaWalker.TestIds(root))
-                    if (conditional.Contains(id) && !read.Contains(id, StringComparer.Ordinal)) read.Add(id);
-            }
-
-            foreach (var id in read.Where(id => !string.Equals(id, test.Id, StringComparison.Ordinal)))
-                problems.Add(new SuiteProblem("W507", ProblemSeverity.Warning, scope, test.Id,
-                    prefix + $"'{test.Id}' uses '{id}', which has a condition; it will be Not performed where '{id}' is left out"));
         }
 
         // W502: unused inputs of numeric tests; in a layer only for tests the layer itself touched.
