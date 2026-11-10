@@ -46,6 +46,38 @@ public sealed class TestSession
     public string? SignedCredentials { get; set; }
     public DateTime? SignedDate { get; set; }
 
+    /// <summary>The suite version this test session was run against (<c>TestSessions.SuiteVersionID</c>); null when it could not be linked (legacy reader).</summary>
+    public int? SuiteVersionId { get; set; }
+
+    /// <summary>The release the suite version came from (<c>TestSessions.ReleaseID</c>); null on legacy test sessions, which predate releases.</summary>
+    public int? ReleaseId { get; set; }
+
+    /// <summary>The make override-layer key that matched when the test session was created (stored, so a later unit edit doesn't change it).</summary>
+    public string? OverrideMake { get; set; }
+
+    /// <summary>The model override-layer key that matched when the test session was created (stored).</summary>
+    public string? OverrideModel { get; set; }
+
+    /// <summary>How the suite assignment was chosen: one of <see cref="Suites.AssignmentSources"/> (<c>pin</c>, <c>default</c>, <c>pinFallback</c>, <c>retest</c>, <c>legacy</c>).</summary>
+    public string? AssignmentSource { get; set; }
+
+    /// <summary>The report template reference of the release; null means <c>standard</c>.</summary>
+    public string? ReportTemplate { get; set; }
+
+    /// <summary>
+    /// A line to show when the editor opens (Start from last: "Started from the 12 March 2027 test ... This test uses v3: ...").
+    /// Not stored.
+    /// </summary>
+    public string? StartNotice { get; set; }
+
+    /// <summary>
+    /// Results of tests a retested test refers to that are not in the retest: read from the original test session's
+    /// stored results, read-only (spec §6). Not stored.
+    /// </summary>
+    public List<TestResult> CarriedResults { get; set; } = new();
+
+    /// <summary>The date of the original test, for the "from the &lt;date&gt; test" label on <see cref="CarriedResults"/>. Not stored.</summary>
+    public DateTime? CarriedFromDate { get; set; }
     /// <summary>The original session this one re-tests (set on retests of failed items).</summary>
     public int? RetestOfSessionId { get; set; }
 

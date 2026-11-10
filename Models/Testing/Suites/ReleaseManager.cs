@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Models;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -92,6 +93,73 @@ public sealed class ReleaseManager
             ("$u", userId), ("$r", releaseId), ("$d", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
     }
 
+    // ------------------------------------------------------------------ Step 5: assignment
+
+    /// <summary>
+    /// Which suite version a unit is tested with, for the signed-in user (spec §6): the user's pinned published release,
+    /// else the practice default (<see cref="AssignmentSources.PinFallback"/> when the pin was retired or lacks the
+    /// modality); the release's item for the unit's normalised modality; the matched make and model override layers.
+    /// Never throws: suites not set up yet answer <see cref="AssignmentResult.NotSetUp"/>, and a modality with no
+    /// released suite answers not testable with the text "No test suite is released for CT. Ask an administrator.".
+    /// </summary>
+    /// <param name="userId">The signed-in user's id, or null (then only the practice default applies).</param>
+    /// <param name="unit">The unit to be tested (its modality, make and model).</param>
+    public AssignmentResult ResolveFor(int? userId, Units unit) => throw new NotImplementedException();
+
+    /// <summary>The same as <see cref="ResolveFor(int?, Units)"/>, taking the user record (its <c>UserId</c>).</summary>
+    public AssignmentResult ResolveFor(User? user, Units unit) => ResolveFor(user?.UserId, unit);
+
+    /// <summary>
+    /// The assignment of a test session that already has one: its stamped suite version and override layers
+    /// (<see cref="AssignmentSources.Retest"/> when <paramref name="source"/> is null), whatever has been retired or
+    /// re-pinned since. Null when the session carries no suite version (a legacy session that could not be linked).
+    /// </summary>
+    public SuiteAssignment? AssignmentFor(TestSession session, string? source = null) => throw new NotImplementedException();
+
+    // ------------------------------------------------------------------ Step 5: release lifecycle
+
+    /// <summary>Creates the draft release, empty or as a copy of any release's items and template. Administrators only.</summary>
+    public Release CreateDraftRelease(string name, string? notes, int? copyFromReleaseId) => throw new NotImplementedException();
+
+    /// <summary>Saves a draft release's name, notes, report template and items (one published suite version per modality). Administrators only; not audited.</summary>
+    public void SaveDraftRelease(int releaseId, string name, string? notes, string reportTemplate, IReadOnlyCollection<ReleaseItem> items) =>
+        throw new NotImplementedException();
+
+    /// <summary>Deletes a draft release. A published or retired release is never deleted. Administrators only.</summary>
+    public void DeleteDraftRelease(int releaseId) => throw new NotImplementedException();
+
+    /// <summary>
+    /// Publishes a draft release: needs at least one item, every item a published (not retired) suite version with a
+    /// valid hash. Freezes it and audits it. Administrators only.
+    /// </summary>
+    public ReleasePublishResult PublishRelease(int releaseId) => throw new NotImplementedException();
+
+    /// <summary>
+    /// Retires a published release. Refused while it is the practice default. When users are pinned to it nothing
+    /// changes until <paramref name="confirmedPinnedUsers"/> is true (they then fall back, spec §6). Audited. Administrators only.
+    /// </summary>
+    public ReleaseRetireResult RetireRelease(int releaseId, bool confirmedPinnedUsers) => throw new NotImplementedException();
+
+    /// <summary>The user ids pinned to a release (the users to list when retiring it).</summary>
+    public List<int> PinnedUserIds(int releaseId) => throw new NotImplementedException();
+
+    /// <summary>
+    /// The modalities that have at least one active unit but no item in the release (the practice default coverage
+    /// warning: "This release has no suite for Mammography (3 units) and ...").
+    /// </summary>
+    public List<ReleaseCoverageGap> CoverageGaps(int releaseId) => throw new NotImplementedException();
+
+    /// <summary>
+    /// Sets the published release as the practice default. When it has <see cref="CoverageGaps"/> nothing changes until
+    /// <paramref name="acknowledgedGaps"/> is true; the answer is written into the audit entry. Administrators only.
+    /// </summary>
+    public PracticeDefaultResult SetPracticeDefault(int releaseId, bool acknowledgedGaps) => throw new NotImplementedException();
+
+    /// <summary>Removes a user's release pin (audited). Administrators only.</summary>
+    public void ClearPin(int userId) => throw new NotImplementedException();
+
+    /// <summary>All release pins, for the admin pins list.</summary>
+    public List<UserReleasePin> GetPins() => throw new NotImplementedException();
     /// <summary>
     /// Removes a user's pin inside the caller's transaction (used when the user is deleted: there are no
     /// foreign keys). Skipped when the table doesn't exist yet, since there can be no pins.
