@@ -70,10 +70,6 @@ public static class ReportImages
         return images;
     }
 
-    /// <summary><paramref name="data"/> with its session's report images (unchanged for a test not saved yet).</summary>
-    public static async Task<TestReportData> AttachAsync(TestReportData data, CancellationToken ct = default) =>
-        data.Session.Id is { } id ? data with { Images = await ForSessionAsync(id, ct).ConfigureAwait(false) } : data;
-
     private static ReportImage Missing(ImageSeries s, int slice) =>
         new(Array.Empty<byte>(), $"Image file missing: {s.ScanSetting} slice {(slice + 1).ToString(CultureInfo.CurrentCulture)}");
 

@@ -255,8 +255,9 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             var target = choice.IsCreateNext
                 ? created = _releases.CreateDraftRelease(NextReleaseName(), null, _releases.DefaultRelease()?.Id)
                 : choice.Release!;
-            var items = _releases.GetItems(target.Id).Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
-            items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId });
+            var existing = _releases.GetItems(target.Id);
+            var items = existing.Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
+            items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId, TemplateVersionID = existing.FirstOrDefault(i => string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal))?.TemplateVersionID });
             _releases.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
             IsAddedToRelease = true;
             ReleaseNotice = $"Added {_suiteName} version {PublishedVersionNumber} to the draft release '{target.Name}'.";

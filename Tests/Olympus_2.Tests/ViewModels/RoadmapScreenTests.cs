@@ -423,8 +423,8 @@ public class RoadmapScreenTests
         }
     }
 
-    [Fact]
-    public void The_dose_report_pdf_and_the_combined_visit_pdf_are_produced()
+    [AvaloniaFact]
+    public async Task The_dose_report_pdf_and_the_combined_visit_pdf_are_produced()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
@@ -441,8 +441,8 @@ public class RoadmapScreenTests
         var b = TestingTestData.CompleteSession(unit, DateTime.Today);
         var done = SiteVisitReport.CompletedOn(site.SiteID!.Value, DateTime.Today);
         Assert.Equal(new[] { a.Id, b.Id }.OrderBy(x => x), done.Select(d => d.Session.Id).OrderBy(x => x));
-        var single = TestReportService.GeneratePdf(new TestReportData(site, unit, done[0].Session, null));
-        var combined = TestReportService.GenerateCombinedPdf(done.Select(d => new TestReportData(site, d.Unit, d.Session, null)).ToList(), "Visit");
+        var single = await TestReportService.GeneratePdfAsync(site, unit, done[0].Session, new Olympus_2.Services.Reporting.RenderOptions(), CancellationToken.None);
+        var combined = await TestReportService.GenerateCombinedPdfAsync(done.Select(d => (site, d.Unit, d.Session)).ToList(), "Visit", new Olympus_2.Services.Reporting.RenderOptions(), CancellationToken.None);
         Assert.True(combined.Length > single.Length);
     }
 }

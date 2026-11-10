@@ -52,6 +52,9 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
     /// <summary>The dialog title.</summary>
     public const string PanelTitle = "What changed in your tests";
 
+    /// <summary>The line a modality's row gets when its test report template version changed between the two releases.</summary>
+    public const string ReportLayoutLine = "Report layout changed";
+
     private readonly DialogManager _dialog;
     private readonly ReleaseManager _releases;
     private readonly int _userId;
@@ -174,13 +177,23 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
     {
         var oldItems = releases.GetItems(oldReleaseId);
         var newItems = releases.GetItems(newReleaseId);
+        var layoutChanged = ReleaseDiff.CompareTemplates(oldItems, newItems).Select(c => c.Modality).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var rows = new List<ReleaseNoteRow>();
         foreach (var modality in modalities)
         {
             var newItem = newItems.FirstOrDefault(i => i.Modality == modality);
             if (newItem is null) continue;
             var oldItem = oldItems.FirstOrDefault(i => i.Modality == modality);
-            if (oldItem?.SuiteVersionId == newItem.SuiteVersionId) continue;
+            var reportLayout = layoutChanged.Contains(modality);
+            var sameSuite = oldItem?.SuiteVersionId == newItem.SuiteVersionId;
+            if (sameSuite && !reportLayout) continue;
+            if (sameSuite)
+            {
+                // Only the report template changed: the suite rows say so, the layout line is the change.
+                rows.Add(new ReleaseNoteRow(modality, "Suite unchanged", "No test changes", new[] { ReportLayoutLine }));
+                continue;
+            }
+
             if (suites.GetVersion(newItem.SuiteVersionId) is not { } newVersion) continue;
             var oldVersion = oldItem is null ? null : suites.GetVersion(oldItem.SuiteVersionId);
 
@@ -200,6 +213,7 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
                     .OrderBy(v => v.VersionNumber).Select(NoteText).ToList();
             }
 
+            if (reportLayout) notes.Add(ReportLayoutLine);
             rows.Add(new ReleaseNoteRow(modality, $"v{oldVersion.VersionNumber} → v{newVersion.VersionNumber}", summary, notes));
         }
 

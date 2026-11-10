@@ -80,10 +80,11 @@ public class ReportImagesTests
         MarkKey(s.Id, 1);
         var images = await ReportImages.ForSessionAsync(session.Id!.Value, TestContext.Current.CancellationToken);
         var stored = TestManager.GetSession(session.Id!.Value)!;
-        var data = new TestReportData(site, unit, stored, TestProtocolService.For(unit.Modality));
+        var layout = new Olympus_2.Models.Reporting.ReportTemplateManager().LayoutFor(stored.TemplateVersionID);
+        var context = await Olympus_2.Services.Reporting.ReportContextBuilder.CreateAsync(site, unit, stored, layout, TestContext.Current.CancellationToken);
 
-        var without = TestReportService.GeneratePdf(data);
-        var with = TestReportService.GeneratePdf(data with { Images = images });
+        var without = Olympus_2.Services.Reporting.ReportRenderer.Render(layout, context with { KeyImages = Array.Empty<ReportImage>() }, new Olympus_2.Services.Reporting.RenderOptions());
+        var with = Olympus_2.Services.Reporting.ReportRenderer.Render(layout, context with { KeyImages = images }, new Olympus_2.Services.Reporting.RenderOptions());
 
         Assert.True(with.Length - without.Length > images[0].Png.Length / 2,
             $"PDF grew by {with.Length - without.Length} bytes for a {images[0].Png.Length}-byte image.");
@@ -104,7 +105,7 @@ public class ReportImagesTests
         Assert.Empty(image.Png);
         Assert.Equal($"Image file missing: {UnitImagesTests.Acr} slice 2", image.Caption);
         var stored = TestManager.GetSession(session.Id!.Value)!;
-        Assert.NotEmpty(TestReportService.GeneratePdf(new TestReportData(site, unit, stored, null) { Images = new[] { image } }));
+        Assert.NotEmpty(await TestReportService.GeneratePdfAsync(site, unit, stored, new Olympus_2.Services.Reporting.RenderOptions(), TestContext.Current.CancellationToken));
     }
 
     [AvaloniaFact]
@@ -117,7 +118,6 @@ public class ReportImagesTests
         ImageSeriesManager.SaveAnnotations(s.Id, 1, new[] { Ellipse(s.Id, 1) });
 
         Assert.Empty(await ReportImages.ForSessionAsync(session.Id!.Value, TestContext.Current.CancellationToken));
-        Assert.Empty(new TestReportData(null!, null!, null!, null).Images);
     }
 
     // ------------------------------------------------------------------ testing dialog › Images tab: Show in report

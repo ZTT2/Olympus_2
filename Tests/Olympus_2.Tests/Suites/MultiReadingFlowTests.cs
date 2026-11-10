@@ -202,7 +202,7 @@ public sealed class MultiReadingFlowTests : IDisposable
                 Inputs = new List<TestInput> { new() { Id = "x", Label = "Output" } }
             };
 
-            var rows = TestReportService.ReadingRows(result, definition);
+            var rows = Olympus_2.Services.Reporting.Blocks.TableBlocks.ReadingRows(result, definition, null);
 
             var row = Assert.Single(rows);
             Assert.Equal("12.1, 12.3, 12.2 (mean 12.2)", row.Value);
@@ -218,9 +218,9 @@ public sealed class MultiReadingFlowTests : IDisposable
     {
         var result = Row("dose", new[] { ("y", "5") }, TestStatus.Recorded, "informational");
 
-        Assert.Equal("Recorded", TestReportService.StatusText(result));
-        Assert.Equal("—", TestReportService.LimitText(result));
-        Assert.Equal(Row("dose", new[] { ("y", "5") }).LimitDisplay, TestReportService.LimitText(Row("dose", new[] { ("y", "5") })));
+        Assert.Equal("Recorded", Olympus_2.Services.Reporting.Blocks.TableBlocks.StatusText(result));
+        Assert.Equal("—", Olympus_2.Services.Reporting.Blocks.TableBlocks.LimitText(result));
+        Assert.Equal(Row("dose", new[] { ("y", "5") }).LimitDisplay, Olympus_2.Services.Reporting.Blocks.TableBlocks.LimitText(Row("dose", new[] { ("y", "5") })));
     }
 
     [Fact]

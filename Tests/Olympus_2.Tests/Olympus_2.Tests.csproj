@@ -35,6 +35,7 @@
         <Content Include="Fixtures\*.sql" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="Fixtures\reports\*.txt" CopyToOutputDirectory="PreserveNewest" LinkBase="Fixtures\reports" />
+        <Content Include="Fixtures\reports\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Fixtures\reports" />
     </ItemGroup>
 
     <ItemGroup>

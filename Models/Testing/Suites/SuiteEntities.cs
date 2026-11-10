@@ -84,6 +84,9 @@ public sealed class ReleaseItem
     public int ReleaseId { get; set; }
     public string Modality { get; set; } = string.Empty;
     public int SuiteVersionId { get; set; }
+
+    /// <summary>The published template version the release item's test reports use (<c>ReleaseItems.TemplateVersionID</c>); null means Standard version 1.</summary>
+    public int? TemplateVersionID { get; set; }
 }
 
 /// <summary>A published release assigned to one user, overriding the practice default. Not a floorplan marker.</summary>

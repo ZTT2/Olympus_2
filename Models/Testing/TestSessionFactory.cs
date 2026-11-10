@@ -159,6 +159,8 @@ public static class TestSessionFactory
         session.AssignmentSource = AssignmentSources.Retest;
         session.ReleaseId = originalAssignment.Release?.Id ?? original.ReleaseId;
         session.ReportTemplate = original.ReportTemplate ?? session.ReportTemplate;
+        // Null means Standard version 1 and must stay null: the retest keeps the original's layout, never the current release's.
+        session.TemplateVersionID = original.TemplateVersionID;
         session.RetestOfSessionId = original.Id;
         session.CarriedFromDate = original.TestDate;
 
@@ -237,6 +239,7 @@ public static class TestSessionFactory
         session.UnitAttributes = assignment.UnitAttributes;
         session.AssignmentSource = assignment.Source;
         session.ReportTemplate = assignment.ReportTemplate;
+        session.TemplateVersionID = assignment.TemplateVersionID;
         if (assignment.Suite is not null) session.ProtocolName = assignment.SuiteName;
         if (assignment.SuiteVersion.VersionNumber is { } number) session.ProtocolVersion = number;
     }

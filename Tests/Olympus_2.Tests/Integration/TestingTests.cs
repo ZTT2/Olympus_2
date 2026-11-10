@@ -408,7 +408,7 @@ public class TestingViewModelTests
     }
 
     [AvaloniaFact]
-    public void The_test_dialog_works_out_results_as_readings_are_entered_and_saves_them()
+    public async Task The_test_dialog_works_out_results_as_readings_are_entered_and_saves_them()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         TestEnvironment.UseInvariantNumbers();
@@ -468,7 +468,7 @@ public class TestingViewModelTests
         Assert.True(reopened.Tests.Single(t => t.Definition.Id == "timerAccuracy").NotPerformed);
         Assert.False(reopened.IsNew);
 
-        var pdf = TestReportService.GeneratePdf(new TestReportData(site, unit, reopened.BuildSession(TestSession.Complete), reopened.Protocol));
+        var pdf = await TestReportService.GeneratePdfAsync(site, unit, reopened.BuildSession(TestSession.Complete), new Olympus_2.Services.Reporting.RenderOptions(), CancellationToken.None);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
     }
 

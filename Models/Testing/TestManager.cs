@@ -89,6 +89,15 @@ public static class TestManager
     /// <summary>The index of <see cref="UnitAttributesColumn"/> in a session row, when it is selected.</summary>
     private const int UnitAttributesIndex = BaseSessionColumnCount + 6;
 
+    /// <summary>The template version column, added after <see cref="UnitAttributesColumn"/>; a database without it is read and written without it.</summary>
+    private const string TemplateVersionColumn = "TemplateVersionID";
+
+    /// <summary>The index of <see cref="TemplateVersionColumn"/> in a session row, when it is selected.</summary>
+    private const int TemplateVersionIndex = UnitAttributesIndex + 1;
+
+    private static bool HasTemplateVersionColumn(SqliteConnection connection) =>
+        HasUnitAttributesColumn(connection) && Db.HasColumn(connection, "TestSessions", TemplateVersionColumn);
+
     private static bool HasStampColumns(SqliteConnection connection) =>
         Db.HasColumn(connection, "TestSessions", "SuiteVersionID");
 
@@ -97,6 +106,7 @@ public static class TestManager
 
     private static string SessionColumns(SqliteConnection connection) =>
         !HasStampColumns(connection) ? BaseSessionColumns
+        : HasTemplateVersionColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}, {TemplateVersionColumn}"
         : HasUnitAttributesColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}"
         : $"{BaseSessionColumns}, {StampColumns}";
 
@@ -121,6 +131,7 @@ public static class TestManager
         }
 
         if (r.FieldCount > UnitAttributesIndex) session.UnitAttributes = r.Str(UnitAttributesIndex);
+        if (r.FieldCount > TemplateVersionIndex) session.TemplateVersionID = r.Int(TemplateVersionIndex);
 
         return session;
     }
@@ -236,6 +247,14 @@ public static class TestManager
             stampAssignments += ", UnitAttributes = $uattr";
         }
 
+        var templateVersion = stamped && HasTemplateVersionColumn(connection);
+        if (templateVersion)
+        {
+            stampColumns += ", " + TemplateVersionColumn;
+            stampParameters += ", $tver";
+            stampAssignments += ", TemplateVersionID = $tver";
+        }
+
         var p = new List<(string, object?)>
         {
             ("$id", session.Id), ("$unit", session.UnitId), ("$type", session.UnitType), ("$pname", session.ProtocolName),
@@ -255,6 +274,10 @@ public static class TestManager
             p.Add(("$rtpl", session.ReportTemplate));
         }
         if (snapshot) p.Add(("$uattr", session.UnitAttributes));
+        // The layout is stamped once, when the test session is created: a save of a stored session (an amendment, an editor that
+        // didn't carry the value) never changes it.
+        if (templateVersion && stored is not null) session.TemplateVersionID = stored.TemplateVersionID;
+        if (templateVersion) p.Add(("$tver", session.TemplateVersionID));
         var parameters = p.ToArray();
 
         using var transaction = connection.BeginTransaction();

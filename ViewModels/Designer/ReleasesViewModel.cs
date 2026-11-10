@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.ViewModels;
@@ -19,16 +20,38 @@ public sealed record ReleaseVersionOption(int? VersionId, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>One modality row of the selected release: the suite version chosen for it.</summary>
+/// <summary>One choice in a release item's template version list (or "Standard (default)" when <see cref="VersionId"/> is null).</summary>
+/// <param name="VersionId">The template version id, or null for Standard version 1.</param>
+/// <param name="Label">The text shown, for example "Clinic v2".</param>
+public sealed record ReleaseTemplateOption(int? VersionId, string Label)
+{
+    /// <inheritdoc />
+    public override string ToString() => Label;
+}
+
+/// <summary>One modality row of the selected release: the suite version and the template version chosen for it.</summary>
 public sealed partial class ReleaseItemRow : ObservableObject
 {
     /// <summary>Creates a row.</summary>
-    public ReleaseItemRow(string modality, IReadOnlyList<ReleaseVersionOption> options, ReleaseVersionOption selected)
+    public ReleaseItemRow(string modality, IReadOnlyList<ReleaseVersionOption> options, ReleaseVersionOption selected,
+        IReadOnlyList<ReleaseTemplateOption>? templateOptions = null, ReleaseTemplateOption? selectedTemplate = null, bool isEditable = true)
     {
         Modality = modality;
         Options = options;
         _selectedOption = selected;
+        TemplateOptions = templateOptions ?? new[] { new ReleaseTemplateOption(null, ReleasesViewModel.StandardTemplateText) };
+        _selectedTemplate = selectedTemplate ?? TemplateOptions[0];
+        IsEditable = isEditable;
     }
+
+    /// <summary>The empty "Standard (default)" entry first, then the published template versions that fit this modality.</summary>
+    public IReadOnlyList<ReleaseTemplateOption> TemplateOptions { get; }
+
+    /// <summary>The chosen template version (the first entry means Standard version 1, stored as null).</summary>
+    [ObservableProperty] private ReleaseTemplateOption _selectedTemplate;
+
+    /// <summary>True when the release is a draft; the pickers are read-only for a published or retired release.</summary>
+    public bool IsEditable { get; }
 
     /// <summary>The canonical modality name.</summary>
     public string Modality { get; }
@@ -37,7 +60,10 @@ public sealed partial class ReleaseItemRow : ObservableObject
     public IReadOnlyList<ReleaseVersionOption> Options { get; }
 
     /// <summary>The chosen suite version (the "None" option leaves the modality out of the release).</summary>
-    [ObservableProperty] private ReleaseVersionOption _selectedOption;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsTemplateEditable))] private ReleaseVersionOption _selectedOption;
+
+    /// <summary>True when the Template picker can be used: the release is a draft and a suite version is chosen (a row with suite version "None" is not saved, so a template choice would be lost).</summary>
+    public bool IsTemplateEditable => IsEditable && SelectedOption.VersionId is not null;
 }
 
 /// <summary>One line of the release list.</summary>
@@ -69,7 +95,11 @@ public sealed partial class ReleasesViewModel : ObservableObject
 {
     private readonly ReleaseManager _releases;
     private readonly SuiteManager _suites;
+    private readonly ReportTemplateManager _templates = new();
     private Action? _confirmAction;
+
+    /// <summary>The label of the entry that means Standard version 1 (a null template version).</summary>
+    public const string StandardTemplateText = "Standard (default)";
 
     /// <summary>Creates the tab on the real managers.</summary>
     public ReleasesViewModel() : this(new ReleaseManager(), new SuiteManager())
@@ -153,8 +183,15 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
         Name = row.Release.Name;
         Notes = row.Release.Notes ?? string.Empty;
-        var chosen = _releases.GetItems(row.Release.Id).ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
+        var stored = _releases.GetItems(row.Release.Id).ToList();
+        var chosen = stored.ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
+        var chosenTemplate = stored.ToDictionary(i => i.Modality, i => i.TemplateVersionID, StringComparer.Ordinal);
         var draft = row.Release.State == SuiteStates.Draft;
+        var standardId = _templates.GetStandardVersion1()?.Id;
+        var templates = _templates.GetTemplates();
+        var published = templates
+            .SelectMany(t => _templates.GetVersions(t.Id).Where(v => v.State == SuiteStates.Published && v.Id != standardId).Select(v => (Template: t, Version: v)))
+            .ToList();
         foreach (var modality in Modalities.All)
         {
             var options = new List<ReleaseVersionOption> { new(null, "None") };
@@ -164,8 +201,35 @@ public sealed partial class ReleasesViewModel : ObservableObject
                     options.Add(new ReleaseVersionOption(v.Id, $"Version {v.VersionNumber}" + (string.IsNullOrWhiteSpace(v.ChangeNote) ? string.Empty : ": " + v.ChangeNote)));
             }
             var selected = chosen.TryGetValue(modality, out var id) ? options.FirstOrDefault(o => o.VersionId == id) ?? options[0] : options[0];
-            if (draft || selected.VersionId is not null) Items.Add(new ReleaseItemRow(modality, options, selected));
+            var templateOptions = new List<ReleaseTemplateOption> { new(null, StandardTemplateText) };
+            foreach (var (t, v) in published)
+            {
+                if (t.Scope.Equals("Any", StringComparison.OrdinalIgnoreCase) || Modalities.Normalize(t.Scope) == Modalities.Normalize(modality))
+                    templateOptions.Add(new ReleaseTemplateOption(v.Id, $"{t.Name} v{v.VersionNumber}"));
+            }
+            var selectedTemplate = templateOptions[0];
+            if (chosenTemplate.GetValueOrDefault(modality) is { } templateId && templateId != standardId)
+            {
+                selectedTemplate = templateOptions.FirstOrDefault(o => o.VersionId == templateId) ?? KeptTemplateOption(templateId);
+                if (!templateOptions.Contains(selectedTemplate)) templateOptions.Add(selectedTemplate);
+            }
+            if (draft || selected.VersionId is not null) Items.Add(new ReleaseItemRow(modality, options, selected, templateOptions, selectedTemplate, draft));
         }
+    }
+
+    /// <summary>
+    /// An item's stored template version that is not in the list stays visible, so opening a draft does not change it: marked
+    /// "(retired)" when it is retired, "(not available for this modality)" when another stored version is not offered, and
+    /// "Template version [id] (missing)" when the row no longer exists.
+    /// </summary>
+    private ReleaseTemplateOption KeptTemplateOption(int versionId)
+    {
+        var version = _templates.GetVersion(versionId);
+        var template = version is null ? null : _templates.GetTemplate(version.TemplateId);
+        if (version is null || template is null)
+            return new ReleaseTemplateOption(versionId, $"Template version {versionId} (missing)");
+        var name = $"{template.Name} v{version.VersionNumber}";
+        return new ReleaseTemplateOption(versionId, name + (version.State == SuiteStates.Retired ? " (retired)" : " (not available for this modality)"));
     }
 
     private bool Run(Action action)
@@ -223,7 +287,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     {
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
         var items = Items.Where(i => i.SelectedOption.VersionId is not null)
-            .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value }).ToList();
+            .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId }).ToList();
         if (!Run(() => _releases.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items))) return;
         StatusMessage = "Saved the draft.";
         Reselect(row.Release.Id);

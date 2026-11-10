@@ -63,6 +63,9 @@
                         ToolTip.Tip="View the selected test's report" Command="{Binding ViewReportCommand}">
                     <LucideIcon Kind="Eye" />
                 </Button>
+                <CheckBox Content="Internal Copy" IsChecked="{Binding InternalCopy}" IsVisible="{Binding CanChooseInternalCopy}"
+                          VerticalAlignment="Center"
+                          ToolTip.Tip="Internal blocks are left out of the report unless this is ticked. Clients always get a client copy." />
                 <Button Classes="Outline IconButton" IsEnabled="{Binding HasSelectedSession}"
                         ToolTip.Tip="Export the selected test's report as a PDF"
                         Command="{Binding ExportReportCommand}" CommandParameter="{Binding $self}">

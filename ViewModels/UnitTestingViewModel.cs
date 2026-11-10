@@ -77,6 +77,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     {
         _unit = unit?.id is null ? null : unit;
         _site = site;
+        InternalCopy = false; // a tick never carries to another unit or site
         HasUnit = _unit is not null;
         Protocol = _unit is null ? null : TestProtocolService.For(_unit.Modality);
         LoadAssignment();
@@ -320,69 +321,6 @@ public partial class UnitTestingViewModel : ViewModelBase
             .WithCancelButton("Cancel", () => _dialog.Close(false))
             .Dismissible()
             .Show();
-    }
-
-    /// <summary>Shows the selected session's report in the document viewer.</summary>
-    [RelayCommand]
-    private async Task ViewReport()
-    {
-        if (await CreateReport() is not { } report) return;
-        var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports", report.FileName);
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            await File.WriteAllBytesAsync(file, report.Pdf);
-        }
-        catch (Exception e)
-        {
-            _notify("Testing", $"Could not create the report: {e.Message}", false);
-            return;
-        }
-
-        var viewer = new DocumentViewerViewModel(_dialog, report.Title, file);
-        _dialog.CreateDialog(viewer).Dismissible().Show();
-        _ = viewer.LoadAsync();
-    }
-
-    [RelayCommand]
-    private async Task ExportReport(Control? anchor)
-    {
-        if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
-        var session = TestManager.GetSession(id);
-        if (session is null) return;
-        try
-        {
-            var data = new TestReportData(_site, _unit, session, TestReportService.ProtocolFor(session));
-            var saved = await ExportService.SaveAsync(anchor, "Export test report",
-                TestReportService.DefaultFileName(_site, _unit, session), ExportService.PdfFile,
-                async () =>
-                {
-                    var withImages = await ReportImages.AttachAsync(data);
-                    return await Task.Run(() => TestReportService.GeneratePdf(withImages with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
-                });
-            if (saved is not null) _notify("Testing", $"Report saved to {saved}", true);
-        }
-        catch (Exception e)
-        {
-            _notify("Testing", $"Could not export the report: {e.Message}", false);
-        }
-    }
-
-    private async Task<(string Title, string FileName, byte[] Pdf)?> CreateReport()
-    {
-        if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return null;
-        try
-        {
-            var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
-            var data = await ReportImages.AttachAsync(new TestReportData(_site, _unit, session, TestReportService.ProtocolFor(session)));
-            var pdf = await Task.Run(() => TestReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
-            return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(_site, _unit, session), pdf);
-        }
-        catch (Exception e)
-        {
-            _notify("Testing", $"Could not create the report: {e.Message}", false);
-            return null;
-        }
     }
 
     // ================================================================== Performance tab

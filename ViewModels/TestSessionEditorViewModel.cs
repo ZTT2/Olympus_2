@@ -19,6 +19,7 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 using Olympus_2.Services.Imaging;
+using Olympus_2.Services.Reporting;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -797,6 +798,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             OverrideModel = _stamp?.OverrideModel,
             AssignmentSource = _stamp?.AssignmentSource,
             ReportTemplate = _stamp?.ReportTemplate,
+            TemplateVersionID = _stamp?.TemplateVersionID,
             UnitAttributes = _stamp?.UnitAttributes,
             CarriedResults = _carried,
             CarriedFromDate = _carriedFrom
@@ -889,14 +891,10 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         try
         {
             var session = BuildSession(_existing?.Status ?? TestSession.Draft);
-            var data = new TestReportData(Site, Unit, session, Protocol);
+            // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
-                async () =>
-                {
-                    var withImages = _sessionId is { } id ? data with { Images = await ReportImages.ForSessionAsync(id, default) } : data;
-                    return await Task.Run(() => TestReportService.GeneratePdf(withImages with { Letterhead = PracticeBrandManager.LoadLetterhead() }));
-                });
+                () => CreateExportPdfAsync(session));
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
         }
         catch (Exception e)
@@ -904,6 +902,10 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             ValidationMessage = $"Could not create the report: {e.Message}";
         }
     }
+
+    /// <summary>The dialog's export PDF: always a client copy, on the session's stamped template version.</summary>
+    internal Task<byte[]> CreateExportPdfAsync(TestSession session) =>
+        TestReportService.GeneratePdfAsync(Site, Unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
 
     [RelayCommand]
     private void Cancel() => RequestClose();
