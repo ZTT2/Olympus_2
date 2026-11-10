@@ -256,6 +256,12 @@
                             Command="{Binding GoToTestSuitesCommand}">
                         <LucideIcon Kind="ListChecks" />
                     </Button>
+                    <Button Classes="Ghost IconButton SidebarFooterButton"
+                            ToolTip.Tip="Report Templates"
+                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                            Command="{Binding GoToReportTemplatesCommand}">
+                        <LucideIcon Kind="FileText" />
+                    </Button>
                 </WrapPanel>
             </shadUi:Sidebar.Footer>
         </shadUi:Sidebar>

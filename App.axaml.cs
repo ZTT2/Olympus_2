@@ -35,6 +35,7 @@ public partial class App : Application
         collection.AddTransient<ShieldingViewModel>();
         collection.AddTransient<AdminViewModel>();
         collection.AddTransient<TestSuitesViewModel>();
+        collection.AddTransient<ReportTemplatesViewModel>();
         collection.AddTransient<SettingsViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
@@ -60,6 +61,7 @@ public partial class App : Application
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
             ApplicationPageNames.DicomViewer => x.GetRequiredService<DicomViewerViewModel>(),
+            ApplicationPageNames.ReportTemplates => x.GetRequiredService<ReportTemplatesViewModel>(),
            
             _ => throw new InvalidOperationException()
             

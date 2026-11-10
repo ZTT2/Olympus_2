@@ -245,6 +245,14 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.TestSuites, "Test Suites");
     }
 
+    /// <summary>Opens the Report Templates page (administrators only, like <see cref="CanOpenAdmin"/>).</summary>
+    [RelayCommand]
+    private void GoToReportTemplates()
+    {
+        if (!CanOpenAdmin) return;
+        Open(ApplicationPageNames.ReportTemplates, "Report Templates");
+    }
+
     [RelayCommand]
     private void GoToSettings()
     {

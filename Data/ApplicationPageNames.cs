@@ -16,5 +16,6 @@ public enum ApplicationPageNames
     QualityControl,
     Dosimetry,
     FollowUps,
-    DicomViewer
+    DicomViewer,
+    ReportTemplates
 }

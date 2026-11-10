@@ -3,11 +3,11 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:v="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.VersionListPane"
-             x:DataType="vm:SuiteListViewModel">
+             x:DataType="vm:VersionListViewModel">
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,Auto,*,Auto">
             <Border Grid.Row="0" Classes="PanelHeader">
-                <TextBlock Classes="PanelTitle" Text="Suite Versions" />
+                <TextBlock Classes="PanelTitle" Text="{Binding VersionsTitle}" />
             </Border>
             <WrapPanel Grid.Row="1">
                 <Button Classes="Outline" Content="New Draft From..." Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}" />
@@ -17,9 +17,9 @@
                 <Button Classes="Outline" Content="Compare" Command="{Binding CompareCommand}" IsEnabled="{Binding CanCompare}" />
             </WrapPanel>
             <Grid Grid.Row="2" ColumnDefinitions="*,*">
-                <ListBox Grid.Column="0" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}">
+                <ListBox Grid.Column="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
                     <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SuiteVersionRow">
+                        <DataTemplate x:DataType="vm:IVersionRow">
                             <StackPanel>
                                 <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
                                 <TextBlock Classes="Secondary" Text="{Binding State}" />
@@ -30,14 +30,20 @@
                 </ListBox>
                 <StackPanel Grid.Column="1">
                     <TextBlock Classes="Hint" Text="Compare with" />
-                    <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding CompareWith}">
+                    <ComboBox ItemsSource="{Binding Rows}" SelectedItem="{Binding CompareWithRow}">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SuiteVersionRow">
+                            <DataTemplate x:DataType="vm:IVersionRow">
                                 <TextBlock Text="{Binding Label}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <v:SuiteDiffView DataContext="{Binding Diff}" IsVisible="{Binding !!$self.DataContext}" />
+                    <ContentControl Content="{Binding DiffContent}" IsVisible="{Binding HasDiff}">
+                        <ContentControl.DataTemplates>
+                            <DataTemplate DataType="vm:SuiteDiffViewModel">
+                                <v:SuiteDiffView />
+                            </DataTemplate>
+                        </ContentControl.DataTemplates>
+                    </ContentControl>
                     <Button Classes="Outline" Content="Close" Command="{Binding CloseDiffCommand}" IsVisible="{Binding HasDiff}" />
                 </StackPanel>
             </Grid>
