@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Suites Redesign - Direction C (Suite Home Cards)</title>
+<style>
+:root{
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --f1:12px;--f2:13px;--f3:14px;--f4:16px;--f5:18px;--f6:22px;
+  --window:#0E0E0F;--card:#151516;--raised:#202023;--border:#333337;
+  --text:#EDEDED;--muted:#9494A0;--accent:#7C9CF5;--on-accent:#0E1220;
+  --select:#232C48;--make:#7C9CF5;--model:#E3B45A;--ok:#6FCF97;--warn:#E3B45A;--err:#F07178;
+  --scrim:rgba(0,0,0,.6);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --window:#E6E6EA;--card:#FFFFFF;--raised:#EFEFF3;--border:#C9C9D1;
+    --text:#1A1A1C;--muted:#55555F;--accent:#2F55D4;--on-accent:#FFFFFF;
+    --select:#DCE4FB;--make:#2F55D4;--model:#9A6A00;--ok:#1B7A43;--warn:#9A6A00;--err:#B3261E;
+    --scrim:rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--window);color:var(--text);font:var(--f3)/1.45 "Segoe UI",system-ui,sans-serif}
+.rd{position:absolute;opacity:0;pointer-events:none}
+h1,h2,h3,p{margin:0}
+.page-title{font-size:var(--f6);font-weight:600}
+.title{font-size:var(--f5);font-weight:600}
+.label{font-size:var(--f2);font-weight:600;color:var(--text)}
+.hint{font-size:var(--f1);color:var(--muted)}
+.muted{color:var(--muted)}
+/* top nav (mock-up navigation, not app UI) */
+.mock-nav{display:flex;gap:var(--s2);flex-wrap:wrap;padding:var(--s3) var(--s5);background:var(--raised);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;align-items:center}
+.mock-nav .brand{font-size:var(--f2);color:var(--muted);margin-right:var(--s3)}
+.mock-nav label{padding:var(--s2) var(--s3);border-radius:8px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:var(--f2)}
+#r1:checked~.mock-nav [for=r1],#r2:checked~.mock-nav [for=r2],#r3:checked~.mock-nav [for=r3],#r4:checked~.mock-nav [for=r4],#r5:checked~.mock-nav [for=r5]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.scr{display:none;padding:var(--s5);max-width:1180px;margin:0 auto}
+#r1:checked~main #s1,#r2:checked~main #s2,#r3:checked~main #s3,#r4:checked~main #s4,#r5:checked~main #s5{display:block}
+/* app chrome */
+.app{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.crumbs{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s5);background:var(--raised);border-bottom:1px solid var(--border);font-size:var(--f2);color:var(--muted)}
+.crumbs b{color:var(--text);font-weight:600}
+.crumbs .sp{flex:1}
+.hdr{display:flex;align-items:center;gap:var(--s4);padding:var(--s4) var(--s5);border-bottom:1px solid var(--border)}
+.hdr .grow{flex:1}
+.body{padding:var(--s5);display:grid;gap:var(--s5);background:var(--window)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:8px}
+.panel-h{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--raised);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0}
+.panel-h .grow{flex:1}
+.panel-b{padding:var(--s4)}
+/* buttons */
+.btn{font:inherit;font-size:var(--f2);padding:var(--s2) var(--s4);border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.danger{color:var(--err)}
+.btn.sm{padding:var(--s1) var(--s3);font-size:var(--f1)}
+.field{display:grid;gap:var(--s1)}
+.input{background:var(--window);border:1px solid var(--border);border-radius:8px;padding:var(--s2) var(--s3);color:var(--text);font-size:var(--f3);min-height:32px;display:flex;align-items:center}
+.input.mono,.mono{font-family:Consolas,"Cascadia Mono",monospace}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s4)}
+.row{display:flex;align-items:center;gap:var(--s3)}
+.row.sb{justify-content:space-between}
+.chip{display:inline-block;padding:var(--s1) var(--s2);border-radius:8px;font-size:var(--f1);border:1px solid var(--border);color:var(--muted);background:var(--raised)}
+.chip.draft{color:var(--warn);border-color:var(--warn);background:transparent}
+.chip.ok{color:var(--ok);border-color:var(--ok);background:transparent}
+.chip.err{color:var(--err);border-color:var(--err);background:transparent}
+.chip.make{color:var(--make);border-color:var(--make);background:transparent}
+.chip.model{color:var(--model);border-color:var(--model);background:transparent}
+/* lists */
+.list .item{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--border)}
+.list .item:last-child{border-bottom:0}
+.list .item.sel{background:var(--select);box-shadow:inset 4px 0 0 var(--accent)}
+.list .item .grow{flex:1}
+.list .grp{padding:var(--s2) var(--s4);background:var(--raised);font-size:var(--f2);font-weight:600;display:flex;gap:var(--s3);align-items:center;border-bottom:1px solid var(--border)}
+.list .grp .grow{flex:1}
+.handle{color:var(--muted);letter-spacing:2px;cursor:grab}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4)}
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:var(--s5);display:grid;gap:var(--s2);align-content:start;cursor:pointer}
+.tcard:hover{background:var(--raised);border-color:var(--accent)}
+.tcard .state{font-size:var(--f2);color:var(--muted)}
+.tcard.attn{border-color:var(--err)}
+.tcard .go{margin-top:var(--s2);font-size:var(--f2);color:var(--accent);font-weight:600}
+.ico{width:32px;height:32px;border-radius:8px;background:var(--raised);display:grid;place-items:center;font-size:var(--f4);color:var(--accent)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:var(--f2)}
+th{background:var(--raised);text-align:left;font-weight:600;padding:var(--s2) var(--s3);border-bottom:1px solid var(--border)}
+td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--border)}
+td.num,th.num{text-align:right;font-family:Consolas,monospace}
+td.calc{color:var(--accent)}
+tr.stat td{background:var(--raised);font-weight:600}
+/* editor */
+.sec{padding:var(--s4);display:grid;gap:var(--s3);border-bottom:1px solid var(--border)}
+.sec:last-child{border-bottom:0}
+.sec-h{display:flex;align-items:center;gap:var(--s3)}
+.sec-h .grow{flex:1}
+.summ{background:var(--window);border:1px solid var(--border);border-radius:8px;padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s4)}
+.summ .grow{flex:1}
+.math{font-family:Cambria,"Times New Roman",serif;font-size:var(--f5)}
+.stage{position:relative;min-height:620px}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:var(--s5);z-index:2}
+.dlg{background:var(--card);border:1px solid var(--border);border-radius:12px;width:100%;max-width:1020px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.dlg-h{padding:var(--s4) var(--s5);border-bottom:1px solid var(--border);display:flex;gap:var(--s3);align-items:center}
+.dlg-h .grow{flex:1}
+.dlg-b{padding:var(--s5);display:grid;grid-template-columns:2fr 1fr;gap:var(--s5)}
+.dlg-f{padding:var(--s4) var(--s5);border-top:1px solid var(--border);display:flex;gap:var(--s3);justify-content:flex-end;background:var(--raised);border-radius:0 0 12px 12px}
+.code{background:var(--window);border:1px solid var(--border);border-radius:8px;padding:var(--s3) var(--s4);font-family:Consolas,monospace;font-size:var(--f3);min-height:56px}
+.var{display:flex;justify-content:space-between;padding:var(--s2) var(--s3);border-bottom:1px solid var(--border);font-size:var(--f2)}
+.var:last-child{border-bottom:0}
+.var code{font-family:Consolas,monospace;color:var(--accent)}
+.preview{background:var(--raised);border:1px solid var(--border);border-radius:8px;padding:var(--s4);display:grid;gap:var(--s2)}
+.callout{border:1px dashed var(--accent);border-radius:12px;padding:var(--s4);display:grid;gap:var(--s3);background:var(--card)}
+.callout .tag{font-size:var(--f1);color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.msg{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--border);align-items:flex-start}
+.msg:last-child{border-bottom:0}
+.msg .grow{flex:1}
+.diff{font-family:Consolas,monospace;font-size:var(--f2)}
+.diff div{padding:var(--s1) var(--s4)}
+.diff .add{background:rgba(111,207,151,.15);color:var(--ok)}
+.diff .del{background:rgba(240,113,120,.15);color:var(--err)}
+.diff .ctx{color:var(--muted)}
+.foot{display:flex;gap:var(--s3);justify-content:flex-end;padding:var(--s4) var(--s5);border-top:1px solid var(--border);background:var(--card)}
+.note{margin-bottom:var(--s3)}
+details.rules{max-width:1180px;margin:var(--s5) auto var(--s6);padding:0 var(--s5)}
+details.rules>summary{cursor:pointer;background:var(--raised);border:1px solid var(--border);border-radius:8px;padding:var(--s3) var(--s4);font-weight:600;font-size:var(--f3)}
+details.rules .rl{background:var(--card);border:1px solid var(--border);border-top:0;border-radius:0 0 8px 8px;padding:var(--s2) var(--s4);display:grid;grid-template-columns:1fr 1fr;gap:var(--s1) var(--s5)}
+.rl div{display:flex;gap:var(--s2);padding:var(--s2) 0;font-size:var(--f2)}
+.rl i{color:var(--ok);font-style:normal;font-weight:700}
+@media (max-width:900px){.cards,.grid3,.grid4,.dlg-b,details.rules .rl{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<input class="rd" type="radio" name="s" id="r1" checked>
+<input class="rd" type="radio" name="s" id="r2">
+<input class="rd" type="radio" name="s" id="r3">
+<input class="rd" type="radio" name="s" id="r4">
+<input class="rd" type="radio" name="s" id="r5">
+<div class="mock-nav">
+  <span class="brand">Mock-up C: Suite Home Cards</span>
+  <label for="r1">1 Suite List &amp; Home</label>
+  <label for="r2">2 Edit Test</label>
+  <label for="r3">3 Outline</label>
+  <label for="r4">4 Scope</label>
+  <label for="r5">5 Publish</label>
+</div>
+
+<main>
+
+<!-- ============ SCREEN 1 ============ -->
+<section class="scr" id="s1">
+ <div class="app">
+  <div class="crumbs"><b>Test Suites</b></div>
+  <div class="hdr">
+   <div class="grow"><div class="page-title">Test Suites</div><div class="hint">4 suites. Pick one to open its home.</div></div>
+   <button class="btn">Import Suite</button>
+   <button class="btn primary">New Suite</button>
+  </div>
+  <div class="body">
+   <div class="panel list">
+    <div class="panel-h"><span class="title" style="font-size:var(--f4)">Suites</span><span class="grow"></span>
+     <div class="input" style="min-width:240px" ><span class="muted">Filter suites...</span></div></div>
+    <div class="item sel"><div class="grow"><div class="label" style="font-size:var(--f3)">CT Annual Performance</div><div class="hint">All CT units, 6 tests, 3 groups</div></div><span class="chip">v3</span><span class="chip draft">Draft</span><button class="btn sm">Open</button></div>
+    <div class="item"><div class="grow"><div class="label" style="font-size:var(--f3)">Mammography Daily</div><div class="hint">Mammography units, 8 tests</div></div><span class="chip">v12</span><span class="chip ok">Released</span><button class="btn sm">Open</button></div>
+    <div class="item"><div class="grow"><div class="label" style="font-size:var(--f3)">PET Weekly</div><div class="hint">PET units, 5 tests</div></div><span class="chip">v5</span><span class="chip ok">Released</span><button class="btn sm">Open</button></div>
+    <div class="item"><div class="grow"><div class="label" style="font-size:var(--f3)">Gamma Camera Uniformity</div><div class="hint">Gamma camera units, 4 tests</div></div><span class="chip">v8</span><span class="chip ok">Released</span><button class="btn sm">Open</button></div>
+   </div>
+  </div>
+ </div>
+
+ <p class="hint" style="margin:var(--s6) 0 var(--s3)">Second view of screen 1: what appears after clicking Open on CT Annual Performance (the suite home).</p>
+ <div class="app">
+  <div class="crumbs"><span>Test Suites</span><span>&rsaquo;</span><b>CT Annual Performance</b><span class="sp"></span></div>
+  <div class="hdr">
+   <div class="grow"><div class="page-title">CT Annual Performance</div><div class="hint">Version 3 draft, saved 14:32. Scope: all CT units.</div></div>
+   <button class="btn ghost">Back to Suite List</button>
+  </div>
+  <div class="body">
+   <div class="cards">
+    <div class="tcard"><div class="ico">&#9776;</div><div class="title" style="font-size:var(--f4)">Tests &amp; Outline</div><div class="state">6 tests in 3 groups</div><div class="go">Open &rsaquo;</div></div>
+    <div class="tcard"><div class="ico">&#9678;</div><div class="title" style="font-size:var(--f4)">Scope</div><div class="state">All CT units (7 units)</div><div class="go">Open &rsaquo;</div></div>
+    <div class="tcard"><div class="ico">&#9654;</div><div class="title" style="font-size:var(--f4)">Preview &amp; Try</div><div class="state">Last tried on CT-02, yesterday</div><div class="go">Open &rsaquo;</div></div>
+    <div class="tcard attn"><div class="ico" style="color:var(--err)">!</div><div class="title" style="font-size:var(--f4)">Problems</div><div class="state" style="color:var(--err)">2 problems to fix, 1 warning</div><div class="go">Review &rsaquo;</div></div>
+    <div class="tcard"><div class="ico">&#8645;</div><div class="title" style="font-size:var(--f4)">Input Pages</div><div class="state">2 input pages, shared by 3 tests</div><div class="go">Open &rsaquo;</div></div>
+    <div class="tcard"><div class="ico">&#10003;</div><div class="title" style="font-size:var(--f4)">Publish</div><div class="state">Blocked until problems are fixed</div><div class="go">Open &rsaquo;</div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ SCREEN 2 ============ -->
+<section class="scr" id="s2">
+ <div class="app">
+  <div class="crumbs"><span>Test Suites</span><span>&rsaquo;</span><span>CT Annual Performance</span><span>&rsaquo;</span><b>Edit Test</b><span class="sp"></span><span class="chip draft">v3 Draft</span></div>
+  <div class="stage">
+   <div class="hdr">
+    <div class="grow"><div class="page-title">CT number: water</div><div class="hint">Image quality, test 1 of 6</div></div>
+    <button class="btn ghost">Back to Suite</button>
+    <button class="btn primary">Save Test</button>
+   </div>
+   <div class="body">
+    <div class="panel">
+     <div class="panel-h"><span class="title" style="font-size:var(--f4)">Identity</span></div>
+     <div class="panel-b grid3">
+      <div class="field"><span class="label">Name</span><div class="input">CT number: water</div></div>
+      <div class="field"><span class="label">Group</span><div class="input">Image quality</div></div>
+      <div class="field"><span class="label">Frequency</span><div class="input">Annual</div></div>
+     </div>
+    </div>
+
+    <div class="panel">
+     <div class="panel-h"><span class="title" style="font-size:var(--f4)">Input</span><span class="grow"></span><button class="btn sm">Open Input Page Designer</button></div>
+     <div class="panel-b" style="display:grid;gap:var(--s3)">
+      <div class="summ">
+       <div class="grow"><div class="label">Readings: water ROI</div><div class="hint">1 column (ROI mean HU), 5 rows, calculated column none, statistics: mean, stddev</div></div>
+       <span class="chip">Shared with Noise, Uniformity</span>
+      </div>
+      <table>
+       <tr><th>#</th><th class="num">ROI mean (HU)</th></tr>
+       <tr><td>1</td><td class="num">0.8</td></tr><tr><td>2</td><td class="num">1.1</td></tr><tr><td>3</td><td class="num">0.6</td></tr><tr><td class="muted">+ 2 more rows</td><td class="num muted">...</td></tr>
+      </table>
+      <div class="hint">Compact summary. Edit the layout in the input page designer; technologists add rows while testing.</div>
+     </div>
+    </div>
+
+    <div class="panel">
+     <div class="panel-h"><span class="title" style="font-size:var(--f4)">Calculation</span></div>
+     <div class="panel-b" style="display:grid;gap:var(--s3)">
+      <div class="summ"><div class="grow"><div class="hint">Result formula</div><div class="math">mean(readings)</div></div><button class="btn sm">Edit Formula</button></div>
+      <div class="summ"><div class="grow"><div class="hint">Pass limit</div><div class="math">|x| &le; 4 HU</div></div><button class="btn sm">Edit Limit</button></div>
+     </div>
+    </div>
+   </div>
+
+   <div class="scrim">
+    <div class="dlg">
+     <div class="dlg-h"><div class="grow"><div class="title">Edit Formula</div><div class="hint">CT number: water &rsaquo; Result formula</div></div><button class="btn ghost">Close</button></div>
+     <div class="dlg-b">
+      <div style="display:grid;gap:var(--s4);align-content:start">
+       <div class="field"><span class="label">Formula</span><div class="code">mean(readings)</div><span class="hint" style="color:var(--ok)">Formula is valid.</span></div>
+       <div class="preview">
+        <span class="label">Live Preview</span>
+        <div class="math">x = mean(readings)</div>
+        <div class="row"><span class="hint">With sample readings 0.8, 1.1, 0.6, 0.9, 1.0</span></div>
+        <div class="row"><span class="title">0.88 HU</span><span class="chip ok">Pass: |x| &le; 4</span></div>
+       </div>
+       <div class="field"><span class="label">Example Snippets</span>
+        <div class="row" style="flex-wrap:wrap"><button class="btn sm">mean(readings)</button><button class="btn sm">stddev(readings)</button><button class="btn sm">max(readings) - min(readings)</button><button class="btn sm">(measured-displayed)/displayed*100</button></div>
+       </div>
+      </div>
+      <div class="panel">
+       <div class="panel-h"><span class="label">Formula Variables</span></div>
+       <div class="var"><code>readings</code><span class="muted">list, 5</span></div>
+       <div class="var"><code>baseline</code><span class="muted">number, HU</span></div>
+       <div class="var"><code>phantom</code><span class="muted">text</span></div>
+       <div class="var"><code>mean( )</code><span class="muted">function</span></div>
+       <div class="var"><code>stddev( )</code><span class="muted">function</span></div>
+      </div>
+     </div>
+     <div class="dlg-f"><button class="btn">Cancel</button><button class="btn primary">Done</button></div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <p class="hint" style="margin:var(--s2) 0">The dialog is shown open over the page above. Note: the page's Save Test is the page primary; inside the dialog Done is the only accent button on top.</p>
+
+ <div class="callout" style="margin-top:var(--s5)">
+  <span class="tag">Panel: Input Page Designer (ADD-006), opens from Input &rsaquo; Open Input Page Designer</span>
+  <div class="app">
+   <div class="crumbs"><span>Test Suites</span><span>&rsaquo;</span><span>CT Annual Performance</span><span>&rsaquo;</span><span>Edit Test</span><span>&rsaquo;</span><b>Input Page: Water ROI</b><span class="sp"></span></div>
+   <div class="hdr"><div class="grow"><div class="title">Input Page: Water ROI</div><div class="hint">Shared by: CT number: water, Noise, Uniformity</div></div><button class="btn ghost">Back to Test</button><button class="btn primary">Save Input Page</button></div>
+   <div class="body" style="grid-template-columns:2fr 1fr">
+    <div class="panel">
+     <div class="panel-h"><span class="label">Table of Readings</span><span class="grow"></span><button class="btn sm">Paste From Excel</button><button class="btn sm">Add Column</button><button class="btn sm">Add Calculated Column</button></div>
+     <table>
+      <tr><th>#</th><th class="num">ROI mean (HU)</th><th class="num">Deviation (HU)</th></tr>
+      <tr><td>1</td><td class="num">0.8</td><td class="num calc">-0.1</td></tr>
+      <tr><td>2</td><td class="num">1.1</td><td class="num calc">0.2</td></tr>
+      <tr><td>3</td><td class="num">0.6</td><td class="num calc">-0.3</td></tr>
+      <tr><td>4</td><td class="num">0.9</td><td class="num calc">0.0</td></tr>
+      <tr><td>5</td><td class="num">1.0</td><td class="num calc">0.1</td></tr>
+      <tr class="stat"><td>Mean</td><td class="num">0.88</td><td class="num">0.00</td></tr>
+      <tr class="stat"><td>Std dev</td><td class="num">0.19</td><td class="num">0.19</td></tr>
+     </table>
+     <div class="panel-b hint">Calculated column (blue): measured minus mean. Statistics rows are computed. Technologists may add rows while testing.</div>
+    </div>
+    <div style="display:grid;gap:var(--s4);align-content:start">
+     <div class="panel"><div class="panel-h"><span class="label">Row Rules</span></div><div class="panel-b" style="display:grid;gap:var(--s2)"><div class="row sb"><span>Minimum rows</span><span class="muted">5</span></div><div class="row sb"><span>Rows added while testing</span><span class="muted">Allowed</span></div><div class="row sb"><span>Statistics</span><span class="muted">Mean, std dev</span></div></div></div>
+     <div class="panel"><div class="panel-h"><span class="label">Shared By</span></div><div class="list"><div class="item">CT number: water</div><div class="item">Noise</div><div class="item">Uniformity</div></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ SCREEN 3 ============ -->
+<section class="scr" id="s3">
+ <div class="app">
+  <div class="crumbs"><span>Test Suites</span><span>&rsaquo;</span><span>CT Annual Performance</span><span>&rsaquo;</span><b>Outline</b><span class="sp"></span><span class="chip draft">v3 Draft</span></div>
+  <div class="hdr"><div class="grow"><div class="page-title">Tests &amp; Outline</div><div class="hint">Drag to reorder, or select a test and use Alt+Up / Alt+Down.</div></div><button class="btn ghost">Back to Suite</button><button class="btn primary">Add Test</button></div>
+  <div class="body">
+   <div class="panel list">
+    <div class="panel-h"><span class="title" style="font-size:var(--f4)">Tests</span><span class="grow"></span><div class="input" style="min-width:200px"><span class="muted">Filter tests...</span></div><button class="btn sm">Add Group</button><button class="btn sm">Move Up</button><button class="btn sm">Move Down</button></div>
+    <div class="grp"><span>&#9660;</span><span class="grow">Image quality</span><span class="hint">3 tests</span><button class="btn sm ghost">Rename</button></div>
+    <div class="item sel"><span class="handle">::</span><div class="grow">CT number: water</div><span class="chip make">Make</span><button class="btn sm">Edit Test</button></div>
+    <div class="item"><span class="handle">::</span><div class="grow">Noise</div><span class="chip make">Make</span><button class="btn sm">Edit Test</button></div>
+    <div class="item"><span class="handle">::</span><div class="grow">Uniformity</div><span class="chip model">Model</span><button class="btn sm">Edit Test</button></div>
+    <div class="grp"><span>&#9660;</span><span class="grow">Dose</span><span class="hint">2 tests</span><button class="btn sm ghost">Rename</button></div>
+    <div class="item"><span class="handle">::</span><div class="grow">CTDIvol accuracy</div><span class="chip make">Make</span><button class="btn sm">Edit Test</button></div>
+    <div class="item"><span class="handle">::</span><div class="grow">Table travel</div><span class="chip make">Make</span><button class="btn sm">Edit Test</button></div>
+    <div class="grp"><span>&#9654;</span><span class="grow">Safety</span><span class="hint">1 test, collapsed</span><button class="btn sm ghost">Rename</button></div>
+   </div>
+   <div class="row hint"><span class="chip make">Make</span> from the make layer <span class="chip model">Model</span> from the model layer</div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ SCREEN 4 ============ -->
+<section class="scr" id="s4">
+ <div class="app">
+  <div class="crumbs"><span>Test Suites</span><span>&rsaquo;</span><span>CT Annual Performance</span><span>&rsaquo;</span><b>Scope</b><span class="sp"></span><span class="chip draft">v3 Draft</span></div>
+  <div class="hdr"><div class="grow"><div class="page-title">Scope</div><div class="hint">Which units this suite applies to.</div></div><button class="btn ghost">Back to Suite</button><button class="btn primary">Save Scope</button></div>
+  <div class="body" style="grid-template-columns:1fr 2fr">
+   <div class="panel">
+    <div class="panel-h"><span class="title" style="font-size:var(--f4)">Layers</span><span class="grow"></span><button class="btn sm">Add Layer</button></div>
+    <div class="list">
+     <div class="item sel"><div class="grow"><div class="label">All CT units</div><div class="hint">Modality layer</div></div><span class="chip ok">Active</span></div>
+     <div class="item"><div class="grow"><div class="label">Siemens Somatom</div><div class="hint">Make layer, not used</div></div><span class="chip make">Make</span></div>
+     <div class="item"><div class="grow"><div class="label">Somatom Force</div><div class="hint">Model layer, not used</div></div><span class="chip model">Model</span></div>
+    </div>
+   </div>
+   <div class="panel list">
+    <div class="panel-h"><span class="title" style="font-size:var(--f4)">Units In Scope</span><span class="grow"></span><div class="input" style="min-width:200px"><span class="muted">Filter units...</span></div></div>
+    <div class="item"><div class="grow">CT-01 Main Hospital</div><span class="chip">Siemens Somatom</span></div>
+    <div class="item"><div class="grow">CT-02 Main Hospital</div><span class="chip">Siemens Somatom</span></div>
+    <div class="item"><div class="grow">CT-03 North Clinic</div><span class="chip">GE Revolution</span></div>
+    <div class="item"><div class="grow">CT-04 North Clinic</div><span class="chip">GE Revolution</span></div>
+    <div class="item"><div class="grow">CT-05 Mobile Unit</div><span class="chip">Philips Ingenuity</span></div>
+    <div class="item"><div class="grow muted">+ 2 more units</div></div>
+   </div>
+   <div class="hint" style="grid-column:1/-1">Changing a test for one layer happens in Edit Test; this screen only decides where the suite applies.</div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ SCREEN 5 ============ -->
+<section class="scr" id="s5">
+ <div class="app">
+  <div class="crumbs"><span>Test Suites</span><span>&rsaquo;</span><span>CT Annual Performance</span><span>&rsaquo;</span><b>Publish</b><span class="sp"></span><span class="chip draft">v3 Draft</span></div>
+  <div class="hdr"><div class="grow"><div class="page-title">Publish Version 3</div><div class="hint">Fix the errors, review the changes, then publish.</div></div><button class="btn ghost">Back to Suite</button></div>
+  <div class="body" style="grid-template-columns:1fr 1fr;align-items:start">
+   <div class="panel list">
+    <div class="panel-h"><span class="title" style="font-size:var(--f4)">Errors &amp; Warnings</span><span class="grow"></span><span class="chip err">2 errors</span><span class="chip draft">1 warning</span></div>
+    <div class="msg"><span class="chip err">Error</span><div class="grow"><div class="label">Table travel</div><div class="hint">No limit defined.</div></div><button class="btn sm">Go To Test</button></div>
+    <div class="msg"><span class="chip err">Error</span><div class="grow"><div class="label">CTDIvol accuracy</div><div class="hint">Formula uses unknown variable "disp".</div></div><button class="btn sm">Go To Test</button></div>
+    <div class="msg"><span class="chip draft">Warning</span><div class="grow"><div class="label">Laser alignment</div><div class="hint">No walkthrough steps.</div></div><button class="btn sm">Go To Test</button></div>
+   </div>
+   <div class="panel">
+    <div class="panel-h"><span class="title" style="font-size:var(--f4)">Changes From v2</span></div>
+    <div class="diff">
+     <div class="ctx">Image quality / Uniformity</div>
+     <div class="del">- limit: ±6 HU</div>
+     <div class="add">+ limit: ±5 HU</div>
+     <div class="ctx">Dose / CTDIvol accuracy</div>
+     <div class="add">+ formula: (measured-displayed)/displayed*100</div>
+     <div class="ctx">Dose</div>
+     <div class="add">+ test: Table travel</div>
+    </div>
+   </div>
+   <div class="panel" style="grid-column:1/-1">
+    <div class="panel-b grid2">
+     <div class="field"><span class="label">Change Note</span><div class="input" style="min-height:80px;align-items:flex-start">Tightened uniformity limit to ±5 HU; added table travel.</div><span class="hint">Recorded with the release.</span></div>
+     <div class="field"><span class="label">Applies To</span><div class="input">All CT units (7)</div><span class="hint">Publishing is blocked while errors remain.</span></div>
+    </div>
+    <div class="foot"><button class="btn">Cancel</button><button class="btn primary" style="opacity:.55">Publish Version 3</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<details class="rules" open>
+ <summary>Rules Check: Ten Rules From critique.md</summary>
+ <div class="rl">
+  <div><i>&#10003;</i><span><b>1 One task in focus.</b> Each card opens a full page; no other task visible.</span></div>
+  <div><i>&#10003;</i><span><b>2 One primary.</b> One accent button per screen; others outline or ghost; no Destructive next to it.</span></div>
+  <div><i>&#10003;</i><span><b>3 No fixed heights.</b> Regions flow with the window; one page scroll.</span></div>
+  <div><i>&#10003;</i><span><b>4 Formula in a dialog.</b> Wide dialog with preview and variables; the form shows a read-only summary.</span></div>
+  <div><i>&#10003;</i><span><b>5 One editor.</b> Edit Test is the only test editor; Outline and Scope link to it.</span></div>
+  <div><i>&#10003;</i><span><b>6 Where you are.</b> Breadcrumb, version chip and Back to Suite; no tabs inside tabs.</span></div>
+  <div><i>&#10003;</i><span><b>7 Contrast.</b> Window, card and raised surfaces; select tint; muted text tuned for 4.5:1.</span></div>
+  <div><i>&#10003;</i><span><b>8 Real lists.</b> Headed lists with filter, name first, collapsible groups, drag and keyboard reorder.</span></div>
+  <div><i>&#10003;</i><span><b>9 Classes.</b> Tokens for colour, space and size; one shared origin chip style.</span></div>
+  <div><i>&#10003;</i><span><b>10 Entry and exit.</b> Every card has an Open; every screen has Back to Suite; Publish returns to the home.</span></div>
+ </div>
+</details>
+</body>
+</html>
