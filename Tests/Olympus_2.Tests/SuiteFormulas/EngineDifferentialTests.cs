@@ -1,11 +1,13 @@
 using System.Globalization;
+using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
-using Olympus_2.Tests.Formulas;
-using Old = Olympus_2.Models.Testing.Formulas;
+using Olympus_2.Tests.Formulas;   // OLD ENGINE: FakeScope, used only by the Fixture writer region. Delete with it.
+using Old = Olympus_2.Models.Testing.Formulas;   // OLD ENGINE: used only by the Fixture writer region. Delete with it.
 using Suite = Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Tests.SuiteFormulas;
@@ -31,8 +33,9 @@ namespace Olympus_2.Tests.SuiteFormulas;
 /// The guide's examples run with both single-reading and multi-reading inputs.
 /// </para>
 /// <para>
-/// Later this class reads the old engine's outputs from a JSON fixture instead of running the old engine: only
-/// <see cref="RunOldEngine"/> touches it, and the cases are plain data (<see cref="CaseData"/>).
+/// The old engine's outputs come from the JSON fixture <c>Fixtures/formula-differential.json</c>, not from a live run: only
+/// <see cref="OldEngineOutput"/> reads it, and the cases are plain data (<see cref="CaseData"/>). The fixture writer region
+/// at the end of the class is the only code that runs the old engine.
 /// </para>
 /// </summary>
 public class EngineDifferentialTests
@@ -42,9 +45,9 @@ public class EngineDifferentialTests
     private const int MultiReadings = 4;
     private const string Single = "single";
     private const string Multi = "multi";
+    private const string FixtureFileName = "formula-differential.json";
 
-    /// <summary>
-    /// PENDING LIST: formulas that are expected to disagree for now, each with the reason. A formula on the list is
+    /// <summary>PENDING LIST: formulas that are expected to disagree for now, each with the reason. A formula on the list is
     /// skipped. The suite engine gets the rest of the language in the next two waves; the lead empties this list
     /// (make it <c>new()</c>) when the engine is complete, and then every formula must agree.
     /// </summary>
@@ -52,10 +55,19 @@ public class EngineDifferentialTests
 
     private static readonly Regex Variable = new(@"\{([^{}]+)\}", RegexOptions.CultureInvariant);
 
+    private static readonly JsonSerializerOptions FixtureJson = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private static readonly Lazy<IReadOnlyDictionary<(string Formula, string Mode, int Trial), (double? Value, bool Problem)>> FixtureLookup = new(LoadFixture);
+
     // ------------------------------------------------------------------ the formulas
 
     private static IReadOnlyList<string> GuideFormulas() =>
-        Old.FormulaGuide.Examples.Distinct(StringComparer.Ordinal).ToList();
+        Suite.FormulaGuide.Examples.Distinct(StringComparer.Ordinal).ToList();
 
     private static IReadOnlyList<string> SeededFormulas()
     {
@@ -108,6 +120,9 @@ public class EngineDifferentialTests
             (Unit.Count > 0 ? "; unit " + string.Join(", ", Unit.Select(u => $"{u.Key}={Convert.ToString(u.Value, CultureInfo.InvariantCulture)}")) : "") +
             (TestResults.Count > 0 ? "; tests " + string.Join(", ", TestResults.Select(t => $"{t.Key}={R(t.Value)}")) : "");
     }
+
+    /// <summary>One line of the fixture: the old engine's value (or null) and problem for one formula, mode and trial.</summary>
+    internal sealed record FormulaFixtureRecord(string Formula, string Mode, int Trial, double? Value, bool Problem);
 
     private static string R(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
@@ -162,8 +177,151 @@ public class EngineDifferentialTests
     // ------------------------------------------------------------------ the two engines
 
     /// <summary>
+    /// The old engine's (value, problem) for one case, read from the fixture. A case with no fixture record fails the
+    /// test and names the formula.
+    /// </summary>
+    private static (double? Value, bool Problem) OldEngineOutput(string formula, string mode, int trial)
+    {
+        if (!FixtureLookup.Value.TryGetValue((formula, mode, trial), out var output))
+            Assert.Fail($"No fixture record for \"{formula}\" ({mode}, trial {trial}). Regenerate Fixtures/{FixtureFileName}.");
+        return output;
+    }
+
+    /// <summary>Reads the fixture file from the test output folder; a missing or malformed file fails the run.</summary>
+    private static IReadOnlyDictionary<(string Formula, string Mode, int Trial), (double? Value, bool Problem)> LoadFixture()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", FixtureFileName);
+        var records = JsonSerializer.Deserialize<List<FormulaFixtureRecord>>(File.ReadAllText(path), FixtureJson)
+                      ?? new List<FormulaFixtureRecord>();
+        var lookup = new Dictionary<(string Formula, string Mode, int Trial), (double? Value, bool Problem)>();
+        foreach (var record in records)
+            if (!lookup.TryAdd((record.Formula, record.Mode, record.Trial), (record.Value, record.Problem)))
+                throw new InvalidDataException($"Duplicate fixture record for \"{record.Formula}\" ({record.Mode}, trial {record.Trial}).");
+        return lookup;
+    }
+
+    private static (double? Value, bool Problem) RunSuiteEngine(string formula, CaseData data)
+    {
+        var scope = new Suite.FormulaScope();
+        scope.Constants["pi"] = Math.PI;
+        scope.Constants["e"] = Math.E;
+        foreach (var input in data.Inputs)
+        {
+            scope.Inputs[input.Id] = data.Mode == Multi
+                ? new Suite.InputSlot(input.Id, "Input " + input.Id, input.Readings.Select(r => (double?)r).ToList(), input.Target, "n")
+                : new Suite.InputSlot(input.Id, "Input " + input.Id, input.Readings[0], input.Target);
+        }
+
+        foreach (var (id, result) in data.TestResults)
+            scope.Tests[id] = new Suite.TestOutcome(id, Suite.OutcomeState.Value, result);
+        foreach (var (key, value) in data.Unit)
+            scope.Unit[key] = new Suite.UnitAttributeValue(key, value switch
+            {
+                double d => Suite.FormulaValue.Of(d),
+                bool b => Suite.FormulaValue.Of(b),
+                _ => Suite.FormulaValue.Of((string)value)
+            });
+
+        var evaluated = Suite.FormulaEvaluator.Evaluate(formula, scope);
+        if (!evaluated.Ok) return (null, true);
+        var v = evaluated.Value!.Value;
+        if (v.IsBoolean) return (v.Boolean ? 1 : 0, false);
+        if (v.IsNumber) return (v.Number, false);
+        if (v.IsList) return v.List.Count == 1 ? (v.List[0], false) : (null, true);
+        return (null, false);
+    }
+
+    private static bool Agree((double? Value, bool Problem) old, (double? Value, bool Problem) now)
+    {
+        if (old.Problem || now.Problem) return old.Problem && now.Problem;
+        if (old.Value is null || now.Value is null) return old.Value is null && now.Value is null;
+        return Math.Abs(old.Value.Value - now.Value.Value) <= 1e-9 * Math.Max(1, Math.Abs(old.Value.Value));
+    }
+
+    private static string Show((double? Value, bool Problem) r) => r.Problem ? "problem" : r.Value is { } v ? R(v) : "no number";
+
+    // ------------------------------------------------------------------ the tests
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void The_suite_engine_computes_what_the_old_engine_computed(string formula, string mode)
+    {
+        var rng = new Random(Seed ^ StableHash(formula + "|" + mode));
+        var failures = new StringBuilder();
+        for (var trial = 0; trial < TrialsPerFormula; trial++)
+        {
+            var data = BuildCase(formula, mode, rng);
+            var old = OldEngineOutput(formula, mode, trial);
+            var now = RunSuiteEngine(formula, data);
+            if (!Agree(old, now))
+                failures.AppendLine($"  trial {trial}: old engine {Show(old)}, suite engine {Show(now)} for {data}");
+        }
+
+        Assert.True(failures.Length == 0, $"Engines disagree on \"{formula}\" ({mode}):{Environment.NewLine}{failures}");
+    }
+
+    [Fact]
+    public void The_pending_list_holds_only_formulas_the_harness_finds()
+    {
+        var found = new HashSet<string>(GuideFormulas().Concat(SeededFormulas()), StringComparer.Ordinal);
+        var stale = Pending.Keys.Where(f => !found.Contains(f)).ToList();
+        Assert.True(stale.Count == 0, "Stale pending entries (not in the guide's examples or the seeded formulas): " +
+                                      string.Join(" | ", stale));
+    }
+
+    [Fact]
+    public void The_harness_covers_the_guide_examples_and_the_seeded_formulas()
+    {
+        Assert.NotEmpty(GuideFormulas());
+        Assert.NotEmpty(SeededFormulas());
+        Assert.NotEmpty(Cases());
+    }
+
+    #region Fixture writer
+    // Delete this whole region, and the two OLD ENGINE usings at the top of the file, in the next wave: nothing else
+    // in the class runs the old engine.
+
+    private const string WriteVariable = "OLYMPUS_WRITE_DIFFERENTIAL_FIXTURE";
+
+    /// <summary>
+    /// Writes <c>Fixtures/formula-differential.json</c> in the source tree from the old engine, for every case the harness
+    /// runs. Does nothing unless the environment variable <c>OLYMPUS_WRITE_DIFFERENTIAL_FIXTURE</c> is <c>1</c>.
+    /// </summary>
+    [Fact]
+    public void Write_the_differential_fixture_from_the_old_engine()
+    {
+        if (Environment.GetEnvironmentVariable(WriteVariable) != "1") return;
+
+        var records = new List<FormulaFixtureRecord>();
+        foreach (var item in Cases())
+        {
+            var formula = (string)item[0];
+            var mode = (string)item[1];
+            var rng = new Random(Seed ^ StableHash(formula + "|" + mode));
+            for (var trial = 0; trial < TrialsPerFormula; trial++)
+            {
+                var data = BuildCase(formula, mode, rng);
+                var (value, problem) = RunOldEngine(formula, data);
+                records.Add(new FormulaFixtureRecord(formula, mode, trial, value, problem));
+            }
+        }
+
+        var path = Path.Combine(FindSolutionFolder(), "Tests", "Olympus_2.Tests", "Fixtures", FixtureFileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(records, FixtureJson));
+    }
+
+    /// <summary>The nearest folder, from the test output folder upwards, that holds Olympus_2.sln.</summary>
+    private static string FindSolutionFolder()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "Olympus_2.sln"))) return dir.FullName;
+        throw new DirectoryNotFoundException($"No folder above {AppContext.BaseDirectory} contains Olympus_2.sln.");
+    }
+
+    /// <summary>
     /// The only place the old engine runs: a formula and the scope inputs in, (value, problem) out. A true/false result
-    /// is 1 or 0. A later task replaces the body with a read from a JSON fixture.
+    /// is 1 or 0. Called by the fixture writer, and by nothing else.
     /// <para>
     /// Two translations, because the seeded formulas were written for the suite engine: <c>mean(</c> is the old
     /// <c>avg(</c> (the same function, spec §2.2), and a top-level <c>worst(a, b, …)</c> over several arguments is
@@ -241,80 +399,5 @@ public class EngineDifferentialTests
         return arguments.Count > 1 ? arguments : null;
     }
 
-    private static (double? Value, bool Problem) RunSuiteEngine(string formula, CaseData data)
-    {
-        var scope = new Suite.FormulaScope();
-        scope.Constants["pi"] = Math.PI;
-        scope.Constants["e"] = Math.E;
-        foreach (var input in data.Inputs)
-        {
-            scope.Inputs[input.Id] = data.Mode == Multi
-                ? new Suite.InputSlot(input.Id, "Input " + input.Id, input.Readings.Select(r => (double?)r).ToList(), input.Target, "n")
-                : new Suite.InputSlot(input.Id, "Input " + input.Id, input.Readings[0], input.Target);
-        }
-
-        foreach (var (id, result) in data.TestResults)
-            scope.Tests[id] = new Suite.TestOutcome(id, Suite.OutcomeState.Value, result);
-        foreach (var (key, value) in data.Unit)
-            scope.Unit[key] = new Suite.UnitAttributeValue(key, value switch
-            {
-                double d => Suite.FormulaValue.Of(d),
-                bool b => Suite.FormulaValue.Of(b),
-                _ => Suite.FormulaValue.Of((string)value)
-            });
-
-        var evaluated = Suite.FormulaEvaluator.Evaluate(formula, scope);
-        if (!evaluated.Ok) return (null, true);
-        var v = evaluated.Value!.Value;
-        if (v.IsBoolean) return (v.Boolean ? 1 : 0, false);
-        if (v.IsNumber) return (v.Number, false);
-        if (v.IsList) return v.List.Count == 1 ? (v.List[0], false) : (null, true);
-        return (null, false);
-    }
-
-    private static bool Agree((double? Value, bool Problem) old, (double? Value, bool Problem) now)
-    {
-        if (old.Problem || now.Problem) return old.Problem && now.Problem;
-        if (old.Value is null || now.Value is null) return old.Value is null && now.Value is null;
-        return Math.Abs(old.Value.Value - now.Value.Value) <= 1e-9 * Math.Max(1, Math.Abs(old.Value.Value));
-    }
-
-    private static string Show((double? Value, bool Problem) r) => r.Problem ? "problem" : r.Value is { } v ? R(v) : "no number";
-
-    // ------------------------------------------------------------------ the tests
-
-    [Theory]
-    [MemberData(nameof(Cases))]
-    public void The_suite_engine_computes_what_the_old_engine_computed(string formula, string mode)
-    {
-        var rng = new Random(Seed ^ StableHash(formula + "|" + mode));
-        var failures = new StringBuilder();
-        for (var trial = 0; trial < TrialsPerFormula; trial++)
-        {
-            var data = BuildCase(formula, mode, rng);
-            var old = RunOldEngine(formula, data);
-            var now = RunSuiteEngine(formula, data);
-            if (!Agree(old, now))
-                failures.AppendLine($"  trial {trial}: old engine {Show(old)}, suite engine {Show(now)} for {data}");
-        }
-
-        Assert.True(failures.Length == 0, $"Engines disagree on \"{formula}\" ({mode}):{Environment.NewLine}{failures}");
-    }
-
-    [Fact]
-    public void The_pending_list_holds_only_formulas_the_harness_finds()
-    {
-        var found = new HashSet<string>(GuideFormulas().Concat(SeededFormulas()), StringComparer.Ordinal);
-        var stale = Pending.Keys.Where(f => !found.Contains(f)).ToList();
-        Assert.True(stale.Count == 0, "Stale pending entries (not in the guide's examples or the seeded formulas): " +
-                                      string.Join(" | ", stale));
-    }
-
-    [Fact]
-    public void The_harness_covers_the_guide_examples_and_the_seeded_formulas()
-    {
-        Assert.NotEmpty(GuideFormulas());
-        Assert.NotEmpty(SeededFormulas());
-        Assert.NotEmpty(Cases());
-    }
+    #endregion
 }

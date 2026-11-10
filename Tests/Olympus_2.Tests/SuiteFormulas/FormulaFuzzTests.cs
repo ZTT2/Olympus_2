@@ -17,7 +17,9 @@ public class FormulaFuzzTests
         "{a}", "{b.target}", "{a.average}", "{const.k}", "{test.t1.result}", "{test.t2.result}", "{result}", "{test.t1}", "{zz}", "{a.b.c}",
         "1", "2", "0", "3.5", "0.001", "100", "+", "-", "*", "/", "^", "(", ")", ",", " ", " ", "<", ">", "<=", ">=", "=", "!=", "≤", "≠",
         "times", "dot", "and", "or", "not", "lt", "gt.eq", "eq.not", "frac(", "sqrt(", "root(", "abs(", "exp(", "ln(", "log(", "min(", "max(",
-        "mean(", "sd(", "worst(", "sum(", "cases(", "sqrt", "kv80", "x", "e", "1e-3", "{", "}", "{a", "a}", ".", "$", "\"", "é", "\n"
+        "mean(", "sd(", "worst(", "sum(", "cases(", "sqrt", "kv80", "x", "e", "1e-3", "{", "}", "{a", "a}", ".", "$", "\"", "é", "\n",
+        "[ ]", "\"text\"", "sum_(i=1)^(n)", "product_(i=1)^(n)", "cases(", "\"if\"", "\"otherwise\"", "_1", "pi", "mu",
+        "{unit.make}", "{x.i}", "{x.1}", "{x.cov}", "median(", "linfit(", "// comment"
     };
 
     private static string RandomFormula(Random rng)
