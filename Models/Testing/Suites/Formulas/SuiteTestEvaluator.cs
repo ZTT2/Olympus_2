@@ -176,7 +176,7 @@ public static class SuiteTestEvaluator
             }
         }
 
-        SuiteTestResult Stop(FormulaError error) => error.Code == "E307" ? Propagated(test, error) : Incomplete(test, error);
+        SuiteTestResult Stop(FormulaError error) => error.IsNotPerformed ? Propagated(test, error) : Incomplete(test, error);
 
         var formula = FormulaParser.Parse(test.Formula);
 
@@ -220,7 +220,9 @@ public static class SuiteTestEvaluator
         scope.Result = compared;
 
         var detailText = string.Empty;
-        if (formula.Root is CallExpr { Name: "worst", Args.Count: > 1 } worst && evaluated.WorstIndex is { } winner)
+        var root = formula.Root;
+        while (root is GroupExpr group) root = group.Inner;
+        if (root is CallExpr { Name: "worst", Args.Count: > 1 } worst && evaluated.WorstIndex is { } winner)
         {
             var used = FormulaWalker.InputIds(worst.Args[winner]);
             if (used.Count == 1 && scope.Inputs.TryGetValue(used[0], out var slot)) detailText = $"Worst: {slot.Label}";

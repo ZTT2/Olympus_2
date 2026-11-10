@@ -48,21 +48,7 @@ public class EngineDifferentialTests
     /// skipped. The suite engine gets the rest of the language in the next two waves; the lead empties this list
     /// (make it <c>new()</c>) when the engine is complete, and then every formula must agree.
     /// </summary>
-    private static readonly Dictionary<string, string> Pending = new(StringComparer.Ordinal)
-    {
-        ["cases(3 \"if\" {unit.kvpMax} > 125, 2.5 \"otherwise\")"] = "cases, text and {unit.key} are not in the suite engine yet",
-        ["{unit.hasTomo}"] = "{unit.key} is not in the suite engine yet",
-        ["{unit.kvpMax} >= 125 and {unit.make} != \"Siemens\""] = "{unit.key} and text comparison are not in the suite engine yet",
-        ["percenterror({kvp80}, {kvp80.target})"] = "percenterror is not in the suite engine yet",
-        ["{exposure.cov} times 100"] = "the .cov input property is not in the suite engine yet",
-        ["sqrt(sum_(i=1)^({exposure.count}) ({exposure.i} - {exposure.average})^2 / ({exposure.count} - 1)) / {exposure.average} times 100"] =
-            "sum_ big operator, .count and .i are not in the suite engine yet",
-        ["halfvalue({thickness}, {reading})"] = "halfvalue is not in the suite engine yet",
-        ["linearity({mas}, {mas.target})"] = "linearity is not in the suite engine yet",
-        ["{misalignment.worst}"] = "the .worst input property is not in the suite engine yet",
-        ["({test.output.result} - {unit.expectedOutput}) / {unit.expectedOutput} times 100"] = "{unit.key} is not in the suite engine yet",
-        ["cases({dose.max} \"if\" {unit.make} = \"GE\", {dose.average} \"otherwise\")"] = "cases, text, .max and {unit.key} are not in the suite engine yet"
-    };
+    private static readonly Dictionary<string, string> Pending = new(StringComparer.Ordinal);
 
     private static readonly Regex Variable = new(@"\{([^{}]+)\}", RegexOptions.CultureInvariant);
 
