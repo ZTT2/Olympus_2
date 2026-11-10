@@ -410,7 +410,7 @@
                                                     </StackPanel>
 
                                                     <TextBlock Classes="Body" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
-                                                               Text="{Binding CriteriaText}" />
+                                                               IsVisible="{Binding HasCriteria}" Text="{Binding CriteriaText}" />
                                                     <TextBlock Classes="Hint" IsVisible="{Binding HasReference}"
                                                                Text="{Binding Reference, StringFormat='Reference: {0}'}" />
                                                 </StackPanel>

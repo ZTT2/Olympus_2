@@ -403,13 +403,18 @@ public static class TestReportService
         for (var i = 1; i <= slots.Keys.Max(); i++)
         {
             slots.TryGetValue(i, out var text);
-            parts.Add(string.IsNullOrWhiteSpace(text) ? "—" : text.Trim());
-            if (Olympus_2.Models.Testing.Suites.ReadingKeys.ParseNumber(text) is { } number) numbers.Add(number);
+            var parsed = Olympus_2.Models.Testing.Suites.ReadingKeys.ParseNumber(text);
+            // A stored reading is written with a point; it is printed in the culture used for the mean.
+            parts.Add(parsed is not null ? InCulture(text!) : string.IsNullOrWhiteSpace(text) ? "—" : text.Trim());
+            if (parsed is { } number) numbers.Add(number);
         }
 
         var line = string.Join(", ", parts);
         return numbers.Count == 0 ? line : $"{line} (mean {TestFormat.Number(numbers.Average(), r.Decimals)})";
     }
+
+    /// <summary>A stored reading (written with a point) with the decimal separator of the report's culture, keeping its digits as typed.</summary>
+    private static string InCulture(string storedNumber) => storedNumber.Trim().Replace(".", C.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal);
 
     internal static List<(string Label, string Target, string Value)> ReadingRows(TestResult r, TestDefinition? definition)
     {
@@ -419,7 +424,9 @@ public static class TestReportService
             foreach (var input in definition.Inputs)
             {
                 var multi = definition.IsChecklist ? null : MultiReadingText(r, input.Id);
-                var value = multi ?? (r.Inputs.TryGetValue(input.Id, out var v) && !string.IsNullOrWhiteSpace(v) ? v : "—");
+                var value = multi ?? (r.Inputs.TryGetValue(input.Id, out var v) && !string.IsNullOrWhiteSpace(v)
+                    ? Olympus_2.Models.Testing.Suites.ReadingKeys.ParseNumber(v) is not null ? InCulture(v) : v
+                    : "—");
                 var target = definition.HasTargets ? TestEvaluator.Target(input, r.Inputs)?.ToString(C) ?? "—" : "";
                 var unit = string.IsNullOrWhiteSpace(input.Unit) ? "" : " " + input.Unit;
                 rows.Add((input.Label, target.Length > 0 && target != "—" ? target + unit : target,

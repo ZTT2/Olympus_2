@@ -445,15 +445,10 @@ public static class TestManager
     /// Every result from completed sessions of the given units (oldest first), for averages and charts.
     /// Pass no units for none; a null list means every unit.
     /// </summary>
-    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, IReadOnlyCollection<string>? testIds = null)
+    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds)
     {
-        if (unitIds is { Count: 0 } || testIds is { Count: 0 }) return new List<ResultPoint>();
+        if (unitIds is { Count: 0 }) return new List<ResultPoint>();
         var filter = unitIds is null ? "" : $" AND s.UnitID IN ({string.Join(",", unitIds.Distinct())})";
-        var parameters = new List<(string, object?)>();
-        if (testIds is not null)
-        {
-            filter += $" AND r.TestID COLLATE NOCASE IN ({IdParameters(testIds, parameters)})";
-        }
         return Db.Query($"""
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
                                 r.Decimals, r.Status, r.LimitMin, r.LimitMax
@@ -462,25 +457,27 @@ public static class TestManager
                          ORDER BY s.TestDate, s.ID, r.SortOrder
                          """, r => new ResultPoint(
             r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Str(4) ?? string.Empty,
-            r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12)),
-            parameters.ToArray());
+            r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12)));
     }
 
     /// <summary>
     /// How many stored results (from completed test sessions) carry any id of the id set, and on how many units. Used by the
     /// test designer to say what a rename keeps linked or a removal leaves under "No longer in suite". An empty set gives (0, 0).
+    /// With <paramref name="modality"/>, only sessions of units of that modality count (<see cref="Modalities.Is"/>, so legacy spellings match),
+    /// because test ids repeat across the suites of different modalities; null counts every modality.
     /// </summary>
-    public static (int Results, int Units) CountStoredResults(IReadOnlyCollection<string> testIds)
+    public static (int Results, int Units) CountStoredResults(IReadOnlyCollection<string> testIds, string? modality = null)
     {
         if (testIds.Count == 0) return (0, 0);
         var parameters = new List<(string, object?)>();
         var ids = IdParameters(testIds, parameters);
-        var row = Db.Query($"""
-                            SELECT COUNT(*), COUNT(DISTINCT s.UnitID)
-                            FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                            WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids})
-                            """, r => (r.Int(0) ?? 0, r.Int(1) ?? 0), parameters.ToArray()).FirstOrDefault();
-        return row;
+        var rows = Db.Query($"""
+                             SELECT s.UnitID, s.UnitType
+                             FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
+                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids})
+                             """, r => (Unit: r.Int(0) ?? 0, Type: r.Str(1)), parameters.ToArray());
+        if (!string.IsNullOrWhiteSpace(modality)) rows = rows.Where(row => Modalities.Is(row.Type, modality)).ToList();
+        return (rows.Count, rows.Select(row => row.Unit).Distinct().Count());
     }
 
     /// <summary>Binds each id of an id set (<c>ResolvedSuite.IdsOf</c>) as a SQL parameter and returns the comma-separated parameter names.</summary>
@@ -495,27 +492,6 @@ public static class TestManager
         }
 
         return string.Join(", ", names);
-    }
-
-    /// <summary>
-    /// The unit's value of a test from its newest completed session on or before the given day (other than the one being
-    /// edited), matching any id of the test's id set (its id plus its previous ids, from <see cref="Olympus_2.Models.Testing.Suites.ResolvedSuite.IdsOf"/>),
-    /// so a renamed test still finds the value stored under its old id. Null when the unit has none. An id set of one id
-    /// matches that id alone.
-    /// </summary>
-    public static TestResult? GetPreviousResult(int unitId, int? excludeSessionId, DateTime onOrBefore, IReadOnlyCollection<string> testIds)
-    {
-        if (testIds.Count == 0) return null;
-        var parameters = new List<(string, object?)> { ("$u", unitId), ("$x", excludeSessionId), ("$d", onOrBefore.Date.AddDays(1).AddTicks(-1)) };
-        var ids = IdParameters(testIds, parameters);
-        var columns = string.Join(", ", ResultColumns.Split(',').Select(c => "r." + c.Trim()));
-        return Db.Query($"""
-                         SELECT {columns}
-                         FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                         WHERE s.UnitID = $u AND s.Status = 'Complete' AND s.ID IS NOT $x AND s.TestDate <= $d
-                           AND r.TestID COLLATE NOCASE IN ({ids})
-                         ORDER BY s.TestDate DESC, s.ID DESC, r.SortOrder LIMIT 1
-                         """, ReadResult, parameters.ToArray()).FirstOrDefault();
     }
 
     /// <summary>The ids of every unit that is an instance of the reference model.</summary>

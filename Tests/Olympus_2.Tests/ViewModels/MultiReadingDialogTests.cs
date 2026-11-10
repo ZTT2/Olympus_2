@@ -4,6 +4,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
@@ -209,6 +210,80 @@ public class MultiReadingDialogTests
             Assert.Equal(TestStatus.Pass, Entry(reopened, "fixed").Status);
             Assert.Equal(2, Entry(reopened, "fixed").Evaluation.Value);
             Assert.Equal(5, Entry(reopened, "open").Evaluation.Value);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_saved_test_session_keeps_its_unit_attribute_snapshot_and_reopens_with_the_same_tests_and_values()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            const string snapshot = "{\"make\":\"GE\"}";
+            var siemensOnly = Test("siemens", "{y}", "1", inputId: "y");
+            siemensOnly.When = "{unit.make} = \"Siemens\"";
+            var definition = new SuiteDefinition { Tests = new List<SuiteTest> { Test("always", "{x}", "1"), siemensOnly } };
+            var assignment = new SuiteAssignment(
+                new SuiteVersion { Id = 30, VersionNumber = 3, State = SuiteStates.Published, Definition = definition.ToJson() },
+                new Release { Id = 7, Name = "Spring", ReportTemplate = "standard" },
+                AssignmentSources.Default, null, null, null, new TestSuite { Name = "CT annual survey" },
+                SuiteResolver.Resolve(definition, null, null, UnitAttributeReader.FromSnapshot(snapshot, "CT")), snapshot);
+
+            var editor = OpenNew(site, unit, assignment);
+            Assert.Equal(new[] { "always" }, editor.Tests.Select(t => t.Definition.Id));
+            Entry(editor, "always").Inputs.Single().Value = "5";
+
+            var session = editor.BuildSession(TestSession.Draft);
+            Assert.Equal(snapshot, session.UnitAttributes);
+            TestManager.SaveSession(session);
+            var stored = TestManager.GetSession(session.Id!.Value)!;
+            Assert.Equal(snapshot, stored.UnitAttributes);
+
+            // Opened again from the stored snapshot: the left-out test stays out and the value comes back.
+            var resolved = SuiteResolver.Resolve(definition, null, null, UnitAttributeReader.FromSnapshot(stored.UnitAttributes, stored.UnitType));
+            var reopened = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, stored);
+            Assert.Equal(new[] { "always" }, reopened.Tests.Select(t => t.Definition.Id));
+            Assert.Equal("5", Entry(reopened, "always").Inputs.Single().Value);
+            Assert.Equal(snapshot, reopened.BuildSession(TestSession.Draft).UnitAttributes);
+        }
+    }
+
+    // ------------------------------------------------------------------ meter import
+
+    [AvaloniaFact]
+    public void Meter_import_fills_the_first_empty_reading_of_the_matching_input()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit, Assignment(Test("output", "{x.average}", "3")));
+            var readings = Entry(editor, "output").Inputs.Single().Readings;
+            readings[0].Value = "12.1";
+
+            var (filled, unmatched) = editor.ApplyReadings(new[] { new MeterReading("Output x", 12.3, "mGy"), new MeterReading("Nothing", 1, null) });
+
+            Assert.Equal(1, filled);
+            Assert.Equal(new[] { "Nothing" }, unmatched);
+            Assert.Equal(new[] { "12.1", "12.3", null }, readings.Select(r => r.Value));
+        }
+    }
+
+    [AvaloniaFact]
+    public void Meter_import_into_a_full_multi_reading_input_reports_it_unmatched_and_changes_nothing()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit, Assignment(Test("output", "{x.average}", "2")));
+            var readings = Entry(editor, "output").Inputs.Single().Readings;
+            readings[0].Value = "1";
+            readings[1].Value = "2";
+
+            var (filled, unmatched) = editor.ApplyReadings(new[] { new MeterReading("Output x", 9, "mGy") });
+
+            Assert.Equal(0, filled);
+            Assert.Equal(new[] { "Output x" }, unmatched);
+            Assert.Equal(new[] { "1", "2" }, readings.Select(r => r.Value));
         }
     }
 

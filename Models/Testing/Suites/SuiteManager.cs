@@ -164,7 +164,6 @@ public sealed class SuiteManager
             if (source is null || source.SuiteId != suiteId) throw new SuiteLifecycleException("That suite version does not belong to this test suite.");
             if (source.State == SuiteStates.Draft) throw new SuiteLifecycleException("A draft cannot be copied; copy a published or retired suite version.");
             draft.Definition = source.Definition;
-            draft.SchemaVersion = source.SchemaVersion;
             draft.BasedOnVersionId = source.Id;
         }
         using var connection = Db.Open();
@@ -256,17 +255,17 @@ public sealed class SuiteManager
                 r => r.GetString(0), ("$s", draft.SuiteId))
             .Select(SuiteDefinition.FromJson).ToList();
         var modality = Db.Query(transaction, "SELECT Modality FROM TestSuites WHERE ID = $s", r => r.GetString(0), ("$s", draft.SuiteId)).FirstOrDefault();
-        var problems = SuiteValidator.Validate(definition, basedOn, history, modality);
+        var previous = Db.Query(transaction,
+                "SELECT Definition FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Published' ORDER BY VersionNumber DESC LIMIT 1",
+                r => r.GetString(0), ("$s", draft.SuiteId))
+            .Select(SuiteDefinition.FromJson).FirstOrDefault();
+        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previous);
         var acknowledged = new HashSet<string>(acknowledgedWarningCodes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var warningCodes = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => p.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
         if (problems.Any(p => p.IsError) || warningCodes.Any(c => !acknowledged.Contains(c)))
             return new PublishResult(false, problems, null, null);
 
-        var previous = Db.Query(transaction,
-                "SELECT Definition FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Published' ORDER BY VersionNumber DESC LIMIT 1",
-                r => r.GetString(0), ("$s", draft.SuiteId))
-            .Select(SuiteDefinition.FromJson).FirstOrDefault() ?? new SuiteDefinition();
-        var summary = SuiteDiff.Compare(previous, definition).Summary();
+        var summary = SuiteDiff.Compare(previous ?? new SuiteDefinition(), definition).Summary();
         if (warningCodes.Count > 0) summary += "; acknowledged: " + string.Join(", ", warningCodes);
 
         var number = Store.NextVersionNumber(transaction, draft.SuiteId) ?? 1;

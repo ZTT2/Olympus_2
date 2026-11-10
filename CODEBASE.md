@@ -547,7 +547,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * `ReleaseManager` (`Models/Testing/Suites/ReleaseManager.cs`) answers the assignment: `ResolveFor(userId, unit)` for a new session (the user's release pin, else the practice default release), `AssignmentFor(session)` for a stamped session.
 * Unit attributes: `TestSession.UnitAttributes` holds the snapshot of the `{unit.<key>}` values the suite was resolved with (`UnitAttributeReader`); reopening, amending and retesting resolve with that snapshot.
 * Flat reading keys: a multi-reading input stores `<id>#n` per reading in `TestResult.Inputs` (a single reading keeps `<id>`). `Method` stores `informational` for an informational test, whose status is `Recorded`.
-* `TestManager.GetResults(unitIds, testIds)`, `GetPreviousResult(unitId, excludeSessionId, onOrBefore, testIds)` and `CountStoredResults(testIds)` take the id set from `ResolvedSuite.IdsOf`, so a renamed test keeps its stored results through its previous ids.
+* `TestManager.CountStoredResults(testIds, modality)` takes the id set from `ResolvedSuite.IdSet` / `IdsOf` and counts only that modality's sessions. `TestStatistics.Summarize` and `ByYear` join results through `ResolvedSuite.IdsOf`, which returns the whole set (current id first) for a current or a previous id, so a renamed test keeps its stored results even when they are only under an old id.
 
 `TestManager` (static):
 
@@ -558,14 +558,13 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 | `GetSession(id)` | One session with its results. |
 | `SaveSession(session)` | Insert or update; replaces the results; recomputes `OverallResult`; updates the unit's `LastTested` / `CurrentStatus` from its latest **completed** session. One transaction. |
 | `DeleteSession(id)` | Deletes and updates the unit's status. |
-| `GetResults(unitIds, testIds)` | Every result of completed sessions for the units, optionally only for the given test ids, oldest first. |
-| `GetPreviousResult(unitId, excludeSessionId, onOrBefore, testIds)` | A unit's newest stored result for the test ids before a date, excluding one session. |
-| `CountStoredResults(testIds)` | Results and units stored for the test ids. |
+| `GetResults(unitIds)` | Every result of completed sessions for the units (every unit when null), oldest first. |
+| `CountStoredResults(testIds, modality)` | Results and units stored for the test ids, only in sessions of that modality (every modality when null). |
 | `UnitsOfModel(referenceModelId)` | Units linked to a model. |
 
 ### 8.6 `TestStatistics.cs` — averages
 
-* `Summarize(points)` → one `TestAverage` per test: mean, SD, min, max, number of results and units, pass rate, limits and the latest result. Only Pass/Fail results count.
+* `Summarize(points)` → one `TestAverage` per test: mean, SD, min, max, number of results and units, pass rate, limits and the latest result. Pass, Fail and Recorded results count in the averages and history; only Pass and Fail count in the pass rate.
 * `PassRate(points)`, `ByYear(points, testId)` (each unit averaged first, so busy units don't dominate), `ZScore(unitMean, fleet)`, `StandardDeviation(values)`.
 
 ### 8.7 Testing user interface

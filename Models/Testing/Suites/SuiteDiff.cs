@@ -344,7 +344,7 @@ public static class SuiteDiff
             {
                 fa.TryGetValue(k, out var va);
                 fb.TryGetValue(k, out var vb);
-                if (k.StartsWith("limits.", StringComparison.Ordinal) || k == "formula") Formula(p + "set." + k, va, vb, into, ref formatting);
+                if (k.StartsWith("limits.", StringComparison.Ordinal) || k is "formula" or "when") Formula(p + "set." + k, va, vb, into, ref formatting);
                 else Plain(p + "set." + k, va, vb, into);
             }
 

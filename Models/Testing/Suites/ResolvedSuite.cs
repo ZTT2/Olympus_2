@@ -40,14 +40,22 @@ public sealed class ResolvedSuite
     public IReadOnlyList<string> LeftOutIds { get; init; } = Array.Empty<string>();
 
     /// <summary>
-    /// The id set of a test for every history join: its id plus its previous ids (just the id when the test is not in this
-    /// suite). The only place that builds the set.
+    /// The id set of a test for every history join: its current id first, then its previous ids. A stored id that is a
+    /// previous id of a test in this suite returns that test's whole set (so results kept only under an old id still join
+    /// the current test); an id that is nowhere in this suite returns just itself.
     /// </summary>
     public IReadOnlyList<string> IdsOf(string testId)
     {
-        var ids = new List<string> { testId };
-        var test = Find(testId)?.Test;
-        if (test?.PreviousIds is { } previous)
+        var test = Find(testId)?.Test
+            ?? Tests.Select(t => t.Test).FirstOrDefault(t => t.PreviousIds is { } p && p.Contains(testId, StringComparer.OrdinalIgnoreCase));
+        return test is null ? new[] { testId } : IdSet(test);
+    }
+
+    /// <summary>The id set of one suite test: its id, then its previous ids (blank and repeated ids left out). The only place that builds the set.</summary>
+    public static IReadOnlyList<string> IdSet(SuiteTest test)
+    {
+        var ids = new List<string> { test.Id };
+        if (test.PreviousIds is { } previous)
             foreach (var id in previous)
                 if (!string.IsNullOrWhiteSpace(id) && !ids.Contains(id, StringComparer.OrdinalIgnoreCase)) ids.Add(id);
         return ids;

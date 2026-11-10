@@ -26,8 +26,8 @@ public sealed class TestEditorContext
     /// <summary>True when the test exists in a published (or retired) suite version, so its id is locked and Rename… applies.</summary>
     public Func<SuiteTest, bool> IsPublished { get; init; } = _ => false;
 
-    /// <summary>Counts the stored results and units that carry any id of an id set; defaults to <see cref="TestManager.CountStoredResults"/>.</summary>
-    public Func<IReadOnlyCollection<string>, (int Results, int Units)> CountResults { get; init; } = TestManager.CountStoredResults;
+    /// <summary>Counts the stored results and units that carry any id of an id set; null counts through <see cref="TestManager.CountStoredResults"/> for the suite's <see cref="Modality"/>.</summary>
+    public Func<IReadOnlyCollection<string>, (int Results, int Units)>? CountResults { get; init; }
 }
 
 /// <summary>
@@ -270,8 +270,9 @@ public sealed partial class TestEditorViewModel : ObservableObject
     private void Rename()
     {
         if (!IsIdLocked) return;
-        var (results, units) = (_context?.CountResults ?? TestManager.CountStoredResults)(IdSet());
-        RenameCountText = $"{results} results across {units} units stay linked through the previous id";
+        var ids = ResolvedSuite.IdSet(Test);
+        var (results, units) = _context?.CountResults is { } count ? count(ids) : TestManager.CountStoredResults(ids, _context?.Modality);
+        RenameCountText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} {(results == 1 ? "stays" : "stay")} linked through the previous id";
         NewId = Test.Id;
         RenameError = string.Empty;
         IsRenaming = true;
@@ -323,12 +324,5 @@ public sealed partial class TestEditorViewModel : ObservableObject
         }
         if (Test.PreviousIds?.Contains(id, StringComparer.OrdinalIgnoreCase) == true) return $"The id '{id}' is one of this test's previous ids.";
         return string.Empty;
-    }
-
-    private IReadOnlyCollection<string> IdSet()
-    {
-        var ids = new List<string> { Test.Id };
-        if (Test.PreviousIds != null) ids.AddRange(Test.PreviousIds.Where(i => !string.IsNullOrWhiteSpace(i)));
-        return ids;
     }
 }

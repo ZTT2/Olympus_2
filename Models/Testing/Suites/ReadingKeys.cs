@@ -69,7 +69,7 @@ public static class ReadingKeys
         return slots;
     }
 
-    /// <summary>The one place a reading's text becomes a number: invariant culture, so "12,5" is not 12.5. Null when empty or unreadable.</summary>
+    /// <summary>A stored reading's text as a number: invariant culture (stored readings are written with a point), so "12,5" is not 12.5. Null when empty or unreadable. Text typed in the dialog is read by <c>TestFormat.TryParse</c>.</summary>
     public static double? ParseNumber(string? text) =>
         double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
 }

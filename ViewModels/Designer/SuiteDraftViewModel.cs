@@ -81,13 +81,17 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private readonly SuiteDefinition? _basedOn;
     private readonly IReadOnlyCollection<SuiteDefinition>? _history;
     private string? _modality;
+    private SuiteDefinition? _lastPublished;
     private readonly HashSet<string> _publishedIds = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Counts the stored results and units that carry any id of an id set. Defaults to <see cref="TestManager.CountStoredResults"/>;
+    /// Counts the stored results and units that carry any id of an id set. Null counts through <see cref="TestManager.CountStoredResults"/> for the suite's modality;
     /// used by Remove and by Rename… in the test form.
     /// </summary>
-    public Func<IReadOnlyCollection<string>, (int Results, int Units)> CountResults { get; set; } = TestManager.CountStoredResults;
+    public Func<IReadOnlyCollection<string>, (int Results, int Units)>? CountResults { get; set; }
+
+    private (int Results, int Units) Count(IReadOnlyCollection<string> ids) =>
+        CountResults is { } count ? count(ids) : TestManager.CountStoredResults(ids, _modality);
 
     /// <summary>The suite constants grid rows.</summary>
     public ObservableCollection<ConstantRowViewModel> Constants { get; } = new();
@@ -172,6 +176,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             var version = _manager.GetVersion(VersionId);
             if (version == null) return;
             _modality = _manager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
+            _lastPublished = _manager.GetLatestPublished(version.SuiteId) is { } latest ? SuiteDefinition.FromJson(latest.Definition) : null;
             foreach (var v in _manager.GetVersions(version.SuiteId).Where(v => v.State != SuiteStates.Draft))
                 foreach (var t in SuiteDefinition.FromJson(v.Definition).Tests)
                     _publishedIds.Add(t.Id);
@@ -199,7 +204,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             Definition = Definition,
             Modality = _modality,
             IsPublished = IsPublished,
-            CountResults = ids => CountResults(ids)
+            CountResults = Count
         });
         RemoveTestCommand.NotifyCanExecuteChanged();
         MoveTestUpCommand.NotifyCanExecuteChanged();
@@ -216,7 +221,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>Re-runs the validator over the in-memory definition and refills <see cref="Problems"/>.</summary>
     public void Revalidate()
     {
-        var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality)
+        var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality, _lastPublished)
             .OrderBy(p => p.IsError ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2).ToList();
         Problems.Clear();
         foreach (var p in found) Problems.Add(p);
@@ -249,12 +254,10 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private void RemoveTest()
     {
         if (SelectedTest is not { } test) return;
-        var ids = new List<string> { test.Id };
-        if (test.PreviousIds != null) ids.AddRange(test.PreviousIds.Where(i => !string.IsNullOrWhiteSpace(i)));
-        var (results, units) = CountResults(ids);
+        var (results, units) = Count(ResolvedSuite.IdSet(test));
         if (results > 0)
         {
-            RemoveConfirmText = $"{results} results across {units} units will be listed under 'No longer in suite'.";
+            RemoveConfirmText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} will be listed under 'No longer in suite'.";
             IsConfirmingRemove = true;
             return;
         }

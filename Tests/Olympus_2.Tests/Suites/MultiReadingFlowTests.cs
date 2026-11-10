@@ -189,33 +189,6 @@ public sealed class MultiReadingFlowTests : IDisposable
     }
 
     [Fact]
-    public void MeterImport_FillsTheFirstEmptyReadingOfTheMatchingInput()
-    {
-        var test = Test("output", "3");
-        var session = TestSessionFactory.NewFromSuite(UnitId, "CT", "Annual survey", NewDate, "Physicist", Assignment(Def(test)));
-        session.Results[0].Inputs["x#1"] = "12.1";
-
-        var unmatched = MeterImport.Apply(session, new[] { new MeterReading("Output", 12.3, "mGy"), new MeterReading("Nothing", 1, null) },
-            new[] { test });
-
-        Assert.Equal(new[] { "Nothing" }, unmatched);
-        Assert.Equal("12.1", session.Results[0].Inputs["x#1"]);
-        Assert.Equal("12.3", session.Results[0].Inputs["x#2"]);
-        Assert.False(session.Results[0].Inputs.ContainsKey("x#3"));
-    }
-
-    [Fact]
-    public void MeterImport_WhenEveryReadingIsFilled_ChangesNothing()
-    {
-        var test = Test("output", "2");
-        var result = Row("output", new[] { ("x#1", "1"), ("x#2", "2") });
-
-        Assert.False(MeterImport.FillFirstEmptyReading(result, test.Inputs[0], 9));
-        Assert.Equal("1", result.Inputs["x#1"]);
-        Assert.Equal("2", result.Inputs["x#2"]);
-    }
-
-    [Fact]
     public void Report_PrintsReadingsWithTheirMean()
     {
         var culture = CultureInfo.CurrentCulture;

@@ -259,4 +259,18 @@ public sealed class TestEditorSchemaTwoTests : IDisposable
         Assert.Equal((0, 0), TestManager.CountStoredResults(new[] { "noSuchTest" }));
         Assert.Equal((0, 0), TestManager.CountStoredResults(Array.Empty<string>()));
     }
+
+    [Fact]
+    public void Stored_results_are_counted_only_for_the_suites_modality()
+    {
+        var (_, unit) = _db.AddSiteAndUnit();
+        TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1));
+        var protocol = TestProtocolService.For(unit.Modality)!;
+        var ids = new[] { protocol.Tests[0].Id };
+        var other = Olympus_2.Data.Modalities.Is(protocol.UnitType, Olympus_2.Data.Modalities.MRI) ? Olympus_2.Data.Modalities.CT : Olympus_2.Data.Modalities.MRI;
+
+        Assert.Equal((1, 1), TestManager.CountStoredResults(ids, protocol.UnitType));
+        Assert.Equal((0, 0), TestManager.CountStoredResults(ids, other));
+        Assert.Equal((1, 1), TestManager.CountStoredResults(ids, null));
+    }
 }

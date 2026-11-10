@@ -72,71 +72,52 @@ public sealed class PreviousIdHistoryTests
 
     // ------------------------------------------------------------------ previous ids
 
+    private static ResultPoint Point(string testId, double value, int unitId = 1, int sessionId = 1, int year = 2026) =>
+        new(unitId, sessionId, new DateTime(year, 1, 10), testId, testId, "Section", "formula", value, "kV", 1, TestStatus.Pass, null, null);
+
     [Fact]
-    public void The_previous_value_of_a_renamed_test_is_found_through_its_previous_id()
+    public void IdsOf_an_old_id_returns_the_whole_set_with_the_current_id_first_and_an_unknown_id_returns_itself()
     {
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-        SignInAsAdmin();
-        Save(1, new DateTime(2026, 1, 10), ("kvp", 80.5, TestStatus.Pass));
+        var suite = SuiteWith(new SuiteTest { Id = "kvpAccuracy", Name = "kVp accuracy", PreviousIds = new List<string> { "kvp", "kvpOld" } });
 
-        var ids = RenamedSuite().IdsOf("kvpAccuracy");
-        var previous = TestManager.GetPreviousResult(1, null, new DateTime(2026, 6, 1), ids);
-
-        Assert.NotNull(previous);
-        Assert.Equal("kvp", previous!.TestId);
-        Assert.Equal(80.5, previous.ResultValue);
+        Assert.Equal(new[] { "kvpAccuracy", "kvp", "kvpOld" }, suite.IdsOf("kvpAccuracy"));
+        Assert.Equal(new[] { "kvpAccuracy", "kvp", "kvpOld" }, suite.IdsOf("kvpOld"));
+        Assert.Equal(new[] { "zzz" }, suite.IdsOf("zzz"));
     }
 
     [Fact]
-    public void The_newest_result_under_either_id_is_the_previous_value()
+    public void A_test_with_results_only_under_its_old_id_is_one_row_under_the_current_id()
     {
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-        SignInAsAdmin();
-        Save(1, new DateTime(2026, 1, 10), ("kvp", 80.5, TestStatus.Pass));
-        Save(1, new DateTime(2026, 3, 10), ("kvpAccuracy", 81.0, TestStatus.Pass));
+        var suite = RenamedSuite();
 
-        var previous = TestManager.GetPreviousResult(1, null, new DateTime(2026, 6, 1), RenamedSuite().IdsOf("kvpAccuracy"));
+        var rows = TestStatistics.Summarize(new[] { Point("kvp", 80), Point("kvp", 82, sessionId: 2) }, suite);
 
-        Assert.Equal("kvpAccuracy", previous!.TestId);
-        Assert.Equal(81.0, previous.ResultValue);
+        var row = Assert.Single(rows);
+        Assert.Equal("kvpAccuracy", row.TestId);
+        Assert.Equal(2, row.Results);
+        Assert.Equal(81, row.Mean);
+        Assert.Equal(new[] { 81.0 }, TestStatistics.ByYear(new[] { Point("kvp", 80), Point("kvp", 82, sessionId: 2) }, "kvpAccuracy", suite).Select(y => y.Mean));
     }
 
     [Fact]
-    public void A_history_query_across_a_rename_returns_results_under_both_ids()
+    public void After_two_renames_results_under_both_old_ids_make_one_row()
     {
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-        SignInAsAdmin();
-        Save(1, new DateTime(2026, 1, 10), ("kvp", 80.5, TestStatus.Pass), ("other", 1, TestStatus.Pass));
-        Save(1, new DateTime(2026, 3, 10), ("kvpAccuracy", 81.0, TestStatus.Pass), ("other", 2, TestStatus.Pass));
+        var suite = SuiteWith(new SuiteTest { Id = "kvpAccuracy", Name = "kVp accuracy", PreviousIds = new List<string> { "kvp", "kvpOld" } });
 
-        var history = TestManager.GetResults(new[] { 1 }, RenamedSuite().IdsOf("kvpAccuracy"));
+        var rows = TestStatistics.Summarize(new[] { Point("kvp", 80), Point("kvpOld", 82, sessionId: 2) }, suite);
 
-        Assert.Equal(new[] { 80.5, 81.0 }, history.Select(h => h.Value!.Value).ToArray());
-        Assert.DoesNotContain(history, h => h.TestId == "other");
+        var row = Assert.Single(rows);
+        Assert.Equal("kvpAccuracy", row.TestId);
+        Assert.Equal(2, row.Results);
     }
 
     [Fact]
-    public void An_id_set_of_one_behaves_as_before()
+    public void Results_under_the_old_and_the_current_id_and_an_unrelated_test_stay_two_rows()
     {
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-        SignInAsAdmin();
-        Save(1, new DateTime(2026, 1, 10), ("kvp", 80.5, TestStatus.Pass));
-        Save(1, new DateTime(2026, 3, 10), ("kvpAccuracy", 81.0, TestStatus.Pass));
-        var plain = SuiteWith(new SuiteTest { Id = "kvpAccuracy", Name = "kVp accuracy" });
+        var rows = TestStatistics.Summarize(new[] { Point("kvp", 80), Point("kvpAccuracy", 82, sessionId: 2), Point("other", 5) }, RenamedSuite());
 
-        var ids = plain.IdsOf("kvpAccuracy");
-        var history = TestManager.GetResults(new[] { 1 }, ids);
-        var previous = TestManager.GetPreviousResult(1, null, new DateTime(2026, 6, 1), ids);
-
-        Assert.Single(ids);
-        Assert.Equal(new[] { 81.0 }, history.Select(h => h.Value!.Value).ToArray());
-        Assert.Equal(81.0, previous!.ResultValue);
-        Assert.Null(TestManager.GetPreviousResult(1, null, new DateTime(2026, 2, 1), ids));
-        Assert.Equal(TestManager.GetResults(new[] { 1 }).Count, TestManager.GetResults(new[] { 1 }, null).Count);
+        Assert.Equal(new[] { "kvpAccuracy", "other" }, rows.Select(r => r.TestId).OrderBy(i => i));
+        Assert.Equal(2, rows.Single(r => r.TestId == "kvpAccuracy").Results);
     }
 
     // ------------------------------------------------------------------ Recorded in the unit status

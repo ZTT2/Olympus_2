@@ -125,14 +125,17 @@ public static class TestStatistics
     /// <summary>Results that take part in averages and history: Pass, Fail and Recorded.</summary>
     private static bool Counts(ResultPoint p) => p.Status is TestStatus.Pass or TestStatus.Fail or TestStatus.Recorded;
 
-    // Maps each previous id found in the points to the current id that owns it; other ids keep their own.
+    // Maps every id of the id set of each stored id to the set's first (current) id, so a test with results only under an old id lands under its current id.
     private static Dictionary<string, string> KeyMap(IReadOnlyList<ResultPoint> points, Func<string, IReadOnlyList<string>>? idsOf)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (idsOf is null) return map;
         foreach (var id in points.Select(p => p.TestId).Distinct(StringComparer.OrdinalIgnoreCase))
-            foreach (var other in idsOf(id))
-                if (!string.Equals(other, id, StringComparison.OrdinalIgnoreCase)) map[other] = id;
+        {
+            var set = idsOf(id);
+            if (set.Count == 0) continue;
+            foreach (var other in set) map[other] = set[0];
+        }
         return map;
     }
 

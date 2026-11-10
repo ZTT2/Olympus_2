@@ -243,6 +243,77 @@ public class SchemaTwoTests
         Assert.DoesNotContain(SuiteValidator.Validate(Def(renamed), Def(old), null, "CT"), p => p.Code == "S408");
     }
 
+    [Fact]
+    public void S408_dropping_a_previous_id_is_checked_against_the_last_published_version_when_it_is_given()
+    {
+        var published = T("kvpAccuracy"); published.PreviousIds = new() { "kvp" };
+        var dropped = T("kvpAccuracy");
+
+        // Copied from an older version (or imported) that has no previous id: only the last published version shows the drop.
+        Assert.DoesNotContain(SuiteValidator.Validate(Def(dropped), Def(T("kvpAccuracy")), null, "CT"), p => p.Code == "S408");
+        var problem = Assert.Single(SuiteValidator.Validate(Def(dropped), Def(T("kvpAccuracy")), null, "CT", Def(published)), p => p.Code == "S408");
+        Assert.Contains("'kvp'", problem.Message);
+        Assert.Single(SuiteValidator.Validate(Def(dropped), null, null, "CT", Def(published)), p => p.Code == "S408");
+    }
+
+    [Fact]
+    public void S408_a_previous_id_in_a_layer_that_equals_a_current_id()
+    {
+        var layered = Def(T("a"), T("kvp"));
+        var added = T("kvpAccuracy"); added.PreviousIds = new() { "kvp" };
+        var layer = new OverrideLayer { Make = "Siemens" };
+        layer.Ops.Add(new OverrideOp { Op = OverrideOp.Add, Test = added });
+        layered.Overrides.Add(layer);
+
+        var problem = Assert.Single(SuiteValidator.Validate(layered, null, null, "CT"), p => p.Code == "S408");
+        Assert.Equal("Siemens", problem.Scope);
+        Assert.Equal("kvpAccuracy", problem.TestId);
+    }
+
+    // ---------------------------------------------------------------- S413
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("21")]
+    [InlineData("25")]
+    [InlineData("abc")]
+    [InlineData("-1")]
+    public void S413_a_readings_rule_outside_1_to_20_or_n_is_an_error(string rule)
+    {
+        var test = T("a");
+        test.Inputs[0].Readings = rule;
+
+        var problem = Assert.Single(SuiteValidator.Validate(Def(test), null, null, "CT"), p => p.Code == "S413");
+        Assert.Equal(ProblemSeverity.Error, problem.Severity);
+        Assert.Equal("a", problem.TestId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1")]
+    [InlineData("3")]
+    [InlineData("20")]
+    [InlineData("n")]
+    public void S413_does_not_fire_for_a_valid_readings_rule(string? rule)
+    {
+        var test = T("a");
+        test.Inputs[0].Readings = rule;
+
+        Assert.DoesNotContain(SuiteValidator.Validate(Def(test), null, null, "CT"), p => p.Code == "S413");
+    }
+
+    [Fact]
+    public void S413_a_layer_patch_of_readings_is_checked()
+    {
+        var layered = Def(T("a"));
+        var layer = new OverrideLayer { Make = "Siemens" };
+        layer.Ops.Add(new OverrideOp { Op = OverrideOp.Patch, Id = "a", Set = JsonNode.Parse("{\"inputs\":{\"x\":{\"readings\":\"25\"}}}")!.AsObject() });
+        layered.Overrides.Add(layer);
+
+        var problem = Assert.Single(SuiteValidator.Validate(layered, null, null, "CT"), p => p.Code == "S413");
+        Assert.Equal("Siemens", problem.Scope);
+    }
+
     // ---------------------------------------------------------------- S409, W508
 
     [Fact]

@@ -75,7 +75,9 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
                 if (suites.GetVersion(item.SuiteVersionId) is { } version)
                     resolved.Add(SuiteResolver.Resolve(version.ParseDefinition(), null, null));
             if (resolved.Count == 0) return null;
-            return id => resolved.SelectMany(s => s.IdsOf(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            // A suite that does not know the id returns just the id, so the sets that join something come first and the current id stays first.
+            return id => resolved.Select(s => s.IdsOf(id)).OrderByDescending(set => set.Count > 1).SelectMany(set => set)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (System.Text.Json.JsonException e)
         {

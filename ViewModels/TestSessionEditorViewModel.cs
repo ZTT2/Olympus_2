@@ -161,7 +161,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             if (previous is not null && !Comparable(previous, test)) previous = null;
 
             // A stored Not performed row whose test reads a Not performed test was propagated, not marked: it must clear when that test gets a result.
-            var marked = IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed);
+            // A test that reads a test left out by a condition was propagated too (E311); left-out ids are not in the graph.
+            var marked = IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed) && !ReadsLeftOut(test, resolved.LeftOutIds);
             var entry = new TestEntryViewModel(this, definition, number++, result,
                 isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase),
                 previous: previous, suiteTest: test, notPerformed: marked);
@@ -252,6 +253,20 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     }
 
     /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
+    /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>
+    private static bool ReadsLeftOut(SuiteTest test, IReadOnlyList<string> leftOutIds)
+    {
+        if (leftOutIds.Count == 0 || test.IsChecklist) return false;
+        foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass, test.When })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var parsed = FormulaParser.Parse(text);
+            if (parsed.Root is not null && FormulaWalker.TestIds(parsed.Root).Any(id => leftOutIds.Contains(id, StringComparer.Ordinal))) return true;
+        }
+
+        return false;
+    }
+
     private static bool Comparable(TestResult earlier, SuiteTest test) =>
         TestMethods.Is(earlier.Method, TestMethods.Checklist) == test.IsChecklist &&
         string.Equals(string.IsNullOrWhiteSpace(earlier.ResultUnit) ? null : earlier.ResultUnit.Trim(),
@@ -472,8 +487,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 continue;
             }
 
-            // The first empty reading of the input (its first reading when every one has a value).
-            (input.FirstEmptyReading() ?? input.Readings[0]).Value = value.ToString(CultureInfo.CurrentCulture);
+            // The first empty reading of the input. A multi-reading input with none empty is reported as unmatched and left as it is.
+            var target = input.FirstEmptyReading() ?? (input.Readings.Count == 1 ? input.Readings[0] : null);
+            if (target is null)
+            {
+                unmatched.Add(reading.Name);
+                continue;
+            }
+
+            target.Value = value.ToString(CultureInfo.CurrentCulture);
             filled++;
         }
 
@@ -689,6 +711,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             OverrideModel = _stamp?.OverrideModel,
             AssignmentSource = _stamp?.AssignmentSource,
             ReportTemplate = _stamp?.ReportTemplate,
+            UnitAttributes = _stamp?.UnitAttributes,
             CarriedResults = _carried,
             CarriedFromDate = _carriedFrom
         };
@@ -1083,7 +1106,7 @@ public partial class TestInputViewModel : ObservableObject
             var slots = ReadingKeys.ReadList(multi, stored);
             for (var i = 0; i < slots.Count; i++) Readings.Add(new ReadingViewModel(this, i + 1, slots[i]));
             if (Readings.Count == 0) Readings.Add(new ReadingViewModel(this, 1, null));
-            if (IsOpenEnded) KeepOneEmptyReading();
+            if (IsOpenEnded && !IsReadOnly) KeepOneEmptyReading();
         }
         else
         {
@@ -1142,7 +1165,17 @@ public partial class TestInputViewModel : ObservableObject
     public bool IsInvalid => IsNumeric && Readings.Any(r => r.IsInvalid);
 
     /// <summary>True while the input still needs a reading: a reading is empty, or (for "n") none has a value yet.</summary>
-    public bool NeedsReading => IsOpenEnded ? Readings.All(r => r.IsEmpty) : Readings.Any(r => r.IsEmpty);
+    public bool NeedsReading => IsOpenEnded ? Readings.All(r => r.IsEmpty) || HasHole() : Readings.Any(r => r.IsEmpty);
+
+    // An "n" input with an empty box before its last reading is incomplete (a hole), as the evaluator treats it.
+    private bool HasHole()
+    {
+        var last = Readings.Count - 1;
+        while (last >= 0 && Readings[last].IsEmpty) last--;
+        for (var i = 0; i < last; i++)
+            if (Readings[i].IsEmpty) return true;
+        return false;
+    }
 
     /// <summary>The first empty reading, or null when every box has a value.</summary>
     public ReadingViewModel? FirstEmptyReading() => Readings.FirstOrDefault(r => r.IsEmpty);
@@ -1296,6 +1329,9 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     public IReadOnlyList<string> OtherNotes { get; }
     public bool HasOtherNotes => OtherNotes.Count > 0;
     public string CriteriaText => $"Pass criteria: {Test.Criteria ?? Test.LimitText}";
+
+    /// <summary>False when the test has no criteria to show (an Informational test), so the walkthrough hides the line.</summary>
+    public bool HasCriteria => !string.IsNullOrWhiteSpace(Test.Criteria ?? Test.LimitText);
     public string? Reference => Test.Reference;
     public bool HasReference => Test.HasReference;
 
