@@ -55,6 +55,10 @@ public static class DicomPixelLoader
             ? Frame(header, info, info.Columns, info.Rows, values, null)
             : null;
 
+    /// <summary>The same, for the reader that already has the header and the open file.</summary>
+    internal static ImageFrame? TryLoadFast(DicomHeader header, DicomImageInfo info, Microsoft.Win32.SafeHandles.SafeFileHandle open) =>
+        NativePixelReader.TryRead(header, info, 0, open) is { } values ? Frame(header, info, info.Columns, info.Rows, values, null) : null;
+
     /// <summary>The fo-dicom decoder: every transfer syntax and pixel format, and the reference for the fast path.</summary>
     internal static ImageFrame LoadWithFoDicom(DicomHeader header, int frameIndex)
     {

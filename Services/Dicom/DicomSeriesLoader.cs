@@ -124,11 +124,15 @@ public static class DicomSeriesLoader
         DicomSetup.EnsureInitialised();
         Parallel.For(0, unique.Length, new ParallelOptions { CancellationToken = ct }, i =>
         {
-            var r = results[i] = DicomFileReader.Read(unique[i]);
-            if (decoded is not null && r.Header is { Kind: "Image", FrameCount: 1, NativePixels: not null, Image: { } image } h)
+            // While there is room in the budget, the header read also decodes the frame through the file it has
+            // open. A frame that turns out not to fit is dropped (only the last few, near the limit).
+            var wanted = decoded is not null && Volatile.Read(ref planned) < preloadBudgetBytes;
+            var r = results[i] = DicomFileReader.Read(unique[i], wanted, out var frame);
+            if (wanted && r.Header is { Kind: "Image", FrameCount: 1, NativePixels: not null } h)
             {
-                var bytes = (long)image.Rows * image.Columns * sizeof(float);
-                if (Interlocked.Add(ref planned, bytes) <= preloadBudgetBytes) decoded[i] = DicomPixelLoader.TryLoadFast(h, 0);
+                frame ??= DicomPixelLoader.TryLoadFast(h, 0);   // the header came from fo-dicom
+                if (frame is not null && Interlocked.Add(ref planned, (long)frame.Width * frame.Height * sizeof(float)) <= preloadBudgetBytes)
+                    decoded![i] = frame;
             }
             filesRead?.Report(Interlocked.Increment(ref count));
         });

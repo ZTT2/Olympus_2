@@ -112,9 +112,11 @@ public class NativePixelReaderTests
         Assert.Null(NativePixelReader.TryRead(colour, colour.Image!, 0));
         Assert.NotNull(DicomPixelLoader.Load(colour, 0).Rgb);
 
-        // Pixel data too small to be left in the file by the header read: no position, same result as before.
+        // Tiny pixel data: fo-dicom reads it into memory and reports no position; the fast header reader knows
+        // where it is. Either way the value is the same.
         var tiny = Save(t, SyntheticDicom.MonoSlice(pixels: new[] { 562, 0, 0, 0 }, rows: 2, cols: 2, slope: 2, intercept: -1024), "tiny.dcm");
-        Assert.Null(tiny.NativePixels);
+        Assert.Null(DicomFileReader.ReadWithFoDicom(tiny.FilePath).Header!.NativePixels);
+        Assert.Equal(100, DicomPixelLoader.LoadWithFoDicom(tiny, 0).ValueAt(0, 0), 3);
         Assert.Equal(100, DicomPixelLoader.Load(tiny, 0).ValueAt(0, 0), 3);
 
         var undecodable = Save(t, SyntheticDicom.UndecodableSlice(), "bad.dcm");

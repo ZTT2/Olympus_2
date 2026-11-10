@@ -14,7 +14,8 @@ namespace Olympus_2.Services.Dicom;
 /// </summary>
 internal static class NativePixelReader
 {
-    public static float[]? TryRead(DicomHeader header, DicomImageInfo info, int frameIndex)
+    /// <param name="open">The file, when the caller already has it open (the header reader); else it is opened here.</param>
+    public static float[]? TryRead(DicomHeader header, DicomImageInfo info, int frameIndex, Microsoft.Win32.SafeHandles.SafeFileHandle? open = null)
     {
         if (header.NativePixels is not { } p || !BitConverter.IsLittleEndian) return null;
         if (p.SamplesPerPixel != 1 || !info.Photometric.StartsWith("MONOCHROME", StringComparison.OrdinalIgnoreCase)) return null;
@@ -31,7 +32,7 @@ internal static class NativePixelReader
         try
         {
             var raw = bytes.AsSpan(0, (int)frameBytes);
-            if (!ReadExactly(header.FilePath, p.Offset + frameBytes * frameIndex, raw)) return null;
+            if (!ReadExactly(open, header.FilePath, p.Offset + frameBytes * frameIndex, raw)) return null;
 
             var values = GC.AllocateUninitializedArray<float>((int)count);
             var slope = info.RescaleSlope == 0 ? 1 : info.RescaleSlope;
@@ -47,11 +48,12 @@ internal static class NativePixelReader
         }
     }
 
-    private static bool ReadExactly(string path, long offset, Span<byte> into)
+    private static bool ReadExactly(Microsoft.Win32.SafeHandles.SafeFileHandle? open, string path, long offset, Span<byte> into)
     {
         try
         {
-            using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.SequentialScan);
+            using var own = open is null ? File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.SequentialScan) : null;
+            var handle = open ?? own!;
             var done = 0;
             while (done < into.Length)
             {

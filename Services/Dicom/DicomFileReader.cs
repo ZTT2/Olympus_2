@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Globalization;
 using FellowOakDicom;
+using Olympus_2.Models.Imaging;
 
 namespace Olympus_2.Services.Dicom;
 
@@ -45,7 +46,29 @@ public static class DicomFileReader
         "1.2.840.10008.5.1.4.1.1.88.22", "1.2.840.10008.5.1.4.1.1.88.33",
     };
 
-    public static DicomReadResult Read(string path)
+    public static DicomReadResult Read(string path) => Read(path, decode: false, out _);
+
+    /// <summary>
+    /// Reads the header and, with <paramref name="decode"/>, also decodes the image when that costs little:
+    /// one frame, uncompressed, read by the fast reader (<paramref name="frame"/> is null otherwise).
+    /// </summary>
+    internal static DicomReadResult Read(string path, bool decode, out ImageFrame? frame)
+    {
+        frame = null;
+        if (string.Equals(Path.GetFileName(path), "DICOMDIR", StringComparison.OrdinalIgnoreCase))
+            return new DicomReadResult(null, DicomDirIndex);
+
+        // Ordinary image files are read by the fast reader; it declines anything it is not sure of.
+        if (UseFastReader && FastHeaderReader.TryRead(path, decode, out frame) is { } fast) return new DicomReadResult(fast, null);
+        frame = null;
+        return ReadWithFoDicom(path);
+    }
+
+    /// <summary>Off in tests that compare the two readers.</summary>
+    internal static bool UseFastReader { get; set; } = true;
+
+    /// <summary>The header read by fo-dicom: every file it can parse, and the reference for the fast reader.</summary>
+    internal static DicomReadResult ReadWithFoDicom(string path)
     {
         if (string.Equals(Path.GetFileName(path), "DICOMDIR", StringComparison.OrdinalIgnoreCase))
             return new DicomReadResult(null, DicomDirIndex);
@@ -103,10 +126,23 @@ public static class DicomFileReader
     private static DicomHeader BuildHeader(string path, DicomFile file)
     {
         var ds = file.Dataset;
-        var sop = Text(ds, DicomTag.SOPClassUID) ?? Text(file.FileMetaInfo, DicomTag.MediaStorageSOPClassUID) ?? string.Empty;
-        var hasImage = ds.Contains(DicomTag.PixelData) || ds.Contains(DicomTag.Rows);
-        var kind = IsRdsr(ds, sop) ? "Rdsr" : hasImage ? "Image" : "Other";
         var syntax = file.FileMetaInfo.TransferSyntax ?? ds.InternalTransferSyntax;
+        var pixels = ds.GetDicomItem<DicomElement>(DicomTag.PixelData)?.Buffer as FellowOakDicom.IO.Buffer.FileByteBuffer;
+        return BuildHeader(path, ds, Text(file.FileMetaInfo, DicomTag.MediaStorageSOPClassUID), syntax, ds.Contains(DicomTag.PixelData),
+            pixels?.Position ?? -1, pixels?.Size ?? -1);
+    }
+
+    /// <summary>
+    /// The header from a data set, however it was read (fo-dicom, or <see cref="FastHeaderReader"/>).
+    /// <paramref name="pixelOffset"/> and <paramref name="pixelLength"/> say where uncompressed pixel data is
+    /// in the file; negative when that is not known.
+    /// </summary>
+    internal static DicomHeader BuildHeader(string path, DicomDataset ds, string? metaSopClass, DicomTransferSyntax syntax, bool hasPixelData,
+        long pixelOffset, long pixelLength)
+    {
+        var sop = Text(ds, DicomTag.SOPClassUID) ?? metaSopClass ?? string.Empty;
+        var hasImage = hasPixelData || ds.Contains(DicomTag.Rows);
+        var kind = IsRdsr(ds, sop) ? "Rdsr" : hasImage ? "Image" : "Other";
 
         return new DicomHeader
         {
@@ -146,7 +182,7 @@ public static class DicomFileReader
             Radionuclide = Radionuclide(ds),
             AdministeredActivity = DicomTagMap.Read(ds, "Administered activity"),
             Image = hasImage ? ImageInfo(ds) : null,
-            NativePixels = hasImage ? NativePixelsOf(ds, syntax) : null,
+            NativePixels = hasImage ? NativePixelsOf(ds, syntax, pixelOffset, pixelLength) : null,
         };
     }
 
@@ -165,12 +201,12 @@ public static class DicomFileReader
     /// Where the pixel data is, for files whose pixels can be read without a codec: little-endian, not
     /// encapsulated and left in the file by the read above. Null otherwise (the fo-dicom decoder is used).
     /// </summary>
-    private static NativePixels? NativePixelsOf(DicomDataset ds, DicomTransferSyntax syntax)
+    private static NativePixels? NativePixelsOf(DicomDataset ds, DicomTransferSyntax syntax, long offset, long length)
     {
+        if (offset < 0 || length < 0) return null;
         if (syntax.IsEncapsulated || syntax.IsDeflate || syntax.Endian != FellowOakDicom.IO.Endian.Little) return null;
-        if (ds.GetDicomItem<DicomElement>(DicomTag.PixelData)?.Buffer is not FellowOakDicom.IO.Buffer.FileByteBuffer buffer) return null;
         var bitsStored = Int(ds, DicomTag.BitsStored) ?? 16;
-        return new NativePixels(buffer.Position, buffer.Size,
+        return new NativePixels(offset, length,
             BitsAllocated: Int(ds, DicomTag.BitsAllocated) ?? 0,
             HighBit: Int(ds, DicomTag.HighBit) ?? bitsStored - 1,
             SamplesPerPixel: Int(ds, DicomTag.SamplesPerPixel) ?? 1);
