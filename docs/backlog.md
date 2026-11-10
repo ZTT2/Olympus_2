@@ -223,7 +223,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends:
-- Notes: Found: `ImageRenderer.ToBgra` maps window/level to grey (with `InvertDisplay`); a LUT would slot in there, shared by the canvas, thumbnails and the PNG export. ASK: which LUTs; per pane or for all panes; whether exports and report images use the LUT; whether a colour bar is wanted; where the control goes.
+- Notes: DECIDED 2026-11-10: LUTs are hot iron / heat, PET rainbow, inverted grey and a wider standard set (the DICOM standard colour palettes such as cool, jet, bone). The LUT is chosen per pane. It also applies to the PNG export, report images (the LUT a key image was marked with), series thumbnails, and a colour bar is drawn on the pane. Found: `ImageRenderer.ToBgra` maps window/level to grey (with `InvertDisplay`); a LUT slots in there, shared by the canvas, thumbnails and the PNG export. ASK: where the control goes (ribbon Window group and the context menu are the obvious places).
 
 ### ADD-006 · Test suites: a designable input page (spreadsheet-like) for combined data sets
 - Kind: ADD
@@ -238,7 +238,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends:
-- Notes: Needs a design spec before a plan (new concept; touches suite definitions, the formula engine's variables, the testing dialog and reports). The suite designer code is on `master` (`ViewModels/Designer/`, `Views/Designer/`), not on the backlog branch. ASK: see the questions asked on 2026-11-10; overlap with the Stage B, C and D specs to be checked when the spec is written.
+- Notes: DECIDED 2026-11-10: both shapes are wanted: tables (one row per technique or exposure, columns are the measurements) and free-form cells around them. A page can belong to one suite test or be shared by several tests that read their inputs from it. Entry features wanted: paste from Excel, rows added while testing, calculated columns, row statistics (mean, SD, CV) usable in formulas. Needs a design spec before a plan (new concept; touches suite definitions, formula variables, the testing dialog and reports). The suite designer code is on `master` (`ViewModels/Designer/`, `Views/Designer/`). Design it together with CHG-006. Overlap with the Stage B, C and D specs to be checked when the spec is written.
 
 ### LAY-002 · Test Suites page: the formula editor is too small
 - Kind: LAY
@@ -253,7 +253,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: small
 - Depends:
-- Notes: Found on `master`: `Controls/FormulaEditor` is used four times in `Views/Designer/TestEditorPane.axaml` (condition, formula, minimum, maximum). ASK: which of the four, and how it should grow. Could be done as part of CHG-006.
+- Notes: DECIDED 2026-11-10: all four formula boxes (Condition, Formula, Minimum, Maximum) get an expand button that opens that formula in a large dialog over the page (formula, preview and guide side by side); the boxes themselves stay compact. Work on this first of the four new entries. Found on `master`: `Controls/FormulaEditor` is used four times in `Views/Designer/TestEditorPane.axaml`.
 
 ### CHG-006 · Test Suites page: restyle and make it easier to use
 - Kind: CHG
@@ -268,7 +268,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends: LAY-002
-- Notes: Glossary name: Test Suites page (the "designer" is its suite editor). Code on `master`: `Views/Designer/` (about 15 panes), `ViewModels/Designer/`. Needs specifics before a plan: ASK which panes and tasks are worst, and whether a redesign mock-up should come first. ADD-006 changes the same page, so the two should be designed together.
+- Notes: DECIDED 2026-11-10: mock-ups first (two or three layouts to choose from), then implement the chosen one. User feedback, verbatim in substance: everything is clumped together with very little contrast; having everything on one page makes it hard to focus; split it into separate flows or views so that only ONE task is in focus at a time. Every part is hard to use (finding and opening a suite, editing a test, the outline and moving tests, preview, publishing and releases). Looks: cramped, does not match the rest of the app, unclear what is what, too many panes at once. Brief for the redesign: review it as a senior graphic designer would review a junior deliverable, and use that critique for a new layout and flow. Glossary name: Test Suites page (the designer is its suite editor). Code on `master`: `Views/Designer/` (about 15 panes), `ViewModels/Designer/`. ADD-006 changes the same page: design the two together.
 
 ## Parked / won't do
 
