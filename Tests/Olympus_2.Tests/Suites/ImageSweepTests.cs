@@ -122,17 +122,116 @@ public sealed class ImageSweepTests : IDisposable
         Assert.Equal(2, images.Count);
     }
 
-    /// <summary>A missing test library table is "not set up yet": the references still come from the suite versions and nothing throws.</summary>
-    [Fact]
-    public void ReferencedImages_treats_a_missing_test_library_table_as_empty()
+    /// <summary>A reference that cannot be read must never make a picture look unused: the references throw and the sweep deletes nothing.</summary>
+    [Theory]
+    [InlineData("missing library table")]
+    [InlineData("missing version table")]
+    [InlineData("unreadable version definition")]
+    [InlineData("unreadable library entry")]
+    public void When_the_references_cannot_be_read_the_sweep_deletes_nothing(string failure)
     {
-        var publishedImage = Image("published-no-library.png");
-        InsertVersion(SuiteStates.Published, 94, DefinitionWithImage("p", publishedImage));
-        using (var c = _db.Open()) Db.Execute(c, "DROP TABLE TestLibrary");
+        var store = new ContentImageStore(_subfolder);
+        var now = DateTime.UtcNow;
+        var oldOrphan = WriteFile("old-orphan.png", now.AddDays(-400));
+        var oldReferenced = WriteFile("old-referenced.png", now.AddDays(-400));
+        InsertVersion(SuiteStates.Published, 94, DefinitionWithImage("p", Image("old-referenced.png")));
+        using (var c = _db.Open())
+        {
+            switch (failure)
+            {
+                case "missing library table": Db.Execute(c, "DROP TABLE TestLibrary"); break;
+                case "missing version table": Db.Execute(c, "DROP TABLE TestSuiteVersions"); break;
+                case "unreadable version definition": Db.Execute(c, "UPDATE TestSuiteVersions SET Definition = '{ not json' WHERE VersionNumber = 94"); break;
+                default: TestLibrary.Save("Broken", null, WithImage("l", Image("lib.png"))); Db.Execute(c, "UPDATE TestLibrary SET Definition = '[1,2'"); break;
+            }
+        }
 
-        var images = _manager.ReferencedImages();
+        Assert.ThrowsAny<Exception>(() => _manager.ReferencedImages());
+        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
 
-        Assert.Contains(publishedImage, images);
+        Assert.Equal(0, deleted);
+        Assert.True(File.Exists(oldOrphan));
+        Assert.True(File.Exists(oldReferenced));
+    }
+
+    /// <summary>A picture named by a draft, a published version, a retired version, a library entry or an override op is kept however old it is, and a saved test session on a version does not change that.</summary>
+    [Fact]
+    public void SweepImages_keeps_every_referenced_picture_whatever_its_age()
+    {
+        var store = new ContentImageStore(_subfolder);
+        var now = DateTime.UtcNow;
+        var old = now.AddDays(-400);
+        var draft = _manager.GetDraft(CtSuiteId) ?? _manager.CreateDraft(CtSuiteId, null);
+        _manager.SaveDraft(draft.Id, new SuiteDefinition { Tests = { WithImage("d", Image("draft.png")) } });
+        InsertVersion(SuiteStates.Published, 91, DefinitionWithImage("p", Image("published.png")));
+        InsertVersion(SuiteStates.Retired, 92, DefinitionWithImage("r", Image("retired.png")));
+        TestLibrary.Save("Library picture test", null, WithImage("l", Image("library.png")));
+        var layer = new OverrideLayer { Make = "Siemens" };
+        layer.Ops.Add(new OverrideOp { Op = OverrideOp.Add, Test = WithImage("o", Image("op.png")) });
+        InsertVersion(SuiteStates.Published, 93, new SuiteDefinition { Overrides = { layer } }.ToJson());
+        var names = new[] { "draft.png", "published.png", "retired.png", "library.png", "op.png" };
+        var files = names.Select(n => WriteFile(n, old)).ToList();
+        var orphan = WriteFile("orphan.png", old);
+
+        // A saved test session run on the retired version: sessions hold the version's id, never a copy of its pictures.
+        var unit = _db.AddSiteAndUnit().Unit;
+        var session = Olympus_2.Tests.Integration.TestingTestData.CompleteSession(unit, DateTime.Today);
+        using (var c = _db.Open())
+            session.SuiteVersionId = Db.Query(c, "SELECT ID FROM TestSuiteVersions WHERE VersionNumber = 92", r => r.GetInt32(0)).Single();
+        TestManager.SaveSession(session);
+
+        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
+
+        Assert.Equal(1, deleted);
+        Assert.All(files, f => Assert.True(File.Exists(f), f));
+        Assert.False(File.Exists(orphan));
+    }
+
+    /// <summary>The 30-day rule: an unreferenced picture is kept at 29 days and deleted at 31.</summary>
+    [Fact]
+    public void SweepImages_keeps_an_unreferenced_picture_younger_than_30_days_and_deletes_an_older_one()
+    {
+        var store = new ContentImageStore(_subfolder);
+        var now = DateTime.UtcNow;
+        var young = WriteFile("young.png", now.AddDays(-29));
+        var fresh = WriteFile("fresh.png", now);
+        var older = WriteFile("older.png", now.AddDays(-31));
+
+        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
+
+        Assert.Equal(1, deleted);
+        Assert.True(File.Exists(young));
+        Assert.True(File.Exists(fresh));
+        Assert.False(File.Exists(older));
+    }
+
+    /// <summary>An import stores its pictures before the draft that names them is saved. If the draft is never saved (the import is cancelled or fails) the pictures are unreferenced but new, so a sweep right then keeps them.</summary>
+    [Fact]
+    public void SweepImages_keeps_the_pictures_of_an_import_that_has_not_saved_its_draft_yet()
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(24, 16);
+        bitmap.Erase(SkiaSharp.SKColors.Orange);
+        using var data = SkiaSharp.SKImage.FromBitmap(bitmap).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var definition = new SuiteDefinition { Tests = { WithImage("imp", "TestSuites/images/hand-edited-name.png") } };
+        var result = _manager.StoreImportedImages(definition,
+            new Dictionary<string, byte[]> { ["TestSuites/images/hand-edited-name.png"] = data.ToArray() });
+        Assert.True(result.Ok);
+        var stored = definition.Tests[0].Walkthrough.Steps[0].Image!;
+        var imported = new ContentImageStore("TestSuites/images");
+        try
+        {
+            Assert.True(imported.Exists(stored));
+            Assert.DoesNotContain(stored, _manager.ReferencedImages());   // no draft names it yet
+
+            var deleted = SuiteImageSweep.SweepImages(imported, _manager, DateTime.UtcNow);
+
+            Assert.Equal(0, deleted);
+            Assert.True(imported.Exists(stored));
+        }
+        finally
+        {
+            if (imported.Resolve(stored) is { } file) File.Delete(file);
+        }
     }
 
     /// <summary>A folder that does not exist yet has nothing to sweep: the count is zero and nothing throws.</summary>
