@@ -13,6 +13,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
@@ -39,6 +40,7 @@ public partial class UserEditorViewModel : ViewModelBase
         _office = existing?.OfficeNumber;
         _accessLevelName = AccessLevels.Name(existing?.AccessLevel ?? AccessLevels.Default);
         LoadSiteChoices(existing?.UserId);
+        LoadReleasePin(existing?.UserId);
     }
 
     // ------------------------------------------------------------- client sites
@@ -80,6 +82,62 @@ public partial class UserEditorViewModel : ViewModelBase
     {
         foreach (var choice in SiteChoices) choice.IsSelected = false;
     }
+
+    // ------------------------------------------------------------- release pin (test suites, Stage A step 6)
+
+    /// <summary>The "none" choice of the release pin picker: the user follows the practice default release.</summary>
+    public const string NoReleasePinText = "None (practice default)";
+
+    /// <summary>The release pin picker's choices: "none" first, then each published release by name.</summary>
+    public ObservableCollection<string> ReleasePinOptions { get; } = new();
+
+    /// <summary>The picked release name, or <see cref="NoReleasePinText"/>.</summary>
+    [ObservableProperty] private string _releasePinName = NoReleasePinText;
+
+    /// <summary>True when the signed-in user is an administrator; only an administrator sees and saves the pin.</summary>
+    public bool CanPinRelease => GlobalConfig.currentUser?.IsAdministrator == true;
+
+    private int? _loadedPinReleaseId;
+
+    private void LoadReleasePin(int? userId)
+    {
+        ReleasePinOptions.Clear();
+        ReleasePinOptions.Add(NoReleasePinText);
+        if (!CanPinRelease) return;
+        var manager = new ReleaseManager();
+        var published = manager.GetReleases().Where(r => r.State == SuiteStates.Published).ToList();
+        foreach (var release in published) ReleasePinOptions.Add(release.Name);
+        if (userId is { } id && manager.GetPin(id) is { } pin)
+        {
+            _loadedPinReleaseId = pin.ReleaseId;
+            var current = published.FirstOrDefault(r => r.Id == pin.ReleaseId);
+            // A pin to a retired release stays listed so saving does not silently drop it.
+            if (current is null && manager.GetRelease(pin.ReleaseId) is { } retired)
+            {
+                ReleasePinOptions.Add(retired.Name);
+                current = retired;
+            }
+            if (current is not null) ReleasePinName = current.Name;
+        }
+    }
+
+    /// <summary>Writes the picked release pin through <see cref="ReleaseManager"/> (set, or clear for "none"); no-op unless changed.</summary>
+    private void SaveReleasePin(int userId)
+    {
+        if (!CanPinRelease) return;
+        var manager = new ReleaseManager();
+        if (ReleasePinName == NoReleasePinText)
+        {
+            if (_loadedPinReleaseId is not null) manager.ClearPin(userId);
+            return;
+        }
+        var chosen = manager.GetReleases().FirstOrDefault(r => r.Name == ReleasePinName);
+        if (chosen is null || chosen.Id == _loadedPinReleaseId) return;
+        manager.SetPin(userId, chosen.Id);
+    }
+
+    /// <summary>Test seam: loads the picker for the editor's user and saves it.</summary>
+    internal void ApplyReleasePin(int userId) => SaveReleasePin(userId);
 
     public bool IsNew => _existing is null;
     public string DialogTitle => IsNew ? "New Account" : $"Edit {_existing!.Username}";
@@ -161,6 +219,7 @@ public partial class UserEditorViewModel : ViewModelBase
             // Only client accounts are limited to sites; other accounts see everything, so clear any old list.
             ClientAccess.SetSites(user.UserId,
                 IsClient ? SiteChoices.Where(c => c.IsSelected).Select(c => c.SiteId) : Array.Empty<int>());
+            SaveReleasePin(user.UserId!.Value);
         }, "Could not save the account.");
         if (ValidationMessage is not null) return;
 

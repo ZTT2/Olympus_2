@@ -190,7 +190,8 @@ accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 |---|---|---|
 | SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
 | Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images, Practice) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
-| Test protocols | `TestProtocols/*.json` | Editable copies of the embedded defaults. |
+| Test suites | tables `TestSuites`, `TestSuiteVersions`, `Releases`, `ReleaseItems`, `UserReleasePins` | The tests each modality runs, as versioned JSON snapshots (D31, D33). |
+| Test protocols (legacy) | `TestProtocols/*.json` | Embedded defaults copied to the data folder; read only by the suite seed and as the fallback (D35). |
 | Settings JSON | `display-settings.json`, `backup-settings.json`, `shielding-constants.json`, `radionuclide-data.json` | Per-installation settings and reference-data overrides. |
 | Backups / logs | `Backups/`, `Logs/` | §6.6. |
 
@@ -270,7 +271,7 @@ verification's first save are staged in `Verifications/_staging/<editor session>
 
 ### 5.6 Configuration as data
 
-* **Test protocols** are JSON, embedded as resources and written to the data folder; a higher
+* **Test suites** are data (D31): versioned JSON in the database, edited on the Test Suites page, resolved at run time by `SuiteResolver`. The legacy **test protocols** are JSON, embedded as resources and written to the data folder, now a seed source and fallback; a higher
   `version` in the shipped default backs up and replaces the local file; an invalid local file falls
   back to the default with a visible problem message.
 * **Reference model fields** are defined in code (`ReferenceModelSchema`) and stored by key as JSON,
@@ -590,5 +591,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | A test method | `TestMethods` + `TestEvaluator` | Evaluator tests. |
 | A formula function | `FormulaFunctions` | A row in `docs/formula-language.md` §3 / §3.1 (`FormulaGuideTests` enforce both directions) + formula tests. |
 | A math layout node | `MathLayout` + `FormulaTypesetter` + `MathRenderer` | Typesetter and renderer tests. |
-| Real tests for a unit modality | `TestProtocols/<file>.json`, raise `version` | Keep test `id`s stable. |
+| Real tests for a unit modality | A suite draft on the Test Suites page, then publish and add to a release | Keep test `id`s stable; legacy `TestProtocols/<file>.json` only feeds the seed and fallback. |
+| Suite code (lifecycle, resolution, validation, releases, seed) | `Models/Testing/Suites/`; table-agnostic versioning in `Data/VersionedStore.cs` | `EnsureCanEdit` in writes, audit, validator codes tested, no UI dependency. |
+| Test Suites page UI | `ViewModels/TestSuitesViewModel.cs` + `ViewModels/Designer/*`, views in `Views/Designer/` | Child view models take values and delegates (D52); page in `PageOpeningTests`. |
 | Anything that changes this file's rules | This file + a decision record row | Say so in the plan. |

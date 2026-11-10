@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:designer="clr-namespace:Olympus_2.Views.Designer"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:TestSuitesViewModel"
+             x:Class="Olympus_2.Views.TestSuitesView">
+    <Grid>
+        <TabControl>
+            <TabItem Header="Suites">
+                <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,2*" Margin="{DynamicResource SpaceMd}"
+                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}">
+                    <views:SuiteListPane Grid.Row="0" Grid.Column="0" DataContext="{Binding List}" />
+                    <views:VersionListPane Grid.Row="0" Grid.Column="1" DataContext="{Binding List}" />
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,*" IsVisible="{Binding HasDraft}">
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
+                            <Button Content="Publish" Command="{Binding PublishCommand}" />
+                        </StackPanel>
+                        <TabControl Grid.Row="1">
+                            <TabItem Header="Draft">
+                                <views:SuiteDraftPane DataContext="{Binding Draft}" />
+                            </TabItem>
+                            <TabItem Header="Scope">
+                                <views:ScopePane DataContext="{Binding Scope}" />
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Releases">
+                <designer:ReleasesPane DataContext="{Binding Releases}" />
+            </TabItem>
+        </TabControl>
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:v="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.VersionListPane"
+             x:DataType="vm:SuiteListViewModel">
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <Border Grid.Row="0" Classes="PanelHeader">
+                <TextBlock Classes="PanelTitle" Text="Suite Versions" />
+            </Border>
+            <WrapPanel Grid.Row="1">
+                <Button Classes="Outline" Content="New Draft From..." Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}" />
+                <Button Classes="Outline" Content="Delete Draft" Command="{Binding DeleteDraftCommand}" IsEnabled="{Binding CanDeleteDraft}" />
+                <Button Classes="Outline" Content="Retire" Command="{Binding RetireCommand}" IsEnabled="{Binding CanRetire}" />
+                <Button Classes="Outline" Content="Export" Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}" />
+                <Button Classes="Outline" Content="Compare" Command="{Binding CompareCommand}" IsEnabled="{Binding CanCompare}" />
+            </WrapPanel>
+            <Grid Grid.Row="2" ColumnDefinitions="*,*">
+                <ListBox Grid.Column="0" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SuiteVersionRow">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                <TextBlock Classes="Secondary" Text="{Binding State}" />
+                                <TextBlock Classes="Secondary" Text="{Binding Note}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Classes="Hint" Text="Compare with" />
+                    <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding CompareWith}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SuiteVersionRow">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <v:SuiteDiffView DataContext="{Binding Diff}" IsVisible="{Binding !!$self.DataContext}" />
+                    <Button Classes="Outline" Content="Close" Command="{Binding CloseDiffCommand}" IsVisible="{Binding HasDiff}" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Grid.Row="3" Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" />
+        </Grid>
+    </Border>
+</UserControl>

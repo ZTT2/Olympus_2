@@ -6,6 +6,7 @@
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
@@ -249,6 +250,12 @@
                             Command="{Binding GoToAdminCommand}">
                         <LucideIcon Kind="UserCog" />
                     </Button>
+                    <Button Classes="Ghost IconButton SidebarFooterButton"
+                            ToolTip.Tip="Test Suites"
+                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                            Command="{Binding GoToTestSuitesCommand}">
+                        <LucideIcon Kind="ListChecks" />
+                    </Button>
                 </WrapPanel>
             </shadUi:Sidebar.Footer>
         </shadUi:Sidebar>
@@ -321,7 +328,10 @@
                 </Grid>
             </Border>
 
-            <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
+            <StackPanel Grid.Row="1">
+                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
+            </StackPanel>
 
             <ContentControl Grid.Row="2"
                             Margin="{DynamicResource PagePadding}"

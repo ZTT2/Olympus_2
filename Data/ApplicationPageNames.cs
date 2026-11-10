@@ -9,6 +9,7 @@ public enum ApplicationPageNames
     Resource,
     Shielding,
     Admin,
+    TestSuites,
     Settings,
     ClientReportViewer,
     TestEquipment,

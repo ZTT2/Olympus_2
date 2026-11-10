@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SuiteDiffView"
+             x:DataType="vm:SuiteDiffViewModel">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
+        <TextBlock Grid.Row="1" Text="{Binding Summary}" TextWrapping="Wrap" />
+        <ScrollViewer Grid.Row="2">
+            <ItemsControl ItemsSource="{Binding Lines}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiffLine">
+                        <StackPanel Margin="0,0,0,6">
+                            <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                            <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:ScopeViewModel"
+             x:Class="Olympus_2.Views.ScopePane">
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+        <Grid Grid.Row="0" ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="Layer" />
+                <ComboBox ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="suites:OverrideLayer">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="Body" Text="{Binding Make}" />
+                                <TextBlock Classes="Hint" Text="{Binding Model}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="Make" />
+                <TextBox Text="{Binding NewMake}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="Model (blank for every model)" />
+                <TextBox Text="{Binding NewModel}" />
+            </StackPanel>
+            <Button Grid.Column="3" VerticalAlignment="Bottom" Content="Add Layer" Command="{Binding AddLayerCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasLayer}">
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,8">
+                        <Button Content="Remove In This Layer" Command="{Binding RemoveInLayerCommand}" />
+                        <Button Content="Revert To Base" Command="{Binding RevertToBaseCommand}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Classes="ErrorText" Text="{Binding ProblemText}" TextWrapping="Wrap"
+                               IsVisible="{Binding ProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="suites:ResolvedTest">
+                                <StackPanel>
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Test.Name}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Origin}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel Padded">
+                <Grid>
+                    <Grid IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}"><views:TestEditorPane DataContext="{Binding Editor}" /></Grid>
+                    <TextBlock Classes="Hint" Text="Select a test to change it in this layer." HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" />
+                </Grid>
+            </Border>
+        </Grid>
+        <TextBlock Grid.Row="1" Classes="Hint" Text="Pick or add a layer." HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding !HasLayer}" />
+    </Grid>
+</UserControl>

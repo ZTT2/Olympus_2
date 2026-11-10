@@ -34,6 +34,7 @@ public partial class App : Application
         collection.AddSingleton<ResourceViewModel>();
         collection.AddTransient<ShieldingViewModel>();
         collection.AddTransient<AdminViewModel>();
+        collection.AddTransient<TestSuitesViewModel>();
         collection.AddTransient<SettingsViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
@@ -51,6 +52,7 @@ public partial class App : Application
             ApplicationPageNames.Resource => x.GetRequiredService<ResourceViewModel>(),
             ApplicationPageNames.Shielding => x.GetRequiredService<ShieldingViewModel>(),
             ApplicationPageNames.Admin => x.GetRequiredService<AdminViewModel>(),
+            ApplicationPageNames.TestSuites => x.GetRequiredService<TestSuitesViewModel>(),
             ApplicationPageNames.Settings => x.GetRequiredService<SettingsViewModel>(),
             ApplicationPageNames.ClientReportViewer => x.GetRequiredService<ClientReportViewerViewModel>(),
             ApplicationPageNames.TestEquipment => x.GetRequiredService<TestEquipmentViewModel>(),
