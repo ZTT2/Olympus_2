@@ -37,7 +37,8 @@ public sealed class SuitePublishTests : IDisposable
     {
         Id = id, Name = id.ToUpperInvariant(), Section = "Alpha", Formula = "{x}",
         Inputs = new() { new SuiteInput { Id = "x", Label = "X" } },
-        Limits = new SuiteLimits { Min = "1", Max = max }
+        Limits = new SuiteLimits { Min = "1", Max = max },
+        Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }
     };
 
     private static SuiteDefinition Def(string maxOfA = "5") => new() { Tests = { T("a", maxOfA), T("b") } };

@@ -31,7 +31,8 @@ public class SchemaTwoTests
     {
         Id = id, Name = id.ToUpperInvariant(), Formula = formula, Kind = kind,
         Inputs = { new SuiteInput { Id = "x", Label = "X" } },
-        Limits = max is null ? null : new SuiteLimits { Max = max }
+        Limits = max is null ? null : new SuiteLimits { Max = max },
+        Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }
     };
 
     private static SuiteDefinition Def(params SuiteTest[] tests) => new() { Tests = tests.ToList() };
@@ -343,7 +344,7 @@ public class SchemaTwoTests
     [Fact]
     public void W508_does_not_fire_with_limits_or_for_checklists()
     {
-        var checklist = new SuiteTest { Id = "c", Name = "C", Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "I1" } } };
+        var checklist = new SuiteTest { Id = "c", Name = "C", Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }, Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "I1" } } };
         Assert.Empty(SuiteValidator.Validate(Def(T("a"), checklist), null, null, "CT"));
     }
 
@@ -443,7 +444,7 @@ public class SchemaTwoTests
     [Fact]
     public void A_condition_is_checked_on_checklist_tests_too()
     {
-        var checklist = new SuiteTest { Id = "c", Name = "C", Kind = SuiteTest.Checklist, When = "{x} > 1", Inputs = { new SuiteInput { Id = "x", Label = "X" } } };
+        var checklist = new SuiteTest { Id = "c", Name = "C", Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }, Kind = SuiteTest.Checklist, When = "{x} > 1", Inputs = { new SuiteInput { Id = "x", Label = "X" } } };
         Assert.Contains(FormulaValidator.ValidateTests(new[] { checklist }, Array.Empty<SuiteConstant>(), Attributes()), p => p.Error.Code == "F216");
     }
 
