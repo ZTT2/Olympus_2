@@ -8,6 +8,7 @@ using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Qc;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using TestResult = Olympus_2.Models.Testing.TestResult;
 
 namespace Olympus_2.Services;
@@ -247,22 +248,28 @@ public static partial class DemoDataService
     private static TestSession? AddRetest(Units unit, TestSession latestSummary, Random random, DateTime today,
         IReadOnlyDictionary<string, TestInstrument> instruments)
     {
-        var protocol = TestProtocolService.For(unit.Modality);
-        if (protocol is null || latestSummary.Id is not { } latestId || TestManager.GetSession(latestId) is not { } latest) return null;
+        if (latestSummary.Id is not { } latestId || TestManager.GetSession(latestId) is not { } latest) return null;
+        var suites = new SuiteManager();
+        if (suites.GetVersion(latest.SuiteVersionId) is not { } version) return null;
+        // The retest runs on the original test's stamped suite version and layers.
+        var assignment = new SuiteAssignment(version, null, AssignmentSources.Retest, latest.OverrideMake, latest.OverrideModel, null,
+            suites.GetSuiteByModality(Modalities.Normalize(unit.Modality)), null);
+        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), latest.OverrideMake, latest.OverrideModel);
         var date = latest.TestDate.AddDays(14);
         if (date > today) date = today;
-        var retest = TestSessionFactory.CreateRetest(latest, date, DemoPhysicist);
+        var retest = TestSessionFactory.CreateRetest(latest, date, DemoPhysicist, assignment);
         if (retest is null) return null;
 
-        var tests = protocol.Tests.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
-        var results = new List<TestResult>();
-        foreach (var r in retest.Results)
+        var tests = resolved.TestList.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+        var results = retest.Results.Where(r => tests.ContainsKey(r.TestId)).ToList();
+        // Tests that are not retested keep the readings of the original test, so a result that needs them still evaluates.
+        var kept = latest.Results.Where(r => results.All(x => !string.Equals(x.TestId, r.TestId, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary(r => r.TestId, r => new Dictionary<string, string?>(r.Inputs, StringComparer.OrdinalIgnoreCase), StringComparer.Ordinal);
+        for (var attempt = 0; attempt < 30; attempt++)
         {
-            if (!tests.TryGetValue(r.TestId, out var test)) continue;
-            var result = MakeResult(test, random, 0);
-            for (var attempt = 0; attempt < 30 && result.Status == TestStatus.Fail; attempt++) result = MakeResult(test, random, 0);
-            result.SortOrder = r.SortOrder;
-            results.Add(result);
+            var inputs = results.ToDictionary(r => r.TestId, r => MakeInputs(tests[r.TestId], random, 0), StringComparer.Ordinal);
+            FillResults(results, resolved, inputs, kept);
+            if (results.All(r => r.Status != TestStatus.Fail)) break;
         }
         if (results.Count == 0) return null;
         retest.Results = results;

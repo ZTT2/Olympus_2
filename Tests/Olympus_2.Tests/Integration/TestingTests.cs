@@ -566,7 +566,7 @@ public class TestingViewModelTests
     [AvaloniaFact]
     public void Demonstration_data_is_added_once_and_removed_cleanly()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         Assert.Contains("no site", DemoDataService.Add().Message, StringComparison.OrdinalIgnoreCase);
         TestingTestData.AddSite(DemoDataService.MainSite);
         TestingTestData.AddSite(DemoDataService.SecondSite);

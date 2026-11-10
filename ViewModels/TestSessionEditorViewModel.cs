@@ -11,6 +11,8 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 using Olympus_2.Services.Imaging;
 using ShadUI;
@@ -48,6 +50,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         _dialog = dialog;
         _existing = existing;
+        _stamp = existing;
         Site = site;
         Unit = unit;
         Protocol = protocol;
@@ -97,6 +100,210 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
     }
 
+    /// <summary>
+    /// Opens a test session on its resolved suite: results come from the formula engine, a changed reading re-evaluates
+    /// the test and its dependants in order. The session is a new one from <see cref="TestSessionFactory"/> (no id) or a
+    /// stored, stamped one; a test session from before suites (no stamp) keeps using the <see cref="TestProtocol"/> constructor.
+    /// </summary>
+    /// <param name="dialog">The dialog manager that shows this testing dialog.</param>
+    /// <param name="site">The site of the unit.</param>
+    /// <param name="unit">The unit under test.</param>
+    /// <param name="resolved">The resolved suite of the session's suite version and override layers.</param>
+    /// <param name="session">The test session to enter or view.</param>
+    /// <param name="readOnly">True to view it without editing.</param>
+    public TestSessionEditorViewModel(DialogManager dialog, Sites site, Units unit, ResolvedSuite resolved, TestSession session,
+        bool readOnly = false)
+    {
+        _dialog = dialog;
+        _existing = session.Id is null ? null : session;
+        _stamp = session;
+        _suite = resolved;
+        Site = site;
+        Unit = unit;
+        Protocol = ProtocolOf(resolved, session);
+        IsReadOnly = readOnly || GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user);
+        _retestOfSessionId = session.RetestOfSessionId;
+
+        _testDateText = session.TestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        _testType = _existing is null && IsRetest ? "Post-repair" : session.TestType;
+        _physicist = session.Physicist ?? GlobalConfig.currentUser?.DisplayName;
+        _sessionNotes = session.Notes;
+        StartNotice = session.StartNotice;
+
+        var tests = resolved.TestList;
+        _graph = SuiteDependencyGraph.Build(tests);
+        _previous = LoadPrevious(unit, session);
+        var previousResults = _previous?.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase)
+                              ?? new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
+        var stored = session.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase);
+        var carried = CarriedFor(session, resolved, out var carriedFrom);
+        _carried = carried;
+        _carriedFrom = carriedFrom;
+
+        var statuses = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in session.Results.Concat(carried)) statuses.TryAdd(row.TestId, row.Status);
+        bool IsNotPerformed(string id) => statuses.TryGetValue(id, out var status) && status == TestStatus.NotPerformed;
+
+        // A retest holds only some of the suite's tests; any other session holds them all.
+        var only = IsRetest ? stored.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase) : null;
+        string? previousSection = null;
+        var number = 0;
+        _loadingSuite = true;
+        foreach (var test in tests)
+        {
+            if (only is not null && !only.Contains(test.Id)) continue;
+            var definition = Protocol.Find(test.Id)!;
+            stored.Remove(test.Id, out var result);
+            previousResults.TryGetValue(test.Id, out var previous);
+            if (previous is not null && !Comparable(previous, test)) previous = null;
+
+            // A stored Not performed row whose test reads a Not performed test was propagated, not marked: it must clear when that test gets a result.
+            var marked = IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed);
+            var entry = new TestEntryViewModel(this, definition, number++, result,
+                isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase),
+                previous: previous, suiteTest: test, notPerformed: marked);
+            previousSection = definition.Section;
+            Tests.Add(entry);
+            _suiteEntries[test.Id] = entry;
+            Walkthrough.Add(new WalkthroughEntryViewModel(this, entry, unit));
+        }
+
+        _loadingSuite = false;
+        foreach (var row in carried)
+            if (resolved.Find(row.TestId) is { } found)
+            {
+                _suiteResults[found.Test.Id] = new SuiteTestResult(found.Test.Id, row.TestName,
+                    new TestEvaluation(row.ResultValue, row.Status ?? TestStatus.Incomplete, string.Empty), row.ResultValue, null, row.LimitMin, row.LimitMax, null);
+                CarriedResults.Add(new CarriedResultViewModel(row, carriedFrom));
+            }
+
+        foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
+
+        _archived.AddRange(stored.Values);
+        _sessionId = session.Id;
+        LoadInstruments(_existing);
+        UpdateSummary();
+        InitImages();
+
+        if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
+    }
+
+    // ------------------------------------------------------------------ the resolved suite
+
+    /// <summary>The session whose suite assignment stamp is kept when saving (null for a new test on a protocol).</summary>
+    private readonly TestSession? _stamp;
+
+    /// <summary>The resolved suite this dialog evaluates against; null on the protocol path.</summary>
+    private readonly ResolvedSuite? _suite;
+
+    private readonly SuiteDependencyGraph? _graph;
+    private readonly bool _loadingSuite;
+    private readonly List<TestResult> _carried = new();
+    private readonly DateTime? _carriedFrom;
+    private readonly Dictionary<string, TestEntryViewModel> _suiteEntries = new(StringComparer.Ordinal);
+
+    /// <summary>The latest result of each test by id, including the carried results of a retest: what formulas read.</summary>
+    private readonly Dictionary<string, SuiteTestResult> _suiteResults = new(StringComparer.Ordinal);
+
+    /// <summary>What Start from last changed (the suite version differs from the last test), or null.</summary>
+    public string? StartNotice { get; }
+
+    public bool HasStartNotice => !string.IsNullOrWhiteSpace(StartNotice);
+
+    /// <summary>The stored results of the original test that a retest's tests read: read-only.</summary>
+    public ObservableCollection<CarriedResultViewModel> CarriedResults { get; } = new();
+
+    public bool HasCarriedResults => CarriedResults.Count > 0;
+
+    /// <summary>Re-evaluates a test whose reading changed, then its transitive dependants in order, then the summary.</summary>
+    internal void ReevaluateFrom(TestEntryViewModel changed)
+    {
+        if (_graph is null || _loadingSuite || changed.SuiteTest is null) return;
+        foreach (var id in _graph.AffectedBy(changed.SuiteTest.Id)) EvaluateSuiteEntry(id);
+        UpdateSummary();
+    }
+
+    private void EvaluateSuiteEntry(string id)
+    {
+        if (_suite is null || !_suiteEntries.TryGetValue(id, out var entry) || entry.SuiteTest is null) return;
+        var result = SuiteTestEvaluator.Evaluate(entry.SuiteTest, entry.Values(), _suite.Constants, _suiteResults, entry.NotPerformed);
+        _suiteResults[id] = result;
+        entry.ApplySuiteResult(result);
+    }
+
+    /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
+    private static bool Comparable(TestResult earlier, SuiteTest test) =>
+        TestMethods.Is(earlier.Method, TestMethods.Checklist) == test.IsChecklist &&
+        string.Equals(string.IsNullOrWhiteSpace(earlier.ResultUnit) ? null : earlier.ResultUnit.Trim(),
+            string.IsNullOrWhiteSpace(test.ResultUnit) ? null : test.ResultUnit.Trim(), StringComparison.Ordinal);
+
+    /// <summary>
+    /// The carried results of a retest: those on the session when it was just created, or (they are not stored) read
+    /// again from the original test session when a draft retest is reopened.
+    /// </summary>
+    private static List<TestResult> CarriedFor(TestSession session, ResolvedSuite resolved, out DateTime? fromDate)
+    {
+        fromDate = session.CarriedFromDate;
+        if (session.CarriedResults.Count > 0 || session.Id is null || session.RetestOfSessionId is not { } originalId)
+            return session.CarriedResults;
+
+        TestSession? original;
+        try
+        {
+            original = TestManager.GetSession(originalId);
+        }
+        catch (SqliteException e)
+        {
+            Console.WriteLine($"[Olympus] Could not read the original test: {e.Message}");
+            return new List<TestResult>();
+        }
+
+        if (original is null) return new List<TestResult>();
+        fromDate = original.TestDate;
+        var graph = SuiteDependencyGraph.Build(resolved.TestList);
+        var held = session.Results.Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var read = session.Results.Where(r => resolved.Find(r.TestId) is not null)
+            .SelectMany(r => graph.DependsOn(resolved.Find(r.TestId)!.Test.Id))
+            .Where(id => !held.Contains(id))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return original.Results.Where(r => read.Contains(r.TestId)).ToList();
+    }
+
+    /// <summary>The resolved suite in the shape the dialog, walkthrough and report show; results come from the formula engine, not from this.</summary>
+    private static TestProtocol ProtocolOf(ResolvedSuite resolved, TestSession session) => new()
+    {
+        Name = session.ProtocolName ?? string.Empty,
+        Version = session.ProtocolVersion,
+        UnitType = session.UnitType,
+        Equipment = resolved.Equipment.ToList(),
+        GeneralNotes = resolved.GeneralNotes.ToList(),
+        Tests = resolved.TestList.Select(t => new TestDefinition
+        {
+            Id = t.Id,
+            Name = t.Name,
+            Section = t.Section,
+            Reference = t.Reference,
+            Method = t.IsChecklist ? TestMethods.Checklist : "formula",
+            ResultUnit = t.ResultUnit,
+            Decimals = t.Decimals,
+            Inputs = t.Inputs.Select(i => new TestInput { Id = i.Id, Label = i.Label, Unit = i.Unit, Nominal = i.Nominal }).ToList(),
+            Limits = LiteralLimits(t.Limits),
+            Criteria = t.Criteria,
+            Walkthrough = t.Walkthrough
+        }).ToList()
+    };
+
+    /// <summary>Limits that are plain numbers, so they can be shown before the test has a result. Formula limits appear once evaluated.</summary>
+    private static TestLimits? LiteralLimits(SuiteLimits? limits)
+    {
+        static double? Literal(string? text) =>
+            double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+        var min = Literal(limits?.Min);
+        var max = Literal(limits?.Max);
+        return min is null && max is null ? null : new TestLimits { Min = min, Max = max };
+    }
+
     public Sites Site { get; }
     public Units Unit { get; }
     public TestProtocol Protocol { get; }
@@ -116,7 +323,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>True when this test re-measures only the failed items of an earlier one.</summary>
     public bool IsRetest => _retestOfSessionId is not null;
 
-    public string RetestText => "Retest: only the items that failed are listed. Completing it links the result to the original test's follow-ups.";
+    public string RetestText => _suite is null
+        ? "Retest: only the items that failed are listed. Completing it links the result to the original test's follow-ups."
+        : "Retest: the items that failed and the tests that use their results are listed. Completing it links the result to the original test's follow-ups.";
 
     /// <summary>True when the stored test has been signed: changes are saved as an amendment with a reason.</summary>
     public bool IsSigned => _existing?.IsSigned == true;
@@ -170,6 +379,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         foreach (var entry in Tests)
         {
             if (!byId.TryGetValue(entry.Definition.Id, out var last)) continue;
+            if (entry.SuiteTest is not null && TestMethods.Is(last.Method, TestMethods.Checklist) != entry.IsChecklist) continue;
             filled += entry.FillFrom(last);
         }
 
@@ -262,14 +472,14 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// </summary>
     public TestInputViewModel? NextInput(TestInputViewModel current)
     {
-        var all = Tests.Where(t => !t.NotPerformed).SelectMany(t => t.Inputs).ToList();
+        var all = Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).ToList();
         var index = all.IndexOf(current);
         return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
     }
 
     /// <summary>The first reading still to enter (where the cursor starts), or null when every reading has a value.</summary>
     public TestInputViewModel? FirstEmptyInput() =>
-        Tests.Where(t => !t.NotPerformed).SelectMany(t => t.Inputs).FirstOrDefault(i => string.IsNullOrWhiteSpace(i.Value));
+        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).FirstOrDefault(i => string.IsNullOrWhiteSpace(i.Value));
 
     public string Subtitle =>
         $"{Site.Name} · {Unit.Modality} · {ExportService.UnitLabel(Unit)}" +
@@ -432,7 +642,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             Physicist = Physicist?.Trim(),
             Status = status,
             Notes = SessionNotes,
-            CreatedDate = _existing?.CreatedDate
+            CreatedDate = _existing?.CreatedDate,
+            SuiteVersionId = _stamp?.SuiteVersionId,
+            ReleaseId = _stamp?.ReleaseId,
+            OverrideMake = _stamp?.OverrideMake,
+            OverrideModel = _stamp?.OverrideModel,
+            AssignmentSource = _stamp?.AssignmentSource,
+            ReportTemplate = _stamp?.ReportTemplate,
+            CarriedResults = _carried,
+            CarriedFromDate = _carriedFrom
         };
         session.Results.AddRange(Tests.Select(t => t.ToResult()));
         session.Results.AddRange(_archived);
@@ -540,20 +758,50 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     }
 }
 
+/// <summary>A result a retest reads from the original test session: shown read-only, labelled with the date of that test.</summary>
+public sealed class CarriedResultViewModel
+{
+    public CarriedResultViewModel(TestResult result, DateTime? fromDate)
+    {
+        Name = result.TestName;
+        ResultText = $"{TestFormat.Number(result.ResultValue, result.Decimals)} {result.ResultUnit}".Trim();
+        Status = result.Status ?? TestStatus.Incomplete;
+        FromText = fromDate is { } date
+            ? $"from the {date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)} test"
+            : "from the original test";
+    }
+
+    /// <summary>The name of the test.</summary>
+    public string Name { get; }
+
+    /// <summary>The stored result with its unit.</summary>
+    public string ResultText { get; }
+
+    /// <summary>The stored result status.</summary>
+    public string Status { get; }
+
+    /// <summary>The label: "from the &lt;date&gt; test".</summary>
+    public string FromText { get; }
+
+    /// <summary>The whole line shown in the testing dialog.</summary>
+    public string Text => $"{Name}: {ResultText} ({Status}), {FromText}";
+}
+
 /// <summary>One test in the testing dialog: its inputs, live result and notes.</summary>
 public partial class TestEntryViewModel : ObservableObject
 {
     private readonly TestSessionEditorViewModel _owner;
 
     public TestEntryViewModel(TestSessionEditorViewModel owner, TestDefinition definition, int index, TestResult? stored,
-        bool isFirstInSection, TestResult? previous = null)
+        bool isFirstInSection, TestResult? previous = null, SuiteTest? suiteTest = null, bool? notPerformed = null)
     {
         _owner = owner;
+        SuiteTest = suiteTest;
         Definition = definition;
         Index = index;
         IsFirstInSection = isFirstInSection;
         _notes = stored?.Notes;
-        _notPerformed = stored?.Status == TestStatus.NotPerformed;
+        _notPerformed = notPerformed ?? (stored?.Status == TestStatus.NotPerformed);
         PreviousValue = previous?.ResultValue;
         PreviousStatus = previous?.Status;
 
@@ -561,7 +809,9 @@ public partial class TestEntryViewModel : ObservableObject
         var first = true;
         foreach (var input in definition.Inputs)
         {
-            Inputs.Add(new TestInputViewModel(this, definition, input, values, first));
+            // A suite test has a target wherever an input has a nominal value; a protocol's method decides for the whole test.
+            Inputs.Add(new TestInputViewModel(this, definition, input, values, first,
+                suiteTest is null ? null : !suiteTest.IsChecklist && input.Nominal is not null));
             first = false;
         }
 
@@ -597,6 +847,9 @@ public partial class TestEntryViewModel : ObservableObject
         {
             if (!string.IsNullOrWhiteSpace(input.Value)) continue;
             if (!earlier.Inputs.TryGetValue(input.Input.Id, out var value) || string.IsNullOrWhiteSpace(value)) continue;
+            if (SuiteTest is not null && input.HasTarget &&
+                earlier.Inputs.TryGetValue(TestEvaluator.TargetKey(input.Input.Id), out var target) && !string.IsNullOrWhiteSpace(target))
+                input.Target = target;
             input.Value = value;
             filled++;
         }
@@ -614,9 +867,45 @@ public partial class TestEntryViewModel : ObservableObject
     public string? Criteria => Definition.Criteria;
     public string? Reference => Definition.Reference;
     public bool HasReference => !string.IsNullOrWhiteSpace(Definition.Reference);
-    public string LimitText => Definition.LimitText;
+
+    /// <summary>The limits in words: evaluated ones for a suite test that has them, else the definition's.</summary>
+    public string LimitText
+    {
+        get
+        {
+            if (SuiteResult is { } result && (result.LimitMin is not null || result.LimitMax is not null))
+                return TestFormat.Limits(result.LimitMin, result.LimitMax, Definition.Decimals, Definition.ResultUnit, IsChecklist);
+            if (!string.IsNullOrWhiteSpace(SuiteTest?.Limits?.Pass) && !string.IsNullOrWhiteSpace(Criteria)) return Criteria;
+            return Definition.LimitText;
+        }
+    }
+
+    /// <summary>The suite test behind this entry; null on the protocol path.</summary>
+    public SuiteTest? SuiteTest { get; }
+
+    /// <summary>The latest result from the formula engine; null on the protocol path.</summary>
+    public SuiteTestResult? SuiteResult { get; private set; }
+
+    /// <summary>True when the test is Not performed only because a test it needs was not performed. It clears when that test gets a result.</summary>
+    public bool IsPropagatedNotPerformed => SuiteResult?.PropagatedFrom is not null;
+
+    /// <summary>Why the test is Not performed when it was propagated (the E307 message), or empty.</summary>
+    public string NotPerformedReason => IsPropagatedNotPerformed ? Evaluation.Detail : string.Empty;
+
+    /// <summary>Takes the formula engine's result for this test.</summary>
+    internal void ApplySuiteResult(SuiteTestResult result)
+    {
+        SuiteResult = result;
+        Evaluation = result.Evaluation;
+        OnPropertyChanged(nameof(LimitText));
+        OnPropertyChanged(nameof(IsPropagatedNotPerformed));
+        OnPropertyChanged(nameof(NotPerformedReason));
+        OnPropertyChanged(nameof(Detail));
+        OnPropertyChanged(nameof(HasDetail));
+    }
+
     public bool IsChecklist => Definition.IsChecklist;
-    public bool HasTargets => Definition.HasTargets;
+    public bool HasTargets => SuiteTest is null ? Definition.HasTargets : Inputs.Any(i => i.HasTarget);
     public bool CanEdit => _owner.CanEdit;
     public bool IsReadOnly => _owner.IsReadOnly;
 
@@ -641,16 +930,22 @@ public partial class TestEntryViewModel : ObservableObject
         ? $"{Definition.FormatResult(v)} {Definition.ResultUnit}".Trim()
         : IsChecklist ? Evaluation.Detail : "—";
 
-    public string Detail => IsChecklist ? string.Empty : Evaluation.Detail;
+    public string Detail => IsChecklist || IsPropagatedNotPerformed ? string.Empty : Evaluation.Detail;
     public bool HasDetail => Detail.Length > 0;
 
     internal void Evaluate()
     {
+        if (SuiteTest is not null)
+        {
+            _owner.ReevaluateFrom(this);
+            return;
+        }
+
         Evaluation = TestEvaluator.Evaluate(Definition, Values(), NotPerformed);
         _owner.UpdateSummary();
     }
 
-    private Dictionary<string, string?> Values()
+    internal Dictionary<string, string?> Values()
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var input in Inputs) input.WriteTo(values);
@@ -662,6 +957,23 @@ public partial class TestEntryViewModel : ObservableObject
 
     public TestResult ToResult()
     {
+        if (SuiteResult is { } suiteResult)
+            return new TestResult
+            {
+                TestId = Definition.Id,
+                TestName = Definition.Name,
+                Section = Definition.Section,
+                Method = Definition.Method,
+                ResultValue = suiteResult.StoredValue,
+                ResultUnit = Definition.ResultUnit,
+                Decimals = Definition.Decimals,
+                Status = suiteResult.Evaluation.Status,
+                LimitMin = suiteResult.LimitMin,
+                LimitMax = suiteResult.LimitMax,
+                Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+                Inputs = Values()
+            };
+
         var evaluation = TestEvaluator.Evaluate(Definition, Values(), NotPerformed);
         return new TestResult
         {
@@ -687,13 +999,13 @@ public partial class TestInputViewModel : ObservableObject
     private readonly TestEntryViewModel _entry;
 
     public TestInputViewModel(TestEntryViewModel entry, TestDefinition test, TestInput input,
-        IReadOnlyDictionary<string, string?> stored, bool isFirst = false)
+        IReadOnlyDictionary<string, string?> stored, bool isFirst = false, bool? hasTarget = null)
     {
         _entry = entry;
         IsFirst = isFirst;
         Input = input;
         IsChecklist = test.IsChecklist;
-        HasTarget = test.HasTargets;
+        HasTarget = hasTarget ?? test.HasTargets;
         _value = stored.TryGetValue(input.Id, out var v) ? v : null;
         _target = stored.TryGetValue(TestEvaluator.TargetKey(input.Id), out var t) && !string.IsNullOrWhiteSpace(t)
             ? t

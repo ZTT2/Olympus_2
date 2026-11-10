@@ -10,8 +10,11 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
+using TestResult = Olympus_2.Models.Testing.TestResult;
 
 namespace Olympus_2.Services;
 
@@ -22,8 +25,8 @@ public sealed record DemoDataResult(int Units, int Sessions, int ReferenceModels
 /// <summary>
 /// Adds (and removes) made-up equipment and test history for demonstrations: reference models across
 /// the modalities, units at the "Prov Test" site (plus a few at "Providence Imaging Center" so models
-/// have a fleet to compare with), and several years of completed tests generated from each protocol's
-/// sample settings. Everything it creates is marked so it can be removed again: units have serial
+/// have a fleet to compare with), and several years of completed tests generated from each test suite's
+/// sample settings (resolved through the practice default release). Everything it creates is marked so it can be removed again: units have serial
 /// numbers starting "DEMO-", and reference models it created carry a note. The records of the newer features
 /// (test equipment, signatures, follow-ups, QC, dosimetry, contacts, calendar tasks and shielding) are added by the
 /// other parts of this class (DemoDataService.Records.cs, DemoDataService.Shielding.cs).
@@ -320,12 +323,13 @@ public static partial class DemoDataService
     private static int AddHistory(Units unit, double quality, Random random, DateTime today,
         IReadOnlyDictionary<string, TestInstrument> instruments)
     {
-        var protocol = TestProtocolService.For(unit.Modality);
-        if (protocol is null || unit.id is not { } unitId) return 0;
+        var assignment = new ReleaseManager().ResolveFor((int?)null, unit).Assignment;
+        if (assignment?.Resolved is not { } resolved || unit.id is not { } unitId) return 0;
+        var unitType = Modalities.Normalize(unit.Modality) ?? unit.Modality ?? "";
 
         var installYear = today.Year - random.Next(2, 6);
         // Each unit sits a little off the model's typical values, so units differ from one another.
-        var unitBias = protocol.Tests.ToDictionary(t => t.Id, _ => Gaussian(random) * 0.5 + quality * 0.9);
+        var unitBias = resolved.TestList.ToDictionary(t => t.Id, _ => Gaussian(random) * 0.5 + quality * 0.9);
         var count = 0;
         for (var year = installYear; year <= today.Year; year++)
         {
@@ -336,21 +340,15 @@ public static partial class DemoDataService
             var skip = year == today.Year && (OverdueUnits.Contains(serial) || string.Equals(serial, DueSoonUnit, StringComparison.OrdinalIgnoreCase));
             if (year == today.Year - 1 && string.Equals(serial, DueSoonUnit, StringComparison.OrdinalIgnoreCase))
                 date = today.AddYears(-1).AddDays(18);
-            var session = new TestSession
-            {
-                UnitId = unitId,
-                UnitType = protocol.UnitType,
-                ProtocolName = protocol.Name,
-                ProtocolVersion = protocol.Version,
-                TestDate = date,
-                TestType = year == installYear ? "Acceptance test" : "Annual survey",
-                Physicist = DemoPhysicist,
-                Status = TestSession.Complete,
-                Notes = year == installYear ? "Acceptance testing at installation (demonstration data)." : null
-            };
+            var session = TestSessionFactory.NewFromSuite(unitId, unitType, year == installYear ? "Acceptance test" : "Annual survey",
+                date, DemoPhysicist, assignment);
+            session.Status = TestSession.Complete;
+            session.Notes = year == installYear ? "Acceptance testing at installation (demonstration data)." : null;
             var age = year - installYear;
-            foreach (var test in protocol.Tests)
-                session.Results.Add(MakeResult(test, random, unitBias[test.Id] + age * 0.08 * Math.Sign(quality == 0 ? 1 : quality)));
+            var inputs = resolved.TestList.ToDictionary(
+                t => t.Id, t => MakeInputs(t, random, unitBias[t.Id] + age * 0.08 * Math.Sign(quality == 0 ? 1 : quality)),
+                StringComparer.Ordinal);
+            FillResults(session.Results, resolved, inputs, null);
             if (skip) continue;   // after the readings, so the random sequence (and every other unit's history) is unchanged
             session.Instruments = InstrumentsFor(unit.Modality ?? "", date, today, instruments);
             TestManager.SaveSession(session);
@@ -360,10 +358,37 @@ public static partial class DemoDataService
         return count;
     }
 
-    private static TestResult MakeResult(TestDefinition test, Random random, double offset)
+    /// <summary>
+    /// Evaluates the readings of every test of the resolved suite through <see cref="SuiteTestEvaluator"/> (in dependency order, so a
+    /// cross-test result sees its tests) and writes the readings, result, result status and limits onto the matching
+    /// <paramref name="results"/>. <paramref name="otherInputs"/> holds the readings of tests that are not in
+    /// <paramref name="inputs"/> but are needed to evaluate those that are (a retest's carried results).
+    /// </summary>
+    private static void FillResults(IEnumerable<TestResult> results, ResolvedSuite resolved,
+        IReadOnlyDictionary<string, Dictionary<string, string?>> inputs, IReadOnlyDictionary<string, Dictionary<string, string?>>? otherInputs)
+    {
+        var values = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal);
+        if (otherInputs is not null) foreach (var (id, v) in otherInputs) values[id] = v;
+        foreach (var (id, v) in inputs) values[id] = v;
+        var evaluated = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, resolved.Constants, values)
+            .ToDictionary(e => e.TestId, StringComparer.Ordinal);
+        foreach (var result in results)
+        {
+            if (!evaluated.TryGetValue(result.TestId, out var e) || !inputs.TryGetValue(result.TestId, out var readings)) continue;
+            result.Inputs = readings;
+            result.ResultValue = e.StoredValue;
+            result.Status = e.Evaluation.Status;
+            result.LimitMin = e.LimitMin;
+            result.LimitMax = e.LimitMax;
+            result.Notes = e.Evaluation.Status == TestStatus.Fail ? "Out of tolerance: service called (demonstration data)." : null;
+        }
+    }
+
+    /// <summary>The made-up readings of one suite test, from its <c>sample</c> parameters and <c>sample.style</c>.</summary>
+    private static Dictionary<string, string?> MakeInputs(SuiteTest test, Random random, double offset)
     {
         var inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        var sample = test.Sample ?? new TestSample();
+        var sample = test.Sample ?? new SuiteSample();
         foreach (var input in test.Inputs)
         {
             if (test.IsChecklist)
@@ -375,9 +400,9 @@ public static partial class DemoDataService
             var nominal = input.Nominal ?? 1;
             var z = Gaussian(random);
             double value;
-            if (TestMethods.Is(test.Method, TestMethods.Linearity))
+            if (string.Equals(sample.Style, SuiteSample.LinearityStyle, StringComparison.OrdinalIgnoreCase))
                 value = nominal * sample.Scale * (1 + z * sample.Spread + offset * sample.Spread * 0.5);
-            else if (TestMethods.Is(test.Method, TestMethods.Cov))
+            else if (string.Equals(sample.Style, SuiteSample.RepeatStyle, StringComparison.OrdinalIgnoreCase))
                 value = nominal * (1 + z * sample.Spread * (1 + Math.Max(0, offset) * 0.6));
             else if (sample.Absolute || nominal == 0)
                 value = nominal + sample.Bias + (z + offset) * sample.Spread;
@@ -386,16 +411,7 @@ public static partial class DemoDataService
             inputs[input.Id] = Round(value).ToString(CultureInfo.InvariantCulture);
         }
 
-        var evaluation = TestEvaluator.Evaluate(test, inputs);
-        return new TestResult
-        {
-            TestId = test.Id, TestName = test.Name, Section = test.Section, Method = test.Method,
-            ResultValue = evaluation.Value is { } v ? Math.Round(v, Math.Clamp(test.Decimals + 2, 0, 8)) : null,
-            ResultUnit = test.ResultUnit, Decimals = test.Decimals, Status = evaluation.Status,
-            LimitMin = test.Limits?.Min, LimitMax = test.Limits?.Max,
-            Notes = evaluation.Status == TestStatus.Fail ? "Out of tolerance: service called (demonstration data)." : null,
-            Inputs = inputs
-        };
+        return inputs;
     }
 
     /// <summary>Four significant figures, like a meter display.</summary>
