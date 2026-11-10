@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using Avalonia.Platform;
+using Olympus_2.Models.Imaging;
 
 namespace Olympus_2.Services.Imaging;
 
@@ -36,6 +37,19 @@ public static class LutFiles
         using var stream = Open(name);
         using var reader = new StreamReader(stream);
         return Parse(name, reader.ReadToEnd());
+    }
+
+    /// <summary>Runs at assembly load, so <see cref="ColourLuts.All"/> can load the standard palettes from the packaged files.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register()
+    {
+        ColourLuts.StandardPalettes = () => new[]
+        {
+            new ColourLut("Hot Iron", Load("HotIron")),
+            new ColourLut("PET", Load("Pet")),
+            new ColourLut("Hot Metal Blue", Load("HotMetalBlue")),
+            new ColourLut("PET 20 Step", Load("Pet20Step")),
+        };
     }
 
     internal static uint[] Parse(string name, string text)

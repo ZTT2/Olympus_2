@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Olympus_2.Models.Imaging;
 
 namespace Olympus_2.Tests.Imaging;
@@ -26,11 +27,11 @@ public class ColourLutTests
         Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void The_built_in_colour_luts_are_in_the_documented_order_with_grey_first()
     {
         Assert.Equal(
-            new[] { "Grey", "Inverted Grey", "Hot Iron", "Rainbow", "Jet", "Cool", "Bone" },
+            new[] { "Grey", "Inverted Grey", "Hot Iron", "PET", "Hot Metal Blue", "PET 20 Step", "Rainbow", "Jet", "Cool", "Bone" },
             ColourLuts.All.Select(lut => lut.Name).ToArray());
         Assert.Same(ColourLuts.All[0], ColourLuts.Grey);
     }
@@ -78,16 +79,57 @@ public class ColourLutTests
         Assert.Equal(Rgb(0, 0, 0), lut[255]);       // i=255: 0
     }
 
-    // Hot Iron: r = min(255, 3i), g = clamp(3i - 255, 0, 255), b = clamp(3i - 510, 0, 255).
-    [Fact]
-    public void Hot_iron_end_points_and_quarter_points()
+    // Hot Iron is the DICOM standard palette (PS3.6 Annex B, Table B.1.1.2-2), loaded from Assets/Luts/HotIron.lut.
+    [AvaloniaFact]
+    public void Hot_iron_is_the_dicom_standard_palette()
     {
         var lut = ColourLuts.ByName("Hot Iron").Argb;
-        Assert.Equal(Rgb(0, 0, 0), lut[0]);         // i=0: r=0, g=-255->0, b=-510->0
-        Assert.Equal(Rgb(192, 0, 0), lut[64]);      // i=64: r=192, g=192-255<0->0, b=0
-        Assert.Equal(Rgb(255, 129, 0), lut[128]);   // i=128: r=255, g=384-255=129, b=384-510<0->0
-        Assert.Equal(Rgb(255, 255, 66), lut[192]);  // i=192: r=255, g=576-255=321->255, b=576-510=66
-        Assert.Equal(Rgb(255, 255, 255), lut[255]); // i=255: r=255, g=765-255=510->255, b=765-510=255
+        Assert.Equal(Rgb(0, 0, 0), lut[0]);         // first entry: black
+        Assert.Equal(Rgb(2, 0, 0), lut[1]);         // second entry from the standard table
+        Assert.Equal(Rgb(255, 255, 255), lut[255]); // last entry: white
+    }
+
+    // PET is the DICOM standard palette (PS3.6 Annex B, B.1.2.2), loaded from Assets/Luts/Pet.lut.
+    [AvaloniaFact]
+    public void Pet_is_the_dicom_standard_palette()
+    {
+        var lut = ColourLuts.ByName("PET").Argb;
+        Assert.Equal(Rgb(0, 0, 0), lut[0]);         // first entry: black
+        Assert.Equal(Rgb(0, 2, 1), lut[1]);         // second entry from the standard table
+        Assert.Equal(Rgb(255, 255, 255), lut[255]); // last entry: white
+    }
+
+    [AvaloniaFact]
+    public void The_standard_palettes_are_in_All_with_256_opaque_entries()
+    {
+        foreach (var name in new[] { "Hot Iron", "PET", "Hot Metal Blue", "PET 20 Step" })
+        {
+            var lut = ColourLuts.All.Single(candidate => candidate.Name == name);
+            Assert.Equal(256, lut.Argb.Length);
+            Assert.DoesNotContain(lut.Argb, entry => (entry >> 24) != 0xFFu);
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_standard_palettes_are_still_in_All_after_an_earlier_fallback_access()
+    {
+        var saved = ColourLuts.StandardPalettes;
+        try
+        {
+            ColourLuts.ResetAllCache();
+            ColourLuts.StandardPalettes = () => throw new InvalidOperationException("forced failure");
+            var fallback = ColourLuts.All;
+            Assert.Contains(fallback, lut => lut.Name == "Hot Iron");
+            Assert.DoesNotContain(fallback, lut => lut.Name == "PET");
+        }
+        finally
+        {
+            ColourLuts.StandardPalettes = saved;
+        }
+
+        var all = ColourLuts.All;
+        Assert.Contains(all, lut => lut.Name == "PET");
+        Assert.Equal(10, all.Count);
     }
 
     // Rainbow: segment = i / 64, t = (i mod 64) * 255 / 63.

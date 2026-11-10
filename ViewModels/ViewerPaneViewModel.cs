@@ -35,6 +35,9 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     [ObservableProperty] private ImageFrame? _frame;
     [ObservableProperty] private WindowLevel _window = new(40, 400);
     [ObservableProperty] private bool _invert;
+
+    /// <summary>The colour LUT applied after window/level (the pane's Invert applies before it). Grey until changed; reset to Grey when a series is shown.</summary>
+    [ObservableProperty] private ColourLut _lut = ColourLuts.Grey;
     [ObservableProperty] private double _zoom = 1;
     [ObservableProperty] private double _panX;
     [ObservableProperty] private double _panY;
@@ -207,7 +210,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
             return h.FrameCount > 1 ? null : ImageGeometry.SlicePosition(h.Image?.Position, h.Image?.Orientation);
         }).ToArray();
         Series = series;
-        Zoom = 1; PanX = 0; PanY = 0; Invert = false;
+        Zoom = 1; PanX = 0; PanY = 0; Invert = false; Lut = ColourLuts.Grey;
         Frame = null;
         FrameIndex = -1;
         FrameError = null;
@@ -340,7 +343,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     /// <summary>Fit to window, no pan, the default window and no inversion.</summary>
     public void ResetView()
     {
-        Zoom = 1; PanX = 0; PanY = 0; Invert = false;
+        Zoom = 1; PanX = 0; PanY = 0; Invert = false; Lut = ColourLuts.Grey;
         if (Frame is not null) Window = WindowLevel.Default(Frame);
         ViewChanged?.Invoke(this, ViewChangeKind.Zoom);
     }

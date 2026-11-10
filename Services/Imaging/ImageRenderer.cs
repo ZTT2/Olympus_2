@@ -16,8 +16,12 @@ public static class ImageRenderer
     public static readonly SKColor OverlayColour = new(OverlayColors.Measurement);
     public static readonly SKColor HighlightColour = new(OverlayColors.Selection);
 
-    /// <summary>Premultiplied BGRA, 4 bytes per pixel. Colour frames ignore the window.</summary>
-    public static byte[] ToBgra(ImageFrame f, WindowLevel wl, bool invert)
+    /// <summary>
+    /// Premultiplied BGRA, 4 bytes per pixel. Colour frames ignore the window and the LUT. The LUT, if given and not Grey,
+    /// is applied after window and inversion: each grey value 0–255 takes the LUT entry's colour instead of grey.
+    /// A null or Grey LUT gives the same bytes as no LUT.
+    /// </summary>
+    public static byte[] ToBgra(ImageFrame f, WindowLevel wl, bool invert, ColourLut? lut = null)
     {
         var n = f.Width * f.Height;
         var bytes = new byte[n * 4];
@@ -35,25 +39,35 @@ public static class ImageRenderer
             return bytes;
         }
         var values = f.Values;
+        var palette = lut is null || IsGreyLut(lut) ? null : lut.Argb;
         // Integer frames (most CT and MR) map through a 64 k table: one window function per grey value, not per pixel.
-        byte[]? lut = null;
+        byte[]? greyTable = null;
         if (f.IsIntegerValued)
         {
-            lut = new byte[65536];
-            for (var v = 0; v < lut.Length; v++)
+            greyTable = new byte[65536];
+            for (var v = 0; v < greyTable.Length; v++)
             {
                 var g = wl.Map(v + short.MinValue);
-                lut[v] = flip ? (byte)(255 - g) : g;
+                greyTable[v] = flip ? (byte)(255 - g) : g;
             }
         }
         for (var i = 0; i < n; i++)
         {
             byte g;
-            if (lut is not null) g = lut[(int)values[i] - short.MinValue];
+            if (greyTable is not null) g = greyTable[(int)values[i] - short.MinValue];
             else
             {
                 g = wl.Map(values[i]);
                 if (flip) g = (byte)(255 - g);
+            }
+            if (palette is not null)
+            {
+                var c = palette[g];
+                bytes[i * 4] = (byte)(c & 0xFF);
+                bytes[i * 4 + 1] = (byte)((c >> 8) & 0xFF);
+                bytes[i * 4 + 2] = (byte)((c >> 16) & 0xFF);
+                bytes[i * 4 + 3] = 0xFF;
+                continue;
             }
             bytes[i * 4] = g;
             bytes[i * 4 + 1] = g;
@@ -63,16 +77,21 @@ public static class ImageRenderer
         return bytes;
     }
 
+    /// <summary>True for the Grey LUT (by reference or by name), which leaves the grey output unchanged.</summary>
+    private static bool IsGreyLut(ColourLut lut) =>
+        ReferenceEquals(lut, ColourLuts.Grey) || string.Equals(lut.Name, ColourLuts.Grey.Name, StringComparison.Ordinal);
+
     /// <summary>
     /// The frame at <paramref name="scale"/>× with annotations and image text (corner text, measurement labels, orientation
     /// letters, scale bar), as PNG bytes. The image text is the plan of <see cref="ImageTextLayout.Arrange"/>, as on screen.
+    /// The optional <paramref name="lut"/> colours the image as in <see cref="ToBgra"/>.
     /// </summary>
     public static byte[] RenderPng(ImageFrame f, WindowLevel wl, bool invert, IReadOnlyList<Annotation> annotations,
-        ImageTextContent content, int scale = 1)
+        ImageTextContent content, int scale = 1, ColourLut? lut = null)
     {
         scale = Math.Max(1, scale);
         using var source = new SKBitmap(new SKImageInfo(f.Width, f.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
-        var bgra = ToBgra(f, wl, invert);
+        var bgra = ToBgra(f, wl, invert, lut);
         Marshal.Copy(bgra, 0, source.GetPixels(), bgra.Length);
         using var sourceImage = SKImage.FromBitmap(source);
 

@@ -31,21 +31,54 @@ public sealed record ColourLut
 
 /// <summary>
 /// The built-in colour LUTs, in display order. Every formula is an integer formula over the index i (0–255),
-/// with each channel clamped to 0–255. Hot Iron is the one to replace with the DICOM standard palette.
+/// with each channel clamped to 0–255. Hot Iron, PET, Hot Metal Blue and PET 20 Step are the DICOM standard
+/// palettes, supplied at runtime through <see cref="StandardPalettes"/>; the formula Hot Iron is only the fallback.
 /// </summary>
 public static class ColourLuts
 {
+    private static readonly string[] StandardNames = { "Hot Iron", "PET", "Hot Metal Blue", "PET 20 Step" };
+
     private static readonly ColourLut GreyLut = Build("Grey", GreyRgb);
     private static readonly ColourLut InvertedGreyLut = Build("Inverted Grey", InvertedGreyRgb);
-    private static readonly ColourLut HotIronLut = Build("Hot Iron", HotIronRgb);
+    private static readonly ColourLut HotIronFormulaLut = Build("Hot Iron", HotIronRgb);
     private static readonly ColourLut RainbowLut = Build("Rainbow", RainbowRgb);
     private static readonly ColourLut JetLut = Build("Jet", JetRgb);
     private static readonly ColourLut CoolLut = Build("Cool", CoolRgb);
     private static readonly ColourLut BoneLut = Build("Bone", BoneRgb);
 
-    /// <summary>Every built-in LUT, Grey first.</summary>
-    public static IReadOnlyList<ColourLut> All { get; } =
-        new[] { GreyLut, InvertedGreyLut, HotIronLut, RainbowLut, JetLut, CoolLut, BoneLut };
+    private static readonly object AllGate = new();
+    private static IReadOnlyList<ColourLut>? allCache;
+
+    /// <summary>
+    /// Supplies the DICOM standard palettes in the order Hot Iron, PET, Hot Metal Blue, PET 20 Step.
+    /// Set by the Avalonia-side loader at assembly load.
+    /// </summary>
+    internal static Func<IReadOnlyList<ColourLut>>? StandardPalettes { get; set; }
+
+    /// <summary>
+    /// Every built-in LUT, Grey first. The list is cached only once the standard palettes have loaded;
+    /// if they fail, this access returns the formula fallback and the next access tries again.
+    /// </summary>
+    public static IReadOnlyList<ColourLut> All
+    {
+        get
+        {
+            lock (AllGate)
+            {
+                if (allCache is not null) return allCache;
+                var standard = TryLoadStandardPalettes();
+                var list = BuildList(standard);
+                if (standard is not null) allCache = list;
+                return list;
+            }
+        }
+    }
+
+    /// <summary>Forgets the cached list so the next access tries the standard palettes again. For tests.</summary>
+    internal static void ResetAllCache()
+    {
+        lock (AllGate) allCache = null;
+    }
 
     /// <summary>The default LUT.</summary>
     public static ColourLut Grey => GreyLut;
@@ -57,6 +90,42 @@ public static class ColourLuts
             foreach (var lut in All)
                 if (string.Equals(lut.Name, name, StringComparison.OrdinalIgnoreCase)) return lut;
         return GreyLut;
+    }
+
+    private static IReadOnlyList<ColourLut> BuildList(IReadOnlyList<ColourLut>? standard)
+    {
+        var list = new List<ColourLut> { GreyLut, InvertedGreyLut };
+        if (standard is null)
+            list.Add(HotIronFormulaLut);
+        else
+            list.AddRange(standard);
+        list.Add(RainbowLut);
+        list.Add(JetLut);
+        list.Add(CoolLut);
+        list.Add(BoneLut);
+        return list.AsReadOnly();
+    }
+
+    /// <summary>
+    /// The standard palettes, or null when no provider is set, it throws, or it does not return exactly
+    /// the four expected names in order.
+    /// </summary>
+    private static IReadOnlyList<ColourLut>? TryLoadStandardPalettes()
+    {
+        try
+        {
+            var provider = StandardPalettes;
+            if (provider is null) return null;
+            var palettes = provider();
+            if (palettes is null || palettes.Count != StandardNames.Length) return null;
+            for (var i = 0; i < StandardNames.Length; i++)
+                if (palettes[i] is null || palettes[i].Name != StandardNames[i]) return null;
+            return palettes;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private static ColourLut Build(string name, Func<int, (int R, int G, int B)> formula)
@@ -79,9 +148,9 @@ public static class ColourLuts
     private static (int R, int G, int B) InvertedGreyRgb(int i) => (255 - i, 255 - i, 255 - i);
 
     /// <summary>
-    /// Hot Iron (placeholder formula, black to red to yellow to white):
+    /// Hot Iron formula (black to red to yellow to white), used only when the DICOM standard palettes cannot be loaded:
     /// r = min(255, 3i) rises over the first third, g = clamp(3i - 255) over the middle third,
-    /// b = clamp(3i - 510) over the last third. Replace this method with the DICOM standard palette.
+    /// b = clamp(3i - 510) over the last third.
     /// </summary>
     private static (int R, int G, int B) HotIronRgb(int i) =>
         (Math.Min(255, 3 * i), Math.Clamp(3 * i - 255, 0, 255), Math.Clamp(3 * i - 510, 0, 255));
