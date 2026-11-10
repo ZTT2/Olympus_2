@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
@@ -63,6 +64,19 @@ internal static class TestingTestData
         Assert.True(EquipmentManager.AddUnit(unit));
         return unit;
     }
+
+    /// <summary>The suite assignment and resolved suite a unit is tested with today (no signed-in user, so the practice default release).</summary>
+    public static (SuiteAssignment Assignment, ResolvedSuite Resolved) Resolve(Units unit)
+    {
+        var assignment = new ReleaseManager().ResolveFor((int?)null, unit).Assignment;
+        Assert.NotNull(assignment);
+        Assert.NotNull(assignment!.Resolved);
+        return (assignment, assignment.Resolved!);
+    }
+
+    /// <summary>A new, empty draft test session for the unit on its assignment (the New Test path); nothing is saved.</summary>
+    public static TestSession NewSession(Units unit, SuiteAssignment assignment) =>
+        TestSessionFactory.NewFromSuite(unit.id!.Value, unit.Modality!, "Annual survey", new DateTime(2026, 4, 2), "Tester", assignment);
 
     public static int AddSite(string name)
     {
@@ -396,14 +410,14 @@ public class TestingViewModelTests
     [AvaloniaFact]
     public void The_test_dialog_works_out_results_as_readings_are_entered_and_saves_them()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         TestEnvironment.UseInvariantNumbers();
         var (site, unit) = db.AddSiteAndUnit();
-        var protocol = TestProtocolService.For(unit.Modality)!;
+        var (assignment, resolved) = TestingTestData.Resolve(unit);
         var dialog = new DialogManager();
-        var editor = new TestSessionEditorViewModel(dialog, site, unit, protocol);
-        Assert.Equal(protocol.Tests.Count, editor.Tests.Count);
-        Assert.Equal(protocol.Tests.Count, editor.IncompleteCount);
+        var editor = new TestSessionEditorViewModel(dialog, site, unit, resolved, TestingTestData.NewSession(unit, assignment));
+        Assert.Equal(resolved.TestList.Count, editor.Tests.Count);
+        Assert.Equal(resolved.TestList.Count, editor.IncompleteCount);
         Assert.True(editor.Tests[0].IsFirstInSection);
 
         var hvl = editor.Tests.Single(t => t.Definition.Id == "hvl");
@@ -448,28 +462,30 @@ public class TestingViewModelTests
         Assert.DoesNotContain(saved.Results.Single(r => r.TestId == "kvpAccuracy").Inputs.Keys, k => k.EndsWith(":target"));
 
         // Reopened, the readings are back.
-        var reopened = new TestSessionEditorViewModel(dialog, site, unit, protocol, saved);
+        var stamped = new ReleaseManager().AssignmentFor(saved)!;
+        var reopened = new TestSessionEditorViewModel(dialog, site, unit, stamped.Resolved!, saved);
         Assert.Equal("3.3", reopened.Tests.Single(t => t.Definition.Id == "hvl").Inputs[0].Value);
         Assert.True(reopened.Tests.Single(t => t.Definition.Id == "timerAccuracy").NotPerformed);
         Assert.False(reopened.IsNew);
 
-        var pdf = TestReportService.GeneratePdf(new TestReportData(site, unit, reopened.BuildSession(TestSession.Complete), protocol));
+        var pdf = TestReportService.GeneratePdf(new TestReportData(site, unit, reopened.BuildSession(TestSession.Complete), reopened.Protocol));
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
     }
 
     [AvaloniaFact]
     public void Walkthrough_notes_for_the_units_make_are_picked_out()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();                       // Siemens
-        var protocol = TestProtocolService.For(unit.Modality)!;
-        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, protocol);
+        var (assignment, resolved) = TestingTestData.Resolve(unit);
+        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestingTestData.NewSession(unit, assignment));
         var kvp = editor.Walkthrough.Single(w => w.Test.Definition.Id == "kvpAccuracy");
         Assert.Empty(kvp.UnitNotes);                                  // the Siemens note is for the Ysio Max only
         Assert.NotEmpty(kvp.OtherNotes);
 
         unit.Model = "Ysio Max";
-        editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, protocol);
+        (assignment, resolved) = TestingTestData.Resolve(unit);
+        editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestingTestData.NewSession(unit, assignment));
         Assert.Single(editor.Walkthrough.Single(w => w.Test.Definition.Id == "kvpAccuracy").UnitNotes);
         Assert.StartsWith("1. ", editor.Walkthrough[0].Steps[0]);
     }
@@ -477,10 +493,11 @@ public class TestingViewModelTests
     [AvaloniaFact]
     public void Clients_get_a_read_only_dialog()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();
-        var protocol = TestProtocolService.For(unit.Modality)!;
-        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, protocol, readOnly: true);
+        var (assignment, resolved) = TestingTestData.Resolve(unit);
+        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestingTestData.NewSession(unit, assignment),
+            readOnly: true);
         Assert.True(editor.IsReadOnly);
         editor.CompleteCommand.Execute(null);
         Assert.Null(editor.Result);
@@ -490,8 +507,8 @@ public class TestingViewModelTests
     [AvaloniaFact]
     public void Unit_tabs_show_sessions_performance_and_the_comparison_with_its_model()
     {
-        using var db = TestDatabase.Create();
-        var siteA = TestingTestData.AddSite("Site A");
+        using var db = TestDatabase.Create(includeSuites: true);
+        var siteA =TestingTestData.AddSite("Site A");
         var siteB = TestingTestData.AddSite("Site B");
         var model = TestingTestData.AddReferenceModel(ModalityGroup.CT, Modalities.CT, "GE", "Revolution");
         var unit = TestingTestData.AddUnit(siteA, Modalities.CT, "GE", "Revolution", "CT-A", model);
@@ -566,7 +583,7 @@ public class TestingViewModelTests
     [Fact]
     public void Demonstration_data_is_added_once_and_removed_cleanly()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         Assert.Contains("no site", DemoDataService.Add().Message, StringComparison.OrdinalIgnoreCase);
         TestingTestData.AddSite(DemoDataService.MainSite);
         TestingTestData.AddSite(DemoDataService.SecondSite);
@@ -619,13 +636,13 @@ public class TestingViewModelTests
     [AvaloniaFact]
     public void The_testing_views_render()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();
         TestingTestData.CompleteSession(unit, new DateTime(2025, 6, 1));
         TestingTestData.CompleteSession(unit, new DateTime(2026, 6, 1));
-        var protocol = TestProtocolService.For(unit.Modality)!;
+        var (assignment, resolved) = TestingTestData.Resolve(unit);
 
-        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, protocol);
+        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestingTestData.NewSession(unit, assignment));
         var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
         window.Show();
         for (var tab = 0; tab < 3; tab++)

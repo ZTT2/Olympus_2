@@ -240,7 +240,7 @@ public partial class SiteVisitViewModel : ViewModelBase
                     return;
                 }
 
-                var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestProtocolService.For(d.Session.UnitType))).ToList();
+                var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestReportService.ProtocolFor(d.Session))).ToList();
                 var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
                     $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
                     async () =>

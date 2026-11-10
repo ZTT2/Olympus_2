@@ -137,7 +137,7 @@ flowchart TB
 1. Builds the DI container. `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation).
 2. Registers a `Func<ApplicationPageNames, PageViewModel>` factory, wrapped by `PageFactory`.
 3. `GlobalConfig.EnsureFolders()` creates the data and asset folders.
-4. `DatabaseSchema.EnsureCreated()` creates and upgrades every table and seeds the default administrator.
+4. The suite seed check (`SuiteSeeder.PrepareStartup`): a pending seed takes a before-upgrade backup first (desktop only). Then `DatabaseSchema.EnsureCreated()` creates and upgrades every table, seeds the default administrator and, last, seeds the test suites (`SuiteSeeder.Run`).
 5. `TestProtocolService.EnsureFiles()` writes any missing or outdated protocol JSON files.
 6. `ThemeService.Apply(...)` applies the saved theme.
 7. Creates `MainWindow` with `MainViewModel` as its data context.
@@ -436,7 +436,7 @@ All testing code lives in `Models/Testing/`, with view models in `ViewModels/` a
 
 ### 8.1 Protocol definitions (JSON)
 
-Each unit type has one protocol file. Defaults are in the repository's `TestProtocols/` folder, embedded in the assembly (`LogicalName = TestProtocols.<file>`), and written to the data folder's `TestProtocols/` folder, where a physicist can edit them.
+Each unit type has one legacy protocol file. Defaults are in the repository's `TestProtocols/` folder, embedded in the assembly (`LogicalName = TestProtocols.<file>`), and written to the data folder's `TestProtocols/` folder by `EnsureFiles` at start-up. The tests a unit runs now come from its suite (§8.19): these files are read only by the suite seed (`LegacyProtocolMapper`) and as the fallback for a modality whose file is rejected (D35). Editing a file after the seed changes no suite.
 
 | Unit type | File |
 |---|---|
@@ -485,6 +485,8 @@ Shape of a protocol file:
 
 ### 8.2 `TestProtocol.cs` — protocol model
 
+Legacy model. `TestReportService.ProtocolFor` still returns a `TestProtocol`, built from the session's resolved suite, so the report code keeps this type.
+
 | Type | Members |
 |---|---|
 | `TestProtocol` | `Version`, `UnitType`, `Name`, `Description`, `Equipment`, `GeneralNotes`, `Tests`, `SourceFile` (not serialised), `Find(id)`, `Validate()` (unit type, unique ids, known methods, inputs, targets). |
@@ -497,7 +499,9 @@ Shape of a protocol file:
 | `TestMethods` | Method names and helpers: `NeedsTarget`, `IsNumeric`. |
 | `TestFormat` | `Number(value, decimals)` (no "-0.0"), `Limits(min, max, decimals, unit)` ("± 5.0 %", "≥ 2.90 mm Al" …), `WithinLimits`, `TryParse` (current culture or invariant). |
 
-### 8.3 `TestEvaluator.cs` — how results are worked out
+### 8.3 `TestEvaluator.cs` — how results are worked out (legacy)
+
+Kept as the reference for the Step 3 differential test; suite results come from `SuiteTestEvaluator` (§8.18).
 
 Inputs are stored as a dictionary: input id → reading (or checklist answer). A changed target is stored as `<id>:target`; `TestEvaluator.Target(input, values)` returns it or the protocol's nominal value.
 
@@ -525,6 +529,8 @@ Inputs are stored as a dictionary: input id → reading (or checklist answer). A
 | `Default(unitType)`, `Parse(json)` | The embedded default, and JSON parsing (camelCase, comments and trailing commas allowed). |
 | `EnsureFiles()`, `Reload()`, `PathFor(unitType)` | Write missing files, clear the cache, file path. |
 
+Since Step 5 the testing screens, reports and demonstration data run on the resolved suite: `TestReportService.ProtocolFor` builds the protocol from the stamped suite version, and `UnitTestingViewModel` (`ViewModels/UnitTestingViewModel.Suites.cs`) opens the testing dialog (`TestSessionEditorViewModel`) on a `ResolvedSuite`. `For` remains the reader for a session with no stamped version and for the seed (D35).
+
 Loading rules: a missing file is written from the default. An unreadable or invalid file falls back to the default (with a problem message). When the shipped default has a higher `version`, the old file is kept as `<name>.v<old>.bak.json` and replaced.
 
 ### 8.5 `TestSession.cs` and `TestManager.cs` — storage
@@ -532,6 +538,9 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * `TestSession`: `Id`, `UnitId`, `UnitType`, `ProtocolName`, `ProtocolVersion`, `TestDate`, `TestType` (Annual survey, Acceptance test, Post-repair, Quarterly QC, Other), `Physicist`, `Status` (`Draft` / `Complete`), `OverallResult`, `Notes`, dates, `Results`.
 * `TestResult`: the stored outcome of one test with `TestName`, `Section`, `Method`, `ResultValue`, `ResultUnit`, `Decimals`, `Status`, `LimitMin`, `LimitMax`, `Notes`, `Inputs` (JSON), `SortOrder`.
 * `ResultPoint`: a flattened completed result (unit, session, date, test, value, status, limits) used for statistics.
+* Stamp columns on `TestSessions` (`SuiteVersionID`, `ReleaseID`, `OverrideMake`, `OverrideModel`, `AssignmentSource`, `ReportTemplate`) are added only by the suite seed upgrade, after its before-upgrade backup. `TestManager` reads and writes them only when they exist, so a database without suites works as before.
+* `TestSessionFactory` (`Models/Testing/TestSessionFactory.cs`) makes sessions: `NewFromSuite` (a new test on a resolved suite), `StartFromLast` (from the unit's last completed session, carrying its readings across where the tests still match and noting what changed), `CreateRetest` (the failed tests and their dependants). `Stamp` writes the `SuiteAssignment` onto the session.
+* `ReleaseManager` (`Models/Testing/Suites/ReleaseManager.cs`) answers the assignment: `ResolveFor(userId, unit)` for a new session (the user's release pin, else the practice default release), `AssignmentFor(session)` for a stamped session.
 
 `TestManager` (static):
 
@@ -718,6 +727,20 @@ A Typst-subset formula language for test definitions, with `{path}` references t
 | `FormulaGuide` | `FormulaGuide.cs` | Loads the guide so tests keep it in step with the functions. |
 | `MathBlock`, `MathRenderer`, `MathPalette` | `Controls/MathBlock.cs`, `Controls/MathRenderer.cs` | Draws a layout with `DrawingContext` using theme colours; `RenderPng` for QuestPDF; shows raw text in the error colour for an invalid formula. |
 | `FormulaEditor` | `Controls/FormulaEditor.cs`, `.axaml` | Editor control: highlighting, error tooltips, completion, live `MathBlock` preview. |
+
+### 8.19 Suite lifecycle, resolution and validation (`Models/Testing/Suites/`, `Data/VersionedStore.cs`)
+
+Suites are versioned JSON snapshots (architecture.md D31, D34). Lifecycle rules: one draft per suite (partial unique index, D31); `Publish` numbers the version, hashes the stored definition and writes the publish in one transaction; a published version is immutable; `Retire` is refused while a published release uses the version.
+
+| Type | File | Role |
+|---|---|---|
+| `SuiteManager`, `SuiteLifecycleException`, `PublishResult` | `SuiteManager.cs` | Create suite, create/save/delete draft, publish, retire, verify hash, import and export a version. |
+| `VersionedStore` | `Data/VersionedStore.cs` | Table-agnostic draft/publish/retire SQL, reused by Stage D templates. |
+| `SuiteResolver`, `ResolvedSuite`, `ResolvedTest` | `SuiteResolver.cs`, `ResolvedSuite.cs` | Base, then make, then make + model layers; `ApplyMergePatch`; each test records its origin (base, make, model). Never stored. |
+| `SuiteValidator` | `SuiteValidator.cs` | `Validate(definition, basedOn, history)`: codes S401–S405, S407, W502–W505, I506. W503 is computed only when the earlier versions are passed as `history` (`Publish` does). S406 is a malformed op. |
+| `SuiteProblem` | `SuiteProblem.cs` | One finding: code, severity, scope, test id, message. |
+| `SuiteDiff`, `SuiteDiffResult`, `ReleaseDiff` | `SuiteDiff.cs`, `ReleaseDiff.cs` | `Compare` between versions (`Summary()`); `ReleaseDiff.Compare` between releases. |
+| `SuiteJson` | `SuiteJson.cs` | Canonical form and hash, strict reader with JSON-path errors, export, legacy protocol import. Schema: `docs/specs/olympus-suite.schema.json`. |
 
 ## 9. Shielding design
 
@@ -1280,7 +1303,7 @@ Each of these caused a real build failure or crash.
 * **Register dialogs before opening them**: ShadUI throws if a view model has no registered view.
 * **ShadUI buttons have a fixed height**: card-style buttons need `Height="NaN"`.
 * **Tests:** `[InlineData]` for a `double?` parameter needs `100.0`, not `100`; `Assert.Contains(expected, actual)` takes the expected value first; pages for physicists need a signed-in user; view models that show a validation message should clear it at the start of `Save`.
-* **`TestDatabase.Create()` gives a database as before the test-suites upgrade; `TestDatabase.Create(includeSuites: true)` seeds the 14 test suites** (seeding every test database added about 45 s to the full run, so it is opt-in). `DatabaseSchema.EnsureCreated()` without arguments seeds nothing until Step 5 of the test-suites work. Tests that change the Backups folder or `TestProtocolService.Folder` restore them (see `Tests/Olympus_2.Tests/Suites/SuiteTestHelpers.cs`).
+* **`TestDatabase.Create()` gives a database as before the test-suites upgrade; `TestDatabase.Create(includeSuites: true)` seeds the 14 test suites** (seeding every test database added about 45 s to the full run, so it is opt-in). `DatabaseSchema.EnsureCreated()` without arguments seeds the suites from Step 5, as start-up does, so a test that calls it directly passes `includeSuites: false` to keep the old database. Tests that change the Backups folder or `TestProtocolService.Folder` restore them (see `Tests/Olympus_2.Tests/Suites/SuiteTestHelpers.cs`).
 * **Every sidebar page** must be added to `Tests/Olympus_2.Tests/ViewModels/PageOpeningTests.cs`, which constructs each page signed in as Admin and catches crashes that only happen at runtime.
 * **`DragDrop.DoDragDropAsync` needs the `PointerPressedEventArgs` of the press.** Keep the press args from the pointer-pressed event until the drag threshold is passed, then pass them in (`ViewerSeriesTab.axaml.cs`).
 * **`Button.Segment.Active` does not match a `ToggleButton`.** Selectors match the control's own type, so a `ToggleButton` needs its own selector.

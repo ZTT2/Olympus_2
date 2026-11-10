@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 
 namespace Olympus_2.Models.Testing.Suites;
@@ -38,9 +39,8 @@ public sealed record SeedState(bool Pending, string? PostponedReason);
 /// <summary>
 /// First start-up after the upgrade: backs the database up, creates the suite tables and imports the 14
 /// effective test protocols as published version 1 of each suite, in one release, "Imported protocols", made
-/// the practice default (spec §2.3). Built and tested against <c>TestDatabase</c> only in Step 2:
-/// <see cref="DatabaseSchema.EnsureCreated(bool)"/> defaults to no suites and nothing calls
-/// <see cref="PrepareStartup"/> yet (Step 5 wires it).
+/// the practice default (spec §2.3). <c>App</c> calls <see cref="PrepareStartup"/> and then
+/// <see cref="DatabaseSchema.EnsureCreated(bool)"/>, so a database with test sessions is backed up first.
 /// </summary>
 public static class SuiteSeeder
 {
@@ -62,6 +62,9 @@ public static class SuiteSeeder
     /// <summary>The result of the latest <see cref="Run"/>.</summary>
     public static SeedResult? LastResult { get; private set; }
 
+    /// <summary>The differences the latest self-check logged, one line each (tests read them).</summary>
+    internal static IReadOnlyList<string> LastSelfCheck { get; private set; } = Array.Empty<string>();
+
     /// <summary>The message of the last seed failure (kept in the database), or null.</summary>
     public static string? LastError => AppSettings.Get(AppSettings.SuiteSeedLastError);
 
@@ -77,6 +80,7 @@ public static class SuiteSeeder
         {
             State = new SeedState(false, null);
             LastResult = null;
+            LastSelfCheck = Array.Empty<string>();
             DatabaseSchema.SetSuiteSeedPendingCache(null);
         }
     }
@@ -193,14 +197,16 @@ public static class SuiteSeeder
                 return Finish(new SeedResult(SeedOutcome.AlreadySeeded));
 
             var plan = ImportPlan.Build();
+            Dictionary<string, int> versionIds;
             using (var transaction = connection.BeginTransaction())
             {
-                Seed(transaction, plan);
+                versionIds = Seed(transaction, plan);
                 transaction.Commit();
             }
 
             foreach (var fallback in plan.Entries.Where(e => e.FallbackReason is not null))
                 LogService.Warn($"{fallback.File}: {fallback.FallbackReason}; the built-in protocol was imported instead");
+            RunSelfCheck(plan, versionIds);
             return Finish(new SeedResult(SeedOutcome.Seeded));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
@@ -259,7 +265,7 @@ public static class SuiteSeeder
     }
 
     /// <summary>Steps 3 and 4 inside one transaction: suites, v1, release, default, back-fill, audit, marker.</summary>
-    private static void Seed(SqliteTransaction t, ImportPlan plan)
+    private static Dictionary<string, int> Seed(SqliteTransaction t, ImportPlan plan)
     {
         var now = DateTime.UtcNow;
         var seedDate = SeedDate;   // the seeded rows' own dates; the audit entries and the marker keep the real time
@@ -275,7 +281,7 @@ public static class SuiteSeeder
             var versionId = SuiteManager.InsertVersion(t, new SuiteVersion
             {
                 SuiteId = suiteId, VersionNumber = 1, State = SuiteStates.Published,
-                SchemaVersion = SuiteDefinition.CurrentSchemaVersion, Definition = json, ContentHash = SuiteDefinition.Hash(json),
+                SchemaVersion = SuiteDefinition.CurrentSchemaVersion, Definition = json, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(json)),
                 ChangeNote = entry.Source, Source = entry.Source, CreatedDate = seedDate, CreatedBy = SystemUser, ModifiedDate = seedDate,
                 PublishedDate = seedDate, PublishedBy = SystemUser
             }, SyncStore.SuiteVersionUid(entry.Modality, 1));
@@ -303,6 +309,7 @@ public static class SuiteSeeder
         else AppSettings.Remove(t, AppSettings.SuiteSeedFallbacks);
         AppSettings.Remove(t, AppSettings.SuiteSeedLastError);
         AppSettings.Set(t, AppSettings.SuiteSeedCompleted, now.ToString("O", CultureInfo.InvariantCulture));
+        return versionIds;
     }
 
     /// <summary>
@@ -340,12 +347,86 @@ public static class SuiteSeeder
                 $"{(rows.Count - unlinked.Count).ToString(CultureInfo.InvariantCulture)} sessions linked to version 1", now, SystemUser);
     }
 
+    /// <summary>
+    /// Step 7, after the commit and changing no data: re-evaluates every Complete test session linked to version 1
+    /// and logs each stored value or result status that version 1 doesn't reproduce at stored precision. The seed
+    /// has already succeeded, so a problem here is only logged and never fails start-up.
+    /// </summary>
+    private static void RunSelfCheck(ImportPlan plan, Dictionary<string, int> versionIds)
+    {
+        var differences = new List<string>();
+        var checkedSessions = 0;
+        try
+        {
+            var entries = plan.Entries.ToDictionary(e => versionIds[e.Modality]);
+            List<int> sessionIds;
+            using (var connection = Db.Open())
+                sessionIds = Db.Query(connection, "SELECT ID FROM TestSessions WHERE Status = $s AND SuiteVersionID IS NOT NULL ORDER BY ID",
+                    r => r.Int(0) ?? 0, ("$s", TestSession.Complete));
+
+            foreach (var sessionId in sessionIds)
+            {
+                try
+                {
+                    if (TestManager.GetSession(sessionId) is not { SuiteVersionId: { } versionId } session ||
+                        !entries.TryGetValue(versionId, out var entry)) continue;
+                    differences.AddRange(CheckSession(session, entry));
+                    checkedSessions++;
+                }
+                catch (Exception e) when (e is not OutOfMemoryException)
+                {
+                    LogService.Warn($"Suite self-check: session {sessionId.ToString(CultureInfo.InvariantCulture)} could not be checked", e);
+                }
+            }
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn("Suite self-check could not finish", e);
+        }
+
+        foreach (var difference in differences) LogService.Warn(difference);
+        LastSelfCheck = differences;
+        LogService.Info($"Suite self-check: {checkedSessions.ToString(CultureInfo.InvariantCulture)} completed test sessions checked, " +
+                        $"{differences.Count.ToString(CultureInfo.InvariantCulture)} differences");
+    }
+
+    /// <summary>One line for each stored result of the test session that version 1 doesn't reproduce.</summary>
+    private static IEnumerable<string> CheckSession(TestSession session, Entry entry)
+    {
+        var values = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal);
+        var notPerformed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var result in session.Results)
+        {
+            values[result.TestId] = result.Inputs;
+            if (result.Status == TestStatus.NotPerformed) notPerformed.Add(result.TestId);
+        }
+
+        var evaluated = SuiteTestEvaluator.EvaluateSuite(entry.Definition.Tests, entry.Definition.Constants, values, notPerformed)
+            .ToDictionary(e => e.TestId, StringComparer.Ordinal);
+        var prefix = $"Suite self-check: session {session.Id!.Value.ToString(CultureInfo.InvariantCulture)} " +
+                     $"(protocol version {session.ProtocolVersion.ToString(CultureInfo.InvariantCulture)}, " +
+                     $"imported version {entry.ProtocolVersion.ToString(CultureInfo.InvariantCulture)})";
+        foreach (var stored in session.Results)
+        {
+            var now = evaluated.GetValueOrDefault(stored.TestId);
+            if (now is not null && SameStored(stored.ResultValue, now.StoredValue) && stored.Status == now.Evaluation.Status) continue;
+            yield return $"{prefix} test {stored.TestId}: stored {Show(stored.ResultValue)} {stored.Status}, " +
+                         $"v1 gives {(now is null ? "nothing (the test isn't in version 1)" : $"{Show(now.StoredValue)} {now.Evaluation.Status}")}";
+        }
+    }
+
+    /// <summary>Equal at stored precision; the margin only absorbs floating-point noise (stored values have at most 8 decimals).</summary>
+    private static bool SameStored(double? a, double? b) =>
+        a is { } x && b is { } y ? Math.Abs(x - y) <= 1e-9 : a is null && b is null;
+
+    private static string Show(double? value) => value?.ToString("0.########", CultureInfo.InvariantCulture) ?? "none";
+
     private static string Id(int id) => id.ToString(CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ what to import
 
     private sealed record Entry(string Modality, string File, string Name, string? Description, SuiteDefinition Definition,
-        string Source, string? FallbackReason);
+        string Source, string? FallbackReason, int ProtocolVersion);
 
     /// <summary>The 14 effective protocols mapped to definitions, built before the transaction opens.</summary>
     private sealed class ImportPlan
@@ -383,7 +464,7 @@ public static class SuiteSeeder
                     reason is null
                         ? $"Imported from {file} (protocol version {version})"
                         : $"Built-in default; {file} could not be imported: {reason}",
-                    reason));
+                    reason, protocol.Version));
             }
 
             return plan;

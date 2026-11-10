@@ -49,13 +49,12 @@ public class SuiteSeederTests
     }
 
     [Fact]
-    public void Parameterless_EnsureCreated_on_an_old_database_creates_no_suite_table_and_no_marker()
+    public void EnsureCreated_without_suites_on_an_old_database_creates_no_suite_table_and_no_marker()
     {
         using var db = TestDatabase.Create(includeSuites: false);
         AddSession("CT");
 
-        DatabaseSchema.EnsureCreated();                                    // what start-up, restore and createTables call today
-        EquipmentManager.createTables();
+        DatabaseSchema.EnsureCreated(includeSuites: false);                // what start-up does when the backup failed
 
         foreach (var table in new[] { "TestSuites", "TestSuiteVersions", "Releases", "ReleaseItems", "UserReleasePins", "AppSettings" })
             Assert.False(HasTable(db, table), table);
@@ -116,7 +115,7 @@ public class SuiteSeederTests
             Assert.Equal($"Imported from {TestProtocolService.FileNames[modality]} (protocol version {protocol.Version})", version.Source);
             Assert.Equal(version.Source, version.ChangeNote);
             Assert.Equal(SuiteDefinition.CurrentSchemaVersion, version.SchemaVersion);
-            Assert.Equal(SuiteDefinition.Hash(version.Definition), version.ContentHash);
+            Assert.Equal(SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(version.Definition)), version.ContentHash);
             var definition = version.ParseDefinition();
             Assert.Equal(protocol.Tests.Select(t => t.Id), definition.Tests.Select(t => t.Id));
             tests += definition.Tests.Count;
@@ -498,7 +497,13 @@ public class SuiteSeederTests
         DatabaseSchema.EnsureCreated(includeSuites: true);                    // the upgrade succeeds
         var stale = Assert.Single(UpgradeBackups());
 
-        BackupService.Restore(stale.Path, Now.AddDays(1));                    // back to a pre-upgrade database
+        BackupService.Restore(stale.Path, Now.AddDays(1));                    // back to a pre-upgrade database, which the restore seeds
+        using (var c = db.Open())                                             // as if that seed had not run: no suite tables, no marker
+        {
+            Db.Execute(c, "DROP TABLE TestSuites");
+            Db.Execute(c, "DELETE FROM AppSettings WHERE Key = 'SuiteSeedCompleted'");
+        }
+
         SuiteSeeder.ResetState();
         Assert.Null(SuiteSeeder.FindPendingUpgradeBackup());                  // no suite tables yet: copy 1 is stale
 
@@ -621,7 +626,7 @@ public class SuiteSeederTests
 
     // On the UI thread: a restore signs out every open MainViewModel, which updates bound views.
     [AvaloniaFact]
-    public void Restoring_a_pre_upgrade_database_leaves_it_unseeded_by_default_and_seeds_it_again_when_asked()
+    public void Restoring_a_pre_upgrade_database_seeds_it_again()
     {
         using var db = TestDatabase.Create(includeSuites: false);
         ResetBackups();
@@ -632,13 +637,7 @@ public class SuiteSeederTests
 
         BackupService.Restore(preUpgrade.Path, Now.AddHours(1));
 
-        // The restore path's default is unchanged until Step 5: it calls EnsureCreated() and seeds nothing.
-        Assert.False(HasTable(db, "TestSuites"));
-        Assert.Null(AppSettings.Get(AppSettings.SuiteSeedCompleted));
-
-        // After Step 5 the restore path passes includeSuites: true; the seed then runs again.
-        SuiteSeeder.ResetState();
-        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.Equal(SeedOutcome.Seeded, SuiteSeeder.LastResult!.Outcome);
         Assert.NotNull(AppSettings.Get(AppSettings.SuiteSeedCompleted));
         Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
         Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM TestSessions WHERE ID = {id} AND SuiteVersionID IS NOT NULL"));

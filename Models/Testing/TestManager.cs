@@ -73,18 +73,44 @@ public static class TestManager
                                """);
     }
 
-    private const string SessionColumns =
+    private const string BaseSessionColumns =
         "ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status, OverallResult, Notes, CreatedDate, ModifiedDate, " +
         "Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID";
 
-    private static TestSession ReadSession(SqliteDataReader r) => new()
+    /// <summary>The suite stamp columns. The suite seeder adds them after the backup; a database without them is read and written without them.</summary>
+    private const string StampColumns = "SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate";
+
+    /// <summary>The number of columns in <see cref="BaseSessionColumns"/>; the stamp columns, when selected, follow them.</summary>
+    private const int BaseSessionColumnCount = 18;
+
+    private static bool HasStampColumns(SqliteConnection connection) =>
+        Db.HasColumn(connection, "TestSessions", "SuiteVersionID");
+
+    private static string SessionColumns(SqliteConnection connection) =>
+        HasStampColumns(connection) ? $"{BaseSessionColumns}, {StampColumns}" : BaseSessionColumns;
+
+    private static TestSession ReadSession(SqliteDataReader r)
     {
-        Id = r.Int(0), UnitId = r.Int(1) ?? 0, UnitType = r.Str(2) ?? string.Empty, ProtocolName = r.Str(3),
-        ProtocolVersion = r.Int(4) ?? 1, TestDate = r.Date(5) ?? DateTime.Today, TestType = r.Str(6) ?? "Other",
-        Physicist = r.Str(7), Status = r.Str(8) ?? TestSession.Draft, OverallResult = r.Str(9), Notes = r.Str(10),
-        CreatedDate = r.Date(11), ModifiedDate = r.Date(12), Version = r.Int(13) ?? 1, SignedBy = r.Str(14),
-        SignedCredentials = r.Str(15), SignedDate = r.Date(16), RetestOfSessionId = r.Int(17)
-    };
+        var session = new TestSession
+        {
+            Id = r.Int(0), UnitId = r.Int(1) ?? 0, UnitType = r.Str(2) ?? string.Empty, ProtocolName = r.Str(3),
+            ProtocolVersion = r.Int(4) ?? 1, TestDate = r.Date(5) ?? DateTime.Today, TestType = r.Str(6) ?? "Other",
+            Physicist = r.Str(7), Status = r.Str(8) ?? TestSession.Draft, OverallResult = r.Str(9), Notes = r.Str(10),
+            CreatedDate = r.Date(11), ModifiedDate = r.Date(12), Version = r.Int(13) ?? 1, SignedBy = r.Str(14),
+            SignedCredentials = r.Str(15), SignedDate = r.Date(16), RetestOfSessionId = r.Int(17)
+        };
+        if (r.FieldCount > BaseSessionColumnCount)
+        {
+            session.SuiteVersionId = r.Int(18);
+            session.ReleaseId = r.Int(19);
+            session.OverrideMake = r.Str(20);
+            session.OverrideModel = r.Str(21);
+            session.AssignmentSource = r.Str(22);
+            session.ReportTemplate = r.Str(23);
+        }
+
+        return session;
+    }
 
     private const string ResultColumns =
         "ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData, SortOrder";
@@ -98,9 +124,12 @@ public static class TestManager
     };
 
     /// <summary>A unit's sessions, newest first (without their results).</summary>
-    public static List<TestSession> GetSessions(int unitId) =>
-        Db.Query($"SELECT {SessionColumns} FROM TestSessions WHERE UnitID = $u ORDER BY TestDate DESC, ID DESC",
+    public static List<TestSession> GetSessions(int unitId)
+    {
+        using var connection = Db.Open();
+        return Db.Query(connection, $"SELECT {SessionColumns(connection)} FROM TestSessions WHERE UnitID = $u ORDER BY TestDate DESC, ID DESC",
             ReadSession, ("$u", unitId));
+    }
 
     /// <summary>The unit's newest completed session with its results, or null when it has none.</summary>
     public static TestSession? GetLatestCompleted(int unitId)
@@ -134,7 +163,7 @@ public static class TestManager
 
     private static TestSession? GetSession(SqliteConnection connection, int sessionId)
     {
-        var session = Db.Query(connection, $"SELECT {SessionColumns} FROM TestSessions WHERE ID = $id", ReadSession,
+        var session = Db.Query(connection, $"SELECT {SessionColumns(connection)} FROM TestSessions WHERE ID = $id", ReadSession,
             ("$id", sessionId)).FirstOrDefault();
         if (session is null) return null;
         session.Results = Db.Query(connection, $"SELECT {ResultColumns} FROM TestResults WHERE SessionID = $id ORDER BY SortOrder, ID",
@@ -179,37 +208,55 @@ public static class TestManager
             session.SignedDate = null;
         }
 
-        using var transaction = connection.BeginTransaction();
-        (string, object?)[] p =
-        [
+        // Before the suite upgrade the database has no stamp columns: the session is then saved without them.
+        var stamped = HasStampColumns(connection);
+        var stampColumns = stamped ? ", " + StampColumns : string.Empty;
+        var stampParameters = stamped ? ", $suite, $release, $omake, $omodel, $asrc, $rtpl" : string.Empty;
+        var stampAssignments = stamped
+            ? ", SuiteVersionID = $suite, ReleaseID = $release, OverrideMake = $omake, OverrideModel = $omodel, AssignmentSource = $asrc, ReportTemplate = $rtpl"
+            : string.Empty;
+
+        var p = new List<(string, object?)>
+        {
             ("$id", session.Id), ("$unit", session.UnitId), ("$type", session.UnitType), ("$pname", session.ProtocolName),
             ("$pver", session.ProtocolVersion), ("$date", session.TestDate.Date), ("$ttype", session.TestType),
             ("$phys", session.Physicist), ("$status", session.Status), ("$result", session.OverallResult),
             ("$notes", session.Notes), ("$created", session.CreatedDate), ("$modified", session.ModifiedDate),
             ("$version", session.Version), ("$sby", session.SignedBy), ("$scred", session.SignedCredentials),
             ("$sdate", session.SignedDate), ("$retest", session.RetestOfSessionId)
-        ];
+        };
+        if (stamped)
+        {
+            p.Add(("$suite", session.SuiteVersionId));
+            p.Add(("$release", session.ReleaseId));
+            p.Add(("$omake", session.OverrideMake));
+            p.Add(("$omodel", session.OverrideModel));
+            p.Add(("$asrc", session.AssignmentSource));
+            p.Add(("$rtpl", session.ReportTemplate));
+        }
+        var parameters = p.ToArray();
 
+        using var transaction = connection.BeginTransaction();
         if (session.Id is null)
         {
-            Db.Execute(transaction, """
-                                    INSERT INTO TestSessions (UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist,
-                                                              Status, OverallResult, Notes, CreatedDate, ModifiedDate,
-                                                              Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID)
-                                    VALUES ($unit, $type, $pname, $pver, $date, $ttype, $phys, $status, $result, $notes, $created, $modified,
-                                            $version, $sby, $scred, $sdate, $retest)
-                                    """, p);
+            Db.Execute(transaction,
+                "INSERT INTO TestSessions (UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, " +
+                "Status, OverallResult, Notes, CreatedDate, ModifiedDate, Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID" +
+                stampColumns + ") " +
+                "VALUES ($unit, $type, $pname, $pver, $date, $ttype, $phys, $status, $result, $notes, $created, $modified, " +
+                "$version, $sby, $scred, $sdate, $retest" + stampParameters + ")",
+                parameters);
             session.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
         else
         {
-            Db.Execute(transaction, """
-                                    UPDATE TestSessions SET UnitID = $unit, UnitType = $type, ProtocolName = $pname, ProtocolVersion = $pver,
-                                        TestDate = $date, TestType = $ttype, Physicist = $phys, Status = $status, OverallResult = $result,
-                                        Notes = $notes, ModifiedDate = $modified, Version = $version,
-                                        SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, RetestOfSessionID = $retest
-                                    WHERE ID = $id
-                                    """, p);
+            Db.Execute(transaction,
+                "UPDATE TestSessions SET UnitID = $unit, UnitType = $type, ProtocolName = $pname, ProtocolVersion = $pver, " +
+                "TestDate = $date, TestType = $ttype, Physicist = $phys, Status = $status, OverallResult = $result, " +
+                "Notes = $notes, ModifiedDate = $modified, Version = $version, " +
+                "SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, RetestOfSessionID = $retest" +
+                stampAssignments + " WHERE ID = $id",
+                parameters);
             Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", session.Id));
         }
 

@@ -84,7 +84,18 @@
             <!-- Retest / signed notices and the time-savers: copy the previous readings, import a meter file -->
             <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasStartNotice}" Text="{Binding StartNotice}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasCarriedResults}">
+                        <TextBlock Classes="FieldLabel" Text="Results used from the original test (read-only)" />
+                        <ItemsControl ItemsSource="{Binding CarriedResults}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CarriedResultViewModel">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Text}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSigned}">
                         <LucideIcon Kind="Signature" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource SuccessColor}" />
                         <TextBlock Classes="Secondary" Text="{Binding SignedText}" />
@@ -244,6 +255,11 @@
                                                         <TextBlock Grid.Column="1" Classes="Body" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
                                                                    Text="{Binding ChangeText}" />
                                                     </Grid>
+                                                </Border>
+
+                                                <!-- Not performed because a test it needs was not performed: says which one -->
+                                                <Border Classes="Callout" IsVisible="{Binding IsPropagatedNotPerformed}">
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotPerformedReason}" />
                                                 </Border>
 
                                                 <Rectangle Classes="HDivider" />

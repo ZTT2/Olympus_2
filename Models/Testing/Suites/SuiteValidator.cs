@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Olympus_2.Models.Testing.Suites.Formulas;
+
+namespace Olympus_2.Models.Testing.Suites;
+
+/// <summary>
+/// Checks a suite definition before publishing: S401 to S407 (errors), W502 to W505 (warnings), I506 (info).
+/// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
+/// W503 (a test id removed in an earlier suite version returns) is computed when the version history is passed in.
+/// </summary>
+public static class SuiteValidator
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private static string Norm(string? text) => Regex.Replace((text ?? string.Empty).Trim(), @"\s+", " ").ToLowerInvariant();
+
+    private static bool SameId(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsModelLayer(OverrideLayer layer) => !string.IsNullOrWhiteSpace(layer.Model);
+
+    private static string ScopeOf(OverrideLayer layer) =>
+        IsModelLayer(layer) ? layer.Make + " / " + layer.Model : layer.Make;
+
+    /// <summary>
+    /// All problems in the definition and its override layers: the base, each make layer, and each make + model layer
+    /// on top of its make layer (or the base when there is none), each resolved and checked as a whole suite.
+    /// Formula codes (F2xx) come from the formula validator, prefixed with the scope; base problems come first, then each layer in order.
+    /// </summary>
+    /// <param name="definition">The definition to check.</param>
+    /// <param name="basedOn">The version it was copied from, for the warnings that compare the two; or null.</param>
+    /// <param name="history">The definitions of the suite's earlier published and retired versions, for W503; or null.</param>
+    public static IReadOnlyList<SuiteProblem> Validate(SuiteDefinition definition, SuiteDefinition? basedOn = null,
+        IReadOnlyCollection<SuiteDefinition>? history = null)
+    {
+        var problems = new List<SuiteProblem>();
+
+        if (basedOn != null && history != null)
+            foreach (var test in definition.Tests)
+                if (basedOn.Find(test.Id) == null && history.Any(h => h.Find(test.Id) != null))
+                    problems.Add(new SuiteProblem("W503", ProblemSeverity.Warning, "base", test.Id,
+                        $"'{test.Id}' was removed in an earlier version and returns; it is treated as the same test."));
+
+        // Base.
+        foreach (var dup in definition.Tests.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
+        var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
+        var baseKeys = new HashSet<string>();
+        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>());
+
+        // Layers.
+        var makeKeys = new Dictionary<string, HashSet<string>>();
+        var seen = new HashSet<string>();
+        foreach (var layer in definition.Overrides)
+        {
+            var scope = ScopeOf(layer);
+            if (string.IsNullOrWhiteSpace(layer.Make))
+            {
+                problems.Add(new SuiteProblem("S405", ProblemSeverity.Error, string.IsNullOrWhiteSpace(layer.Model) ? "(no make)" : layer.Model!,
+                    null, "An override layer has no make."));
+                continue;
+            }
+            if (!seen.Add(Norm(layer.Make) + "|" + Norm(layer.Model)))
+                problems.Add(new SuiteProblem("S404", ProblemSeverity.Error, scope, null, $"Duplicate layer {scope}."));
+
+            var makeLayer = definition.Overrides.FirstOrDefault(l => !IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make));
+            ResolvedSuite resolved;
+            HashSet<string> parentKeys;
+            if (IsModelLayer(layer))
+            {
+                resolved = SuiteResolver.ResolveLayers(definition, makeLayer, layer);
+                parentKeys = new HashSet<string>(baseKeys);
+                if (makeLayer != null && makeKeys.TryGetValue(Norm(makeLayer.Make), out var mk)) parentKeys.UnionWith(mk);
+            }
+            else
+            {
+                resolved = SuiteResolver.ResolveLayers(definition, layer, null);
+                parentKeys = baseKeys;
+            }
+
+            var ownKeys = new HashSet<string>();
+            var start = problems.Count;
+            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys);
+            if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
+            {
+                ownKeys.UnionWith(parentKeys);
+                makeKeys[Norm(layer.Make)] = ownKeys;
+            }
+
+            if (basedOn != null) AddBaseChanges(problems, start, definition, basedOn, layer, scope);
+        }
+
+        return problems;
+    }
+
+    private static string Key(string code, string? testId, string message) => code + "|" + testId + "|" + message;
+
+    private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
+        HashSet<string> ownKeys, HashSet<string> parentKeys)
+    {
+        foreach (var p in resolved.Problems.Where(p => p.Scope == scope))
+            problems.Add(p);
+
+        var prefix = scope == "base" ? string.Empty : scope + ": ";
+        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants))
+        {
+            var key = Key(fp.Error.Code, fp.TestId, fp.Error.Message);
+            ownKeys.Add(key);
+            if (parentKeys.Contains(key)) continue;
+            problems.Add(new SuiteProblem(fp.Error.Code, SeverityOf(fp.Error.Code), scope, fp.TestId, prefix + fp.Error.Message));
+        }
+
+        // W502: unused inputs of numeric tests; in a layer only for tests the layer itself touched.
+        var byId = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var t in resolved.TestList) byId[t.Id] = t.IsChecklist;
+        var constantIds = resolved.Constants.Select(c => c.Id).ToList();
+        foreach (var rt in resolved.Tests)
+        {
+            var test = rt.Test;
+            if (test.IsChecklist || (!checkAll && rt.Origin == ResolvedOrigin.Base)) continue;
+            var inputIds = test.Inputs.Select(i => i.Id).ToList();
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Use(FormulaPart part, string? text)
+            {
+                if (string.IsNullOrWhiteSpace(text)) return;
+                foreach (var id in FormulaValidator.Validate(text, new ValidationContext(part, test.Id, inputIds, constantIds, byId)).UsedInputs)
+                    used.Add(id);
+            }
+            Use(FormulaPart.Formula, test.Formula);
+            Use(FormulaPart.Min, test.Limits?.Min);
+            Use(FormulaPart.Max, test.Limits?.Max);
+            Use(FormulaPart.Pass, test.Limits?.Pass);
+            foreach (var input in test.Inputs.Where(i => !used.Contains(i.Id)))
+                problems.Add(new SuiteProblem("W502", ProblemSeverity.Warning, scope, test.Id, prefix + $"Input '{input.Id}' isn't used by the formula or limits."));
+        }
+    }
+
+    private static string SeverityOf(string code) =>
+        code.StartsWith('W') ? ProblemSeverity.Warning : code.StartsWith('I') ? ProblemSeverity.Info : ProblemSeverity.Error;
+
+    private static JsonNode? Node(SuiteTest test) => JsonSerializer.SerializeToNode(test, Json);
+
+    private static void AddBaseChanges(List<SuiteProblem> problems, int layerStart, SuiteDefinition definition, SuiteDefinition basedOn,
+        OverrideLayer layer, string scope)
+    {
+        bool AlreadyReported(string code, string? id) =>
+            problems.Skip(layerStart).Any(p => p.Code == code && p.Scope == scope && SameId(p.TestId, id));
+
+        foreach (var op in layer.Ops)
+        {
+            var kind = (op.Op ?? string.Empty).Trim().ToLowerInvariant();
+            var id = kind == OverrideOp.Add ? op.Test?.Id : op.Id;
+            if (string.IsNullOrWhiteSpace(id)) continue;
+            var oldTest = basedOn.Find(id);
+            var newTest = definition.Find(id);
+
+            switch (kind)
+            {
+                case OverrideOp.Add:
+                    if (newTest != null && oldTest == null && !AlreadyReported("S403", id))
+                        problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, scope, id, $"Cannot add '{id}': the base now has a test with that id."));
+                    break;
+                case OverrideOp.Replace:
+                case OverrideOp.Remove:
+                case OverrideOp.Patch:
+                    if (oldTest != null && newTest == null)
+                    {
+                        if (!AlreadyReported("S401", id))
+                            problems.Add(new SuiteProblem("S401", ProblemSeverity.Error, scope, id, $"Override target '{id}' was removed or renamed in the base."));
+                        break;
+                    }
+                    if (oldTest == null || newTest == null) break;
+                    var oldNode = Node(oldTest);
+                    var newNode = Node(newTest);
+                    if (JsonNode.DeepEquals(oldNode, newNode)) break;
+                    if (kind == OverrideOp.Replace)
+                        problems.Add(new SuiteProblem("W505", ProblemSeverity.Warning, scope, id, $"The base changed '{id}', which {scope} replaces; the replacement may be stale."));
+                    else if (kind == OverrideOp.Remove)
+                        problems.Add(new SuiteProblem("I506", ProblemSeverity.Info, scope, id, $"The base changed {id}, which {scope} removes."));
+                    else if (op.Set != null)
+                        foreach (var path in Paths(op.Set, Array.Empty<string>()))
+                            if (!JsonNode.DeepEquals(Dig(oldNode, path), Dig(newNode, path)))
+                                problems.Add(new SuiteProblem("W504", ProblemSeverity.Warning, scope, id,
+                                    $"The base changed '{string.Join('.', path)}' of '{id}', which {scope} also sets; the override wins."));
+                    break;
+            }
+        }
+    }
+
+    private static IEnumerable<string[]> Paths(JsonObject set, string[] prefix)
+    {
+        foreach (var (key, value) in set)
+        {
+            var path = prefix.Append(key).ToArray();
+            if (value is JsonObject nested && nested.Count > 0)
+                foreach (var p in Paths(nested, path)) yield return p;
+            else
+                yield return path;
+        }
+    }
+
+    private static JsonNode? Dig(JsonNode? node, string[] path)
+    {
+        foreach (var key in path)
+        {
+            if (node is JsonObject obj)
+                node = obj.FirstOrDefault(p => p.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value;
+            else if (node is JsonArray arr)
+                node = arr.FirstOrDefault(n => n is JsonObject o && string.Equals(o["id"]?.GetValue<string>(), key, StringComparison.OrdinalIgnoreCase));
+            else
+                return null;
+        }
+        return node;
+    }
+}

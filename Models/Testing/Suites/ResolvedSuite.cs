@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Olympus_2.Models.Testing.Suites;
+
+/// <summary>Where a resolved suite test came from.</summary>
+public static class ResolvedOrigin
+{
+    public const string Base = "base";
+    public const string Make = "make";
+    public const string Model = "model";
+}
+
+/// <summary>A suite test in a resolved suite, with the layer that last set it.</summary>
+/// <param name="Test">The test after all override ops.</param>
+/// <param name="Origin">One of <see cref="ResolvedOrigin"/>.</param>
+public sealed record ResolvedTest(SuiteTest Test, string Origin);
+
+/// <summary>A suite definition with the override layers for one make and model applied (the resolved suite).</summary>
+public sealed class ResolvedSuite
+{
+    /// <summary>"base", "Siemens" or "Siemens / Ysio Max".</summary>
+    public string Scope { get; init; } = "base";
+
+    public string? Make { get; init; }
+    public string? Model { get; init; }
+    public IReadOnlyList<string> Equipment { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> GeneralNotes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<SuiteConstant> Constants { get; init; } = Array.Empty<SuiteConstant>();
+    public IReadOnlyList<ResolvedTest> Tests { get; init; } = Array.Empty<ResolvedTest>();
+
+    /// <summary>Override ops that could not be applied.</summary>
+    public IReadOnlyList<SuiteProblem> Problems { get; init; } = Array.Empty<SuiteProblem>();
+
+    /// <summary>The tests without their origin, in order.</summary>
+    public IReadOnlyList<SuiteTest> TestList => Tests.Select(t => t.Test).ToList();
+
+    /// <summary>The resolved test with this id (case-insensitive), or null.</summary>
+    public ResolvedTest? Find(string? id) =>
+        Tests.FirstOrDefault(t => string.Equals(t.Test.Id, id, StringComparison.OrdinalIgnoreCase));
+}

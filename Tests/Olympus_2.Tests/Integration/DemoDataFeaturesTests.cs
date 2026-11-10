@@ -24,7 +24,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
         public AddedDemoData()
         {
             TestEnvironment.UseInvariantNumbers();
-            _db = TestDatabase.Create();
+            _db = TestDatabase.Create(includeSuites: true);
             _result = AddSignedIn(_db);
             GlobalConfig.currentUser = null;
         }
@@ -180,7 +180,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
     // It adds the demonstration data, removes it and adds it again, so it needs a database of its own.
     public void Demo_remove_deletes_every_record_of_the_newer_features()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         try
         {
             AddSignedIn(db);
