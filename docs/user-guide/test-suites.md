@@ -93,7 +93,9 @@ You do not need to click anything to keep your work. The draft is saved:
 - when you exit Olympus.
 
 Olympus does not ask "save changes?" when you leave. **Ctrl+S** saves at once if you want to be
-sure. A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens
+sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
+a message and keeps a copy of the draft in the `Recovery` folder of its data folder; leaving is not blocked.
+A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens
 **Publish Suite Version**).
 
 ### Shortcuts
