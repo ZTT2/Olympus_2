@@ -30,14 +30,15 @@ public sealed record PerformanceSummary(
 /// </summary>
 public static class PerformanceAverages
 {
-    /// <summary>Tabulates a reference model (by its id, or by make and model for units not linked yet).</summary>
-    public static PerformanceSummary Tabulate(string modality, int? referenceModelId, string? make, string? model)
+    /// <summary>Tabulates a reference model (by its id, or by make and model for units not linked yet). <paramref name="idsOf"/> joins results under a test's previous ids; null keeps ids as they are.</summary>
+    public static PerformanceSummary Tabulate(string modality, int? referenceModelId, string? make, string? model,
+        Func<string, IReadOnlyList<string>>? idsOf = null)
     {
         make = make?.Trim() ?? string.Empty;
         model = model?.Trim() ?? string.Empty;
         var units = FindUnits(modality, referenceModelId, make, model);
         var points = TestManager.GetResults(units.Select(u => u.UnitId).ToList());
-        return Summarize(modality, make, model, units.Count, units.Select(u => u.SiteId).Distinct().Count(), points);
+        return Summarize(modality, make, model, units.Count, units.Select(u => u.SiteId).Distinct().Count(), points, idsOf);
     }
 
     /// <summary>The averaging itself, from results already read. The overall pass rate leaves Recorded results out; averages and the trend include them. <paramref name="idsOf"/> (for example <c>ResolvedSuite.IdsOf</c>) joins results under a test previous ids; null keeps ids as they are.</summary>

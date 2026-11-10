@@ -253,8 +253,10 @@ public static partial class DemoDataService
         if (suites.GetVersion(latest.SuiteVersionId) is not { } version) return null;
         // The retest runs on the original test's stamped suite version and layers.
         var assignment = new SuiteAssignment(version, null, AssignmentSources.Retest, latest.OverrideMake, latest.OverrideModel, null,
-            suites.GetSuiteByModality(Modalities.Normalize(unit.Modality)), null);
-        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), latest.OverrideMake, latest.OverrideModel);
+            suites.GetSuiteByModality(Modalities.Normalize(unit.Modality)), null, latest.UnitAttributes);
+        var unitType = Modalities.Normalize(unit.Modality) ?? unit.Modality ?? "";
+        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), latest.OverrideMake, latest.OverrideModel,
+            UnitAttributeReader.FromSnapshot(latest.UnitAttributes, unitType));
         var date = latest.TestDate.AddDays(14);
         if (date > today) date = today;
         var retest = TestSessionFactory.CreateRetest(latest, date, DemoPhysicist, assignment);
@@ -268,7 +270,7 @@ public static partial class DemoDataService
         for (var attempt = 0; attempt < 30; attempt++)
         {
             var inputs = results.ToDictionary(r => r.TestId, r => MakeInputs(tests[r.TestId], random, 0), StringComparer.Ordinal);
-            FillResults(results, resolved, inputs, kept);
+            FillResults(results, resolved, inputs, kept, latest.UnitAttributes, unitType);
             if (results.All(r => r.Status != TestStatus.Fail)) break;
         }
         if (results.Count == 0) return null;

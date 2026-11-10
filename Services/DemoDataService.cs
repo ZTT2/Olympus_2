@@ -359,7 +359,7 @@ public static partial class DemoDataService
             var inputs = resolved.TestList.ToDictionary(
                 t => t.Id, t => MakeInputs(t, random, unitBias[t.Id] + age * 0.08 * Math.Sign(quality == 0 ? 1 : quality)),
                 StringComparer.Ordinal);
-            FillResults(session.Results, resolved, inputs, null);
+            FillResults(session.Results, resolved, inputs, null, assignment.UnitAttributes, unitType);
             if (skip) continue;   // after the readings, so the random sequence (and every other unit's history) is unchanged
             session.Instruments = InstrumentsFor(unit.Modality ?? "", date, today, instruments);
             TestManager.SaveSession(session);
@@ -374,14 +374,18 @@ public static partial class DemoDataService
     /// cross-test result sees its tests) and writes the readings, result, result status and limits onto the matching
     /// <paramref name="results"/>. <paramref name="otherInputs"/> holds the readings of tests that are not in
     /// <paramref name="inputs"/> but are needed to evaluate those that are (a retest's carried results).
+    /// <paramref name="unitAttributes"/> is the test session's unit attribute snapshot, read back for the unit's modality, so
+    /// tests with a unit attribute and the tests a condition left out evaluate as they do in the testing dialog.
     /// </summary>
     private static void FillResults(IEnumerable<TestResult> results, ResolvedSuite resolved,
-        IReadOnlyDictionary<string, Dictionary<string, string?>> inputs, IReadOnlyDictionary<string, Dictionary<string, string?>>? otherInputs)
+        IReadOnlyDictionary<string, Dictionary<string, string?>> inputs, IReadOnlyDictionary<string, Dictionary<string, string?>>? otherInputs,
+        string? unitAttributes = null, string? modality = null)
     {
         var values = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal);
         if (otherInputs is not null) foreach (var (id, v) in otherInputs) values[id] = v;
         foreach (var (id, v) in inputs) values[id] = v;
-        var evaluated = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, resolved.Constants, values)
+        var evaluated = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, resolved.Constants, values,
+            unit: UnitAttributeReader.FromSnapshot(unitAttributes, modality), leftOut: resolved.LeftOutIds.ToList())
             .ToDictionary(e => e.TestId, StringComparer.Ordinal);
         foreach (var result in results)
         {
@@ -395,8 +399,15 @@ public static partial class DemoDataService
         }
     }
 
-    /// <summary>The made-up readings of one suite test, from its <c>sample</c> parameters and <c>sample.style</c>.</summary>
-    private static Dictionary<string, string?> MakeInputs(SuiteTest test, Random random, double offset)
+    /// <summary>
+    /// The made-up readings of one suite test, from its <c>sample</c> parameters and <c>sample.style</c>. A single-reading
+    /// input gets one reading under its id; a fixed-count input gets that many sample readings and an "n" input gets
+    /// <see cref="OpenReadingSamples"/>, under <c>id#1</c>, <c>id#2</c>, ... (<see cref="ReadingKeys"/>).
+    /// </summary>
+    /// <summary>The number of sample readings of an input whose reading rule is "n".</summary>
+    internal const int OpenReadingSamples = 3;
+
+    internal static Dictionary<string, string?> MakeInputs(SuiteTest test, Random random, double offset)
     {
         var inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         var sample = test.Sample ?? new SuiteSample();
@@ -409,17 +420,21 @@ public static partial class DemoDataService
             }
 
             var nominal = input.Nominal ?? 1;
-            var z = Gaussian(random);
-            double value;
-            if (string.Equals(sample.Style, SuiteSample.LinearityStyle, StringComparison.OrdinalIgnoreCase))
-                value = nominal * sample.Scale * (1 + z * sample.Spread + offset * sample.Spread * 0.5);
-            else if (string.Equals(sample.Style, SuiteSample.RepeatStyle, StringComparison.OrdinalIgnoreCase))
-                value = nominal * (1 + z * sample.Spread * (1 + Math.Max(0, offset) * 0.6));
-            else if (sample.Absolute || nominal == 0)
-                value = nominal + sample.Bias + (z + offset) * sample.Spread;
-            else
-                value = nominal * (1 + sample.Bias + (z + offset) * sample.Spread);
-            inputs[input.Id] = Round(value).ToString(CultureInfo.InvariantCulture);
+            var readings = input.IsMultiReading ? input.FixedReadingCount ?? OpenReadingSamples : 1;
+            for (var index = 1; index <= readings; index++)
+            {
+                var z = Gaussian(random);
+                double value;
+                if (string.Equals(sample.Style, SuiteSample.LinearityStyle, StringComparison.OrdinalIgnoreCase))
+                    value = nominal * sample.Scale * (1 + z * sample.Spread + offset * sample.Spread * 0.5);
+                else if (string.Equals(sample.Style, SuiteSample.RepeatStyle, StringComparison.OrdinalIgnoreCase))
+                    value = nominal * (1 + z * sample.Spread * (1 + Math.Max(0, offset) * 0.6));
+                else if (sample.Absolute || nominal == 0)
+                    value = nominal + sample.Bias + (z + offset) * sample.Spread;
+                else
+                    value = nominal * (1 + sample.Bias + (z + offset) * sample.Spread);
+                inputs[ReadingKeys.Key(input, index)] = Round(value).ToString(CultureInfo.InvariantCulture);
+            }
         }
 
         return inputs;

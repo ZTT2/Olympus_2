@@ -19,6 +19,9 @@ public static class TestSessionFactory
     /// <summary>The stored <see cref="TestResult.Method"/> of a numeric test made from a suite test.</summary>
     private const string FormulaMethod = "formula";
 
+    /// <summary>The stored <see cref="TestResult.Method"/> of an informational test (result Recorded, no limits).</summary>
+    private const string InformationalMethod = "informational";
+
     /// <summary>
     /// A new session pre-filled from the unit's last completed test: each result starts at its last value, and
     /// keeps that value as <see cref="TestResult.PreviousValue"/> so a change is visible. Null when the unit
@@ -88,7 +91,7 @@ public static class TestSessionFactory
     {
         var session = NewDraft(unitId, unitType, testType, testDate, physicist);
         Stamp(session, assignment);
-        session.Results = ResolvedOf(assignment).TestList.Select((test, i) => EmptyResult(test, i)).ToList();
+        session.Results = ResolvedOf(assignment, unitType).TestList.Select((test, i) => EmptyResult(test, i)).ToList();
         return session;
     }
 
@@ -104,14 +107,14 @@ public static class TestSessionFactory
         var last = TestManager.GetLatestCompleted(unitId);
         if (last is null) return null;
 
-        var resolved = ResolvedOf(assignment);
+        var resolved = ResolvedOf(assignment, last.UnitType);
         var session = NewDraft(unitId, last.UnitType, last.TestType, testDate, physicist);
         Stamp(session, assignment);
         var lastResults = ById(last.Results);
         session.Results = resolved.TestList.Select((test, i) =>
         {
             var result = EmptyResult(test, i);
-            if (lastResults.TryGetValue(test.Id, out var previous) && TestMethods.Is(previous.Method, TestMethods.Checklist) == test.IsChecklist)
+            if (PreviousOf(lastResults, resolved, test.Id) is { } previous && TestMethods.Is(previous.Method, TestMethods.Checklist) == test.IsChecklist)
             {
                 CopyReadings(previous, test, result);
                 if (SameText(previous.ResultUnit, test.ResultUnit, StringComparison.Ordinal)) result.PreviousValue = previous.ResultValue;
@@ -136,18 +139,18 @@ public static class TestSessionFactory
         var failed = original.Results.Where(r => r.Status == TestStatus.Fail).ToList();
         if (failed.Count == 0) return null;
 
-        var resolved = ResolvedOf(originalAssignment);
-        var leftOut = failed.Where(r => resolved.Find(r.TestId) is null).ToList();
+        var resolved = ResolvedOf(originalAssignment, original.UnitType);
+        // A stored result belongs to the suite test that has its id now or as a previous id; a Recorded result is never in `failed`.
+        var leftOut = failed.Where(r => CurrentTestOf(resolved, r.TestId) is null).ToList();
         failed = failed.Except(leftOut).ToList();
         if (failed.Count == 0) return null;
 
         var graph = SuiteDependencyGraph.Build(resolved.TestList);
         var originals = ById(original.Results);
-        var failedIds = new HashSet<string>(failed.Select(r => r.TestId), StringComparer.OrdinalIgnoreCase);
+        var failedIds = new HashSet<string>(failed.Select(r => CurrentTestOf(resolved, r.TestId)!.Test.Id), StringComparer.OrdinalIgnoreCase);
         var retestIds = new HashSet<string>(failedIds, StringComparer.OrdinalIgnoreCase);
-        foreach (var result in failed)
-            if (resolved.Find(result.TestId) is { } found)
-                retestIds.UnionWith(graph.AffectedBy(found.Test.Id));
+        foreach (var id in failedIds)
+            retestIds.UnionWith(graph.AffectedBy(id));
 
         var session = NewDraft(original.UnitId, original.UnitType, original.TestType, testDate, physicist);
         session.ProtocolName = original.ProtocolName;
@@ -163,12 +166,12 @@ public static class TestSessionFactory
         foreach (var test in retested)
         {
             var result = EmptyResult(test, session.Results.Count);
-            if (originals.TryGetValue(test.Id, out var source))
+            if (PreviousOf(originals, resolved, test.Id) is { } source)
             {
                 result.LimitMin = source.LimitMin;
                 result.LimitMax = source.LimitMax;
                 if (!failedIds.Contains(test.Id))
-                    result.Inputs = new Dictionary<string, string?>(source.Inputs, StringComparer.OrdinalIgnoreCase);
+                    CopyReadings(source, test, result);
             }
 
             session.Results.Add(result);
@@ -231,6 +234,7 @@ public static class TestSessionFactory
         session.ReleaseId = assignment.Release?.Id;
         session.OverrideMake = assignment.OverrideMake;
         session.OverrideModel = assignment.OverrideModel;
+        session.UnitAttributes = assignment.UnitAttributes;
         session.AssignmentSource = assignment.Source;
         session.ReportTemplate = assignment.ReportTemplate;
         if (assignment.Suite is not null) session.ProtocolName = assignment.SuiteName;
@@ -257,15 +261,28 @@ public static class TestSessionFactory
     };
 
     /// <summary>The resolved suite of the assignment, resolved from its stamped layers when it wasn't supplied.</summary>
-    private static ResolvedSuite ResolvedOf(SuiteAssignment assignment) =>
-        assignment.Resolved ?? SuiteResolver.Resolve(assignment.SuiteVersion.ParseDefinition(), assignment.OverrideMake, assignment.OverrideModel);
+    private static ResolvedSuite ResolvedOf(SuiteAssignment assignment, string? modality) =>
+        assignment.Resolved ?? SuiteResolver.Resolve(assignment.SuiteVersion.ParseDefinition(), assignment.OverrideMake, assignment.OverrideModel,
+            UnitAttributeReader.FromSnapshot(assignment.UnitAttributes, modality));
+
+    /// <summary>The resolved test that has this stored id as its id or one of its previous ids, or null.</summary>
+    private static ResolvedTest? CurrentTestOf(ResolvedSuite resolved, string storedId) =>
+        resolved.Find(storedId) ?? resolved.Tests.FirstOrDefault(t => resolved.IdsOf(t.Test.Id).Contains(storedId, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>The stored result of a suite test, found under its id or any previous id (<see cref="ResolvedSuite.IdsOf"/>).</summary>
+    private static TestResult? PreviousOf(Dictionary<string, TestResult> results, ResolvedSuite resolved, string testId)
+    {
+        foreach (var id in resolved.IdsOf(testId))
+            if (results.TryGetValue(id, out var found)) return found;
+        return null;
+    }
 
     private static TestResult EmptyResult(SuiteTest test, int sortOrder) => new()
     {
         TestId = test.Id,
         TestName = test.Name,
         Section = test.Section,
-        Method = test.IsChecklist ? TestMethods.Checklist : FormulaMethod,
+        Method = test.IsChecklist ? TestMethods.Checklist : test.IsInformational ? InformationalMethod : FormulaMethod,
         ResultUnit = test.ResultUnit,
         Decimals = test.Decimals,
         Status = TestStatus.Incomplete,
@@ -280,12 +297,19 @@ public static class TestSessionFactory
         return map;
     }
 
-    /// <summary>Copies each reading (or checklist answer) whose input still exists, and its changed target.</summary>
+    /// <summary>Copies each reading (or checklist answer) whose input still exists, by (input id, index): a reading whose index the input no longer has is dropped, and one moved between a single and a multi-reading input keeps its index. Also copies the changed target.</summary>
     private static void CopyReadings(TestResult from, SuiteTest test, TestResult to)
     {
         foreach (var input in test.Inputs)
         {
-            if (from.Inputs.TryGetValue(input.Id, out var value)) to.Inputs[input.Id] = value;
+            var limit = input.IsMultiReading ? input.FixedReadingCount ?? ReadingKeys.MaxOpenReadings : 1;
+            foreach (var (key, value) in from.Inputs)
+            {
+                if (!ReadingKeys.TryParse(key, out var inputId, out var index) || index > limit) continue;
+                if (!string.Equals(inputId, input.Id, StringComparison.OrdinalIgnoreCase)) continue;
+                to.Inputs[ReadingKeys.Key(input, index)] = value;
+            }
+
             var targetKey = TestEvaluator.TargetKey(input.Id);
             if (from.Inputs.TryGetValue(targetKey, out var target)) to.Inputs[targetKey] = target;
         }
@@ -317,7 +341,8 @@ public static class TestSessionFactory
         if (new SuiteManager().GetVersion(last.SuiteVersionId) is { } lastVersion)
         {
             var diff = SuiteDiff.Compare(
-                AsDefinition(SuiteResolver.Resolve(lastVersion.ParseDefinition(), last.OverrideMake, last.OverrideModel)),
+                AsDefinition(SuiteResolver.Resolve(lastVersion.ParseDefinition(), last.OverrideMake, last.OverrideModel,
+                    UnitAttributeReader.FromSnapshot(last.UnitAttributes, last.UnitType))),
                 AsDefinition(resolved));
             changes = ": " + (diff.IsEmpty ? "no changes to the tests" : diff.Summary());
         }

@@ -35,12 +35,13 @@ public partial class TestSessionEditorView : UserControl
         base.OnAttachedToVisualTree(e);
         Dispatcher.UIThread.Post(() =>
         {
-            if (_viewModel is { CanEdit: true } vm && vm.FirstEmptyInput() is { } first) Focus(first);
+            if (_viewModel is { CanEdit: true } vm && vm.FirstEmptyReading() is { } first) Focus(first);
         }, DispatcherPriority.Background);
     }
 
     /// <summary>
-    /// Enter in a reading moves to the next reading (skipping tests marked Not performed), scrolling it into view.
+    /// Enter in a reading moves to the next reading of the input, then the first reading of the next input (skipping
+    /// tests marked Not performed), scrolling it into view.
     /// A checklist's drop-down, when open, takes Enter itself to pick the highlighted item.
     /// </summary>
     private void OnReadingKeyDown(object? sender, KeyEventArgs e)
@@ -50,10 +51,16 @@ public partial class TestSessionEditorView : UserControl
         var field = FindReading(source);
         if (field is null) return;
         if (field is ComboBox { IsDropDownOpen: true }) return;
-        if (field.DataContext is not TestInputViewModel input) return;
+        var current = field.DataContext switch
+        {
+            ReadingViewModel reading => reading,
+            TestInputViewModel input => input.Readings[0],
+            _ => null
+        };
+        if (current is null) return;
 
         e.Handled = true;
-        if (_viewModel.NextInput(input) is { } next) Focus(next);
+        if (_viewModel.NextReading(current) is { } next) Focus(next);
     }
 
     /// <summary>The reading control the key came from (the event's source may be a part inside it).</summary>
@@ -64,11 +71,13 @@ public partial class TestSessionEditorView : UserControl
         return null;
     }
 
-    /// <summary>Focuses the visible field of a reading (its text box, or its drop-down for checklist items).</summary>
-    private void Focus(TestInputViewModel input)
+    /// <summary>Focuses the visible field of a reading (its box, the one box of a single-reading input, or the drop-down of a checklist item).</summary>
+    private void Focus(ReadingViewModel reading)
     {
+        var input = reading.Input;
         var target = TestsList.GetVisualDescendants().OfType<Control>()
-            .FirstOrDefault(c => c.Classes.Contains("Reading") && c.IsVisible && ReferenceEquals(c.DataContext, input));
+            .FirstOrDefault(c => c.Classes.Contains("Reading") && c.IsVisible &&
+                                 (ReferenceEquals(c.DataContext, reading) || !input.IsMultiReading && ReferenceEquals(c.DataContext, input)));
         if (target is null) return;
         target.Focus(NavigationMethod.Tab);
         target.BringIntoView();

@@ -6,6 +6,7 @@ using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -50,10 +51,38 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
             return;
         }
 
-        _ = Loading.Run(What, () => PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model), Apply);
+        _ = Loading.Run(What, () => PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model, DefaultIdsOf(m => string.Equals(ModalityGroup.ForModality(m)?.Name, _modality, StringComparison.OrdinalIgnoreCase))), Apply);
 
         // A tab opened inside a dialog has no banner: say why it is empty there too (a retry replaces this).
         if (Loading.Error is { } error && Summary is null && EmptyMessage.Length == 0) Show(null, error);
+    }
+
+    /// <summary>
+    /// The history-join function of the practice default release's suites for the modalities that <paramref name="includeModality"/>
+    /// accepts: a test's id plus the previous ids it has in those suites (base layer, without make and model overrides).
+    /// Null when there is no practice default release, no suite, or the suites cannot be read (then ids are used as they are).
+    /// One read of the release and its suite versions, not one per row.
+    /// </summary>
+    internal static Func<string, IReadOnlyList<string>>? DefaultIdsOf(Func<string, bool> includeModality)
+    {
+        try
+        {
+            var releases = new ReleaseManager();
+            if (releases.DefaultRelease() is not { } release) return null;
+            var suites = new SuiteManager();
+            var resolved = new List<ResolvedSuite>();
+            foreach (var item in releases.GetItems(release.Id).Where(i => includeModality(i.Modality)))
+                if (suites.GetVersion(item.SuiteVersionId) is { } version)
+                    resolved.Add(SuiteResolver.Resolve(version.ParseDefinition(), null, null));
+            if (resolved.Count == 0) return null;
+            return id => resolved.SelectMany(s => s.IdsOf(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception e)
+        {
+            // Suites not set up yet (or unreadable): the averages still work, just without joining renamed tests.
+            Console.WriteLine($"[Olympus] Could not read the suites for the history joins: {e.Message}");
+            return null;
+        }
     }
 
     private void Apply(PerformanceSummary summary)
