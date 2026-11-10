@@ -84,7 +84,7 @@ because autosave timing is kept, section 3): `Designer/DraftEditorTests`, `Desig
 `Designer/TestEditorCalculationTests`, `Designer/WalkthroughLifecycleTests`, `Designer/LibraryTabTests`,
 `Designer/TestSuitesAssemblyTests.Flushing_the_open_page_saves_a_pending_library_edit_too`. View-bound, stay
 green: `Views/OutlinePaneTests` (filter, three buttons, Alt+Up/Down, drop position, no-view-model case),
-`Views/WalkthroughEditorPaneTests`, `Designer/DesignerShortcutTests`, `ViewModels/PageOpeningTests`
+`Views/WalkthroughEditorPaneTests`, `ViewModels/PageOpeningTests`
 (`new TestSuitesViewModel()`), `ViewModels/FormulaDialogTests`, `Designer/OutlineTests`,
 `Views/PageLayoutGuardTests`, `Views/FormulaEditorTests`. Style-test pattern: `Views/SharedStyleTests.cs`.
 

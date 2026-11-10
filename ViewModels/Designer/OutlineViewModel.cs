@@ -14,14 +14,49 @@ namespace Olympus_2.ViewModels;
 public sealed class OutlineSectionViewModel : ObservableObject
 {
     /// <summary>Creates the section row for <paramref name="name"/> holding <paramref name="tests"/>.</summary>
-    public OutlineSectionViewModel(string name, IEnumerable<SuiteTest> tests)
+    public OutlineSectionViewModel(string name, IEnumerable<SuiteTest> tests, bool isExpanded = true, Action<string, bool>? expandedChanged = null)
     {
         Name = name;
         Tests = new ObservableCollection<SuiteTest>(tests);
+        _isExpanded = isExpanded;
+        _expandedChanged = expandedChanged;
     }
 
-    /// <summary>The section title; "General" when a suite test has no section.</summary>
+    private readonly Action<string, bool>? _expandedChanged;
+    private bool _isExpanded;
+    private bool _isRenaming;
+    private string _editName = string.Empty;
+
+    /// <summary>The section title (the Group name on screen); "General" when a suite test has no section.</summary>
     public string Name { get; }
+
+    /// <summary>The number of suite tests of this group shown (those matching the outline filter).</summary>
+    public int TestCount => Tests.Count;
+
+    /// <summary>True while the group's tests are listed; view state only, kept by the outline across rebuilds and never saved.</summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (!SetProperty(ref _isExpanded, value)) return;
+            _expandedChanged?.Invoke(Name, value);
+        }
+    }
+
+    /// <summary>True while the group name is being edited.</summary>
+    public bool IsRenaming
+    {
+        get => _isRenaming;
+        set => SetProperty(ref _isRenaming, value);
+    }
+
+    /// <summary>The text of the name box while <see cref="IsRenaming"/>.</summary>
+    public string EditName
+    {
+        get => _editName;
+        set => SetProperty(ref _editName, value);
+    }
 
     /// <summary>The suite tests of this section that match the outline filter, in suite order.</summary>
     public ObservableCollection<SuiteTest> Tests { get; }
@@ -55,7 +90,132 @@ public sealed partial class OutlineViewModel : ObservableObject
         _definition = definition;
         _changed = changed;
         AddTestCommand = new RelayCommand(() => AddTest());
+        ToggleGroupCommand = new RelayCommand<OutlineSectionViewModel>(g => { if (g != null) ToggleGroup(g); });
+        BeginRenameCommand = new RelayCommand<OutlineSectionViewModel>(g => { if (g != null) BeginRename(g); });
+        CommitRenameCommand = new RelayCommand<OutlineSectionViewModel>(g => { if (g != null) CommitRename(g); });
+        CancelRenameCommand = new RelayCommand<OutlineSectionViewModel>(g => { if (g != null) CancelRename(g); });
+        AddGroupCommand = new RelayCommand(() => AddGroup());
         Rebuild();
+    }
+
+    // Group name -> expanded. View state only: survives Rebuild and Reload, is not saved and is not in the definition.
+    private readonly Dictionary<string, bool> _expandedByName = new();
+
+    /// <summary>Expands or collapses a group (the argument is an <see cref="OutlineSectionViewModel"/>).</summary>
+    public IRelayCommand<OutlineSectionViewModel> ToggleGroupCommand { get; }
+
+    /// <summary>Starts renaming a group (the argument is an <see cref="OutlineSectionViewModel"/>).</summary>
+    public IRelayCommand<OutlineSectionViewModel> BeginRenameCommand { get; }
+
+    /// <summary>Applies the group's <see cref="OutlineSectionViewModel.EditName"/> as its new name.</summary>
+    public IRelayCommand<OutlineSectionViewModel> CommitRenameCommand { get; }
+
+    /// <summary>Leaves renaming without changing the name.</summary>
+    public IRelayCommand<OutlineSectionViewModel> CancelRenameCommand { get; }
+
+    /// <summary>Adds a new test in a new group ("New group n"); an empty group cannot be stored in a suite definition.</summary>
+    public IRelayCommand AddGroupCommand { get; }
+
+    /// <summary>The reason the last rename was refused; empty when none. Cleared by the next rename attempt or edit.</summary>
+    [ObservableProperty] private string _renameMessage = string.Empty;
+
+    private bool FilterActive => !string.IsNullOrWhiteSpace(Filter);
+
+    /// <summary>Whether the group <paramref name="name"/> lists its tests; an active filter expands every group shown.</summary>
+    private bool IsGroupExpanded(string name) => FilterActive || !_expandedByName.TryGetValue(name, out var open) || open;
+
+    private void OnGroupExpandedChanged(string name, bool expanded) => _expandedByName[name] = expanded;
+
+    /// <summary>The suite tests that are listed now, in order: those of expanded groups only (the keyboard walk and selection neighbours use it).</summary>
+    public IReadOnlyList<SuiteTest> VisibleTests => Sections.Where(s => s.IsExpanded).SelectMany(s => s.Tests).ToList();
+
+    /// <summary>Flips <paramref name="group"/> between expanded and collapsed.</summary>
+    public void ToggleGroup(OutlineSectionViewModel group) => group.IsExpanded = !group.IsExpanded;
+
+    private OutlineSectionViewModel? GroupOfSelected() =>
+        SelectedTest is { } t ? Sections.FirstOrDefault(s => s.Tests.Contains(t)) : null;
+
+    /// <summary>Left key: collapses the group of the selected test. Returns false when nothing is selected or it is already collapsed.</summary>
+    public bool CollapseSelectedGroup()
+    {
+        if (GroupOfSelected() is not { IsExpanded: true } g) return false;
+        g.IsExpanded = false;
+        return true;
+    }
+
+    /// <summary>Right key: expands the group of the selected test. Returns false when nothing is selected or it is already expanded.</summary>
+    public bool ExpandSelectedGroup()
+    {
+        if (GroupOfSelected() is not { IsExpanded: false } g) return false;
+        g.IsExpanded = true;
+        return true;
+    }
+
+    /// <summary>Enter or F2 on a group: starts renaming the group of the selected test. Returns false when nothing is selected.</summary>
+    public bool RenameSelectedGroup()
+    {
+        if (GroupOfSelected() is not { } g) return false;
+        BeginRename(g);
+        return true;
+    }
+
+    /// <summary>Starts renaming <paramref name="group"/> (any other rename in progress is cancelled); the edit box starts with the current name.</summary>
+    public void BeginRename(OutlineSectionViewModel group)
+    {
+        foreach (var s in Sections) s.IsRenaming = false;
+        RenameMessage = string.Empty;
+        group.EditName = group.Name;
+        group.IsRenaming = true;
+    }
+
+    /// <summary>Leaves renaming without a change.</summary>
+    public void CancelRename(OutlineSectionViewModel group)
+    {
+        group.IsRenaming = false;
+        RenameMessage = string.Empty;
+    }
+
+    /// <summary>
+    /// Renames the group: sets the section of every suite test of it (also those the filter hides) and calls <c>changed</c> once.
+    /// An empty name or a name another group already has is refused with <see cref="RenameMessage"/> and the box stays open
+    /// (no merge). The same name just ends renaming. Returns true when the name changed.
+    /// </summary>
+    public bool CommitRename(OutlineSectionViewModel group)
+    {
+        var newName = (group.EditName ?? string.Empty).Trim();
+        if (newName.Length == 0)
+        {
+            RenameMessage = "A group needs a name.";
+            return false;
+        }
+        if (newName == group.Name)
+        {
+            CancelRename(group);
+            return false;
+        }
+        if (Groups().Any(g => g.Name == newName))
+        {
+            RenameMessage = "A group named \"" + newName + "\" already exists.";
+            return false;
+        }
+
+        var old = group.Name;
+        foreach (var t in _definition.Tests.Where(t => NormalizeSection(t.Section) == old))
+            t.Section = newName;
+        if (_expandedByName.Remove(old, out var open)) _expandedByName[newName] = open;
+        RenameMessage = string.Empty;
+        Rebuild();
+        _changed();
+        return true;
+    }
+
+    /// <summary>Adds a new test in a new group named "New group n" (first free n) and selects it. Returns the test.</summary>
+    public SuiteTest? AddGroup()
+    {
+        var names = Groups().Select(g => g.Name).ToHashSet();
+        var n = 1;
+        while (names.Contains("New group " + n)) n++;
+        return AddTest("New group " + n);
     }
 
     /// <summary>The sections in order of first appearance, holding only the suite tests that match <see cref="Filter"/>; a section with no match is left out.</summary>
@@ -135,7 +295,7 @@ public sealed partial class OutlineViewModel : ObservableObject
         foreach (var group in Groups())
         {
             var shown = group.Tests.Where(Matches).ToList();
-            if (shown.Count > 0) sections.Add(new OutlineSectionViewModel(group.Name, shown));
+            if (shown.Count > 0) sections.Add(new OutlineSectionViewModel(group.Name, shown, IsGroupExpanded(group.Name), OnGroupExpandedChanged));
         }
         return sections;
     }
@@ -230,7 +390,7 @@ public sealed partial class OutlineViewModel : ObservableObject
     public bool RemoveSelected()
     {
         if (SelectedTest is not { } test) return false;
-        var visible = Sections.SelectMany(s => s.Tests).ToList();
+        var visible = VisibleTests.ToList();
         var order = visible.Contains(test) ? visible : _definition.Tests;
         var pos = order.IndexOf(test);
         var neighbour = pos < 0 ? null : pos + 1 < order.Count ? order[pos + 1] : pos > 0 ? order[pos - 1] : null;
@@ -255,13 +415,16 @@ public sealed partial class OutlineViewModel : ObservableObject
         if (gi < 0) return false;
         var pi = groups[gi].Tests.IndexOf(test);
 
+        // Collapsed groups are stepped over: the test crosses them into the next expanded group.
         if (delta < 0)
         {
             if (pi > 0) return MoveTest(test.Id, groups[gi].Name, pi - 1);
-            return gi > 0 && MoveTest(test.Id, groups[gi - 1].Name, groups[gi - 1].Tests.Count);
+            var prev = groups.FindLastIndex(gi - 1 < 0 ? 0 : gi - 1, g => IsGroupExpanded(g.Name));
+            return gi > 0 && prev >= 0 && prev < gi && MoveTest(test.Id, groups[prev].Name, groups[prev].Tests.Count);
         }
         if (pi < groups[gi].Tests.Count - 1) return MoveTest(test.Id, groups[gi].Name, pi + 1);
-        return gi < groups.Count - 1 && MoveTest(test.Id, groups[gi + 1].Name, 0);
+        var next = groups.FindIndex(gi + 1 > groups.Count ? groups.Count : gi + 1, g => IsGroupExpanded(g.Name));
+        return next > gi && MoveTest(test.Id, groups[next].Name, 0);
     }
 
     private bool HasSelection() => SelectedTest != null;

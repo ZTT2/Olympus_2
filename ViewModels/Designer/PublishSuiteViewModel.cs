@@ -68,7 +68,8 @@ public sealed class ReleaseChoice
 /// </summary>
 public sealed partial class PublishSuiteViewModel : ViewModelBase
 {
-    private readonly DialogManager _dialog;
+    private readonly DialogManager? _dialog;
+    private readonly Action<bool>? _close;
     private readonly SuiteManager _suites;
     private readonly ReleaseManager _releases;
     private readonly int _draftId;
@@ -78,7 +79,19 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
 
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them.</summary>
     public PublishSuiteViewModel(DialogManager dialog, int draftVersionId, SuiteManager? suites = null, ReleaseManager? releases = null)
+        : this(null, dialog, draftVersionId, suites, releases)
     {
+    }
+
+    /// <summary>Opens the Publish screen's content for a draft; <paramref name="close"/> runs (with true after a publish) when Cancel or Close is clicked.</summary>
+    public PublishSuiteViewModel(Action<bool> close, int draftVersionId, SuiteManager? suites = null, ReleaseManager? releases = null)
+        : this(close, null, draftVersionId, suites, releases)
+    {
+    }
+
+    private PublishSuiteViewModel(Action<bool>? close, DialogManager? dialog, int draftVersionId, SuiteManager? suites, ReleaseManager? releases)
+    {
+        _close = close;
         _dialog = dialog;
         _suites = suites ?? new SuiteManager();
         _releases = releases ?? new ReleaseManager();
@@ -176,7 +189,11 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
 
     /// <summary>Cancel before publishing, or Close after it: closes the dialog; after a publish it closes with success so the page reloads.</summary>
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this, new CloseDialogOptions { Success = HasPublished });
+    private void Cancel()
+    {
+        if (_close is { } close) close(HasPublished);
+        else _dialog?.Close(this, new CloseDialogOptions { Success = HasPublished });
+    }
 
     // ------------------------------------------------------------------ Add To Release
 

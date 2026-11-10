@@ -1,16 +1,74 @@
+using System;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>
-/// The suite home (the card screen for the open draft). The cards are empty until task 5.4 builds them from the open draft.
-/// </summary>
+/// <summary>The suite home (the card screen for the open draft). The cards are fixed; <see cref="Update"/> refreshes them from the draft.</summary>
 public sealed partial class SuiteHomeViewModel : ObservableObject
 {
+    private readonly SuiteHomeCardViewModel _inputPages;
+    private readonly SuiteHomeCardViewModel _problems;
+    private readonly SuiteHomeCardViewModel _publish;
+    private readonly SuiteHomeCardViewModel _outline;
+    private readonly SuiteHomeCardViewModel _scope;
+
     /// <summary>The cards in order: Tests and Outline, Input Pages, Scope, Preview and Try, Problems, Publish.</summary>
     public ObservableCollection<SuiteHomeCardViewModel> Cards { get; } = new();
 
+    /// <summary>Creates the home with its six cards.</summary>
+    public SuiteHomeViewModel()
+    {
+        _outline = Card("Tests and Outline", SuiteScreen.Outline, "list");
+        _inputPages = Card("Input Pages", SuiteScreen.InputPages, "file-input");
+        _inputPages.IsAvailable = false;
+        _inputPages.UnavailableText = "Coming with input pages";
+        _scope = Card("Scope", SuiteScreen.Scope, "layers");
+        var preview = Card("Preview and Try", SuiteScreen.Preview, "play");
+        preview.Summary = "Preview a test and try the draft on a unit";
+        _problems = Card("Problems", SuiteScreen.Publish, "triangle-alert");
+        _publish = Card("Publish", SuiteScreen.Publish, "upload");
+        Update(0, 0, 0, 0, 0);
+    }
+
+    private SuiteHomeCardViewModel Card(string title, SuiteScreen screen, string icon)
+    {
+        var card = new SuiteHomeCardViewModel { Title = title, Screen = screen, IconName = icon };
+        Cards.Add(card);
+        return card;
+    }
+
+    /// <summary>Opens a screen through the page's leave check; the page sets it and every card uses it.</summary>
+    public Func<SuiteScreen, Task>? Navigate
+    {
+        set
+        {
+            foreach (var card in Cards) card.Navigate = value;
+        }
+    }
+
     /// <summary>False until input pages exist; P6 sets it true to enable the Input Pages card.</summary>
     [ObservableProperty] private bool _inputPagesAvailable;
+
+    partial void OnInputPagesAvailableChanged(bool value) => _inputPages.IsAvailable = value;
+
+    /// <summary>Refreshes the card summaries and tones from the open draft's numbers.</summary>
+    /// <param name="testCount">Suite tests in the draft.</param>
+    /// <param name="groupCount">Groups (<c>SuiteTest.Section</c> values) in the draft.</param>
+    /// <param name="layerCount">Override layers.</param>
+    /// <param name="errorCount">Problems that block publishing.</param>
+    /// <param name="warningCount">Warning problems.</param>
+    public void Update(int testCount, int groupCount, int layerCount, int errorCount, int warningCount)
+    {
+        _outline.Summary = $"{testCount} {(testCount == 1 ? "test" : "tests")} in {groupCount} {(groupCount == 1 ? "group" : "groups")}";
+        _inputPages.Summary = InputPagesAvailable ? "Define the pages that collect input" : string.Empty;
+        _scope.Summary = $"{layerCount} override {(layerCount == 1 ? "layer" : "layers")}";
+        _problems.Summary = errorCount + warningCount == 0
+            ? "No problems"
+            : $"{errorCount} {(errorCount == 1 ? "error" : "errors")}, {warningCount} {(warningCount == 1 ? "warning" : "warnings")}";
+        _problems.Tone = errorCount > 0 ? SuiteHomeTone.Blocked : warningCount > 0 ? SuiteHomeTone.Attention : SuiteHomeTone.None;
+        _publish.Summary = errorCount > 0 ? "Blocked until the errors are fixed" : "Check and publish this draft";
+        _publish.Tone = errorCount > 0 ? SuiteHomeTone.Blocked : warningCount > 0 ? SuiteHomeTone.Attention : SuiteHomeTone.None;
+    }
 }

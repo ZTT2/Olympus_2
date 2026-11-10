@@ -91,8 +91,63 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <summary>The breadcrumb trail of the current screen; empty until task 5.4 computes it.</summary>
     [ObservableProperty] private IReadOnlyList<BreadcrumbItem> _breadcrumbs = Array.Empty<BreadcrumbItem>();
 
-    /// <summary>The editor of the current test (library, layer or suite); null until task 5.4 switches it.</summary>
-    public TestEditorViewModel? ActiveEditor => null;
+    /// <summary>The editor of the current test: the library's for a library test, the layer's for a layer test, else the draft's.</summary>
+    public TestEditorViewModel? ActiveEditor => EditSource switch
+    {
+        SuiteEditSource.Library => Library.Editor,
+        SuiteEditSource.Layer => Scope?.Editor,
+        _ => Draft?.Editor
+    };
+
+    /// <summary>
+    /// Asks the leave check question. Null (the default) shows the Leave screen dialog on <see cref="Dialog"/>; a test (or a host) can
+    /// set it to answer without a dialog. Receives the question and returns the choice.
+    /// </summary>
+    public Func<string, Task<LeaveChoice>>? LeaveChooser { get; set; }
+
+    /// <summary>The leave check prompt that was shown last (null before the first); kept so tests can answer it.</summary>
+    public LeaveScreenViewModel? LeaveDialog { get; private set; }
+
+    partial void OnEditSourceChanged(SuiteEditSource value)
+    {
+        OnPropertyChanged(nameof(ActiveEditor));
+        RefreshBreadcrumbs();
+    }
+
+    partial void OnScreenChanged(SuiteScreen value) => RefreshBreadcrumbs();
+
+    partial void OnEditingLayerNameChanged(string? value) => RefreshBreadcrumbs();
+
+    partial void OnScopeChanging(ScopeViewModel? oldValue, ScopeViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= OnEditorSourceChanged;
+        if (newValue is not null) newValue.PropertyChanged += OnEditorSourceChanged;
+    }
+
+    partial void OnScopeChanged(ScopeViewModel? value) => OnPropertyChanged(nameof(ActiveEditor));
+
+    partial void OnDraftChanging(SuiteDraftViewModel? oldValue, SuiteDraftViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= OnDraftPropertyChanged;
+        if (newValue is not null) newValue.PropertyChanged += OnDraftPropertyChanged;
+    }
+
+    private void OnEditorSourceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == "Editor") OnPropertyChanged(nameof(ActiveEditor));
+    }
+
+    private void OnDraftPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SuiteDraftViewModel.Editor)) OnPropertyChanged(nameof(ActiveEditor));
+        else if (e.PropertyName == nameof(SuiteDraftViewModel.CanUndo)) RefreshPending();
+    }
+
+    private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.Editor)) OnPropertyChanged(nameof(ActiveEditor));
+        else if (e.PropertyName == nameof(LibraryViewModel.HasUnsavedChanges)) RefreshPending();
+    }
 
     /// <summary>The name of the override layer being edited, or null.</summary>
     [ObservableProperty] private string? _editingLayerName;
@@ -122,10 +177,14 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _dialog.Register<PublishSuiteView, PublishSuiteViewModel>();
         _dialog.Register<NewTestPatternView, NewTestPatternViewModel>();
         _dialog.Register<FormulaDialogView, FormulaDialogViewModel>();
+        _dialog.Register<LeaveScreenView, LeaveScreenViewModel>();
         _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel(releases, suites);
         _list.PropertyChanged += OnListChanged;
         Library = new LibraryViewModel { CurrentDraft = () => Draft };
+        Library.PropertyChanged += OnLibraryPropertyChanged;
+        _home = new SuiteHomeViewModel { Navigate = ShowScreenAsync };
+        RefreshBreadcrumbs();
         _openPage = new WeakReference<TestSuitesViewModel>(this);
         LoadDraft();
     }
@@ -137,6 +196,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         List.PropertyChanged -= OnListChanged;
+        Library.PropertyChanged -= OnLibraryPropertyChanged;
+        // Pending edits are saved, not prompted for: a dialog cannot be relied on while the page is being disposed.
         if (Draft is { } draft)
         {
             // There is no unsaved-changes prompt (the draft is not live), so a refused save must not be silent: keep a copy and say so.
@@ -197,11 +258,23 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         return file;
     }
 
-    partial void OnDraftChanged(SuiteDraftViewModel? value) => Library?.RefreshDraftState();
+    partial void OnDraftChanged(SuiteDraftViewModel? value)
+    {
+        Library?.RefreshDraftState();
+        OnPropertyChanged(nameof(ActiveEditor));
+        RefreshHome();
+        if (value is null && Screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages)
+        {
+            // The draft is gone (deleted, or the selection moved to a published version): there is nothing left to show on a draft screen.
+            if (EditSource != SuiteEditSource.Library) ApplyScreen(SuiteScreen.Versions);
+        }
+        RefreshPending();
+    }
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedVersion)) LoadDraft();
+        if (e.PropertyName is nameof(SuiteListViewModel.SelectedVersion) or nameof(SuiteListViewModel.SelectedSuite)) RefreshBreadcrumbs();
     }
 
     private void LoadDraft()
@@ -357,95 +430,393 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         }
     }
 
-    /// <summary>Saves the editor that the current screen shows (explicit Save, Ctrl+S). Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private void ActiveSave()
+    // ------------------------------------------------------------------ Screens, breadcrumbs and the leave check
+
+    private static bool IsEditingScreen(SuiteScreen screen) => screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope;
+
+    private static bool NeedsDraft(SuiteScreen screen) =>
+        screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Publish;
+
+    private static string ScreenTitle(SuiteScreen screen) => screen switch
     {
+        SuiteScreen.Outline => "Tests & Outline",
+        SuiteScreen.EditTest => "Edit Test",
+        SuiteScreen.Scope => "Scope",
+        SuiteScreen.Preview => "Preview & Try",
+        SuiteScreen.InputPages => "Input Pages",
+        SuiteScreen.Publish => "Publish",
+        SuiteScreen.Home => "Home",
+        SuiteScreen.Versions => "Versions",
+        _ => "Test Suites"
+    };
+
+    /// <summary>True when the screen shown is an editing screen with edits that were not saved explicitly (autosave does not count).</summary>
+    private bool ComputePending()
+    {
+        if (!IsEditingScreen(Screen)) return false;
+        return EditSource == SuiteEditSource.Library ? Library.HasPendingEdits : Draft?.HasPendingEdits ?? false;
     }
 
-    /// <summary>Opens a screen through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task ShowScreenAsync(SuiteScreen screen) => Task.CompletedTask;
+    private void RefreshPending() => PendingEdits = ComputePending();
 
-    /// <summary>Opens the selected suite's home through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task OpenSuiteAsync() => Task.CompletedTask;
-
-    /// <summary>Back To Suite: returns to the suite home through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task BackToSuiteAsync() => Task.CompletedTask;
-
-    /// <summary>Back To Suite List: returns to the suite list through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task BackToListAsync() => Task.CompletedTask;
-
-    /// <summary>Back: returns to <see cref="PreviousScreen"/> through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task GoBackAsync() => Task.CompletedTask;
-
-    /// <summary>Opens the screen or page tab of a breadcrumb through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task NavigateToCrumbAsync(BreadcrumbItem crumb) => Task.CompletedTask;
-
-    /// <summary>Opens a test on the Edit Test screen through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task OpenTestAsync(SuiteTest test) => Task.CompletedTask;
-
-    /// <summary>Goes to the previous test in outline order through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task PreviousTestAsync() => Task.CompletedTask;
-
-    /// <summary>Goes to the next test in outline order through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task NextTestAsync() => Task.CompletedTask;
-
-    /// <summary>Preview This Test: opens the Preview screen for the test through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task PreviewThisTestAsync() => Task.CompletedTask;
-
-    /// <summary>Edit In Layer: opens the selected layer test on the Edit Test screen through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task EditLayerTestAsync() => Task.CompletedTask;
-
-    /// <summary>Edit Test on the Test Library tab: opens a library entry on the Edit Test screen. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task EditLibraryTestAsync(LibraryEntry entry) => Task.CompletedTask;
-
-    /// <summary>Back To Test Library: returns to the Test Library tab through the leave check. Does nothing yet (task 5.4).</summary>
-    [RelayCommand]
-    private Task BackToLibraryAsync() => Task.CompletedTask;
-
-    /// <summary>Publish: saves the open draft and opens the Publish dialog; afterwards both tabs reload.</summary>
-    [RelayCommand]
-    private void Publish()
+    /// <summary>Refreshes the suite home's card summaries from the open draft.</summary>
+    private void RefreshHome()
     {
-        if (Draft is not { } draft) return;
-        if (!draft.Flush()) return;
-        PublishSuiteViewModel dialog;
-        try
+        if (Home is not { } home) return;
+        if (Draft is not { } draft)
         {
-            dialog = new PublishSuiteViewModel(Dialog, draft.VersionId, _suiteManager);
-        }
-        catch (SuiteLifecycleException e)
-        {
-            List.Message = e.Message;
+            home.Update(0, 0, 0, 0, 0);
             return;
         }
-        var finished = false;
-        void Finish()
+        var tests = draft.Definition.Tests;
+        var groups = tests.Select(t => string.IsNullOrWhiteSpace(t.Section) ? "General" : t.Section).Distinct(StringComparer.Ordinal).Count();
+        home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning));
+    }
+
+    /// <summary>
+    /// Recomputes <see cref="Breadcrumbs"/>. Every crumb but the last opens a screen (<c>Target</c>) or a page tab (<c>PageTab</c>); the last one,
+    /// the current screen, has both null.
+    /// </summary>
+    private void RefreshBreadcrumbs()
+    {
+        var root = new BreadcrumbItem("Test Suites", SuiteScreen.SuiteList, null);
+        var trail = new List<BreadcrumbItem>();
+        var suite = List.SelectedSuite?.Name is { Length: > 0 } name ? name : "Suite";
+        var draftName = suite + " Draft";
+        string last;
+        if (Screen == SuiteScreen.SuiteList)
         {
-            // The dialog stays open after a publish (Add To Release…), so this runs whenever it ends: Close, Cancel, outside click or Escape.
-            if (finished || dialog.PublishedVersionNumber is null) return;
-            finished = true;
-            List.Message = $"Published as version {dialog.PublishedVersionNumber}.";
-            CloseDraft();
-            List.Reload();
-            Releases.Refresh();
+            last = "Test Suites";
         }
+        else if (Screen == SuiteScreen.EditTest && EditSource == SuiteEditSource.Library)
+        {
+            trail.Add(root);
+            trail.Add(new BreadcrumbItem("Test Library", null, 2));
+            last = Library.Selected?.Name is { Length: > 0 } libraryName ? libraryName : "Test";
+        }
+        else if (Screen == SuiteScreen.Versions)
+        {
+            trail.Add(root);
+            last = suite;
+        }
+        else if (Screen == SuiteScreen.Home)
+        {
+            trail.Add(root);
+            last = draftName;
+        }
+        else
+        {
+            trail.Add(root);
+            trail.Add(new BreadcrumbItem(draftName, SuiteScreen.Home, null));
+            if (Screen == SuiteScreen.EditTest && EditSource == SuiteEditSource.Layer)
+            {
+                trail.Add(new BreadcrumbItem("Scope", SuiteScreen.Scope, null));
+                last = $"Edit Test ({EditingLayerName})";
+            }
+            else if (Screen == SuiteScreen.EditTest)
+            {
+                trail.Add(new BreadcrumbItem("Tests & Outline", SuiteScreen.Outline, null));
+                last = "Edit Test";
+            }
+            else
+            {
+                last = ScreenTitle(Screen);
+            }
+        }
+        trail.Add(new BreadcrumbItem(last, null, null));
+        Breadcrumbs = trail;
+    }
+
+    private Task<LeaveChoice> AskLeaveAsync()
+    {
+        var prompt = $"Save your changes on the {ScreenTitle(Screen)} screen before leaving?";
+        if (LeaveChooser is { } chooser) return chooser(prompt);
+        var done = new TaskCompletionSource<LeaveChoice>();
+        LeaveScreenViewModel? dialog = null;
+        dialog = new LeaveScreenViewModel(prompt, choice =>
+        {
+            done.TrySetResult(choice);
+            try { Dialog.Close(dialog!, new CloseDialogOptions { Success = choice != LeaveChoice.Stay }); }
+            catch (InvalidOperationException) { /* The dialog was never shown (no host window): the choice is already given. */ }
+        });
+        LeaveDialog = dialog;
         Dialog.CreateDialog(dialog)
             .Dismissible()
-            .WithSuccessCallback(_ => Finish())
-            .WithCancelCallback(Finish)
+            .WithCancelCallback(() => done.TrySetResult(LeaveChoice.Stay))
             .Show();
+        return done.Task;
+    }
+
+    /// <summary>Explicit save of the editor the screen shows (Save Test, Ctrl+S, the leave prompt's Save): saves, then takes a new baseline.</summary>
+    private bool SaveActive()
+    {
+        bool saved;
+        if (EditSource == SuiteEditSource.Library) saved = Library.SaveEditor();
+        else if (Draft is { } draft)
+        {
+            saved = draft.Flush();
+            if (saved) draft.MarkEditBaseline();
+        }
+        else saved = true;
+        RefreshPending();
+        return saved;
+    }
+
+    private bool DiscardActive()
+    {
+        var restored = EditSource == SuiteEditSource.Library ? Library.DiscardEditor() : Draft?.DiscardToBaseline() ?? true;
+        RefreshPending();
+        return restored;
+    }
+
+    /// <summary>
+    /// The leave check, then the move: with edits pending on an editing screen it asks Save, Discard or Stay (no edits, no prompt).
+    /// <paramref name="enter"/> prepares the target (selects the test, sets the edit source) after the check and may refuse by returning false.
+    /// Returns true when the screen changed.
+    /// </summary>
+    private async Task<bool> RequestScreenAsync(SuiteScreen target, Func<bool>? enter = null, int? pageTab = null, bool library = false)
+    {
+        if (ComputePending())
+        {
+            var choice = await AskLeaveAsync();
+            if (choice == LeaveChoice.Stay) return false;
+            if (choice == LeaveChoice.Save ? !SaveActive() : !DiscardActive()) return false;
+        }
+        if (Screen == SuiteScreen.Publish && target != SuiteScreen.Publish && Publishing?.PublishedVersionNumber is not null)
+        {
+            // Published while the screen was open: the draft is gone, so only the lists remain.
+            FinishPublish();
+            if (NeedsDraft(target)) target = SuiteScreen.SuiteList;
+            enter = null;
+        }
+        else if (NeedsDraft(target) && Draft is null && !library) return false;
+        if (enter is not null && !enter()) return false;
+        ApplyScreen(target);
+        if (pageTab is { } tab) PageTab = tab;
+        return true;
+    }
+
+    /// <summary>Shows a screen with no leave check, resets what only an edit screen uses and takes the baseline of an editing screen.</summary>
+    private void ApplyScreen(SuiteScreen target)
+    {
+        if (target is not (SuiteScreen.EditTest or SuiteScreen.Preview))
+        {
+            EditSource = SuiteEditSource.Suite;
+            EditingLayerName = null;
+        }
+        Screen = target;
+        if (target == SuiteScreen.Home) RefreshHome();
+        if (IsEditingScreen(target))
+        {
+            if (EditSource == SuiteEditSource.Library) Library.MarkEditBaseline();
+            else Draft?.MarkEditBaseline();
+        }
+        RefreshBreadcrumbs();
+        RefreshPending();
+    }
+
+    /// <summary>Saves the editor that the current screen shows (explicit Save, Ctrl+S); the baseline is taken again.</summary>
+    [RelayCommand]
+    private void ActiveSave() => SaveActive();
+
+    /// <summary>Opens a screen through the leave check.</summary>
+    [RelayCommand]
+    private async Task ShowScreenAsync(SuiteScreen screen)
+    {
+        switch (screen)
+        {
+            case SuiteScreen.Publish:
+                await PublishAsync();
+                break;
+            case SuiteScreen.Versions:
+                if (List.SelectedSuite is not null) await RequestScreenAsync(screen);
+                break;
+            case SuiteScreen.InputPages:
+                if (Home?.InputPagesAvailable == true) await RequestScreenAsync(screen);
+                break;
+            case SuiteScreen.Preview:
+                await RequestScreenAsync(screen, () =>
+                {
+                    PreviousScreen = Screen;
+                    return true;
+                });
+                break;
+            case SuiteScreen.EditTest:
+                if (Draft?.SelectedTest is { } selected) await OpenTestAsync(selected);
+                break;
+            default:
+                await RequestScreenAsync(screen);
+                break;
+        }
+    }
+
+    /// <summary>Open on the suite list: the selected suite's home when it has a draft, else its Versions screen.</summary>
+    [RelayCommand]
+    private async Task OpenSuiteAsync()
+    {
+        if (List.SelectedSuite is null) return;
+        var draftRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Draft);
+        await RequestScreenAsync(draftRow is null ? SuiteScreen.Versions : SuiteScreen.Home, () =>
+        {
+            if (draftRow is null) return true;
+            if (!ReferenceEquals(List.SelectedVersion, draftRow)) List.SelectedVersion = draftRow;
+            return Draft?.VersionId == draftRow.Version.Id;
+        });
+    }
+
+    /// <summary>Back To Suite: returns to the suite home through the leave check.</summary>
+    [RelayCommand]
+    private Task BackToSuiteAsync() => RequestScreenAsync(SuiteScreen.Home);
+
+    /// <summary>Back To Suite List: returns to the suite list through the leave check.</summary>
+    [RelayCommand]
+    private Task BackToListAsync() => RequestScreenAsync(SuiteScreen.SuiteList);
+
+    /// <summary>Back: returns to <see cref="PreviousScreen"/> (the Test Library tab for a library test) through the leave check.</summary>
+    [RelayCommand]
+    private Task GoBackAsync()
+    {
+        if (IsLibraryEdit) return BackToLibraryAsync();
+        return RequestScreenAsync(PreviousScreen ?? (Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Home));
+    }
+
+    /// <summary>Opens the screen or page tab of a breadcrumb through the leave check.</summary>
+    [RelayCommand]
+    private Task NavigateToCrumbAsync(BreadcrumbItem crumb)
+    {
+        if (crumb.PageTab is not null) return BackToLibraryAsync();
+        return crumb.Target is { } target ? ShowScreenAsync(target) : Task.CompletedTask;
+    }
+
+    /// <summary>Opens a test of the draft on the Edit Test screen through the leave check.</summary>
+    [RelayCommand]
+    private async Task OpenTestAsync(SuiteTest test)
+    {
+        if (Draft is null) return;
+        var id = test.Id;
+        await RequestScreenAsync(SuiteScreen.EditTest, () =>
+        {
+            // After Discard the definition was rebuilt, so the test is found again by its id.
+            if (Draft is not { } draft || draft.Definition.Find(id) is not { } found) return false;
+            if (!ReferenceEquals(draft.SelectedTest, found)) draft.SelectedTest = found;
+            EditSource = SuiteEditSource.Suite;
+            EditingLayerName = null;
+            if (Screen is not (SuiteScreen.EditTest or SuiteScreen.Preview)) PreviousScreen = Screen;
+            return true;
+        });
+    }
+
+    private async Task MoveTestAsync(int delta)
+    {
+        if (Draft is not { SelectedTest: { } current } draft || EditSource != SuiteEditSource.Suite || Screen != SuiteScreen.EditTest) return;
+        var order = draft.OutlineOrder().ToList();
+        var to = order.IndexOf(current) + delta;
+        if (to < 0 || to >= order.Count) return;
+        await OpenTestAsync(order[to]);
+    }
+
+    /// <summary>Goes to the previous test in outline order through the leave check.</summary>
+    [RelayCommand]
+    private Task PreviousTestAsync() => MoveTestAsync(-1);
+
+    /// <summary>Goes to the next test in outline order through the leave check.</summary>
+    [RelayCommand]
+    private Task NextTestAsync() => MoveTestAsync(1);
+
+    /// <summary>Preview This Test: opens the Preview screen for the test being edited; Back returns to the Edit Test screen.</summary>
+    [RelayCommand]
+    private async Task PreviewThisTestAsync()
+    {
+        if (Screen != SuiteScreen.EditTest || !ShowSuiteLinks) return;
+        await RequestScreenAsync(SuiteScreen.Preview, () =>
+        {
+            PreviousScreen = SuiteScreen.EditTest;
+            return true;
+        });
+    }
+
+    /// <summary>Edit In Layer: opens the selected layer test on the Edit Test screen through the leave check.</summary>
+    [RelayCommand]
+    private async Task EditLayerTestAsync()
+    {
+        if (Scope is not { SelectedLayer: { } layer, SelectedTest: { } selected, Editor: not null } scope) return;
+        var layerIndex = scope.Layers.IndexOf(layer);
+        var testId = selected.Test.Id;
+        var layerName = string.IsNullOrWhiteSpace(layer.Model) ? layer.Make : $"{layer.Make} {layer.Model}";
+        await RequestScreenAsync(SuiteScreen.EditTest, () =>
+        {
+            // After Discard the scope editor was rebuilt, so the layer and test are selected again.
+            if (Scope is not { } current || layerIndex < 0 || layerIndex >= current.Layers.Count) return false;
+            if (!ReferenceEquals(current.SelectedLayer, current.Layers[layerIndex])) current.SelectedLayer = current.Layers[layerIndex];
+            if (current.Tests.FirstOrDefault(t => t.Test.Id == testId) is not { } resolved) return false;
+            if (!ReferenceEquals(current.SelectedTest, resolved)) current.SelectedTest = resolved;
+            if (current.Editor is null) return false;
+            EditSource = SuiteEditSource.Layer;
+            EditingLayerName = layerName;
+            PreviousScreen = SuiteScreen.Scope;
+            return true;
+        });
+    }
+
+    /// <summary>Edit Test on the Test Library tab: opens a library entry on the Edit Test screen.</summary>
+    [RelayCommand]
+    private async Task EditLibraryTestAsync(LibraryEntry entry)
+    {
+        await RequestScreenAsync(SuiteScreen.EditTest, () =>
+        {
+            if (!ReferenceEquals(Library.Selected, entry)) Library.Selected = entry;
+            if (!ReferenceEquals(Library.Selected, entry) || Library.Editor is null) return false;
+            EditSource = SuiteEditSource.Library;
+            EditingLayerName = null;
+            PreviousScreen ??= SuiteScreen.SuiteList;
+            return true;
+        }, pageTab: 2, library: true);
+    }
+
+    /// <summary>Back To Test Library: returns to the Test Library tab through the leave check.</summary>
+    [RelayCommand]
+    private Task BackToLibraryAsync() => RequestScreenAsync(SuiteScreen.SuiteList, pageTab: 2);
+
+    /// <summary>Publish: saves the open draft and shows the Publish screen (through the leave check); afterwards both tabs reload.</summary>
+    [RelayCommand]
+    private async Task PublishAsync()
+    {
+        if (Draft is null) return;
+        await RequestScreenAsync(SuiteScreen.Publish, () =>
+        {
+            if (Draft is not { } draft || !draft.Flush()) return false;
+            try
+            {
+                Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId, _suiteManager);
+            }
+            catch (SuiteLifecycleException e)
+            {
+                List.Message = e.Message;
+                return false;
+            }
+            return true;
+        });
+    }
+
+    /// <summary>Cancel or Close on the Publish screen: after a publish both tabs reload, else the screen goes back to the suite home.</summary>
+    private void OnPublishClosed(bool published)
+    {
+        if (published) FinishPublish();
+        else
+        {
+            Publishing = null;
+            ApplyScreen(Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Home);
+        }
+    }
+
+    private void FinishPublish()
+    {
+        if (Publishing?.PublishedVersionNumber is not { } number) return;
+        List.Message = $"Published as version {number}.";
+        Publishing = null;
+        CloseDraft();
+        List.Reload();
+        Releases.Refresh();
+        ApplyScreen(SuiteScreen.SuiteList);
     }
 }

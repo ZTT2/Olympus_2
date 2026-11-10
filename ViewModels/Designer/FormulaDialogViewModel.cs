@@ -48,6 +48,9 @@ public sealed partial class FormulaDialogViewModel : ViewModelBase
     /// <summary>The code examples from the formula-language guide.</summary>
     public IReadOnlyList<string> Examples => FormulaGuide.Examples;
 
+    /// <summary>The formula-language guide as sections (titles and lines without markers), for the reference panel.</summary>
+    public IReadOnlyList<GuideSection> GuideSections { get; } = FormulaGuideSections.Parse(FormulaGuide.Markdown);
+
     partial void OnTextChanged(string value)
     {
         Errors = FormulaEditorModel.ErrorsOf(value, Context);
