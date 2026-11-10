@@ -60,39 +60,29 @@ public partial class FollowUpsViewModel : PageViewModel
     public FollowUpsViewModel()
     {
         Toast = new ToastManager();
-        var statusColumn = new TemplateColumn<IssueRow>("Status",
-            new FuncDataTemplate<IssueRow>((row, _) => StatusBadgeCell.Create(row?.Status, row?.StatusBadgeClass)), null!, null,
-            new TemplateColumnOptions<IssueRow>
-            {
-                CanUserResizeColumn = true,
-                CanUserSortColumn = true,
-                CompareAscending = (left, right) => string.Compare(left?.Status, right?.Status, StringComparison.CurrentCultureIgnoreCase),
-                CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
-            });
-        var source = new FlatTreeDataGridSource<IssueRow>(Items)
-            .WithReadOnlyText("Site", r => r.SiteName)
-            .WithReadOnlyText("Unit", r => r.UnitText)
-            .WithReadOnlyText("Failed test", r => r.Issue.TestName)
-            .WithTemplateColumn<IssueRow>("Severity", new FuncDataTemplate<IssueRow>((row, _) => SeverityCell(row)))
-            .WithReadOnlyText("Opened", r => r.Opened)
-            .WithTextColumn("Days", r => r.DaysOpen, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithReadOnlyText("Site told", r => r.Notified)
-            .WithReadOnlyText("Responsible", r => r.Issue.Responsible)
-            ;
-        source.Columns.Add(statusColumn);
-        Source = source
-            .WithReadOnlyText("Images", r => r.ArtifactCount);
-        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        // Grouped by site, then severity (most severe first); the unit is each row's own text.
+        Source = GridColumns.Grouped(Groups, "Site / severity / unit")
+            .WithItemText<IssueRow, string>("Failed test", r => r.Issue.TestName)
+            .WithItemText<IssueRow, string>("Opened", r => r.Opened)
+            .WithItemText<IssueRow, object>("Days", r => r.DaysOpen)
+            .WithItemText<IssueRow, string>("Site told", r => r.Notified)
+            .WithItemText<IssueRow, string>("Responsible", r => r.Issue.Responsible)
+            .WithItemTemplate<IssueRow>("Status", r => StatusBadgeCell.Create(r.Status, r.StatusBadgeClass), r => r.Status)
+            .WithItemText<IssueRow, object>("Images", r => r.ArtifactCount);
+        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
         Refresh();
     }
 
-    /// <summary>Severity as a <c>StatusBadge</c>: Critical = Fail, Major = Warning, Minor = Neutral.</summary>
-    private static Control SeverityCell(IssueRow? row) => StatusBadgeCell.Create(row?.Issue.Severity, row?.SeverityBadgeClass);
+    /// <summary>The order of the severity groups: the most severe first.</summary>
+    private static readonly IReadOnlyList<string> SeverityOrder = new[] { TestIssues.Critical, TestIssues.Major, TestIssues.Minor };
 
     /// <summary>Every loaded follow-up; <see cref="Items"/> holds the ones that match the filter.</summary>
     private List<IssueRow> _all = new();
 
     public BulkObservableCollection<IssueRow> Items { get; } = new();
+
+    /// <summary>The rows of the grid: <see cref="Items"/> grouped by site, then severity.</summary>
+    public BulkObservableCollection<GroupRow<IssueRow>> Groups { get; } = new();
 
     /// <summary>No follow-ups loaded at all (drives the empty state).</summary>
     public bool HasNoItems => _all.Count == 0;
@@ -109,7 +99,7 @@ public partial class FollowUpsViewModel : PageViewModel
 
     [RelayCommand]
     private void ClearFilter() => FilterText = string.Empty;
-    public FlatTreeDataGridSource<IssueRow> Source { get; }
+    public HierarchicalTreeDataGridSource<GroupRow<IssueRow>> Source { get; }
     public IReadOnlyList<string> Severities => TestIssues.Severities;
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
@@ -181,14 +171,11 @@ public partial class FollowUpsViewModel : PageViewModel
     {
         var text = FilterText.Trim();
         Items.ReplaceAll(_all.Where(row => text.Length == 0 || Matches(row, text)));
+        Groups.ReplaceAll(GroupedRows.Build(Items, r => r.UnitText, r => r.SiteName, r => r.Issue.Severity, subOrder: SeverityOrder));
+        Source.ExpandAll();
 
         Selected = null;
-        for (var i = 0; i < Source.Rows.Count; i++)
-            if (Source.Rows[i].Model is IssueRow { } row && row.Issue.Id == keep)
-            {
-                Source.RowSelection!.SelectedIndex = new IndexPath(i);
-                break;
-            }
+        if (keep is not null) GroupedRows.Select(Source, Groups, r => r.Issue.Id == keep);
         if (keep is not null && Selected is null) Selected = Items.FirstOrDefault(i => i.Issue.Id == keep);
         OnPropertyChanged(nameof(HasNoItems));
         OnPropertyChanged(nameof(NoMatches));
