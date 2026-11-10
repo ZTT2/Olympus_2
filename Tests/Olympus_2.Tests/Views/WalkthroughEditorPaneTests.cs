@@ -36,7 +36,13 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     public void Dispose()
     {
         var folder = Path.Combine(GlobalConfig.assetsRoot, _subfolder.Replace('/', Path.DirectorySeparatorChar));
-        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        // A background picture write may still hold a file for a moment; the folder is under the throw-away test Assets root anyway.
+        for (var attempt = 0; attempt < 5 && Directory.Exists(folder); attempt++)
+        {
+            try { Directory.Delete(folder, recursive: true); }
+            catch (IOException) { Thread.Sleep(50); }
+            catch (UnauthorizedAccessException) { Thread.Sleep(50); }
+        }
     }
 
     private static byte[] Png(int width, int height)

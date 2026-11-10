@@ -1820,7 +1820,7 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
         }
     }
 
-    /// <summary>Lets go of the loaded pictures and cancels a load that is still running (the testing dialog has closed).</summary>
+    /// <summary>Lets go of the loaded pictures and discards the result of a load that is still running (the testing dialog has closed).</summary>
     public void ReleaseImages()
     {
         Interlocked.Increment(ref _loadVersion);

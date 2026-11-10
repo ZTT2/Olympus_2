@@ -440,13 +440,21 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Opens a step image full size in the document viewer, on the dialog manager that shows this dialog.</summary>
+    /// <summary>The dialog layer inside View Suite, where a step picture opens full size over the suite (the same pattern as the testing dialog).</summary>
+    public DialogManager InnerDialog { get; } = CreateInnerDialog();
+
+    private static DialogManager CreateInnerDialog()
+    {
+        var manager = new DialogManager();
+        manager.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
+        return manager;
+    }
+
+    /// <summary>Opens a step image full size in the document viewer, on <see cref="InnerDialog"/> over this dialog.</summary>
     internal void OpenStepImage(string title, string file)
     {
-        try { _dialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>(); }
-        catch (ArgumentException) { /* Already registered. */ }
-        var viewer = new DocumentViewerViewModel(_dialog, title, file);
-        _dialog.CreateDialog(viewer).Dismissible().Show();
+        var viewer = new DocumentViewerViewModel(InnerDialog, title, file);
+        InnerDialog.CreateDialog(viewer).Dismissible().Show();
         _ = viewer.LoadAsync();
     }
 
@@ -535,7 +543,7 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Lets go of the loaded pictures and cancels a load that is still running (the dialog has closed).</summary>
+    /// <summary>Lets go of the loaded pictures and discards the result of a load that is still running (the dialog has closed).</summary>
     public void ReleaseImages()
     {
         _imagesRequested = false;

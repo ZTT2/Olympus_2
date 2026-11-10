@@ -8,6 +8,9 @@
              x:Class="Olympus_2.Views.TestEditorPane">
     <UserControl.Styles>
         <!-- The preview scrolls sideways only when Fit To Tablet Width makes it wider than the form. -->
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
         <Style Selector="ScrollViewer.WalkthroughPreviewScroll.Fit">
             <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
         </Style>
@@ -191,7 +194,7 @@
                         <CheckBox x:Name="FitToTabletWidthBox" Content="Fit To Tablet Width" IsChecked="{Binding FitToTabletWidth}"
                                   VerticalAlignment="Center" />
                     </StackPanel>
-                    <ScrollViewer Classes="WalkthroughPreviewScroll" Classes.Fit="{Binding FitToTabletWidth}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <ScrollViewer Classes="WalkthroughPreviewScroll" Classes.Fit="{Binding FitToTabletWidth}" VerticalScrollBarVisibility="Disabled">
                         <Border x:Name="WalkthroughPreviewFrame" Width="{Binding PreviewWidth}" HorizontalAlignment="Stretch">
                             <views:WalkthroughEntryView x:Name="WalkthroughPreviewEntry" DataContext="{Binding WalkthroughPreview}" />
                         </Border>
