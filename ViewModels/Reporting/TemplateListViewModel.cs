@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -95,7 +97,8 @@ public sealed class TemplateDiffViewModel : ViewModelBase
 /// version list of the selected template (New Draft From..., Delete Draft, Retire, Compare). The version list part is the shared
 /// <see cref="VersionListViewModel"/>; this class supplies the template behaviour. Every write goes through
 /// <see cref="ReportTemplateManager"/>, which refuses a non-administrator; a refusal shows as <see cref="VersionListViewModel.Message"/>.
-/// Export is off until the import and export step. File and confirmation dialogs are delegates set by the view or page.
+/// Export writes a <c>*.olympus-template.json</c> (or ZIP) file and Import reads one into the template's draft; file and confirmation
+/// dialogs are delegates set by the view or page.
 /// </summary>
 public partial class TemplateListViewModel : VersionListViewModel
 {
@@ -164,9 +167,6 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     /// <summary>True when a template is selected, so its template versions can be acted on.</summary>
     protected override bool HasOwner => HasTemplate;
-
-    /// <summary>Always false for now: Import and Export arrive in a later step.</summary>
-    public override bool CanExport => false;
 
     /// <summary>Reloads the lists, keeping the selected template and template version where they still exist.</summary>
     public override void Reload()
@@ -290,9 +290,17 @@ public partial class TemplateListViewModel : VersionListViewModel
     /// <summary>Retires the given published template version.</summary>
     protected override void RetireVersion(IVersionRow row) => _manager.Retire(((TemplateVersionRow)row).Version.Id);
 
-    /// <summary>Export is off for now (<see cref="CanExport"/> is false), so this is never reached.</summary>
-    protected override VersionExport BuildExport(IVersionRow row) =>
-        throw new NotSupportedException("Exporting a template version arrives in a later step.");
+    /// <summary>Builds the template file (a ZIP when it is large) of the given template version.</summary>
+    protected override VersionExport BuildExport(IVersionRow row)
+    {
+        var template = SelectedTemplate!;
+        var bytes = _manager.ExportVersionFile(((TemplateVersionRow)row).Version.Id, out var isZip, out var missing);
+        var baseName = string.Concat($"{template.Name} {row.Label}".Select(c => Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '-' : c)).Replace(' ', '-');
+        var notice = missing.Count > 0
+            ? $" {missing.Count} template picture(s) are missing from the Assets folder and are not in the file."
+            : string.Empty;
+        return new VersionExport(bytes, TemplateExchange.SuggestedFileName(baseName, isZip), notice);
+    }
 
     /// <summary>Builds the <see cref="TemplateDiffViewModel"/> of two template versions.</summary>
     protected override object BuildDiff(IVersionRow older, IVersionRow newer)
@@ -336,9 +344,62 @@ public partial class TemplateListViewModel : VersionListViewModel
         Message = "Draft started.";
     }
 
+    /// <summary>
+    /// Import: reads a template file and makes it the draft of the template it names (the template is created when the name is new).
+    /// Asks before replacing an existing draft; a refused file lists its problems with their JSON paths and nothing is imported.
+    /// </summary>
+    [RelayCommand]
+    public async Task ImportAsync()
+    {
+        if (PickOpenPath is null) return;
+        var path = await PickOpenPath();
+        if (string.IsNullOrWhiteSpace(path)) return;
+        byte[] fileBytes;
+        try
+        {
+            fileBytes = await File.ReadAllBytesAsync(path);
+        }
+        catch (SystemException e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Message = "The file could not be opened: " + e.Message;
+            return;
+        }
+        var read = TemplateExchange.Read(fileBytes);
+        if (!read.Ok)
+        {
+            Message = "Nothing was imported. " + string.Join(" ", read.Errors.Take(3).Select(e => $"{e.Path}: {e.Message}"));
+            return;
+        }
+        var replace = false;
+        if (_manager.GetTemplateByName(read.Name) is { } existing && _manager.GetVersions(existing.Id).Any(v => v.State == SuiteStates.Draft))
+        {
+            if (!await AskAsync("This template already has a draft. Replace it with the imported file?")) return;
+            replace = true;
+        }
+        // Pictures are stored before the draft that names them is saved, so a saved draft never names a file that was not written.
+        var pictureWarnings = new List<string>();
+        if (TemplateExchange.ImagesOf(read.Layout!).Count > 0)
+        {
+            var stored = new ImageImportResult(Array.Empty<string>(), Array.Empty<string>());
+            if (!Try(ActionTitle, () => stored = _manager.StoreImportedImages(read.Layout!, read.Images))) return;
+            if (!stored.Ok)
+            {
+                Message = "Nothing was imported. " + string.Join(" ", stored.Errors.Take(3));
+                return;
+            }
+            pictureWarnings.AddRange(stored.Warnings);
+        }
+        ReportTemplateVersion? draft = null;
+        if (!Try(ActionTitle, () => draft = _manager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace))) return;
+        Reload();
+        SelectedTemplate = Templates.FirstOrDefault(t => t.Id == draft!.TemplateId) ?? SelectedTemplate;
+        SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == draft!.Id) ?? SelectedVersion;
+        Message = "Imported as a draft." + (pictureWarnings.Count > 0 ? " " + string.Join(" ", pictureWarnings.Take(3)) : string.Empty);
+    }
+
     /// <summary>Delete Template: deletes the selected template after confirmation; a template with a published or retired version is kept.</summary>
     [RelayCommand]
-    public async System.Threading.Tasks.Task DeleteTemplateAsync()
+    public async Task DeleteTemplateAsync()
     {
         if (SelectedTemplate is not { } template) return;
         if (!await AskAsync($"Delete the template {template.Name}? Its draft is lost and this cannot be undone.")) return;

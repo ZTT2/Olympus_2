@@ -19,6 +19,7 @@ namespace Olympus_2.Views;
 public partial class TestSuitesView : UserControl
 {
     private static readonly FilePickerFileType SuiteFile = new("Test suite file") { Patterns = new[] { "*.json", "*.zip" } };
+    private static readonly FilePickerFileType ReleaseBundleFile = new("Release bundle") { Patterns = new[] { "*.zip" } };
 
     /// <summary>Creates the page and listens for the designer shortcuts on the tunnel route, before a focused text box sees the key.</summary>
     public TestSuitesView()
@@ -30,6 +31,8 @@ public partial class TestSuitesView : UserControl
             if (DataContext is not TestSuitesViewModel vm) return;
             vm.List.PickSavePath = PickSavePathAsync;
             vm.List.PickOpenPath = PickOpenPathAsync;
+            vm.Releases.PickSavePath = PickBundleSavePathAsync;
+            vm.Releases.PickOpenPath = PickBundleOpenPathAsync;
         };
     }
 
@@ -97,6 +100,31 @@ public partial class TestSuitesView : UserControl
             FileTypeChoices = new List<FilePickerFileType> { SuiteFile }
         });
         return file?.TryGetLocalPath();
+    }
+
+    private async Task<string?> PickBundleSavePathAsync(string suggestedName)
+    {
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export release",
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "zip",
+            FileTypeChoices = new List<FilePickerFileType> { ReleaseBundleFile }
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    private async Task<string?> PickBundleOpenPathAsync()
+    {
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import release",
+            AllowMultiple = false,
+            FileTypeFilter = new List<FilePickerFileType> { ReleaseBundleFile }
+        });
+        return files.FirstOrDefault()?.TryGetLocalPath();
     }
 
     private async Task<string?> PickOpenPathAsync()

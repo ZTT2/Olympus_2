@@ -57,6 +57,7 @@
                     <Button Classes="Outline" x:Name="NewTemplateButton" Content="New Template" Command="{Binding NewCommand}" />
                     <Button Classes="Outline" x:Name="NewDraftButton" Content="New Draft" Command="{Binding NewDraftCommand}" IsEnabled="{Binding HasTemplate}" />
                     <Button Classes="Outline" x:Name="DeleteTemplateButton" Content="Delete Template" Command="{Binding DeleteTemplateCommand}" IsEnabled="{Binding HasTemplate}" />
+                    <Button Classes="Outline" x:Name="ImportTemplateButton" Content="Import" Command="{Binding ImportCommand}" />
                 </WrapPanel>
             </Grid>
         </Border>

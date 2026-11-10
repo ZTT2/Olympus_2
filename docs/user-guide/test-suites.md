@@ -196,6 +196,13 @@ when you are done and the draft is as it was.
    Every user without a release pin uses it for new test sessions. Sessions already started keep
    the release they were started on.
 3. **Retire.** Select a release and click **Retire Release**, then confirm.
+4. **Export Release.** Select a published release and click **Export Release**. Choose a file name;
+   Olympus writes a `*.olympus-release.zip` release bundle holding the suite versions and template
+   versions of the release.
+5. **Import Release.** Click **Import Release** and choose a release bundle. Its suite and template
+   files come in as drafts, and Olympus lists what still has to be published. After publishing
+   them, click **Check Again**, then **Create Release From Bundle** to make a draft release from
+   the published versions.
 
 ## Pinning a user to a release
 

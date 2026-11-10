@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -96,6 +98,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     private readonly ReleaseManager _releases;
     private readonly SuiteManager _suites;
     private readonly ReportTemplateManager _templates = new();
+    private readonly ReleaseBundle _bundle;
     private Action? _confirmAction;
 
     /// <summary>The label of the entry that means Standard version 1 (a null template version).</summary>
@@ -111,6 +114,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     {
         _releases = releases;
         _suites = suites;
+        _bundle = new ReleaseBundle(releases, suites, _templates);
         Refresh();
     }
 
@@ -170,6 +174,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         OnPropertyChanged(nameof(IsDraftSelected));
         OnPropertyChanged(nameof(IsPublishedSelected));
         OnPropertyChanged(nameof(CanSetDefault));
+        if (_openBundle is not null) RefreshBundle();
     }
 
     private void LoadItems()
@@ -240,6 +245,11 @@ public sealed partial class ReleasesViewModel : ObservableObject
             return true;
         }
         catch (SuiteLifecycleException e)
+        {
+            StatusMessage = e.Message;
+            return false;
+        }
+        catch (TemplateLifecycleException e)
         {
             StatusMessage = e.Message;
             return false;
@@ -391,5 +401,150 @@ public sealed partial class ReleasesViewModel : ObservableObject
     {
         ClearConfirmation();
         StatusMessage = "Nothing was changed.";
+    }
+
+    // ------------------------------------------------------------------ release bundles
+
+    /// <summary>Asks for a path to save a release bundle to, given a suggested file name; null when cancelled. Set by the view.</summary>
+    public Func<string, Task<string?>>? PickSavePath { get; set; }
+
+    /// <summary>Asks for a release bundle to import; null when cancelled. Set by the view.</summary>
+    public Func<Task<string?>>? PickOpenPath { get; set; }
+
+    /// <summary>Where each modality of the imported bundle stands: its suite version and template version; empty until a bundle is imported.</summary>
+    public ObservableCollection<BundleItemStatus> BundleItems { get; } = new();
+
+    /// <summary>What importing the bundle did, one line for each suite and template file; empty until a bundle is imported.</summary>
+    public ObservableCollection<string> BundleLines { get; } = new();
+
+    /// <summary>The name of the imported bundle's release, for the heading of its list; empty when no bundle is open.</summary>
+    [ObservableProperty] private string _bundleTitle = string.Empty;
+
+    /// <summary>True when a bundle has been imported and its status is shown.</summary>
+    public bool HasBundle => BundleTitle.Length > 0;
+
+    /// <summary>True when every item of the open bundle has a published suite version and template version with the bundle's content hash.</summary>
+    public bool CanCreateFromBundle => _openBundle is not null && BundleItems.Count > 0 && BundleItems.All(i => i.Ready);
+
+    private ReleaseBundleRead? _openBundle;
+
+    partial void OnBundleTitleChanged(string value) => OnPropertyChanged(nameof(HasBundle));
+
+    /// <summary>Export Release: writes the selected release, its suite versions and its template versions, to a <c>.olympus-release.zip</c> bundle.</summary>
+    [RelayCommand]
+    private async Task ExportReleaseAsync()
+    {
+        if (SelectedRelease is not { } row || PickSavePath is null) return;
+        var id = row.Release.Id;
+        byte[] bytes = Array.Empty<byte>();
+        IReadOnlyList<string> notices = Array.Empty<string>();
+        try
+        {
+            await Task.Run(() => bytes = _bundle.Export(id, out notices));
+        }
+        catch (SystemException e) when (e is not OutOfMemoryException)
+        {
+            StatusMessage = UserMessages.For(e, "The release could not be exported.");
+            return;
+        }
+
+        var path = await PickSavePath(ReleaseBundle.SuggestedFileName(row.Release.Name));
+        if (string.IsNullOrWhiteSpace(path)) return;
+        try
+        {
+            await File.WriteAllBytesAsync(path, bytes);
+        }
+        catch (SystemException e) when (e is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = "The file could not be written: " + e.Message;
+            return;
+        }
+
+        StatusMessage = "Exported to " + Path.GetFileName(path) + "." + (notices.Count > 0 ? " " + string.Join(" ", notices) : string.Empty);
+    }
+
+    /// <summary>Import Release: reads a bundle, imports its suite and template files as drafts and lists what must still be published.</summary>
+    [RelayCommand]
+    private async Task ImportReleaseAsync()
+    {
+        if (PickOpenPath is null) return;
+        var path = await PickOpenPath();
+        if (string.IsNullOrWhiteSpace(path)) return;
+        byte[] bytes;
+        try
+        {
+            bytes = await File.ReadAllBytesAsync(path);
+        }
+        catch (SystemException e) when (e is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = "The file could not be opened: " + e.Message;
+            return;
+        }
+
+        var bundle = ReleaseBundle.Read(bytes);
+        if (!bundle.Ok)
+        {
+            ClearBundle();
+            StatusMessage = "Nothing was imported. " + string.Join(" ", bundle.Errors.Take(3));
+            return;
+        }
+
+        BundleImportResult? result = null;
+        if (!Run(() => result = _bundle.Import(bundle))) return;
+        _openBundle = bundle;
+        BundleLines.Clear();
+        foreach (var line in result!.Lines) BundleLines.Add(line);
+        BundleTitle = bundle.Name;
+        RefreshBundle();
+        StatusMessage = CanCreateFromBundle
+            ? $"Every item of '{bundle.Name}' is already published here. Create the release from the bundle."
+            : result.ImportedDrafts > 0
+                ? $"Imported {result.ImportedDrafts} draft(s). Publish them, then check again."
+                : "Nothing new was imported. See the list for what is still needed.";
+    }
+
+    /// <summary>Check Again: re-reads where each modality of the open bundle stands (after publishing the imported drafts).</summary>
+    [RelayCommand]
+    private void CheckBundle()
+    {
+        RefreshBundle();
+        StatusMessage = CanCreateFromBundle ? "Every item is published. Create the release from the bundle." : "Some items still have to be published.";
+    }
+
+    /// <summary>Create Release From Bundle: makes a draft release from the bundle's published versions, matched by content hash.</summary>
+    [RelayCommand]
+    private void CreateReleaseFromBundle()
+    {
+        if (_openBundle is not { } bundle) return;
+        RefreshBundle();
+        if (!CanCreateFromBundle)
+        {
+            StatusMessage = "Not every item has a published version with the bundle's content hash yet.";
+            return;
+        }
+
+        Release? created = null;
+        if (!Run(() => created = _bundle.CreateRelease(bundle))) return;
+        // The bundle is used up: closing it keeps a second click from making a second draft release.
+        ClearBundle();
+        Reselect(created!.Id);
+        StatusMessage = $"Created the draft '{created.Name}' from the bundle.";
+    }
+
+    private void ClearBundle()
+    {
+        _openBundle = null;
+        BundleItems.Clear();
+        BundleLines.Clear();
+        BundleTitle = string.Empty;
+        OnPropertyChanged(nameof(CanCreateFromBundle));
+    }
+
+    private void RefreshBundle()
+    {
+        BundleItems.Clear();
+        if (_openBundle is { } bundle)
+            foreach (var status in _bundle.Status(bundle)) BundleItems.Add(status);
+        OnPropertyChanged(nameof(CanCreateFromBundle));
     }
 }

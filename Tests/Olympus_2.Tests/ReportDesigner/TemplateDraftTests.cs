@@ -253,23 +253,6 @@ public sealed class TemplateDraftTests : IDisposable
     }
 
     [Fact]
-    public async Task Export_is_not_offered_yet()
-    {
-        var vm = NewList();
-        Assert.NotNull(vm.SelectedVersion);
-        Assert.False(vm.CanExport);
-
-        var picked = false;
-        vm.PickSavePath = _ =>
-        {
-            picked = true;
-            return Task.FromResult<string?>(null);
-        };
-        await vm.ExportCommand.ExecuteAsync(null);
-        Assert.False(picked);
-    }
-
-    [Fact]
     public void Compare_opens_a_diff_of_the_two_versions()
     {
         var (template, firstId) = NewPublished("Compared", "Hello");
