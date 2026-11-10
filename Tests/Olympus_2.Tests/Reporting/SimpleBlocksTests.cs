@@ -231,6 +231,20 @@ public class SimpleBlocksTests
     }
 
     [Fact]
+    public void TextSizeSemiboldAndLetterSpacingChangeHowItPrints()
+    {
+        const string words = "HEADER LINE OF A REPORT";
+        var plain = Ink(Render(ReportTestContext.Sample(), ReportTestContext.Block("text", $@"{{""text"":""{words}""}}", "t1")), 2.0)!.Value;
+        var larger = Ink(Render(ReportTestContext.Sample(), ReportTestContext.Block("text", $@"{{""text"":""{words}"",""size"":14}}", "t1")), 2.0)!.Value;
+        var spaced = Ink(Render(ReportTestContext.Sample(), ReportTestContext.Block("text", $@"{{""text"":""{words}"",""letterSpacing"":0.08}}", "t1")), 2.0)!.Value;
+        var semibold = Ink(Render(ReportTestContext.Sample(), ReportTestContext.Block("text", $@"{{""text"":""{words}"",""semibold"":true}}", "t1")), 2.0)!.Value;
+
+        Assert.True(larger.Bottom - larger.Top > plain.Bottom - plain.Top + 4, "size makes the text taller");
+        Assert.True(spaced.Right - spaced.Left > plain.Right - plain.Left + 10, "letter spacing makes the text wider");
+        Assert.True(semibold.Right - semibold.Left > plain.Right - plain.Left, "semi-bold makes the text wider");
+    }
+
+    [Fact]
     public void MissingPictureDrawsPlaceholderAndLaterBlocksStillPrint()
     {
         var pdf = Render(ReportTestContext.Sample(),

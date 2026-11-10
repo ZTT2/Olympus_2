@@ -31,6 +31,9 @@ public static partial class BlockCatalogue
             Prop("style", "Style", PropertyKind.Choice, Str("body"),
                 choices: ["body", "title", "subtitle", "caption", "small"]),
             Prop("align", "Align", PropertyKind.Choice, Str("left"), choices: ["left", "center", "right"]),
+            Prop("size", "Size", PropertyKind.Number, null, min: 6, max: 36),
+            Prop("semibold", "Semi-bold", PropertyKind.Boolean, Bool(false)),
+            Prop("letterSpacing", "Letter spacing", PropertyKind.Number, null, min: 0, max: 0.2),
         ]));
 
         entries.Add(new BlockDescription("heading", "Heading", "heading", Everywhere,
