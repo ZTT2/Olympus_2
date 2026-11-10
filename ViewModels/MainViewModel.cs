@@ -38,6 +38,8 @@ public partial class MainViewModel : PageViewModel
         UserAuthentication.CurrentUserUpdated += (_, _) => RefreshCurrentUser();
         // A restored database may have different accounts: everyone signs in again.
         Services.BackupService.DatabaseRestored += (_, _) => Logout();
+        // A page that has been left can't show its own toast, so it raises a notice and the main window shows it.
+        Services.UserNotices.Raised += (title, message) => ToastManager.CreateToast(title).WithContent(message).DismissOnClick().Show();
         GoToLogin();
     }
 

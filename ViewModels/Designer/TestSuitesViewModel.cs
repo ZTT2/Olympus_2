@@ -1,9 +1,11 @@
 using System;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Views;
@@ -63,8 +65,12 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         List.PropertyChanged -= OnListChanged;
-        Draft?.Flush();
-        Draft?.Stop();
+        if (Draft is { } draft)
+        {
+            // There is no unsaved-changes prompt (the draft is not live), so a refused save must not be silent: keep a copy and say so.
+            if (!draft.Flush()) ReportUnsavedEdits(draft, notify: true);
+            draft.Stop();
+        }
         if (_openPage is { } open && open.TryGetTarget(out var page) && ReferenceEquals(page, this)) _openPage = null;
         GC.SuppressFinalize(this);
     }
@@ -75,7 +81,42 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// </summary>
     public static bool FlushOpenDraft()
     {
-        return _openPage is { } open && open.TryGetTarget(out var page) ? page.Draft?.Flush() ?? true : true;
+        if (_openPage is not { } open || !open.TryGetTarget(out var page) || page.Draft is not { } draft) return true;
+        if (draft.Flush()) return true;
+        page.ReportUnsavedEdits(draft, notify: false);
+        return false;
+    }
+
+    /// <summary>
+    /// What the user was told when edits could not be saved on leaving the page (or on exit): why, and where the copy of the draft
+    /// was kept (a file in the Recovery folder that Import on the Suites tab reads). Null when nothing was lost.
+    /// </summary>
+    public string? LeaveNotice { get; private set; }
+
+    /// <summary>
+    /// The draft could not be saved while the page was being left: keeps a copy of the unsaved suite definition in the Recovery folder
+    /// (the draft's own JSON; Import would refuse a half-finished draft, so it is not in the exchange format), logs it and, when
+    /// <paramref name="notify"/>, raises a notice for the main window. Leaving is never blocked (spec §8.5: no navigation veto).
+    /// </summary>
+    private void ReportUnsavedEdits(SuiteDraftViewModel draft, bool notify)
+    {
+        string? path = null;
+        Attempt(() => path = WriteRecoveryCopy(draft), "The unsaved edits could not be kept.");
+        var why = string.IsNullOrWhiteSpace(draft.SaveError) ? "the save was refused" : draft.SaveError.TrimEnd('.');
+        LeaveNotice = path is null
+            ? $"Your edits to the draft could not be saved ({why}) and no copy could be kept."
+            : $"Your edits to the draft could not be saved ({why}). A copy of the draft was kept in {path}.";
+        LogService.Warn(LeaveNotice);
+        if (notify) UserNotices.Warn("Test Suites", LeaveNotice);
+    }
+
+    private string WriteRecoveryCopy(SuiteDraftViewModel draft)
+    {
+        var folder = Path.Combine(GlobalConfig.appFolder, "Recovery");
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, $"suite-draft-{draft.VersionId}-{DateTime.Now:yyyyMMdd-HHmmss-fff}.json");
+        File.WriteAllText(file, draft.Definition.ToJson());
+        return file;
     }
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)

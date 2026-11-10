@@ -152,6 +152,65 @@ public sealed class SuiteDraftSaveTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Leaving_the_page_with_a_refused_save_keeps_a_copy_and_tells_the_user()
+    {
+        var version = NewDraft();
+        var page = OpenPage(version);
+        AddAndRename(page.Draft!, "Kept test");
+        var raised = new List<(string Title, string Message)>();
+        void Capture(string title, string message) => raised.Add((title, message));
+        Olympus_2.Services.UserNotices.Raised += Capture;
+        string? file = null;
+        try
+        {
+            GlobalConfig.currentUser = new User { Username = "tech", AccessLevel = AccessLevels.Administrator + 1 };
+
+            page.Dispose();
+
+            // Leaving is not blocked, the user is told, and the draft row still holds the old text.
+            var notice = Assert.Single(raised);
+            Assert.Equal("Test Suites", notice.Title);
+            Assert.Equal(notice.Message, page.LeaveNotice);
+            Assert.Contains("could not be saved", notice.Message);
+            Assert.Contains("A copy of the draft was kept", notice.Message);
+            Assert.DoesNotContain(SuiteDefinition.FromJson(_suites.GetVersion(version.Id)!.Definition).Tests, t => t.Name == "Kept test");
+
+            // The unsaved edits are in a file in the Recovery folder.
+            file = Directory.GetFiles(Path.Combine(GlobalConfig.appFolder, "Recovery"), "suite-draft-*.json").OrderByDescending(f => f).First();
+            Assert.Contains(file, notice.Message);
+            Assert.Contains(SuiteDefinition.FromJson(File.ReadAllText(file)).Tests, t => t.Name == "Kept test");
+        }
+        finally
+        {
+            Olympus_2.Services.UserNotices.Raised -= Capture;
+            if (file is not null) File.Delete(file);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Leaving_the_page_after_a_successful_save_says_nothing()
+    {
+        var version = NewDraft();
+        var page = OpenPage(version);
+        AddAndRename(page.Draft!, "Saved test");
+        var raised = 0;
+        void Capture(string title, string message) => raised++;
+        Olympus_2.Services.UserNotices.Raised += Capture;
+        try
+        {
+            page.Dispose();
+        }
+        finally
+        {
+            Olympus_2.Services.UserNotices.Raised -= Capture;
+        }
+
+        Assert.Equal(0, raised);
+        Assert.Null(page.LeaveNotice);
+        Assert.Contains(SuiteDefinition.FromJson(_suites.GetVersion(version.Id)!.Definition).Tests, t => t.Name == "Saved test");
+    }
+
+    [AvaloniaFact]
     public async Task Deleting_an_edited_draft_closes_it_and_lets_the_page_switch_versions()
     {
         var version = NewDraft();
