@@ -12,10 +12,12 @@ session per phase, no loss of what the entries ask for.
 
 ## 1. Facts this plan rests on (checked 2026-11-10)
 
-- `master` is at version 2.0.17 and 564 files ahead of branch
-  `claude/bug-tracking-document-design-1b3ce9` (PR #56). Merging `master` into that branch gives
-  16 conflicts (listed in P0).
-- The Test Suites page exists only on `master`: `Views/TestSuitesView.axaml` (tabs Suites,
+- **PR #56 is merged**: it was squash-merged into `master` on 2026-11-10 (commit `bb940ad`), so
+  `master` (version 2.0.17) already has the backlog, the grouped lists, the viewer mouse and
+  import work, the work state and the dashboard charts. The old branch
+  `claude/bug-tracking-document-design-1b3ce9` is finished; do not merge `master` into it (a
+  squash makes git report conflicts that are not real).
+- The Test Suites page is on `master`: `Views/TestSuitesView.axaml` (tabs Suites,
   Releases, Test Library), `Views/Designer/` (about 15 panes), `ViewModels/Designer/`.
   The suite editor is `SuiteDraftPane.axaml`: outline (320 px) beside the test editor, in a
   fixed 760 px-high area under the suite list. `TestEditorPane.axaml` is one long scroll.
@@ -35,14 +37,15 @@ session per phase, no loss of what the entries ask for.
   `ShowInReport`); there is no column for a LUT.
 - Suite definitions are at schema version 3 (`SuiteDefinition.CurrentSchemaVersion`). Stage B
   spec §3 already defines **multi-reading inputs**; Stage D covers report templates.
-- Decision numbers on `master` run to D67. PR #56 added a D54 of its own: it must be renumbered.
+- Decision numbers on `master` run to D67 (D54 is the import preload from PR #56). A new
+  decision takes the next free number at the time it is written.
 - GitHub Actions is not running (billing). Until the board fixes it, every result is **local**.
 
 ## 2. Board decisions (2026-11-10)
 
 | # | Decision |
 |---|---|
-| B1 | Merge `master` into PR #56's branch first; each later phase gets its own branch on top. |
+| B1 | Each phase gets its own branch from `master`. (Asked as "merge `master` into PR #56 first"; the PR turned out to be merged already, so there is nothing to merge.) |
 | B2 | Models: every task starts on **Haiku**; after two failed checks that task alone is retried on Sonnet. Tasks marked **S-start** begin on Sonnet. No Opus. |
 | B3 | One fresh session per phase. |
 | B4 | LAY-002: all five formula boxes get an expand button that opens a large dialog over the page. |
@@ -102,15 +105,15 @@ has had one-in-many failures; twice catches most). Report counts, never output.
 both strings in `Packaging/macOS/Info.plist`): one Haiku task in the phase's last wave. The same
 task updates the glossary rows, `CODEBASE.md` sections and user-guide page named by the phase.
 
-**Branches.** P0 works on `claude/bug-tracking-document-design-1b3ce9`. Each later phase:
-`git switch -c backlog/<phase>` from P0's result (or from `master` once PR #56 is merged).
-Push and open a PR only when the board asks.
+**Branches.** Each phase works on its own branch from an up-to-date `master`
+(`git fetch origin`, then `git switch -c backlog/<phase> origin/master`), in its own worktree
+when phases run side by side. Push and open a PR only when the board asks.
 
 ## 4. Order
 
 | Phase | Entry | Depends on | Can run beside |
 |---|---|---|---|
-| P0 Merge `master` | PR #56 | — | nothing |
+| P0 This plan on `master` | — | — | nothing |
 | P1 Formula editor dialog | LAY-002 | P0 | P2, P3, P4 |
 | P2 Colour LUTs | ADD-005 | P0 | P1, P3, P4 |
 | P3 Redesign critique and mock-ups | CHG-006 (part 1) | P0 | P1, P2, P4 |
@@ -124,38 +127,21 @@ page, so they run in sequence. P1 lands before P5 so the rebuild keeps the new d
 
 ---
 
-## P0 · Merge `master` into PR #56 (large; all S-start except where marked)
+## P0 · This plan and the new backlog entries on `master` (no agents)
 
-**Why Sonnet:** each conflict needs both sides understood; a wrong pick silently drops work.
+Nothing to build. The triage entries, the board's answers and this plan are three docs commits
+that were written on the old PR branch after PR #56 had been squash-merged. The board carries
+them to `master` by hand:
 
-**Wave 0 (H, read-only scout, one agent).** Run `git merge master --no-commit`, and for each
-conflicted file report: path, number of conflict blocks, and one line per block naming what each
-side changed. Do not resolve anything. Return the list only. (The lead then confirms the wave
-assignments below still fit; a file not listed goes to the agent owning its folder.)
+```
+git switch -c backlog/triage-2026-11-10 origin/master
+git cherry-pick 493c7ba 74d620d 7586346 <the commit that corrected this plan>
+git push -u origin backlog/triage-2026-11-10
+```
 
-**Wave 1 (parallel, disjoint files).**
-
-| Task | Model | Files | Rule |
-|---|---|---|---|
-| 0.1 | H | `Olympus_2.csproj`, `Packaging/macOS/Info.plist` | Take `master`'s content; version becomes **2.0.18** in all three places; keep the "raise the patch number" comment. |
-| 0.2 | H | `docs/backlog.md`, `architecture.md` | Backlog: keep this branch's file whole (it is a superset of `master`'s copy; confirm no entry of `master`'s is missing, else add it). Architecture: keep every `master` row; this branch's decision row "D54" (import preload) becomes **D68**; update the two references to "D54" that this branch added in `CODEBASE.md`. |
-| 0.3 | S | `ViewModels/EquipmentManagerViewModel.cs` (+ its partials if conflicted), `Tests/…/ViewModels/EquipmentManagerListTests.cs` | Keep `master`'s behaviour changes **and** this branch's grouped lists (`SiteGroups`, `UnitGroups`, `GroupedRows`, `SelectSite`, `SelectUnit`, `_rebuilding`). Where `master` changed how the lists are filled or filtered, apply that change to the grouped version. |
-| 0.4 | S | `ViewModels/ShieldingViewModel.cs`, `ViewModels/ShieldingRows.cs`, `Tests/…/ViewModels/ShieldingListTests.cs` | Same rule; keep `DesignRows`, `ShieldingDocumentRow`, `ShowVerificationRows`. The file must stay ≤ 800 lines (rule `No_long_files`): move a region to a partial file if it does not. |
-| 0.5 | S | `Tests/…/Imaging/DemoImagesTests.cs`, `…/Imaging/ReportImagesTests.cs`, `…/Integration/DemoDataFeaturesTests.cs`, `…/Services/PracticeBrandTests.cs`, `…/Suites/SuiteStorageTests.cs` | Keep every test of both sides. Same test changed on both sides: `master`'s body, then re-apply this branch's stronger assertion if it still compiles against `master`'s code; list any you could not re-apply. |
-| 0.6 | S | `Tests/…/SuiteFormulas/FormulaEvaluatorTests.cs`, `…/Views/FormulaEditorTests.cs`, `…/Formulas/FormulaFunctionsTests.cs` | The last was **deleted on `master`** (the old formula engine went): accept the deletion, and move this branch's added cases only if the code they test still exists (name the ones dropped). The other two: rule of 0.5. |
-
-**Wave 2 (lead).** Build. Compile errors go to the owner of the file (the grouped-list code now
-meets 100 commits of `master`: expect renamed members). Filter:
-`FullyQualifiedName~EquipmentManager|FullyQualifiedName~Shielding|FullyQualifiedName~Grouped|FullyQualifiedName~Imaging|FullyQualifiedName~Suites|FullyQualifiedName~Formula|FullyQualifiedName~DebtRatchet`.
-
-**Wave 3 (H).** `Tests/…/Infrastructure/DebtAllowLists/*.txt`: only if a ratchet test fails
-because a count **fell**; lower the number to the new count. Never raise one.
-
-**Done when:** final check green twice; `git merge` committed as
-`Merge master: <one line>`; the lead reports counts and which test changes were dropped.
-**Risk:** `master` may have changed the test infrastructure this branch also changed
-(`TestEnvironment.cs`, `Db.TestConnectionPragma`). It did not conflict textually; if tests slow
-down or fail on set-up, that file goes to a Sonnet agent with both versions.
+then a PR into `master` (docs only: no build or test run needed). **Done when** `master` holds
+`docs/backlog.md` with ADD-005, ADD-006, LAY-002 and CHG-006, and this file. Every other phase
+starts from that `master`.
 
 ---
 
@@ -286,11 +272,11 @@ gives the reason.
 - CI: results are local until GitHub Actions billing is fixed.
 - The open items of earlier entries (CHG-005 follow-ups; the ADD-003 question on unsigned
   sessions; work state outside the Dashboard chart).
-- Costs are not estimated in money. Roughly: P0 one scout and six agents; P1 six Haiku tasks;
+- Costs are not estimated in money. Roughly: P0 no agents; P1 six Haiku tasks;
   P2 eleven tasks, three on Sonnet; P3 one scout, four Sonnet, one Haiku; P4 one scout, one
   Sonnet, one Haiku; P5 and P6 sized by their planning tasks.
 
-## 6. How this plan was revised (26 passes)
+## 6. How this plan was revised (27 passes)
 
 Each pass names the weakness found in the previous draft and the change made.
 
@@ -320,3 +306,4 @@ Each pass names the weakness found in the previous draft and the change made.
 24. P5 and P6 with invented task lists → they cannot be known before G1; each opens with a planning task under rules fixed here, so nothing is improvised later.
 25. Checks: one final run → twice, because this session met a one-in-many failure; filters named per phase.
 26. Session lessons missing → rules block now bans `sed -i` and BOM-writing commands, names the long-file rule, the ratchet rule (never raise a count), and the shared temp folder risk is covered by the fix already made.
+27. **Correction after the plan was committed.** Passes 2 to 7 rested on a wrong reading of git: PR #56 had already been squash-merged, so `master` held its work and the 16 conflicts, the D54 renumbering and the 2.0.18 bump were not real. P0 is now three docs commits carried to `master`; every phase branches from `master`. Lesson for leads: check `gh pr view` before planning a merge, and never infer "not merged" from `git merge-base` after a squash.
