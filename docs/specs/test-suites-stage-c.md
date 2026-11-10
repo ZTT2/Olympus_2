@@ -1,6 +1,6 @@
 # Test suites — Stage C design spec: walkthrough editor and images
 
-Date: 2026-11-09 · Status: **Draft 1, awaiting board approval** · Follows Stage B (`docs/specs/test-suites-stage-b.md`)
+Date: 2026-11-09 · Status: **Draft 1, approved by the board** · Follows Stage B (`docs/specs/test-suites-stage-b.md`)
 
 Stage C lets an administrator write illustrated step-by-step instructions for each test: ordered
 steps with text, a picture and a caption, edited in the test designer and shown to the physicist in

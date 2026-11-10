@@ -1,6 +1,6 @@
 # Test suites — Stage B design spec: full formula language, multi-reading inputs, test designer
 
-Date: 2026-11-09 · Status: **Draft 1, awaiting board approval** · Follows Stage A (`docs/specs/test-suites-stage-a.md`)
+Date: 2026-11-09 · Status: **Draft 1, approved by the board** · Follows Stage A (`docs/specs/test-suites-stage-a.md`)
 
 Stage B finishes the authoring side of test suites. It makes the suite formula engine the only
 formula engine and brings it up to the whole language of `docs/formula-language.md`, adds
@@ -31,7 +31,8 @@ Stage B starts after Stage A Step 6. It assumes, by the names in the Stage A spe
 * `Models/Testing/Suites/`: `SuiteDefinition`, `SuiteTest`, `SuiteInput`, `SuiteLimits`,
   `SuiteConstant`, `OverrideLayer`, `OverrideOp`; `SuiteManager` (lifecycle), `SuiteValidator`,
   `SuiteResolver` → `ResolvedSuite`, `SuiteDiff`, `ReleaseDiff`, `SuiteJson`;
-  `ReleaseManager.ResolveFor` → `SuiteAssignment`.
+  `ReleaseManager.ResolveFor` → `AssignmentResult` (holds the `SuiteAssignment`, or why the unit
+  can't be tested).
 * `Models/Testing/Suites/Formulas/` (the **formula engine**): `FormulaLexer`, `FormulaParser` →
   `Expr`, `FormulaValidator`, `FormulaEvaluator`, `FormulaFunctions`, `FormulaScope`,
   `SuiteDependencyGraph`, `SuiteTestEvaluator`.
@@ -52,7 +53,7 @@ any other task starts.
 The suite engine (`Olympus_2.Models.Testing.Suites.Formulas`) survives, with its error codes,
 stored/compared rounding, 1e-9 tolerances, cross-test results and propagation rules unchanged
 (Stage A §4). The older editor engine in `Models/Testing/Formulas/` is deleted. Three of its parts
-are kept and moved onto the suite AST: `FormulaTypesetter` (+ `MathLayout`), `FormulaEditorModel`
+are kept and moved onto the suite AST: `FormulaTypesetter` (+ `MathLayout.cs`, the `MathNode` records), `FormulaEditorModel`
 and `FormulaGuide`. `Controls/MathBlock.cs`, `MathRenderer.cs` and `FormulaEditor.cs` stay where
 they are and switch namespace.
 
@@ -209,7 +210,7 @@ Not performed propagates), §3.1 (list targets), §7.4, real unit attribute keys
   not "Not performed"). A test that reads a left-out test is Not performed with E311; the validator
   warns at authoring time (W507).
 * **Snapshot.** New column `TestSessions.UnitAttributes` (TEXT, JSON object of the attribute values
-  the resolved suite uses, taken when the session is created). `SuiteResolver.Resolve(version, make,
+  the resolved suite uses, taken when the session is created). `SuiteResolver.Resolve(definition, make,
   model, attributes)` therefore gives the same tests whenever the session is re-opened, amended or
   retested, whatever happens to the unit or its reference model later (`architecture.md` §5.4).
   Null on older sessions, whose versions use no unit attribute.
