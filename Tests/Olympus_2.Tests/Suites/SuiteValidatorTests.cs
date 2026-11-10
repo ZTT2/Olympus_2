@@ -231,6 +231,19 @@ public class SuiteValidatorTests
     }
 
     [Fact]
+    public void W502_is_not_reported_for_a_formula_that_does_not_parse()
+    {
+        var def = Def();
+        def.Tests[0].Inputs.Add(new SuiteInput { Id = "water", Label = "Water" });
+        def.Tests[0].Formula = "(1 + {water}) / watr";
+
+        var problems = SuiteValidator.Validate(def);
+
+        Assert.Contains(problems, p => p.Code == "F101" && p.TestId == "a");
+        Assert.DoesNotContain(problems, p => p.Code == "W502");
+    }
+
+    [Fact]
     public void W502_an_input_no_formula_or_limit_uses()
     {
         var def = Def();
