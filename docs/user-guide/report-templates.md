@@ -85,4 +85,7 @@ checks that the chosen template version fits the suite version in the item. New 
 stamped with the template of their release; a retest uses the template of the test session it
 repeats, so an old report keeps looking the same.
 
-Importing and exporting templates, and release bundles, are planned for a later step.
+**Export** on a template's versions writes one template version to a `*.olympus-template.json` file
+(or a `.zip` for a large template). **Import** reads a template file into that template's draft,
+so the imported layout can be checked and published like any other draft. A release can also be
+carried to another practice as a release bundle; see [Test suites](test-suites.md#releases-tab).

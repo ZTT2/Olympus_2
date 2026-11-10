@@ -375,6 +375,70 @@ public sealed class ReportTemplateManager
         return new TemplatePublishResult(true, problems);
     }
 
+    /// <summary>One template by name (compared without regard to case), or null.</summary>
+    public ReportTemplate? GetTemplateByName(string name) =>
+        Read($"SELECT {TemplateColumns} FROM ReportTemplates WHERE Name = $n COLLATE NOCASE", ReadTemplate, ("$n", name.Trim())).FirstOrDefault();
+
+    /// <summary>
+    /// The file bytes for a template version with its pictures embedded (JSON, or a ZIP when over 20 MB), exported under the signed-in
+    /// user's name. A picture missing from the Assets folder is left out and listed in <paramref name="missingImages"/>.
+    /// </summary>
+    public byte[] ExportVersionFile(int versionId, out bool isZip, out IReadOnlyList<string> missingImages)
+    {
+        var version = GetVersion(versionId) ?? throw new TemplateLifecycleException("There is no such template version.");
+        var template = GetTemplate(version.TemplateId) ?? throw new TemplateLifecycleException("There is no such test report template.");
+        return TemplateExchange.Export(template, version, AuditTrail.CurrentUserName, TemplateImages.ReadBytes, out isZip, out missingImages);
+    }
+
+    /// <summary>
+    /// Stores the pictures of an imported template file (administrators only) and points the layout's blocks at the stored names,
+    /// before the draft that names them is saved. Blocks whose picture is not in the file lose it and are listed as warnings; a
+    /// picture that cannot be stored is an error (the import must be refused).
+    /// </summary>
+    public ImageImportResult StoreImportedImages(ReportLayout layout, IReadOnlyDictionary<string, byte[]> imagesInFile)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can import a template version.");
+        return TemplateExchange.PrepareImages(layout, imagesInFile,
+            bytes => TemplateImages.AddStoredAsync(bytes, System.Threading.CancellationToken.None).GetAwaiter().GetResult());
+    }
+
+    /// <summary>
+    /// Creates (or replaces) a draft from an imported template file (administrators only, audited). The template is created when the
+    /// name is new; an existing template must have the file's scope. Refused over an existing draft unless
+    /// <paramref name="replaceExistingDraft"/>. Nothing is stored when the file was refused.
+    /// </summary>
+    public ReportTemplateVersion ImportDraft(TemplateFileRead read, string? sourceNote, bool replaceExistingDraft)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can import a template version.");
+        if (!read.Ok) throw new TemplateLifecycleException("The file could not be read, so it cannot be imported.");
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        var existing = Db.Query(transaction, $"SELECT {TemplateColumns} FROM ReportTemplates WHERE Name = $n COLLATE NOCASE", ReadTemplate, ("$n", read.Name)).FirstOrDefault();
+        if (existing is not null && !string.Equals(existing.Scope, read.Scope, StringComparison.Ordinal))
+            throw new TemplateLifecycleException($"The test report template {existing.Name} is for {existing.Scope} units, but the file is for {read.Scope}.");
+        var templateId = existing?.Id ?? InsertTemplate(transaction, new ReportTemplate
+        {
+            Name = read.Name, Scope = read.Scope, Description = read.Description, CreatedDate = DateTime.UtcNow, CreatedBy = AuditTrail.CurrentUserName
+        });
+        var drafts = Db.Query(transaction, "SELECT ID FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", r => r.GetInt32(0), ("$t", templateId)).ToList();
+        if (drafts.Count > 0)
+        {
+            if (!replaceExistingDraft) throw new TemplateLifecycleException("This test report template already has a draft.");
+            foreach (var id in drafts) Store.DeleteDraft(transaction, id);
+        }
+
+        var now = DateTime.UtcNow;
+        var draft = new ReportTemplateVersion
+        {
+            TemplateId = templateId, State = SuiteStates.Draft, SchemaVersion = LayoutJson.SchemaVersion, Layout = LayoutJson.Write(read.Layout!),
+            CreatedDate = now, ModifiedDate = now, CreatedBy = AuditTrail.CurrentUserName, Source = sourceNote ?? "Imported from file"
+        };
+        draft.Id = InsertVersion(transaction, draft);
+        AuditTrail.Record(transaction, "ReportTemplateVersion", draft.Id.ToString(CultureInfo.InvariantCulture), "Imported", newValue: draft.Source);
+        transaction.Commit();
+        return draft;
+    }
+
     /// <summary>The embedded Standard layout that reproduces today's PDF; an empty layout if it cannot be read, so a layout is always returned.</summary>
     public static ReportLayout StandardLayout() => TryReadStandardLayout() ?? new ReportLayout();
 
