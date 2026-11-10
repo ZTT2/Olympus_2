@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -125,6 +126,112 @@ public static class TestPatterns
     /// </summary>
     /// <param name="pattern">The pattern to write.</param>
     /// <param name="options">The name, input names, target and limits to fill in.</param>
-    public static SuiteTest Create(TestPattern pattern, PatternOptions options) =>
-        throw new NotImplementedException("TestPatterns.Create is implemented by task B4.3.");
+    public static SuiteTest Create(TestPattern pattern, PatternOptions options)
+    {
+        var name = string.IsNullOrWhiteSpace(options.Name) ? "New test" : options.Name.Trim();
+        var id = string.IsNullOrWhiteSpace(options.Id) ? DeriveId(name) : options.Id.Trim();
+        var x = options.InputId;
+        var test = new SuiteTest
+        {
+            Id = id,
+            Name = name,
+            Section = string.IsNullOrWhiteSpace(options.Section) ? "General" : options.Section.Trim(),
+            ResultUnit = options.ResultUnit,
+            Decimals = options.Decimals
+        };
+        var main = new SuiteInput
+        {
+            Id = x,
+            Label = string.IsNullOrWhiteSpace(options.InputLabel) ? name : options.InputLabel.Trim(),
+            Unit = options.Unit,
+            Nominal = options.Nominal
+        };
+
+        switch (pattern)
+        {
+            case TestPattern.PercentErrorVsTarget:
+                test.Inputs.Add(main);
+                test.Formula = $"percenterror({Var(x)}, {Var(x + ".target")})";
+                test.Limits = new SuiteLimits { Min = Num(-options.Percent), Max = Num(options.Percent) };
+                break;
+
+            case TestPattern.CoefficientOfVariation:
+                main.Readings = "n";
+                test.Inputs.Add(main);
+                test.Formula = $"{Var(x + ".cov")} times 100";
+                test.Limits = new SuiteLimits { Max = Num(options.Limit ?? 2) };
+                break;
+
+            case TestPattern.DeviationVsTarget:
+                test.Inputs.Add(main);
+                test.Formula = $"deviation({Var(x)}, {Var(x + ".target")})";
+                var limit = options.Limit ?? 1;
+                test.Limits = new SuiteLimits { Min = Num(-limit), Max = Num(limit) };
+                break;
+
+            case TestPattern.WithinPercentOfTarget:
+                test.Inputs.Add(main);
+                test.Formula = $"deviation({Var(x)}, {Var(x + ".target")})";
+                var fraction = Num(options.Percent / 100);
+                test.Limits = new SuiteLimits
+                {
+                    Min = "-" + fraction + " times " + Var(x + ".target"),
+                    Max = fraction + " times " + Var(x + ".target")
+                };
+                break;
+
+            case TestPattern.Linearity:
+                var setting = string.IsNullOrWhiteSpace(options.SecondInputId) ? "setting" : options.SecondInputId.Trim();
+                main.Label = string.IsNullOrWhiteSpace(options.InputLabel) ? "Output" : options.InputLabel.Trim();
+                main.Readings = "n";
+                test.Inputs.Add(main);
+                test.Inputs.Add(new SuiteInput { Id = setting, Label = "Setting", Readings = "n" });
+                test.Formula = $"linearity({Var(x)}, {Var(setting)})";
+                test.Limits = new SuiteLimits { Max = "0.05" };
+                break;
+
+            case TestPattern.InterpolatedHalfValue:
+                var reading = string.IsNullOrWhiteSpace(options.SecondInputId) ? "reading" : options.SecondInputId.Trim();
+                test.Inputs.Add(new SuiteInput { Id = "thickness", Label = "Thickness", Readings = "n" });
+                test.Inputs.Add(new SuiteInput { Id = reading, Label = "Reading", Readings = "n" });
+                test.Formula = $"halfvalue({Var("thickness")}, {Var(reading)})";
+                test.Limits = new SuiteLimits { Min = "0" };   // a placeholder minimum to edit: no limits would warn W508
+                break;
+
+            case TestPattern.Checklist:
+                test.Kind = SuiteTest.Checklist;
+                for (var item = 1; item <= 3; item++)
+                    test.Inputs.Add(new SuiteInput { Id = "item" + item.ToString(System.Globalization.CultureInfo.InvariantCulture), Label = "Placeholder item " + item.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+                break;
+
+            case TestPattern.Informational:
+                test.Kind = SuiteTest.Informational;
+                main.Readings = "n";
+                test.Inputs.Add(main);
+                test.Formula = Var(x + ".average");
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(pattern), pattern, null);
+        }
+
+        return test;
+    }
+
+    /// <summary>Wraps a formula variable name in braces, as the formula language writes it.</summary>
+    private static string Var(string path) => "{" + path + "}";
+
+    /// <summary>A number as the limit text is written: invariant culture, no trailing zeros.</summary>
+    private static string Num(double value) => value.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The id a new test gets from its name: lower case, letters, digits and underscores, never empty, at most 40 characters.</summary>
+    private static string DeriveId(string name)
+    {
+        // The validator wants lowerCamelCase ids (S408: a letter, then letters and digits).
+        var words = System.Text.RegularExpressions.Regex.Matches(name, "[A-Za-z0-9]+").Select(m => m.Value).ToList();
+        if (words.Count == 0) return "test";
+        var id = words[0].ToLowerInvariant() + string.Concat(words.Skip(1).Select(w => char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant()));
+        if (char.IsDigit(id[0])) id = "t" + id;
+        return id.Length > 40 ? id[..40] : id;
+    }
 }

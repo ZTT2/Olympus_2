@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -34,6 +38,17 @@ public sealed class LibraryEntry
 /// </summary>
 public static class TestLibrary
 {
+    private const string Columns = "ID, Name, Modality, Definition, ModifiedDate, ModifiedBy";
+
+    // The same JSON settings as SuiteDefinition, so a library test reads and writes in the suite file's own shape.
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     /// <summary>Creates the <c>TestLibrary</c> table (additive) with the suite tables.</summary>
     internal static void CreateTable(SqliteConnection connection) =>
         Db.Execute(connection, """
@@ -48,13 +63,23 @@ public static class TestLibrary
 
     /// <summary>The entries of a modality plus those with no modality; every entry when <paramref name="modality"/> is null.</summary>
     /// <param name="modality">The modality to list for, or null for all.</param>
-    public static List<LibraryEntry> List(string? modality = null) =>
-        throw new NotImplementedException("TestLibrary.List is implemented by task B4.4.");
+    public static List<LibraryEntry> List(string? modality = null)
+    {
+        var wanted = CleanModality(modality);
+        using var connection = Db.Open();
+        return wanted is null
+            ? Db.Query(connection, $"SELECT {Columns} FROM TestLibrary ORDER BY Name, ID", ReadEntry)
+            : Db.Query(connection, $"SELECT {Columns} FROM TestLibrary WHERE Modality IS NULL OR Modality = $m ORDER BY Name, ID",
+                ReadEntry, ("$m", wanted));
+    }
 
     /// <summary>One entry, or null when there is none with that id.</summary>
     /// <param name="id">The row id.</param>
-    public static LibraryEntry? Get(int id) =>
-        throw new NotImplementedException("TestLibrary.Get is implemented by task B4.4.");
+    public static LibraryEntry? Get(int id)
+    {
+        using var connection = Db.Open();
+        return Db.Query(connection, $"SELECT {Columns} FROM TestLibrary WHERE ID = $id", ReadEntry, ("$id", id)).FirstOrDefault();
+    }
 
     /// <summary>Saves a copy of a suite test as a new library entry and returns its id. Administrators only.</summary>
     /// <param name="name">The entry name.</param>
@@ -63,7 +88,13 @@ public static class TestLibrary
     public static int Save(string name, string? modality, SuiteTest test)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can change the test library.");
-        throw new NotImplementedException("TestLibrary.Save is implemented by task B4.4.");
+        var clean = CleanName(name);
+        ArgumentNullException.ThrowIfNull(test);
+        using var connection = Db.Open();
+        Db.Execute(connection,
+            "INSERT INTO TestLibrary (Name, Modality, Definition, ModifiedDate, ModifiedBy) VALUES ($n, $m, $d, $when, $by)",
+            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
+        return (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
     }
 
     /// <summary>Replaces the name, modality and test of an entry. Administrators only.</summary>
@@ -74,7 +105,14 @@ public static class TestLibrary
     public static void Update(int id, string name, string? modality, SuiteTest test)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can change the test library.");
-        throw new NotImplementedException("TestLibrary.Update is implemented by task B4.4.");
+        var clean = CleanName(name);
+        ArgumentNullException.ThrowIfNull(test);
+        using var connection = Db.Open();
+        var changed = Db.Execute(connection,
+            "UPDATE TestLibrary SET Name = $n, Modality = $m, Definition = $d, ModifiedDate = $when, ModifiedBy = $by WHERE ID = $id",
+            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName),
+            ("$id", id));
+        if (changed == 0) throw new InvalidOperationException(Missing(id));
     }
 
     /// <summary>Renames an entry. Administrators only.</summary>
@@ -83,7 +121,12 @@ public static class TestLibrary
     public static void Rename(int id, string name)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can change the test library.");
-        throw new NotImplementedException("TestLibrary.Rename is implemented by task B4.4.");
+        var clean = CleanName(name);
+        using var connection = Db.Open();
+        var changed = Db.Execute(connection,
+            "UPDATE TestLibrary SET Name = $n, ModifiedDate = $when, ModifiedBy = $by WHERE ID = $id",
+            ("$n", clean), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName), ("$id", id));
+        if (changed == 0) throw new InvalidOperationException(Missing(id));
     }
 
     /// <summary>Deletes an entry; suites that copied it keep their copy. Administrators only.</summary>
@@ -91,7 +134,9 @@ public static class TestLibrary
     public static void Delete(int id)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can change the test library.");
-        throw new NotImplementedException("TestLibrary.Delete is implemented by task B4.4.");
+        using var connection = Db.Open();
+        var changed = Db.Execute(connection, "DELETE FROM TestLibrary WHERE ID = $id", ("$id", id));
+        if (changed == 0) throw new InvalidOperationException(Missing(id));
     }
 
     /// <summary>
@@ -100,6 +145,41 @@ public static class TestLibrary
     /// </summary>
     /// <param name="id">The library entry id.</param>
     /// <param name="draft">The suite definition the copy is meant for.</param>
-    public static SuiteTest CopyInto(int id, SuiteDefinition draft) =>
-        throw new NotImplementedException("TestLibrary.CopyInto is implemented by task B4.4.");
+    public static SuiteTest CopyInto(int id, SuiteDefinition draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        var entry = Get(id) ?? throw new InvalidOperationException(Missing(id));
+
+        // A round trip through JSON gives a copy that shares no objects with the stored test or the draft.
+        var copy = ParseTest(ToJson(entry.Test));
+        var taken = new HashSet<string>(draft.Tests.Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
+        var baseId = string.IsNullOrWhiteSpace(copy.Id) ? "test" : copy.Id;
+        var candidate = baseId;
+        for (var n = 2; taken.Contains(candidate); n++)
+            candidate = $"{baseId}_{n}";
+        copy.Id = candidate;
+        return copy;
+    }
+
+    private static LibraryEntry ReadEntry(SqliteDataReader r) => new()
+    {
+        Id = r.GetInt32(0),
+        Name = r.GetString(1),
+        Modality = r.Str(2),
+        Test = ParseTest(r.GetString(3)),
+        ModifiedDate = r.Date(4),
+        ModifiedBy = r.Str(5)
+    };
+
+    private static string ToJson(SuiteTest test) => JsonSerializer.Serialize(test, Json);
+
+    private static SuiteTest ParseTest(string json) => JsonSerializer.Deserialize<SuiteTest>(json, Json) ?? new SuiteTest();
+
+    private static string CleanName(string name) =>
+        string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("A library test needs a name.", nameof(name)) : name.Trim();
+
+    private static string? CleanModality(string? modality) =>
+        string.IsNullOrWhiteSpace(modality) ? null : modality.Trim();
+
+    private static string Missing(int id) => $"There is no test library entry with id {id}.";
 }
