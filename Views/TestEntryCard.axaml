@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.TestEntryCard"
+             x:DataType="vm:TestEntryViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.Number">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
+        <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
+                   Text="{Binding SectionHeader}" />
+        <Border Classes="Panel Padded">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number}" />
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
+                            <Button Classes="Ghost" Padding="8,0" Height="NaN" VerticalAlignment="Center"
+                                    IsVisible="{Binding HasImages}" Content="{Binding ImageChipText}"
+                                    ToolTip.Tip="Open the image series linked to this test"
+                                    Command="{Binding OpenImagesCommand}" />
+                        </StackPanel>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Criteria}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Top"
+                            ToolTip.Tip="How to perform this test (Testing Walkthrough)"
+                            Command="{Binding ShowWalkthroughCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="BookOpen" />
+                            <TextBlock Text="Walkthrough" />
+                        </StackPanel>
+                    </Button>
+                    <Panel Grid.Column="3" VerticalAlignment="Top">
+                        <Border Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock Text="{Binding Status}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Fail" IsVisible="{Binding IsFail}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleX" />
+                                <TextBlock Text="{Binding Status}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Neutral" IsVisible="{Binding IsRecorded}">
+                            <TextBlock Text="{Binding Status}" />
+                        </Border>
+                        <Border Classes="StatusBadge Pending" IsVisible="{Binding IsPending}">
+                            <TextBlock Text="{Binding Status}" />
+                        </Border>
+                    </Panel>
+                </Grid>
+
+                <!-- Readings -->
+                <ItemsControl ItemsSource="{Binding Inputs}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TestInputViewModel">
+                            <Grid ColumnDefinitions="2.6*,1.1*,1.3*,0.7*,2.2*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                  Margin="0,4">
+                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center"
+                                           TextWrapping="Wrap" Text="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                           IsVisible="{Binding !HasTarget}" Text="—" />
+                                <TextBox Grid.Column="1" IsVisible="{Binding HasTarget}"
+                                         ToolTip.Tip="Target (from the protocol; change it if the set value differs)"
+                                         PlaceholderText="Target" IsReadOnly="{Binding IsReadOnly}"
+                                         Text="{Binding Target}">
+                                    <TextBox.InnerLeftContent>
+                                        <TextBlock Classes="Hint" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Text="Target" />
+                                    </TextBox.InnerLeftContent>
+                                </TextBox>
+                                <TextBox Grid.Column="2" Classes="Reading" Classes.Error="{Binding IsInvalid}" IsVisible="{Binding IsSingleNumeric}"
+                                         PlaceholderText="{Binding ValuePlaceholder}"
+                                         ToolTip.Tip="Type the reading, then Enter for the next one"
+                                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
+                                <ComboBox Grid.Column="2" Classes="Reading" IsVisible="{Binding IsChecklist}" HorizontalAlignment="Stretch"
+                                          PlaceholderText="Pass / Fail / N/A" IsEnabled="{Binding CanEdit}"
+                                          ToolTip.Tip="Type P, F or N to choose, then Enter for the next item"
+                                          ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="Hint" Text="{Binding Unit}" />
+                                    <TextBlock Classes="ErrorText" IsVisible="{Binding IsInvalid}" Text="Not a number" />
+                                </StackPanel>
+                                <!-- Live result and the limits, beside where the readings are typed -->
+                                <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}"
+                                            IsVisible="{Binding IsFirst}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="FieldValue" Text="{Binding Entry.ResultText}" />
+                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding Entry.IsPass}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CircleCheck" />
+                                                <TextBlock Text="Pass" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding Entry.IsFail}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CircleX" />
+                                                <TextBlock Text="Fail" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Neutral" IsVisible="{Binding Entry.IsRecorded}">
+                                            <TextBlock Text="Recorded" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" IsVisible="{Binding Entry.HasLimits}"
+                                               Text="{Binding Entry.LimitText, StringFormat='Limits: {0}'}" />
+                                    <TextBlock Classes="Hint" IsVisible="{Binding Entry.HasPrevious}"
+                                               Text="{Binding Entry.PreviousText}" />
+                                </StackPanel>
+                                <!-- Multi-reading input: a wrapping row of numeric boxes, one per reading -->
+                                <ItemsControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" IsVisible="{Binding IsMultiReading}"
+                                              ItemsSource="{Binding Readings}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ReadingViewModel">
+                                            <TextBox Classes="Reading" Classes.Error="{Binding IsInvalid}" MinWidth="96" Margin="0,4,8,0"
+                                                     PlaceholderText="{Binding Placeholder}"
+                                                     ToolTip.Tip="Type the reading, then Enter for the next one"
+                                                     IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Classes="Callout Warning" IsVisible="{Binding IsSharpChange}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <TextBlock Grid.Column="1" Classes="Body" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
+                                   Text="{Binding ChangeText}" />
+                    </Grid>
+                </Border>
+
+                <!-- Not performed because a test it needs was not performed: says which one -->
+                <Border Classes="Callout" IsVisible="{Binding IsPropagatedNotPerformed}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotPerformedReason}" />
+                </Border>
+
+                <Rectangle Classes="HDivider" />
+
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" MinWidth="240">
+                        <TextBlock Classes="FieldLabel" Text="Result" />
+                        <TextBlock Classes="FieldValue" Text="{Binding ResultText}" />
+                        <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasLimits}">
+                        <TextBlock Classes="FieldLabel" Text="Limits" />
+                        <TextBlock Classes="Body" Text="{Binding LimitText}" />
+                        <TextBlock Classes="Hint" IsVisible="{Binding HasReference}" Text="{Binding Reference}" />
+                    </StackPanel>
+                    <CheckBox Grid.Column="2" VerticalAlignment="Top" Content="Not performed"
+                              IsEnabled="{Binding CanEdit}" IsChecked="{Binding NotPerformed}" />
+                </Grid>
+                <TextBox PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True"
+                         TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
