@@ -12,6 +12,9 @@ public static class FormulaWalker
         visit(root);
         switch (root)
         {
+            case GroupExpr g:
+                Walk(g.Inner, visit);
+                break;
             case UnaryExpr u:
                 Walk(u.Operand, visit);
                 break;

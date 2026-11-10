@@ -11,7 +11,33 @@ public enum FormulaPart
     Formula,
     Min,
     Max,
-    Pass
+    Pass,
+
+    /// <summary>A test's condition (<c>when</c>, Stage B spec §5): a true/false formula over unit attributes and suite constants.</summary>
+    When
+}
+
+/// <summary>What kind of value a unit attribute holds (Stage B spec §5).</summary>
+public enum UnitAttributeKind
+{
+    Number,
+    Boolean,
+    Text
+}
+
+/// <summary>A unit attribute a formula may read: its field label and its kind (Stage B spec §5).</summary>
+public sealed class UnitAttributeInfo
+{
+    public UnitAttributeInfo(string label, UnitAttributeKind kind)
+    {
+        Label = label;
+        Kind = kind;
+    }
+
+    /// <summary>The field label, as shown to the user.</summary>
+    public string Label { get; }
+
+    public UnitAttributeKind Kind { get; }
 }
 
 /// <summary>What a formula is checked against: the owning test, its inputs, the suite constants and the suite's tests.</summary>
@@ -35,7 +61,16 @@ public sealed class ValidationContext
     /// <summary>Every test of the resolved suite: id → whether it is a checklist.</summary>
     public IReadOnlyDictionary<string, bool> Tests { get; }
 
-    public bool IsLimit => Part != FormulaPart.Formula;
+    /// <summary>Each input's readings rule by input id (Stage B spec §3): "1", "2" to "20", or "n". Use <see cref="ReadingsRule"/> to read it.</summary>
+    public IReadOnlyDictionary<string, string> InputReadings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The unit attributes of the suite's modality, by key (<c>{unit.key}</c>).</summary>
+    public IReadOnlyDictionary<string, UnitAttributeInfo> UnitAttributes { get; init; } = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
+
+    public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When);
+
+    /// <summary>The readings rule of an input; "1" (the default) when <see cref="InputReadings"/> doesn't list it.</summary>
+    public string ReadingsRule(string inputId) => InputReadings.TryGetValue(inputId, out var rule) ? rule : "1";
 }
 
 /// <summary>The result of checking one formula: its problems and what it reads.</summary>
@@ -126,6 +161,8 @@ public static class FormulaValidator
         {
             case NumberExpr:
                 return Kind.Number;
+            case GroupExpr g:
+                return Check(g.Inner, ctx, errors, inputs, tests);
             case VariableExpr v:
                 CheckVariable(v, ctx, errors, inputs, tests);
                 return Kind.Number;

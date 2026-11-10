@@ -3,24 +3,6 @@ using System.Collections.Generic;
 
 namespace Olympus_2.Models.Testing.Suites.Formulas;
 
-/// <summary>A number or a true/false value.</summary>
-public readonly struct FormulaValue
-{
-    private FormulaValue(double number, bool boolean, bool isBoolean)
-    {
-        Number = number;
-        Boolean = boolean;
-        IsBoolean = isBoolean;
-    }
-
-    public double Number { get; }
-    public bool Boolean { get; }
-    public bool IsBoolean { get; }
-
-    public static FormulaValue Of(double number) => new(number, false, false);
-    public static FormulaValue Of(bool value) => new(0, value, true);
-}
-
 /// <summary>The outcome of evaluating a formula: a value, or the error that stopped it.</summary>
 public sealed class EvalResult
 {
@@ -39,8 +21,8 @@ public sealed class EvalResult
 
     public bool Ok => Error is null && Value is not null;
 
-    /// <summary>The numeric value, or null when there is none or the value is true/false.</summary>
-    public double? Number => Value is { IsBoolean: false } v ? v.Number : null;
+    /// <summary>The numeric value, or null when there is none or the value is not a single number.</summary>
+    public double? Number => Value is { IsNumber: true } v ? v.Number : null;
 }
 
 /// <summary>
@@ -101,6 +83,8 @@ public static class FormulaEvaluator
             {
                 case NumberExpr n:
                     return FormulaValue.Of(n.Value);
+                case GroupExpr g:
+                    return Eval(g.Inner);
                 case VariableExpr v:
                     return FormulaValue.Of(Variable(v));
                 case UnaryExpr u:
