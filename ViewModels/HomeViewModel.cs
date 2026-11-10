@@ -20,6 +20,9 @@ public partial class HomeViewModel : PageViewModel
     private readonly PageFactory _pageFactory;
     [ObservableProperty] private string _viewTitleName = string.Empty;
 
+    /// <summary>The test-suite upgrade banner (failure, postponed or fallback).</summary>
+    public SuiteSeedBannerViewModel SeedBanner { get; } = new();
+
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;

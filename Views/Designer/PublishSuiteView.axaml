@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.PublishSuiteView"
+             x:DataType="vm:PublishSuiteViewModel">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="8" MinWidth="560" MaxHeight="640">
+        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Publish Suite Version" />
+        <StackPanel Grid.Row="1" Spacing="4" IsVisible="{Binding HasErrors}">
+            <TextBlock Classes="GroupLabel" Text="ERRORS (FIX THESE BEFORE PUBLISHING)" />
+            <ItemsControl ItemsSource="{Binding Errors}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding HasWarnings}">
+            <TextBlock Classes="GroupLabel" Text="WARNINGS (ACKNOWLEDGE EACH ONE)" />
+            <ItemsControl ItemsSource="{Binding Warnings}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PublishWarningRow">
+                        <CheckBox IsChecked="{Binding IsAcknowledged}" Content="{Binding Text}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Spacing="4">
+            <TextBlock Classes="GroupLabel" Text="CHANGES SINCE THE LAST PUBLISHED VERSION" />
+            <TextBlock Text="{Binding Diff.Summary}" TextWrapping="Wrap" />
+            <ScrollViewer MaxHeight="220">
+                <ItemsControl ItemsSource="{Binding Diff.Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DiffLine">
+                            <StackPanel Margin="0,0,0,4">
+                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                                <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Spacing="4">
+            <TextBlock Classes="Hint" Text="Change note" />
+            <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" MinHeight="60" />
+        </StackPanel>
+        <TextBlock Grid.Row="5" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Content="Publish" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

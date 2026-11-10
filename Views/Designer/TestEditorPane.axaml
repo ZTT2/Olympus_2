@@ -13,6 +13,7 @@
                 <StackPanel Grid.Column="1" Spacing="4">
                     <TextBlock Classes="FieldLabel" Text="Name" />
                     <TextBox Text="{Binding Name}" />
+                    <TextBlock Classes="Hint" Text="{Binding BaseName, StringFormat='Base: {0}'}" IsVisible="{Binding IsNameChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="4">
                     <TextBlock Classes="FieldLabel" Text="Section" />
@@ -61,33 +62,35 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="FieldLabel" Text="Formula" />
                     <TextBox Text="{Binding Formula}" AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" />
-                    <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                    <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding IsFormulaChanged}" />
                 </StackPanel>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="FieldLabel" Text="Result unit" />
                         <TextBox Text="{Binding ResultUnit}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseResultUnit, StringFormat='Base: {0}'}" IsVisible="{Binding IsResultUnitChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="4">
                         <TextBlock Classes="FieldLabel" Text="Decimals" />
                         <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseDecimals, StringFormat='Base: {0}'}" IsVisible="{Binding IsDecimalsChanged}" />
                     </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="FieldLabel" Text="Limit: minimum" />
                         <TextBox Text="{Binding LimitMin}" />
-                        <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="4">
                         <TextBlock Classes="FieldLabel" Text="Limit: maximum" />
                         <TextBox Text="{Binding LimitMax}" />
-                        <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="4">
                         <TextBlock Classes="FieldLabel" Text="Limit: pass condition" />
                         <TextBox Text="{Binding LimitPass}" />
-                        <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

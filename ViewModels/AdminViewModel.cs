@@ -29,6 +29,9 @@ public partial class AdminViewModel : PageViewModel
 
     protected override ToastManager? Toasts => Toast;
 
+    /// <summary>The test-suite upgrade banner (failure, postponed or fallback) with Try Again.</summary>
+    public SuiteSeedBannerViewModel SeedBanner { get; } = new();
+
     public AdminViewModel()
     {
         Dialog = new DialogManager();

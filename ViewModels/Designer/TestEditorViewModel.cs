@@ -112,6 +112,24 @@ public sealed partial class TestEditorViewModel : ObservableObject
     /// <summary>The base pass condition.</summary>
     public string BaseLimitPass => BaseTest?.Limits?.Pass ?? string.Empty;
 
+    /// <summary>The base test's name; empty without a base.</summary>
+    public string BaseName => BaseTest?.Name ?? string.Empty;
+
+    /// <summary>The base result unit.</summary>
+    public string BaseResultUnit => BaseTest?.ResultUnit ?? string.Empty;
+
+    /// <summary>The base decimals.</summary>
+    public int BaseDecimals => BaseTest?.Decimals ?? 0;
+
+    /// <summary>True when a base exists and the name differs from it.</summary>
+    public bool IsNameChanged => BaseTest != null && !string.Equals(Name, BaseName, StringComparison.Ordinal);
+
+    /// <summary>True when a base exists and the result unit differs from it.</summary>
+    public bool IsResultUnitChanged => BaseTest != null && !string.Equals(ResultUnit, BaseResultUnit, StringComparison.Ordinal);
+
+    /// <summary>True when a base exists and the decimals differ from it.</summary>
+    public bool IsDecimalsChanged => BaseTest != null && Decimals != BaseDecimals;
+
     /// <summary>True when a base exists and the formula differs from it.</summary>
     public bool IsFormulaChanged => BaseTest != null && !string.Equals(Formula, BaseFormula, StringComparison.Ordinal);
 
