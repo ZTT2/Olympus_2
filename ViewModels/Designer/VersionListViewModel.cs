@@ -116,7 +116,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     public bool CanNewDraftFrom => SelectedRow is not null && SelectedRow.State != SuiteStates.Draft;
 
     /// <summary>True when a version is selected, so it can be exported.</summary>
-    public bool CanExport => SelectedRow is not null;
+    public virtual bool CanExport => SelectedRow is not null;
 
     /// <summary>True when two different versions are picked.</summary>
     public bool CanCompare => SelectedRow is not null && CompareWithRow is not null && SelectedRow.VersionId != CompareWithRow.VersionId;
@@ -225,7 +225,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     [RelayCommand]
     public async Task ExportAsync()
     {
-        if (!HasOwner || SelectedRow is not { } row || PickSavePath is null) return;
+        if (!HasOwner || !CanExport || SelectedRow is not { } row || PickSavePath is null) return;
         VersionExport? export = null;
         var error = await AttemptAsync(() => Task.Run(() => { export = BuildExport(row); }));
         if (error is not null || export is null)

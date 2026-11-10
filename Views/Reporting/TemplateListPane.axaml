@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:Olympus_2.Models.Reporting"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.TemplateListPane"
+             x:DataType="vm:TemplateListViewModel">
+    <UserControl.DataTemplates>
+        <!-- The shared version list shows its diff through the nearest template for the diff's view model; this pane is that ancestor. -->
+        <DataTemplate DataType="vm:TemplateDiffViewModel">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
+                <TextBlock Grid.Row="1" Text="{Binding Summary}" TextWrapping="Wrap" />
+                <ScrollViewer Grid.Row="2" MaxHeight="220">
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DiffLine">
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                                    <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <Border Grid.Row="0" Classes="Panel">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <TextBlock Classes="PanelTitle" Text="Report Templates" />
+                </Border>
+                <ListBox Grid.Row="1" x:Name="TemplateList" MaxHeight="220" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="m:ReportTemplate">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Classes="Secondary" Text="{Binding Scope}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="2" Classes="GroupLabel" Text="NEW TEMPLATE" />
+                <StackPanel Grid.Row="3" Spacing="4">
+                    <TextBox x:Name="NewNameBox" Text="{Binding NewName}" PlaceholderText="Template name" />
+                    <ComboBox x:Name="NewScopeBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Scopes}" SelectedItem="{Binding NewScope}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <WrapPanel Grid.Row="4">
+                    <Button Classes="Outline" x:Name="NewTemplateButton" Content="New Template" Command="{Binding NewCommand}" />
+                    <Button Classes="Outline" x:Name="NewDraftButton" Content="New Draft" Command="{Binding NewDraftCommand}" IsEnabled="{Binding HasTemplate}" />
+                    <Button Classes="Outline" x:Name="DeleteTemplateButton" Content="Delete Template" Command="{Binding DeleteTemplateCommand}" IsEnabled="{Binding HasTemplate}" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+        <views:VersionListPane Grid.Row="1" />
+    </Grid>
+</UserControl>

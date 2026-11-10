@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:BlockPropertiesViewModel"
+             x:Class="Olympus_2.Views.BlockPropertiesPane">
+
+    <!-- The properties pane of the report designer: ONE generic form built from the block catalogue. Each field shows only the editor its kind needs. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding CanEdit}">
+
+            <TextBlock x:Name="TitleText" Classes="PanelTitle" Text="{Binding Title}" />
+
+            <!-- Why the last change was refused -->
+            <TextBlock x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+
+            <ItemsControl x:Name="FieldList" ItemsSource="{Binding Fields}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PropertyFieldViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="FieldLabel" Text="{Binding Label}" IsVisible="{Binding ShowsLabel}" />
+
+                            <!-- text, token text, widths -->
+                            <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" IsVisible="{Binding IsText}" />
+
+                            <!-- whole number, number -->
+                            <TextBox Text="{Binding NumberText, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding IsNumber}" />
+                            <TextBlock Classes="Hint" Text="{Binding RangeText}" IsVisible="{Binding HasRange}" />
+
+                            <!-- tick -->
+                            <CheckBox IsChecked="{Binding Flag}" Content="{Binding Label}" IsVisible="{Binding IsFlag}" />
+
+                            <!-- choice from a fixed list -->
+                            <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" IsVisible="{Binding IsChoice}"
+                                      HorizontalAlignment="Stretch" />
+
+                            <!-- suite test or suite section -->
+                            <ComboBox ItemsSource="{Binding PickerOptions}" SelectedItem="{Binding SelectedPicker}" IsVisible="{Binding IsPicker}"
+                                      HorizontalAlignment="Stretch" />
+                            <TextBlock Classes="Hint" Text="The stored value is not in this suite." IsVisible="{Binding NotInSuite}" TextWrapping="Wrap" />
+
+                            <!-- ordered choices (summary table columns) and the readings sections: tick boxes -->
+                            <ItemsControl ItemsSource="{Binding Options}" IsVisible="{Binding IsOptionList}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ChoiceOptionViewModel">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" Content="{Binding Display}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanMove}">
+                                                <Button Classes="Outline" Content="Move Up" Command="{Binding MoveUpCommand}" />
+                                                <Button Classes="Outline" Content="Move Down" Command="{Binding MoveDownCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="Hint" Text="Tick none to include every section." IsVisible="{Binding IsMultiSection}" TextWrapping="Wrap" />
+
+                            <!-- list of lines (signature lines) -->
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsList}">
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TextLineViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBox Grid.Column="0" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" />
+                                                <Button Grid.Column="1" Classes="Outline" Content="Remove" VerticalAlignment="Top" Command="{Binding RemoveCommand}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="Outline" Content="Add Line" HorizontalAlignment="Left" Command="{Binding AddLineCommand}" />
+                            </StackPanel>
+
+                            <!-- rows of label and token text (info panel) -->
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsRows}">
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:InfoRowViewModel">
+                                            <Grid ColumnDefinitions="*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBox Grid.Column="0" Text="{Binding Label, UpdateSourceTrigger=LostFocus}" PlaceholderText="Label" />
+                                                <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" PlaceholderText="Value" />
+                                                <Button Grid.Column="2" Classes="Outline" Content="Remove" VerticalAlignment="Top" Command="{Binding RemoveCommand}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="Outline" Content="Add Row" HorizontalAlignment="Left" Command="{Binding AddRowCommand}" />
+                            </StackPanel>
+
+                            <!-- picture -->
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsImage}">
+                                <TextBlock Classes="Hint" Text="{Binding ImageName}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <Button Classes="Outline" Content="Add Picture…" IsVisible="{Binding NoImage}" Command="{Binding ChooseImageCommand}" />
+                                    <Button Classes="Outline" Content="Replace" IsVisible="{Binding HasImage}" Command="{Binding ChooseImageCommand}" />
+                                    <Button Classes="Outline" Content="Remove Picture" IsVisible="{Binding HasImage}" Command="{Binding RemoveImageCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- The condition and the Internal tick: only for a block -->
+            <StackPanel x:Name="BlockExtras" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasBlock}">
+                <TextBlock Classes="FieldLabel" Text="Show this block only when" />
+                <TextBox x:Name="WhenBox" Text="{Binding When, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" PlaceholderText="Always shown" />
+                <TextBlock x:Name="WhenProblemText" Classes="ErrorText" Text="{Binding WhenProblem}" IsVisible="{Binding HasWhenProblem}" TextWrapping="Wrap" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="{}A condition on the test session, for example {session.overall} = &quot;Fail&quot;. Leave it empty to always show the block." />
+                <CheckBox x:Name="InternalBox" IsChecked="{Binding Internal}" Content="{Binding InternalLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

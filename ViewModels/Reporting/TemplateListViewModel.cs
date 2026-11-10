@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing.Suites;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One template version in the version list: its label, state and note, and how many releases include it.</summary>
+public sealed class TemplateVersionRow : IVersionRow
+{
+    /// <summary>Wraps a template version; <paramref name="releaseCount"/> is the number of releases whose items use it.</summary>
+    public TemplateVersionRow(ReportTemplateVersion version, int releaseCount = 0)
+    {
+        Version = version;
+        ReleaseCount = releaseCount;
+    }
+
+    /// <summary>The stored template version.</summary>
+    public ReportTemplateVersion Version { get; }
+
+    /// <summary>How many releases include this template version (a release item with no template version counts for Standard version 1).</summary>
+    public int ReleaseCount { get; }
+
+    /// <summary>The stored template version's id.</summary>
+    public int VersionId => Version.Id;
+
+    /// <summary>"Version 3" or "Draft".</summary>
+    public string Label => Version.VersionNumber is { } n ? $"Version {n}" : "Draft";
+
+    /// <summary>Draft, Published or Retired.</summary>
+    public string State => Version.State;
+
+    /// <summary>The change note, or the source for a draft, followed by "Used by 2 releases" when releases include the template version.</summary>
+    public string Note
+    {
+        get
+        {
+            var note = Version.ChangeNote ?? Version.Source ?? "";
+            if (ReleaseCount <= 0) return note;
+            var used = ReleaseCount == 1 ? "Used by 1 release" : $"Used by {ReleaseCount} releases";
+            return note.Length == 0 ? used : note + " · " + used;
+        }
+    }
+}
+
+/// <summary>
+/// What differs between two template versions of one test report template: the one-line summary and the changes in reading order.
+/// Shown in the version list's diff area and, for a draft, in the publish dialog.
+/// </summary>
+public sealed class TemplateDiffViewModel : ViewModelBase
+{
+    /// <summary>Compares two layouts; the titles name them ("Version 2", "Draft").</summary>
+    public TemplateDiffViewModel(string leftTitle, ReportLayout left, string rightTitle, ReportLayout right)
+    {
+        Title = $"{leftTitle} to {rightTitle}";
+        Result = TemplateDiff.Compare(left, right);
+        Summary = Result.Summary();
+        var lines = new List<DiffLine>();
+        foreach (var p in Result.PageChanges) lines.Add(new DiffLine("Page setting", p));
+        foreach (var s in Result.StyleChanges) lines.Add(new DiffLine("Style setting", s));
+        foreach (var b in Result.Added) lines.Add(new DiffLine("Block added", $"{b.Id} ({b.Type})"));
+        foreach (var b in Result.Removed) lines.Add(new DiffLine("Block removed", $"{b.Id} ({b.Type})"));
+        foreach (var m in Result.Moved) lines.Add(new DiffLine($"Block moved: {m.BlockId}", $"{m.FromPath} to {m.ToPath}"));
+        foreach (var c in Result.Changed) lines.Add(new DiffLine($"{c.BlockId}: {c.Path}", $"{c.Old ?? "(none)"} to {c.New ?? "(none)"}"));
+        Lines = lines;
+    }
+
+    /// <summary>The heading, such as "Version 2 to Draft".</summary>
+    public string Title { get; }
+
+    /// <summary>The structured diff.</summary>
+    public TemplateDiff Result { get; }
+
+    /// <summary>The one-line summary, such as "2 added, 1 removed, 3 changed; page: margins".</summary>
+    public string Summary { get; }
+
+    /// <summary>The changes, in reading order.</summary>
+    public IReadOnlyList<DiffLine> Lines { get; }
+
+    /// <summary>True when there are no differences to list.</summary>
+    public bool IsEmpty => Result.IsEmpty;
+
+    /// <summary>The diff as plain text, shown by a pane that has no template for this view model.</summary>
+    public override string ToString() =>
+        string.Join(Environment.NewLine, new[] { Title, Summary }.Concat(Lines.Select(l => l.Heading + ": " + l.Detail)));
+}
+
+/// <summary>
+/// The Report Templates page's Templates pane: the test report templates with New, Delete Template and New Draft, and the
+/// version list of the selected template (New Draft From..., Delete Draft, Retire, Compare). The version list part is the shared
+/// <see cref="VersionListViewModel"/>; this class supplies the template behaviour. Every write goes through
+/// <see cref="ReportTemplateManager"/>, which refuses a non-administrator; a refusal shows as <see cref="VersionListViewModel.Message"/>.
+/// Export is off until the import and export step. File and confirmation dialogs are delegates set by the view or page.
+/// </summary>
+public partial class TemplateListViewModel : VersionListViewModel
+{
+    private readonly ReportTemplateManager _manager;
+    private readonly ReleaseManager _releases;
+
+    /// <summary>Creates the list over a template manager (and a release manager, for the "used by N releases" count) and loads it.</summary>
+    public TemplateListViewModel(ReportTemplateManager manager, ReleaseManager? releases = null)
+    {
+        _manager = manager;
+        _releases = releases ?? new ReleaseManager();
+        Reload();
+    }
+
+    /// <summary>Every test report template, by name (Standard included).</summary>
+    public ObservableCollection<ReportTemplate> Templates { get; } = new();
+
+    /// <summary>The selected template's template versions, newest first (the same rows as <see cref="VersionListViewModel.Rows"/>).</summary>
+    public ObservableCollection<TemplateVersionRow> Versions { get; } = new();
+
+    /// <summary>The scopes a new template can have: "Any", then the modalities.</summary>
+    public IReadOnlyList<string> Scopes { get; } = new[] { "Any" }.Concat(Modalities.All).ToList();
+
+    /// <summary>The selected test report template.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTemplate))] private ReportTemplate? _selectedTemplate;
+
+    /// <summary>The name typed for a new template.</summary>
+    [ObservableProperty] private string _newName = string.Empty;
+
+    /// <summary>The scope chosen for a new template: "Any" or a modality.</summary>
+    [ObservableProperty] private string _newScope = "Any";
+
+    /// <summary>The selected template version.</summary>
+    public TemplateVersionRow? SelectedVersion
+    {
+        get => SelectedRow as TemplateVersionRow;
+        set => SelectedRow = value;
+    }
+
+    /// <summary>The template version picked as the other side of a comparison.</summary>
+    public TemplateVersionRow? CompareWith
+    {
+        get => CompareWithRow as TemplateVersionRow;
+        set => CompareWithRow = value;
+    }
+
+    /// <summary>The open diff, or null.</summary>
+    public TemplateDiffViewModel? Diff
+    {
+        get => DiffContent as TemplateDiffViewModel;
+        set => DiffContent = value;
+    }
+
+    /// <summary>The pane's title: "Template Versions".</summary>
+    public override string VersionsTitle => "Template Versions";
+
+    /// <summary>The title of the export file dialog.</summary>
+    public override string ExportDialogTitle => "Export a template version";
+
+    /// <summary>The title of the toasts shown when an action fails.</summary>
+    protected override string ActionTitle => "Report Templates";
+
+    /// <summary>True when a template is selected.</summary>
+    public bool HasTemplate => SelectedTemplate is not null;
+
+    /// <summary>True when a template is selected, so its template versions can be acted on.</summary>
+    protected override bool HasOwner => HasTemplate;
+
+    /// <summary>Always false for now: Import and Export arrive in a later step.</summary>
+    public override bool CanExport => false;
+
+    /// <summary>Reloads the lists, keeping the selected template and template version where they still exist.</summary>
+    public override void Reload()
+    {
+        var keepTemplate = SelectedTemplate?.Id;
+        var keepVersion = SelectedVersion?.Version.Id;
+        Templates.Clear();
+        foreach (var t in _manager.GetTemplates()) Templates.Add(t);
+        SelectedTemplate = Templates.FirstOrDefault(t => t.Id == keepTemplate) ?? Templates.FirstOrDefault();
+        LoadVersions();
+        SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
+    }
+
+    partial void OnSelectedTemplateChanged(ReportTemplate? value)
+    {
+        LoadVersions();
+        SelectedVersion = Versions.FirstOrDefault();
+        CompareWith = null;
+    }
+
+    /// <summary>Tells the view that <see cref="SelectedVersion"/> changed.</summary>
+    protected override void OnSelectedRowReplaced(IVersionRow? value) => OnPropertyChanged(nameof(SelectedVersion));
+
+    /// <summary>Tells the view that <see cref="CompareWith"/> changed.</summary>
+    protected override void OnCompareWithRowReplaced(IVersionRow? value) => OnPropertyChanged(nameof(CompareWith));
+
+    /// <summary>Tells the view that <see cref="Diff"/> changed.</summary>
+    protected override void OnDiffContentReplaced(object? value) => OnPropertyChanged(nameof(Diff));
+
+    /// <summary>Also shows a failure in <see cref="VersionListViewModel.Message"/>, so a refusal is visible where no toast host exists.</summary>
+    protected override void NotifyUser(string title, string message, bool success = true)
+    {
+        if (!success) Message = message;
+        base.NotifyUser(title, message, success);
+    }
+
+    private void LoadVersions()
+    {
+        Versions.Clear();
+        Rows.Clear();
+        if (SelectedTemplate is null) return;
+        var versions = _manager.GetVersions(SelectedTemplate.Id);
+        var use = versions.Any(v => v.State != SuiteStates.Draft) ? CountReleaseUse() : new Dictionary<int, int>();
+        foreach (var v in versions)
+        {
+            var row = new TemplateVersionRow(v, use.GetValueOrDefault(v.Id));
+            Versions.Add(row);
+            Rows.Add(row);
+        }
+    }
+
+    /// <summary>For each template version id, the number of releases that include it (an item with no template version counts for Standard version 1).</summary>
+    private Dictionary<int, int> CountReleaseUse()
+    {
+        var counts = new Dictionary<int, int>();
+        try
+        {
+            var standardId = _manager.GetStandardVersion1()?.Id;
+            foreach (var release in _releases.GetReleases())
+            {
+                var ids = _releases.GetItems(release.Id)
+                    .Select(i => i.TemplateVersionID ?? standardId)
+                    .Where(id => id is not null)
+                    .Select(id => id!.Value)
+                    .Distinct();
+                foreach (var id in ids) counts[id] = counts.GetValueOrDefault(id) + 1;
+            }
+        }
+        catch (SqliteException)
+        {
+            // The release tables are not there yet: nothing is used by a release.
+            counts.Clear();
+        }
+        return counts;
+    }
+
+    /// <summary>The question asked before an existing draft is replaced.</summary>
+    protected override string ReplaceDraftQuestion(IVersionRow row) =>
+        "This template already has a draft. Delete it and start a new draft from " + row.Label + "?";
+
+    /// <summary>The question asked before a template version is retired.</summary>
+    protected override string RetireQuestion(IVersionRow row) =>
+        $"Retire {row.Label}? It stays readable for test sessions already on it but is never offered for new releases, and cannot be un-retired.";
+
+    /// <summary>True when the selected template has a draft.</summary>
+    protected override bool OwnerHasDraft() =>
+        SelectedTemplate is { } template && _manager.GetVersions(template.Id).Any(v => v.State == SuiteStates.Draft);
+
+    /// <summary>Deletes the selected template's draft.</summary>
+    protected override void DeleteOwnerDraft()
+    {
+        if (SelectedTemplate is not { } template) return;
+        if (_manager.GetVersions(template.Id).FirstOrDefault(v => v.State == SuiteStates.Draft) is { } draft) _manager.DeleteDraft(draft.Id);
+    }
+
+    /// <summary>Copies the given template version into the template's draft.</summary>
+    protected override void CreateDraftFrom(IVersionRow row) =>
+        _manager.CreateDraft(SelectedTemplate!.Id, ((TemplateVersionRow)row).Version.Id);
+
+    /// <summary>Deletes the given draft template version.</summary>
+    protected override void DeleteDraftVersion(IVersionRow row) => _manager.DeleteDraft(((TemplateVersionRow)row).Version.Id);
+
+    /// <summary>Retires the given published template version.</summary>
+    protected override void RetireVersion(IVersionRow row) => _manager.Retire(((TemplateVersionRow)row).Version.Id);
+
+    /// <summary>Export is off for now (<see cref="CanExport"/> is false), so this is never reached.</summary>
+    protected override VersionExport BuildExport(IVersionRow row) =>
+        throw new NotSupportedException("Exporting a template version arrives in a later step.");
+
+    /// <summary>Builds the <see cref="TemplateDiffViewModel"/> of two template versions.</summary>
+    protected override object BuildDiff(IVersionRow older, IVersionRow newer)
+    {
+        var a = (TemplateVersionRow)older;
+        var b = (TemplateVersionRow)newer;
+        return new TemplateDiffViewModel(a.Label, LayoutOf(a.Version), b.Label, LayoutOf(b.Version));
+    }
+
+    private static ReportLayout LayoutOf(ReportTemplateVersion version) => LayoutJson.Read(version.Layout).Layout ?? new ReportLayout();
+
+    /// <summary>New: creates a template from <see cref="NewName"/> and <see cref="NewScope"/> and selects it.</summary>
+    [RelayCommand]
+    public void New()
+    {
+        var name = NewName.Trim();
+        if (name.Length == 0)
+        {
+            Message = "Type a name for the new template.";
+            return;
+        }
+        ReportTemplate? created = null;
+        if (!Try(ActionTitle, () => created = _manager.CreateTemplate(name, NewScope, null))) return;
+        NewName = string.Empty;
+        Reload();
+        SelectedTemplate = Templates.FirstOrDefault(t => t.Id == created!.Id) ?? SelectedTemplate;
+        Message = $"Template {created!.Name} created.";
+    }
+
+    /// <summary>New Draft: starts an empty draft of the selected template (the manager refuses when it already has one).</summary>
+    [RelayCommand]
+    public void NewDraft()
+    {
+        if (SelectedTemplate is not { } template) return;
+        ReportTemplateVersion? draft = null;
+        if (!Try(ActionTitle, () => draft = _manager.CreateDraft(template.Id, null))) return;
+        Reload();
+        SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == draft!.Id) ?? SelectedVersion;
+        Message = "Draft started.";
+    }
+
+    /// <summary>Delete Template: deletes the selected template after confirmation; a template with a published or retired version is kept.</summary>
+    [RelayCommand]
+    public async System.Threading.Tasks.Task DeleteTemplateAsync()
+    {
+        if (SelectedTemplate is not { } template) return;
+        if (!await AskAsync($"Delete the template {template.Name}? Its draft is lost and this cannot be undone.")) return;
+        var deleted = false;
+        if (!Try(ActionTitle, () => deleted = _manager.DeleteTemplate(template.Id))) return;
+        if (deleted)
+        {
+            Reload();
+            Message = $"Template {template.Name} deleted.";
+        }
+        else
+        {
+            Message = $"{template.Name} has a published or retired version, so it cannot be deleted.";
+        }
+    }
+}

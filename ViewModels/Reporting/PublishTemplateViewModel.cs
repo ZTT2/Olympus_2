@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// The Publish dialog of a draft template version (spec sections 6 and 7.3): lists the errors (which block publishing) and the warnings, the
+/// changes against the latest published template version of the same template, and takes the change note. Publishing goes through
+/// <see cref="ReportTemplateManager.Publish"/>, which checks again, numbers the template version and records the audit entry. After a
+/// successful publish the dialog stays open showing the number and offers Close; the page reloads when it closes with success.
+/// </summary>
+public sealed partial class PublishTemplateViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly ReportTemplateManager _manager;
+    private readonly int _draftId;
+
+    /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them (plus warnings for the scope's suite).</summary>
+    /// <param name="dialog">The dialog manager the dialog closes through.</param>
+    /// <param name="draftVersionId">The draft template version's id; it must be saved before the dialog opens.</param>
+    /// <param name="manager">The template manager; null makes a new one.</param>
+    /// <param name="suites">The suite manager used to find the scope's published suite; null makes a new one.</param>
+    public PublishTemplateViewModel(DialogManager dialog, int draftVersionId, ReportTemplateManager? manager = null, SuiteManager? suites = null)
+    {
+        _dialog = dialog;
+        _manager = manager ?? new ReportTemplateManager();
+        _draftId = draftVersionId;
+        var draft = _manager.GetVersion(draftVersionId) ?? throw new ArgumentException("There is no such template version.", nameof(draftVersionId));
+        var template = _manager.GetTemplate(draft.TemplateId);
+        TemplateName = template?.Name ?? "Template";
+        var scope = template?.Scope ?? "Any";
+
+        var read = LayoutJson.Read(draft.Layout);
+        var layout = read.Layout ?? new ReportLayout();
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        if (read.Layout is null)
+        {
+            errors.AddRange(read.Errors.Select(e => $"{e.Code} {e.Path}: {e.Message}"));
+            if (errors.Count == 0) errors.Add("R600 The layout could not be read.");
+        }
+        else
+        {
+            var suite = TemplateDraftViewModel.ResolveSuite(suites ?? new SuiteManager(), scope);
+            var problems = TemplateValidator.Validate(layout, scope, suite, new TemplateChecks(ImageExists: new ContentImageStore("ReportTemplates/images").Exists));
+            foreach (var p in problems)
+            {
+                var text = p.BlockId is null ? $"{p.Code}: {p.Message}" : $"{p.Code} {p.BlockId}: {p.Message}";
+                if (p.Severity == ProblemSeverity.Error) errors.Add(text);
+                else warnings.Add(text);
+            }
+        }
+        Errors = errors;
+        Warnings = warnings;
+
+        var previous = _manager.GetVersions(draft.TemplateId)
+            .Where(v => v.State == SuiteStates.Published && v.VersionNumber is not null)
+            .OrderByDescending(v => v.VersionNumber)
+            .FirstOrDefault();
+        var previousLayout = previous is null ? new ReportLayout() : LayoutJson.Read(previous.Layout).Layout ?? new ReportLayout();
+        Diff = new TemplateDiffViewModel(previous is null ? "Nothing" : $"Version {previous.VersionNumber}", previousLayout, "Draft", layout);
+    }
+
+    /// <summary>The template's name.</summary>
+    public string TemplateName { get; }
+
+    /// <summary>The errors; any one of them blocks publishing.</summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>The warnings; they do not block publishing.</summary>
+    public IReadOnlyList<string> Warnings { get; }
+
+    /// <summary>The changes against the latest published template version (or against an empty template for the first one).</summary>
+    public TemplateDiffViewModel Diff { get; }
+
+    /// <summary>True when there is at least one error.</summary>
+    public bool HasErrors => Errors.Count > 0;
+
+    /// <summary>True when there is at least one warning.</summary>
+    public bool HasWarnings => Warnings.Count > 0;
+
+    /// <summary>The change note recorded on the published template version.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPublish))]
+    [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
+    private string _changeNote = string.Empty;
+
+    /// <summary>The refusal text when publishing failed.</summary>
+    [ObservableProperty] private string? _errorMessage;
+
+    /// <summary>True when there are no errors, a change note is typed and the draft is not published yet.</summary>
+    public bool CanPublish => !HasPublished && !HasErrors && !string.IsNullOrWhiteSpace(ChangeNote);
+
+    /// <summary>The version number the publish produced, or null while it hasn't happened.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ResultMessage))] private int? _publishedVersionNumber;
+
+    /// <summary>True once the draft is published; the dialog then shows Close instead of Publish.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPublish))]
+    [NotifyPropertyChangedFor(nameof(ResultMessage))]
+    [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
+    private bool _hasPublished;
+
+    /// <summary>What the publish did, such as "Published Standard 2 as version 2."; empty before it happens.</summary>
+    public string ResultMessage => HasPublished ? $"Published {TemplateName} as version {PublishedVersionNumber}." : string.Empty;
+
+    [RelayCommand(CanExecute = nameof(CanPublish))]
+    private void Publish()
+    {
+        try
+        {
+            var result = _manager.Publish(_draftId, ChangeNote);
+            if (!result.Published)
+            {
+                ErrorMessage = "The draft could not be published: " +
+                               string.Join("; ", result.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => $"{p.Code} {p.Message}"));
+                return;
+            }
+            PublishedVersionNumber = _manager.GetVersion(_draftId)?.VersionNumber;
+            ErrorMessage = null;
+            HasPublished = true;
+        }
+        catch (TemplateLifecycleException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    /// <summary>Cancel before publishing, or Close after it: closes the dialog; after a publish it closes with success so the page reloads.</summary>
+    [RelayCommand]
+    private void Cancel() => _dialog.Close(this, new CloseDialogOptions { Success = HasPublished });
+}
