@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using Olympus_2.Models.Reporting;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
+
+namespace Olympus_2.Services.Reporting.Blocks;
+
+/// <summary>The renderers of the simple blocks of a test report: text, heading, spacer, rule, page break and image.</summary>
+public static class SimpleBlocks
+{
+    /// <summary>Every simple block renderer, for the block registry.</summary>
+    public static IReadOnlyList<IBlockRenderer> All { get; } = new IBlockRenderer[]
+    {
+        new TextBlock(),
+        new HeadingBlock(),
+        new SpacerBlock(),
+        new RuleBlock(),
+        new PageBreakBlock(),
+        new ImageBlock()
+    };
+
+    /// <summary>Puts the content on the left, centre or right, as the align value says (left by default).</summary>
+    internal static IContainer Aligned(IContainer container, string? align) => align switch
+    {
+        "center" => container.AlignCenter(),
+        "right" => container.AlignRight(),
+        _ => container.AlignLeft()
+    };
+
+    /// <summary>
+    /// Writes expanded token text into a text descriptor: each plain run through <paramref name="span"/>,
+    /// each page token as the live page number or page count.
+    /// </summary>
+    internal static void Write(TextDescriptor text, string expanded, Action<TextDescriptor, string> span)
+    {
+        foreach (var segment in ReportTokens.Segments(expanded))
+        {
+            switch (segment.Kind)
+            {
+                case TextSegmentKind.PageNumber:
+                    text.CurrentPageNumber();
+                    break;
+                case TextSegmentKind.PageCount:
+                    text.TotalPages();
+                    break;
+                default:
+                    span(text, segment.Text);
+                    break;
+            }
+        }
+    }
+}
+
+/// <summary>A paragraph of token text in one of the five text styles, aligned left, centre or right.</summary>
+internal sealed class TextBlock : IBlockRenderer
+{
+    /// <summary>The block type "text".</summary>
+    public string Type => "text";
+
+    /// <summary>Draws the expanded text in the block's style.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var expanded = ReportTokens.Expand(block.Str("text") ?? string.Empty, context);
+        var style = block.Str("style") ?? "body";
+        SimpleBlocks.Aligned(container, block.Str("align")).Text(t =>
+        {
+            t.DefaultTextStyle(s => style switch
+            {
+                "title" => s.FontSize(20f).SemiBold().FontColor(ReportStyle.Ink),
+                "subtitle" => s.FontSize(10.5f).FontColor(ReportStyle.Muted),
+                "caption" => s.FontSize(8f).FontColor(ReportStyle.Muted),
+                "small" => s.FontSize(7.5f).FontColor(ReportStyle.Muted),
+                _ => s
+            });
+            SimpleBlocks.Write(t, expanded, (target, value) => ApplyStyle(target, value, style));
+        });
+    }
+
+    private static void ApplyStyle(TextDescriptor target, string value, string style)
+    {
+        switch (style)
+        {
+            case "title":
+                target.Span(value).FontSize(20f).SemiBold().FontColor(ReportStyle.Ink);
+                break;
+            case "subtitle":
+                target.Span(value).FontSize(10.5f).FontColor(ReportStyle.Muted);
+                break;
+            case "caption":
+                target.Span(value).FontSize(8f).FontColor(ReportStyle.Muted);
+                break;
+            case "small":
+                target.Span(value).FontSize(7.5f).FontColor(ReportStyle.Muted);
+                break;
+            default:
+                target.Span(value).FontColor(ReportStyle.Ink);
+                break;
+        }
+    }
+}
+
+/// <summary>A section heading: level 1 and 2 with a rule in the accent colour under the text, level 3 without.</summary>
+internal sealed class HeadingBlock : IBlockRenderer
+{
+    /// <summary>The block type "heading".</summary>
+    public string Type => "heading";
+
+    /// <summary>Draws the heading text and, for levels 1 and 2, the accent rule under it.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var expanded = ReportTokens.Expand(block.Str("text") ?? string.Empty, context);
+        var level = (int)(block.Num("level") ?? 2);
+        var size = level switch
+        {
+            1 => 14f,
+            2 => 12f,
+            _ => 11f
+        };
+
+        container.Column(col =>
+        {
+            col.Item().Text(t =>
+            {
+                t.DefaultTextStyle(s => s.FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
+                SimpleBlocks.Write(t, expanded, (target, value) =>
+                    target.Span(value).FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
+            });
+
+            if (level is 1 or 2)
+            {
+                col.Item().PaddingTop(3).LineHorizontal(0.75f).LineColor(context.Layout.Styles.Accent);
+            }
+        });
+    }
+}
+
+/// <summary>Empty vertical space of the block's height in points.</summary>
+internal sealed class SpacerBlock : IBlockRenderer
+{
+    /// <summary>The block type "spacer".</summary>
+    public string Type => "spacer";
+
+    /// <summary>Reserves the height.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context) =>
+        container.Height((float)(block.Num("height") ?? 12));
+}
+
+/// <summary>A horizontal line: muted grey by default, or in the accent colour.</summary>
+internal sealed class RuleBlock : IBlockRenderer
+{
+    /// <summary>The block type "rule".</summary>
+    public string Type => "rule";
+
+    /// <summary>Draws the line at the block's thickness and colour.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var color = block.Str("color") == "accent" ? context.Layout.Styles.Accent : ReportStyle.Rule;
+        container.LineHorizontal((float)(block.Num("thickness") ?? 0.75)).LineColor(color);
+    }
+}
+
+/// <summary>Starts a new page at this point of the body.</summary>
+internal sealed class PageBreakBlock : IBlockRenderer
+{
+    /// <summary>The block type "pageBreak".</summary>
+    public string Type => "pageBreak";
+
+    /// <summary>Forces the next block onto a new page.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context) =>
+        container.PageBreak();
+}
+
+/// <summary>A template picture, fitted to the width or set to a fixed width, with an optional caption below.</summary>
+internal sealed class ImageBlock : IBlockRenderer
+{
+    /// <summary>The block type "image".</summary>
+    public string Type => "image";
+
+    /// <summary>
+    /// Draws the picture from the context's bitmaps under "image:" and the stored path. A missing or empty
+    /// picture draws a placeholder in the failure colour instead; the report is still made.
+    /// </summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var path = block.Str("image") ?? string.Empty;
+        var caption = ReportTokens.Expand(block.Str("caption") ?? string.Empty, context);
+        var align = block.Str("align");
+
+        if (!context.Bitmaps.TryGetValue("image:" + path, out var bytes) || bytes is null || bytes.Length == 0)
+        {
+            var label = string.IsNullOrWhiteSpace(caption) ? path : caption;
+            container.Text(t =>
+            {
+                t.Span($"Picture missing: {label}").FontSize(8f).FontColor(ReportStyle.FailColor);
+            });
+            return;
+        }
+
+        var width = block.Num("width");
+        container.Column(col =>
+        {
+            col.Item().Element(picture =>
+            {
+                if (width is double w && w > 0)
+                    ReportStyle.PictureBox(SimpleBlocks.Aligned(picture, align), bytes, context, 100, ReportStyle.PageCapHeight(context), w);
+                else
+                    ReportStyle.PictureBox(picture, bytes, context, 100, ReportStyle.PageCapHeight(context));
+            });
+
+            if (!string.IsNullOrWhiteSpace(caption))
+            {
+                SimpleBlocks.Aligned(col.Item().PaddingTop(3), align).Text(t =>
+                {
+                    t.Span(caption).FontSize(8f).FontColor(ReportStyle.Muted);
+                });
+            }
+        });
+    }
+}

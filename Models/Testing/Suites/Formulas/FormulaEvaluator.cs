@@ -50,6 +50,13 @@ public static class FormulaEvaluator
         return parsed.Root is null ? new EvalResult(null, parsed.Errors[0]) : Evaluate(parsed.Root, scope);
     }
 
+    /// <summary>Evaluates a report block's <c>when</c>: <c>{session.x}</c> reads <see cref="FormulaScope.Session"/>. Never throws, never reads a database.</summary>
+    public static EvalResult EvaluateBlockWhen(string? formula, FormulaScope scope)
+    {
+        var parsed = FormulaParser.Parse(formula, sessionVariables: true);
+        return parsed.Root is null ? new EvalResult(null, parsed.Errors[0]) : Evaluate(parsed.Root, scope);
+    }
+
     public static EvalResult Evaluate(Expr root, FormulaScope scope)
     {
         var run = new Run(scope, root);
@@ -157,6 +164,10 @@ public static class FormulaEvaluator
                     return FormulaValue.Of(TestResult(v));
                 case VariableKind.Unit:
                     return UnitAttribute(v);
+                case VariableKind.Session:
+                    return _scope.Session.TryGetValue(v.Name, out var sessionValue)
+                        ? sessionValue
+                        : throw Fail("E300", $"No value for {{{v.Raw}}}", v);
                 default:
                     throw Fail("E300", $"Unknown variable {{{v.Raw}}}", v);
             }
@@ -441,7 +452,7 @@ public static class FormulaEvaluator
             return FormulaValue.Of(b.Op == "=" ? same : !same);
         }
 
-        private static bool IsUnitAttribute(Expr e) => e is VariableExpr { Kind: VariableKind.Unit };
+        private static bool IsUnitAttribute(Expr e) => e is VariableExpr { Kind: VariableKind.Unit or VariableKind.Session };
 
         private static bool AlmostEqual(double a, double b) =>
             Math.Abs(a - b) <= Tolerance * Math.Max(1, Math.Max(Math.Abs(a), Math.Abs(b)));

@@ -58,10 +58,10 @@ public class SyncSchemaTests
     public void The_catalogue_has_the_shape_of_the_design()
     {
         // plus WindowLevelPresets (DICOM Viewer custom presets) in each count but the children
-        Assert.Equal(43, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices
+        Assert.Equal(45, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions
         Assert.Equal(16, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1); UserReleaseNotices is one
-        Assert.Equal(27, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand
-        Assert.Equal(25, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand; ImageSeries and ImageAnnotations have one
+        Assert.Equal(29, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand
+        Assert.Equal(27, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations");
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }

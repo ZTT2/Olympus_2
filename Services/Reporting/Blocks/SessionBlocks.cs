@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Services.Imaging;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace Olympus_2.Services.Reporting.Blocks;
+
+/// <summary>The session notes, or the general notes of the suite, as a section of a test report.</summary>
+internal sealed class NotesBlock : IBlockRenderer
+{
+    /// <summary>The block type this renderer draws.</summary>
+    public string Type => "notes";
+
+    /// <summary>Draws the notes: one paragraph per suite note, or the session notes as one text.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var title = block.Str("title") ?? "Notes";
+        if (IsSuiteSource(block))
+        {
+            var notes = SuiteNotes(context);
+            ReportStyle.Section(container, title, inner => inner.Column(col =>
+            {
+                col.Spacing(4);
+                foreach (var note in notes)
+                    col.Item().Text(note);
+            }));
+            return;
+        }
+
+        ReportStyle.Section(container, title, inner => inner.Text(context.Session.Notes ?? string.Empty));
+    }
+
+    /// <summary>True when the chosen source has no text to print.</summary>
+    public bool IsEmpty(ReportBlock block, ReportContext context) => IsSuiteSource(block)
+        ? SuiteNotes(context).All(string.IsNullOrWhiteSpace)
+        : string.IsNullOrWhiteSpace(context.Session.Notes);
+
+    private static bool IsSuiteSource(ReportBlock block) =>
+        string.Equals(block.Str("source"), "suite", StringComparison.Ordinal);
+
+    private static IReadOnlyList<string> SuiteNotes(ReportContext context) =>
+        context.Suite?.GeneralNotes ?? (IReadOnlyList<string>?)context.Protocol?.GeneralNotes ?? Array.Empty<string>();
+}
+
+/// <summary>The sign-off of a test report: the electronic signature when the session is signed, else the sign-off lines to fill in by hand.</summary>
+internal sealed class SignatureBlock : IBlockRenderer
+{
+    /// <summary>The block type this renderer draws.</summary>
+    public string Type => "signature";
+
+    /// <summary>Draws the signature box for a signed session, or the sign-off lines for an unsigned one.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var session = context.Session;
+        if (block.Flag("showSigned", true) && session.IsSigned)
+        {
+            container.PaddingTop(10).Border(0.75f).BorderColor(ReportStyle.Rule).Padding(8).Column(col =>
+            {
+                col.Item().Text("ELECTRONICALLY SIGNED").FontSize(7.5f).SemiBold().FontColor(ReportStyle.Muted).LetterSpacing(0.08f);
+                col.Item().Text($"{session.SignedBy}, {session.SignedCredentials}").FontSize(10).SemiBold();
+                var signed = session.SignedDate!.Value.ToLocalTime().ToString("f", CultureInfo.CurrentCulture);
+                col.Item().Text($"Signed {signed}").FontSize(8).FontColor(ReportStyle.Muted);
+                if (session.Version > 1)
+                    col.Item().Text($"Amended after signing: version {session.Version}. The audit trail records each change and its reason.")
+                        .FontSize(8).FontColor(ReportStyle.Muted);
+            });
+            return;
+        }
+
+        var lines = block.Strings("lines");
+        if (lines.Count == 0) return;
+
+        container.PaddingTop(10).Row(row =>
+        {
+            row.Spacing(24);
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var text = ReportTokens.Expand(lines[i], context);
+                var cell = i == 0 ? row.RelativeItem() : row.ConstantItem(150);
+                cell.Column(col =>
+                {
+                    col.Item().PaddingTop(18).BorderBottom(0.75f).BorderColor(ReportStyle.Ink).Text(" ");
+                    col.Item().Text(text).FontSize(8).FontColor(ReportStyle.Muted);
+                });
+            }
+        });
+    }
+}
+
+/// <summary>The key images of the session, a number of pictures per row, each with an optional caption.</summary>
+internal sealed class KeyImagesBlock : IBlockRenderer
+{
+    /// <summary>The block type this renderer draws.</summary>
+    public string Type => "keyImages";
+
+    /// <summary>Draws the key images in rows; a missing picture prints only its caption, in the failure colour.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var perRow = Math.Clamp((int)Math.Round(block.Num("perRow") ?? 2), 1, 3);
+        var showCaptions = block.Flag("showCaptions", true);
+        var images = context.KeyImages;
+
+        ReportStyle.Section(container, block.Str("title") ?? "Images", body => body.Column(col =>
+        {
+            col.Spacing(10);
+            for (var i = 0; i < images.Count; i += perRow)
+            {
+                var rowImages = images.Skip(i).Take(perRow).ToList();
+                col.Item().ShowEntire().Row(row =>
+                {
+                    row.Spacing(10);
+                    foreach (var image in rowImages)
+                    {
+                        var missing = image.Png.Length == 0;
+                        row.RelativeItem().Column(cell =>
+                        {
+                            cell.Spacing(3);
+                            if (!missing) cell.Item().Image(image.Png).FitWidth();
+                            if (missing || showCaptions)
+                                cell.Item().Text(image.Caption).FontSize(8).FontColor(missing ? ReportStyle.FailColor : ReportStyle.Muted);
+                        });
+                    }
+
+                    for (var pad = rowImages.Count; pad < perRow; pad++)
+                        row.RelativeItem();
+                });
+            }
+        }));
+    }
+
+    /// <summary>True when the session has no key images.</summary>
+    public bool IsEmpty(ReportBlock block, ReportContext context) => context.KeyImages.Count == 0;
+}
+
+/// <summary>The follow-ups of the session: the open ones, or all of them when the filter says so.</summary>
+internal sealed class FollowUpsBlock : IBlockRenderer
+{
+    /// <summary>The block type this renderer draws.</summary>
+    public string Type => "followUps";
+
+    /// <summary>Draws one line per follow-up: the title, then the severity and the due date.</summary>
+    public void Compose(IContainer container, ReportBlock block, ReportContext context)
+    {
+        var items = Items(block, context);
+        ReportStyle.Section(container, block.Str("title") ?? "Follow-ups", body => body.Column(col =>
+        {
+            col.Spacing(6);
+            foreach (var item in items)
+            {
+                var severity = string.IsNullOrWhiteSpace(item.Severity) ? "No severity" : item.Severity;
+                var due = item.DueDate is { } date ? " · Due " + date.ToString("d", CultureInfo.CurrentCulture) : string.Empty;
+                col.Item().Column(line =>
+                {
+                    line.Item().Text(item.Title).SemiBold();
+                    line.Item().Text(severity + due).FontSize(8).FontColor(ReportStyle.Muted);
+                });
+            }
+        }));
+    }
+
+    /// <summary>True when the filter leaves no follow-up to list.</summary>
+    public bool IsEmpty(ReportBlock block, ReportContext context) => Items(block, context).Count == 0;
+
+    private static IReadOnlyList<ReportFollowUp> Items(ReportBlock block, ReportContext context)
+    {
+        if (string.Equals(block.Str("filter"), "all", StringComparison.Ordinal)) return context.FollowUps;
+        return context.FollowUps.Where(f => f.IsOpen).ToList();
+    }
+}
+
+/// <summary>The block renderers of the session blocks: notes, signature, key images and follow-ups.</summary>
+public static class SessionBlocks
+{
+    /// <summary>Every session block renderer, for the block renderer registry.</summary>
+    public static IReadOnlyList<IBlockRenderer> All { get; } = new IBlockRenderer[]
+    {
+        new NotesBlock(),
+        new SignatureBlock(),
+        new KeyImagesBlock(),
+        new FollowUpsBlock()
+    };
+}

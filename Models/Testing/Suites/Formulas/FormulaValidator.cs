@@ -15,7 +15,10 @@ public enum FormulaPart
     Pass,
 
     /// <summary>A test's condition (<c>when</c>, Stage B spec §5): a true/false formula over unit attributes and suite constants.</summary>
-    When
+    When,
+
+    /// <summary>A block's <c>when</c> in a test report template (Stage D spec §3.3): a true/false formula over <c>{session.…}</c> variables.</summary>
+    BlockWhen
 }
 
 /// <summary>What kind of value a unit attribute holds (Stage B spec §5).</summary>
@@ -68,7 +71,7 @@ public sealed class ValidationContext
     /// <summary>The unit attributes of the suite's modality, by key (<c>{unit.key}</c>).</summary>
     public IReadOnlyDictionary<string, UnitAttributeInfo> UnitAttributes { get; init; } = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
 
-    public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When);
+    public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When or FormulaPart.BlockWhen);
 
     /// <summary>The readings rule of an input; "1" (the default) when <see cref="InputReadings"/> doesn't list it.</summary>
     public string ReadingsRule(string inputId) => InputReadings.TryGetValue(inputId, out var rule) ? rule : "1";
@@ -166,6 +169,31 @@ public static class FormulaValidator
         return Validate(parsed.Root, context);
     }
 
+    /// <summary>The session variables a report block's <c>when</c> may read, with their kinds (Stage D spec §3.3).</summary>
+    private static readonly Dictionary<string, Kind> SessionVariables = new(StringComparer.Ordinal)
+    {
+        ["overall"] = Kind.Text,
+        ["testType"] = Kind.Text,
+        ["status"] = Kind.Text,
+        ["failCount"] = Kind.Number,
+        ["passCount"] = Kind.Number,
+        ["recordedCount"] = Kind.Number,
+        ["imageCount"] = Kind.Number,
+        ["instrumentCount"] = Kind.Number,
+        ["isRetest"] = Kind.Boolean,
+        ["isSigned"] = Kind.Boolean,
+        ["hasNotes"] = Kind.Boolean
+    };
+
+    /// <summary>Parses and checks a report block's <c>when</c> (<see cref="FormulaPart.BlockWhen"/>): a true/false formula over session variables.</summary>
+    public static FormulaCheck ValidateBlockWhen(string? text)
+    {
+        var parsed = FormulaParser.Parse(text, sessionVariables: true);
+        if (parsed.Root is null) return new FormulaCheck(parsed.Errors, Array.Empty<string>(), Array.Empty<string>());
+        var context = new ValidationContext(FormulaPart.BlockWhen, string.Empty, Array.Empty<string>(), Array.Empty<string>(), new Dictionary<string, bool>());
+        return Validate(parsed.Root, context);
+    }
+
     public static FormulaCheck Validate(Expr root, ValidationContext context)
     {
         var state = new State(context);
@@ -181,7 +209,7 @@ public static class FormulaValidator
             return new FormulaCheck(errors, state.Inputs, state.Tests);
         }
 
-        if (context.Part is FormulaPart.Pass or FormulaPart.When)
+        if (context.Part is FormulaPart.Pass or FormulaPart.When or FormulaPart.BlockWhen)
         {
             if (kind is Kind.Number or Kind.List or Kind.Text)
             {
@@ -347,7 +375,7 @@ public static class FormulaValidator
     private static Kind CheckReadingCount(ReadingCountExpr n, State s)
     {
         var ctx = s.Context;
-        if (ctx.Part == FormulaPart.When)
+        if (ctx.Part is FormulaPart.When or FormulaPart.BlockWhen)
             s.Errors.Add(FormulaError.ConditionVariableNotAllowed(n.Start, n.Length));
         else if (!ctx.InputIds.Any(id => ctx.ReadingsRule(id) != "1"))
             s.Errors.Add(new FormulaError("F213", "\"n\" needs an input with several readings, and this test has none", n.Start, n.Length));
@@ -400,6 +428,27 @@ public static class FormulaValidator
         var ctx = s.Context;
         var errors = s.Errors;
         if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test)
+        {
+            errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
+            return Kind.Unknown;
+        }
+
+        if (v.Kind == VariableKind.Session)
+        {
+            if (ctx.Part != FormulaPart.BlockWhen)
+            {
+                errors.Add(new FormulaError("F201", $"{{{v.Raw}}} is only allowed in a report block's condition", v.Start, v.Length));
+                return Kind.Unknown;
+            }
+
+            if (SessionVariables.TryGetValue(v.Name, out var sessionKind)) return sessionKind;
+            errors.Add(new FormulaError("F201", $"Unknown variable {{{v.Raw}}}", v.Start, v.Length));
+            return Kind.Unknown;
+        }
+
+        if (ctx.Part == FormulaPart.BlockWhen
+            && (v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Unit
+                || (v.Kind == VariableKind.Const && !BuiltInConstants.Contains(v.Name, StringComparer.Ordinal))))
         {
             errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
             return Kind.Unknown;

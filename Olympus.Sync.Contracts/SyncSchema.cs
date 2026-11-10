@@ -152,7 +152,7 @@ public static class SyncSchema
         ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
         ["CalendarTask"] = "CalendarTasks", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
-        ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases"
+        ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions"
     }.ToFrozenDictionary();
 
     // ------------------------------------------------------------------ the catalogue
@@ -168,7 +168,7 @@ public static class SyncSchema
             Root("TestSessions", A,
                 "ID# UnitID>Units UnitType ProtocolName ProtocolVersion TestDate TestType Physicist Status OverallResult Notes " +
                 "CreatedDate ModifiedDate Version SignedBy SignedCredentials SignedDate RetestOfSessionID>?TestSessions " +
-                "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate UnitAttributes",
+                "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate UnitAttributes TemplateVersionID>?ReportTemplateVersions",
                 site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version"),
             Child("TestResults", "TestSessions", "SessionID",
                 "ID# SessionID>TestSessions TestID TestName Section Method ResultValue ResultUnit Decimals Status LimitMin LimitMax " +
@@ -277,10 +277,15 @@ public static class SyncSchema
                 "ID# Name State Notes ReportTemplate CreatedDate CreatedBy PublishedDate PublishedBy RetiredDate RetiredBy",
                 natural: new[] { "Name" }),
             Child("ReleaseItems", "Releases", "ReleaseID",
-                "ReleaseID>Releases Modality SuiteVersionID>TestSuiteVersions", sortKey: "Modality"),
+                "ReleaseID>Releases Modality SuiteVersionID>TestSuiteVersions TemplateVersionID>?ReportTemplateVersions", sortKey: "Modality"),
             Root("TestSuites", C, "ID# Modality Name Description CreatedDate CreatedBy", natural: new[] { "Modality" }),
             Root("TestSuiteVersions", C,
                 "ID# SuiteID>TestSuites VersionNumber State SchemaVersion Definition ContentHash BasedOnVersionID>?TestSuiteVersions " +
+                "ChangeNote Source CreatedDate CreatedBy ModifiedDate PublishedDate PublishedBy RetiredDate RetiredBy",
+                note: "Published versions are append-only (group C); a draft version follows group B."),
+            Root("ReportTemplates", C, "ID# Name Scope Description CreatedDate CreatedBy", natural: new[] { "Name" }),
+            Root("ReportTemplateVersions", C,
+                "ID# TemplateID>ReportTemplates VersionNumber State SchemaVersion Layout ContentHash BasedOnVersionID>?ReportTemplateVersions " +
                 "ChangeNote Source CreatedDate CreatedBy ModifiedDate PublishedDate PublishedBy RetiredDate RetiredBy",
                 note: "Published versions are append-only (group C); a draft version follows group B."),
 

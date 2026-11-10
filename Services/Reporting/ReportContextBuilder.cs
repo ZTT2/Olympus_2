@@ -1,0 +1,446 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.SKCharts;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services.Imaging;
+using SkiaSharp;
+
+namespace Olympus_2.Services.Reporting;
+
+/// <summary>
+/// Builds the <see cref="ReportContext"/> of a test report on the UI thread: database reads, the typeset formula and
+/// chart pictures, key images. It prepares only what the blocks of the template version's layout need, and a failure
+/// preparing one optional item (a chart, a formula picture) is logged and leaves that entry out; the report is still made.
+/// </summary>
+public static class ReportContextBuilder
+{
+    private const int ChartWidth = 480;
+    private const double FormulaFontSize = 11;
+    private const double FormulaScale = 3;
+    private static readonly ContentImageStore StepImages = new("TestSuites/images");
+    private static readonly ContentImageStore TemplateImages = new("ReportTemplates/images");
+
+    /// <summary>
+    /// Builds the context for one test report: the resolved suite, protocol, release name, letterhead and current user
+    /// always, and the previous test session, key images, follow-ups, chart history and bitmaps only when a block of
+    /// <paramref name="layout"/> needs them. Call it on the UI thread.
+    /// </summary>
+    public static async Task<ReportContext> CreateAsync(Sites site, Units unit, TestSession session, ReportLayout layout, CancellationToken ct)
+    {
+        var blocks = AllBlocks(layout);
+        ResolvedSuite? suite = null;
+        if (session.SuiteVersionId is not null)
+        {
+            try { suite = new ReleaseManager().AssignmentFor(session)?.Resolved; }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogService.Warn("The suite version of the test session could not be read; making the report from the stored results.", ex);
+                suite = null;
+            }
+        }
+
+        var bitmaps = new Dictionary<string, byte[]>();
+        var history = new Dictionary<string, IReadOnlyList<ReportHistoryPoint>>();
+
+        TestSession? previous = null;
+        if (blocks.Any(b => b.Type == "summaryTable" && b.Strings("columns").Any(c => c is "previous" or "change")))
+            previous = Optional("the previous test session", () => unit.id is { } unitId
+                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate) : null);
+
+        IReadOnlyList<ReportImage> keyImages = Array.Empty<ReportImage>();
+        if (NeedsKeyImages(blocks) && session.Id is { } sessionId)
+        {
+            try { keyImages = await ReportImages.ForSessionAsync(sessionId, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogService.Warn("The key images of the test report could not be prepared; leaving them out.", ex);
+            }
+        }
+
+        IReadOnlyList<ReportFollowUp> followUps = Array.Empty<ReportFollowUp>();
+        if (blocks.Any(b => b.Type == "followUps"))
+            followUps = Optional("the follow-ups", () => FollowUpsOf(session, unit)) ?? followUps;
+
+        var charts = blocks.Where(b => b.Type == "chart").ToList();
+        if (charts.Count > 0)
+            PrepareCharts(charts, unit, session, suite, layout, history, bitmaps);
+
+        if (suite is not null)
+            PrepareFormulas(blocks, session, suite, bitmaps);
+
+        foreach (var block in blocks.Where(b => b.Type == "image"))
+            if (block.Str("image") is { Length: > 0 } stored)
+                AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
+
+        var user = GlobalConfig.currentUser;
+        return new ReportContext
+        {
+            Site = site,
+            Unit = unit,
+            Session = session,
+            Suite = suite,
+            Protocol = Optional("the protocol", () => TestReportService.ProtocolFor(session)),
+            ReleaseName = Optional("the release name", () => new ReleaseManager().GetRelease(session.ReleaseId)?.Name),
+            Previous = previous,
+            FollowUps = followUps,
+            History = history,
+            KeyImages = keyImages,
+            Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
+            UserName = user?.DisplayName,
+            UserCredentials = user?.Title,
+            Now = DateTime.Now,
+            Bitmaps = bitmaps
+        };
+    }
+
+    // ------------------------------------------------------------------ blocks
+
+    /// <summary>Every block of the header, body and footer, including the blocks inside columns.</summary>
+    private static List<ReportBlock> AllBlocks(ReportLayout layout)
+    {
+        var all = new List<ReportBlock>();
+        void Walk(IEnumerable<ReportBlock> blocks)
+        {
+            foreach (var block in blocks)
+            {
+                all.Add(block);
+                if (block.Children is { } columns)
+                    foreach (var column in columns) Walk(column);
+            }
+        }
+        Walk(layout.Header);
+        Walk(layout.Body);
+        Walk(layout.Footer);
+        return all;
+    }
+
+    /// <summary>True when a key images block needs the session's images, or a block's <c>when</c> reads <c>{session.imageCount}</c>.</summary>
+    internal static bool NeedsKeyImages(IEnumerable<ReportBlock> blocks) =>
+        blocks.Any(b => b.Type == "keyImages"
+                        || (b.When?.Contains("session.imageCount", StringComparison.OrdinalIgnoreCase) ?? false));
+
+    /// <summary>True when the layout needs the session's key images (see <see cref="NeedsKeyImages(IEnumerable{ReportBlock})"/>).</summary>
+    internal static bool NeedsKeyImages(ReportLayout layout) => NeedsKeyImages(AllBlocks(layout));
+
+    private static T? Optional<T>(string what, Func<T?> read)
+    {
+        try { return read(); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogService.Warn($"The test report could not read {what}; leaving it out.", ex);
+            return default;
+        }
+    }
+
+    // ------------------------------------------------------------------ follow-ups
+
+    private static IReadOnlyList<ReportFollowUp> FollowUpsOf(TestSession session, Units unit)
+    {
+        if (session.Id is not { } id) return Array.Empty<ReportFollowUp>();
+        return TestIssues.Get(unit.id, includeResolved: true)
+            .Where(i => i.SessionId == id)
+            .Select(i => new ReportFollowUp(string.IsNullOrWhiteSpace(i.TestName) ? i.TestId : i.TestName, i.Severity, i.IsOpen, null))
+            .ToList();
+    }
+
+    // ------------------------------------------------------------------ charts
+
+    private static void PrepareCharts(List<ReportBlock> charts, Units unit, TestSession session, ResolvedSuite? suite,
+        ReportLayout layout, Dictionary<string, IReadOnlyList<ReportHistoryPoint>> history, Dictionary<string, byte[]> bitmaps)
+    {
+        List<ResultPoint> stored;
+        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }) : new List<ResultPoint>(); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogService.Warn("The test report could not read the history of the unit; leaving the charts out.", ex);
+            return;
+        }
+
+        foreach (var block in charts)
+        {
+            try
+            {
+                var count = (int)Math.Clamp(block.Num("sessions") ?? 10, 2, 30);
+                var passRate = string.Equals(block.Str("kind"), "passRate", StringComparison.OrdinalIgnoreCase);
+                var testId = block.Str("testId");
+                var points = passRate ? PassRatePoints(stored, session, count) : HistoryPoints(stored, session, suite, testId, count);
+                history[block.Id] = points;
+
+                var height = (int)Math.Clamp(block.Num("height") ?? 160, 40, 600);
+                if (DrawChart(points, passRate, layout.Styles.Accent, height) is { } png) bitmaps["chart:" + block.Id] = png;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogService.Warn($"The chart {block.Id} of the test report could not be drawn; leaving it out.", ex);
+            }
+        }
+    }
+
+    /// <summary>The unit's completed sessions (oldest first) plus this one, newest <paramref name="count"/> of them, as (id, date, results).</summary>
+    private static List<(int Id, DateTime Date, List<(string TestId, double? Value, string Status)> Results)> RecentSessions(
+        List<ResultPoint> stored, TestSession session, int count)
+    {
+        var sessions = stored.GroupBy(p => p.SessionId)
+            .Where(g => g.Key != session.Id)
+            .Select(g => (Id: g.Key, Date: g.First().Date, Results: g.Select(p => (p.TestId, p.Value, p.Status)).ToList()))
+            .ToList();
+        // The test being reported, as it is now (it may not be saved or complete yet).
+        sessions.Add((session.Id ?? int.MaxValue, session.TestDate,
+            session.Results.Select(r => (r.TestId, r.ResultValue, r.Status)).ToList()));
+        return sessions.OrderBy(s => s.Date).ThenBy(s => s.Id).TakeLast(count).ToList();
+    }
+
+    private static List<ReportHistoryPoint> HistoryPoints(List<ResultPoint> stored, TestSession session, ResolvedSuite? suite,
+        string? testId, int count)
+    {
+        var points = new List<ReportHistoryPoint>();
+        if (string.IsNullOrWhiteSpace(testId)) return points;
+        var ids = suite?.IdsOf(testId) ?? new[] { testId };
+        foreach (var s in RecentSessions(stored, session, count))
+        {
+            var hit = s.Results.FirstOrDefault(r => ids.Contains(r.TestId, StringComparer.OrdinalIgnoreCase));
+            if (hit.TestId is null) continue;
+            points.Add(new ReportHistoryPoint(s.Date, hit.Value, hit.Status));
+        }
+        return points;
+    }
+
+    private static List<ReportHistoryPoint> PassRatePoints(List<ResultPoint> stored, TestSession session, int count)
+    {
+        var points = new List<ReportHistoryPoint>();
+        foreach (var s in RecentSessions(stored, session, count))
+        {
+            var passed = s.Results.Count(r => r.Status == TestStatus.Pass);
+            var judged = passed + s.Results.Count(r => r.Status == TestStatus.Fail);
+            if (judged == 0) continue;
+            points.Add(new ReportHistoryPoint(s.Date, 100.0 * passed / judged, null));
+        }
+        return points;
+    }
+
+    /// <summary>Draws the points as a line chart off screen in the fixed report colours; null when there is nothing to draw.</summary>
+    private static byte[]? DrawChart(List<ReportHistoryPoint> points, bool passRate, string accentHex, int height)
+    {
+        var drawn = points.Where(p => p.Value.HasValue).ToList();
+        if (drawn.Count == 0) return null;
+
+        var line = SKColor.TryParse(accentHex, out var accent) ? accent : new SKColor(0x1F, 0x4E, 0x79);
+        var ink = new SKColor(0x22, 0x22, 0x22);
+        var grid = new SKColor(0xDD, 0xDD, 0xDD);
+        var yAxis = new Axis
+        {
+            LabelsPaint = new SolidColorPaint(ink),
+            SeparatorsPaint = new SolidColorPaint(grid, 1),
+            Name = passRate ? "Passing tests (%)" : null,
+            NamePaint = passRate ? new SolidColorPaint(ink) : null
+        };
+        if (passRate) { yAxis.MinLimit = 0; yAxis.MaxLimit = 100; }
+
+        var chart = new SKCartesianChart
+        {
+            Width = ChartWidth,
+            Height = height,
+            Background = SKColors.White,
+            Series = new[]
+            {
+                new LineSeries<double>
+                {
+                    Values = drawn.Select(p => p.Value!.Value).ToArray(),
+                    Stroke = new SolidColorPaint(line, 2),
+                    Fill = null,
+                    GeometryStroke = new SolidColorPaint(line, 2),
+                    GeometryFill = new SolidColorPaint(SKColors.White),
+                    GeometrySize = 8
+                }
+            },
+            XAxes = new[]
+            {
+                new Axis
+                {
+                    Labels = drawn.Select(p => p.Date.ToString("d", CultureInfo.CurrentCulture)).ToArray(),
+                    LabelsPaint = new SolidColorPaint(ink),
+                    SeparatorsPaint = new SolidColorPaint(grid, 1)
+                }
+            },
+            YAxes = new[] { yAxis }
+        };
+        using var image = chart.GetImage();
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    // ------------------------------------------------------------------ formula and step pictures
+
+    private static void PrepareFormulas(List<ReportBlock> blocks, TestSession session, ResolvedSuite suite, Dictionary<string, byte[]> bitmaps)
+    {
+        foreach (var block in blocks.Where(b => b.Type == "formula"))
+        {
+            if (block.Str("testId") is not { Length: > 0 } id || suite.Find(id) is not { } test) continue;
+            AddFormula(bitmaps, suite, session, test.Test, work: false);
+            if (block.Flag("showWork")) AddFormula(bitmaps, suite, session, test.Test, work: true);
+
+            // The renderer looks the picture up by the testId as the block wrote it, so a difference in case still finds it.
+            foreach (var prefix in new[] { "formula:", "work:" })
+                if (bitmaps.TryGetValue(prefix + test.Test.Id, out var png) && !bitmaps.ContainsKey(prefix + id))
+                    bitmaps[prefix + id] = png;
+        }
+
+        foreach (var block in blocks.Where(b => b.Type == "readings"))
+        {
+            var sections = block.Strings("sections");
+            foreach (var resolved in suite.Tests)
+            {
+                var test = resolved.Test;
+                if (sections.Count > 0 && !sections.Contains(test.Section, StringComparer.OrdinalIgnoreCase)) continue;
+                if (block.Flag("showFormula")) AddFormula(bitmaps, suite, session, test, work: false);
+                if (block.Flag("showWork")) AddFormula(bitmaps, suite, session, test, work: true);
+                if (block.Flag("showStepImages"))
+                    foreach (var step in test.Walkthrough?.Steps ?? new List<WalkthroughStep>())
+                        if (!string.IsNullOrWhiteSpace(step.Image))
+                            AddStored(bitmaps, "step:" + step.Image, StepImages, step.Image);
+            }
+        }
+    }
+
+    /// <summary>Typesets a test's formula (or its shown work, with the reading values in place) to a picture, as View Suite does.</summary>
+    private static void AddFormula(Dictionary<string, byte[]> bitmaps, ResolvedSuite suite, TestSession session, SuiteTest test, bool work)
+    {
+        var key = (work ? "work:" : "formula:") + test.Id;
+        if (bitmaps.ContainsKey(key) || string.IsNullOrWhiteSpace(test.Formula)) return;
+        try
+        {
+            var symbols = new ReportSymbols(test, suite, session);
+            var node = FormulaTypesetter.TypesetOrRaw(test.Formula, symbols, substituteValues: work);
+            bitmaps[key] = MathRenderer.RenderPng(node, FormulaFontSize, FormulaScale);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogService.Warn($"The formula picture of test {test.Id} could not be made; leaving it out.", ex);
+        }
+    }
+
+    /// <summary>Adds a stored image to the bitmaps; a missing or unreadable file means no entry.</summary>
+    private static void AddStored(Dictionary<string, byte[]> bitmaps, string key, ContentImageStore store, string storedPath)
+    {
+        if (bitmaps.ContainsKey(key)) return;
+        try
+        {
+            if (store.ReadBytes(storedPath) is { Length: > 0 } bytes) bitmaps[key] = bytes;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogService.Warn($"The picture {storedPath} could not be read; leaving it out.", ex);
+        }
+    }
+
+    /// <summary>Symbols from the test's inputs and the suite constants; values from the test session's readings (shown work).</summary>
+    internal sealed class ReportSymbols : IFormulaSymbols
+    {
+        private readonly SuiteTest _test;
+        private readonly ResolvedSuite _suite;
+        private readonly TestSession _session;
+
+        public ReportSymbols(SuiteTest test, ResolvedSuite suite, TestSession session)
+        {
+            _test = test;
+            _suite = suite;
+            _session = session;
+        }
+
+        public string? SymbolFor(ReferencePath path)
+        {
+            var symbol = path.Kind switch
+            {
+                VariableKind.Input => _test.Inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol,
+                VariableKind.Const => _suite.Constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol,
+                _ => null
+            };
+            return string.IsNullOrWhiteSpace(symbol) ? null : symbol;
+        }
+
+        /// <summary>
+        /// The number a reference to an input stands for, as the formula evaluator reads it: a reading by position
+        /// (<c>.2</c>, <c>.first</c>, <c>.last</c>) or a figure of all its readings (<c>.mean</c>, <c>.sd</c>, <c>.min</c>, ...).
+        /// Null when it is not one number (no property on a multi-reading input, an unknown property, a reading not entered),
+        /// so the report shows the symbol, never a wrong number.
+        /// </summary>
+        private static string? ReadingText(SuiteInput input, TestResult result, string? property)
+        {
+            var slots = ReadingKeys.ReadList(input, result.Inputs);
+            var readings = slots.Select(ReadingKeys.ParseNumber).ToList();
+
+            if (property is null)
+                return input.IsMultiReading ? null : Text(readings.FirstOrDefault());
+
+            if (property.Length > 0 && char.IsAsciiDigit(property[0]))
+                return int.TryParse(property, NumberStyles.None, CultureInfo.InvariantCulture, out var position)
+                       && position >= 1 && position <= readings.Count ? Text(readings[position - 1]) : null;
+
+            switch (property.ToLowerInvariant())
+            {
+                case "first": return readings.Count > 0 ? Text(readings[0]) : null;
+                case "last": return readings.Count > 0 ? Text(readings[^1]) : null;
+                case "count": return readings.Count.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (readings.Count == 0 || readings.Any(r => r is null)) return null;
+            var all = readings.Select(r => r!.Value).ToList();
+            switch (property.ToLowerInvariant())
+            {
+                case "mean":
+                case "average":
+                    return input.IsMultiReading ? Text(FormulaMath.Mean(all)) : Text(all[0]);
+                case "sd": return Text(FormulaMath.Sd(all));
+                case "median": return Text(FormulaMath.Median(all));
+                case "min": return Text(all.Min());
+                case "max": return Text(all.Max());
+                case "range": return Text(all.Max() - all.Min());
+                case "sum": return Text(all.Sum());
+                default: return null;
+            }
+        }
+
+        private static string? Text(double? value) => value?.ToString("R", CultureInfo.InvariantCulture);
+
+        private static string? Text(MathResult<double> result) => result.Ok ? Text(result.Value) : null;
+
+        public string? ValueTextFor(ReferencePath path)
+        {
+            switch (path.Kind)
+            {
+                case VariableKind.Const:
+                    return _suite.Constants.FirstOrDefault(c => c.Id == path.Id)?.Value.ToString("R", CultureInfo.InvariantCulture);
+                case VariableKind.Input:
+                {
+                    var input = _test.Inputs.FirstOrDefault(i => i.Id == path.Id);
+                    var result = _session.Results.FirstOrDefault(r => string.Equals(r.TestId, _test.Id, StringComparison.OrdinalIgnoreCase));
+                    if (input is null || result is null) return null;
+                    var property = path.Property;
+                    if (string.Equals(property, "target", StringComparison.OrdinalIgnoreCase))
+                        return result.Inputs.TryGetValue(ReadingKeys.TargetKey(input.Id), out var target) ? target : input.Nominal?.ToString("R", CultureInfo.InvariantCulture);
+                    return ReadingText(input, result, property);
+                }
+                case VariableKind.Test:
+                {
+                    var other = _session.Results.FirstOrDefault(r => string.Equals(r.TestId, path.Id, StringComparison.OrdinalIgnoreCase));
+                    return other?.ResultValue?.ToString("R", CultureInfo.InvariantCulture);
+                }
+                default:
+                    return null;
+            }
+        }
+    }
+}
