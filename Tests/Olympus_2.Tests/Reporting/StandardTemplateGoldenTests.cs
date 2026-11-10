@@ -56,6 +56,23 @@ public sealed class StandardTemplateGoldenTests
         }
     }
 
+    /// <summary>The page header's two lines the text comparison can't see: today's PDF sets the small heading semi-bold with letter spacing and the site line at 8.5 pt.</summary>
+    [Fact]
+    public void The_standard_template_header_keeps_the_weight_size_and_spacing_of_todays_pdf()
+    {
+        var header = ReportTemplateManager.StandardLayout().Header
+            .SelectMany(b => b.Children?.SelectMany(c => c) ?? new[] { b })
+            .Where(b => b.Type == "text").ToList();
+
+        var label = Assert.Single(header, b => b.Str("text") == "MEDICAL PHYSICS TEST REPORT");
+        Assert.Equal("small", label.Str("style"));
+        Assert.True(label.Flag("semibold"));
+        Assert.Equal(0.08, label.Num("letterSpacing"));
+
+        var site = Assert.Single(header, b => b.Str("text") == "{site.name} · {unit.label}");
+        Assert.Equal(8.5, site.Num("size"));
+    }
+
     [Fact]
     public void The_standard_template_is_valid_and_its_block_ids_are_unique()
     {

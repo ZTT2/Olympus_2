@@ -65,38 +65,27 @@ internal sealed class TextBlock : IBlockRenderer
         var style = block.Str("style") ?? "body";
         SimpleBlocks.Aligned(container, block.Str("align")).Text(t =>
         {
-            t.DefaultTextStyle(s => style switch
-            {
-                "title" => s.FontSize(20f).SemiBold().FontColor(ReportStyle.Ink),
-                "subtitle" => s.FontSize(10.5f).FontColor(ReportStyle.Muted),
-                "caption" => s.FontSize(8f).FontColor(ReportStyle.Muted),
-                "small" => s.FontSize(7.5f).FontColor(ReportStyle.Muted),
-                _ => s
-            });
-            SimpleBlocks.Write(t, expanded, (target, value) => ApplyStyle(target, value, style));
+            t.DefaultTextStyle(s => StyleOf(s, block, style));
+            SimpleBlocks.Write(t, expanded, (target, value) => target.Span(value));
         });
     }
 
-    private static void ApplyStyle(TextDescriptor target, string value, string style)
+    private static TextStyle StyleOf(TextStyle text, ReportBlock block, string style)
     {
-        switch (style)
+        var styled = style switch
         {
-            case "title":
-                target.Span(value).FontSize(20f).SemiBold().FontColor(ReportStyle.Ink);
-                break;
-            case "subtitle":
-                target.Span(value).FontSize(10.5f).FontColor(ReportStyle.Muted);
-                break;
-            case "caption":
-                target.Span(value).FontSize(8f).FontColor(ReportStyle.Muted);
-                break;
-            case "small":
-                target.Span(value).FontSize(7.5f).FontColor(ReportStyle.Muted);
-                break;
-            default:
-                target.Span(value).FontColor(ReportStyle.Ink);
-                break;
-        }
+            "title" => text.FontSize(20f).SemiBold().FontColor(ReportStyle.Ink),
+            "subtitle" => text.FontSize(10.5f).FontColor(ReportStyle.Muted),
+            "caption" => text.FontSize(8f).FontColor(ReportStyle.Muted),
+            "small" => text.FontSize(7.5f).FontColor(ReportStyle.Muted),
+            _ => text.FontColor(ReportStyle.Ink)
+        };
+
+        // The optional size, weight and letter spacing refine the chosen style.
+        if (block.Num("size") is { } size) styled = styled.FontSize((float)size);
+        if (block.Flag("semibold")) styled = styled.SemiBold();
+        if (block.Num("letterSpacing") is { } spacing) styled = styled.LetterSpacing((float)spacing);
+        return styled;
     }
 }
 
