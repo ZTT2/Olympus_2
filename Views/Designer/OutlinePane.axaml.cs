@@ -21,7 +21,14 @@ namespace Olympus_2.Views;
 internal sealed class OutlineRow
 {
     /// <summary>A section header row for <paramref name="section"/>.</summary>
-    public OutlineRow(string section) => Section = section;
+    public OutlineRow(string section, OutlineSectionViewModel? group = null)
+    {
+        Section = section;
+        Group = group;
+    }
+
+    /// <summary>The group a header row stands for (its collapse and rename state); null on a test row.</summary>
+    public OutlineSectionViewModel? Group { get; }
 
     /// <summary>A suite test row in <paramref name="section"/>.</summary>
     public OutlineRow(string section, SuiteTest test, string origin = ResolvedOrigin.Base)
@@ -84,6 +91,7 @@ public partial class OutlinePane : UserControl
 
     private OutlineViewModel? _vm;
     private List<OutlineRow> _rows = new();
+    private readonly List<OutlineSectionViewModel> _watched = new();
     private bool _syncing;
     private bool _restoreFocus;
     private bool _focusPosted;
@@ -162,16 +170,81 @@ public partial class OutlinePane : UserControl
         if (e.PropertyName == nameof(OutlineViewModel.SelectedTest)) SelectCurrentRow();
     }
 
+    private void OnGroupChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not OutlineSectionViewModel group) return;
+        if (e.PropertyName == nameof(OutlineSectionViewModel.IsExpanded))
+        {
+            // Expanding or collapsing adds or removes the group's test rows; a selected test of a collapsed group is not shown.
+            RebuildRows();
+        }
+        else if (e.PropertyName == nameof(OutlineSectionViewModel.IsRenaming) && group.IsRenaming)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                SyncRenameBoxes();
+                FocusRenameBox(group);
+            }, DispatcherPriority.Loaded);
+        }
+        else if (e.PropertyName == nameof(OutlineSectionViewModel.IsRenaming))
+        {
+            SyncRenameBoxes();
+        }
+    }
+
+    /// <summary>The rename box exists only while its group is renaming: creates it in the header's host, or empties the host.</summary>
+    private void SyncRenameBoxes()
+    {
+        foreach (var row in _rows.Where(r => r.Group != null))
+        {
+            if (RowList.ContainerFromItem(row) is not Control container) continue;
+            var host = container.GetVisualDescendants().OfType<ContentControl>().FirstOrDefault(c => c.Classes.Contains("RenameHost"));
+            if (host == null) continue;
+            var group = row.Group!;
+            if (!group.IsRenaming)
+            {
+                host.Content = null;
+                continue;
+            }
+            if (host.Content is TextBox) continue;
+            var box = new TextBox { Text = group.EditName, DataContext = row };
+            box.TextChanged += (_, _) => group.EditName = box.Text ?? string.Empty;
+            host.Content = box;
+        }
+    }
+
+    /// <summary>Puts the keyboard in the rename box of <paramref name="group"/>'s header row, with the name selected.</summary>
+    private void FocusRenameBox(OutlineSectionViewModel group)
+    {
+        var row = _rows.FirstOrDefault(r => ReferenceEquals(r.Group, group));
+        if (row == null || RowList.ContainerFromItem(row) is not Control container) return;
+        var box = container.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+        if (box == null) return;
+        box.Focus();
+        box.SelectAll();
+    }
+
     /// <summary>Rebuilds the flat row list from the sections, keeps the selection and, when the list had the focus, gives it back to the selected row.</summary>
     private void RebuildRows()
     {
         var hadFocus = RowList.IsKeyboardFocusWithin;
         _rows = new List<OutlineRow>();
+        foreach (var w in _watched) w.PropertyChanged -= OnGroupChanged;
+        _watched.Clear();
         if (_vm != null)
         {
             foreach (var section in _vm.Sections)
             {
-                _rows.Add(new OutlineRow(section.Name));
+                section.PropertyChanged += OnGroupChanged;
+                _watched.Add(section);
+            }
+        }
+        if (_vm != null)
+        {
+            foreach (var section in _vm.Sections)
+            {
+                _rows.Add(new OutlineRow(section.Name, section));
+                if (!section.IsExpanded) continue;   // a collapsed group lists no tests: none to select, drag onto or walk to
                 foreach (var test in section.Tests) _rows.Add(new OutlineRow(section.Name, test, _vm.OriginOf(test.Id)));
             }
         }
@@ -185,6 +258,7 @@ public partial class OutlinePane : UserControl
             _syncing = false;
         }
         SelectCurrentRow();
+        Dispatcher.UIThread.Post(SyncRenameBoxes, DispatcherPriority.Loaded);
         if (hadFocus) _restoreFocus = true;
         if (_restoreFocus && !_focusPosted)
         {
@@ -235,6 +309,33 @@ public partial class OutlinePane : UserControl
     private void OnPaneKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || _vm == null) return;
+        if (e.Source is TextBox { DataContext: OutlineRow { Group: { IsRenaming: true } renaming } } && e.KeyModifiers == KeyModifiers.None)
+        {
+            // The rename box of a group header: Enter commits (a refused name keeps the box open), Esc cancels.
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                _vm.CommitRename(renaming);
+            }
+            else if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                _vm.CancelRename(renaming);
+            }
+            return;
+        }
+        if (e.Source is TextBox) return;   // typing in the filter or a rename box is not a list shortcut
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right or Key.F2)
+        {
+            var done = e.Key switch
+            {
+                Key.Left => _vm.CollapseSelectedGroup(),
+                Key.Right => _vm.ExpandSelectedGroup(),
+                _ => _vm.RenameSelectedGroup()
+            };
+            if (done) e.Handled = true;
+            return;
+        }
         if (e.KeyModifiers != KeyModifiers.Alt || e.Key is not (Key.Up or Key.Down)) return;
         e.Handled = true;
         _vm.MoveSelected(e.Key == Key.Up ? -1 : 1);
@@ -292,7 +393,10 @@ public partial class OutlinePane : UserControl
                 slots.Add(new OutlineRowSlot(row.Section, row.IsHeader, row.IsHeader ? 0 : index, origin.Y, container.Bounds.Height));
             if (!row.IsHeader) index++;
         }
-        return DropTargetFor(slots, e.GetPosition(Host).Y);
+        var target = DropTargetFor(slots, e.GetPosition(Host).Y);
+        // A collapsed group shows no tests, so nothing can land in it.
+        if (target is { } t && _vm?.Sections.FirstOrDefault(s => s.Name == t.Section) is { IsExpanded: false }) return null;
+        return target;
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)

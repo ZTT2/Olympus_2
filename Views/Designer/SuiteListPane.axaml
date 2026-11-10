@@ -1,25 +1,61 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:m="clr-namespace:Olympus_2.Models.Testing.Suites"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.SuiteListPane"
              x:DataType="vm:SuiteListViewModel">
     <Border Classes="Panel">
-        <Grid RowDefinitions="Auto,*,Auto">
+        <Grid RowDefinitions="Auto,Auto,*">
             <Border Grid.Row="0" Classes="PanelHeader">
                 <TextBlock Classes="PanelTitle" Text="Test Suites" />
             </Border>
-            <ListBox Grid.Row="1" ItemsSource="{Binding Suites}" SelectedItem="{Binding SelectedSuite}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="m:TestSuite">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Modality}" FontWeight="SemiBold" />
-                            <TextBlock Classes="Secondary" Text="{Binding Name}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <Button Grid.Row="2" Classes="Outline" Content="Import" Command="{Binding ImportCommand}" />
+            <!-- Filter box and Import Suite -->
+            <Border Grid.Row="1" Classes="PanelHeader">
+                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                    <TextBox Grid.Column="0" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                             MinWidth="{DynamicResource FilterBoxMinWidth}"
+                             Text="{Binding FilterText, Mode=TwoWay}"
+                             PlaceholderText="Filter by name or modality">
+                        <TextBox.InnerRightContent>
+                            <LucideIcon Kind="Search" Classes="FilterIcon" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="Import Suite" Command="{Binding ImportCommand}" />
+                </Grid>
+            </Border>
+            <Grid Grid.Row="2">
+                <ListBox ItemsSource="{Binding FilteredSuites}" SelectedItem="{Binding SelectedSuiteRow}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SuiteListRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Classes="GridSm">
+                                <StackPanel Grid.Column="0" Classes="StackXs">
+                                    <TextBlock Classes="RowTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Hint" Text="{Binding Modality}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding VersionLabel}" />
+                                <Border Grid.Column="2" Classes="StatusBadge Accent" IsVisible="{Binding IsDraft}">
+                                    <TextBlock Text="{Binding StatusLabel}" />
+                                </Border>
+                                <Border Grid.Column="2" Classes="StatusBadge Neutral" IsVisible="{Binding IsPublished}">
+                                    <TextBlock Text="{Binding StatusLabel}" />
+                                </Border>
+                                <!-- Selects the row's suite on press (OpenSuiteAsync opens the selected suite), then opens it -->
+                                <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center" Content="Open"
+                                        PointerPressed="OnOpenRowPointerPressed"
+                                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenSuiteCommand}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding IsNoSuitesVisible}">
+                    <LucideIcon Kind="ClipboardList" />
+                    <TextBlock Text="No test suites yet. Import Suite adds one from a suite file." />
+                </StackPanel>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding IsNoMatchVisible}">
+                    <LucideIcon Kind="Search" />
+                    <TextBlock Text="No suite matches the filter." />
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

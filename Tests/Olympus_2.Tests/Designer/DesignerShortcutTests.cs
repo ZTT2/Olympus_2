@@ -38,6 +38,7 @@ public sealed class DesignerShortcutTests
             Window = new Window { Width = 1456, Height = 819, Content = Page };
             Window.DataTemplates.Add(new ViewLocator());
             Window.Show();
+            if (openDraft) Page.List.SelectedSuite = Page.List.Suites.First(s => s.Id == ct.Id);
             Page.List.SelectedVersion = openDraft ? Page.List.Versions.First(v => v.State == SuiteStates.Draft) : null;
             Dispatcher.UIThread.RunJobs();
             View = Window.GetVisualDescendants().OfType<TestSuitesView>().Single();
@@ -45,13 +46,22 @@ public sealed class DesignerShortcutTests
 
         public SuiteDraftViewModel Draft => Page.Draft!;
 
+        /// <summary>Opens the suite and shows its Tests &amp; Outline screen, where the draft area and its shortcuts live.</summary>
+        public async Task ShowOutlineAsync()
+        {
+            await Page.OpenSuiteCommand.ExecuteAsync(null);
+            await Page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
+            Dispatcher.UIThread.RunJobs();
+        }
+
         /// <summary>A visible text box inside the page, so a key reaches the page the way it does from a focused box.</summary>
         public Control Target => View.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.IsEffectivelyVisible) ?? (Control)View;
 
-        public KeyEventArgs Press(Key key, KeyModifiers modifiers = KeyModifiers.None)
+        /// <summary>Presses a key on the first visible text box, or on the page itself when <paramref name="onPage"/> is set (no text box takes the key).</summary>
+        public KeyEventArgs Press(Key key, KeyModifiers modifiers = KeyModifiers.None, bool onPage = false)
         {
             var e = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers };
-            Target.RaiseEvent(e);
+            (onPage ? View : Target).RaiseEvent(e);
             Dispatcher.UIThread.RunJobs();
             return e;
         }
@@ -65,9 +75,10 @@ public sealed class DesignerShortcutTests
     }
 
     [AvaloniaFact]
-    public void New_test_duplicate_undo_redo_and_save_work_from_the_keyboard()
+    public async Task New_test_duplicate_undo_redo_and_save_work_from_the_keyboard()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
         var draft = f.Draft;
         var start = draft.Tests.Count;
         Assert.False(draft.IsDirty);
@@ -107,9 +118,10 @@ public sealed class DesignerShortcutTests
     }
 
     [AvaloniaFact]
-    public void Ctrl_Shift_I_adds_an_input_to_the_selected_test()
+    public async Task Ctrl_Shift_I_adds_an_input_to_the_selected_test()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
         f.Draft.SelectedTest = f.Draft.Tests.First();
         Dispatcher.UIThread.RunJobs();
         var editor = f.Draft.Editor!;
@@ -121,9 +133,10 @@ public sealed class DesignerShortcutTests
     }
 
     [AvaloniaFact]
-    public void F2_opens_the_rename_panel_of_a_published_test()
+    public async Task F2_opens_the_rename_panel_of_a_published_test()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
         f.Draft.SelectedTest = f.Draft.Tests.First();
         Dispatcher.UIThread.RunJobs();
         var editor = f.Draft.Editor!;
@@ -142,13 +155,14 @@ public sealed class DesignerShortcutTests
         Assert.Null(f.Page.Draft);
         var versions = f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count();
 
+        // The suite list's filter box takes focus and handles Ctrl+Z itself, so the keys go to the page.
         foreach (var (key, modifiers) in new[]
                  {
                      (Key.S, KeyModifiers.Control), (Key.N, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
                      (Key.Z, KeyModifiers.Control), (Key.Y, KeyModifiers.Control), (Key.P, KeyModifiers.Control),
                      (Key.I, KeyModifiers.Control | KeyModifiers.Shift), (Key.F2, KeyModifiers.None)
                  })
-            Assert.False(f.Press(key, modifiers).Handled, $"{modifiers}+{key} was handled without a draft");
+            Assert.False(f.Press(key, modifiers, onPage: true).Handled, $"{modifiers}+{key} was handled without a draft");
 
         Assert.Null(f.Page.Draft);
         Assert.Equal(versions, f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count());
@@ -181,9 +195,12 @@ public sealed class DesignerShortcutTests
     }
 
     [AvaloniaFact]
-    public void The_Suite_Header_button_shows_the_suite_header_editor_again()
+    public async Task The_Suite_Header_button_shows_the_suite_header_editor_again()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
+        f.Draft.SelectedTest = f.Draft.Tests.First();
+        Dispatcher.UIThread.RunJobs();
         var pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
         Assert.NotNull(f.Draft.SelectedTest);
         Assert.False(pane.FindControl<Control>("SuiteHeaderEditor")!.IsEffectivelyVisible);
@@ -199,19 +216,25 @@ public sealed class DesignerShortcutTests
     }
 
     [AvaloniaFact]
-    public void The_draft_area_shows_the_outline_the_test_editor_and_the_suite_header_editor()
+    public async Task The_draft_area_shows_the_outline_the_test_editor_and_the_suite_header_editor()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
         f.Draft.SelectedTest = f.Draft.Tests.First();
         Dispatcher.UIThread.RunJobs();
 
+        // The outline and the suite header editor live on Tests & Outline; the test editor is on the Edit Test screen.
         var pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
         var outline = pane.GetVisualDescendants().OfType<OutlinePane>().First();
         Assert.True(outline.IsEffectivelyVisible && outline.Bounds.Width > 0 && outline.Bounds.Height > 0, $"outline bounds {outline.Bounds}");
-        var editor = pane.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
-        Assert.True(editor.Bounds.Width > 0 && editor.Bounds.Height > 0, $"test editor bounds {editor.Bounds}");
         Assert.False(pane.FindControl<Control>("SuiteHeaderEditor")!.IsEffectivelyVisible);
 
+        await f.Page.OpenTestCommand.ExecuteAsync(f.Draft.SelectedTest);
+        Dispatcher.UIThread.RunJobs();
+        var editor = f.Window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Width > 0 && editor.Bounds.Height > 0, $"test editor bounds {editor.Bounds}");
+
+        await f.Page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
         f.Draft.SelectedTest = null;
         Dispatcher.UIThread.RunJobs();
 
@@ -219,6 +242,6 @@ public sealed class DesignerShortcutTests
         Assert.True(header.IsEffectivelyVisible && header.Bounds.Width > 0 && header.Bounds.Height > 0, $"header editor bounds {header.Bounds}");
         var equipment = pane.FindControl<TextBox>("EquipmentBox")!;
         Assert.True(equipment.IsEffectivelyVisible && equipment.Bounds.Width > 0 && equipment.Bounds.Height > 0, $"equipment box bounds {equipment.Bounds}");
-        Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TestEditorPane>(), e => e.IsEffectivelyVisible);
+        Assert.DoesNotContain(f.Window.GetVisualDescendants().OfType<TestEditorPane>(), e => e.IsEffectivelyVisible);
     }
 }

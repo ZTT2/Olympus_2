@@ -179,6 +179,53 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         SelectedTest = Tests.FirstOrDefault();
     }
 
+    private string? _editBaseline;
+
+    /// <summary>True when the definition differs from the baseline taken by <see cref="MarkEditBaseline"/> (edits not saved explicitly; autosave does not clear it).</summary>
+    public bool HasPendingEdits => _editBaseline is not null && Definition.ToJson() != _editBaseline;
+
+    /// <summary>Takes the leave check baseline: a snapshot of the whole definition, the same kind Undo keeps.</summary>
+    public void MarkEditBaseline() => _editBaseline = Definition.ToJson();
+
+    /// <summary>
+    /// Discard: takes the definition back to the baseline by undoing the edits since it, then saves so the draft row also returns to the
+    /// baseline (overwriting what an autosave wrote meanwhile). False when the baseline could not be reached (more than
+    /// <see cref="DraftEditorViewModel{T}.MaxUndo"/> edits since it) or the save was refused.
+    /// </summary>
+    public bool DiscardToBaseline()
+    {
+        if (_editBaseline is null) return true;
+        while (Definition.ToJson() != _editBaseline && Core.CanUndo) Core.Undo();
+        if (Definition.ToJson() != _editBaseline) return false;
+        return Core.Flush();
+    }
+
+    /// <summary>The tests in outline order: group by group, groups in order of first appearance, the filter ignored.</summary>
+    public IReadOnlyList<SuiteTest> OutlineOrder()
+    {
+        var groups = new List<(string Name, List<SuiteTest> Tests)>();
+        foreach (var t in Definition.Tests)
+        {
+            var name = string.IsNullOrWhiteSpace(t.Section) ? "General" : t.Section;
+            var at = groups.FindIndex(g => g.Name == name);
+            if (at < 0) { groups.Add((name, new List<SuiteTest>())); at = groups.Count - 1; }
+            groups[at].Tests.Add(t);
+        }
+        return groups.SelectMany(g => g.Tests).ToList();
+    }
+
+    /// <summary>"Test 3 of 12" for the selected test in outline order; empty when no test is selected.</summary>
+    public string SelectedTestPosition
+    {
+        get
+        {
+            if (SelectedTest is not { } test) return string.Empty;
+            var order = OutlineOrder();
+            var at = order.ToList().IndexOf(test);
+            return at < 0 ? string.Empty : $"Test {at + 1} of {order.Count}";
+        }
+    }
+
     /// <summary>Saves the draft when it has unsaved edits; true when it is saved afterwards, false when the save was refused (<see cref="SaveError"/> says why).</summary>
     public bool Flush() => Core.Flush();
 
@@ -325,6 +372,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     partial void OnSelectedTestChanged(SuiteTest? value)
     {
         IsConfirmingRemove = false;
+        OnPropertyChanged(nameof(SelectedTestPosition));
         if (!_syncingSelection && !ReferenceEquals(Outline.SelectedTest, value))
         {
             _syncingSelection = true;

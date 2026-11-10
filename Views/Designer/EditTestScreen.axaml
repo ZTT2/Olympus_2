@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.EditTestScreen"
+             x:DataType="vm:TestSuitesViewModel">
+    <UserControl.Styles>
+        <!-- The preview scrolls sideways only when Fit To Tablet Width makes it wider than the form. -->
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll.Fit">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Header: the test name, suite links (hidden for a library test), the one accent button Save Test -->
+        <Border Grid.Row="0" Classes="ScreenHeader">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="{Binding ActiveEditor.Name}" VerticalAlignment="Center" />
+                    <Border Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                            IsVisible="{Binding EditingLayerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding EditingLayerName, StringFormat='Layer: {0}'}" />
+                    </Border>
+                    <TextBlock Classes="Hint" Text="{Binding Draft.SelectedTestPosition}" VerticalAlignment="Center"
+                               IsVisible="{Binding ShowSuiteLinks}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
+                    <Button Classes="Ghost IconButton" ToolTip.Tip="Previous Test"
+                            Command="{Binding PreviousTestCommand}" IsVisible="{Binding ShowSuiteLinks}">
+                        <LucideIcon Kind="ChevronLeft" />
+                    </Button>
+                    <Button Classes="Ghost IconButton" ToolTip.Tip="Next Test"
+                            Command="{Binding NextTestCommand}" IsVisible="{Binding ShowSuiteLinks}">
+                        <LucideIcon Kind="ChevronRight" />
+                    </Button>
+                    <Button Classes="Outline" Content="Preview This Test"
+                            Command="{Binding PreviewThisTestCommand}" IsVisible="{Binding ShowSuiteLinks}" />
+                    <Button Classes="Ghost" Content="Back To Suite"
+                            Command="{Binding BackToSuiteCommand}" IsVisible="{Binding ShowSuiteLinks}" />
+                    <Button Classes="Ghost" Content="Back To Test Library"
+                            Command="{Binding BackToLibraryCommand}" IsVisible="{Binding IsLibraryEdit}" />
+                    <Button Classes="Primary" Content="Save Test"
+                            Command="{Binding ActiveSaveCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Body: one scroller per tab. Each pane takes its own DataContext on the element itself. -->
+        <TabControl Grid.Row="1" Classes="Strip">
+            <TabItem Header="Definition">
+                <ScrollViewer>
+                    <views:TestEditorPane DataContext="{Binding ActiveEditor}" />
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Walkthrough">
+                <ScrollViewer>
+                    <StackPanel x:Name="WalkthroughGroup" Spacing="{DynamicResource SpaceMd}">
+                        <views:WalkthroughEditorPane x:Name="WalkthroughEditor" DataContext="{Binding ActiveEditor.Walkthrough}" />
+                        <Rectangle Classes="HDivider" />
+                        <TextBlock Classes="FieldLabel" Text="Preview" />
+
+                        <!-- The preview reads ActiveEditor: this Panel sets the DataContext, the StackPanel inside declares its type. -->
+                        <Panel DataContext="{Binding ActiveEditor}">
+                            <StackPanel x:DataType="vm:TestEditorViewModel" Spacing="{DynamicResource SpaceMd}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                    <ComboBox x:Name="PreviewUnitBox" ItemsSource="{Binding PreviewUnits}" SelectedItem="{Binding SelectedPreviewUnit}"
+                                              MinWidth="{DynamicResource ComboMinWidth}" VerticalAlignment="Center" />
+                                    <CheckBox x:Name="FitToTabletWidthBox" Content="Fit To Tablet Width" IsChecked="{Binding FitToTabletWidth}"
+                                              VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ScrollViewer Classes="WalkthroughPreviewScroll" Classes.Fit="{Binding FitToTabletWidth}" VerticalScrollBarVisibility="Disabled">
+                                    <Border x:Name="WalkthroughPreviewFrame" Width="{Binding PreviewWidth}" HorizontalAlignment="Stretch">
+                                        <views:WalkthroughEntryView x:Name="WalkthroughPreviewEntry" DataContext="{Binding WalkthroughPreview}" />
+                                    </Border>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Panel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

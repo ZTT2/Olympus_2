@@ -42,6 +42,122 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <summary>The override layer editor of the selected draft, or null.</summary>
     [ObservableProperty] private ScopeViewModel? _scope;
 
+    /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen))]
+    private SuiteScreen _screen = SuiteScreen.SuiteList;
+
+    /// <summary>The screen the Edit Test screen returns to.</summary>
+    [ObservableProperty] private SuiteScreen? _previousScreen;
+
+    /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
+    [ObservableProperty] private int _pageTab;
+
+    /// <summary>Where the test on the Edit Test screen lives: the suite draft, an override layer or the test library.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
+
+    /// <summary>True when the Edit Test screen edits a library test.</summary>
+    public bool IsLibraryEdit => EditSource == SuiteEditSource.Library;
+
+    /// <summary>True when the suite links show (Preview This Test, the Tests and Outline crumb, previous and next, the position text).</summary>
+    public bool ShowSuiteLinks => EditSource != SuiteEditSource.Library;
+
+    /// <summary>True while the suite list screen is shown.</summary>
+    public bool IsSuiteListScreen => Screen == SuiteScreen.SuiteList;
+
+    /// <summary>True while the Versions screen is shown.</summary>
+    public bool IsVersionsScreen => Screen == SuiteScreen.Versions;
+
+    /// <summary>True while the suite home is shown.</summary>
+    public bool IsHomeScreen => Screen == SuiteScreen.Home;
+
+    /// <summary>True while the Tests and Outline screen is shown.</summary>
+    public bool IsOutlineScreen => Screen == SuiteScreen.Outline;
+
+    /// <summary>True while the Edit Test screen is shown.</summary>
+    public bool IsEditTestScreen => Screen == SuiteScreen.EditTest;
+
+    /// <summary>True while the Scope screen is shown.</summary>
+    public bool IsScopeScreen => Screen == SuiteScreen.Scope;
+
+    /// <summary>True while the Preview and Try screen is shown.</summary>
+    public bool IsPreviewScreen => Screen == SuiteScreen.Preview;
+
+    /// <summary>True while the Publish screen is shown.</summary>
+    public bool IsPublishScreen => Screen == SuiteScreen.Publish;
+
+    /// <summary>The suite home for the open draft; null until task 5.4 builds it.</summary>
+    [ObservableProperty] private SuiteHomeViewModel? _home;
+
+    /// <summary>The breadcrumb trail of the current screen; empty until task 5.4 computes it.</summary>
+    [ObservableProperty] private IReadOnlyList<BreadcrumbItem> _breadcrumbs = Array.Empty<BreadcrumbItem>();
+
+    /// <summary>The editor of the current test: the library's for a library test, the layer's for a layer test, else the draft's.</summary>
+    public TestEditorViewModel? ActiveEditor => EditSource switch
+    {
+        SuiteEditSource.Library => Library.Editor,
+        SuiteEditSource.Layer => Scope?.Editor,
+        _ => Draft?.Editor
+    };
+
+    /// <summary>
+    /// Asks the leave check question. Null (the default) shows the Leave screen dialog on <see cref="Dialog"/>; a test (or a host) can
+    /// set it to answer without a dialog. Receives the question and returns the choice.
+    /// </summary>
+    public Func<string, Task<LeaveChoice>>? LeaveChooser { get; set; }
+
+    /// <summary>The leave check prompt that was shown last (null before the first); kept so tests can answer it.</summary>
+    public LeaveScreenViewModel? LeaveDialog { get; private set; }
+
+    partial void OnEditSourceChanged(SuiteEditSource value)
+    {
+        OnPropertyChanged(nameof(ActiveEditor));
+        RefreshBreadcrumbs();
+    }
+
+    partial void OnScreenChanged(SuiteScreen value) => RefreshBreadcrumbs();
+
+    partial void OnEditingLayerNameChanged(string? value) => RefreshBreadcrumbs();
+
+    partial void OnScopeChanging(ScopeViewModel? oldValue, ScopeViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= OnEditorSourceChanged;
+        if (newValue is not null) newValue.PropertyChanged += OnEditorSourceChanged;
+    }
+
+    partial void OnScopeChanged(ScopeViewModel? value) => OnPropertyChanged(nameof(ActiveEditor));
+
+    partial void OnDraftChanging(SuiteDraftViewModel? oldValue, SuiteDraftViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= OnDraftPropertyChanged;
+        if (newValue is not null) newValue.PropertyChanged += OnDraftPropertyChanged;
+    }
+
+    private void OnEditorSourceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == "Editor") OnPropertyChanged(nameof(ActiveEditor));
+    }
+
+    private void OnDraftPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SuiteDraftViewModel.Editor)) OnPropertyChanged(nameof(ActiveEditor));
+        else if (e.PropertyName == nameof(SuiteDraftViewModel.CanUndo)) RefreshPending();
+    }
+
+    private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.Editor)) OnPropertyChanged(nameof(ActiveEditor));
+        else if (e.PropertyName == nameof(LibraryViewModel.HasUnsavedChanges)) RefreshPending();
+    }
+
+    /// <summary>The name of the override layer being edited, or null.</summary>
+    [ObservableProperty] private string? _editingLayerName;
+
+    /// <summary>The Publish screen's view model; null until the Publish screen is entered.</summary>
+    [ObservableProperty] private PublishSuiteViewModel? _publishing;
+
+    /// <summary>True when the screen being left has edits that were not saved explicitly.</summary>
+    [ObservableProperty] private bool _pendingEdits;
+
     /// <summary>The Test Library tab's content.</summary>
     public LibraryViewModel Library { get; }
 
@@ -61,10 +177,16 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _dialog.Register<PublishSuiteView, PublishSuiteViewModel>();
         _dialog.Register<NewTestPatternView, NewTestPatternViewModel>();
         _dialog.Register<FormulaDialogView, FormulaDialogViewModel>();
+        _dialog.Register<LeaveScreenView, LeaveScreenViewModel>();
         _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel(releases, suites);
         _list.PropertyChanged += OnListChanged;
+        _list.BackCommand = BackToListCommand;
+        _list.SubjectName = _list.SelectedSuite?.Name;
         Library = new LibraryViewModel { CurrentDraft = () => Draft };
+        Library.PropertyChanged += OnLibraryPropertyChanged;
+        _home = new SuiteHomeViewModel { Navigate = ShowScreenAsync };
+        RefreshBreadcrumbs();
         _openPage = new WeakReference<TestSuitesViewModel>(this);
         LoadDraft();
     }
@@ -76,6 +198,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         List.PropertyChanged -= OnListChanged;
+        Library.PropertyChanged -= OnLibraryPropertyChanged;
+        // Pending edits are saved, not prompted for: a dialog cannot be relied on while the page is being disposed.
         if (Draft is { } draft)
         {
             // There is no unsaved-changes prompt (the draft is not live), so a refused save must not be silent: keep a copy and say so.
@@ -136,11 +260,24 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         return file;
     }
 
-    partial void OnDraftChanged(SuiteDraftViewModel? value) => Library?.RefreshDraftState();
+    partial void OnDraftChanged(SuiteDraftViewModel? value)
+    {
+        Library?.RefreshDraftState();
+        OnPropertyChanged(nameof(ActiveEditor));
+        RefreshHome();
+        if (value is null && Screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages)
+        {
+            // The draft is gone (deleted, or the selection moved to a published version): there is nothing left to show on a draft screen.
+            if (EditSource != SuiteEditSource.Library) ApplyScreen(SuiteScreen.Versions);
+        }
+        RefreshPending();
+    }
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedVersion)) LoadDraft();
+        if (e.PropertyName == nameof(SuiteListViewModel.SelectedSuite)) List.SubjectName = List.SelectedSuite?.Name;
+        if (e.PropertyName is nameof(SuiteListViewModel.SelectedVersion) or nameof(SuiteListViewModel.SelectedSuite)) RefreshBreadcrumbs();
     }
 
     private void LoadDraft()
@@ -294,39 +431,5 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             LogService.Warn("Could not read the modality of the open draft.", e);
             return null;
         }
-    }
-
-    /// <summary>Publish: saves the open draft and opens the Publish dialog; afterwards both tabs reload.</summary>
-    [RelayCommand]
-    private void Publish()
-    {
-        if (Draft is not { } draft) return;
-        if (!draft.Flush()) return;
-        PublishSuiteViewModel dialog;
-        try
-        {
-            dialog = new PublishSuiteViewModel(Dialog, draft.VersionId, _suiteManager);
-        }
-        catch (SuiteLifecycleException e)
-        {
-            List.Message = e.Message;
-            return;
-        }
-        var finished = false;
-        void Finish()
-        {
-            // The dialog stays open after a publish (Add To Release…), so this runs whenever it ends: Close, Cancel, outside click or Escape.
-            if (finished || dialog.PublishedVersionNumber is null) return;
-            finished = true;
-            List.Message = $"Published as version {dialog.PublishedVersionNumber}.";
-            CloseDraft();
-            List.Reload();
-            Releases.Refresh();
-        }
-        Dialog.CreateDialog(dialog)
-            .Dismissible()
-            .WithSuccessCallback(_ => Finish())
-            .WithCancelCallback(Finish)
-            .Show();
     }
 }

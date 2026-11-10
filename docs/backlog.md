@@ -257,7 +257,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-006 · Test Suites page: restyle and make it easier to use
 - Kind: CHG
-- Status: open
+- Status: fixed (22a5598)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page (suite list, suite editor and its panes: outline, test editor, library, scope, live preview; Releases tab)
@@ -269,6 +269,97 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Size: large
 - Depends: LAY-002
 - Notes: DECIDED 2026-11-10: mock-ups first (two or three layouts to choose from), then implement the chosen one. User feedback, verbatim in substance: everything is clumped together with very little contrast; having everything on one page makes it hard to focus; split it into separate flows or views so that only ONE task is in focus at a time. Every part is hard to use (finding and opening a suite, editing a test, the outline and moving tests, preview, publishing and releases). Looks: cramped, does not match the rest of the app, unclear what is what, too many panes at once. Brief for the redesign: review it as a senior graphic designer would review a junior deliverable, and use that critique for a new layout and flow. Glossary name: Test Suites page (the designer is its suite editor). Code on `master`: `Views/Designer/` (about 15 panes), `ViewModels/Designer/`. ADD-006 changes the same page: design the two together.
+  Rebuilt as screens (version 2.0.20): suite list, suite home of cards, Tests and Outline with collapsible and renamable groups, Edit Test with Definition and Walkthrough tabs and previous/next, Preview and Try, Scope, Publish screen with problems, and a leave check (Save / Discard / Stay); library tests open on Edit Test. The board still has to look at each screen in the running app. Not archived yet.
+
+### CHG-007 · Suite home: version, save time and card counts missing
+- Kind: CHG
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › suite home (header and cards, including the Publish card)
+- Observed: The suite home header does not show "Version N draft, saved HH:mm", the cards show no counts, and the Publish card has no Review label.
+- Expected: The header shows the version, draft state and save time; each card shows its count; the Publish card shows a Review label when review is needed.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends: CHG-006
+- Notes: Gap left by the CHG-006 rebuild. `SuiteHomeViewModel` exposes no version, save time or counts yet.
+
+### ADD-007 · Test Suites page: New Suite button on the suite list
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › suite list
+- Observed: The suite list has no New Suite button.
+- Expected: A New Suite button on the suite list to create a suite from the page.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends: CHG-006
+- Notes: No view-model command exists for creating a suite yet, so the command has to be added first.
+
+### ADD-008 · Test Suites page: input editing in Edit Test
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › Edit Test › Input section
+- Observed: Add Input, Remove Input and the editable list are not available; the Input section is a read-only summary.
+- Expected: Inputs can be added, removed and edited in Edit Test.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: ADD-006
+- Notes: Waits for phase P6 (input pages, ADD-006).
+
+### ADD-009 · Test Suites page: outline group drag and group rename by keyboard
+- Kind: ADD
+- Status: open
+- Priority: P3
+- Area: Testing
+- Where: Test Suites page › Tests and Outline (outline)
+- Observed: Dragging a whole group header is not supported (tests drag within and between groups only). Enter on an outline row does not start a group rename; F2 does.
+- Expected: A group header can be dragged to move the whole group; Enter on a group row starts its rename, as F2 does.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: small
+- Depends: CHG-006
+- Notes:
+
+### CHG-008 · Test Suites page: check Walkthrough units and live preview placement
+- Kind: CHG
+- Status: open
+- Priority: P3
+- Area: Testing
+- Where: Test Suites page › Edit Test › Walkthrough tab (units, Fit To Tablet Width); Test Suites page › Preview and Try
+- Observed: The Walkthrough preview units and Fit To Tablet Width, and the live preview, now sit on the Walkthrough tab and the Preview and Try screen.
+- Expected: The board checks these controls and their placement in the running app and reports anything to change.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: small
+- Depends: CHG-006
+- Notes: Not yet looked at in the running app.
+
+### CHG-009 · Glossary: SuiteListRow and GuideSection have no rows
+- Kind: CHG
+- Status: open
+- Priority: P3
+- Area: Glossary
+- Where: glossary.md (Testing section; Overloaded words if needed)
+- Observed: The code names `SuiteListRow` and `GuideSection` have no glossary rows.
+- Expected: Each name has a glossary row (definition, on-screen label, code name) so new code uses the canonical term.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: small
+- Depends:
+- Notes: Found during the CHG-006 rebuild.
 
 ## Parked / won't do
 

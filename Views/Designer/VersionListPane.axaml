@@ -6,7 +6,15 @@
              x:DataType="vm:VersionListViewModel">
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,Auto,*,Auto">
-            <Border Grid.Row="0" Classes="PanelHeader">
+            <!-- Suite screen: the suite name and Back To Suite List. Report templates have no subject name and keep the panel title. -->
+            <Border Grid.Row="0" Classes="ScreenHeader" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="{Binding SubjectName}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="Outline" Content="Back To Suite List" Command="{Binding BackCommand}"
+                            IsVisible="{Binding BackCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
+            </Border>
+            <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNullOrEmpty}}">
                 <TextBlock Classes="PanelTitle" Text="{Binding VersionsTitle}" />
             </Border>
             <WrapPanel Grid.Row="1">
@@ -21,7 +29,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:IVersionRow">
                             <StackPanel>
-                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                <TextBlock Classes="RowTitle" Text="{Binding Label}" />
                                 <TextBlock Classes="Secondary" Text="{Binding State}" />
                                 <TextBlock Classes="Secondary" Text="{Binding Note}" TextWrapping="Wrap" />
                             </StackPanel>

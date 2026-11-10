@@ -52,17 +52,25 @@ public partial class TestSuitesView : UserControl
     /// </summary>
     private void OnTunnelKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || DataContext is not TestSuitesViewModel { Draft: { } draft } page) return;
-        if (PageTabs.SelectedIndex != 0) return;
+        if (e.Handled || DataContext is not TestSuitesViewModel page) return;
         if (IsDialogOpen() || (e.Source as Visual)?.FindAncestorOfType<ShadUI.DialogHost>(includeSelf: true) != null) return;
-        var onDesigner = DraftTabs.SelectedIndex == 0;
+        var libraryEdit = page.IsEditTestScreen && page.IsLibraryEdit;
+        if (libraryEdit)
+        {
+            // A library test has no draft: only the save belongs to it.
+            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) e.Handled = Run(page.ActiveSaveCommand);
+            return;
+        }
+        if (page.Draft is not { } draft) return;
+        if (PageTabs.SelectedIndex != 0 && !page.IsEditTestScreen) return;
+        var onDesigner = page.Screen is SuiteScreen.Outline or SuiteScreen.EditTest;
         var modifiers = e.KeyModifiers;
 
         if (modifiers == KeyModifiers.Control)
         {
             switch (e.Key)
             {
-                case Key.S: e.Handled = Run(draft.SaveCommand); return;
+                case Key.S: e.Handled = Run(page.ActiveSaveCommand); return;
                 case Key.P: e.Handled = Run(page.PublishCommand); return;
                 case Key.Z: Run(draft.UndoCommand); e.Handled = true; return;
                 case Key.Y: Run(draft.RedoCommand); e.Handled = true; return;

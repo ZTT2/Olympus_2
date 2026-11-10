@@ -1,7 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
@@ -15,12 +13,12 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>
-/// The publish dialog stays open after a publish (Add To Release…), so the page must still refresh when the dialog is dismissed
-/// with Escape instead of its Close button (stage B4 follow-up).
+/// Publish is a screen of the Test Suites page, and it stays open after a publish (Add To Release), so the page must still refresh
+/// when the Publish screen is left: by Back To Suite, or by the screen's Cancel/Close path (stage B4 follow-up).
 /// </summary>
 public sealed class PublishDismissTests
 {
-    private static (TestDatabase Db, TestSuitesViewModel Page, Window Window, PublishSuiteViewModel Dialog) OpenAndPublish()
+    private static async Task<(TestDatabase Db, TestSuitesViewModel Page, Window Window, PublishSuiteViewModel Publishing)> OpenAndPublishAsync()
     {
         var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -33,30 +31,32 @@ public sealed class PublishDismissTests
         var window = new Window { Width = 1456, Height = 819, Content = page };
         window.DataTemplates.Add(new ViewLocator());
         window.Show();
+        page.List.SelectedSuite = page.List.Suites.First(s => s.Id == ct.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.State == SuiteStates.Draft);
         Dispatcher.UIThread.RunJobs();
+        await page.OpenSuiteCommand.ExecuteAsync(null);
 
         page.PublishCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        var dialog = window.GetVisualDescendants().OfType<PublishSuiteView>().Select(v => v.DataContext).OfType<PublishSuiteViewModel>().Single();
-        dialog.ChangeNote = "Dismiss test";
-        foreach (var w in dialog.Warnings) w.IsAcknowledged = true;
-        dialog.PublishCommand.Execute(null);
+        Assert.Equal(SuiteScreen.Publish, page.Screen);
+        var publishing = page.Publishing!;
+        publishing.ChangeNote = "Dismiss test";
+        foreach (var w in publishing.Warnings) w.IsAcknowledged = true;
+        publishing.PublishCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.NotNull(dialog.PublishedVersionNumber);
-        return (db, page, window, dialog);
+        Assert.NotNull(publishing.PublishedVersionNumber);
+        return (db, page, window, publishing);
     }
 
     [AvaloniaFact]
-    public void Escape_after_a_publish_still_refreshes_the_page()
+    public async Task Back_after_a_publish_still_refreshes_the_page()
     {
-        var (db, page, window, dialog) = OpenAndPublish();
+        var (db, page, window, _) = await OpenAndPublishAsync();
         using (db)
         {
-            Assert.NotNull(page.Draft);   // not refreshed yet: the dialog is still open
+            Assert.NotNull(page.Draft);   // not refreshed yet: the Publish screen is still open
 
-            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            await page.BackToSuiteCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Null(page.Draft);
@@ -68,12 +68,12 @@ public sealed class PublishDismissTests
     }
 
     [AvaloniaFact]
-    public void The_close_button_after_a_publish_refreshes_the_page_once()
+    public async Task The_close_button_after_a_publish_refreshes_the_page_once()
     {
-        var (db, page, window, dialog) = OpenAndPublish();
+        var (db, page, window, publishing) = await OpenAndPublishAsync();
         using (db)
         {
-            dialog.CancelCommand.Execute(null);
+            publishing.CancelCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Null(page.Draft);

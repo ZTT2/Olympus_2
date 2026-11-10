@@ -4,11 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models.Testing.Suites"
-             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="600"
+             mc:Ignorable="d"
              x:Class="Olympus_2.Views.Designer.ReleasesPane"
              x:DataType="vm:ReleasesViewModel">
-    <Grid ColumnDefinitions="300,*" ColumnSpacing="{DynamicResource SpaceMd}">
-        <Border Grid.Column="0" Classes="Panel">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Border Grid.Column="0" Width="{DynamicResource SideColumnWidth}" Classes="Panel">
             <Grid RowDefinitions="Auto,*">
                 <Border Grid.Row="0" Classes="PanelHeader">
                     <Grid ColumnDefinitions="*,Auto">
@@ -27,22 +27,22 @@
         </Border>
         <Border Grid.Column="1" Classes="Panel">
             <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                <StackPanel Grid.Row="0" Spacing="4">
+                <StackPanel Grid.Row="0" Classes="StackXs">
                     <TextBlock Classes="Hint" Text="Name" />
                     <TextBox Text="{Binding Name}" IsEnabled="{Binding IsDraftSelected}" />
                     <TextBlock Classes="Hint" Text="Notes" />
-                    <TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="60" IsEnabled="{Binding IsDraftSelected}" />
+                    <TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="{DynamicResource TextAreaMinHeightMd}" IsEnabled="{Binding IsDraftSelected}" />
                 </StackPanel>
-                <Grid Grid.Row="1" ColumnDefinitions="180,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <TextBlock Grid.Column="1" Classes="GroupLabel" Text="SUITE VERSION PER MODALITY" />
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Border Width="{DynamicResource LabelColumnWidth}" /><TextBlock Grid.Column="1" Classes="GroupLabel" Text="SUITE VERSION PER MODALITY" />
                     <TextBlock Grid.Column="2" Classes="GroupLabel" Text="TEMPLATE" />
                 </Grid>
                 <ScrollViewer Grid.Row="2">
                     <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ReleaseItemRow">
-                                <Grid ColumnDefinitions="180,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
-                                    <TextBlock Text="{Binding Modality}" VerticalAlignment="Center" />
+                                <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapY}">
+                                    <TextBlock Width="{DynamicResource LabelColumnWidth}" Text="{Binding Modality}" VerticalAlignment="Center" />
                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}"
                                               SelectedItem="{Binding SelectedOption}" />
                                     <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding TemplateOptions}"
@@ -53,7 +53,7 @@
                     </ItemsControl>
                 </ScrollViewer>
                 <Border Grid.Row="3" x:Name="BundlePanel" Classes="Panel" IsVisible="{Binding HasBundle}">
-                    <StackPanel Spacing="6">
+                    <StackPanel Classes="StackSm">
                         <TextBlock Classes="GroupLabel" Text="{Binding BundleTitle, StringFormat='RELEASE BUNDLE: {0}'}" />
                         <ItemsControl ItemsSource="{Binding BundleLines}">
                             <ItemsControl.ItemTemplate>
@@ -65,40 +65,40 @@
                         <ItemsControl ItemsSource="{Binding BundleItems}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="m:BundleItemStatus">
-                                    <Grid ColumnDefinitions="180,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
-                                        <TextBlock Text="{Binding Modality}" VerticalAlignment="Center" />
+                                    <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapY}">
+                                        <TextBlock Width="{DynamicResource LabelColumnWidth}" Text="{Binding Modality}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding SuiteText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding TemplateText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Classes="StackSm">
                             <Button x:Name="CheckBundleButton" Classes="Outline" Content="Check Again" Command="{Binding CheckBundleCommand}" />
-                            <Button x:Name="CreateFromBundleButton" Content="Create Release From Bundle" Command="{Binding CreateReleaseFromBundleCommand}"
+                            <Button x:Name="CreateFromBundleButton" Classes="Primary" Content="Create Release From Bundle" Command="{Binding CreateReleaseFromBundleCommand}"
                                     IsEnabled="{Binding CanCreateFromBundle}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border Grid.Row="4" Classes="Panel" IsVisible="{Binding HasConfirmation}">
-                    <StackPanel Spacing="8">
+                    <StackPanel Classes="StackSm">
                         <TextBlock Text="{Binding ConfirmationText}" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Classes="StackSm">
                             <Button Classes="Destructive" Content="Yes" Command="{Binding ConfirmCommand}" />
                             <Button Classes="Outline" Content="No" Command="{Binding CancelConfirmationCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <StackPanel Grid.Row="5" Spacing="8">
+                <StackPanel Grid.Row="5" Classes="StackSm">
                     <TextBlock Classes="Hint" Text="{Binding StatusMessage}" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Save Draft" Command="{Binding SaveDraftCommand}" IsVisible="{Binding IsDraftSelected}" />
-                        <Button Content="Publish Release" Command="{Binding PublishCommand}" IsVisible="{Binding IsDraftSelected}" />
+                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                        <Button Classes="Primary" Content="Publish Release" Command="{Binding PublishCommand}" IsVisible="{Binding IsDraftSelected}" />
+                        <Button Classes="Outline" Content="Save Draft" Command="{Binding SaveDraftCommand}" IsVisible="{Binding IsDraftSelected}" />
+                        <Button Classes="Outline" Content="Set As Practice Default" Command="{Binding SetDefaultCommand}" IsVisible="{Binding CanSetDefault}" />
                         <Button Classes="Destructive" Content="Delete Draft" Command="{Binding DeleteDraftCommand}" IsVisible="{Binding IsDraftSelected}" />
-                        <Button Content="Set As Practice Default" Command="{Binding SetDefaultCommand}" IsVisible="{Binding CanSetDefault}" />
                         <Button Classes="Destructive" Content="Retire Release" Command="{Binding RetireCommand}" IsVisible="{Binding IsPublishedSelected}" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Classes="StackSm">
                         <Button x:Name="ExportReleaseButton" Classes="Outline" Content="Export Release" Command="{Binding ExportReleaseCommand}"
                                 IsEnabled="{Binding SelectedRelease, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <Button x:Name="ImportReleaseButton" Classes="Outline" Content="Import Release" Command="{Binding ImportReleaseCommand}" />

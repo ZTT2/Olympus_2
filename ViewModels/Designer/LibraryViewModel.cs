@@ -263,6 +263,44 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         return true;
     }
 
+    private string? _editBaseline;
+
+    private string? EditorJson() => Editor is { } editor ? JsonSerializer.Serialize(editor.Test, Json) : null;
+
+    /// <summary>Takes the leave check baseline: the edited test as it is now (the Edit Test screen calls it on entry and after an explicit save).</summary>
+    public void MarkEditBaseline() => _editBaseline = EditorJson();
+
+    /// <summary>True when the edited test differs from the baseline (edits not saved explicitly; the delayed save does not clear it).</summary>
+    public bool HasPendingEdits => _editBaseline is not null && EditorJson() is { } now && now != _editBaseline;
+
+    /// <summary>Save Test: saves the edited test now and takes a new baseline. False when the save was refused (<see cref="Notice"/> says why).</summary>
+    public bool SaveEditor()
+    {
+        if (!Flush()) return false;
+        MarkEditBaseline();
+        return true;
+    }
+
+    /// <summary>Discard: writes the baseline test back to the library (the delayed save may have stored the edits) and reloads the entry in the editor. False when that failed.</summary>
+    public bool DiscardEditor()
+    {
+        if (_editingEntry is not { } entry || _editBaseline is null) return true;
+        var restored = JsonSerializer.Deserialize<SuiteTest>(_editBaseline, Json) ?? new SuiteTest();
+        _timer?.Stop();
+        if (Attempt(() => TestLibrary.Update(entry.Id, entry.Name, entry.Modality, restored), "The library test could not be restored.") is { } error)
+        {
+            Notice = $"'{entry.Name}' could not be restored: {error}";
+            return false;
+        }
+        entry.Test = restored;
+        _dirty = false;
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        _editingEntry = null;
+        SelectionChanged(Selected);
+        MarkEditBaseline();
+        return true;
+    }
+
     /// <summary>Tells the user, in a notice that outlives the page, that a library edit could not be saved (<see cref="Notice"/> says why).</summary>
     private void WarnUnsaved() => UserNotices.Warn("Test Library", string.IsNullOrWhiteSpace(Notice) ? "A library edit could not be saved." : Notice);
 

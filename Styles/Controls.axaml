@@ -747,4 +747,201 @@
     <Style Selector="Border.GroupHeader TextBlock">
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- ===== Test Suites rebuild: shared containers, rows and helpers ===== -->
+    <!-- A panel one step raised: a card's header or a block inside a panel -->
+    <Style Selector="Border.Panel.Raised">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <!-- Title and actions row at the top of a screen: raised surface, line under it, PanelHeaderPadding -->
+    <Style Selector="Border.ScreenHeader">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+
+    <!-- Breadcrumb trail: links (Button.Crumb), separators and the current place -->
+    <Style Selector="StackPanel.Breadcrumb">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.Crumb">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.Crumb:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="TextBlock.CrumbSeparator">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.CrumbCurrent">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Row title that is bold (replaces an inline FontWeight) and the large count on a card -->
+    <Style Selector=":is(TextBlock).RowTitle">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TextBlock).CardCount">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+
+    <!-- Home card: a tile on the suite home. Attention and Blocked tint it; Unavailable is muted and does not respond to the pointer -->
+    <Style Selector="Border.HomeCard">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+    </Style>
+    <Style Selector="Border.HomeCard:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor50}" />
+    </Style>
+    <Style Selector="Border.HomeCard.Attention">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
+    </Style>
+    <Style Selector="Border.HomeCard.Blocked">
+        <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
+    </Style>
+    <Style Selector="Border.HomeCard.Unavailable">
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Border.HomeCard.Unavailable:pointerover">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+    </Style>
+
+    <!-- Group header row of a grouped list: collapsible (a Button.Chevron opens and closes it) -->
+    <Style Selector="Border.GroupRow">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,1" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.GroupRow:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+    </Style>
+    <Style Selector="Button.Chevron">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.Chevron LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+
+    <!-- The line that shows where a dragged row or step lands -->
+    <Style Selector="Rectangle.DropLine">
+        <Setter Property="Height" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
+    </Style>
+
+    <!-- Step of a walkthrough or procedure: a card, and a drop zone between steps (its height is set where it is used) -->
+    <Style Selector="Border.StepCard">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+    </Style>
+    <Style Selector="Border.StepDropZone">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- Result box in a measurement list: right-aligned value, at least FieldMinWidth wide -->
+    <Style Selector="TextBox.Reading">
+        <Setter Property="MinWidth" Value="{DynamicResource FieldMinWidth}" />
+        <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+
+    <!-- Row tinted by the layer that set its value: base plain, make blue, model amber (as ScopePane and OutlinePane) -->
+    <Style Selector="Border.OriginRow">
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BackgroundColor}" />
+    </Style>
+    <Style Selector="Border.OriginRow.Make">
+        <Setter Property="Background" Value="{DynamicResource InfoColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
+    </Style>
+    <Style Selector="Border.OriginRow.Model">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+    </Style>
+    <!-- Label of the layer on an OriginRow: a small pill -->
+    <Style Selector="Border.OriginKey">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.OriginKey TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+
+    <!-- Grid with SpaceSm between its rows and columns -->
+    <Style Selector="Grid.GridSm">
+        <Setter Property="RowSpacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceSm}" />
+    </Style>
+    <!-- Splitter between two side-by-side columns: a wider grab area that shows the hover -->
+    <Style Selector="GridSplitter.Side">
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="SizeWestEast" />
+    </Style>
+    <Style Selector="GridSplitter.Side:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+    </Style>
+
+    <!-- Stack spacing: XS, SM and MD steps of the spacing tokens -->
+    <Style Selector="StackPanel.StackXxs">
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.StackXs">
+        <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+    </Style>
+    <Style Selector="StackPanel.StackSm">
+        <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
+    </Style>
+    <Style Selector="StackPanel.StackMd">
+        <Setter Property="Spacing" Value="{DynamicResource SpaceMd}" />
+    </Style>
+
+    <!-- Gaps on one side of a control: 4 or 8 -->
+    <Style Selector=":is(Control).GapBottomXs">
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector=":is(Control).GapBottomSm">
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector=":is(Control).GapTopSm">
+        <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector=":is(Control).GapRightSm">
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
 </Styles>

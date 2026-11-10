@@ -10,6 +10,48 @@ using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>One row of the suite list: a test suite, its latest published version and whether a draft is open.</summary>
+public sealed class SuiteListRow
+{
+    /// <summary>Wraps a test suite; <paramref name="published"/> is its latest published version (null when none).</summary>
+    public SuiteListRow(TestSuite suite, SuiteVersion? published, bool hasDraft)
+    {
+        Suite = suite;
+        Published = published;
+        HasDraft = hasDraft;
+    }
+
+    /// <summary>The test suite.</summary>
+    public TestSuite Suite { get; }
+
+    /// <summary>The latest published suite version, or null.</summary>
+    public SuiteVersion? Published { get; }
+
+    /// <summary>True when the suite has a draft.</summary>
+    public bool HasDraft { get; }
+
+    /// <summary>The suite's name.</summary>
+    public string Name => Suite.Name;
+
+    /// <summary>The suite's modality (shown muted).</summary>
+    public string Modality => Suite.Modality;
+
+    /// <summary>"Version 3", or "No version yet" when nothing is published.</summary>
+    public string VersionLabel => Published?.VersionNumber is { } n ? $"Version {n}" : "No version yet";
+
+    /// <summary>Suite status: Draft while a draft is open or nothing is published, otherwise Published.</summary>
+    public string StatusLabel => IsDraft ? SuiteStates.Draft : SuiteStates.Published;
+
+    /// <summary>True when the status badge shows Draft.</summary>
+    public bool IsDraft => HasDraft || Published is null;
+
+    /// <summary>True when the status badge shows Published.</summary>
+    public bool IsPublished => !IsDraft;
+
+    /// <summary>The text the filter box matches against: name and modality.</summary>
+    public string SearchText => $"{Name} {Modality}";
+}
+
 /// <summary>One suite version in the version list: its label, state and note.</summary>
 public sealed class SuiteVersionRow : IVersionRow
 {
@@ -50,6 +92,23 @@ public partial class SuiteListViewModel : VersionListViewModel
 
     /// <summary>Every test suite, by modality.</summary>
     public ObservableCollection<TestSuite> Suites { get; } = new();
+
+    /// <summary>The suite rows the list shows: every test suite that matches <see cref="FilterText"/>.</summary>
+    public ObservableCollection<SuiteListRow> FilteredSuites { get; } = new();
+
+    /// <summary>The filter box text: each word must appear in a suite's name or modality. Empty shows every suite.</summary>
+    [ObservableProperty] private string _filterText = string.Empty;
+
+    /// <summary>The row selected in the suite list; selecting it selects its test suite.</summary>
+    [ObservableProperty] private SuiteListRow? _selectedSuiteRow;
+
+    private List<SuiteListRow> _allRows = new();
+
+    /// <summary>True when there are no test suites at all.</summary>
+    public bool IsNoSuitesVisible => Suites.Count == 0;
+
+    /// <summary>True when there are test suites but the filter hides them all.</summary>
+    public bool IsNoMatchVisible => Suites.Count > 0 && FilteredSuites.Count == 0;
 
     /// <summary>The selected test suite's suite versions, newest first (the same rows as <see cref="VersionListViewModel.Rows"/>).</summary>
     public ObservableCollection<SuiteVersionRow> Versions { get; } = new();
@@ -100,6 +159,8 @@ public partial class SuiteListViewModel : VersionListViewModel
         var keepVersion = SelectedVersion?.Version.Id;
         Suites.Clear();
         foreach (var s in _manager.GetSuites()) Suites.Add(s);
+        _allRows = Suites.Select(s => new SuiteListRow(s, _manager.GetLatestPublished(s.Id), _manager.GetDraft(s.Id) is not null)).ToList();
+        ApplyFilter();
         SelectedSuite = Suites.FirstOrDefault(s => s.Id == keepSuite) ?? Suites.FirstOrDefault();
         LoadVersions();
         SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
@@ -110,7 +171,29 @@ public partial class SuiteListViewModel : VersionListViewModel
         LoadVersions();
         SelectedVersion = Versions.FirstOrDefault();
         CompareWith = null;
+        SyncSelectedRow();
     }
+
+    partial void OnFilterTextChanged(string value) => ApplyFilter();
+
+    partial void OnSelectedSuiteRowChanged(SuiteListRow? value)
+    {
+        if (value is not null && value.Suite.Id != SelectedSuite?.Id) SelectedSuite = value.Suite;
+    }
+
+    /// <summary>Refills <see cref="FilteredSuites"/> with the rows that match <see cref="FilterText"/>.</summary>
+    private void ApplyFilter()
+    {
+        var words = (FilterText ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        FilteredSuites.Clear();
+        foreach (var row in _allRows.Where(r => words.All(w => r.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))) FilteredSuites.Add(row);
+        OnPropertyChanged(nameof(IsNoSuitesVisible));
+        OnPropertyChanged(nameof(IsNoMatchVisible));
+        SyncSelectedRow();
+    }
+
+    /// <summary>Points <see cref="SelectedSuiteRow"/> at the row of the selected test suite (null when it is filtered out).</summary>
+    private void SyncSelectedRow() => SelectedSuiteRow = FilteredSuites.FirstOrDefault(r => r.Suite.Id == SelectedSuite?.Id);
 
     /// <summary>Tells the view that <see cref="SelectedVersion"/> changed.</summary>
     protected override void OnSelectedRowReplaced(IVersionRow? value) => OnPropertyChanged(nameof(SelectedVersion));
