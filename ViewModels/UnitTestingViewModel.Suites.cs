@@ -6,6 +6,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -134,4 +135,36 @@ public partial class UnitTestingViewModel
         OpenSuiteEditor(session, assignment);
     }
 
+    // ================================================================== View Suite
+
+    /// <summary>Registers the View Suite dialog before it is ever opened; one the page already registered is left as it is.</summary>
+    private void RegisterSuiteViewer()
+    {
+        try { _dialog.Register<Olympus_2.Views.SuiteViewerView, SuiteViewerViewModel>(); }
+        catch (ArgumentException) { /* Already registered. */ }
+    }
+
+    /// <summary>View Suite is read-only; it needs a unit whose suite assignment resolved a suite. The button is hidden from client accounts.</summary>
+    public bool CanViewSuite => HasUnit && Assignment is { Assignment.Resolved: not null };
+
+    /// <summary>The tooltip of View Suite: its purpose, or why it is disabled.</summary>
+    public string ViewSuiteTip => CanViewSuite ? "View the test suite this unit is tested with: tests, formulas, limits and walkthroughs"
+        : HasUnit && Assignment?.DisabledReason is { } reason ? reason
+        : "View the test suite this unit is tested with";
+
+    partial void OnAssignmentChanged(AssignmentResult? value)
+    {
+        OnPropertyChanged(nameof(CanViewSuite));
+        OnPropertyChanged(nameof(ViewSuiteTip));
+        ViewSuiteCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Opens the read-only View Suite dialog on the suite this unit gets for the signed-in user.</summary>
+    [RelayCommand(CanExecute = nameof(CanViewSuite))]
+    private void ViewSuite()
+    {
+        if (!CanViewSuite || ResolveNow() is not { Resolved: not null } assignment) return;
+        var viewer = new SuiteViewerViewModel(_dialog, assignment, AssignmentText, NoticeText);
+        _dialog.CreateDialog(viewer).Dismissible().Show();
+    }
 }

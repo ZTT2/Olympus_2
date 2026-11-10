@@ -1,21 +1,30 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.ReleaseNotesView"
              x:DataType="vm:ReleaseNotesViewModel">
-    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8" MinWidth="560" MaxHeight="640">
-        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
-        <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding Intro}" TextWrapping="Wrap" />
-        <ScrollViewer Grid.Row="2" MaxHeight="440">
+    <!-- What changed in the user's tests since the release they last saw; shown once after sign-in. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding Title}" />
+                </shadUi:CardTitle>
+                <TextBlock Classes="Secondary" Text="{Binding Intro}" TextWrapping="Wrap" />
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReleaseNoteRow">
                         <StackPanel Margin="0,0,0,12" Spacing="2">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{Binding Modality}" FontWeight="SemiBold" />
+                                <TextBlock Classes="ItemTitle" Text="{Binding Modality}" />
                                 <TextBlock Classes="Secondary" Text="{Binding VersionChange}" />
                             </StackPanel>
-                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Body" Text="{Binding Summary}" TextWrapping="Wrap" />
                             <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:String">
@@ -28,6 +37,16 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <Button Grid.Row="3" x:Name="GotItButton" HorizontalAlignment="Right" Content="Got It" Command="{Binding GotItCommand}" />
-    </Grid>
+
+        <shadUi:Card.Footer>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="GotItButton" Classes="Primary" Command="{Binding GotItCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Check" />
+                        <TextBlock Text="Got It" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

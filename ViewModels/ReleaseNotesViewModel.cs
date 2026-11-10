@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
@@ -95,10 +96,9 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
             _releases.SetNoticeSeen(_userId, _releaseId);
             _stored = true;
         }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException or IOException)
-        {
-            LogService.Warn("Could not record that the release notes were seen", e);
-        }
+        catch (DbException e) { LogService.Warn("Could not record that the release notes were seen", e); }
+        catch (InvalidOperationException e) { LogService.Warn("Could not record that the release notes were seen", e); }
+        catch (IOException e) { LogService.Warn("Could not record that the release notes were seen", e); }
     }
 
     /// <summary>Got It: stores the release as seen and closes the dialog.</summary>
@@ -157,11 +157,17 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
 
             return new ReleaseNotesViewModel(dialog, releases, userId, effective.Id, effective.Name, rows);
         }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException or IOException)
-        {
-            LogService.Warn("Could not check the release notes after sign-in", e);
-            return null;
-        }
+        catch (DbException e) { return Failed(e); }
+        catch (InvalidOperationException e) { return Failed(e); }
+        catch (IOException e) { return Failed(e); }
+        catch (JsonException e) { return Failed(e); }   // a published suite definition that cannot be read
+    }
+
+    /// <summary>A failed check is logged and shows nothing: signing in must never be blocked by the release notes.</summary>
+    private static ReleaseNotesViewModel? Failed(Exception e)
+    {
+        LogService.Warn("Could not check the release notes after sign-in", e);
+        return null;
     }
 
     private static List<ReleaseNoteRow> BuildRows(ReleaseManager releases, SuiteManager suites, int oldReleaseId, int newReleaseId, IEnumerable<string> modalities)

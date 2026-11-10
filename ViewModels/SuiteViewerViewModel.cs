@@ -51,7 +51,7 @@ public sealed class SuiteViewerInput
 public sealed class SuiteViewerTest
 {
     /// <summary>Creates the entry for a resolved suite test.</summary>
-    /// <param name="number">The test's position in the whole resolved suite, counting from 1.</param>
+    /// <param name="number">The test's position in the order shown (sections in order of first appearance), counting from 1.</param>
     /// <param name="resolved">The suite test with the override layer that last set it.</param>
     /// <param name="constants">The resolved suite's suite constants, used for formula symbols.</param>
     /// <param name="make">The make that selects the manufacturer notes shown, or null.</param>
@@ -315,12 +315,11 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase
         var sections = new List<SuiteViewerSection>();
         if (resolved is not null)
         {
+            // Tests sit under their section; they are numbered in the order shown, so a layer that adds a test to an earlier section still reads 1, 2, 3.
             var number = 0;
-            var tests = resolved.Tests
-                .Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model))
-                .ToList();
-            foreach (var group in tests.GroupBy(t => t.Test.Section, StringComparer.OrdinalIgnoreCase))
-                sections.Add(new SuiteViewerSection(group.Key, group.ToList()));
+            foreach (var group in resolved.Tests.GroupBy(t => t.Test.Section,StringComparer.OrdinalIgnoreCase))
+                sections.Add(new SuiteViewerSection(group.Key,
+                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model)).ToList()));
         }
 
         Sections = sections;
