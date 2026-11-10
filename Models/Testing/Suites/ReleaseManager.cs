@@ -172,9 +172,13 @@ public sealed class ReleaseManager
         if (version is null) return AssignmentResult.NotTestable(NotReleased(), notice);
 
         // Rule 3: the make and model override layers.
-        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), unit.Make, unit.Model);
-        var assignment = new SuiteAssignment(version, release, source!, resolved.Make, resolved.Model, notice,
-            suites.GetSuiteByModality(modality), resolved);
+        // Unit attributes (spec §5): read once, used by the conditions, and the used ones kept as the session's snapshot.
+        var definition = version.ParseDefinition();
+        var attributes = UnitAttributeReader.ValuesFor(unit);
+        var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
+        var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
+        var assignment = new SuiteAssignment(version, release, source!, resolved.Make, resolved.Model, WithNotices(notice, resolved),
+            suites.GetSuiteByModality(modality), resolved, snapshot);
         return AssignmentResult.Testable(assignment);
     }
 
@@ -191,9 +195,21 @@ public sealed class ReleaseManager
         var suites = new SuiteManager();
         if (suites.GetVersion(session.SuiteVersionId) is not { } version) return null;
         var release = GetRelease(session.ReleaseId);
-        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel);
+        // The stored snapshot, not the unit as it is now: the same tests come back whatever happens to the unit later.
+        var attributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType);
+        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes);
         var suite = suites.GetSuites().FirstOrDefault(x => x.Id == version.SuiteId);
-        return new SuiteAssignment(version, release, source ?? AssignmentSources.Retest, session.OverrideMake, session.OverrideModel, null, suite, resolved);
+        return new SuiteAssignment(version, release, source ?? AssignmentSources.Retest, session.OverrideMake, session.OverrideModel,
+            WithNotices(null, resolved), suite, resolved, session.UnitAttributes);
+    }
+
+    /// <summary>The assignment notice: the pin notice (if any), then one line for each notice of the resolved suite; null when there are none.</summary>
+    private static string? WithNotices(string? notice, ResolvedSuite resolved)
+    {
+        var lines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(notice)) lines.Add(notice);
+        lines.AddRange(resolved.Notices);
+        return lines.Count == 0 ? null : string.Join("\n", lines);
     }
 
     // ------------------------------------------------------------------ Step 5: release lifecycle

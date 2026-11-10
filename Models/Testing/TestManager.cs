@@ -83,11 +83,22 @@ public static class TestManager
     /// <summary>The number of columns in <see cref="BaseSessionColumns"/>; the stamp columns, when selected, follow them.</summary>
     private const int BaseSessionColumnCount = 18;
 
+    /// <summary>The unit attribute snapshot column, added after the other stamp columns; a database without it is read and written without it.</summary>
+    private const string UnitAttributesColumn = "UnitAttributes";
+
+    /// <summary>The index of <see cref="UnitAttributesColumn"/> in a session row, when it is selected.</summary>
+    private const int UnitAttributesIndex = BaseSessionColumnCount + 6;
+
     private static bool HasStampColumns(SqliteConnection connection) =>
         Db.HasColumn(connection, "TestSessions", "SuiteVersionID");
 
+    private static bool HasUnitAttributesColumn(SqliteConnection connection) =>
+        Db.HasColumn(connection, "TestSessions", UnitAttributesColumn);
+
     private static string SessionColumns(SqliteConnection connection) =>
-        HasStampColumns(connection) ? $"{BaseSessionColumns}, {StampColumns}" : BaseSessionColumns;
+        !HasStampColumns(connection) ? BaseSessionColumns
+        : HasUnitAttributesColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}"
+        : $"{BaseSessionColumns}, {StampColumns}";
 
     private static TestSession ReadSession(SqliteDataReader r)
     {
@@ -108,6 +119,8 @@ public static class TestManager
             session.AssignmentSource = r.Str(22);
             session.ReportTemplate = r.Str(23);
         }
+
+        if (r.FieldCount > UnitAttributesIndex) session.UnitAttributes = r.Str(UnitAttributesIndex);
 
         return session;
     }
@@ -215,6 +228,13 @@ public static class TestManager
         var stampAssignments = stamped
             ? ", SuiteVersionID = $suite, ReleaseID = $release, OverrideMake = $omake, OverrideModel = $omodel, AssignmentSource = $asrc, ReportTemplate = $rtpl"
             : string.Empty;
+        var snapshot = stamped && HasUnitAttributesColumn(connection);
+        if (snapshot)
+        {
+            stampColumns += ", " + UnitAttributesColumn;
+            stampParameters += ", $uattr";
+            stampAssignments += ", UnitAttributes = $uattr";
+        }
 
         var p = new List<(string, object?)>
         {
@@ -234,6 +254,7 @@ public static class TestManager
             p.Add(("$asrc", session.AssignmentSource));
             p.Add(("$rtpl", session.ReportTemplate));
         }
+        if (snapshot) p.Add(("$uattr", session.UnitAttributes));
         var parameters = p.ToArray();
 
         using var transaction = connection.BeginTransaction();
@@ -424,10 +445,15 @@ public static class TestManager
     /// Every result from completed sessions of the given units (oldest first), for averages and charts.
     /// Pass no units for none; a null list means every unit.
     /// </summary>
-    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds)
+    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, IReadOnlyCollection<string>? testIds = null)
     {
-        if (unitIds is { Count: 0 }) return new List<ResultPoint>();
+        if (unitIds is { Count: 0 } || testIds is { Count: 0 }) return new List<ResultPoint>();
         var filter = unitIds is null ? "" : $" AND s.UnitID IN ({string.Join(",", unitIds.Distinct())})";
+        var parameters = new List<(string, object?)>();
+        if (testIds is not null)
+        {
+            filter += $" AND r.TestID COLLATE NOCASE IN ({IdParameters(testIds, parameters)})";
+        }
         return Db.Query($"""
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
                                 r.Decimals, r.Status, r.LimitMin, r.LimitMax
@@ -436,7 +462,43 @@ public static class TestManager
                          ORDER BY s.TestDate, s.ID, r.SortOrder
                          """, r => new ResultPoint(
             r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Str(4) ?? string.Empty,
-            r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12)));
+            r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12)),
+            parameters.ToArray());
+    }
+
+    /// <summary>Binds each id of an id set (<c>ResolvedSuite.IdsOf</c>) as a SQL parameter and returns the comma-separated parameter names.</summary>
+    private static string IdParameters(IReadOnlyCollection<string> ids, List<(string, object?)> parameters)
+    {
+        var names = new List<string>();
+        foreach (var id in ids.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var name = "$tid" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+            parameters.Add((name, id));
+            names.Add(name);
+        }
+
+        return string.Join(", ", names);
+    }
+
+    /// <summary>
+    /// The unit's value of a test from its newest completed session on or before the given day (other than the one being
+    /// edited), matching any id of the test's id set (its id plus its previous ids, from <see cref="Olympus_2.Models.Testing.Suites.ResolvedSuite.IdsOf"/>),
+    /// so a renamed test still finds the value stored under its old id. Null when the unit has none. An id set of one id
+    /// matches that id alone.
+    /// </summary>
+    public static TestResult? GetPreviousResult(int unitId, int? excludeSessionId, DateTime onOrBefore, IReadOnlyCollection<string> testIds)
+    {
+        if (testIds.Count == 0) return null;
+        var parameters = new List<(string, object?)> { ("$u", unitId), ("$x", excludeSessionId), ("$d", onOrBefore.Date.AddDays(1).AddTicks(-1)) };
+        var ids = IdParameters(testIds, parameters);
+        var columns = string.Join(", ", ResultColumns.Split(',').Select(c => "r." + c.Trim()));
+        return Db.Query($"""
+                         SELECT {columns}
+                         FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
+                         WHERE s.UnitID = $u AND s.Status = 'Complete' AND s.ID IS NOT $x AND s.TestDate <= $d
+                           AND r.TestID COLLATE NOCASE IN ({ids})
+                         ORDER BY s.TestDate DESC, s.ID DESC, r.SortOrder LIMIT 1
+                         """, ReadResult, parameters.ToArray()).FirstOrDefault();
     }
 
     /// <summary>The ids of every unit that is an instance of the reference model.</summary>

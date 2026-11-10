@@ -66,14 +66,18 @@ public static class SuiteTestEvaluator
 
     /// <summary>
     /// Evaluates one test. <paramref name="values"/> holds readings by input id (and <c>id:target</c> for a changed
-    /// target, or a checklist answer). <paramref name="others"/> holds the results of the other tests of the session.
+    /// target, or a checklist answer), and <c>id#n</c> for reading n of a multi-reading input. <paramref name="others"/> holds the
+    /// results of the other tests of the session. <paramref name="unit"/> holds the unit attributes of the unit under test
+    /// (<c>{unit.key}</c>). <paramref name="leftOut"/> holds the ids of the tests a condition left out of this unit's resolved
+    /// suite; a test that reads one is Not performed with E311.
     /// </summary>
     public static SuiteTestResult Evaluate(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
-        IReadOnlyDictionary<string, SuiteTestResult>? others = null, bool notPerformed = false)
+        IReadOnlyDictionary<string, SuiteTestResult>? others = null, bool notPerformed = false,
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null)
     {
         if (notPerformed)
             return Make(test, null, TestStatus.NotPerformed, "Marked as not performed.");
-        return test.IsChecklist ? Checklist(test, values) : Numeric(test, values, constants, others);
+        return test.IsChecklist ? Checklist(test, values) : Numeric(test, values, constants, others, unit, leftOut);
     }
 
     /// <summary>
@@ -83,8 +87,11 @@ public static class SuiteTestEvaluator
     /// </summary>
     /// <param name="valuesByTest">The entered values of each test by test id; a missing test has none.</param>
     /// <param name="notPerformed">Ids of the tests the physicist marked as not performed.</param>
+    /// <param name="unit">The unit attributes of the unit under test, by key.</param>
+    /// <param name="leftOut">Ids of the tests a condition left out of this unit's resolved suite (they are not in <paramref name="tests"/>).</param>
     public static IReadOnlyList<SuiteTestResult> EvaluateSuite(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>> valuesByTest, ISet<string>? notPerformed = null)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>> valuesByTest, ISet<string>? notPerformed = null,
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null)
     {
         var graph = SuiteDependencyGraph.Build(tests);
         var byId = new Dictionary<string, SuiteTest>(StringComparer.Ordinal);
@@ -96,7 +103,7 @@ public static class SuiteTestEvaluator
         {
             var test = byId[id];
             var values = valuesByTest.TryGetValue(id, out var v) ? v : empty;
-            results[id] = Evaluate(test, values, constants, results, notPerformed?.Contains(id) == true);
+            results[id] = Evaluate(test, values, constants, results, notPerformed?.Contains(id) == true, unit, leftOut);
         }
 
         foreach (var id in graph.Unordered)
@@ -141,24 +148,40 @@ public static class SuiteTestEvaluator
             { PropagatedFrom = error.NotPerformedSource ?? test.Name };
 
     private static SuiteTestResult Numeric(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
-        IReadOnlyDictionary<string, SuiteTestResult>? others)
+        IReadOnlyDictionary<string, SuiteTestResult>? others, IReadOnlyDictionary<string, UnitAttributeValue>? unit,
+        IReadOnlyCollection<string>? leftOut)
     {
         var scope = new FormulaScope();
         var missing = 0;
-        InputSlot? firstMissing = null;
+        string? firstMissingText = null;
         foreach (var input in test.Inputs)
         {
-            double? reading = values.TryGetValue(input.Id, out var text) && TestFormat.TryParse(text, out var measured) ? measured : null;
+            var texts = ReadingKeys.ReadList(input, values);
+            var parsed = new List<double?>(texts.Count);
+            foreach (var text in texts) parsed.Add(TestFormat.TryParse(text, out var measured) ? measured : null);
             double? target = values.TryGetValue(TestEvaluator.TargetKey(input.Id), out var targetText) && TestFormat.TryParse(targetText, out var parsedTarget)
                 ? parsedTarget
                 : input.Nominal;
-            var slot = new InputSlot(input.Id, input.Label, reading, target);
+            var slot = input.IsMultiReading
+                ? new InputSlot(input.Id, input.Label, parsed, target, input.ReadingRule)
+                : new InputSlot(input.Id, input.Label, parsed[0], target);
             scope.Inputs.TryAdd(input.Id, slot);
-            if (reading is null)
+
+            // An input is missing when it has no readings (an "n" input with none entered) or any reading is empty:
+            // a hole below the highest reading of an "n" input, or a fixed-count input with fewer readings than its count.
+            var hole = parsed.FindIndex(p => p is null);
+            if (parsed.Count == 0 || hole >= 0)
             {
                 missing++;
-                firstMissing ??= slot;
+                firstMissingText ??= input.IsMultiReading && hole >= 0
+                    ? $"Reading \"{input.Label}\" {hole + 1} is empty"
+                    : $"Reading \"{input.Label}\" is empty";
             }
+        }
+
+        if (unit is not null)
+        {
+            foreach (var (key, attribute) in unit) scope.Unit.TryAdd(key, attribute);
         }
 
         foreach (var c in constants) scope.Constants.TryAdd(c.Id, c.Value);
@@ -168,12 +191,18 @@ public static class SuiteTestEvaluator
             {
                 var state = other.Evaluation.Status switch
                 {
-                    TestStatus.Pass or TestStatus.Fail when other.StoredValue is not null => OutcomeState.Value,
+                    TestStatus.Pass or TestStatus.Fail or TestStatus.Recorded when other.StoredValue is not null => OutcomeState.Value,
+                    TestStatus.NotPerformed when other.Error?.Code == "E311" => OutcomeState.LeftOut,
                     TestStatus.NotPerformed => OutcomeState.NotPerformed,
                     _ => OutcomeState.Incomplete
                 };
                 scope.Tests[id] = new TestOutcome(other.PropagatedFrom ?? other.TestName, state, other.StoredValue);
             }
+        }
+
+        if (leftOut is not null)
+        {
+            foreach (var id in leftOut) scope.Tests[id] = new TestOutcome(id, OutcomeState.LeftOut, null);
         }
 
         SuiteTestResult Stop(FormulaError error) => error.IsNotPerformed ? Propagated(test, error) : Incomplete(test, error);
@@ -192,15 +221,16 @@ public static class SuiteTestEvaluator
 
         foreach (var id in readTests)
         {
-            if (scope.Tests.TryGetValue(id, out var outcome) && outcome.State == OutcomeState.NotPerformed)
-                return Propagated(test, FormulaError.NotPerformed(outcome, 0, 0));
+            if (!scope.Tests.TryGetValue(id, out var outcome)) continue;
+            if (outcome.State == OutcomeState.NotPerformed) return Propagated(test, FormulaError.NotPerformed(outcome, 0, 0));
+            if (outcome.State == OutcomeState.LeftOut) return Propagated(test, FormulaError.LeftOut(outcome, 0, 0));
         }
 
         if (missing > 0)
         {
             var detail = missing == test.Inputs.Count ? "No readings entered yet." : $"{missing} of {test.Inputs.Count} readings still to enter.";
             return Make(test, null, TestStatus.Incomplete, detail,
-                new FormulaError("E301", $"Reading \"{firstMissing!.Label}\" is empty", 0, 0));
+                new FormulaError("E301", firstMissingText!, 0, 0));
         }
 
         if (formula.Root is null)
@@ -227,6 +257,9 @@ public static class SuiteTestEvaluator
             var used = FormulaWalker.InputIds(worst.Args[winner]);
             if (used.Count == 1 && scope.Inputs.TryGetValue(used[0], out var slot)) detailText = $"Worst: {slot.Label}";
         }
+
+        if (test.IsInformational)
+            return Make(test, raw, TestStatus.Recorded, detailText, null, stored, compared);
 
         bool passed;
         double? limitMin = null;

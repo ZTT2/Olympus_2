@@ -36,6 +36,9 @@ public sealed class ResolvedSuite
     /// <summary>Lines to show the user about this resolution, such as a test kept because the unit has no value for a condition field. Empty by default.</summary>
     public IReadOnlyList<string> Notices { get; init; } = Array.Empty<string>();
 
+    /// <summary>The ids of the suite tests whose condition left them out of this unit's resolved suite (Stage B spec §5); a test that reads one is Not performed with E311.</summary>
+    public IReadOnlyList<string> LeftOutIds { get; init; } = Array.Empty<string>();
+
     /// <summary>
     /// The id set of a test for every history join: its id plus its previous ids (just the id when the test is not in this
     /// suite). The only place that builds the set.

@@ -21,9 +21,9 @@ public class SuiteJsonPropertyTests
         ["suite"] = new[] { "modality", "name", "description" },
         ["version"] = new[] { "number", "state", "publishedDate", "changeNote", "contentHash" },
         ["definition"] = new[] { "equipment", "generalNotes", "constants", "tests", "overrides" },
-        ["constant"] = new[] { "id", "value", "unit", "label" },
-        ["test"] = new[] { "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit", "decimals", "limits", "walkthrough", "sample" },
-        ["input"] = new[] { "id", "label", "unit", "nominal" },
+        ["constant"] = new[] { "id", "value", "unit", "label", "symbol" },
+        ["test"] = new[] { "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit", "decimals", "limits", "walkthrough", "sample", "when", "previousIds" },
+        ["input"] = new[] { "id", "label", "unit", "nominal", "readings", "symbol", "dicom" },
         ["limits"] = new[] { "min", "max", "pass" },
         ["walkthrough"] = new[] { "purpose", "equipment", "steps", "notes", "manufacturerNotes" },
         ["manufacturerNote"] = new[] { "make", "model", "note" },
@@ -120,7 +120,7 @@ public class SuiteJsonPropertyTests
     [Fact]
     public void Schema_version_newer_than_the_reader_is_refused_at_its_path()
     {
-        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':2")));
+        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':3")));
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);

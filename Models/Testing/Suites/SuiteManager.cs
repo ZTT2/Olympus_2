@@ -255,7 +255,8 @@ public sealed class SuiteManager
         var history = Db.Query(transaction, "SELECT Definition FROM TestSuiteVersions WHERE SuiteID = $s AND State <> 'Draft'",
                 r => r.GetString(0), ("$s", draft.SuiteId))
             .Select(SuiteDefinition.FromJson).ToList();
-        var problems = SuiteValidator.Validate(definition, basedOn, history);
+        var modality = Db.Query(transaction, "SELECT Modality FROM TestSuites WHERE ID = $s", r => r.GetString(0), ("$s", draft.SuiteId)).FirstOrDefault();
+        var problems = SuiteValidator.Validate(definition, basedOn, history, modality);
         var acknowledged = new HashSet<string>(acknowledgedWarningCodes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var warningCodes = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => p.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
         if (problems.Any(p => p.IsError) || warningCodes.Any(c => !acknowledged.Contains(c)))

@@ -47,13 +47,17 @@ public sealed record YearPoint(int Year, double Mean, int Units);
 public static class TestStatistics
 {
     /// <summary>
-    /// One <see cref="TestAverage"/> per test (in first-seen order). Only passed or failed results count:
-    /// incomplete and not-performed tests are left out.
+    /// One <see cref="TestAverage"/> per test (in first-seen order). Passed, failed and Recorded results count
+    /// (incomplete and not-performed tests are left out); a Recorded result adds its value to the average and the
+    /// history but is left out of the pass rate. With <paramref name="idsOf"/>, results under a test's previous ids
+    /// are joined to the test's current id (the id set is built by <c>ResolvedSuite.IdsOf</c>).
     /// </summary>
-    public static List<TestAverage> Summarize(IEnumerable<ResultPoint> points)
+    public static List<TestAverage> Summarize(IEnumerable<ResultPoint> points, Func<string, IReadOnlyList<string>>? idsOf = null)
     {
         var averages = new List<TestAverage>();
-        foreach (var group in points.Where(Counts).GroupBy(p => p.TestId, StringComparer.OrdinalIgnoreCase))
+        var all = points.Where(Counts).ToList();
+        var map = KeyMap(all, idsOf);
+        foreach (var group in all.GroupBy(p => KeyOf(map, p.TestId), StringComparer.OrdinalIgnoreCase))
         {
             var list = group.ToList();
             var latest = list.MaxBy(p => (p.Date, p.SessionId))!;
@@ -63,22 +67,33 @@ public static class TestStatistics
             averages.Add(new TestAverage(group.Key, latest.TestName, latest.Section, latest.Method, latest.Unit, latest.Decimals,
                 latest.LimitMin, latest.LimitMax, list.Count, list.Select(p => p.UnitId).Distinct().Count(),
                 mean, sd, values.Count > 0 ? values.Min() : null, values.Count > 0 ? values.Max() : null,
-                list.Count(p => p.Status == TestStatus.Pass) / (double)list.Count, latest));
+                RateOf(list), latest));
         }
 
         return averages;
     }
 
-    /// <summary>Fraction of counted results that passed, or null when there are none.</summary>
-    public static double? PassRate(IEnumerable<ResultPoint> points)
+    /// <summary>The same as the other <c>Summarize</c>, joining previous ids through the resolved suite.</summary>
+    public static List<TestAverage> Summarize(IEnumerable<ResultPoint> points, Suites.ResolvedSuite suite) =>
+        Summarize(points, suite.IdsOf);
+
+    /// <summary>Fraction of judged results (Pass or Fail) that passed, or null when there are none. Recorded results are left out of both numbers.</summary>
+    public static double? PassRate(IEnumerable<ResultPoint> points) => RateOf(points.Where(Counts).ToList());
+
+    private static double? RateOf(IReadOnlyList<ResultPoint> list)
     {
-        var counted = points.Where(Counts).ToList();
-        return counted.Count == 0 ? null : counted.Count(p => p.Status == TestStatus.Pass) / (double)counted.Count;
+        var judged = list.Count(p => p.Status is TestStatus.Pass or TestStatus.Fail);
+        return judged == 0 ? null : list.Count(p => p.Status == TestStatus.Pass) / (double)judged;
     }
 
-    /// <summary>Yearly means of one test's values (each unit's results averaged first, so busy units don't dominate).</summary>
-    public static List<YearPoint> ByYear(IEnumerable<ResultPoint> points, string testId) =>
-        points.Where(p => Counts(p) && p.Value is not null && string.Equals(p.TestId, testId, StringComparison.OrdinalIgnoreCase))
+    /// <summary>
+    /// Yearly means of one test's values, Recorded values included (each unit's results averaged first, so busy units
+    /// don't dominate). With <paramref name="idsOf"/>, results under the test's previous ids are joined.
+    /// </summary>
+    public static List<YearPoint> ByYear(IEnumerable<ResultPoint> points, string testId, Func<string, IReadOnlyList<string>>? idsOf = null)
+    {
+        var ids = idsOf?.Invoke(testId) ?? new[] { testId };
+        return points.Where(p => Counts(p) && p.Value is not null && ids.Contains(p.TestId, StringComparer.OrdinalIgnoreCase))
             .GroupBy(p => p.Date.Year)
             .OrderBy(g => g.Key)
             .Select(g =>
@@ -87,6 +102,11 @@ public static class TestStatistics
                 return new YearPoint(g.Key, perUnit.Average(), perUnit.Count);
             })
             .ToList();
+    }
+
+    /// <summary>The same as the other <c>ByYear</c>, joining previous ids through the resolved suite.</summary>
+    public static List<YearPoint> ByYear(IEnumerable<ResultPoint> points, string testId, Suites.ResolvedSuite suite) =>
+        ByYear(points, testId, suite.IdsOf);
 
     /// <summary>
     /// How far a unit's average is from the fleet's, in fleet standard deviations (null when the fleet
@@ -102,5 +122,19 @@ public static class TestStatistics
         return Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1));
     }
 
-    private static bool Counts(ResultPoint p) => p.Status is TestStatus.Pass or TestStatus.Fail;
+    /// <summary>Results that take part in averages and history: Pass, Fail and Recorded.</summary>
+    private static bool Counts(ResultPoint p) => p.Status is TestStatus.Pass or TestStatus.Fail or TestStatus.Recorded;
+
+    // Maps each previous id found in the points to the current id that owns it; other ids keep their own.
+    private static Dictionary<string, string> KeyMap(IReadOnlyList<ResultPoint> points, Func<string, IReadOnlyList<string>>? idsOf)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (idsOf is null) return map;
+        foreach (var id in points.Select(p => p.TestId).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var other in idsOf(id))
+                if (!string.Equals(other, id, StringComparison.OrdinalIgnoreCase)) map[other] = id;
+        return map;
+    }
+
+    private static string KeyOf(Dictionary<string, string> map, string id) => map.TryGetValue(id, out var current) ? current : id;
 }

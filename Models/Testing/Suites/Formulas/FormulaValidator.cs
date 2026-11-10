@@ -520,16 +520,34 @@ public static class FormulaValidator
         if (!tests.Contains(v.Name)) tests.Add(v.Name);
     }
 
+    /// <summary>The check context of one formula: the test's inputs with their reading rules, and the unit attributes.</summary>
+    private static ValidationContext ContextFor(FormulaPart part, SuiteTest owner, IReadOnlyList<string> inputIds, IReadOnlyList<string> constantIds,
+        IReadOnlyDictionary<string, bool> byId, IReadOnlyDictionary<string, UnitAttributeInfo> attributes)
+    {
+        var readings = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var input in owner.Inputs) readings[input.Id] = input.ReadingRule;
+        return new ValidationContext(part, owner.Id, inputIds, constantIds, byId) { InputReadings = readings, UnitAttributes = attributes };
+    }
+
     /// <summary>
     /// Checks every numeric test of a resolved suite: decimals (F211), each formula and limit, and circular
     /// references between tests (F209, listed in suite order). Checklist tests have no formulas.
     /// </summary>
-    public static IReadOnlyList<FormulaProblem> ValidateTests(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants)
+    public static IReadOnlyList<FormulaProblem> ValidateTests(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
+        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null)
     {
         var problems = new List<FormulaProblem>();
         var byId = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var t in tests) byId[t.Id] = t.IsChecklist;
         var constantIds = constants.Select(c => c.Id).ToList();
+        var attributes = unitAttributes ?? new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
+
+        // A test's condition (spec §5): only {unit.…} and {const.…} (F216). Checked for every kind of test.
+        foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.When)))
+        {
+            var check = Validate(test.When, ContextFor(FormulaPart.When, test, test.Inputs.Select(i => i.Id).ToList(), constantIds, byId, attributes));
+            foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id, "when", error));
+        }
 
         foreach (var test in tests.Where(t => !t.IsChecklist))
         {
@@ -553,7 +571,7 @@ public static class FormulaValidator
                     return;
                 }
 
-                var check = Validate(text, new ValidationContext(part, owner.Id, inputIds, constantIds, byId));
+                var check = Validate(text, ContextFor(part, owner, inputIds, constantIds, byId, attributes));
                 foreach (var error in check.Errors) problems.Add(new FormulaProblem(owner.Id, name, error));
             }
         }

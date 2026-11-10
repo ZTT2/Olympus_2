@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -24,8 +25,15 @@ public static class SuiteResolver
 
     private static bool SameSection(string? a, string? b) => Norm(a) == Norm(b);
 
-    /// <summary>Resolves for a make and model; matching is trimmed, whitespace-collapsed and case-insensitive.</summary>
-    public static ResolvedSuite Resolve(SuiteDefinition definition, string? make, string? model)
+    /// <summary>
+    /// Resolves for a make and model; matching is trimmed, whitespace-collapsed and case-insensitive. After the override
+    /// layers, each suite test's condition (<c>when</c>) is evaluated over the unit <paramref name="attributes"/> and the
+    /// suite constants (Stage B spec §5): false leaves the test out (<see cref="ResolvedSuite.LeftOutIds"/>); true keeps it;
+    /// a missing value (or null <paramref name="attributes"/>) or any other problem keeps it and adds a line to
+    /// <see cref="ResolvedSuite.Notices"/>. A condition never drops a test on missing data and never throws.
+    /// </summary>
+    public static ResolvedSuite Resolve(SuiteDefinition definition, string? make, string? model,
+        IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null)
     {
         OverrideLayer? makeLayer = null, modelLayer = null;
         if (!string.IsNullOrWhiteSpace(make))
@@ -38,7 +46,67 @@ public static class SuiteResolver
                 modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && Norm(l.Make) == m && Norm(l.Model) == md);
             }
         }
-        return ResolveLayers(definition, makeLayer, modelLayer);
+        return ApplyConditions(ResolveLayers(definition, makeLayer, modelLayer), attributes);
+    }
+
+    private static ResolvedSuite ApplyConditions(ResolvedSuite resolved, IReadOnlyDictionary<string, UnitAttributeValue>? attributes)
+    {
+        if (resolved.Tests.All(t => string.IsNullOrWhiteSpace(t.Test.When))) return resolved;
+
+        var scope = new FormulaScope();
+        foreach (var constant in resolved.Constants) scope.Constants.TryAdd(constant.Id, constant.Value);
+        if (attributes is not null)
+            foreach (var (key, value) in attributes) scope.Unit[key] = value;
+
+        var kept = new List<ResolvedTest>();
+        var leftOut = new List<string>();
+        var notices = new List<string>();
+        foreach (var resolvedTest in resolved.Tests)
+        {
+            var test = resolvedTest.Test;
+            if (string.IsNullOrWhiteSpace(test.When))
+            {
+                kept.Add(resolvedTest);
+                continue;
+            }
+
+            var name = string.IsNullOrWhiteSpace(test.Name) ? test.Id : test.Name;
+            var result = FormulaEvaluator.Evaluate(test.When, scope);
+            if (result.Ok && result.Value is { IsBoolean: true } answer)
+            {
+                if (answer.Boolean) kept.Add(resolvedTest);
+                else leftOut.Add(test.Id);
+                continue;
+            }
+
+            kept.Add(resolvedTest);
+            if (result.Error is { Code: "E310" } missing)
+                notices.Add($"'{name}' was included because this unit has no value for '{MissingLabel(missing.Message)}'.");
+            else
+                notices.Add($"'{name}' was included because its condition could not be evaluated: {result.Error?.Message ?? "it is not a true or false formula"}.");
+        }
+
+        return new ResolvedSuite
+        {
+            Scope = resolved.Scope,
+            Make = resolved.Make,
+            Model = resolved.Model,
+            Equipment = resolved.Equipment,
+            GeneralNotes = resolved.GeneralNotes,
+            Constants = resolved.Constants,
+            Tests = kept,
+            Problems = resolved.Problems,
+            Notices = resolved.Notices.Concat(notices).ToList(),
+            LeftOutIds = resolved.LeftOutIds.Concat(leftOut).ToList()
+        };
+    }
+
+    /// <summary>The field label out of an E310 message (<c>This unit has no value for "Max tube potential"</c>); a bare key becomes its label.</summary>
+    private static string MissingLabel(string message)
+    {
+        var match = Regex.Match(message, "\"(.*)\"");
+        var text = match.Success ? match.Groups[1].Value : message;
+        return UnitAttributeReader.LabelFor(text) ?? text;
     }
 
     /// <summary>Resolves with explicit layers (used by the validator).</summary>

@@ -14,7 +14,7 @@ namespace Olympus_2.Models.Testing.Suites;
 public sealed class SuiteDefinition
 {
     /// <summary>The definition format written by this build (<c>TestSuiteVersions.SchemaVersion</c>).</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     private static readonly JsonSerializerOptions Json = new()
     {

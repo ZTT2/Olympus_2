@@ -99,6 +99,7 @@ public static class TestIssues
         using var transaction = connection.BeginTransaction();
         foreach (var result in session.Results)
         {
+            // Only Fail opens a follow-up: a Recorded result has no judgement, so it never does.
             if (result.Status != TestStatus.Fail) continue;
             var existing = Db.ScalarLong(transaction,
                 "SELECT COUNT(*) FROM TestIssues WHERE SessionID = $s AND TestID = $t",
