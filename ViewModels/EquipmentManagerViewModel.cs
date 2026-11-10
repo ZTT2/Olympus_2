@@ -150,7 +150,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Matches(x.FacilityName, filter) || Matches(x.State, filter);
 
     private static bool UnitMatchesFilter(Units x, string filter) =>
-        Matches(x.Modality, filter) || Matches(x.Make, filter) ||
+        Matches(x.Modality, filter) || Matches(Modalities.Normalize(x.Modality), filter) || Matches(x.Make, filter) ||
         Matches(x.Model, filter) || Matches(x.SerialNumber, filter) ||
         Matches(x.LocalID, filter) || Matches(x.Room, filter);
 
@@ -233,7 +233,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         _rebuilding = true;
         try
         {
-            UnitGroups.ReplaceAll(GroupedRows.Build(shown, UnitLabel, u => u.Modality, order: Modalities.All));
+            UnitGroups.ReplaceAll(GroupedRows.Build(shown, UnitLabel, u => Modalities.Normalize(u.Modality), order: Modalities.All));
             SourceUnit.ExpandAll();
             if (keep is not null) GroupedRows.Select(SourceUnit, UnitGroups, u => u.id == keep);
         }

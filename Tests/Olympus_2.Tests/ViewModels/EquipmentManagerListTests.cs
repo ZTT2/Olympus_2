@@ -171,6 +171,24 @@ public class EquipmentManagerListTests
     }
 
     [AvaloniaFact]
+    public void Units_with_legacy_modality_spellings_are_grouped_and_found_under_the_canonical_name()
+    {
+        using var db = TestDatabase.Create();
+        EquipmentManager.AddSite(NewSite("Delta Clinic", "Alaska", "North Health"));
+        var siteId = EquipmentManager.GetSites().Single(s => s.Name == "Delta Clinic").SiteID;
+        AddUnit(siteId, "PET", "P1", "SN-1");
+        AddUnit(siteId, Modalities.NMPET, "P2", "SN-2");
+        AddUnit(siteId, "Mammography", "MG1", "SN-3");
+        var page = new EquipmentManagerViewModel();
+        page.SelectSite(siteId);
+
+        Assert.Equal(new[] { $"{Modalities.MammoRoom} (1)", $"{Modalities.NMPET} (2)" }, page.UnitGroups.Select(g => g.Label));
+
+        page.UnitFilterString = "Nuclear Medicine";
+        Assert.Equal(new[] { "SN-1", "SN-2" }, GroupedRows.Items(page.UnitGroups).Select(u => u.SerialNumber).Order());
+    }
+
+    [AvaloniaFact]
     public void Selecting_a_site_row_loads_its_units_and_a_group_header_selects_nothing()
     {
         using var db = TestDatabase.Create();

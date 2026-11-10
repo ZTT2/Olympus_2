@@ -312,7 +312,7 @@ public partial class ShieldingViewModel : PageViewModel
         var shown = siteId is null
             ? new List<Units>()
             : UnitList.Where(u => u.SiteID == siteId && (!ShieldedModalitiesOnly || ShieldingOptions.IsShielded(u.Modality))).ToList();
-        UnitGroups.ReplaceAll(GroupedRows.Build(shown, u => u.Make, u => u.Modality, order: Modalities.All));
+        UnitGroups.ReplaceAll(GroupedRows.Build(shown, u => u.Make, u => Modalities.Normalize(u.Modality), order: Modalities.All));
         SourceUnit.ExpandAll();
 
         var visible = siteId is null ? 0
