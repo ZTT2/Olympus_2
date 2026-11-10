@@ -1,8 +1,11 @@
 ﻿using System.Text.Json.Nodes;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Avalonia.Headless.XUnit;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
+using Olympus_2.ViewModels;
+using ShadUI;
 using Olympus_2.Services;
 using Olympus_2.Services.Reporting;
 using Olympus_2.Tests.Infrastructure;
@@ -113,6 +116,20 @@ public sealed class CombinedReportTests : IDisposable
         Assert.Contains("PUBLIC-NOTE", client);
         Assert.DoesNotContain("INTERNAL-NOTE", client);
         Assert.Contains("INTERNAL-NOTE", full);
+    }
+
+    [AvaloniaFact]
+    public async Task The_site_visit_view_models_own_export_leaves_an_internal_block_out()
+    {
+        var version = Publish("Visit with internal", Text("PUBLIC-VISIT-NOTE", "b1"), Text("INTERNAL-VISIT-NOTE", "b2", internalOnly: true));
+        var (site, unit, session) = Session(version, "Test one");
+        var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
+
+        var pdf = await visit.CreateVisitPdfAsync([(unit, session)]);
+
+        var text = string.Join(" ", PdfText.PageTexts(pdf));
+        Assert.Contains("PUBLIC-VISIT-NOTE", text);
+        Assert.DoesNotContain("INTERNAL-VISIT-NOTE", text);
     }
 
     [Fact]

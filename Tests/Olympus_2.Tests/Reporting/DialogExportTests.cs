@@ -55,19 +55,20 @@ public sealed class DialogExportTests : IDisposable
     }
 
     /// <summary>The session the dialog would export: built by the view model from a new session carrying the given template version.</summary>
-    private static (Sites Site, Units Unit, TestSession Session) DialogSession(TestDatabase db, int? templateVersionId)
+    private static (TestSessionEditorViewModel Editor, TestSession Session) DialogSession(TestDatabase db, int? templateVersionId)
     {
         var (site, unit) = db.AddSiteAndUnit();
         var (assignment, resolved) = TestingTestData.Resolve(unit);
         var start = TestingTestData.NewSession(unit, assignment);
         start.TemplateVersionID = templateVersionId;
         var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, start);
-        return (site, unit, editor.BuildSession(TestSession.Draft));
+        return (editor, editor.BuildSession(TestSession.Draft));
     }
 
-    private static async Task<string> ExportTextAsync(Sites site, Units unit, TestSession session)
+    /// <summary>The PDF text the dialog's Export PDF button would save, made by the view model's own producer.</summary>
+    private static async Task<string> ExportTextAsync(TestSessionEditorViewModel editor, TestSession session)
     {
-        var pdf = await TestReportService.GeneratePdfAsync(site, unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
+        var pdf = await editor.CreateExportPdfAsync(session);
         return string.Join(" ", PdfText.PageTexts(pdf));
     }
 
@@ -75,19 +76,19 @@ public sealed class DialogExportTests : IDisposable
     public async Task The_dialog_session_keeps_its_template_version_and_the_export_uses_that_template()
     {
         var versionId = PublishedTemplate();
-        var (site, unit, session) = DialogSession(_db, versionId);
+        var (editor, session) = DialogSession(_db, versionId);
 
         Assert.Equal(versionId, session.TemplateVersionID);
-        Assert.Contains(Marker, await ExportTextAsync(site, unit, session));
+        Assert.Contains(Marker, await ExportTextAsync(editor, session));
     }
 
     [AvaloniaFact]
     public async Task A_block_tagged_internal_is_left_out_of_the_dialog_export()
     {
         var versionId = PublishedTemplate();
-        var (site, unit, session) = DialogSession(_db, versionId);
+        var (editor, session) = DialogSession(_db, versionId);
 
-        var text = await ExportTextAsync(site, unit, session);
+        var text = await ExportTextAsync(editor, session);
 
         Assert.Contains(Marker, text);
         Assert.DoesNotContain(InternalMarker, text);
@@ -97,9 +98,9 @@ public sealed class DialogExportTests : IDisposable
     public async Task A_session_without_a_template_version_exports_the_Standard_template()
     {
         PublishedTemplate();
-        var (site, unit, session) = DialogSession(_db, null);
+        var (editor, session) = DialogSession(_db, null);
 
-        var text = await ExportTextAsync(site, unit, session);
+        var text = await ExportTextAsync(editor, session);
 
         Assert.Null(session.TemplateVersionID);
         Assert.False(string.IsNullOrWhiteSpace(text));

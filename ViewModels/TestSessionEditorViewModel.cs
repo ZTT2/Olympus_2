@@ -894,7 +894,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
-                () => TestReportService.GeneratePdfAsync(Site, Unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None));
+                () => CreateExportPdfAsync(session));
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
         }
         catch (Exception e)
@@ -902,6 +902,10 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             ValidationMessage = $"Could not create the report: {e.Message}";
         }
     }
+
+    /// <summary>The dialog's export PDF: always a client copy, on the session's stamped template version.</summary>
+    internal Task<byte[]> CreateExportPdfAsync(TestSession session) =>
+        TestReportService.GeneratePdfAsync(Site, Unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
 
     [RelayCommand]
     private void Cancel() => RequestClose();

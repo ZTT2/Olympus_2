@@ -147,6 +147,64 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
         Assert.Contains(row.SelectedTemplate, row.TemplateOptions);
     }
 
+    private ReleaseItemRow CtRowStoring(int templateVersionId)
+    {
+        var draft = _releases.CreateDraftRelease("Stored " + templateVersionId, null, null);
+        var suiteVersion = new SuiteManager().GetLatestPublished(new SuiteManager().GetSuiteByModality(Modalities.CT)!.Id)!.Id;
+        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+            new[] { new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = suiteVersion, TemplateVersionID = templateVersionId } });
+        var vm = new ReleasesViewModel();
+        vm.SelectedRelease = vm.Releases.Single(r => r.Release.Id == draft.Id);
+        return CtRow(vm);
+    }
+
+    [AvaloniaFact]
+    public void A_published_stored_version_of_another_modality_is_labelled_not_available_not_retired()
+    {
+        var row = CtRowStoring(Published("MRI only", Modalities.MRI));
+
+        Assert.Contains("MRI only v1", row.SelectedTemplate.Label);
+        Assert.Contains("(not available for this modality)", row.SelectedTemplate.Label);
+        Assert.DoesNotContain("retired", row.SelectedTemplate.Label);
+    }
+
+    [AvaloniaFact]
+    public void A_stored_version_whose_row_is_missing_is_labelled_with_its_id()
+    {
+        var row = CtRowStoring(987654);
+
+        Assert.Equal(987654, row.SelectedTemplate.VersionId);
+        Assert.Equal("Template version 987654 (missing)", row.SelectedTemplate.Label);
+    }
+
+    [AvaloniaFact]
+    public void The_Template_picker_is_disabled_while_the_suite_version_is_None()
+    {
+        var vm = OpenNewDraft();
+        var row = CtRow(vm);
+        row.SelectedOption = row.Options[0];
+        Assert.Null(row.SelectedOption.VersionId);
+        Assert.False(row.IsTemplateEditable);
+
+        row.SelectedOption = row.Options[1];
+
+        Assert.True(row.IsTemplateEditable);
+    }
+
+    [AvaloniaFact]
+    public void Saving_with_no_template_selected_stores_null_instead_of_throwing()
+    {
+        var vm = OpenNewDraft();
+        var releaseId = vm.SelectedRelease!.Release.Id;
+        var row = CtRow(vm);
+        row.SelectedOption = row.Options[1];
+        row.SelectedTemplate = null!;
+
+        vm.SaveDraftCommand.Execute(null);
+
+        Assert.Null(_releases.GetItems(releaseId).Single(i => i.Modality == Modalities.CT).TemplateVersionID);
+    }
+
     [AvaloniaFact]
     public void A_published_release_is_read_only()
     {

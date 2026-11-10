@@ -77,6 +77,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     {
         _unit = unit?.id is null ? null : unit;
         _site = site;
+        InternalCopy = false; // a tick never carries to another unit or site
         HasUnit = _unit is not null;
         Protocol = _unit is null ? null : TestProtocolService.For(_unit.Modality);
         LoadAssignment();

@@ -101,11 +101,42 @@ public sealed class ClientCopyTests
         return draft.Id;
     }
 
+    /// <summary>The PDF text the unit testing view model's own producer makes for View Report and Export PDF, for the user and tick.</summary>
     private static async Task<string> PdfTextFor(ReportFixtureSession fixture, User user, bool ticked)
     {
-        var options = UnitTestingViewModel.RenderOptionsFor(user, ticked);
-        var pdf = await TestReportService.GeneratePdfAsync(fixture.Site, fixture.Unit, fixture.Session, options, CancellationToken.None);
-        return string.Join("\n", PdfText.PageTexts(pdf));
+        var previous = GlobalConfig.currentUser;
+        try
+        {
+            GlobalConfig.currentUser = user;
+            var vm = new UnitTestingViewModel(new DialogManager(), readOnly: false, (_, _, _) => { });
+            vm.InternalCopy = ticked;
+            var pdf = await vm.CreateReportPdfAsync(fixture.Site, fixture.Unit, fixture.Session);
+            return string.Join("\n", PdfText.PageTexts(pdf));
+        }
+        finally { GlobalConfig.currentUser = previous; }
+    }
+
+    [AvaloniaFact]
+    public void Loading_another_unit_clears_the_Internal_Copy_tick()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        var previous = GlobalConfig.currentUser;
+        try
+        {
+            GlobalConfig.currentUser = UserAt(AccessLevels.Physicist);
+            var fixture = ReportFixtureSessions.Create().First();
+            var vm = new UnitTestingViewModel(new DialogManager(), readOnly: false, (_, _, _) => { });
+            vm.Load(fixture.Unit, fixture.Site);
+            vm.InternalCopy = true;
+            Assert.False(vm.CurrentRenderOptions().ClientCopy);
+
+            vm.Load(fixture.Unit, fixture.Site);
+
+            Assert.False(vm.InternalCopy);
+            Assert.True(vm.CurrentRenderOptions().ClientCopy);
+        }
+        finally { GlobalConfig.currentUser = previous; }
     }
 
     [AvaloniaTheory]

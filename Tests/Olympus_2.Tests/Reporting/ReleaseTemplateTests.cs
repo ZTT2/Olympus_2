@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
@@ -148,6 +149,43 @@ public sealed class ReleaseTemplateTests : IDisposable
     }
 
     [Fact]
+    public void Publishing_is_refused_for_a_template_whose_scope_is_another_modality()
+    {
+        var template = _templates.CreateTemplate("MRI only " + ++_counter, "MRI", null);
+        var draftVersion = _templates.CreateDraft(template.Id, null);
+        _templates.SaveDraft(draftVersion.Id, new ReportLayout());
+        Assert.True(_templates.Publish(draftVersion.Id, "Setup").Published);
+        var draft = Draft(Item("CT", NewCtVersion(), draftVersion.Id));
+
+        var result = _releases.PublishRelease(draft.Id);
+
+        Assert.False(result.Published);
+        var problem = Assert.Single(result.Problems);
+        Assert.Contains("MRI", problem);
+        Assert.Contains("CT", problem);
+        Assert.Contains("test report template", problem);
+    }
+
+    [Fact]
+    public void Publishing_allows_a_template_of_scope_Any_and_records_its_name_and_version_in_the_audit()
+    {
+        var template = _templates.CreateTemplate("Annual", "Any", null);
+        var first = _templates.CreateDraft(template.Id, null);
+        _templates.SaveDraft(first.Id, new ReportLayout());
+        Assert.True(_templates.Publish(first.Id, "Setup").Published);
+        var second = _templates.CreateDraft(template.Id, first.Id);
+        _templates.SaveDraft(second.Id, new ReportLayout());
+        Assert.True(_templates.Publish(second.Id, "Setup").Published);
+        var draft = Draft(Item("CT", NewCtVersion(), second.Id));
+
+        Assert.True(_releases.PublishRelease(draft.Id).Published);
+
+        var entry = AuditTrail.For("Release", draft.Id.ToString()).Single(e => e.Action == "Published");
+        Assert.Contains("CT uses test report template Annual v2", entry.NewValue);
+        Assert.DoesNotContain("report layout", entry.NewValue);
+    }
+
+    [Fact]
     public void Publishing_is_refused_for_a_retired_or_missing_template_version()
     {
         var retired = NewPublishedTemplate("kvp", "Tube");
@@ -274,6 +312,27 @@ public sealed class ReleaseTemplateTests : IDisposable
         TestManager.SaveSession(stored);
 
         Assert.Equal(77, TestManager.GetSession(session.Id!.Value)!.TemplateVersionID);
+    }
+
+    [Fact]
+    public void A_signed_session_keeps_its_template_version_when_an_amendment_is_saved()
+    {
+        var session = TestSessionFactory.NewFromSuite(1, "CT", "Annual survey", new DateTime(2027, 9, 1), "Physicist", Assignment(77));
+        session.Status = TestSession.Complete;
+        session.Results[0].Status = TestStatus.Pass;
+        TestManager.SaveSession(session);
+        TestManager.Sign(session.Id!.Value, "Dr Test", "DABR");
+
+        var signed = TestManager.GetSession(session.Id.Value)!;
+        Assert.True(signed.IsSigned);
+        signed.AmendmentReason = "Typo";
+        signed.Notes = "Amended";
+        TestManager.SaveSession(signed);
+
+        var amended = TestManager.GetSession(session.Id.Value)!;
+        Assert.Equal(77, amended.TemplateVersionID);
+        Assert.Equal(2, amended.Version);
+        Assert.True(amended.IsSigned);
     }
 
     [Fact]

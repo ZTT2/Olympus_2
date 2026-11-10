@@ -63,12 +63,11 @@ public partial class UnitTestingViewModel
         if (session is null) return;
         try
         {
-            var options = CurrentRenderOptions();
             var site = _site;
             var unit = _unit;
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(site, unit, session), ExportService.PdfFile,
-                () => TestReportService.GeneratePdfAsync(site, unit, session, options, CancellationToken.None));
+                () => CreateReportPdfAsync(site, unit, session));
             if (saved is not null) _notify("Testing", $"Report saved to {saved}", true);
         }
         catch (Exception e)
@@ -77,14 +76,20 @@ public partial class UnitTestingViewModel
         }
     }
 
+    /// <summary>The PDF of a test session for View Report and Export PDF: a client copy unless a physicist has ticked Internal Copy.</summary>
+    internal Task<byte[]> CreateReportPdfAsync(Sites site, Units unit, TestSession session) =>
+        TestReportService.GeneratePdfAsync(site, unit, session, CurrentRenderOptions(), CancellationToken.None);
+
     private async Task<(string Title, string FileName, byte[] Pdf)?> CreateReport()
     {
         if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return null;
+        var site = _site;
+        var unit = _unit;
         try
         {
             var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
-            var pdf = await TestReportService.GeneratePdfAsync(_site, _unit, session, CurrentRenderOptions(), CancellationToken.None);
-            return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(_site, _unit, session), pdf);
+            var pdf = await CreateReportPdfAsync(site, unit, session);
+            return ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(site, unit, session), pdf);
         }
         catch (Exception e)
         {

@@ -27,6 +27,7 @@ public sealed class StandardRefreshTests : IDisposable
     public void Dispose()
     {
         GlobalConfig.currentUser = null;
+        SuiteSeeder.ResetState();
         _db.Dispose();
     }
 
@@ -118,6 +119,38 @@ public sealed class StandardRefreshTests : IDisposable
         }
         Assert.Equal(CurrentHash(), Text(_db, "SELECT ContentHash FROM ReportTemplateVersions WHERE ID = " + StandardV1Id()));
         Assert.Equal(1, CorrectedCount());
+    }
+
+    [Fact]
+    public void The_suite_seed_on_an_already_seeded_database_corrects_the_row()
+    {
+        // The path a 2.0.13 database takes at start: the suite seed is complete, so only the template step runs.
+        var id = StandardV1Id();
+        SetStandardV1(FixtureLayout(), Hash2013);
+        Assert.NotNull(AppSettings.Get(AppSettings.SuiteSeedCompleted));
+
+        var result = SuiteSeeder.Run();
+
+        Assert.Equal(SeedOutcome.AlreadySeeded, result.Outcome);
+        Assert.Equal(CurrentHash(), Text(_db, "SELECT ContentHash FROM ReportTemplateVersions WHERE ID = " + id));
+        Assert.Equal(1, CorrectedCount());
+    }
+
+    [Fact]
+    public void An_unreadable_embedded_layout_leaves_the_row_as_it_was()
+    {
+        SetStandardV1(FixtureLayout(), Hash2013);
+        var before = RowSnapshot();
+        ReportTemplateManager.StandardJsonForTests = () => "not json {";
+        try
+        {
+            Refresh();
+            SuiteSeeder.Run();
+        }
+        finally { ReportTemplateManager.StandardJsonForTests = null; }
+
+        Assert.Equal(before, RowSnapshot());
+        Assert.Equal(0, CorrectedCount());
     }
 
     [Theory]

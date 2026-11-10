@@ -34,7 +34,7 @@
                 </StackPanel>
                 <Grid Grid.Row="1" ColumnDefinitions="180,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
                     <TextBlock Grid.Column="1" Classes="GroupLabel" Text="SUITE VERSION PER MODALITY" />
-                    <TextBlock Grid.Column="2" Classes="GroupLabel" Text="Template" />
+                    <TextBlock Grid.Column="2" Classes="GroupLabel" Text="TEMPLATE" />
                 </Grid>
                 <ScrollViewer Grid.Row="2">
                     <ItemsControl ItemsSource="{Binding Items}">
@@ -45,7 +45,7 @@
                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}"
                                               SelectedItem="{Binding SelectedOption}" />
                                     <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding TemplateOptions}"
-                                              SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding IsEditable}" />
+                                              SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding IsTemplateEditable}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

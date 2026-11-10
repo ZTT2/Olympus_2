@@ -334,11 +334,25 @@ public sealed class ReleaseManager
         Db.Execute(transaction, "UPDATE Releases SET State = 'Published', PublishedDate = $d, PublishedBy = $by WHERE ID = $id",
             ("$d", now), ("$by", AuditTrail.CurrentUserName), ("$id", releaseId));
         var name = Db.Query(transaction, "SELECT Name FROM Releases WHERE ID = $id", r => r.GetString(0), ("$id", releaseId)).First();
-        var templates = items.Where(i => i.TemplateVersionID is not null).Select(i => $"{i.Modality} report layout is template version {Id(i.TemplateVersionID!.Value)}").ToList();
+        var templates = items.Where(i => i.TemplateVersionID is not null).Select(i => $"{i.Modality} uses test report template {TemplateLabel(i.TemplateVersionID!.Value)}").ToList();
         AuditTrail.Record(transaction, "Release", Id(releaseId), "Published", null, null,
             $"{name}: {items.Count} suite versions" + (templates.Count == 0 ? string.Empty : "; " + string.Join("; ", templates)));
         transaction.Commit();
         return new ReleasePublishResult(true, Array.Empty<string>());
+    }
+
+    /// <summary>The test report template's name and version number for the audit text, e.g. "Annual v2"; the row id if it can't be read. Never throws.</summary>
+    private static string TemplateLabel(int templateVersionId)
+    {
+        try
+        {
+            var templates = new ReportTemplateManager();
+            if (templates.GetVersion(templateVersionId) is { } version && templates.GetTemplate(version.TemplateId) is { } template)
+                return version.VersionNumber is { } number ? $"{template.Name} v{number.ToString(CultureInfo.InvariantCulture)}" : template.Name;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { }
+
+        return $"version {Id(templateVersionId)}";
     }
 
     /// <summary>
@@ -371,7 +385,15 @@ public sealed class ReleaseManager
                 return problems;
             }
 
-            var scope = templates.GetTemplate(templateVersion.TemplateId)?.Scope ?? "Any";
+            var template = templates.GetTemplate(templateVersion.TemplateId);
+            var scope = template?.Scope ?? "Any";
+            if (!string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Modalities.Normalize(scope), Modalities.Normalize(modality), StringComparison.Ordinal))
+            {
+                problems.Add($"The test report template '{template?.Name}' is for {scope} units only, so it can't be used for {modality}.");
+                return problems;
+            }
+
             var resolved = SuiteResolver.Resolve(version.ParseDefinition(), null, null);
             var suiteName = version.VersionNumber is { } number ? $"{modality} suite version {number.ToString(CultureInfo.InvariantCulture)}" : $"the {modality} suite version";
             foreach (var problem in TemplateValidator.Validate(read.Layout, scope, resolved, new TemplateChecks(SuiteReferencesAreErrors: true, SuiteName: suiteName)))
