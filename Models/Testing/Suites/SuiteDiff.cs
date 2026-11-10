@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Olympus_2.Models.Testing.Suites.Formulas;
+
+namespace Olympus_2.Models.Testing.Suites;
+
+/// <summary>One changed field, by path (e.g. "limits.max"); values as text, null when absent.</summary>
+public sealed record FieldChange(string Path, string? Old, string? New);
+
+/// <summary>A suite test present in both versions with changes.</summary>
+public sealed record TestChange(string Id, string Name, IReadOnlyList<FieldChange> FieldChanges);
+
+/// <summary>A suite test added or removed.</summary>
+public sealed record TestRef(string Id, string Name, string Section);
+
+/// <summary>A change to an override layer; <paramref name="Kind"/> is added, removed or changed.</summary>
+public sealed record OverrideChange(string Make, string? Model, string Kind, IReadOnlyList<FieldChange> Changes);
+
+/// <summary>The differences between two suite definitions.</summary>
+public sealed record SuiteDiffResult(
+    IReadOnlyList<FieldChange> HeaderChanges,
+    IReadOnlyList<TestRef> Added,
+    IReadOnlyList<TestRef> Removed,
+    IReadOnlyList<TestChange> Changed,
+    IReadOnlyList<OverrideChange> OverrideChanges,
+    int FormattingOnlyCount)
+{
+    /// <summary>The summary categories, in the order they are listed: formula, limits, inputs, references, other.</summary>
+    public static readonly IReadOnlyList<string> Categories = new[] { "formula", "limits", "inputs", "references", "other" };
+
+    /// <summary>True when nothing differs (formatting-only differences do not count).</summary>
+    public bool IsEmpty =>
+        HeaderChanges.Count == 0 && Added.Count == 0 && Removed.Count == 0 && Changed.Count == 0 && OverrideChanges.Count == 0;
+
+    /// <summary>
+    /// The summary category of a changed field path: <c>formula</c>; <c>limits.*</c> is <c>limits</c>; <c>inputs...</c>
+    /// is <c>inputs</c>; <c>reference</c> and <c>dependsOn</c> are <c>references</c>; everything else is <c>other</c>.
+    /// </summary>
+    public static string CategoryOf(string path)
+    {
+        if (path == "formula") return "formula";
+        if (path.StartsWith("limits", StringComparison.Ordinal)) return "limits";
+        if (path.StartsWith("inputs", StringComparison.Ordinal)) return "inputs";
+        if (path == "reference" || path == "dependsOn") return "references";
+        return "other";
+    }
+
+    /// <summary>
+    /// A one-line plain-English summary such as "2 added, 1 removed, 3 changed (formula 1, limits 2, references 1);
+    /// overrides: Siemens changed". A changed test counts once in each category it has. A header change adds
+    /// "header changed". An empty diff gives "No changes".
+    /// </summary>
+    public string Summary()
+    {
+        if (IsEmpty) return "No changes";
+        var parts = new List<string>();
+        var tests = new List<string>();
+        if (Added.Count > 0) tests.Add($"{Added.Count} added");
+        if (Removed.Count > 0) tests.Add($"{Removed.Count} removed");
+        if (Changed.Count > 0)
+        {
+            var text = $"{Changed.Count} changed";
+            var cats = Categories
+                .Select(c => (c, n: Changed.Count(t => t.FieldChanges.Any(f => CategoryOf(f.Path) == c))))
+                .Where(x => x.n > 0).Select(x => $"{x.c} {x.n}").ToList();
+            if (cats.Count > 0) text += $" ({string.Join(", ", cats)})";
+            tests.Add(text);
+        }
+
+        if (tests.Count > 0) parts.Add(string.Join(", ", tests));
+        if (HeaderChanges.Count > 0) parts.Add("header changed");
+        if (OverrideChanges.Count > 0)
+            parts.Add("overrides: " + string.Join(", ", OverrideChanges.Select(o =>
+                $"{(string.IsNullOrWhiteSpace(o.Model) ? o.Make : o.Make + " " + o.Model)} {o.Kind}")));
+        return string.Join("; ", parts);
+    }
+}
+
+/// <summary>Compares two suite definitions.</summary>
+public static class SuiteDiff
+{
+    /// <summary>What changed from <paramref name="a"/> (older) to <paramref name="b"/> (newer); works for any two definitions.</summary>
+    public static SuiteDiffResult Compare(SuiteDefinition a, SuiteDefinition b)
+    {
+        var formatting = 0;
+        var header = new List<FieldChange>();
+        CompareLists("equipment", a.Equipment, b.Equipment, header);
+        CompareLists("generalNotes", a.GeneralNotes, b.GeneralNotes, header);
+        CompareConstants(a, b, header);
+
+        var aTests = Distinct(a.Tests);
+        var bTests = Distinct(b.Tests);
+        var added = bTests.Values.Where(t => !aTests.ContainsKey(t.Id)).Select(t => new TestRef(t.Id, t.Name, t.Section)).ToList();
+        var removed = aTests.Values.Where(t => !bTests.ContainsKey(t.Id)).Select(t => new TestRef(t.Id, t.Name, t.Section)).ToList();
+
+        var common = aTests.Keys.Where(bTests.ContainsKey).ToList();
+        var moved = MovedIds(bTests.Keys.ToList(), common);
+        var aGraph = SuiteDependencyGraph.Build(a.Tests);
+        var bGraph = SuiteDependencyGraph.Build(b.Tests);
+        var aPos = aTests.Keys.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i + 1);
+        var bPos = bTests.Keys.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i + 1);
+
+        var changed = new List<TestChange>();
+        foreach (var id in common)
+        {
+            var changes = new List<FieldChange>();
+            CompareTest(aTests[id], bTests[id], "", changes, ref formatting);
+            if (moved.Contains(id)) changes.Add(new FieldChange("position", Num(aPos[id]), Num(bPos[id])));
+            var da = ListText(aGraph.DependsOn(id));
+            var db = ListText(bGraph.DependsOn(id));
+            if (da != db) changes.Add(new FieldChange("dependsOn", da, db));
+            if (changes.Count > 0) changed.Add(new TestChange(id, bTests[id].Name, changes));
+        }
+
+        return new SuiteDiffResult(header, added, removed, changed, CompareOverrides(a, b, ref formatting), formatting);
+    }
+
+    private static Dictionary<string, SuiteTest> Distinct(IEnumerable<SuiteTest> tests)
+    {
+        var map = new Dictionary<string, SuiteTest>(StringComparer.Ordinal);
+        foreach (var t in tests) map.TryAdd(t.Id, t);
+        return map;
+    }
+
+    /// <summary>The common ids that are not on the longest run that keeps its relative order (the moved ones).</summary>
+    private static HashSet<string> MovedIds(List<string> bOrder, List<string> common)
+    {
+        var bIndex = bOrder.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i);
+        var seq = common.Select(c => bIndex[c]).ToList();
+        var n = seq.Count;
+        var len = new int[n];
+        var prev = new int[n];
+        for (var i = 0; i < n; i++)
+        {
+            len[i] = 1;
+            prev[i] = -1;
+            for (var j = 0; j < i; j++)
+                if (seq[j] < seq[i] && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prev[i] = j; }
+        }
+
+        var best = -1;
+        for (var i = 0; i < n; i++) if (best < 0 || len[i] > len[best]) best = i;
+        var keep = new HashSet<int>();
+        for (var i = best; i >= 0; i = prev[i]) keep.Add(i);
+        var moved = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < n; i++) if (!keep.Contains(i)) moved.Add(common[i]);
+        return moved;
+    }
+
+    private static string Num(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+    private static string ListText(IEnumerable<string> items) => "[" + string.Join(", ", items) + "]";
+    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private static void CompareLists(string path, List<string> a, List<string> b, List<FieldChange> into)
+    {
+        if (a.SequenceEqual(b, StringComparer.Ordinal)) return;
+        into.Add(new FieldChange(path, ListText(a), ListText(b)));
+    }
+
+    private static void CompareConstants(SuiteDefinition a, SuiteDefinition b, List<FieldChange> into)
+    {
+        var ac = a.Constants.GroupBy(c => c.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var bc = b.Constants.GroupBy(c => c.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var (id, c) in bc.Where(x => !ac.ContainsKey(x.Key)))
+            into.Add(new FieldChange($"constants[{id}]", null, Num(c.Value)));
+        foreach (var (id, c) in ac.Where(x => !bc.ContainsKey(x.Key)))
+            into.Add(new FieldChange($"constants[{id}]", Num(c.Value), null));
+        foreach (var (id, x) in ac.Where(x => bc.ContainsKey(x.Key)))
+        {
+            var y = bc[id];
+            Plain($"constants[{id}].value", Num(x.Value), Num(y.Value), into);
+            Plain($"constants[{id}].unit", Blank(x.Unit), Blank(y.Unit), into);
+            Plain($"constants[{id}].label", Blank(x.Label), Blank(y.Label), into);
+        }
+    }
+
+    private static void Plain(string path, string? o, string? n, List<FieldChange> into)
+    {
+        if (!string.Equals(o, n, StringComparison.Ordinal)) into.Add(new FieldChange(path, o, n));
+    }
+
+    /// <summary>Compares formula text on token streams; a whitespace-only difference counts as formatting only.</summary>
+    private static void Formula(string path, string? o, string? n, List<FieldChange> into, ref int formatting)
+    {
+        o = Blank(o);
+        n = Blank(n);
+        if (string.Equals(o, n, StringComparison.Ordinal)) return;
+        if (o is not null && n is not null)
+        {
+            var lo = FormulaLexer.Tokenize(o);
+            var ln = FormulaLexer.Tokenize(n);
+            if (lo.Errors.Count == 0 && ln.Errors.Count == 0 && TokenKey(lo) == TokenKey(ln))
+            {
+                formatting++;
+                return;
+            }
+        }
+
+        into.Add(new FieldChange(path, o, n));
+    }
+
+    private static string TokenKey(LexResult r) =>
+        string.Join("\u001f", r.Tokens.Where(t => t.Kind != TokenKind.End).Select(t =>
+            t.Kind == TokenKind.Number ? "N" + t.Number.ToString("R", CultureInfo.InvariantCulture) : (int)t.Kind + ":" + t.Text));
+
+    private static void CompareTest(SuiteTest a, SuiteTest b, string prefix, List<FieldChange> into, ref int formatting)
+    {
+        Plain(prefix + "name", a.Name, b.Name, into);
+        Plain(prefix + "section", a.Section, b.Section, into);
+        Plain(prefix + "kind", a.Kind, b.Kind, into);
+        Plain(prefix + "reference", Blank(a.Reference), Blank(b.Reference), into);
+        Plain(prefix + "criteria", Blank(a.Criteria), Blank(b.Criteria), into);
+        Plain(prefix + "resultUnit", Blank(a.ResultUnit), Blank(b.ResultUnit), into);
+        Plain(prefix + "decimals", Num(a.Decimals), Num(b.Decimals), into);
+        Formula(prefix + "formula", a.Formula, b.Formula, into, ref formatting);
+        Formula(prefix + "limits.min", a.Limits?.Min, b.Limits?.Min, into, ref formatting);
+        Formula(prefix + "limits.max", a.Limits?.Max, b.Limits?.Max, into, ref formatting);
+        Formula(prefix + "limits.pass", a.Limits?.Pass, b.Limits?.Pass, into, ref formatting);
+        CompareInputs(a, b, prefix, into);
+        var wa = a.Walkthrough ?? new TestWalkthrough();
+        var wb = b.Walkthrough ?? new TestWalkthrough();
+        Plain(prefix + "walkthrough.purpose", Blank(wa.Purpose), Blank(wb.Purpose), into);
+        CompareLists(prefix + "walkthrough.equipment", wa.Equipment, wb.Equipment, into);
+        CompareLists(prefix + "walkthrough.steps", wa.Steps, wb.Steps, into);
+        CompareLists(prefix + "walkthrough.notes", wa.Notes, wb.Notes, into);
+        CompareLists(prefix + "manufacturerNotes",
+            wa.ManufacturerNotes.Select(NoteText).ToList(), wb.ManufacturerNotes.Select(NoteText).ToList(), into);
+        var sa = a.Sample;
+        var sb = b.Sample;
+        Plain(prefix + "sample.spread", sa is null ? null : Num(sa.Spread), sb is null ? null : Num(sb.Spread), into);
+        Plain(prefix + "sample.bias", sa is null ? null : Num(sa.Bias), sb is null ? null : Num(sb.Bias), into);
+        Plain(prefix + "sample.absolute", sa?.Absolute.ToString(), sb?.Absolute.ToString(), into);
+        Plain(prefix + "sample.scale", sa is null ? null : Num(sa.Scale), sb is null ? null : Num(sb.Scale), into);
+        Plain(prefix + "sample.style", Blank(sa?.Style), Blank(sb?.Style), into);
+    }
+
+    private static string NoteText(ManufacturerNote n) =>
+        (string.IsNullOrWhiteSpace(n.Model) ? n.Make : n.Make + " " + n.Model) + ": " + n.Note;
+
+    private static void CompareInputs(SuiteTest a, SuiteTest b, string prefix, List<FieldChange> into)
+    {
+        var ai = a.Inputs.GroupBy(i => i.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var bi = b.Inputs.GroupBy(i => i.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var (id, i) in bi.Where(x => !ai.ContainsKey(x.Key)))
+            into.Add(new FieldChange($"{prefix}inputs[{id}]", null, i.Label));
+        foreach (var (id, i) in ai.Where(x => !bi.ContainsKey(x.Key)))
+            into.Add(new FieldChange($"{prefix}inputs[{id}]", i.Label, null));
+        foreach (var (id, x) in ai.Where(x => bi.ContainsKey(x.Key)))
+        {
+            var y = bi[id];
+            Plain($"{prefix}inputs[{id}].label", x.Label, y.Label, into);
+            Plain($"{prefix}inputs[{id}].unit", Blank(x.Unit), Blank(y.Unit), into);
+            Plain($"{prefix}inputs[{id}].nominal", x.Nominal is { } nx ? Num(nx) : null, y.Nominal is { } ny ? Num(ny) : null, into);
+        }
+
+        var oa = a.Inputs.Select(i => i.Id).Distinct(StringComparer.Ordinal).Where(bi.ContainsKey).ToList();
+        var ob = b.Inputs.Select(i => i.Id).Distinct(StringComparer.Ordinal).Where(ai.ContainsKey).ToList();
+        if (!oa.SequenceEqual(ob, StringComparer.Ordinal)) into.Add(new FieldChange(prefix + "inputs.order", ListText(oa), ListText(ob)));
+    }
+
+    private static List<OverrideChange> CompareOverrides(SuiteDefinition a, SuiteDefinition b, ref int formatting)
+    {
+        static string Key(OverrideLayer l) => l.Make.Trim().ToLowerInvariant() + "\u001f" + (l.Model ?? "").Trim().ToLowerInvariant();
+        var al = a.Overrides.GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
+        var bl = b.Overrides.GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
+        var result = new List<OverrideChange>();
+        foreach (var (_, l) in bl.Where(x => !al.ContainsKey(x.Key)))
+            result.Add(new OverrideChange(l.Make, l.Model, "added", Array.Empty<FieldChange>()));
+        foreach (var (_, l) in al.Where(x => !bl.ContainsKey(x.Key)))
+            result.Add(new OverrideChange(l.Make, l.Model, "removed", Array.Empty<FieldChange>()));
+        foreach (var (k, x) in al.Where(x => bl.ContainsKey(x.Key)))
+        {
+            var y = bl[k];
+            var changes = new List<FieldChange>();
+            Plain("note", Blank(x.Note), Blank(y.Note), changes);
+            CompareOps(x, y, changes, ref formatting);
+            if (changes.Count > 0) result.Add(new OverrideChange(y.Make, y.Model, "changed", changes));
+        }
+
+        return result.OrderBy(o => o.Make, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Model ?? "", StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static void CompareOps(OverrideLayer a, OverrideLayer b, List<FieldChange> into, ref int formatting)
+    {
+        static string? Target(OverrideOp o) => o.Id ?? o.Test?.Id;
+        var ao = a.Ops.Where(o => Target(o) is not null).GroupBy(Target).ToDictionary(g => g.Key!, g => g.First(), StringComparer.Ordinal);
+        var bo = b.Ops.Where(o => Target(o) is not null).GroupBy(Target).ToDictionary(g => g.Key!, g => g.First(), StringComparer.Ordinal);
+        foreach (var (id, o) in bo.Where(x => !ao.ContainsKey(x.Key))) into.Add(new FieldChange($"ops[{id}]", null, o.Op));
+        foreach (var (id, o) in ao.Where(x => !bo.ContainsKey(x.Key))) into.Add(new FieldChange($"ops[{id}]", o.Op, null));
+        foreach (var (id, x) in ao.Where(x => bo.ContainsKey(x.Key)))
+        {
+            var y = bo[id];
+            var p = $"ops[{id}].";
+            Plain(p + "op", x.Op, y.Op, into);
+            Plain(p + "after", Blank(x.After), Blank(y.After), into);
+            var fa = Flatten(x.Set);
+            var fb = Flatten(y.Set);
+            foreach (var k in fa.Keys.Union(fb.Keys).OrderBy(k => k, StringComparer.Ordinal))
+            {
+                fa.TryGetValue(k, out var va);
+                fb.TryGetValue(k, out var vb);
+                if (k.StartsWith("limits.", StringComparison.Ordinal) || k == "formula") Formula(p + "set." + k, va, vb, into, ref formatting);
+                else Plain(p + "set." + k, va, vb, into);
+            }
+
+            if (x.Test is not null || y.Test is not null)
+            {
+                if (x.Test is null) into.Add(new FieldChange(p + "test", null, y.Test!.Name));
+                else if (y.Test is null) into.Add(new FieldChange(p + "test", x.Test.Name, null));
+                else CompareTest(x.Test, y.Test, p + "test.", into, ref formatting);
+            }
+        }
+    }
+
+    private static Dictionary<string, string?> Flatten(JsonObject? node)
+    {
+        var map = new Dictionary<string, string?>(StringComparer.Ordinal);
+
+        void Walk(string path, JsonNode? n)
+        {
+            if (n is JsonObject o)
+                foreach (var kv in o) Walk(path.Length == 0 ? kv.Key : path + "." + kv.Key, kv.Value);
+            else
+                map[path] = n is JsonValue v && v.TryGetValue<string>(out var s) ? s : n?.ToJsonString();
+        }
+
+        if (node is not null) Walk("", node);
+        return map;
+    }
+}

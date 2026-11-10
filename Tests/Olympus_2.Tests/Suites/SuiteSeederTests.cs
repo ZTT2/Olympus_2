@@ -113,7 +113,7 @@ public class SuiteSeederTests
             Assert.Equal($"Imported from {TestProtocolService.FileNames[modality]} (protocol version {protocol.Version})", version.Source);
             Assert.Equal(version.Source, version.ChangeNote);
             Assert.Equal(SuiteDefinition.CurrentSchemaVersion, version.SchemaVersion);
-            Assert.Equal(SuiteDefinition.Hash(version.Definition), version.ContentHash);
+            Assert.Equal(SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(version.Definition)), version.ContentHash);
             var definition = version.ParseDefinition();
             Assert.Equal(protocol.Tests.Select(t => t.Id), definition.Tests.Select(t => t.Id));
             tests += definition.Tests.Count;
