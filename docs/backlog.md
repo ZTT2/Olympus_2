@@ -62,7 +62,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-001 · DICOM Viewer: series import is slow
 - Kind: CHG
-- Status: planned
+- Status: in-progress
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer › opening / importing a series
@@ -73,7 +73,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance: The test folder `Olympus2/TestImages` (2,324 files, 1.3 GB) fully loads in under 500 ms with every pixel decoded.
 - Size: large
 - Depends:
-- Notes: DECIDED: every pixel decoded inside the 500 ms, no lazy loading; a C# wrapper around Rust code is allowed if C# cannot reach it. Found: all files are uncompressed (Explicit VR Little Endian). PLAN: batch B4 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+- Notes: DECIDED: every pixel decoded inside the 500 ms, no lazy loading; a C# wrapper around Rust code is allowed if C# cannot reach it. Found: all files are uncompressed (Explicit VR Little Endian). PLAN: batch B4 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`. MEASURED 2026-11-09 after 4db409e (Release build, files in the system cache, viewer import with every pixel decoded): 290 to 640 ms on repeat imports (typically about 400), 530 to 670 ms for the first import after the app starts (one-time compilation), was about 1,100 ms for scan and decode alone. First read from the SATA drive the folder is on: at least 2.4 s, set by the drive. Not yet reliably under 500 ms. ASK: go further (own header reader in place of fo-dicom for the scan, in C# or Rust), or accept?
 
 ### ADD-001 · DICOM Viewer: right-click context menu and mouse-button mapping
 - Kind: ADD
