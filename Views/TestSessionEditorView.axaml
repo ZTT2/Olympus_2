@@ -424,7 +424,7 @@
                 <TabItem Header="Images">
                     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Height="{DynamicResource EditorTabBodyHeight}" Margin="0,8,0,0">
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
-                                   IsVisible="{Binding CanEdit}">
+                                   IsVisible="{Binding CanLinkImages}">
                             <Button Classes="Outline" ToolTip.Tip="Save anonymised phantom images and link them to this test">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="ImagePlus" />
@@ -477,7 +477,7 @@
                                                         </StackPanel>
                                                     </Button>
                                                     <Button Grid.Column="2" Classes="Ghost"
-                                                            IsVisible="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).CanEdit}"
+                                                            IsVisible="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).CanLinkImages}"
                                                             Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).UnlinkCommand}"
                                                             CommandParameter="{Binding}">
                                                         <StackPanel Classes="ButtonContent">

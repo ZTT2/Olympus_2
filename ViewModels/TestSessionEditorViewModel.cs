@@ -371,6 +371,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>True when the Complete (or Save Amendment) button is shown.</summary>
     public bool ShowComplete => ShowSessionActions && CanEdit;
 
+    /// <summary>True when image series can be linked to or unlinked from a test: editable, and not a trial run (nothing is saved there, so there is nothing to link to).</summary>
+    public bool CanLinkImages => CanEdit && !IsTrial;
+
     public string Title => IsTrial ? "Trial run: nothing is saved"
         : IsReadOnly ? "Test Results"
         : IsRetest ? (IsNew ? "Retest of Failed Items" : "Edit Retest")

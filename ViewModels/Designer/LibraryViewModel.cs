@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -151,7 +152,11 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public void Refresh()
     {
-        Flush();
+        if (!Flush())
+        {
+            WarnUnsaved();
+            return;   // reloading would replace the editor and lose the edit that could not be saved
+        }
         var keep = Selected?.Id;
         var loaded = new List<LibraryEntry>();
         if (Attempt(() => loaded = TestLibrary.List(), "The test library could not be read.") is { } error)
@@ -182,6 +187,8 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
             (text.Length == 0 ||
              e.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
              e.Test.Id.Contains(text, StringComparison.OrdinalIgnoreCase))).ToList();
+        // An entry with an edit that could not be saved stays in the list, whatever the filter says, so the edit is not lost.
+        if (_dirty && _editingEntry is { } unsaved && !shown.Contains(unsaved) && _all.Contains(unsaved)) shown.Add(unsaved);
 
         _rebuilding = true;
         try
@@ -202,7 +209,13 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     private void SelectionChanged(LibraryEntry? value)
     {
         if (ReferenceEquals(_editingEntry, value) && (value == null || Editor != null)) return;
-        Flush();
+        if (!Flush())
+        {
+            // The edit could not be saved: stay on its entry so it is not lost, and tell the user.
+            WarnUnsaved();
+            if (_editingEntry is { } staying && Entries.Contains(staying) && !ReferenceEquals(Selected, staying)) Selected = staying;
+            return;
+        }
         ClearConfirmation();
         _editingEntry = value;
         RenameText = value?.Name ?? string.Empty;
@@ -247,10 +260,14 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         return true;
     }
 
+    /// <summary>Tells the user, in a notice that outlives the page, that a library edit could not be saved (<see cref="Notice"/> says why).</summary>
+    private void WarnUnsaved() => UserNotices.Warn("Test Library", string.IsNullOrWhiteSpace(Notice) ? "A library edit could not be saved." : Notice);
+
     /// <summary>Saves a pending edit and lets go of the timer; the page calls it when the user leaves the page.</summary>
     public void Dispose()
     {
-        Flush();
+        // The page is being left, so a toast on this page can no longer be seen: raise the notice for the main window.
+        if (!Flush()) WarnUnsaved();
         if (_timer != null) _timer.Tick -= OnTimerTick;
         GC.SuppressFinalize(this);
     }

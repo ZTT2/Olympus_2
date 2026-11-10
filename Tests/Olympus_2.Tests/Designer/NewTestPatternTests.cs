@@ -66,6 +66,27 @@ public class NewTestPatternTests
     }
 
     [AvaloniaFact]
+    public void A_second_input_cannot_reuse_the_id_of_the_first()
+    {
+        var vm = NewDialog();
+        vm.Name = "Output linearity";
+        vm.SelectedPattern = TestPattern.Linearity;
+        vm.InputId = "output";
+        vm.SecondInputId = "Output";
+        Assert.False(vm.CanCreate);
+        Assert.Contains("differ", vm.ValidationMessage);
+        vm.SecondInputId = "setting";
+        Assert.True(vm.CanCreate);
+
+        // Half-value always writes its first input as "thickness".
+        vm.SelectedPattern = TestPattern.InterpolatedHalfValue;
+        vm.SecondInputId = "thickness";
+        Assert.False(vm.CanCreate);
+        vm.SecondInputId = "reading";
+        Assert.True(vm.CanCreate);
+    }
+
+    [AvaloniaFact]
     public void The_second_input_starts_with_the_names_the_model_uses()
     {
         var vm = NewDialog();

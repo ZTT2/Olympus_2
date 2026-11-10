@@ -202,6 +202,46 @@ public sealed class LibraryTabTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_library_edit_that_cannot_be_saved_is_kept_and_the_user_is_told()
+    {
+        var vm = new LibraryViewModel();
+        var first = vm.SaveToLibrary(CoefficientTest("aa", "Alpha"), null)!;
+        var second = vm.SaveToLibrary(CoefficientTest("bb", "Bravo"), null)!;
+        vm.Selected = vm.Entries.First(e => e.Id == first.Id);
+        vm.Editor!.Formula = "{x.average}";
+
+        var notices = new List<string>();
+        void Capture(string title, string message) => notices.Add(title + ": " + message);
+        Olympus_2.Services.UserNotices.Raised += Capture;
+        try
+        {
+            // The save is now refused: only an administrator may write to the library.
+            GlobalConfig.currentUser = UserManager.GetUser(UserManager.AddUser(new User { Username = "phys", FirstName = "Pat", AccessLevel = AccessLevels.Physicist }, "phys-pass"));
+            vm.Selected = vm.Entries.First(e => e.Id == second.Id);
+
+            Assert.Equal(first.Id, vm.Selected!.Id);                 // stayed on the entry with the unsaved edit
+            Assert.Equal("{x.average}", vm.Editor!.Test.Formula);    // the edit is still in the editor
+            Assert.Single(notices);
+            Assert.StartsWith("Test Library:", notices[0]);
+
+            vm.FilterText = "zzz-matches-nothing";                   // a filter does not hide the entry either
+            Assert.Contains(vm.Entries, e => e.Id == first.Id);
+            vm.RefreshCommand.Execute(null);                         // nor does a reload drop the edit
+            Assert.Equal("{x.average}", vm.Editor!.Test.Formula);
+
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+            vm.FilterText = string.Empty;
+            vm.Selected = vm.Entries.First(e => e.Id == second.Id);  // once saving works the edit is saved and the move happens
+            Assert.Equal("{x.average}", TestLibrary.Get(first.Id)!.Test.Formula);
+            Assert.Equal(second.Id, vm.Selected!.Id);
+        }
+        finally
+        {
+            Olympus_2.Services.UserNotices.Raised -= Capture;
+        }
+    }
+
+    [AvaloniaFact]
     public void Rename_and_delete_update_the_entries_and_delete_asks_first()
     {
         var vm = new LibraryViewModel();
