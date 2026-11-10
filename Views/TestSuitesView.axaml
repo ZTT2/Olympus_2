@@ -44,6 +44,9 @@
             <TabItem Header="Releases">
                 <designer:ReleasesPane DataContext="{Binding Releases}" />
             </TabItem>
+            <TabItem Header="Test Library">
+                <designer:LibraryPane DataContext="{Binding Library}" />
+            </TabItem>
         </TabControl>
         <shadUi:DialogHost x:Name="DialogLayer" Manager="{Binding Dialog}" />
     </Grid>

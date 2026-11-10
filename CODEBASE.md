@@ -245,6 +245,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `DoseReports`, `DoseReportUnits` | `DoseReports` | SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes · (ReportID, UnitID) | Patient dosimetry, filed by site. |
 | `TestSuites`, `TestSuiteVersions` | `SuiteManager` (`Models/Testing/Suites/`) | suites: ID, Modality (unique), Name, Description, CreatedDate/By; versions: suite, number, state (draft/published/retired), definition JSON, hash, change note, publish and retire stamps | One suite per modality; one draft per suite (partial unique index); a published version is immutable (§8.19, D31). Created by the suite seed upgrade. |
 | `Releases`, `ReleaseItems`, `UserReleasePins` | `ReleaseManager` | releases: ID, Name (unique), State, Notes, ReportTemplate, created/published/retired stamps; items: (ReleaseID, Modality) to SuiteVersionID; pins: UserID (primary key), ReleaseID, PinnedDate, PinnedBy | A release bundles one published suite version per modality; a user pin overrides the practice default release (D33). |
+| `TestLibrary` | `TestLibrary` (`Models/Testing/Suites/`) | ID, Name, Modality (null fits any modality), Definition (one suite test as JSON), ModifiedDate/By | Practice-wide single suite tests, kept apart from any suite. Copies made into a suite are independent. Not audited. Sync group B (editable records). |
 | `TestResults` | `TestManager` | ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData (JSON), SortOrder | Index on SessionID. Keeps the name, unit and limits used at the time. |
 
 ```mermaid
@@ -797,6 +798,14 @@ Pitfalls:
 * The live preview builds a throwaway `TestSessionEditorViewModel`. Dispose it and call `CrashHandler.UnregisterDraftSaver` for it, or the preview is written to disk as a real test draft.
 * Save on leave (architecture.md D59): no navigation veto. Saves happen in `TestSuitesViewModel.Dispose` (HomeViewModel calls it), on suite or version switch, and in `FlushOpenDraft()` from the `desktopLifetime.Exit` handler in `App.axaml.cs`, before the exit backup. `FlushOpenDraft` is static, so it must not depend on the page being open.
 * Ctrl+Z and Ctrl+Y are handled on the tunnel route, so a formula box's own text undo does not take them first.
+
+Designer extras (step B4):
+
+* **Test patterns** (`Models/Testing/Suites/TestPatterns.cs`): `TestPattern` enum; `TestPatternInfo` gives the names and descriptions in Suggest From Pattern order; `TestPatterns.Create(pattern, PatternOptions)` returns a `SuiteTest`. The dialog is `NewTestPatternViewModel`.
+* **Test library** (`Models/Testing/Suites/TestLibrary.cs`): static class `TestLibrary` and `LibraryEntry`; table `TestLibrary` is created additively with the suite tables. It is a root table in sync group B (`Olympus.Sync.Contracts/SyncSchema.cs`, editable records). Save To Library copies a test in; Add To Suite… copies it into the draft with a new unique id. The tab is `LibraryViewModel`.
+* **Trial mode**: `SessionMode.Trial`. `TestSessionEditorViewModel` exposes `Mode`, `IsTrial`, hides session actions when trial, and sets the title "Trial run: nothing is saved". Save, persist and export paths return early when `IsTrial`, and the crash draft saver is not registered. `TryDraftViewModel` picks the unit; `SuiteDraftViewModel.BuildTrialDialog` opens the testing dialog. Any new save or export path in the testing dialog must check `IsTrial`.
+* **Layer scope comparison**: `ScopeViewModel` drives the layer scope; `TestComparisonViewModel.Compare` sets up the layer test beside its base test, shown in `Views/Designer/TestComparisonPane`. The outline's origin tint comes from `OutlineViewModel.SetOrigins`.
+* **Add To Release**: at the end of `PublishSuiteViewModel`. The dialog stays open after publish; Close uses `CancelCommand`, and its result is Success = `HasPublished`.
 
 ## 9. Shielding design
 

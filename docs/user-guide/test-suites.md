@@ -34,6 +34,7 @@ Choose a suite on the left. Its versions list shows each version as Draft, Publi
    - **Warnings** must each be acknowledged before publishing.
    - Enter a **Change note**. The dialog lists the changes since the last published version.
    - A published version can no longer be changed. Publishing gives it the next version number.
+   - After publishing, the dialog stays open. Click **Add To Release…** to add the new version to a release, or **Close** to finish.
 5. **Retire.** Select a published version and click **Retire**, then confirm. The version stays
    readable for test sessions already on it, is never offered for new releases, and cannot be
    un-retired. It is refused while a published release includes it.
@@ -110,6 +111,55 @@ sure. A saved draft is not live: tests use a suite only after it is published (*
 | Ctrl+Y | Redo |
 | Ctrl+Space | Complete a word in a formula box |
 | Alt+Up, Alt+Down | Move the selected test up or down |
+
+## Editing in a make or model layer
+
+A layer changes the tests for one make, or one make and model. Open it from the Scope sub-tab and
+the test designer shows the layer: the tests the layer adds or changes are tinted in the **Outline**.
+
+- The **layer test** is shown side by side with the **base test** it changes, so you can see
+  exactly what differs.
+- **Add Test Here** adds a new test in this layer only.
+- **Override This Test** makes a copy of the base test that you can change for this layer only.
+  The base test is not changed.
+- **Remove In This Scope** hides the base test for this layer only.
+- **Revert To Base** removes this layer's change to the test, so the base test applies again.
+
+## Suggest From Pattern
+
+Click **Suggest From Pattern** in the test designer to start a new test from one of eight
+patterns. Name the test, give its main input, unit, target and limits, and Olympus writes the
+formula and limits. You can then change them as for any test.
+
+- **Percent Error Vs Target**: the percent error of a reading against its target, within minus and
+  plus a percent.
+- **Coefficient Of Variation**: the variation of several readings as a percent, with a maximum.
+- **Deviation Vs Target**: the difference from the target, within numeric limits in the result unit.
+- **Within ± % Of Target**: the difference from the target, within a percent of the target on each side.
+- **Linearity**: the linearity of an output against a setting, from several readings.
+- **Interpolated Half-Value**: the half-value layer, interpolated from the thickness and the reading.
+- **Checklist**: a checklist test with three placeholder items to rename.
+- **Informational**: the average is recorded with no limits; its result is Recorded.
+
+## Test Library
+
+The **Test Library** is a practice-wide collection of single tests, kept apart from any suite. It
+is the **Test Library** tab of the Test Suites page.
+
+- **Save To Library** saves a copy of a test from your draft into the library.
+- **Add To Suite…** copies a library test into the draft you have open, with its own id.
+- Copies are independent. Changing a copy does not change the library entry or the copies in other
+  suites, and deleting a library entry does not remove copies already in suites.
+- Changes to the library are not recorded in the audit trail.
+
+## Try This Draft On Unit…
+
+Use this to run a draft on a real unit before you publish it. With a draft open, click
+**Try This Draft On Unit…**, choose the unit, and the testing dialog opens on the draft as a
+**Trial run**. Its title reads "Trial run: nothing is saved".
+
+A trial run writes nothing. No test session is saved and nothing is exported. Close the dialog
+when you are done and the draft is as it was.
 
 ## Releases tab
 
