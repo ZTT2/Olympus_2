@@ -144,7 +144,9 @@ performed** and propagates exactly like E307.
 A **differential test** runs every formula in the guide's examples and every seeded formula through
 both engines over seeded random readings (single- and multi-reading) and requires equal values
 (1e-9) and equal problem/no-problem outcomes. Listed exceptions: `linearity` and `percenterror`
-with a list target (new), cross-test Not performed propagation (suite rule wins). Only when it is
+with a list target (new), cross-test Not performed propagation (suite rule wins), and a sum or product
+up to bare `n` whose body reads `{x.i}` of an input with a different reading count than `n` (E312 here;
+the old engine took `n` from the first input read in the body). Only when it is
 green are the editor engine's lexer, parser, evaluator, validator, functions, nodes, values, scope,
 schema and `ReferencePath` deleted and its unit tests ported to the suite engine (same cases, new
 entry points). The fuzz test (never throws, never loops) is extended to the new grammar.

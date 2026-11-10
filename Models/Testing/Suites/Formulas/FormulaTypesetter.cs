@@ -335,6 +335,8 @@ public static class FormulaTypesetter
                     return new MathRadical(Build(args[0]), null);
                 case "root" when args.Count == 2:
                     return new MathRadical(Build(args[1]), Build(args[0]));
+                case "frac" when args.Count == 2:
+                    return new MathFraction(Build(UnwrapRound(args[0])), Build(UnwrapRound(args[1])));
                 case "abs" when args.Count == 1:
                     return new MathBracket("|", "|", Build(args[0]));
                 case "floor" when args.Count == 1:

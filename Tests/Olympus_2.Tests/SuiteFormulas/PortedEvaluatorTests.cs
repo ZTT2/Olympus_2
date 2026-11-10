@@ -2,8 +2,8 @@
 //
 // Not ported: FormulaFunctionsTests.Empty_list_is_a_problem_naming_the_function: the suite engine has no list entry point
 //   (FormulaFunctions.Invoke is gone); an empty input in a formula gives E301 before any function is called.
-// Not ported: FormulaFunctionsTests.Six_legacy_methods_match_TestEvaluator: compares against the old engine's TestEvaluator,
-//   which the last wave deletes; the old/suite equivalence is covered by FormulaDifferentialTests.cs.
+// Ported: FormulaFunctionsTests.Six_legacy_methods_match_TestEvaluator: still compares the helpers with Models/Testing/TestEvaluator,
+//   which still exists; the helpers are reached through InputSlot with a list of readings (see the end of this file).
 // Partly ported: FormulaFunctionsTests.Library_lists_every_function_with_a_description: the suite table has no signature,
 //   no description lookup by object and no TryGet; the names and the descriptions (FormulaGuide.DescriptionFor) are checked.
 // Partly ported: FormulaFunctionsTests.Linfit_returns_a_list_of_three: a list cannot be read directly in a formula, so the
@@ -14,12 +14,14 @@
 // Changed expectations (documented differences, not bugs):
 //   * Unit_attribute_text_compares_with_string: "ge" equals "GE" (text comparison ignores case, Stage B spec §5).
 //   * N_inside_a_big_operator_is_the_count_of_the_first_input: n is the reading count of the test's first multi-reading
-//     input (x, 3 readings), so sum_(i=1)^(n) {y.i} is 60, not 100.
+//     input (x, 3 readings); a sum to n over {y.i} (4 readings) is E312 (Stage B spec §2.5).
 //   * Linearity: opposite readings with max + min = 0 are E302 (Stage A spec: no longer 0).
 //   * N_outside_a_big_operator_keeps_the_symbol_problem: a bare n outside a big operator is F101 (variables need braces),
 //     reported by the parser, not E300.
 //   * Bare pi and the other Greek words are E300 on evaluation ("has no value here - use {const.pi}"), not F103.
 //   * Wrong argument counts and unknown functions are E300 and F103 in the suite engine, with the same wording as the table.
+using System.Globalization;
+using LegacyTesting = Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using static Olympus_2.Tests.SuiteFormulas.FormulaTestHelpers;
 
@@ -491,7 +493,7 @@ public class PortedEvaluatorTests
         Assert.Equal("E304", ErrorCode("interpolate({xs}, {ys}, 0)", one));
 
         var s = WithInput(Inputs("x", null, 1, 2), "t", null, 10, 0);
-        Assert.Contains("non-zero target", Failure("linearity({x}, {t})", s).Message);
+        Assert.Contains("target above zero", Failure("linearity({x}, {t})", s).Message);
         // Changed (Stage A spec): max + min = 0 is E302 instead of 0.
         var opposite = WithInput(Inputs("x", null, 1, -1), "t", null, 1, 1);
         Assert.Equal("E302", ErrorCode("linearity({x}, {t})", opposite));
@@ -571,10 +573,10 @@ public class PortedEvaluatorTests
     [Fact]
     public void N_inside_a_big_operator_is_the_count_of_the_first_input()
     {
-        // Changed: n is the reading count of the first multi-reading input (x, 3 readings), so the y sum runs 1 to 3.
+        // Changed: n is the reading count of the first multi-reading input (x, 3 readings); y has 4, so a sum over {y.i} is E312.
         var s = WithInput(Inputs("x", null, 1, 2, 3), "y", null, 10, 20, 30, 40);
         Near(6, "sum_(i=1)^(n) {x.i}", s);
-        Near(60, "sum_(i=1)^(n) {y.i}", s);
+        Assert.Equal("E312", ErrorCode("sum_(i=1)^(n) {y.i}", s));
         Near(6, "product_(i=1)^(n) {x.i}", s);
     }
 
@@ -712,5 +714,62 @@ public class PortedEvaluatorTests
         var scope = new FormulaScope();
         WithInput(scope, "x", null, double.PositiveInfinity, 1.0);
         Assert.Equal("E305", ErrorCode("{x.sum}", scope));
+    }
+
+    // ------------------------------------------------------------------ legacy comparison
+
+    private static LegacyTesting.TestEvaluation Legacy(string method, double[] readings, double[] targets, int decimals)
+    {
+        var test = new LegacyTesting.TestDefinition { Id = "t", Method = method, Decimals = decimals };
+        var values = new Dictionary<string, string?>();
+        for (var k = 0; k < readings.Length; k++)
+        {
+            var id = "i" + k.ToString(CultureInfo.InvariantCulture);
+            test.Inputs.Add(new LegacyTesting.TestInput { Id = id, Label = id, Nominal = targets[k] });
+            values[id] = readings[k].ToString("R", CultureInfo.InvariantCulture);
+        }
+
+        return LegacyTesting.TestEvaluator.Evaluate(test, values);
+    }
+
+    [Fact]
+    public void Six_legacy_methods_match_TestEvaluator()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        try
+        {
+            var rng = new Random(20261107);
+            for (var round = 0; round < 200; round++)
+            {
+                var count = rng.Next(2, 7);
+                var targets = Enumerable.Range(0, count).Select(_ => 40 + rng.NextDouble() * 20).ToArray();
+                var readings = targets.Select(t => t * (0.9 + rng.NextDouble() * 0.2)).ToArray();
+                var scope = new FormulaScope();
+                WithInput(scope, "x", null, readings.Select(r => (double?)r).ToArray());
+                WithInput(scope, "t", null, targets.Select(t => (double?)t).ToArray());
+
+                void Check(string method, string formula)
+                {
+                    var legacy = Legacy(method, readings, targets, 6);
+                    Assert.NotNull(legacy.Value);
+                    Assert.Equal(legacy.Value!.Value, Num(formula, scope), 9);
+                }
+
+                Check(LegacyTesting.TestMethods.PercentError, "percenterror({x}, {t})");
+                Check(LegacyTesting.TestMethods.Deviation, "deviation({x}, {t})");
+                Check(LegacyTesting.TestMethods.Cov, "cov({x})");
+                Check(LegacyTesting.TestMethods.Linearity, "linearity({x}, {t})");
+                Check(LegacyTesting.TestMethods.Value, "avg({x})");
+                // the sixth method, a single reading with a number target
+                var single = Legacy(LegacyTesting.TestMethods.PercentError, readings[..1], targets[..1], 6);
+                var one = WithInput(new FormulaScope(), "x", targets[0], readings[0]);
+                Assert.Equal(single.Value!.Value, Num("percenterror({x}, {x.target})", one), 9);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 }

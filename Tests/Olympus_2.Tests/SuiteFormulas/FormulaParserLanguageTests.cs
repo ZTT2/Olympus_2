@@ -46,7 +46,7 @@ public class FormulaParserLanguageTests
     {
         var error = ParseError("2e");
         Assert.Equal("F101", error.Code);
-        Assert.Contains("variables need braces: {e}", error.Message);
+        Assert.Contains("variables need braces: {const.e}", error.Message);
         Assert.Equal(1, error.Start);
     }
 

@@ -245,6 +245,21 @@ public class FormulaEditorModelTests
         Assert.Equal("{test.output.result}",
             FormulaEditorModel.ApplyFix("{test.outpt.result}", new FormulaError("F206", "x", 0, 19, "output")));
 
+        // An unknown input keeps its property: {kvp8.target} fixes to {kvp80.target}.
+        const string withProperty = "0.1 times {kvp8.target}";
+        var unknownInput = Assert.Single(FormulaValidator.Validate(withProperty, Context()).Errors);
+        Assert.Equal("{kvp80.target}", FormulaEditorModel.FixFor(withProperty, unknownInput));
+        Assert.Equal("0.1 times {kvp80.target}", FormulaEditorModel.ApplyFix(withProperty, unknownInput));
+
+        // F103 on a bare constant name offers {const.x}; a symbol that is no constant offers nothing.
+        var pi = Assert.Single(FormulaValidator.Validate("pi times 2", Context()).Errors);
+        Assert.Equal("F103", pi.Code);
+        Assert.Equal("{const.pi} times 2", FormulaEditorModel.ApplyFix("pi times 2", pi));
+        var mu = Assert.Single(FormulaValidator.Validate("mu times 2", Context()).Errors);
+        Assert.Equal("F103", mu.Code);
+        Assert.Null(mu.Suggestion);
+        Assert.Null(FormulaEditorModel.ApplyFix("mu times 2", mu));
+
         Assert.Null(FormulaEditorModel.ApplyFix(source, new FormulaError("F101", "No suggestion", 0, 6)));
         Assert.Null(FormulaEditorModel.ApplyFix(source, new FormulaError("F201", "Out of range", 8, 10, "x")));
     }

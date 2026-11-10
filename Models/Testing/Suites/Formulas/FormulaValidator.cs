@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.Models.Testing.Suites.Formulas;
@@ -169,7 +170,17 @@ public static class FormulaValidator
     {
         var state = new State(context);
         var errors = state.Errors;
-        var kind = Check(root, state);
+        Kind kind;
+        try
+        {
+            kind = Check(root, state);
+        }
+        catch (InsufficientExecutionStackException)
+        {
+            errors.Add(new FormulaError("F101", "The formula is too complex to check", root.Start, root.Length));
+            return new FormulaCheck(errors, state.Inputs, state.Tests);
+        }
+
         if (context.Part is FormulaPart.Pass or FormulaPart.When)
         {
             if (kind is Kind.Number or Kind.List or Kind.Text)
@@ -199,21 +210,77 @@ public static class FormulaValidator
         return e;
     }
 
+    /// <summary>A left-leaning chain (<c>1+1+1…</c>) is walked in a loop, so its length can't overflow the stack.</summary>
+    private static Kind CheckBinaryChain(BinaryExpr chain, State s)
+    {
+        var spine = new Stack<BinaryExpr>();
+        Expr leftmost = chain;
+        while (leftmost is BinaryExpr node)
+        {
+            spine.Push(node);
+            leftmost = node.Left;
+        }
+
+        var left = Check(leftmost, s);
+        while (spine.Count > 0)
+        {
+            var b = spine.Pop();
+            left = CheckBinary(b, left, Check(b.Right, s), s.Errors);
+        }
+
+        return left;
+    }
+
+    private static Kind CheckBinary(BinaryExpr b, Kind left, Kind right, List<FormulaError> errors)
+    {
+        if (b.Op is "and" or "or")
+        {
+            Expect(left, Kind.Boolean, b.Left, $"{b.Op} needs true/false values", errors);
+            Expect(right, Kind.Boolean, b.Right, $"{b.Op} needs true/false values", errors);
+            return Kind.Boolean;
+        }
+
+        if (b.Op is "=" or "!=" && (left == Kind.Text || right == Kind.Text))
+        {
+            var message = $"Text can only be compared (\"{b.Op}\") with a text unit attribute";
+            var before = errors.Count;
+            Expect(left, Kind.Text, b.Left, message, errors);
+            Expect(right, Kind.Text, b.Right, message, errors);
+            if (errors.Count == before && (Unwrap(b.Left) is StringExpr) == (Unwrap(b.Right) is StringExpr))
+                errors.Add(new FormulaError("F212", message, b.Start, b.Length));
+            return errors.Count == before ? Kind.Boolean : Kind.Unknown;
+        }
+
+        var needs = $"\"{b.Op}\" needs numbers";
+        var countBefore = errors.Count;
+        Expect(left, Kind.Number, b.Left, needs, errors);
+        Expect(right, Kind.Number, b.Right, needs, errors);
+        if (errors.Count > countBefore) return Kind.Unknown;
+        return b.Op is "+" or "-" or "*" or "/" or "^" ? Kind.Number : Kind.Boolean;
+    }
+
     private static Kind Check(Expr e, State s)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         var errors = s.Errors;
         switch (e)
         {
             case NumberExpr:
             case BoundIndexExpr:
-            case ReadingCountExpr:
                 return Kind.Number;
+            case ReadingCountExpr count:
+                return CheckReadingCount(count, s);
             case GroupExpr g:
                 return Check(g.Inner, s);
             case StringExpr:
                 return Kind.Text;
             case SymbolExpr sym:
-                errors.Add(new FormulaError("F103", $"\"{sym.Name}\" has no value here — use {{const.{sym.Name}}}", sym.Start, sym.Length, $"{{const.{sym.Name}}}"));
+            {
+                var known = sym.Name is "pi" or "e" || s.Context.ConstantIds.Contains(sym.Name, StringComparer.Ordinal);
+                errors.Add(known
+                    ? new FormulaError("F103", $"\"{sym.Name}\" has no value here — use {{const.{sym.Name}}}", sym.Start, sym.Length, $"{{const.{sym.Name}}}")
+                    : new FormulaError("F103", $"\"{sym.Name}\" has no value here — it is only a symbol for typesetting", sym.Start, sym.Length));
+            }
                 return Kind.Unknown;
             case VariableExpr v:
                 return CheckVariable(v, s);
@@ -230,34 +297,7 @@ public static class FormulaValidator
                 return Kind.Number;
             }
             case BinaryExpr b:
-            {
-                var left = Check(b.Left, s);
-                var right = Check(b.Right, s);
-                if (b.Op is "and" or "or")
-                {
-                    Expect(left, Kind.Boolean, b.Left, $"{b.Op} needs true/false values", errors);
-                    Expect(right, Kind.Boolean, b.Right, $"{b.Op} needs true/false values", errors);
-                    return Kind.Boolean;
-                }
-
-                if (b.Op is "=" or "!=" && (left == Kind.Text || right == Kind.Text))
-                {
-                    var message = $"Text can only be compared (\"{b.Op}\") with a text unit attribute";
-                    var before = errors.Count;
-                    Expect(left, Kind.Text, b.Left, message, errors);
-                    Expect(right, Kind.Text, b.Right, message, errors);
-                    if (errors.Count == before && (Unwrap(b.Left) is StringExpr) == (Unwrap(b.Right) is StringExpr))
-                        errors.Add(new FormulaError("F212", message, b.Start, b.Length));
-                    return errors.Count == before ? Kind.Boolean : Kind.Unknown;
-                }
-
-                var needs = $"\"{b.Op}\" needs numbers";
-                var countBefore = errors.Count;
-                Expect(left, Kind.Number, b.Left, needs, errors);
-                Expect(right, Kind.Number, b.Right, needs, errors);
-                if (errors.Count > countBefore) return Kind.Unknown;
-                return b.Op is "+" or "-" or "*" or "/" or "^" ? Kind.Number : Kind.Boolean;
-            }
+                return CheckBinaryChain(b, s);
             case CallExpr c:
                 return CheckCall(c, s, subscripted: false);
             case BigOperatorExpr op:
@@ -301,6 +341,17 @@ public static class FormulaValidator
             default:
                 return Kind.Unknown;
         }
+    }
+
+    /// <summary>Bare <c>n</c>: a number, but only where the test has an input with several readings (F213) and never in a condition (F216).</summary>
+    private static Kind CheckReadingCount(ReadingCountExpr n, State s)
+    {
+        var ctx = s.Context;
+        if (ctx.Part == FormulaPart.When)
+            s.Errors.Add(FormulaError.ConditionVariableNotAllowed(n.Start, n.Length));
+        else if (!ctx.InputIds.Any(id => ctx.ReadingsRule(id) != "1"))
+            s.Errors.Add(new FormulaError("F213", "\"n\" needs an input with several readings, and this test has none", n.Start, n.Length));
+        return Kind.Number;
     }
 
     private static string BigName(BigOperatorExpr op) => op.Kind == BigOperatorKind.Sum ? "sum" : "product";
@@ -413,7 +464,12 @@ public static class FormulaValidator
 
         if (property.Length > 0 && property.All(char.IsAsciiDigit))
         {
-            if (rule != "n")
+            if (rule == "n")
+            {
+                if (!int.TryParse(property, out var readingNumber) || readingNumber < 1)
+                    errors.Add(new FormulaError("F213", $"{{{v.Raw}}}: readings are counted from 1", v.Start, v.Length));
+            }
+            else
             {
                 var count = rule == "1" ? 1 : int.TryParse(rule, out var parsed) ? parsed : 1;
                 if (!int.TryParse(property, out var number) || number < 1 || number > count)

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Olympus_2.Models.Testing.Suites.Formulas;
 
-/// <summary>The functions of the Stage A formula language and their argument counts (spec §4.2).</summary>
+/// <summary>The functions of the formula language and their argument counts (spec §4.2).</summary>
 public static class FormulaFunctions
 {
     /// <summary>Name → (minimum, maximum) argument count; a maximum of <see cref="int.MaxValue"/> means any number.</summary>

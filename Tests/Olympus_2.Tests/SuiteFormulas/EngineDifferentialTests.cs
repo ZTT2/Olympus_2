@@ -12,18 +12,19 @@ namespace Olympus_2.Tests.SuiteFormulas;
 
 /// <summary>
 /// The proof before deletion (Stage B spec §2.5): every formula in the formula-language guide's examples and every
-/// seeded formula is evaluated by the old engine (<c>Models/Testing/Formulas</c>) and by the suite engine
+/// seeded formula was evaluated by the old engine (since deleted) and is evaluated by the suite engine
 /// (<c>Models/Testing/Suites/Formulas</c>) over seeded random readings and targets (all positive), and the two must
 /// give equal values (1e-9) and equal problem / no-problem outcomes.
 /// <para>
-/// Listed exceptions (spec §2.5), none of which the harness can reach: (1) <c>linearity</c> and <c>percenterror</c> with
-/// a list target are new in the suite engine, the old engine has only a number target; (2) cross-test Not performed
-/// propagation: the suite rule wins, and the harness only ever gives other tests a result, never Not performed.
+/// Listed exceptions (spec §2.5): (1) <c>linearity</c> and <c>percenterror</c> with a list target are new in the suite
+/// engine (the harness does not reach them: a list target in the guide's examples, <c>linearity({output}, {mas})</c> in
+/// multi mode, was already handled by the old engine, so that comparison is a real one); (2) cross-test Not performed
+/// propagation: the suite rule wins, and the harness only ever gives other tests a result, never Not performed;
+/// (3) a sum or product up to bare <c>n</c> that reads <c>{x.i}</c> of an input with another reading count is E312.
 /// </para>
 /// <para>
-/// Avoiding the <c>n</c> divergence by construction: the engines may disagree on bare <c>n</c> in sum / product when a
-/// test has several multi-reading inputs of different lengths. The harness therefore gives its scopes the inputs in the
-/// order the formula first uses them, and every multi-reading input the same number of readings.
+/// Avoiding the <c>n</c> divergence by construction: the harness gives its scopes the inputs in the order the formula
+/// first uses them, and every multi-reading input the same number of readings.
 /// </para>
 /// <para>
 /// Seeded formulas run with single-reading inputs only: they come from the Stage A mapper, where a bare <c>{x}</c> is the
@@ -31,9 +32,11 @@ namespace Olympus_2.Tests.SuiteFormulas;
 /// The guide's examples run with both single-reading and multi-reading inputs.
 /// </para>
 /// <para>
-/// The old engine's outputs come from the JSON fixture <c>Fixtures/formula-differential.json</c>, not from a live run: only
-/// <see cref="OldEngineOutput"/> reads it, and the cases are plain data (<see cref="CaseData"/>). The fixture writer region
-/// at the end of the class is the only code that runs the old engine.
+/// The old engine's outputs come from the frozen JSON fixture <c>Fixtures/formula-differential.json</c>, not from a live
+/// run: only <see cref="OldEngineOutput"/> reads it, and the cases are plain data (<see cref="CaseData"/>). The old engine
+/// no longer exists. The fixture's writer made two translations that are not recorded in the fixture: the outputs of
+/// <c>mean(</c> were produced via <c>avg(</c> (the old engine's name), and the outputs of a top-level
+/// <c>worst(a, b, …)</c> were produced term by term; ten seeded formulas depend on them.
 /// </para>
 /// </summary>
 public class EngineDifferentialTests
@@ -45,10 +48,8 @@ public class EngineDifferentialTests
     private const string Multi = "multi";
     private const string FixtureFileName = "formula-differential.json";
 
-    /// <summary>PENDING LIST: formulas that are expected to disagree for now, each with the reason. A formula on the list is
-    /// skipped. The suite engine gets the rest of the language in the next two waves; the lead empties this list
-    /// (make it <c>new()</c>) when the engine is complete, and then every formula must agree.
-    /// </summary>
+    /// <summary>PENDING LIST: formulas that are expected to disagree, each with the reason. A formula on the list is skipped.
+    /// It is empty: every formula must agree.</summary>
     private static readonly Dictionary<string, string> Pending = new(StringComparer.Ordinal);
 
     private static readonly Regex Variable = new(@"\{([^{}]+)\}", RegexOptions.CultureInvariant);

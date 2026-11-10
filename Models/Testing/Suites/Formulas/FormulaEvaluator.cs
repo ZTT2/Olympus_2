@@ -141,7 +141,7 @@ public static class FormulaEvaluator
         // ------------------------------------------------------------------ variables
 
         private static EvalAbort SymbolHasNoValue(SymbolExpr symbol) =>
-            Fail("E300", $"\"{symbol.Name}\" has no value here — use {{const.{symbol.Name}}}", symbol, $"{{const.{symbol.Name}}}");
+            Fail("E300", $"\"{symbol.Name}\" has no value here — use {{const.{symbol.Name}}}", symbol, symbol.Name is "pi" or "e" ? $"{{const.{symbol.Name}}}" : null);
 
         private FormulaValue Variable(VariableExpr v)
         {
@@ -466,6 +466,7 @@ public static class FormulaEvaluator
             var name = isSum ? "sum" : "product";
             var first = BigOperatorLimit(big.Lower, "start", name);
             var last = BigOperatorLimit(big.Upper, "end", name);
+            CheckReadingCountsAgree(big);
             var accumulated = isSum ? 0.0 : 1.0;
             if (last < first) return FormulaValue.Of(accumulated);
 
@@ -484,6 +485,37 @@ public static class FormulaEvaluator
 
             _bindings = outer;
             return FormulaValue.Of(accumulated);
+        }
+
+        /// <summary>
+        /// For a sum or product up to bare <c>n</c> whose body reads <c>{x.i}</c> of an input with a different number of
+        /// readings than <c>n</c>: E312, naming both inputs (a shorter-counted input would otherwise be summed in part).
+        /// </summary>
+        private void CheckReadingCountsAgree(BigOperatorExpr big)
+        {
+            if (Unwrapped(big.Upper) is not ReadingCountExpr) return;
+            var source = FirstMultiReadingInput();
+            if (source is null) return;
+            VariableExpr? mismatch = null;
+            InputSlot? other = null;
+            FormulaWalker.Walk(big.Body, node =>
+            {
+                if (mismatch is not null || node is not VariableExpr { Kind: VariableKind.Input } v || v.Property != big.IndexName) return;
+                if (_scope.Inputs.TryGetValue(v.Name, out var slot) && slot.Readings.Count != source.Readings.Count)
+                {
+                    mismatch = v;
+                    other = slot;
+                }
+            });
+            if (mismatch is not null && other is not null)
+                throw new EvalAbort(FormulaError.ReadingCountsDiffer(source.Label, source.Readings.Count, other.Label, other.Readings.Count, mismatch.Start, mismatch.Length));
+        }
+
+        private InputSlot? FirstMultiReadingInput()
+        {
+            foreach (var slot in _scope.Inputs.Values)
+                if (slot.IsMultiReading) return slot;
+            return null;
         }
 
         private int BigOperatorLimit(Expr limit, string which, string name)

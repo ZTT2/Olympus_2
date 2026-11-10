@@ -30,9 +30,16 @@ public class FormulaFuzzTests
         return text.ToString();
     }
 
-    private static FormulaScope RichScope()
+    private static FormulaScope RichScope(UnitAttributeKind make = UnitAttributeKind.Text)
     {
         var scope = Scope(("a", 4, 5), ("b", 9, 8));
+        scope.Inputs["x"] = new InputSlot("x", "X", new double?[] { 3, 5, 8 }, 6, "n");
+        scope.Unit["make"] = new UnitAttributeValue("Make", make switch
+        {
+            UnitAttributeKind.Number => FormulaValue.Of(150.0),
+            UnitAttributeKind.Boolean => FormulaValue.Of(true),
+            _ => FormulaValue.Of("GE"),
+        });
         scope.Constants["k"] = 2;
         scope.Result = 1;
         scope.Tests["t1"] = new TestOutcome("T1", OutcomeState.Value, 7);
@@ -43,34 +50,44 @@ public class FormulaFuzzTests
     [Fact(Timeout = 120000)]
     public void Random_text_never_throws_in_the_lexer_the_parser_the_validator_or_the_evaluator()
     {
-        var context = new ValidationContext(FormulaPart.Max, "t", new[] { "a", "b" }, new[] { "k" },
-            new Dictionary<string, bool> { ["t"] = false, ["t1"] = false, ["t2"] = false });
-        var scope = RichScope();
         var parsedOk = 0;
         var total = 0;
 
-        foreach (var seed in Seeds)
+        // The context and scope hold a multi-reading input x and a unit attribute make, run once per kind of attribute,
+        // so a validated formula is also checked over lists, text and unit paths.
+        foreach (var kind in new[] { UnitAttributeKind.Text, UnitAttributeKind.Number, UnitAttributeKind.Boolean })
         {
-            var rng = new Random(seed);
-            for (var i = 0; i < 400; i++)
+            var context = new ValidationContext(FormulaPart.Max, "t", new[] { "a", "b", "x" }, new[] { "k" },
+                new Dictionary<string, bool> { ["t"] = false, ["t1"] = false, ["t2"] = false })
             {
-                var text = RandomFormula(rng);
-                total++;
-                var lexed = FormulaLexer.Tokenize(text);
-                Assert.Equal(TokenKind.End, lexed.Tokens[^1].Kind);
+                InputReadings = new Dictionary<string, string> { ["a"] = "1", ["b"] = "1", ["x"] = "n" },
+                UnitAttributes = new Dictionary<string, UnitAttributeInfo> { ["make"] = new("Make", kind) }
+            };
+            var scope = RichScope(kind);
 
-                var parsed = FormulaParser.Parse(text);
-                Assert.True(parsed.Ok ? parsed.Root is not null && parsed.Errors.Count == 0 : parsed.Root is null && parsed.Errors.Count > 0, text);
-                if (!parsed.Ok) continue;
-                parsedOk++;
+            foreach (var seed in Seeds)
+            {
+                var rng = new Random(seed);
+                for (var i = 0; i < 400; i++)
+                {
+                    var text = RandomFormula(rng);
+                    total++;
+                    var lexed = FormulaLexer.Tokenize(text);
+                    Assert.Equal(TokenKind.End, lexed.Tokens[^1].Kind);
 
-                var check = FormulaValidator.Validate(parsed.Root!, context);
-                Assert.NotNull(check.Errors);
+                    var parsed = FormulaParser.Parse(text);
+                    Assert.True(parsed.Ok ? parsed.Root is not null && parsed.Errors.Count == 0 : parsed.Root is null && parsed.Errors.Count > 0, text);
+                    if (!parsed.Ok) continue;
+                    parsedOk++;
 
-                var evaluated = FormulaEvaluator.Evaluate(parsed.Root!, scope);
-                Assert.True(evaluated.Ok ^ evaluated.Error is not null, text);
-                if (evaluated.Number is { } number) Assert.True(double.IsFinite(number), text);
-                if (check.Ok) Assert.True(evaluated.Ok || evaluated.Error!.Code != "E300", text);   // a validated formula is never malformed at run time
+                    var check = FormulaValidator.Validate(parsed.Root!, context);
+                    Assert.NotNull(check.Errors);
+
+                    var evaluated = FormulaEvaluator.Evaluate(parsed.Root!, scope);
+                    Assert.True(evaluated.Ok ^ evaluated.Error is not null, text);
+                    if (evaluated.Number is { } number) Assert.True(double.IsFinite(number), text);
+                    if (check.Ok) Assert.True(evaluated.Ok || evaluated.Error!.Code != "E300", text);   // a validated formula is never malformed at run time
+                }
             }
         }
 

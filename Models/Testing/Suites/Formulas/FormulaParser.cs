@@ -371,7 +371,9 @@ public static class FormulaParser
             if (GreekLetters.Contains(t.Text))
             {
                 if (isCall)
-                    throw Fail("F103", $"\"{t.Text}\" has no value here — use {{const.{t.Text}}}", t.Start, t.Length, $"{{const.{t.Text}}}");
+                    throw t.Text is "pi" or "e"
+                        ? Fail("F103", $"\"{t.Text}\" has no value here — use {{const.{t.Text}}}", t.Start, t.Length, $"{{const.{t.Text}}}")
+                        : Fail("F103", $"\"{t.Text}\" has no value here — it is only a symbol for typesetting", t.Start, t.Length);
                 Advance();
                 return new SymbolExpr(t.Text, t.Start, t.Length);
             }
@@ -380,7 +382,7 @@ public static class FormulaParser
             {
                 if (isCall)
                     throw Fail("F103", $"\"{t.Text}\" is not supported in this version", t.Start, t.Length);
-                throw Unexpected(t, "variables need braces: {" + t.Text + "}");
+                throw Unexpected(t, t.Text == "e" ? "variables need braces: {const.e}" : "variables need braces: {" + t.Text + "}");
             }
 
             if (!isCall)

@@ -41,6 +41,15 @@ public class FormulaTypesetterTests
     }
 
     [Fact]
+    public void Frac_call_is_a_fraction()
+    {
+        var fraction = Assert.IsType<MathFraction>(T("frac({a} + {b}, {c})"));
+
+        Assert.IsType<MathRow>(fraction.Numerator);
+        Assert.Equal("c", Assert.IsType<MathText>(fraction.Denominator).Text);
+    }
+
+    [Fact]
     public void Fraction_drops_the_brackets_around_its_parts()
     {
         var fraction = Assert.IsType<MathFraction>(T("({a} + {b}) / ({c} + 1)"));

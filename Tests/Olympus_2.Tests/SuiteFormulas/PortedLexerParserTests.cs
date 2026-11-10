@@ -199,6 +199,16 @@ public class PortedLexerParserTests
     }
 
     [Fact]
+    public void Text_literals_normalise_pasted_spaces_and_apostrophes()
+    {
+        var source = "\"GE Healthcare St. Mary’s\"";
+        var token = Assert.Single(NonEnd(source));
+        Assert.Equal("GE Healthcare St. Mary's", token.Text);
+        Assert.Equal(0, token.Start);
+        Assert.Equal(source.Length, token.Length);
+    }
+
+    [Fact]
     public void Times_sign_lexes_as_the_word_times()
     {
         var token = NonEnd("a × b")[1];

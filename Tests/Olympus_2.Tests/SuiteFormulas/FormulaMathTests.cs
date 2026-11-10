@@ -155,6 +155,8 @@ public class FormulaMathTests
         Problem(FormulaMath.PercentError(new[] { 1.0, 2.0 }, new[] { 1.0, 0.0 }), MathProblem.NotANumber);
         Problem(FormulaMath.Linearity(new[] { 1.0, 2.0 }, 0.0), MathProblem.NotANumber);
         Problem(FormulaMath.Linearity(new[] { 1.0, -1.0 }, 1.0), MathProblem.NotANumber);
+        Problem(FormulaMath.Linearity(new[] { 10.0, 12.0 }, -1.0), MathProblem.NotANumber);
+        Problem(FormulaMath.Linearity(new[] { 10.0, 12.0 }, new[] { -1.0, -1.0 }), MathProblem.NotANumber);
     }
 
     // ------------------------------------------------------------------ curves

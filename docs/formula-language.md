@@ -110,7 +110,7 @@ dollars).
 | `a < b`, `a <= b`, `a > b`, `a >= b`, `a = b`, `a != b` | comparisons (also `lt.eq`, `gt.eq`, `eq.not`) | <, ≤, >, ≥, =, ≠ |
 | `a and b`, `a or b`, `not a` | logic | ∧, ∨, ¬ |
 | `cases(a "if" c, b "otherwise")` | conditional: the first branch whose condition is true | brace with rows |
-| `"text"` | a string, only for labels in `cases` | upright text |
+| `"text"` | a string: a label in `cases`, or compared with a text unit attribute | upright text |
 | `1.5`, `1e-3`, `1 times 10^(-3)` | numbers | as written |
 | `pi`, `alpha`, `mu` … | Greek letters as *symbols* in typesetting only; use `{const.pi}` for the value | Greek |
 | `// comment` | ignored to end of line | not shown |
@@ -146,9 +146,8 @@ different meaning.
 
 ## 4. Values and what can go wrong
 
-Values are numbers, booleans (from comparisons and logic) and lists (a multi-reading input, or the
-result of `linfit`). A formula's result must be a number for a Numeric test and a boolean for a
-limit or condition.
+Values are numbers, booleans (from comparisons and logic), text (a `"text"` or a text unit attribute) and lists (a multi-reading input, or the
+result of `linfit`). A formula's result and a `min` or `max` limit must be numbers; `pass` and a condition must be booleans.
 
 A test becomes **Incomplete** (with a message the physicist sees) rather than Pass or Fail when:
 

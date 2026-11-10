@@ -31,6 +31,47 @@ public class FormulaValidatorLanguageTests
     // ------------------------------------------------------------------ F213
 
     [Fact]
+    public void F213_bare_n_needs_an_input_with_several_readings()
+    {
+        var singles = new ValidationContext(FormulaPart.Formula, "self", new[] { "one" }, Array.Empty<string>(), Tests)
+        { InputReadings = new Dictionary<string, string> { ["one"] = "1" } };
+        var error = Assert.Single(FormulaValidator.Validate("sum_(i=1)^(n) {one}", singles).Errors);
+        Assert.Equal("F213", error.Code);
+        Assert.Contains("several readings", error.Message);
+        Assert.True(Check("sum_(i=1)^(n) {lots.i}").Ok);
+        // A fixed count of two or more counts as several readings.
+        Assert.True(Check("sum_(i=1)^(n) {two.i}").Ok);
+    }
+
+    [Fact]
+    public void F216_bare_n_in_a_condition()
+    {
+        Assert.Equal("F216", Single("sum_(i=1)^(n) 1 > 0", FormulaPart.When).Code);
+    }
+
+    [Fact]
+    public void F213_reading_zero_on_an_n_input()
+    {
+        var error = Single("{lots.0}");
+        Assert.Equal("F213", error.Code);
+        Assert.Equal("F213", Single("{two.0}").Code);
+        Assert.True(Check("{lots.1}").Ok);
+    }
+
+    [Fact]
+    public void F103_suggests_a_constant_only_when_it_exists()
+    {
+        var pi = Single("pi times 2");
+        Assert.Equal("F103", pi.Code);
+        Assert.Equal("{const.pi}", pi.Suggestion);
+        var kappa = Assert.Single(Check("kappa + 1", FormulaPart.Formula, new[] { "kappa" }).Errors);
+        Assert.Equal("{const.kappa}", kappa.Suggestion);
+        var mu = Single("mu times 2");
+        Assert.Equal("F103", mu.Code);
+        Assert.Null(mu.Suggestion);
+    }
+
+    [Fact]
     public void F213_a_reading_beyond_a_fixed_count()
     {
         var error = Single("{two.3}");

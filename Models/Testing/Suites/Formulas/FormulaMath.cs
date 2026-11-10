@@ -176,7 +176,7 @@ public static class FormulaMath
 
     /// <summary>
     /// <c>linearity(x, t)</c>: (max − min) / (max + min) of xᵢ / tᵢ. At least 2 values, the two lists the same length;
-    /// a zero target, or ratios whose largest and smallest sum to zero, is a problem.
+    /// a target of zero or less, or ratios whose largest and smallest sum to zero, is a problem.
     /// </summary>
     public static MathResult<double> Linearity(IReadOnlyList<double> x, IReadOnlyList<double> targets)
     {
@@ -185,8 +185,8 @@ public static class FormulaMath
         var ratios = new double[x.Count];
         for (var k = 0; k < x.Count; k++)
         {
-            if (targets[k] == 0)
-                return MathResult<double>.Fail(MathProblem.NotANumber, "linearity needs a non-zero target");
+            if (!(targets[k] > 0))
+                return MathResult<double>.Fail(MathProblem.NotANumber, "linearity needs a target above zero");
             ratios[k] = x[k] / targets[k];
         }
         var max = ratios.Max();

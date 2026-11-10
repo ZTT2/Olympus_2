@@ -132,7 +132,7 @@ public static class FormulaLexer
                     break;
                 }
 
-                tokens.Add(new Token(TokenKind.String, text.Substring(i + 1, close - i - 1), i, close - i + 1));
+                tokens.Add(new Token(TokenKind.String, NormalizeText(text.Substring(i + 1, close - i - 1)), i, close - i + 1));
                 i = close + 1;
                 continue;
             }
@@ -191,6 +191,19 @@ public static class FormulaLexer
     private static bool IsLetter(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
 
     private static bool IsDigit(char c) => c is >= '0' and <= '9';
+
+    /// <summary>The text of a string token with every space-like character as a plain space and curly single quotes as an apostrophe, so pasted text still compares equal.</summary>
+    private static string NormalizeText(string s)
+    {
+        var chars = s.ToCharArray();
+        for (var k = 0; k < chars.Length; k++)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(chars[k]) == UnicodeCategory.SpaceSeparator) chars[k] = ' ';
+            else if (chars[k] is '‘' or '’') chars[k] = '\'';
+        }
+
+        return new string(chars);
+    }
 
     /// <summary>A straight quote, or a curly one pasted from a document.</summary>
     private static bool IsQuote(char c) => c is '"' or '“' or '”' or '„';

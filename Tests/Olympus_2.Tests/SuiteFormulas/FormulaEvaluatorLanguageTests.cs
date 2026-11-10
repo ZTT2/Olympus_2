@@ -358,6 +358,23 @@ public class FormulaEvaluatorLanguageTests
         var other = With(Many("c", "Third", 1, 2, 3), Many("b", "Second", 1, 2));
         Assert.Equal(3, Num("sum_(i=1)^(n) 1", other));
         Assert.Equal(6, Num("sum_(i=1)^(n) n / n times i", other));
+
+        // With equal counts the body may read any of them at the index.
+        var equal = With(Many("a", "A", 1, 2, 3), Many("b", "B", 10, 20, 30));
+        Assert.Equal(60, Num("sum_(i=1)^(n) {b.i}", equal));
+    }
+
+    [Fact]
+    public void Bare_n_with_a_body_reading_an_input_of_another_count_is_E312()
+    {
+        var scope = With(Many("a", "Input A", 1, 2, 3), Many("b", "Input B", 1, 2, 3, 4, 5));
+        var error = Error("sum_(i=1)^(n) {b.i}", scope);
+        Assert.Equal("E312", error.Code);
+        Assert.Contains("Input A", error.Message);
+        Assert.Contains("Input B", error.Message);
+        Assert.Contains("(3 and 5)", error.Message);
+        Assert.Equal("E312", ErrorCode("product_(i=1)^(n) {b.i}", scope));
+        Assert.Equal(6, Num("sum_(i=1)^(n) {a.i}", scope));
     }
 
     [Fact]
@@ -597,7 +614,8 @@ public class FormulaEvaluatorLanguageTests
         var error = Error(formula);
         Assert.Equal("E300", error.Code);
         Assert.Contains("use {const.", error.Message);
-        Assert.StartsWith("{const.", error.Suggestion);
+        if (formula == "pi") Assert.Equal("{const.pi}", error.Suggestion);
+        else Assert.Null(error.Suggestion);   // only pi and e are built in, so mu gets no click fix
         AssertSpan(error, start, length);
     }
 
@@ -749,7 +767,7 @@ public class FormulaEvaluatorLanguageTests
 
     [Theory]
     [InlineData("percenterror({x}, 0)", "percenterror needs a non-zero target")]
-    [InlineData("linearity({x}, 0)", "linearity needs a non-zero target")]
+    [InlineData("linearity({x}, 0)", "linearity needs a target above zero")]
     [InlineData("cov({x})", null)]
     [InlineData("{x.cov}", null)]
     [InlineData("linfit({y}, {x})_1", "linfit needs x values that are not all the same")]

@@ -400,7 +400,13 @@ public static class FormulaEditorModel
         switch (error.Code)
         {
             case "F201":
-                return span.StartsWith("{const.", StringComparison.Ordinal) ? "{const." + hint + "}" : "{" + hint + "}";
+                if (span.StartsWith("{const.", StringComparison.Ordinal)) return "{const." + hint + "}";
+                // Keep the property after the id: {kvp8.target} fixes to {kvp80.target}.
+                var body = span.EndsWith("}", StringComparison.Ordinal) ? span.Substring(1, span.Length - 2) : span.Substring(1);
+                var firstDot = body.IndexOf('.');
+                return "{" + hint + (firstDot < 0 ? string.Empty : body.Substring(firstDot)) + "}";
+            case "F103":
+                return hint.StartsWith("{const.", StringComparison.Ordinal) ? hint : null;
             case "F206":
                 return "{test." + hint + ".result}";
             case "F215":
