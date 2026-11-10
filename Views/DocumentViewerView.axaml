@@ -78,7 +78,7 @@
             </Grid>
 
             <!-- Document -->
-            <Border Grid.Row="1" MaxHeight="{DynamicResource DialogBodyMaxHeight}" Background="{DynamicResource SurfaceInsetColor}"
+            <Border x:Name="DocumentArea" Grid.Row="1" Background="{DynamicResource SurfaceInsetColor}"
                     CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
                 <Panel>
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"

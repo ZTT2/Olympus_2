@@ -15,6 +15,12 @@ namespace Olympus_2.Views;
 
 public partial class DocumentViewerView : UserControl
 {
+    // A whole US Letter page at the 880 wide page size, with its margins: 880 × 11 / 8.5 + 48.
+    private const double FullPageHeight = 1190;
+    private const double SmallestDocumentAreaHeight = 480;
+    // The dialog's header, toolbar and padding, and a little of the page left showing above and below it.
+    private const double HeightAroundDocumentArea = 235;
+
     private DocumentViewerViewModel? _viewModel;
 
     public DocumentViewerView()
@@ -29,6 +35,14 @@ public partial class DocumentViewerView : UserControl
         _viewModel = DataContext as DocumentViewerViewModel;
         if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         ShowWordDocument();
+    }
+
+    // Tall enough for a whole page, but never so tall that the toolbar leaves a small window.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        var windowHeight = (TopLevel.GetTopLevel(this)?.ClientSize.Height ?? 0) / UiScaleService.CurrentScale;
+        DocumentArea.MaxHeight = Math.Clamp(windowHeight - HeightAroundDocumentArea, SmallestDocumentAreaHeight, FullPageHeight);
     }
 
     // The dialog closes by removing this view: release the PDF and page images then.
