@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
@@ -259,7 +261,7 @@ public sealed class SuiteManager
                 "SELECT Definition FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Published' ORDER BY VersionNumber DESC LIMIT 1",
                 r => r.GetString(0), ("$s", draft.SuiteId))
             .Select(SuiteDefinition.FromJson).FirstOrDefault();
-        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previous);
+        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previous, StepImageExists);
         var acknowledged = new HashSet<string>(acknowledgedWarningCodes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var warningCodes = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => p.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
         if (problems.Any(p => p.IsError) || warningCodes.Any(c => !acknowledged.Contains(c)))
@@ -338,6 +340,81 @@ public sealed class SuiteManager
         return SuiteJson.Export(suite, version, AuditTrail.CurrentUserName);
     }
 
+    private static readonly Services.ContentImageStore StepImages = new("TestSuites/images");
+
+    /// <summary>Whether a step image's stored path names a file in the step image folder (what S410 checks at publish).</summary>
+    public static bool StepImageExists(string storedPath) => StepImages.Exists(storedPath);
+
+    /// <summary>
+    /// The stored paths of every step image that a suite version (draft, published or retired) or a test library
+    /// entry names, including the tests inside override ops and the steps of a patch op. Read from the database
+    /// only; a missing table counts as empty. Paths use forward slashes and are compared without regard to case.
+    /// </summary>
+    public IReadOnlySet<string> ReferencedImages()
+    {
+        var images = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var stored in Read("SELECT Definition FROM TestSuiteVersions", r => r.GetString(0)))
+            AddDefinitionImages(images, stored);
+        foreach (var stored in Read("SELECT Definition FROM TestLibrary", r => r.GetString(0)))
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize<SuiteTest>(stored, ImageReadOptions) is { } test) AddTestImages(images, test);
+            }
+            catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException)
+            {
+                // an unreadable library entry names no pictures here
+            }
+        }
+        return images;
+    }
+
+    private static readonly JsonSerializerOptions ImageReadOptions = new() { PropertyNameCaseInsensitive = true };
+
+    private static void AddDefinitionImages(HashSet<string> images, string stored)
+    {
+        SuiteDefinition definition;
+        try
+        {
+            definition = SuiteDefinition.FromJson(stored);
+        }
+        catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return;   // an unreadable version names no pictures here
+        }
+        foreach (var test in definition.Tests) AddTestImages(images, test);
+        foreach (var layer in definition.Overrides)
+            foreach (var op in layer.Ops)
+            {
+                if (op.Test is { } opTest) AddTestImages(images, opTest);
+                if (op.Set is { } patch) AddPatchImages(images, patch);
+            }
+    }
+
+    private static void AddTestImages(HashSet<string> images, SuiteTest test)
+    {
+        foreach (var step in test.Walkthrough?.Steps ?? new List<WalkthroughStep>()) AddImage(images, step?.Image);
+    }
+
+    /// <summary>The step images in a patch op's <c>walkthrough.steps</c> array (object steps only; a text-only step has no picture).</summary>
+    private static void AddPatchImages(HashSet<string> images, JsonObject patch)
+    {
+        var walkthrough = patch.FirstOrDefault(p => string.Equals(p.Key, "walkthrough", StringComparison.OrdinalIgnoreCase)).Value as JsonObject;
+        var steps = walkthrough?.FirstOrDefault(p => string.Equals(p.Key, "steps", StringComparison.OrdinalIgnoreCase)).Value as JsonArray;
+        if (steps is null) return;
+        foreach (var step in steps)
+        {
+            if (step is not JsonObject stepObject) continue;
+            var image = stepObject.FirstOrDefault(p => string.Equals(p.Key, "image", StringComparison.OrdinalIgnoreCase)).Value;
+            if (image is JsonValue value && value.TryGetValue<string>(out var path)) AddImage(images, path);
+        }
+    }
+
+    private static void AddImage(HashSet<string> images, string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path)) images.Add(path.Trim().Replace('\\', '/'));
+    }
+
     private static List<T> Read<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {
         try
@@ -347,6 +424,39 @@ public sealed class SuiteManager
         catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
         {
             return new List<T>();
+        }
+    }
+}
+
+/// <summary>
+/// The orphan sweep of step images (spec §2): deletes pictures in the test suite image folder that no suite version
+/// (any state) or test library entry names and that are older than 30 days. The age limit keeps pictures that Undo,
+/// an open draft on another computer or a just-restored backup may still need.
+/// </summary>
+public static class SuiteImageSweep
+{
+    /// <summary>A picture must be at least this many days old before the sweep may delete it.</summary>
+    public const int MinimumAgeDays = 30;
+
+    /// <summary>
+    /// Deletes the unreferenced, old pictures in <paramref name="store"/>, logs how many, and returns the count.
+    /// Never throws: a failure is logged and counts as zero deleted.
+    /// </summary>
+    /// <param name="store">The image folder to sweep (for example <c>TestSuites/images</c>).</param>
+    /// <param name="manager">The suite manager whose database names the pictures in use.</param>
+    /// <param name="now">The current time; pictures last written before <c>now</c> minus 30 days are candidates.</param>
+    public static int SweepImages(ContentImageStore store, SuiteManager manager, DateTime now)
+    {
+        try
+        {
+            var deleted = store.Sweep(manager.ReferencedImages(), now.AddDays(-MinimumAgeDays));
+            LogService.Info($"Test suite images: swept {deleted} unused picture(s)");
+            return deleted;
+        }
+        catch (Exception e)
+        {
+            LogService.Error("Could not sweep unused test suite images", e);
+            return 0;
         }
     }
 }

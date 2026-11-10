@@ -99,6 +99,22 @@ public partial class App : Application
             // Creates missing tables and upgrades older databases; safe to run every time, and also
             // repairs an empty/zero-byte file. Its last step creates the test suites.
             DatabaseSchema.EnsureCreated(includeSuites);
+
+            // The orphan sweep of test suite pictures runs after the schema step, on the thread pool, so it never delays the first frame.
+            // Only in the desktop app: a headless test run shares one test database with its tests, and a background read would race them.
+            if (desktopLifetime is not null)
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    Models.Testing.Suites.SuiteImageSweep.SweepImages(
+                        new Services.ContentImageStore("TestSuites/images"), new Models.Testing.Suites.SuiteManager(), DateTime.UtcNow);
+                }
+                catch (Exception e)
+                {
+                    Services.LogService.Error("Test suite image sweep did not run", e);
+                }
+            });
         }
         catch (Exception e)
         {

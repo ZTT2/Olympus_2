@@ -143,6 +143,34 @@ public sealed class SuitePublishTests : IDisposable
     }
 
     [Fact]
+    public void A_step_that_names_a_missing_picture_blocks_publishing_with_S410_until_the_file_exists()
+    {
+        var name = "publishtest" + Guid.NewGuid().ToString("N") + ".png";
+        var stored = "TestSuites/images/" + name;
+        var definition = Def();
+        definition.Tests[0].Walkthrough.Steps.Add(new Olympus_2.Models.Testing.WalkthroughStep { Text = "Look", Image = stored });
+        var draft = SavedDraft(definition);
+
+        var blocked = _manager.Publish(draft.Id, "With picture", Array.Empty<string>());
+
+        Assert.False(blocked.Published);
+        Assert.Contains(blocked.Problems, p => p.Code == "S410" && p.Message.Contains(name));
+
+        var folder = Path.Combine(GlobalConfig.assetsRoot, "TestSuites", "images");
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, name);
+        try
+        {
+            File.WriteAllBytes(file, new byte[] { 1, 2, 3 });
+            Assert.True(_manager.Publish(draft.Id, "With picture", Array.Empty<string>()).Published);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void An_error_blocks_publishing_and_nothing_is_written()
     {
         var draft = SavedDraft(new SuiteDefinition { Tests = { T("a"), T("a") } });

@@ -364,7 +364,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>Re-runs the validator over the in-memory definition and refills <see cref="Problems"/>.</summary>
     public void Revalidate()
     {
-        var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality, _lastPublished)
+        var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality, _lastPublished, SuiteManager.StepImageExists)
             .OrderBy(p => p.IsError ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2).ToList();
         Problems.Clear();
         foreach (var p in found) Problems.Add(p);

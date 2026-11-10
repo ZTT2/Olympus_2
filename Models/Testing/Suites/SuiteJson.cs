@@ -43,7 +43,7 @@ public sealed class SuiteJsonReadResult
 }
 
 /// <summary>Canonical form, hashing, strict reading and export of suite files (spec §8).</summary>
-public static class SuiteJson
+public static partial class SuiteJson
 {
     /// <summary>The definition format written by this build.</summary>
     public const int SchemaVersion = SuiteDefinition.CurrentSchemaVersion;
