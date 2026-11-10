@@ -110,7 +110,11 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             PublishedVersionNumber = result.VersionNumber;
             _dialog.Close(this, new CloseDialogOptions { Success = true });
         }
-        catch (Exception ex) when (ex is SuiteLifecycleException or UnauthorizedAccessException)
+        catch (SuiteLifecycleException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        catch (UnauthorizedAccessException ex)
         {
             ErrorMessage = ex.Message;
         }

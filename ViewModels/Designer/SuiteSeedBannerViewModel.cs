@@ -1,3 +1,4 @@
+using System.IO;
 using System;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -50,7 +51,8 @@ public partial class SuiteSeedBannerViewModel : ObservableObject
     public void TryAgain()
     {
         try { _tryAgain(DateTime.Now); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Message = e.Message; IsVisible = true; return; }
+        catch (IOException e) { Message = e.Message; IsVisible = true; return; }
+        catch (UnauthorizedAccessException e) { Message = e.Message; IsVisible = true; return; }
         Refresh();
     }
 

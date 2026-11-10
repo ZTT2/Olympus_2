@@ -61,7 +61,21 @@ public partial class TestSuitesViewModel : PageViewModel
     private void LoadDraft()
     {
         if (Draft is { IsDirty: true } open && open.SaveCommand.CanExecute(null) && List.SelectedVersion?.Version.Id != open.VersionId)
+        {
             open.SaveCommand.Execute(null);
+            if (open.IsDirty)
+            {
+                // The save was refused: keep the open draft (its SaveError says why) and put the selection back.
+                var back = List.Versions.FirstOrDefault(v => v.Version.Id == open.VersionId);
+                if (back is not null)
+                {
+                    List.PropertyChanged -= OnListChanged;
+                    List.SelectedVersion = back;
+                    List.PropertyChanged += OnListChanged;
+                }
+                return;
+            }
+        }
         if (List.SelectedVersion is not { State: SuiteStates.Draft } row)
         {
             Draft = null;
@@ -112,7 +126,7 @@ public partial class TestSuitesViewModel : PageViewModel
         {
             dialog = new PublishSuiteViewModel(Dialog, draft.VersionId, _suiteManager);
         }
-        catch (Exception e)
+        catch (SuiteLifecycleException e)
         {
             List.Message = e.Message;
             return;

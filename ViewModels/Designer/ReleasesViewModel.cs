@@ -175,7 +175,17 @@ public sealed partial class ReleasesViewModel : ObservableObject
             action();
             return true;
         }
-        catch (Exception e) when (e is SuiteLifecycleException or UnauthorizedAccessException or ArgumentException)
+        catch (SuiteLifecycleException e)
+        {
+            StatusMessage = e.Message;
+            return false;
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            StatusMessage = e.Message;
+            return false;
+        }
+        catch (ArgumentException e)
         {
             StatusMessage = e.Message;
             return false;

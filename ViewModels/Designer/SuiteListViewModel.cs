@@ -211,7 +211,7 @@ public partial class SuiteListViewModel : ViewModelBase
         {
             text = await File.ReadAllTextAsync(path);
         }
-        catch (Exception e)
+        catch (IOException e)
         {
             Message = "The file could not be opened: " + e.Message;
             return;
