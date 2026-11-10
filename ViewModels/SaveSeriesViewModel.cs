@@ -290,8 +290,15 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
     partial void OnSelectedSessionChanged(SessionOption? value)
     {
         Tests.Clear();
-        if (value?.Id is not null && TestProtocolService.For(value.UnitType ?? SelectedUnit?.Modality) is { } protocol)
-            foreach (var test in protocol.Tests) Tests.Add(new SelectableTest(test.Id, test.Name));
+        if (value?.Id is { } sessionId)
+        {
+            // The session's stamped suite version first (falls back to the legacy protocol inside).
+            var protocol = TestManager.GetSession(sessionId) is { } session
+                ? TestReportService.ProtocolFor(session)
+                : TestProtocolService.For(value.UnitType ?? SelectedUnit?.Modality);
+            if (protocol is not null)
+                foreach (var test in protocol.Tests) Tests.Add(new SelectableTest(test.Id, test.Name));
+        }
         OnPropertyChanged(nameof(HasTests));
     }
 

@@ -107,7 +107,11 @@ public sealed class TestDefinition
     public TestWalkthrough Walkthrough { get; set; } = new();
 
     [JsonIgnore] public bool IsChecklist => TestMethods.Is(Method, TestMethods.Checklist);
-    [JsonIgnore] public bool HasTargets => TestMethods.NeedsTarget(Method);
+
+    /// <summary>True on a report's definition of a suite test whose formula reads a target (its stored method is only "formula").</summary>
+    [JsonIgnore] public bool FormulaUsesTargets { get; init; }
+
+    [JsonIgnore] public bool HasTargets => TestMethods.NeedsTarget(Method) || FormulaUsesTargets;
 
     public string FormatResult(double? value) => TestFormat.Number(value, Decimals);
 

@@ -5,6 +5,8 @@ using Olympus_2.Models.Audit;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Qc;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
@@ -25,6 +27,71 @@ public class ImageLinksTests
     private static string FirstTestId(Units unit) => TestProtocolService.For(unit.Modality)!.Tests[0].Id;
 
     private static TestSession Draft(Units unit) => TestingTestData.CompleteSession(unit, new DateTime(2026, 11, 7), status: TestSession.Draft);
+
+    // ------------------------------------------------------------------ Stage A step 5: the stamped suite version
+
+    /// <summary>Stores a published suite version of the modality's suite with one test, and returns its id.</summary>
+    private static int OneTestVersion(TestDatabase db, string modality, string testId, string testName)
+    {
+        var suites = new SuiteManager();
+        var definition = new SuiteDefinition
+        {
+            Tests = { new SuiteTest { Id = testId, Name = testName, Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "Item 1" } } } }
+        };
+        var text = definition.ToJson();
+        var version = new SuiteVersion
+        {
+            SuiteId = suites.GetSuiteByModality(modality)!.Id, State = SuiteStates.Published, VersionNumber = 101, Definition = text,
+            SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
+            CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
+        };
+        using var connection = db.Open();
+        using var transaction = connection.BeginTransaction();
+        var id = SuiteManager.InsertVersion(transaction, version);
+        transaction.Commit();
+        return id;
+    }
+
+    [AvaloniaFact]
+    public void ProtocolFor_a_stamped_session_lists_the_tests_of_its_suite_version()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (_, unit) = db.AddSiteAndUnit();
+        var versionId = OneTestVersion(db, unit.Modality!, "only-test", "Only test");
+        var session = new TestSession { UnitType = unit.Modality!, SuiteVersionId = versionId, ProtocolName = "Stamped", ProtocolVersion = 101 };
+
+        var protocol = TestReportService.ProtocolFor(session)!;
+
+        var test = Assert.Single(protocol.Tests);
+        Assert.Equal("only-test", test.Id);
+        Assert.Equal("Only test", test.Name);
+        Assert.Equal("Stamped", protocol.Name);
+        Assert.NotEqual(TestProtocolService.For(unit.Modality)!.Tests.Count, protocol.Tests.Count);
+    }
+
+    [AvaloniaFact]
+    public void ProtocolFor_a_session_without_a_stamp_gives_the_legacy_protocol()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (_, unit) = db.AddSiteAndUnit();
+        var session = new TestSession { UnitType = unit.Modality! };
+
+        var protocol = TestReportService.ProtocolFor(session)!;
+
+        Assert.Equal(TestProtocolService.For(unit.Modality)!.Tests.Select(t => t.Id), protocol.Tests.Select(t => t.Id));
+    }
+
+    [AvaloniaFact]
+    public void ProtocolFor_where_suites_are_not_set_up_gives_the_legacy_protocol()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var session = new TestSession { UnitType = unit.Modality!, SuiteVersionId = 1 };
+
+        var protocol = TestReportService.ProtocolFor(session)!;
+
+        Assert.Equal(TestProtocolService.For(unit.Modality)!.Tests.Select(t => t.Id), protocol.Tests.Select(t => t.Id));
+    }
 
     // ------------------------------------------------------------------ B9: testing dialog › Images tab
 

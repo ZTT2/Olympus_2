@@ -405,8 +405,9 @@ public static class BackupService
 
     /// <summary>
     /// Replaces the current database with the backup: checks it, saves a safety copy of the current database
-    /// (returned), copies the backup in, then upgrades it to this version's schema. Raises
-    /// <see cref="DatabaseRestored"/>.
+    /// (returned), copies the backup in, then upgrades it to this version's schema. A backup from before the
+    /// test-suite upgrade is seeded again; the safety copy protects it, so no before-upgrade backup is taken, and
+    /// a seed failure doesn't stop the restore. Raises <see cref="DatabaseRestored"/>.
     /// </summary>
     public static BackupInfo Restore(string path, DateTime now)
     {
@@ -463,6 +464,10 @@ public static class BackupService
         {
             LogService.Error("Could not restore the backup's asset files", e);
         }
+
+        // The answer about the old database no longer applies; if the seed below fails, the restored one is pending.
+        Models.Testing.Suites.SuiteSeeder.ResetState();
+        Models.Testing.Suites.SuiteSeeder.PrepareStartup(desktopLifetime: false, now);
 
         // An older backup may be missing tables and columns added since: bring it up to date.
         DatabaseSchema.EnsureCreated();

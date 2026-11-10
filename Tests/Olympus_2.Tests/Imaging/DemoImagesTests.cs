@@ -48,7 +48,7 @@ public class DemoImagesTests
     // folder for the whole run, so a second test's Remove would delete the files of a shared database.
     public async Task Demo_add_creates_series_and_baselines()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var result = AddDemo();
         Assert.True(result.ImageSeries > 0, result.Message);
         Assert.Equal(result.ImageSeries, SeriesCount());
@@ -93,7 +93,7 @@ public class DemoImagesTests
     [Fact]
     public async Task Demo_series_are_anonymised()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         AddDemo();
         var units = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
         var checkedFiles = 0;
@@ -117,7 +117,7 @@ public class DemoImagesTests
     // Over 3 s: generating the synthetic DICOM series, then removing them.
     public void Demo_remove_deletes_series_rows_and_folders()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         AddDemo();
         var unitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
             .Select(u => u.id!.Value).ToList();
