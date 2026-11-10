@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Reporting;
 using Olympus_2.Services.Imaging;
 using QuestPDF;
 using QuestPDF.Fluent;
@@ -109,6 +113,34 @@ public static class TestReportService
     public static string DefaultFileName(Sites site, Units unit, TestSession session) =>
         string.Join("_", GlobalConfig.SafeFileName(site.Name, "Site"), GlobalConfig.SafeFileName(ExportService.UnitLabel(unit), "Unit"),
             GlobalConfig.SafeFileName(session.TestType, "Test"), session.TestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + ".pdf";
+
+    /// <summary>
+    /// Makes the test report PDF of one test session from its template version (null means Standard version 1). Call it on the
+    /// UI thread: the context is built on the calling thread, the PDF is rendered on the pool.
+    /// </summary>
+    public static async Task<byte[]> GeneratePdfAsync(Sites site, Units unit, TestSession session, RenderOptions options, CancellationToken ct)
+    {
+        var layout = new ReportTemplateManager().LayoutFor(session.TemplateVersionID);
+        var context = await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct);
+        return await Task.Run(() => ReportRenderer.Render(layout, context, options), ct);
+    }
+
+    /// <summary>
+    /// Makes one PDF holding several test reports (a site visit), each rendered with its own template version. Call it on the
+    /// UI thread. Throws <see cref="ArgumentException"/> when the list is empty.
+    /// </summary>
+    public static async Task<byte[]> GenerateCombinedPdfAsync(IReadOnlyList<(Sites Site, Units Unit, TestSession Session)> reports, string title, RenderOptions options, CancellationToken ct)
+    {
+        if (reports.Count == 0) throw new ArgumentException("There are no tests to put in the report.", nameof(reports));
+        var manager = new ReportTemplateManager();
+        var list = new List<(ReportLayout Layout, ReportContext Context)>();
+        foreach (var (site, unit, session) in reports)
+        {
+            var layout = manager.LayoutFor(session.TemplateVersionID);
+            list.Add((layout, await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct)));
+        }
+        return await Task.Run(() => ReportRenderer.RenderCombined(list, title, options), ct);
+    }
 
     public static byte[] GeneratePdf(TestReportData data)
     {

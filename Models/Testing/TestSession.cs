@@ -67,6 +67,9 @@ public sealed class TestSession
     /// <summary>The report template reference of the release; null means <c>standard</c>.</summary>
     public string? ReportTemplate { get; set; }
 
+    /// <summary>The published template version this test session's test report uses (<c>TestSessions.TemplateVersionID</c>); null means Standard version 1.</summary>
+    public int? TemplateVersionID { get; set; }
+
     /// <summary>
     /// A line to show when the editor opens (Start from last: "Started from the 12 March 2027 test ... This test uses v3: ...").
     /// Not stored.
