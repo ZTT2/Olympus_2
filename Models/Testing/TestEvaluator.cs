@@ -12,6 +12,9 @@ public static class TestStatus
     public const string Incomplete = "Incomplete";
     public const string NotPerformed = "Not performed";
 
+    /// <summary>An informational test has a value and no pass/fail judgement.</summary>
+    public const string Recorded = "Recorded";
+
     /// <summary>Checklist item answers.</summary>
     public const string ItemPass = "Pass";
     public const string ItemFail = "Fail";
@@ -21,14 +24,15 @@ public static class TestStatus
 
     /// <summary>
     /// The session result: Fail when any test failed, Pass when every test was done and passed,
-    /// otherwise Incomplete. Tests marked "Not performed" don't count against a pass.
+    /// otherwise Incomplete. Tests marked "Not performed" don't count against a pass. A Recorded test counts as a Pass
+    /// (it can make the session Pass, but never fails it).
     /// </summary>
     public static string Overall(IEnumerable<string?> statuses)
     {
         var list = statuses.ToList();
         if (list.Any(s => s == Fail)) return Fail;
         if (list.Any(s => s == Incomplete || s is null)) return Incomplete;
-        return list.Any(s => s == Pass) ? Pass : Incomplete;
+        return list.Any(s => s == Pass || s == Recorded) ? Pass : Incomplete;
     }
 }
 

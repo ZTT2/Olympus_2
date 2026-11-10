@@ -52,6 +52,9 @@ public sealed class SuiteConstant
     public double Value { get; set; }
     public string? Unit { get; set; }
     public string? Label { get; set; }
+
+    /// <summary>The symbol the typeset formula shows for this constant (Typst math); null means the id (schema 2).</summary>
+    public string? Symbol { get; set; }
 }
 
 /// <summary>One check in a suite. Its <see cref="Id"/> is its identity across every version of the suite.</summary>
@@ -59,6 +62,9 @@ public sealed class SuiteTest
 {
     public const string Numeric = "numeric";
     public const string Checklist = "checklist";
+
+    /// <summary>A test with inputs and a formula but no limits: its result is Recorded, never Pass or Fail (schema 2).</summary>
+    public const string Informational = "informational";
 
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
@@ -77,10 +83,22 @@ public sealed class SuiteTest
     public TestWalkthrough Walkthrough { get; set; } = new();
     public SuiteSample? Sample { get; set; }
 
+    /// <summary>
+    /// The condition: a boolean formula over <c>{unit.…}</c> and <c>{const.…}</c> only. False leaves the test out of
+    /// that unit's resolved suite; null means always included (schema 2).
+    /// </summary>
+    public string? When { get; set; }
+
+    /// <summary>Ids this test had in earlier suite versions, so its history stays linked after a rename; null means none (schema 2).</summary>
+    public List<string>? PreviousIds { get; set; }
+
     [JsonIgnore] public bool IsChecklist => string.Equals(Kind, Checklist, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True for an informational test (result Recorded, no limits).</summary>
+    [JsonIgnore] public bool IsInformational => string.Equals(Kind, Informational, StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>One reading slot of a test (one reading per input in Stage A).</summary>
+/// <summary>One input of a test: one reading, a fixed number of readings, or as many as are entered (<see cref="Readings"/>).</summary>
 public sealed class SuiteInput
 {
     public string Id { get; set; } = string.Empty;
@@ -89,6 +107,29 @@ public sealed class SuiteInput
 
     /// <summary>The target; absent means no target.</summary>
     public double? Nominal { get; set; }
+
+    /// <summary>The reading rule: "1" (null means "1"), a fixed count "2" to "20", or "n" for as many as entered (schema 2).</summary>
+    public string? Readings { get; set; }
+
+    /// <summary>The symbol the typeset formula shows for this input (Typst math); null means the id (schema 2).</summary>
+    public string? Symbol { get; set; }
+
+    /// <summary>Reserved for DICOM input mappings; stored and exported unchanged, not used (schema 2).</summary>
+    public JsonObject? Dicom { get; set; }
+
+    /// <summary>The reading rule with the default applied: "1", "2" to "20" or "n".</summary>
+    [JsonIgnore] public string ReadingRule => string.IsNullOrWhiteSpace(Readings) ? "1" : Readings.Trim();
+
+    /// <summary>True when the input takes more than the single reading.</summary>
+    [JsonIgnore] public bool IsMultiReading => ReadingRule != "1";
+
+    /// <summary>True when the input takes as many readings as are entered (rule "n").</summary>
+    [JsonIgnore] public bool IsOpenEnded => string.Equals(ReadingRule, "n", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The number of readings of a fixed-count input; null for "n" or an unreadable rule.</summary>
+    [JsonIgnore] public int? FixedReadingCount =>
+        IsOpenEnded ? null
+        : int.TryParse(ReadingRule, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) ? count : null;
 }
 
 /// <summary>Limits as formula strings: <see cref="Min"/> and/or <see cref="Max"/>, or a boolean <see cref="Pass"/>.</summary>

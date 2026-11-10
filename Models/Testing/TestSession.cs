@@ -61,6 +61,9 @@ public sealed class TestSession
     /// <summary>How the suite assignment was chosen: one of <see cref="Suites.AssignmentSources"/> (<c>pin</c>, <c>default</c>, <c>pinFallback</c>, <c>retest</c>, <c>legacy</c>).</summary>
     public string? AssignmentSource { get; set; }
 
+    /// <summary>The unit attribute snapshot (<c>TestSessions.UnitAttributes</c>): JSON object of the values the resolved suite uses, taken when the test session was created; null on older sessions.</summary>
+    public string? UnitAttributes { get; set; }
+
     /// <summary>The report template reference of the release; null means <c>standard</c>.</summary>
     public string? ReportTemplate { get; set; }
 

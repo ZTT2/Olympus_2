@@ -168,7 +168,7 @@ public static class SyncSchema
             Root("TestSessions", A,
                 "ID# UnitID>Units UnitType ProtocolName ProtocolVersion TestDate TestType Physicist Status OverallResult Notes " +
                 "CreatedDate ModifiedDate Version SignedBy SignedCredentials SignedDate RetestOfSessionID>?TestSessions " +
-                "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate",
+                "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate UnitAttributes",
                 site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version"),
             Child("TestResults", "TestSessions", "SessionID",
                 "ID# SessionID>TestSessions TestID TestName Section Method ResultValue ResultUnit Decimals Status LimitMin LimitMax " +

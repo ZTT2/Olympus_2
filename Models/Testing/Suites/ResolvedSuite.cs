@@ -33,6 +33,23 @@ public sealed class ResolvedSuite
     /// <summary>Override ops that could not be applied.</summary>
     public IReadOnlyList<SuiteProblem> Problems { get; init; } = Array.Empty<SuiteProblem>();
 
+    /// <summary>Lines to show the user about this resolution, such as a test kept because the unit has no value for a condition field. Empty by default.</summary>
+    public IReadOnlyList<string> Notices { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// The id set of a test for every history join: its id plus its previous ids (just the id when the test is not in this
+    /// suite). The only place that builds the set.
+    /// </summary>
+    public IReadOnlyList<string> IdsOf(string testId)
+    {
+        var ids = new List<string> { testId };
+        var test = Find(testId)?.Test;
+        if (test?.PreviousIds is { } previous)
+            foreach (var id in previous)
+                if (!string.IsNullOrWhiteSpace(id) && !ids.Contains(id, StringComparer.OrdinalIgnoreCase)) ids.Add(id);
+        return ids;
+    }
+
     /// <summary>The tests without their origin, in order.</summary>
     public IReadOnlyList<SuiteTest> TestList => Tests.Select(t => t.Test).ToList();
 
