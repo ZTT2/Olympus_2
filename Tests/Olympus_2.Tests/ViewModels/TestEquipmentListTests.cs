@@ -38,14 +38,14 @@ public class TestEquipmentListTests
             page.FilterText = "piranha";
             Assert.True(page.IsFiltering);
             var group = Assert.Single(page.Groups);
-            Assert.Equal("Barracuda", Assert.Single(group.Children).Name);
+            Assert.Equal("Barracuda", Assert.Single(group.Children).Item!.Name);
             Assert.Equal(3, page.Items.Count);
 
             page.FilterText = "zz-9";
-            Assert.Equal("Farmer chamber", Assert.Single(Assert.Single(page.Groups).Children).Name);
+            Assert.Equal("Farmer chamber", Assert.Single(Assert.Single(page.Groups).Children).Item!.Name);
 
             page.FilterText = "ION CHAMBER";
-            Assert.Equal("Farmer chamber", Assert.Single(Assert.Single(page.Groups).Children).Name);
+            Assert.Equal("Farmer chamber", Assert.Single(Assert.Single(page.Groups).Children).Item!.Name);
 
             page.ClearFilterCommand.Execute(null);
             Assert.Equal(string.Empty, page.FilterText);
@@ -93,25 +93,69 @@ public class TestEquipmentListTests
     public void The_status_badge_follows_the_calibration_state(int dueInDays, string expected)
     {
         var instrument = new TestInstrument { Name = "Meter", CalibrationDue = DateTime.Today.AddDays(dueInDays) };
-        Assert.Equal(expected, new TestEquipmentTreeRow(instrument.Name, instrument).StatusBadgeClass);
+        Assert.Equal(expected, TestEquipmentViewModel.StatusBadgeClass(instrument));
     }
 
     [Fact]
     public void The_status_badge_is_neutral_without_a_calibration_and_for_retired_instruments()
     {
         var notRecorded = new TestInstrument { Name = "Meter" };
-        Assert.Equal(StatusBadgeCell.Neutral, new TestEquipmentTreeRow(notRecorded.Name, notRecorded).StatusBadgeClass);
+        Assert.Equal(StatusBadgeCell.Neutral, TestEquipmentViewModel.StatusBadgeClass(notRecorded));
 
         var retired = new TestInstrument { Name = "Old", IsRetired = true, CalibrationDue = DateTime.Today.AddDays(-30) };
-        Assert.Equal(StatusBadgeCell.Neutral, new TestEquipmentTreeRow(retired.Name, retired).StatusBadgeClass);
+        Assert.Equal(StatusBadgeCell.Neutral, TestEquipmentViewModel.StatusBadgeClass(retired));
     }
 
-    [Fact]
-    public void A_category_header_row_has_no_status_badge()
+    [AvaloniaFact]
+    public void Groups_show_counts_follow_the_category_order_and_put_no_category_under_Unspecified()
     {
-        var header = new TestEquipmentTreeRow("Ion chamber");
-        Assert.Null(header.StatusBadgeClass);
-        Assert.Equal(string.Empty, header.StatusText);
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            InstrumentManager.Save(new TestInstrument { Name = "Second chamber", Category = "Ion chamber" });
+            InstrumentManager.Save(new TestInstrument { Name = "Loose item" });
+            var page = new TestEquipmentViewModel();
+
+            Assert.Equal("Unspecified (1)", page.Groups[^1].Label);
+            Assert.Contains("Ion chamber (2)", page.Groups.Select(g => g.Label));
+            var known = page.Groups.Select(g => g.Header).Where(h => TestInstrument.Categories.Contains(h)).ToList();
+            Assert.Equal(TestInstrument.Categories.Where(known.Contains).ToList(), known);
+            Assert.Equal(page.Items.Count, GroupedRows.Items(page.Groups).Count());
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_selection_survives_a_reload_and_a_filter()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            var page = new TestEquipmentViewModel();
+            GroupedRows.Select(page.Source, page.Groups, i => i.Name == "Farmer chamber");
+            Assert.Equal("Farmer chamber", page.Selected?.Name);
+
+            page.RefreshCommand.Execute(null);
+            Assert.Equal("Farmer chamber", page.Selected?.Name);
+
+            page.FilterText = "Farmer";
+            Assert.Equal("Farmer chamber", page.Selected?.Name);
+            page.FilterText = "Barracuda";
+            Assert.Null(page.Selected);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
     }
 
     [AvaloniaFact]

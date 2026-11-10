@@ -193,13 +193,13 @@ public class SharedStyleTests
                 ThemeService.Apply(theme);
 
                 var manager = new EquipmentManagerViewModel();
-                manager.Source.RowSelection!.SelectedIndex = 0;
-                manager.SourceUnit.RowSelection!.SelectedIndex = 0;
+                manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+                manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
                 Save(new EquipmentManagerView { DataContext = manager }, 2200, 1300, $"{theme} Equipment Manager");
 
                 var shielding = new ShieldingViewModel();
-                shielding.Source.RowSelection!.SelectedIndex = 0;
-                shielding.SourceUnit.RowSelection!.SelectedIndex = 0;
+                GroupedRows.Select(shielding.Source, shielding.SiteGroups, _ => true);
+                GroupedRows.Select(shielding.SourceUnit, shielding.UnitGroups, _ => true);
                 shielding.SourceDesign.RowSelection!.SelectedIndex = 0;
                 Save(new ShieldingView { DataContext = shielding }, 2200, 1300, $"{theme} Shielding");
 

@@ -27,7 +27,7 @@ public class EquipmentManagerLoadFailureTests
     }
 
     private static void SelectSite(EquipmentManagerViewModel page, string name) =>
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(page.SiteList.ToList().FindIndex(s => s.Name == name));
+        page.SelectSite(page.SiteList.First(s => s.Name == name).SiteID);
 
     private static int AddContact(int siteId, string name) =>
         SiteContacts.Save(new SiteContact { SiteId = siteId, Name = name, IsPrimary = true });
@@ -53,7 +53,7 @@ public class EquipmentManagerLoadFailureTests
 
             Assert.Equal(2, page.SiteList.Count);
             Assert.Equal(2, page.UnitList.Count);
-            Assert.Equal(2, page.Source.Rows.Count);
+            Assert.Equal(2, GroupedRows.Items(page.SiteGroups).Count());
             Assert.True(page.Loading.HasError);
 
             db.RenameTable("Units_x", "Units");

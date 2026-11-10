@@ -100,7 +100,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Hierarchical grids with group headers: Sites by State then Facility; Units by modality, with Room added as a displayed column; Follow-ups by site then severity; Test equipment by instrument type; Shielding like Sites and Units, with shielding designs grouped by document type (shielding design vs verification); Dosimetry by exam type. Also applies to the Client Report Viewer.
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: Sites grouped by State then Facility and units by modality with a Room column (Equipment Manager, Client Report Viewer, Shielding); follow-ups by site then severity; dose reports by exam type; test equipment by instrument type; each shielding design with its verifications under it. Headers show counts and start expanded.
 - Size: large
 - Depends:
 - Notes: DECIDED: groups start expanded, headers show counts, e.g. `MRI (6)`. Split into one entry per table when planning; the first piece is a shared grouped-grid control. ASK: can the user still sort within a group? Do the Sites and Units headers combine into one tree (State > Facility > Unit)? PLAN: batch B6 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.

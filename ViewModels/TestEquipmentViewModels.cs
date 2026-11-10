@@ -39,56 +39,16 @@ public partial class TestEquipmentViewModel : PageViewModel
         Dialog.Register<InstrumentEditorView, InstrumentEditorViewModel>();
         Toast = new ToastManager();
 
-        var instrumentNameTemplate = new FuncDataTemplate<TestEquipmentTreeRow>((row, _) =>
-        {
-            var label = new TextBlock
-            {
-                Text = row.Name,
-                FontSize = row.IsCategoryHeader ? 14 : 13,
-                FontWeight = row.IsCategoryHeader ? FontWeight.Bold : FontWeight.Normal,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var cell = new Border
-            {
-                Child = label,
-                Padding = row.IsCategoryHeader ? new Thickness(8, 5) : new Thickness(0, 2)
-            };
-            if (row.IsCategoryHeader) cell.Classes.Add("EquipmentTypeHeader");
-            return cell;
-        });
-
-        Source = new HierarchicalTreeDataGridSource<TestEquipmentTreeRow>(Groups)
-        {
-            Columns =
-            {
-                new HierarchicalExpanderColumn<TestEquipmentTreeRow>(
-                    new TemplateColumn<TestEquipmentTreeRow>("Instrument", instrumentNameTemplate, null!, null,
-                        new TemplateColumnOptions<TestEquipmentTreeRow>
-                        {
-                            CanUserResizeColumn = true,
-                            CanUserSortColumn = true,
-                            CompareAscending = (left, right) => string.Compare(left?.Name, right?.Name, StringComparison.CurrentCultureIgnoreCase),
-                            CompareDescending = (left, right) => string.Compare(right?.Name, left?.Name, StringComparison.CurrentCultureIgnoreCase)
-                        }),
-                    row => row.Children),
-            }
-        }
-            .WithReadOnlyText("Type", row => row.Type)
-            .WithReadOnlyText("Make / model", row => row.MakeModel)
-            .WithReadOnlyText("Serial number", row => row.SerialNumber)
-            .WithTextColumn("Source / range", row => row.InventoryDetail, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Calibrated", row => row.CalibrationDateDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithTextColumn("Calibration due", row => row.CalibrationDueDisplay, o => { o.CanUserResize = true; o.IsReadOnly = true; });
-        Source.Columns.Add(new TemplateColumn<TestEquipmentTreeRow>("Status",
-            new FuncDataTemplate<TestEquipmentTreeRow>((row, _) => StatusBadgeCell.Create(row?.StatusText, row?.StatusBadgeClass)), null!, null,
-            new TemplateColumnOptions<TestEquipmentTreeRow>
-            {
-                CanUserResizeColumn = true,
-                CanUserSortColumn = true,
-                CompareAscending = (left, right) => string.Compare(left?.StatusText, right?.StatusText, StringComparison.CurrentCultureIgnoreCase),
-                CompareDescending = (left, right) => string.Compare(right?.StatusText, left?.StatusText, StringComparison.CurrentCultureIgnoreCase)
-            }));
-        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection.SelectedItem?.Instrument;
+        // Grouped by instrument category; the instrument's name is each row's own text.
+        Source = GridColumns.Grouped(Groups, "Instrument")
+            .WithItemText<TestInstrument, string>("Type", i => string.IsNullOrWhiteSpace(i.Category) ? "Uncategorized" : i.Category)
+            .WithItemText<TestInstrument, string>("Make / model", i => i.MakeModel)
+            .WithItemText<TestInstrument, string>("Serial number", i => i.SerialNumber)
+            .WithItemText<TestInstrument, string>("Source / range", i => i.InventoryDetail)
+            .WithItemText<TestInstrument, string>("Calibrated", i => i.CalibrationDateDisplay)
+            .WithItemText<TestInstrument, string>("Calibration due", i => i.CalibrationDueDisplay)
+            .WithItemTemplate<TestInstrument>("Status", i => StatusBadgeCell.Create(i.StatusText, StatusBadgeClass(i)), i => i.StatusText);
+        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
 
         Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
 
@@ -112,7 +72,7 @@ public partial class TestEquipmentViewModel : PageViewModel
     partial void OnFilterTextChanged(string value)
     {
         BuildGroups();
-        if (Selected is { } selected && !Groups.Any(group => group.Children.Any(child => child.Instrument?.Id == selected.Id)))
+        if (Selected is { } selected && !GroupedRows.Items(Groups).Any(i => i.Id == selected.Id))
             Selected = null;
     }
 
@@ -129,8 +89,22 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     private static bool Contains(string? value, string text) =>
         value is not null && value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
-    public BulkObservableCollection<TestEquipmentTreeRow> Groups { get; } = new();
-    public HierarchicalTreeDataGridSource<TestEquipmentTreeRow> Source { get; }
+    /// <summary>The rows of the grid: the instruments that match the filter, grouped by category.</summary>
+    public BulkObservableCollection<GroupRow<TestInstrument>> Groups { get; } = new();
+    public HierarchicalTreeDataGridSource<GroupRow<TestInstrument>> Source { get; }
+
+    /// <summary>The status pill's colour class (a <see cref="StatusBadgeCell"/> constant) for an instrument.</summary>
+    public static string StatusBadgeClass(TestInstrument instrument)
+    {
+        if (instrument.IsRetired) return StatusBadgeCell.Neutral;
+        return instrument.StateOn(DateTime.Today) switch
+        {
+            CalibrationState.Expired => StatusBadgeCell.Fail,
+            CalibrationState.DueSoon => StatusBadgeCell.Warning,
+            CalibrationState.Current => StatusBadgeCell.Pass,
+            _ => StatusBadgeCell.Neutral
+        };
+    }
 
     public bool CanEdit { get; }
 
@@ -172,46 +146,15 @@ public partial class TestEquipmentViewModel : PageViewModel
     {
         Selected = instrument;
         if (instrument is null) return;
-
-        var groupIndex = Groups.ToList().FindIndex(group => group.Children.Any(child => child.Instrument?.Id == instrument.Id));
-        if (groupIndex < 0) return;
-        var childIndex = Groups[groupIndex].Children.ToList().FindIndex(child => child.Instrument?.Id == instrument.Id);
-        Source.Expand(new IndexPath(groupIndex));
-        Source.RowSelection!.SelectedIndex = new IndexPath(new[] { groupIndex, childIndex });
+        GroupedRows.Select(Source, Groups, i => i.Id == instrument.Id);
+        Selected ??= instrument;
     }
 
     private void BuildGroups()
     {
-        var groups = new List<TestEquipmentTreeRow>();
-        var knownCategories = new HashSet<string>(TestInstrument.Categories, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var category in TestInstrument.Categories)
-        {
-            AddGroup(groups, category, Items.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        var otherCategories = Items.Select(item => item.Category?.Trim())
-            .Where(category => !string.IsNullOrWhiteSpace(category) && !knownCategories.Contains(category))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(category => category, StringComparer.OrdinalIgnoreCase);
-        foreach (var category in otherCategories)
-            AddGroup(groups, category!, Items.Where(item => string.Equals(item.Category?.Trim(), category, StringComparison.OrdinalIgnoreCase)));
-
-        AddGroup(groups, "Uncategorized", Items.Where(item => string.IsNullOrWhiteSpace(item.Category)));
-        Groups.ReplaceAll(groups);
+        Groups.ReplaceAll(GroupedRows.Build(Items.Where(MatchesFilter).ToList(), i => i.Name, i => i.Category, order: TestInstrument.Categories));
         Source.ExpandAll();
         OnPropertyChanged(nameof(NoMatches));
-    }
-
-    private void AddGroup(List<TestEquipmentTreeRow> groups, string category, IEnumerable<TestInstrument> instruments)
-    {
-        var items = instruments.Where(MatchesFilter).ToList();
-        if (items.Count == 0) return;
-
-        var group = new TestEquipmentTreeRow(category);
-        foreach (var instrument in items)
-            group.Children.Add(new TestEquipmentTreeRow(instrument.Name, instrument));
-        groups.Add(group);
     }
 
     [RelayCommand]
@@ -280,42 +223,6 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithCancelButton("Cancel", () => Dialog.Close(false))
             .Dismissible()
             .Show();
-    }
-}
-
-/// <summary>A display row in the Test Equipment hierarchy: a category group or one instrument.</summary>
-public sealed class TestEquipmentTreeRow(string name, TestInstrument? instrument = null)
-{
-    public string Name { get; } = name;
-    public TestInstrument? Instrument { get; } = instrument;
-    public bool IsCategoryHeader => Instrument is null;
-    public ObservableCollection<TestEquipmentTreeRow> Children { get; } = new();
-
-    public string Type => Instrument is null
-        ? string.Empty
-        : string.IsNullOrWhiteSpace(Instrument.Category) ? "Uncategorized" : Instrument.Category;
-    public string MakeModel => Instrument?.MakeModel ?? string.Empty;
-    public string SerialNumber => Instrument?.SerialNumber ?? string.Empty;
-    public string InventoryDetail => Instrument?.InventoryDetail ?? string.Empty;
-    public string CalibrationDateDisplay => Instrument?.CalibrationDateDisplay ?? string.Empty;
-    public string CalibrationDueDisplay => Instrument?.CalibrationDueDisplay ?? string.Empty;
-    public string StatusText => Instrument?.StatusText ?? string.Empty;
-
-    /// <summary>The status pill's colour class (a <see cref="StatusBadgeCell"/> constant); null for a category header.</summary>
-    public string? StatusBadgeClass
-    {
-        get
-        {
-            if (Instrument is not { } instrument) return null;
-            if (instrument.IsRetired) return StatusBadgeCell.Neutral;
-            return instrument.StateOn(DateTime.Today) switch
-            {
-                CalibrationState.Expired => StatusBadgeCell.Fail,
-                CalibrationState.DueSoon => StatusBadgeCell.Warning,
-                CalibrationState.Current => StatusBadgeCell.Pass,
-                _ => StatusBadgeCell.Neutral
-            };
-        }
     }
 }
 

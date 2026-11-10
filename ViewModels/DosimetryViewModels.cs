@@ -33,14 +33,13 @@ public partial class DosimetryViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<DoseReportEditorView, DoseReportEditorViewModel>();
         Toast = new ToastManager();
-        Source = new FlatTreeDataGridSource<DoseReportDisplay>(Items)
-            .WithReadOnlyText("Exam date", r => r.ExamDateText)
-            .WithReadOnlyText("Exam", r => r.Report.ExamType)
-            .WithReadOnlyText("MRN", r => r.Report.PatientMrn)
-            .WithReadOnlyText("Patient", r => r.Report.PatientName)
-            .WithTextColumn("Result", r => r.ResultSummary, o => { o.CanUserResize = true; o.IsReadOnly = true; })
-            .WithReadOnlyText("Physicist", r => r.Report.Physicist);
-        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem;
+        // Grouped by exam type; the exam date is each row's own text.
+        Source = GridColumns.Grouped(Groups, "Exam type / exam date")
+            .WithItemText<DoseReportDisplay, string>("MRN", r => r.Report.PatientMrn)
+            .WithItemText<DoseReportDisplay, string>("Patient", r => r.Report.PatientName)
+            .WithItemText<DoseReportDisplay, string>("Result", r => r.ResultSummary)
+            .WithItemText<DoseReportDisplay, string>("Physicist", r => r.Report.Physicist);
+        Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
         Items.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasNoItems));
@@ -59,7 +58,11 @@ public partial class DosimetryViewModel : PageViewModel
 
     public BulkObservableCollection<Sites> Sites { get; } = new();
     public BulkObservableCollection<DoseReportDisplay> Items { get; } = new();
-    public FlatTreeDataGridSource<DoseReportDisplay> Source { get; }
+
+    /// <summary>The rows of the grid: the reports that match the filter, grouped by exam type.</summary>
+    public BulkObservableCollection<GroupRow<DoseReportDisplay>> Groups { get; } = new();
+
+    public HierarchicalTreeDataGridSource<GroupRow<DoseReportDisplay>> Source { get; }
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
@@ -113,6 +116,7 @@ public partial class DosimetryViewModel : PageViewModel
             ReportsLoaded = false;
             _units = new Dictionary<int, Units>();
             Items.Clear();
+            Groups.Clear();
             Summary = string.Empty;
             Selected = null;
         }
@@ -163,10 +167,12 @@ public partial class DosimetryViewModel : PageViewModel
     private void ApplyFilter()
     {
         var f = FilterText?.Trim();
-        if (string.IsNullOrEmpty(f)) Source.Filter(null);
-        else
-            Source.Filter(r => Matches(r, f));
-        Source.RefreshFilter();
+        var keep = Selected?.Report.Id;
+        var shown = string.IsNullOrEmpty(f) ? Items.ToList() : Items.Where(r => Matches(r, f)).ToList();
+        Groups.ReplaceAll(GroupedRows.Build(shown, r => r.ExamDateText, r => r.Report.ExamType, order: DoseReport.ExamTypes));
+        Source.ExpandAll();
+        Selected = null;
+        if (keep is not null) GroupedRows.Select(Source, Groups, r => r.Report.Id == keep);
         OnPropertyChanged(nameof(NoMatches));
     }
 
@@ -179,12 +185,8 @@ public partial class DosimetryViewModel : PageViewModel
     {
         Selected = item;
         if (item is null) return;
-        for (var i = 0; i < Source.Rows.Count; i++)
-        {
-            if (!ReferenceEquals(Source.Rows[i].Model, item)) continue;
-            Source.RowSelection!.SelectedIndex = new IndexPath(i);
-            return;
-        }
+        GroupedRows.Select(Source, Groups, r => ReferenceEquals(r, item));
+        Selected ??= item;
     }
 
     [RelayCommand(CanExecute = nameof(CanNew))]

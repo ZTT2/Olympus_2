@@ -433,16 +433,17 @@ public class TestEquipmentTests
             page.Refresh();
             page.Selected = Assert.Single(page.Items);
             var group = Assert.Single(page.Groups);
-            Assert.Equal("Light meter / photometer", group.Name);
-            Assert.Same(page.Items[0], Assert.Single(group.Children).Instrument);
-            page.Source.RowSelection!.SelectedIndex = new IndexPath(new[] { 0, 0 });
+            Assert.Equal("Light meter / photometer", group.Header);
+            Assert.Same(page.Items[0], Assert.Single(group.Children).Item);
+            page.Selected = null;
+            GroupedRows.Select(page.Source, page.Groups, i => ReferenceEquals(i, page.Items[0]));
             Assert.Same(page.Items[0], page.Selected);
 
             page.ToggleRetiredCommand.Execute(null);
             Assert.Empty(page.Items);
             page.ShowRetired = true;
             Assert.True(Assert.Single(page.Items).IsRetired);
-            Assert.True(Assert.Single(page.Groups).Children.Single().Instrument!.IsRetired);
+            Assert.True(Assert.Single(page.Groups).Children.Single().Item!.IsRetired);
         }
         finally
         {

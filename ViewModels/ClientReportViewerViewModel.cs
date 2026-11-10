@@ -83,7 +83,7 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 
         _ = Loading.Run("the dose reports", () => Olympus_2.Models.Dosimetry.DoseReports.ForSites(new[] { id }), reports =>
         {
-            if (Source.RowSelection?.SelectedItem is not { } current || current.SiteID != id) return;
+            if (Source.RowSelection?.SelectedItem?.Item is not { } current || current.SiteID != id) return;
             var units = UnitList.Where(u => u.SiteID == id && u.id is not null).ToDictionary(u => u.id!.Value);
             DoseReports.ReplaceAll(reports.Select(r =>
                 new DoseReportDisplay(r, current.Name, r.UnitIds.Where(units.ContainsKey).Select(unitId => units[unitId]).ToList())));

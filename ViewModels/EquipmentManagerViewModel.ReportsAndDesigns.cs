@@ -22,7 +22,7 @@ public partial class EquipmentManagerViewModel
     protected virtual int DesignsTabIndex => -1;
 
     /// <summary>The selected site, when this page may show it.</summary>
-    private Sites? VisibleSelectedSite => Source?.RowSelection?.SelectedItem is { } site && IsVisible(site.SiteID) ? site : null;
+    private Sites? VisibleSelectedSite => SelectedSite is { } site && IsVisible(site.SiteID) ? site : null;
 
     /// <summary>
     /// Tells the Reports and Shielding Designs tabs which unit is selected; the one that is shown reads its rows now,
@@ -38,20 +38,20 @@ public partial class EquipmentManagerViewModel
 
     // ------------------------------------------------------------- units
 
-    private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem;
+    private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem?.Item;
 
     [RelayCommand]
     private void AddNewUnit()
     {
-        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site) return;
+        if (IsReadOnly || SelectedSite is not { } site) return;
         OpenUnitEditor(site, null);
     }
 
     [RelayCommand]
     private void EditSelectedUnit()
     {
-        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site ||
-            SourceUnit.RowSelection?.SelectedItem is not { } unit) return;
+        if (IsReadOnly || SelectedSite is not { } site ||
+            SelectedUnitItem is not { } unit) return;
         OpenUnitEditor(site, unit);
     }
 
@@ -72,7 +72,7 @@ public partial class EquipmentManagerViewModel
     private void DeleteSelectedUnit()
     {
         if (IsReadOnly) return;
-        var unit = SourceUnit.RowSelection?.SelectedItem;
+        var unit = SelectedUnitItem;
         if (unit is null) return;
 
         Dialog.CreateDialog("Delete the selected unit?", "WARNING: This action cannot be undone")

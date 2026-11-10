@@ -650,8 +650,8 @@ public class TestingViewModelTests
         var manager = new EquipmentManagerViewModel();
         var managerWindow = new Window { Width = 1600, Height = 1000, Content = new EquipmentManagerView { DataContext = manager } };
         managerWindow.Show();
-        manager.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        manager.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+        manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
         for (var tab = 0; tab < 5; tab++)
         {
             manager.SelectedUnitTabIndex = tab;

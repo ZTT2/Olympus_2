@@ -56,9 +56,10 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private Bitmap? _sitePhoto;
 
     // Source and SourceUnit are built by LoadSource() in the constructor.
-    [ObservableProperty] private FlatTreeDataGridSource<Sites> _source = null!;
+    // Grouped lists: sites by state then facility, units by modality (glossary: grouped list).
+    [ObservableProperty] private HierarchicalTreeDataGridSource<GroupRow<Sites>> _source = null!;
 
-    [ObservableProperty] private FlatTreeDataGridSource<Units> _sourceUnit = null!;
+    [ObservableProperty] private HierarchicalTreeDataGridSource<GroupRow<Units>> _sourceUnit = null!;
     [ObservableProperty] private string? _testStatus;
     [ObservableProperty] private ToastManager _toast;
     [ObservableProperty] private int _totalUnitCount;
@@ -116,11 +117,20 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /* Site Subinfo */
     public BulkObservableCollection<Sites> SiteList { get; set; } = new();
 
+    /// <summary>The rows of the sites grid: the sites shown (after the site filter) grouped by state, then facility.</summary>
+    public BulkObservableCollection<GroupRow<Sites>> SiteGroups { get; private set; } = new();
+
+    /// <summary>The rows of the units grid: the selected site's units shown (after the unit filter) grouped by modality.</summary>
+    public BulkObservableCollection<GroupRow<Units>> UnitGroups { get; private set; } = new();
+
+    // True while the grids' rows are rebuilt: the selection events that causes are handled once, afterwards.
+    private bool _rebuilding;
+
     public bool HasSites => SiteList.Count > 0;
     public bool HasNoSites => SiteList.Count == 0;
 
     /// <summary>The selected site has no units at all (the empty state over the units grid).</summary>
-    public bool SiteHasNoUnits => Source?.RowSelection?.SelectedItem is { } site && UnitList.All(u => u.SiteID != site.SiteID);
+    public bool SiteHasNoUnits => SelectedSite is { } site && UnitList.All(u => u.SiteID != site.SiteID);
 
     public string SiteFilterString
     {
@@ -128,18 +138,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         set
         {
             _siteFilterString = value ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                Source.Filter(null);
-                IsFiltering = false;
-            }
-            else
-            {
-                Source.Filter(x => SiteMatchesFilter(x, value));
-                IsFiltering = true;
-            }
-
-            Source.RefreshFilter();
+            IsFiltering = !string.IsNullOrWhiteSpace(value);
+            RebuildSiteGroups();
             OnPropertyChanged(nameof(NoSitesMatch));
             OnPropertyChanged();
         }
@@ -180,7 +180,39 @@ public partial class EquipmentManagerViewModel : PageViewModel
     public bool SiteImageExists => SitePhoto != null;
     public bool UnitImageExists => UnitPhoto != null;
 
-    private int? SelectedSiteId => Source?.RowSelection?.SelectedItem?.SiteID;
+    private Sites? SelectedSite => Source?.RowSelection?.SelectedItem?.Item;
+
+    private int? SelectedSiteId => SelectedSite?.SiteID;
+
+    private static string UnitLabel(Units u) => $"{u.Make} {u.Model}".Trim();
+
+    /// <summary>Rebuilds the sites grid from <see cref="SiteList"/> and the site filter, keeping the selected site if it is still shown.</summary>
+    private void RebuildSiteGroups()
+    {
+        var keep = SelectedSiteId;
+        var shown = string.IsNullOrWhiteSpace(_siteFilterString)
+            ? SiteList.ToList()
+            : SiteList.Where(s => SiteMatchesFilter(s, _siteFilterString)).ToList();
+        _rebuilding = true;
+        try
+        {
+            SiteGroups.ReplaceAll(GroupedRows.Build(shown, s => s.Name, s => s.State, s => s.FacilityName));
+            Source.ExpandAll();
+            if (keep is not null) GroupedRows.Select(Source, SiteGroups, s => s.SiteID == keep);
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
+
+        if (keep is not null && SelectedSiteId != keep) UpdateSelectedSite();
+    }
+
+    /// <summary>Selects the site with this id (clearing the selection when it is not shown); true when it was selected.</summary>
+    public bool SelectSite(int? siteId) => GroupedRows.Select(Source, SiteGroups, s => siteId is not null && s.SiteID == siteId);
+
+    /// <summary>Selects the unit with this id among the units shown; true when it was selected.</summary>
+    public bool SelectUnit(int? unitId) => GroupedRows.Select(SourceUnit, UnitGroups, u => unitId is not null && u.id == unitId);
 
     private static bool Matches(string? field, string filter) =>
         field?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
@@ -191,24 +223,27 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var siteId = SelectedSiteId;
         var filter = _unitFilterString;
 
-        if (siteId is null)
+        IsUnitFiltering = siteId is not null && !string.IsNullOrWhiteSpace(filter);
+        var filtering = IsUnitFiltering;
+        var shown = siteId is null
+            ? new List<Units>()
+            : UnitList.Where(x => x.SiteID == siteId && (!filtering || UnitMatchesFilter(x, filter))).ToList();
+
+        var keep = SelectedUnitItem?.id;
+        _rebuilding = true;
+        try
         {
-            SourceUnit.Filter(_ => false);
-            IsUnitFiltering = false;
+            UnitGroups.ReplaceAll(GroupedRows.Build(shown, UnitLabel, u => u.Modality, order: Modalities.All));
+            SourceUnit.ExpandAll();
+            if (keep is not null) GroupedRows.Select(SourceUnit, UnitGroups, u => u.id == keep);
         }
-        else if (string.IsNullOrWhiteSpace(filter))
+        finally
         {
-            SourceUnit.Filter(x => x.SiteID == siteId);
-            IsUnitFiltering = false;
-        }
-        else
-        {
-            SourceUnit.Filter(x => x.SiteID == siteId && UnitMatchesFilter(x, filter));
-            IsUnitFiltering = true;
+            _rebuilding = false;
         }
 
-        SourceUnit.RefreshFilter();
         OnPropertyChanged(nameof(NoUnitsMatch));
+        if (keep is not null && SelectedUnitItem?.id != keep) UpdateSelectedUnit();
     }
 
     [RelayCommand]
@@ -248,7 +283,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private void EditSelectedSite()
     {
         if (IsReadOnly) return;
-        var site = Source.RowSelection?.SelectedItem;
+        var site = SelectedSite;
         if (site is null) return;
 
         SiteEditorViewModel editor = new(Dialog, site);
@@ -266,7 +301,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private void DeleteSelectedSite()
     {
         if (IsReadOnly) return;
-        var site = Source.RowSelection?.SelectedItem;
+        var site = SelectedSite;
         if (site is null) return;
 
         Dialog.CreateDialog("Delete the selected site?", "WARNING: This action cannot be undone")
@@ -280,7 +315,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
                     }
 
                     SiteList.Remove(site);
-                    Source.RowSelection?.Clear();
+                    RebuildSiteGroups();
                     Dialog.Close(true);
                 },
                 DialogButtonStyle.Destructive)
@@ -312,6 +347,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         SiteList.ReplaceAll(sites);
         UnitList = new BulkObservableCollection<Units>();
         UnitList.ReplaceAll(units);
+        SiteGroups = new BulkObservableCollection<GroupRow<Sites>>();
+        UnitGroups = new BulkObservableCollection<GroupRow<Units>>();
 
         SiteList.CollectionChanged += (_, _) =>
         {
@@ -320,30 +357,25 @@ public partial class EquipmentManagerViewModel : PageViewModel
             OnPropertyChanged(nameof(NoSitesMatch));
         };
 
-        Source = new FlatTreeDataGridSource<Sites>(SiteList)
-            .WithReadOnlyText("State", s => s.State)
-            .WithReadOnlyText("Facility", s => s.FacilityName)
-            .WithReadOnlyText("Site", s => s.Name)
-            .WithReadOnlyText("Shortcode", s => s.Shortcode);
+        Source = GridColumns.Grouped(SiteGroups, "State / facility / site")
+            .WithItemText<Sites, string>("Shortcode", s => s.Shortcode);
 
-        SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
-            .WithReadOnlyText("Modality", u => u.Modality)
-            .WithReadOnlyText("Manufacturer", u => u.Make)
-            .WithReadOnlyText("Model", u => u.Model)
-            .WithReadOnlyText("Serial Number", u => u.SerialNumber);
+        SourceUnit = GridColumns.Grouped(UnitGroups, "Modality / unit")
+            .WithItemText<Units, string>("Serial Number", u => u.SerialNumber)
+            .WithItemText<Units, string>("Room", u => u.Room);
 
         Source.RowSelection?.Clear();
         SourceUnit.RowSelection?.Clear();
         _unitFilterString = string.Empty;
         OnPropertyChanged(nameof(UnitFilterString));
-        if (!string.IsNullOrWhiteSpace(_siteFilterString))
-            SiteFilterString = _siteFilterString;
+        IsFiltering = !string.IsNullOrWhiteSpace(_siteFilterString);
+        RebuildSiteGroups();
 
         UpdateSelectedSite();
         UpdateSelectedUnit();
 
-        Source.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedSite();
-        SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
+        Source.RowSelection!.SelectionChanged += (_, _) => { if (!_rebuilding) UpdateSelectedSite(); };
+        SourceUnit.RowSelection!.SelectionChanged += (_, _) => { if (!_rebuilding) UpdateSelectedUnit(); };
         OnPropertyChanged(nameof(HasSites));
         OnPropertyChanged(nameof(HasNoSites));
         OnPropertyChanged(nameof(NoSitesMatch));
@@ -355,7 +387,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
     private void UpdateSelectedSite()
     {
-        var site = Source.RowSelection?.SelectedItem;
+        var site = SelectedSite;
         FacilitySelected = site != null;
         OnPropertyChanged(nameof(SiteHasNoUnits));
         Shortcode = site?.Shortcode;
@@ -426,21 +458,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
     {
         if (siteId is null) return;
         if (!string.IsNullOrEmpty(_siteFilterString)) SiteFilterString = string.Empty;
-        for (var i = 0; i < Source.Rows.Count; i++)
-        {
-            if (Source.Rows[i].Model is not Sites { } s || s.SiteID != siteId) continue;
-            Source.RowSelection!.SelectedIndex = new IndexPath(i);
-            break;
-        }
+        SelectSite(siteId);
 
         if (unitId is null) return;
         if (!string.IsNullOrEmpty(_unitFilterString)) UnitFilterString = string.Empty;
-        for (var i = 0; i < SourceUnit.Rows.Count; i++)
-        {
-            if (SourceUnit.Rows[i].Model is not Units { } u || u.id != unitId) continue;
-            SourceUnit.RowSelection!.SelectedIndex = new IndexPath(i);
-            break;
-        }
+        SelectUnit(unitId);
 
         if (unitTab is { } tab) SelectedUnitTabIndex = tab;
     }

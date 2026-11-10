@@ -46,18 +46,11 @@ public class EquipmentManagerStructureTests
     }
 
     private static void SelectSite(EquipmentManagerViewModel page, int? siteId) =>
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(page.SiteList.ToList().FindIndex(s => s.SiteID == siteId));
+        page.SelectSite(siteId);
 
     private static void SelectUnit(EquipmentManagerViewModel page, int? unitId)
     {
-        for (var i = 0; i < page.SourceUnit.Rows.Count; i++)
-        {
-            if (page.SourceUnit.Rows[i].Model is not Units { } u || u.id != unitId) continue;
-            page.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(i);
-            return;
-        }
-
-        throw new InvalidOperationException($"Unit {unitId} is not listed.");
+        if (!page.SelectUnit(unitId)) throw new InvalidOperationException($"Unit {unitId} is not listed.");
     }
 
     /// <summary>A window holding only the page's dialog host, so the page's dialogs can be seen and answered.</summary>

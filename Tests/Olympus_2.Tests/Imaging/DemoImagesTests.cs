@@ -43,6 +43,16 @@ public class DemoImagesTests
         return sum / 81;
     }
 
+    /// <summary>What the demonstration data logged about series it could not save (it carries on without them).</summary>
+    private static string NotSavedLog()
+    {
+        if (!File.Exists(LogService.CurrentFile)) return "No log.";
+        using var stream = new FileStream(LogService.CurrentFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var lines = new StreamReader(stream).ReadToEnd().Split('\n');
+        var at = Array.FindLastIndex(lines, l => l.Contains("was not saved"));
+        return at < 0 ? "Nothing logged." : string.Join(" | ", lines.Skip(at).Take(12).Select(l => l.Trim()));
+    }
+
     private static async Task AssertAddedWithBaselines(DemoDataResult result)
     {
         Assert.True(result.ImageSeries > 0, result.Message);
@@ -57,7 +67,7 @@ public class DemoImagesTests
             foreach (var setting in new[] { DemoDataService.AcrCtSetting, DemoDataService.WaterSetting })
             {
                 var ofSetting = series.Where(s => s.ScanSetting == setting).ToList();
-                Assert.Equal(sessions.Count, ofSetting.Count);
+                Assert.True(sessions.Count == ofSetting.Count, $"{serial} {setting}: {sessions.Count} sessions, {ofSetting.Count} series. " + NotSavedLog());
                 Assert.All(ofSetting, s => Assert.NotNull(s.TestSessionId));
                 var baseline = Assert.Single(ofSetting, s => s.IsBaseline);
                 Assert.Equal(sessions.Min(x => x.TestDate).Date, baseline.AcquisitionDate?.Date);

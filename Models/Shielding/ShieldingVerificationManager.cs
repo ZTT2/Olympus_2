@@ -260,6 +260,23 @@ public static class ShieldingVerificationManager
     public static List<ShieldingVerification> GetForUnit(int unitId) =>
         Db.Query($"SELECT {Columns} FROM ShieldingVerifications WHERE UnitID = $u ORDER BY Date DESC, ID DESC", Read, ("$u", unitId));
 
+    /// <summary>
+    /// The verifications of each design, for a list that shows them under their design. A design whose
+    /// verifications cannot be read is left out (and logged): the list still shows every design, and opening
+    /// the design reports the problem.
+    /// </summary>
+    public static Dictionary<int, IReadOnlyList<ShieldingVerification>> GetForDesigns(IEnumerable<int?> designIds)
+    {
+        var result = new Dictionary<int, IReadOnlyList<ShieldingVerification>>();
+        foreach (var designId in designIds)
+        {
+            if (designId is not { } id) continue;
+            try { result[id] = GetForDesign(id); }
+            catch (SqliteException e) { LogService.Warn($"Could not list the verifications of shielding design {id}.", e); }
+        }
+        return result;
+    }
+
     /// <summary>The newest verification of a design, or null.</summary>
     public static ShieldingVerification? LatestForDesign(int designId) => GetForDesign(designId).FirstOrDefault();
 

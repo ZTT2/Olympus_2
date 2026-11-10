@@ -336,12 +336,12 @@ public class ShieldingPhotoAndBrandingTests
         Assert.False(vm.SiteImageExists);
         Assert.False(vm.UnitImageExists);
 
-        vm.Source.RowSelection!.SelectedIndex = new IndexPath(0);
+        GroupedRows.Select(vm.Source, vm.SiteGroups, _ => true);
         Assert.True(vm.SiteImageExists);
         Assert.NotNull(vm.SitePhoto);
         Assert.False(vm.UnitImageExists);   // no unit selected yet: placeholder
 
-        vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        GroupedRows.Select(vm.SourceUnit, vm.UnitGroups, _ => true);
         Assert.True(vm.UnitSelected);
         Assert.False(vm.UnitImageExists);   // the unit has no photo: placeholder
 

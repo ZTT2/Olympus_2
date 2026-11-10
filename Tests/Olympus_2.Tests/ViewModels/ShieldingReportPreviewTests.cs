@@ -18,8 +18,8 @@ public class ShieldingReportPreviewTests
         var verification = new ShieldingVerification { DesignId = id, UnitId = unit.id!.Value, Notes = "Saved verification" };
         ShieldingVerificationManager.Save(verification);
         var page = new ShieldingViewModel();
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        page.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        GroupedRows.Select(page.Source, page.SiteGroups, _ => true);
+        GroupedRows.Select(page.SourceUnit, page.UnitGroups, _ => true);
         page.SourceDesign.RowSelection!.SelectedIndex = new IndexPath(0);
         page.SelectedVerification = Assert.Single(page.VerificationList);
         return (page, id, verification);

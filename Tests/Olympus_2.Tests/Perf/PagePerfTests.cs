@@ -66,8 +66,8 @@ public class PagePerfTests
             var page = new EquipmentManagerViewModel();
             Measure("EquipmentManagerViewModel select unit", () =>
             {
-                page.Source.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(0);
-                page.SourceUnit.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(0);
+                page.SelectSite(GroupedRows.Items(page.SiteGroups).First().SiteID);
+                page.SelectUnit(GroupedRows.Items(page.UnitGroups).First().id);
                 return page;
             });
         }

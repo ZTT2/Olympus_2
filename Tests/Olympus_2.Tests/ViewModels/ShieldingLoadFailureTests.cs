@@ -37,9 +37,9 @@ public class ShieldingLoadFailureTests
         return (first.id!.Value, second.id!.Value, one, two);
     }
 
-    private static void SelectSite(ShieldingViewModel page) => page.Source.RowSelection!.SelectedIndex = new IndexPath(0);
+    private static void SelectSite(ShieldingViewModel page) => GroupedRows.Select(page.Source, page.SiteGroups, _ => true);
 
-    private static void SelectUnit(ShieldingViewModel page, int index) => page.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(index);
+    private static void SelectUnit(ShieldingViewModel page, int index) => GroupedRows.Select(page.SourceUnit, page.UnitGroups, u => u.id == page.UnitList[index].id);
 
     [AvaloniaFact]
     public void Shielding_keeps_its_rows_and_shows_an_error_when_a_reload_fails()
