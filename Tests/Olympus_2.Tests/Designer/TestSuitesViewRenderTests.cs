@@ -62,3 +62,24 @@ public class TestSuitesDraftLayoutTests
         window.Close();
     }
 }
+
+public class TestSuitesNoDraftLayoutTests
+{
+    [AvaloniaFact]
+    public void Without_a_draft_the_suite_cards_use_the_available_height()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        var vm = new TestSuitesViewModel();
+        var window = new Window { Width = 1456, Height = 819, Content = vm };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        vm.List.SelectedVersion = null;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Null(vm.Draft);
+
+        var list = window.GetVisualDescendants().OfType<SuiteListPane>().First();
+        Assert.True(list.Bounds.Height >= 450, $"suite list height {list.Bounds.Height}");
+        window.Close();
+    }
+}

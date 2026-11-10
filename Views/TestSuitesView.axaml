@@ -12,11 +12,19 @@
     <Grid>
         <TabControl>
             <TabItem Header="Suites">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <Grid RowDefinitions="240,Auto" ColumnDefinitions="*,2*" Margin="{DynamicResource CardPadding}"
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Classes.draft="{Binding HasDraft}">
+                    <ScrollViewer.Styles>
+                        <Style Selector="ScrollViewer.draft">
+                            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                        </Style>
+                        <Style Selector="ScrollViewer.draft UserControl.cards">
+                            <Setter Property="Height" Value="240" />
+                        </Style>
+                    </ScrollViewer.Styles>
+                <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,2*" Margin="{DynamicResource CardPadding}"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}">
-                    <views:SuiteListPane Grid.Row="0" Grid.Column="0" DataContext="{Binding List}" />
-                    <views:VersionListPane Grid.Row="0" Grid.Column="1" DataContext="{Binding List}" />
+                    <views:SuiteListPane Classes="cards" Grid.Row="0" Grid.Column="0" DataContext="{Binding List}" />
+                    <views:VersionListPane Classes="cards" Grid.Row="0" Grid.Column="1" DataContext="{Binding List}" />
                     <Grid Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,*" Height="760" IsVisible="{Binding HasDraft}">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
                             <Button Content="Publish" Command="{Binding PublishCommand}" />

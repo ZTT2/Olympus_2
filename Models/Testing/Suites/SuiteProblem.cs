@@ -9,7 +9,7 @@ public static class ProblemSeverity
 }
 
 /// <summary>One finding about a suite definition (validation, or an override op that could not apply).</summary>
-/// <param name="Code">S401 to S407, W502 to W505, I506, or a formula code (F2xx).</param>
+/// <param name="Code">S401 to S408, W502 to W505, I506, or a formula code (F2xx).</param>
 /// <param name="Severity">One of <see cref="ProblemSeverity"/>.</param>
 /// <param name="Scope">"base", "Siemens" or "Siemens / Ysio Max": which layer the problem is in.</param>
 /// <param name="TestId">The suite test it concerns, or null.</param>

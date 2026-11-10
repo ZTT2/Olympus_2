@@ -86,4 +86,27 @@ public sealed class ScopeTests
         vm.Editor.Name = "Make name";
         Assert.Empty(d.Overrides[1].Ops);
     }
+
+    [Fact]
+    public void Editing_A_Test_Marks_Its_Row_As_Overridden_And_Keeps_The_Op_After_Reselecting()
+    {
+        var d = Definition();
+        var vm = New(d);
+        vm.SelectedTest = vm.Tests[0];
+        Assert.Equal(ResolvedOrigin.Base, vm.Tests[0].Origin);
+        vm.Editor!.LimitMax = "9";
+
+        Assert.NotEqual(ResolvedOrigin.Base, vm.Tests[0].Origin);
+        vm.SelectedTest = vm.Tests[1];
+        vm.SelectedTest = vm.Tests[0];
+        Assert.Equal("9", vm.Editor!.LimitMax);
+        Assert.NotEqual(ResolvedOrigin.Base, vm.Tests[0].Origin);
+        var op = Assert.Single(d.Overrides[0].Ops);
+        Assert.Equal(OverrideOp.Patch, op.Op);
+        Assert.Equal("5", d.Find("a")!.Limits!.Max);
+
+        vm.Editor.LimitMax = "5";
+        Assert.Empty(d.Overrides[0].Ops);
+        Assert.Equal(ResolvedOrigin.Base, vm.Tests[0].Origin);
+    }
 }
