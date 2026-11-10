@@ -127,7 +127,9 @@ public static class TestSessionFactory
     /// Retest Failed (spec §6): a new draft on the original test's stamped suite version and layers
     /// (<paramref name="originalAssignment"/>, source <c>retest</c>), holding the failed tests plus their transitive
     /// dependants, pre-filled with the original readings. Tests they refer to that are not in the retest go to
-    /// <see cref="TestSession.CarriedResults"/>. Null when nothing failed.
+    /// <see cref="TestSession.CarriedResults"/>, each the newest stored result along the chain of retests. A failed test
+    /// the suite version doesn't have can't be entered, so it is left out and named in <see cref="TestSession.StartNotice"/>.
+    /// Null when nothing failed, or no failed test is in the suite version.
     /// </summary>
     public static TestSession? CreateRetest(TestSession original, DateTime testDate, string? physicist, SuiteAssignment originalAssignment)
     {
@@ -135,6 +137,10 @@ public static class TestSessionFactory
         if (failed.Count == 0) return null;
 
         var resolved = ResolvedOf(originalAssignment);
+        var leftOut = failed.Where(r => resolved.Find(r.TestId) is null).ToList();
+        failed = failed.Except(leftOut).ToList();
+        if (failed.Count == 0) return null;
+
         var graph = SuiteDependencyGraph.Build(resolved.TestList);
         var originals = ById(original.Results);
         var failedIds = new HashSet<string>(failed.Select(r => r.TestId), StringComparer.OrdinalIgnoreCase);
@@ -168,21 +174,50 @@ public static class TestSessionFactory
             session.Results.Add(result);
         }
 
-        // A failed result whose test is not in the suite is still retested, as it was before suites.
-        foreach (var result in failed.Where(r => resolved.Find(r.TestId) is null))
-            session.Results.Add(new TestResult
-            {
-                TestId = result.TestId, TestName = result.TestName, Section = result.Section, Method = result.Method, ResultUnit = result.ResultUnit,
-                Decimals = result.Decimals, LimitMin = result.LimitMin, LimitMax = result.LimitMax, Status = TestStatus.Incomplete,
-                Inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase), SortOrder = session.Results.Count
-            });
+        if (leftOut.Count > 0)
+            session.StartNotice = $"Not in this retest: {string.Join(", ", leftOut.Select(r => r.TestName))}. This test's suite version doesn't have them, so they can't be entered.";
 
         var referenced = new HashSet<string>(retested.SelectMany(t => graph.DependsOn(t.Id)), StringComparer.OrdinalIgnoreCase);
-        session.CarriedResults = resolved.TestList
-            .Where(t => referenced.Contains(t.Id) && !retestIds.Contains(t.Id) && originals.ContainsKey(t.Id))
-            .Select(t => Carried(originals[t.Id]))
-            .ToList();
+        referenced.ExceptWith(retestIds);
+        session.CarriedResults = NewestStored(original, referenced, resolved);
         return session;
+    }
+
+    /// <summary>
+    /// The carried results of a stored draft retest (they are not stored with it): the tests its results read that it
+    /// doesn't hold, each the newest stored result along the chain of retests.
+    /// </summary>
+    public static List<TestResult> CarriedForStoredRetest(TestSession retest, ResolvedSuite resolved)
+    {
+        if (retest.RetestOfSessionId is not { } originalId || TestManager.GetSession(originalId) is not { } original)
+            return new List<TestResult>();
+
+        var graph = SuiteDependencyGraph.Build(resolved.TestList);
+        var read = new HashSet<string>(retest.Results.Where(r => resolved.Find(r.TestId) is not null)
+            .SelectMany(r => graph.DependsOn(resolved.Find(r.TestId)!.Test.Id)), StringComparer.OrdinalIgnoreCase);
+        read.ExceptWith(retest.Results.Select(r => r.TestId));
+        return NewestStored(original, read, resolved);
+    }
+
+    /// <summary>
+    /// The newest stored result of each test, from <paramref name="from"/> back along <see cref="TestSession.RetestOfSessionId"/>
+    /// (a retest holds only some tests), in suite order. A session seen twice ends the walk.
+    /// </summary>
+    private static List<TestResult> NewestStored(TestSession from, HashSet<string> testIds, ResolvedSuite resolved)
+    {
+        var found = new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<int>();
+        var session = from;
+        while (session is not null && found.Count < testIds.Count)
+        {
+            if (session.Id is { } id && !visited.Add(id)) break;
+            foreach (var result in session.Results)
+                if (testIds.Contains(result.TestId) && !found.ContainsKey(result.TestId))
+                    found[result.TestId] = Carried(result, session.TestDate);
+            session = session.RetestOfSessionId is { } previous ? TestManager.GetSession(previous) : null;
+        }
+
+        return resolved.TestList.Where(t => found.ContainsKey(t.Id)).Select(t => found[t.Id]).ToList();
     }
 
     /// <summary>
@@ -260,8 +295,9 @@ public static class TestSessionFactory
     private static bool SameText(string? a, string? b, StringComparison comparison) =>
         string.Equals(string.IsNullOrWhiteSpace(a) ? null : a.Trim(), string.IsNullOrWhiteSpace(b) ? null : b.Trim(), comparison);
 
-    private static TestResult Carried(TestResult r) => new()
+    private static TestResult Carried(TestResult r, DateTime fromDate) => new()
     {
+        CarriedFromDate = fromDate,
         TestId = r.TestId, TestName = r.TestName, Section = r.Section, Method = r.Method, ResultValue = r.ResultValue, ResultUnit = r.ResultUnit,
         Decimals = r.Decimals, Status = r.Status, LimitMin = r.LimitMin, LimitMax = r.LimitMax, Notes = r.Notes,
         Inputs = new Dictionary<string, string?>(r.Inputs, StringComparer.OrdinalIgnoreCase), SortOrder = r.SortOrder

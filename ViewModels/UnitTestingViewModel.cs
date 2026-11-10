@@ -114,14 +114,14 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
-        nameof(CanRetest))]
+        nameof(CanRetest), nameof(RetestTip), nameof(OpenTip))]
     private TestSession? _selectedSession;
 
     /// <summary>A completed test that nobody has signed yet.</summary>
     public bool CanSign => CanEdit && SelectedSession is { IsComplete: true, IsSigned: false };
 
     /// <summary>A completed test with failed items can be retested (only those items).</summary>
-    public bool CanRetest => CanEdit && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
+    public bool CanRetest => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoSessions))]
     private int _sessionCount;
@@ -130,8 +130,8 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Signed tests are the record of what was measured, so they can't be deleted.</summary>
     public bool CanDeleteSession => HasSelectedSession && CanEdit && SelectedSession?.IsSigned != true;
     public bool ShowNoSessions => HasUnit && SessionCount == 0;
-    public string OpenText => CanEdit && SelectedSession is { IsComplete: false } ? "Continue"
-        : CanEdit && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
+    public string OpenText => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: false } ? "Continue"
+        : CanEdit && !SuitesNotSetUp && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
 
     public string NoSessionsText => CanEdit
         ? "No tests yet. Use New Test to start one."
@@ -199,7 +199,7 @@ public partial class UnitTestingViewModel : ViewModelBase
             var retest = TestSessionFactory.CreateRetest(original, DateTime.Today, CurrentPhysicist, assignment);
             if (retest is null)
             {
-                _notify("Testing", "The test has no failed items to retest.", false);
+                _notify("Testing", "The test has no failed items in its suite version to retest.", false);
                 return;
             }
 
@@ -229,11 +229,21 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Opens the testing dialog: an existing test, a new one, or a retest of an earlier test's failures.</summary>
     public void OpenEditor(TestSession? session, TestSession? retestOf = null)
     {
+        var unlinked = !SuitesNotSetUp && IsUnlinked(session ?? retestOf);
+        if (unlinked && session is null)
+        {
+            _notify("Testing", NoSuiteText(retestOf!), false);
+            return;
+        }
+
+        var readOnly = OpensReadOnly(session ?? retestOf);
+        if (SuitesNotSetUp && !IsReadOnly) _notify("Testing", ReleaseManager.NotSetUpText, false);
+
         // A stored test session stamped with a suite version reopens on that version and its layers, whatever has changed since.
         if (session?.SuiteVersionId is not null &&
             new ReleaseManager().AssignmentFor(session) is { Resolved: not null } stamped)
         {
-            OpenSuiteEditor(session, stamped);
+            OpenSuiteEditor(session, stamped, readOnly);
             return;
         }
 
@@ -241,11 +251,12 @@ public partial class UnitTestingViewModel : ViewModelBase
         var protocol = TestProtocolService.For(session?.UnitType ?? retestOf?.UnitType ?? _unit!.Modality) ?? Protocol;
         if (protocol is null)
         {
-            _notify("Testing", "No test protocol is defined for this unit's modality.", false);
+            _notify("Testing", unlinked ? NoSuiteText(session!) : "No test protocol is defined for this unit's modality.", false);
             return;
         }
 
-        var editor = new TestSessionEditorViewModel(_dialog, _site!, _unit!, protocol, session, IsReadOnly, retestOf)
+        if (unlinked && !IsReadOnly) _notify("Testing", NoSuiteText(session!), false);
+        var editor = new TestSessionEditorViewModel(_dialog, _site!, _unit!, protocol, session, readOnly, retestOf)
         {
             ProtocolProblem = TestProtocolService.ProblemFor(protocol.UnitType)
         };
@@ -253,8 +264,8 @@ public partial class UnitTestingViewModel : ViewModelBase
     }
 
     /// <summary>Opens the testing dialog on a resolved suite.</summary>
-    private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment) =>
-        ShowEditor(new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly));
+    private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment, bool readOnly = false) =>
+        ShowEditor(new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly || readOnly));
 
     private void ShowEditor(TestSessionEditorViewModel editor)
     {

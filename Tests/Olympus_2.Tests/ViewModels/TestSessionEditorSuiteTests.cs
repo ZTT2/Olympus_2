@@ -267,6 +267,98 @@ public class TestSessionEditorSuiteTests
     }
 
     [AvaloniaFact]
+    public void A_retest_of_a_retest_carries_the_newest_stored_result_along_the_chain()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var definition = new SuiteDefinition
+            {
+                Tests = new List<SuiteTest> { Reading("e"), Reading("a"), Numeric("b", "{test.a.result} + {test.e.result}", "20") }
+            };
+            var assignment = Assignment(definition);
+            var original = SaveCompleted(unit, 30,
+                Row("e", TestStatus.Pass, 2.5, ("x", "2.5")),
+                Row("a", TestStatus.Fail, 9, ("x", "9")),
+                Row("b", TestStatus.Pass, 11.5));
+            var first = Open(site, unit, assignment, TestSessionFactory.CreateRetest(original, NewDate, "Physicist", assignment)!);
+            Entry(first, "a").Inputs[0].Value = "8";
+            var firstBuilt = first.BuildSession(TestSession.Complete);
+            TestManager.SaveSession(firstBuilt);
+            var storedFirst = TestManager.GetSession(firstBuilt.Id!.Value)!;
+            Assert.Equal(new[] { "a", "b" }, storedFirst.Results.Select(r => r.TestId));
+
+            var second = TestSessionFactory.CreateRetest(storedFirst, NewDate.AddDays(7), "Physicist", assignment)!;
+
+            var carriedRow = Assert.Single(second.CarriedResults);
+            Assert.Equal("e", carriedRow.TestId);
+            Assert.Equal(2.5, carriedRow.ResultValue);
+            var editor = Open(site, unit, assignment, second);
+            Assert.Equal("from the 12 March 2025 test", Assert.Single(editor.CarriedResults).FromText);
+            Entry(editor, "a").Inputs[0].Value = "3";
+            Assert.Equal(TestStatus.Pass, Entry(editor, "a").Status);
+            Assert.Equal(5.5, Entry(editor, "b").ToResult().ResultValue);
+            Assert.Equal(TestStatus.Pass, editor.OverallResult);
+
+            var built = editor.BuildSession(TestSession.Draft);
+            TestManager.SaveSession(built);
+            var reopened = Open(site, unit, assignment, TestManager.GetSession(built.Id!.Value)!);
+
+            Assert.Equal("from the 12 March 2025 test", Assert.Single(reopened.CarriedResults).FromText);
+            Assert.Equal(5.5, Entry(reopened, "b").ToResult().ResultValue);
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_walk_along_the_chain_of_retests_stops_at_a_cycle()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var definition = new SuiteDefinition
+            {
+                Tests = new List<SuiteTest> { Reading("e"), Reading("a"), Numeric("b", "{test.a.result} + {test.e.result}", "20") }
+            };
+            var assignment = Assignment(definition);
+            var first = SaveCompleted(unit, 30, Row("a", TestStatus.Fail, 9, ("x", "9")));
+            var second = SaveCompleted(unit, 30, Row("a", TestStatus.Fail, 8, ("x", "8")));
+            using (var c = db.Open())
+            {
+                Db.Execute(c, "UPDATE TestSessions SET RetestOfSessionID = $r WHERE ID = $id", ("$r", first.Id), ("$id", second.Id));
+                Db.Execute(c, "UPDATE TestSessions SET RetestOfSessionID = $r WHERE ID = $id", ("$r", second.Id), ("$id", first.Id));
+            }
+
+            var retest = TestSessionFactory.CreateRetest(TestManager.GetSession(second.Id!.Value)!, NewDate, "Physicist", assignment)!;
+
+            Assert.Empty(retest.CarriedResults);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_failed_test_not_in_the_suite_version_is_left_out_of_the_retest_with_a_notice()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var assignment = Assignment(new SuiteDefinition { Tests = new List<SuiteTest> { Reading("a") } });
+            var original = SaveCompleted(unit, 30, Row("a", TestStatus.Fail, 9, ("x", "9")), Row("gone", TestStatus.Fail, 7, ("x", "7")));
+
+            var retest = TestSessionFactory.CreateRetest(original, NewDate, "Physicist", assignment)!;
+
+            Assert.Equal("a", Assert.Single(retest.Results).TestId);
+            Assert.Equal("Not in this retest: Old gone. This test's suite version doesn't have them, so they can't be entered.", retest.StartNotice);
+            var editor = Open(site, unit, assignment, retest);
+            Assert.Equal(retest.StartNotice, editor.StartNotice);
+            Entry(editor, "a").Inputs[0].Value = "3";
+            Assert.Equal(TestStatus.Pass, editor.OverallResult);
+            Assert.Equal("a", Assert.Single(editor.BuildSession(TestSession.Complete).Results).TestId);
+
+            var onlyGone = SaveCompleted(unit, 30, Row("gone", TestStatus.Fail, 7, ("x", "7")));
+            Assert.Null(TestSessionFactory.CreateRetest(onlyGone, NewDate, "Physicist", assignment));
+        }
+    }
+
+    [AvaloniaFact]
     public void Saving_keeps_the_stamp_and_the_evaluated_limits()
     {
         var (db, site, unit) = Setup();

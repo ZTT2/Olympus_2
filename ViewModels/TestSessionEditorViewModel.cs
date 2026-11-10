@@ -174,7 +174,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             {
                 _suiteResults[found.Test.Id] = new SuiteTestResult(found.Test.Id, row.TestName,
                     new TestEvaluation(row.ResultValue, row.Status ?? TestStatus.Incomplete, string.Empty), row.ResultValue, null, row.LimitMin, row.LimitMax, null);
-                CarriedResults.Add(new CarriedResultViewModel(row, carriedFrom));
+                CarriedResults.Add(new CarriedResultViewModel(row, row.CarriedFromDate ?? carriedFrom));
             }
 
         foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
@@ -239,34 +239,25 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     /// <summary>
     /// The carried results of a retest: those on the session when it was just created, or (they are not stored) read
-    /// again from the original test session when a draft retest is reopened.
+    /// again along the chain of retests when a draft retest is reopened.
     /// </summary>
     private static List<TestResult> CarriedFor(TestSession session, ResolvedSuite resolved, out DateTime? fromDate)
     {
         fromDate = session.CarriedFromDate;
-        if (session.CarriedResults.Count > 0 || session.Id is null || session.RetestOfSessionId is not { } originalId)
+        if (session.CarriedResults.Count > 0 || session.Id is null || session.RetestOfSessionId is null)
             return session.CarriedResults;
 
-        TestSession? original;
         try
         {
-            original = TestManager.GetSession(originalId);
+            var carried = TestSessionFactory.CarriedForStoredRetest(session, resolved);
+            fromDate = carried.FirstOrDefault()?.CarriedFromDate ?? fromDate;
+            return carried;
         }
         catch (SqliteException e)
         {
             Console.WriteLine($"[Olympus] Could not read the original test: {e.Message}");
             return new List<TestResult>();
         }
-
-        if (original is null) return new List<TestResult>();
-        fromDate = original.TestDate;
-        var graph = SuiteDependencyGraph.Build(resolved.TestList);
-        var held = session.Results.Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var read = session.Results.Where(r => resolved.Find(r.TestId) is not null)
-            .SelectMany(r => graph.DependsOn(resolved.Find(r.TestId)!.Test.Id))
-            .Where(id => !held.Contains(id))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return original.Results.Where(r => read.Contains(r.TestId)).ToList();
     }
 
     /// <summary>The resolved suite in the shape the dialog, walkthrough and report show; results come from the formula engine, not from this.</summary>

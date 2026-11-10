@@ -16,21 +16,21 @@
                        Text="{Binding NoticeText}" />
             <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                 <Button Classes="Primary" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddTest}"
-                        ToolTip.Tip="{Binding NewTestTip}" Command="{Binding NewTestCommand}">
+                        ToolTip.Tip="{Binding NewTestTip}" ToolTip.ShowOnDisabled="True" Command="{Binding NewTestCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" />
                         <TextBlock Text="New Test" />
                     </StackPanel>
                 </Button>
                 <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanStartFromLast}"
-                        ToolTip.Tip="{Binding StartFromLastTip}" Command="{Binding StartFromLastCommand}">
+                        ToolTip.Tip="{Binding StartFromLastTip}" ToolTip.ShowOnDisabled="True" Command="{Binding StartFromLastCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Copy" />
                         <TextBlock Text="Start from Last Test" />
                     </StackPanel>
                 </Button>
                 <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"
-                        ToolTip.Tip="Open the selected test" Command="{Binding OpenTestCommand}">
+                        ToolTip.Tip="{Binding OpenTip}" Command="{Binding OpenTestCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ClipboardList" />
                         <TextBlock Text="{Binding OpenText}" />
@@ -45,7 +45,7 @@
                     </StackPanel>
                 </Button>
                 <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}"
-                        ToolTip.Tip="Start a retest of only the items that failed, linked to this test's follow-ups"
+                        ToolTip.Tip="{Binding RetestTip}" ToolTip.ShowOnDisabled="True"
                         Command="{Binding RetestCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="RotateCcw" />

@@ -24,11 +24,11 @@ public class UnitTestingSuiteTests
         return (db, site, unit);
     }
 
-    private static UnitTestingViewModel Open(Sites site, Units unit, bool readOnly = false)
+    private static UnitTestingViewModel Open(Sites site, Units unit, bool readOnly = false, List<string>? toasts = null)
     {
         var dialog = new DialogManager();
         dialog.Register<TestSessionEditorView, TestSessionEditorViewModel>();
-        var testing = new UnitTestingViewModel(dialog, readOnly, (_, _, _) => { });
+        var testing = new UnitTestingViewModel(dialog, readOnly, (_, message, _) => toasts?.Add(message));
         testing.Load(unit, site);
         return testing;
     }
@@ -134,6 +134,74 @@ public class UnitTestingSuiteTests
         Assert.False(testing.CanStartFromLast);
         Assert.Equal("Test suites aren't set up yet. Ask an administrator.", testing.NewTestTip);
         Assert.Equal("Test suites aren't set up yet. Ask an administrator.", testing.AssignmentText);
+    }
+
+    [AvaloniaFact]
+    public void While_the_suites_are_not_set_up_retest_and_editing_are_disabled_and_viewing_still_works()
+    {
+        const string text = "Test suites aren't set up yet. Ask an administrator.";
+        using var db = TestDatabase.Create(includeSuites: false);
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        var (site, unit) = db.AddSiteAndUnit();
+        var draft = TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1), status: TestSession.Draft);
+        var toasts = new List<string>();
+        var testing = Open(site, unit, toasts: toasts);
+
+        testing.SelectedSession = new TestSession { Status = TestSession.Complete, OverallResult = TestStatus.Fail };
+        Assert.False(testing.CanRetest);
+        Assert.Equal(text, testing.RetestTip);
+
+        testing.SelectedSession = new TestSession { Status = TestSession.Complete, SignedDate = new DateTime(2026, 3, 2) };
+        Assert.Equal("Open", testing.OpenText);
+        Assert.True(testing.OpensReadOnly(testing.SelectedSession));
+
+        testing.SelectedSession = draft;
+        Assert.True(testing.HasSelectedSession);
+        Assert.Equal("Open", testing.OpenText);
+        Assert.Equal(text, testing.OpenTip);
+        Assert.True(testing.OpensReadOnly(draft));
+
+        testing.OpenTestCommand.Execute(null);
+
+        Assert.Equal(new[] { text }, toasts);
+    }
+
+    [AvaloniaFact]
+    public void With_the_suites_set_up_a_failed_test_can_be_retested_and_a_draft_continued()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var testing = Open(site, unit);
+
+            testing.SelectedSession = new TestSession { Status = TestSession.Complete, OverallResult = TestStatus.Fail };
+            Assert.True(testing.CanRetest);
+            Assert.Equal("Start a retest of only the items that failed, linked to this test's follow-ups", testing.RetestTip);
+
+            testing.SelectedSession = new TestSession { UnitType = Modalities.CT, Status = TestSession.Draft };
+            Assert.Equal("Continue", testing.OpenText);
+            Assert.Equal("Open the selected test", testing.OpenTip);
+            Assert.False(testing.OpensReadOnly(testing.SelectedSession));
+        }
+    }
+
+    [AvaloniaFact]
+    public void An_unlinked_test_session_says_it_has_no_test_suite_and_opens_read_only()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var session = new TestSession { UnitId = unit.id!.Value, UnitType = "Telepathy", ProtocolName = "Old", Status = TestSession.Draft, TestDate = new DateTime(2026, 3, 1) };
+            TestManager.SaveSession(session);
+            var toasts = new List<string>();
+            var testing = Open(site, unit, toasts: toasts);
+
+            testing.OpenEditor(session);
+
+            Assert.True(testing.OpensReadOnly(session));
+            Assert.Equal(new[] { "This test session's unit type 'Telepathy' has no test suite." }, toasts);
+        }
     }
 
     [AvaloniaFact]

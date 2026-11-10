@@ -28,8 +28,27 @@ public partial class UnitTestingViewModel
     }
     /// <summary>What the suite assignment says for the loaded unit; null before a unit is loaded.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanAddTest), nameof(CanStartFromLast), nameof(AssignmentText), nameof(NoticeText),
-        nameof(HasNotice), nameof(NewTestTip), nameof(StartFromLastTip))]
+        nameof(HasNotice), nameof(NewTestTip), nameof(StartFromLastTip), nameof(SuitesNotSetUp), nameof(CanRetest), nameof(RetestTip),
+        nameof(OpenText), nameof(OpenTip))]
     private AssignmentResult? _assignment;
+
+    /// <summary>The seed is pending or failed: test sessions can be viewed but not created or edited (spec §2.3).</summary>
+    public bool SuitesNotSetUp => Assignment is { NotSetUp: true };
+
+    /// <summary>The tooltip of Retest Failed: its purpose, or why it is disabled.</summary>
+    public string RetestTip => SuitesNotSetUp ? ReleaseManager.NotSetUpText : "Start a retest of only the items that failed, linked to this test's follow-ups";
+
+    /// <summary>The tooltip of the open button: its purpose, or why the test opens read-only.</summary>
+    public string OpenTip => SuitesNotSetUp && CanEdit ? ReleaseManager.NotSetUpText : "Open the selected test";
+
+    /// <summary>True when the test session opens for viewing only: a client, suites not set up, or an unlinked test session.</summary>
+    internal bool OpensReadOnly(TestSession? session) => IsReadOnly || SuitesNotSetUp || IsUnlinked(session);
+
+    /// <summary>A test session with no suite version whose unit type is none of the modalities: only the legacy reader can show it (spec §2.3 step 4).</summary>
+    private static bool IsUnlinked(TestSession? session) =>
+        session is { SuiteVersionId: null } && (Modalities.Normalize(session.UnitType) is not { } modality || Array.IndexOf(Modalities.All, modality) < 0);
+
+    private static string NoSuiteText(TestSession session) => $"This test session's unit type '{session.UnitType}' has no test suite.";
 
     /// <summary>True when the unit has a completed test that Start from last can copy readings from.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanStartFromLast), nameof(StartFromLastTip))]

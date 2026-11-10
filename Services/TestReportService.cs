@@ -76,6 +76,7 @@ public static class TestReportService
             Section = t.Section,
             Reference = t.Reference,
             Method = t.IsChecklist ? TestMethods.Checklist : "formula",
+            FormulaUsesTargets = t.Formula?.Contains(".target}", StringComparison.Ordinal) == true,
             ResultUnit = t.ResultUnit,
             Decimals = t.Decimals,
             Inputs = t.Inputs.Select(i => new TestInput { Id = i.Id, Label = i.Label, Unit = i.Unit, Nominal = i.Nominal }).ToList(),
@@ -376,7 +377,7 @@ public static class TestReportService
         }));
     }
 
-    private static List<(string Label, string Target, string Value)> ReadingRows(TestResult r, TestDefinition? definition)
+    internal static List<(string Label, string Target, string Value)> ReadingRows(TestResult r, TestDefinition? definition)
     {
         var rows = new List<(string, string, string)>();
         if (definition is not null)

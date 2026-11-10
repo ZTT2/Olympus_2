@@ -123,6 +123,9 @@ public sealed class TestResult
 
     public int SortOrder { get; set; }
 
+    /// <summary>On a carried result of a retest: the date of the test session the result is stored on. Not stored.</summary>
+    public DateTime? CarriedFromDate { get; set; }
+
     /// <summary>
     /// The value this test was last measured at, shown beside the new value so drift is visible. Not stored
     /// with the result: it is filled in when a session starts from the previous one.

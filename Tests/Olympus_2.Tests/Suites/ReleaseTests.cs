@@ -5,6 +5,7 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using static Olympus_2.Tests.Suites.SuiteTestHelpers;
+using TestResult = Olympus_2.Models.Testing.TestResult;
 
 namespace Olympus_2.Tests.Suites;
 
@@ -348,6 +349,54 @@ public sealed class ReleaseTests : IDisposable
         Assert.Equal("Test suites aren't set up yet. Ask an administrator.", result.DisabledReason);
     }
 
+    [Fact]
+    public void Row_a_failed_seed_with_no_test_sessions_answers_not_set_up()
+    {
+        using (var c = _db.Open()) AppSettings.Remove(c, AppSettings.SuiteSeedCompleted);
+        Assert.False(SuiteSeeder.State.Pending);
+
+        var result = _releases.ResolveFor(1, Unit("CT"));
+
+        Assert.True(result.NotSetUp);
+        Assert.False(result.IsTestable);
+        Assert.Equal("Test suites aren't set up yet. Ask an administrator.", result.DisabledReason);
+    }
+
+    // ------------------------------------------------------------------ spec §2.4: reports keep their targets
+
+    [Fact]
+    public void A_report_of_a_stamped_test_session_keeps_the_targets_of_tests_whose_formula_reads_them()
+    {
+        var definition = new SuiteDefinition
+        {
+            Tests = new List<SuiteTest>
+            {
+                new()
+                {
+                    Id = "kvp", Name = "kVp accuracy", Section = "Tube", Formula = "{kv} - {kv.target}", ResultUnit = "kV",
+                    Inputs = new List<SuiteInput> { new() { Id = "kv", Label = "Measured kVp", Unit = "kV", Nominal = 80 } }
+                },
+                new()
+                {
+                    Id = "depth", Name = "Depth", Section = "Tube", Formula = "{depth}", ResultUnit = "cm",
+                    Inputs = new List<SuiteInput> { new() { Id = "depth", Label = "Depth", Unit = "cm", Nominal = 15 } }
+                }
+            }
+        };
+        var protocol = Olympus_2.Services.TestReportService.ProtocolFor(new TestSession { SuiteVersionId = NewVersion("CT", definition) })!;
+        var kvp = new TestResult { TestId = "kvp" };
+        kvp.Inputs["kv"] = "81";
+        var changed = new TestResult { TestId = "kvp" };
+        changed.Inputs["kv"] = "91";
+        changed.Inputs["kv:target"] = "90";
+        var depth = new TestResult { TestId = "depth" };
+        depth.Inputs["depth"] = "15.2";
+
+        Assert.Equal(("Measured kVp", "80 kV", "81 kV"), Assert.Single(Olympus_2.Services.TestReportService.ReadingRows(kvp, protocol.Find("kvp"))));
+        Assert.Equal(("Measured kVp", "90 kV", "91 kV"), Assert.Single(Olympus_2.Services.TestReportService.ReadingRows(changed, protocol.Find("kvp"))));
+        Assert.Equal(("Depth", "", "15.2 cm"), Assert.Single(Olympus_2.Services.TestReportService.ReadingRows(depth, protocol.Find("depth"))));
+    }
+
     // ------------------------------------------------------------------ lifecycle: draft releases
 
     [Fact]
@@ -407,6 +456,19 @@ public sealed class ReleaseTests : IDisposable
         Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("MRI", SeededVersion("CT")) }));
         Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", 99999) }));
         Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("Telepathy", 1) }));
+        Assert.Empty(_releases.GetItems(draft.Id));
+    }
+
+    [Fact]
+    public void Saving_a_draft_release_refuses_a_retired_suite_version()
+    {
+        var retired = NewVersion("CT", state: SuiteStates.Retired);
+        var draft = Draft("No retired");
+
+        var refused = Assert.Throws<SuiteLifecycleException>(() =>
+            _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", retired) }));
+
+        Assert.Equal("The CT item must be a published suite version of the CT suite.", refused.Message);
         Assert.Empty(_releases.GetItems(draft.Id));
     }
 

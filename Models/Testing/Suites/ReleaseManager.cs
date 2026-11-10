@@ -120,7 +120,8 @@ public sealed class ReleaseManager
     {
         try
         {
-            if (SuiteSeeder.State.Pending || !SuiteTablesExist()) return AssignmentResult.NotSetUpYet(NotSetUpText);
+            if (SuiteSeeder.State.Pending || !SuiteTablesExist() || AppSettings.Get(AppSettings.SuiteSeedCompleted) is null)
+                return AssignmentResult.NotSetUpYet(NotSetUpText);
             return Resolve(userId, unit);
         }
         catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
@@ -254,7 +255,7 @@ public sealed class ReleaseManager
             var row = Db.Query(transaction,
                 "SELECT v.State, s.Modality FROM TestSuiteVersions v JOIN TestSuites s ON s.ID = v.SuiteID WHERE v.ID = $v",
                 r => (State: r.GetString(0), Modality: r.GetString(1)), ("$v", item.SuiteVersionId));
-            if (row.Count == 0 || row[0].State == SuiteStates.Draft || row[0].Modality != modality)
+            if (row.Count == 0 || row[0].State != SuiteStates.Published || row[0].Modality != modality)
                 throw new SuiteLifecycleException($"The {modality} item must be a published suite version of the {modality} suite.");
         }
         Db.Execute(transaction, "UPDATE Releases SET Name = $n, Notes = $no, ReportTemplate = $rt WHERE ID = $id",
