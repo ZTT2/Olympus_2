@@ -5,6 +5,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
@@ -197,6 +198,28 @@ public class PracticeBrandTests
         }
     }
 
+    /// <summary>The test report of one test session through the template entry point, with the given letterhead in place of the practice brand.</summary>
+    private static async Task<byte[]> TestReportPdf(Sites site, Units unit, TestSession session, ReportLetterhead letterhead)
+    {
+        var layout = new Olympus_2.Models.Reporting.ReportTemplateManager().LayoutFor(session.TemplateVersionID);
+        var context = await Olympus_2.Services.Reporting.ReportContextBuilder.CreateAsync(site, unit, session, layout, CancellationToken.None);
+        return Olympus_2.Services.Reporting.ReportRenderer.Render(layout, context with { Letterhead = letterhead }, new Olympus_2.Services.Reporting.RenderOptions());
+    }
+
+    /// <summary>One PDF of several test sessions (a site visit) through the template entry point, each with the given letterhead.</summary>
+    private static async Task<byte[]> CombinedTestReportPdf(IReadOnlyList<(Sites Site, Units Unit, TestSession Session)> reports, string title, ReportLetterhead letterhead)
+    {
+        var manager = new Olympus_2.Models.Reporting.ReportTemplateManager();
+        var list = new List<(Olympus_2.Models.Reporting.ReportLayout Layout, Olympus_2.Services.Reporting.ReportContext Context)>();
+        foreach (var (site, unit, session) in reports)
+        {
+            var layout = manager.LayoutFor(session.TemplateVersionID);
+            var context = await Olympus_2.Services.Reporting.ReportContextBuilder.CreateAsync(site, unit, session, layout, CancellationToken.None);
+            list.Add((layout, context with { Letterhead = letterhead }));
+        }
+        return Olympus_2.Services.Reporting.ReportRenderer.RenderCombined(list, title, new Olympus_2.Services.Reporting.RenderOptions());
+    }
+
     private static void AssertLetterhead(byte[] pdf, ReportLetterhead letterhead)
     {
         AssertPdf(pdf);
@@ -208,8 +231,8 @@ public class PracticeBrandTests
             Assert.Contains("/Subtype /Image", System.Text.Encoding.Latin1.GetString(pdf));
     }
 
-    [Fact]
-    public void Every_report_makes_a_pdf_with_no_letterhead_a_name_only_a_logo_only_and_a_full_letterhead()
+    [AvaloniaFact]
+    public async Task Every_report_makes_a_pdf_with_no_letterhead_a_name_only_a_logo_only_and_a_full_letterhead()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
@@ -222,30 +245,26 @@ public class PracticeBrandTests
         var design = new ShieldingDesign { Name = "Design", UnitID = unit.id };
         foreach (var letterhead in Letterheads())
         {
-            AssertLetterhead(TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead }), letterhead);
+            AssertLetterhead(await TestReportPdf(site, unit, session, letterhead), letterhead);
             AssertLetterhead(ShieldingReportService.GeneratePdf(new ShieldingReportData(site, unit, design, null, null) { Letterhead = letterhead }), letterhead);
             AssertLetterhead(DoseReportService.GeneratePdf(new DoseReportDisplay(dose, site.Name, new[] { unit }) { Letterhead = letterhead }), letterhead);
         }
     }
 
-    [Fact]
-    public void A_two_page_test_report_and_a_two_test_visit_report_make_a_pdf_with_a_letterhead()
+    [AvaloniaFact]
+    public async Task A_two_page_test_report_and_a_two_test_visit_report_make_a_pdf_with_a_letterhead()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
         var session = TestingTestData.CompleteSession(unit, DateTime.Today);
         session.Notes = string.Join("\n", Enumerable.Range(1, 150).Select(i => $"Note line {i}"));
         var letterhead = new ReportLetterhead("Example Medical Physics LLC", new[] { "1 Main St" }, PngBytes(600, 200));
-        var two = TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead });
+        var two = await TestReportPdf(site, unit, session, letterhead);
         AssertLetterhead(two, letterhead);
         Assert.True(PdfDrawingImporter.PageCount(two) > 1);
 
         var other = TestingTestData.CompleteSession(unit, DateTime.Today);
-        var visit = TestReportService.GenerateCombinedPdf(new[]
-        {
-            new TestReportData(site, unit, session, null) { Letterhead = letterhead },
-            new TestReportData(site, unit, other, null) { Letterhead = letterhead }
-        }, "Visit");
+        var visit = await CombinedTestReportPdf(new[] { (site, unit, session), (site, unit, other) }, "Visit", letterhead);
         AssertLetterhead(visit, letterhead);
         Assert.True(PdfDrawingImporter.PageCount(visit) > PdfDrawingImporter.PageCount(two));
     }

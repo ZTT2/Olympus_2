@@ -432,6 +432,50 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>
+    /// Corrects the stored built-in Standard version 1 when it still holds an earlier shipped layout. This is the one
+    /// exception to "published is immutable": the report text is unchanged, only the style of the built-in header was fixed,
+    /// and the seed runs once, so a database seeded by 2.0.13 would otherwise keep printing the old header. Only the untouched
+    /// built-in row qualifies (named Standard, version 1, published by the system, source "Embedded Standard layout", stored
+    /// hash and the hash of the stored layout both in the earlier set); a user's edited or copied layout is never touched.
+    /// Runs at every start, in one transaction, with an audit entry. Never throws.
+    /// </summary>
+    internal static void RefreshBuiltInStandard(SqliteConnection connection)
+    {
+        try
+        {
+            var row = Db.Query(connection, """
+                SELECT v.ID, v.Layout, v.ContentHash FROM ReportTemplateVersions v
+                JOIN ReportTemplates t ON t.ID = v.TemplateID
+                WHERE t.Name = $n AND v.VersionNumber = 1 AND v.State = $s AND v.PublishedBy = $pb AND v.Source = $src
+                """, r => (Id: r.GetInt32(0), Layout: r.GetString(1), Hash: r.Str(2)),
+                ("$n", StandardName), ("$s", SuiteStates.Published), ("$pb", SuiteSeeder.SystemUser), ("$src", "Embedded Standard layout")).FirstOrDefault();
+            if (row.Hash is null || !EarlierBuiltInStandardHashes.Contains(row.Hash)) return;
+            var stored = LayoutJson.Read(row.Layout).Layout;
+            if (stored is null || !EarlierBuiltInStandardHashes.Contains(LayoutJson.ComputeHash(LayoutJson.Canonical(stored)))) return;
+            var current = TryReadStandardLayout();
+            if (current is null) return;
+            var newHash = LayoutJson.ComputeHash(LayoutJson.Canonical(current));
+            if (newHash == row.Hash) return;
+            using var transaction = connection.BeginTransaction();
+            Db.Execute(transaction, "UPDATE ReportTemplateVersions SET Layout = $l, ContentHash = $h WHERE ID = $id",
+                ("$l", LayoutJson.Write(current)), ("$h", newHash), ("$id", row.Id));
+            AuditTrail.Record(transaction, "ReportTemplateVersion", row.Id.ToString(CultureInfo.InvariantCulture), "Corrected",
+                "ContentHash", row.Hash, newHash, DateTime.UtcNow, SuiteSeeder.SystemUser);
+            transaction.Commit();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Error("The built-in Standard test report template could not be refreshed", e);
+        }
+    }
+
+    /// <summary>Canonical hashes of earlier shipped Standard layouts whose stored copy is corrected (2.0.13).</summary>
+    private static readonly HashSet<string> EarlierBuiltInStandardHashes = new(StringComparer.Ordinal)
+    {
+        "adaeacfc5c3c314ac8c4c82ae535329c521752de550da742e429744a85bd3722"
+    };
+
+    /// <summary>
     /// Creates the Standard template with published version 1 once (marker <c>ReportTemplateSeedCompleted</c>), by the
     /// system and with deterministic Uids. Never throws: a failure is logged and the next start retries.
     /// </summary>
@@ -439,6 +483,7 @@ public sealed class ReportTemplateManager
     {
         try
         {
+            RefreshBuiltInStandard(connection);
             if (AppSettings.Get(connection, SeedCompletedKey) is not null) return;
             var layout = TryReadStandardLayout();
             if (layout is null)

@@ -455,7 +455,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
   re-raises them through it, without being kept alive by the static `ThemeService.Changed`).
 * **Styling** from `Styles/Theme.axaml` resources and `Styles/Controls.axaml` classes; JSON themes;
   `UiScaleService` scales the whole UI to the screen.
-* **Reports**: QuestPDF documents built in services from plain data records (`TestReportData`,
+* **Reports**: QuestPDF documents; test reports are drawn from templates by `ReportRenderer` from a `ReportContext` (D62, D65), other reports are built in services from plain data records (
   shielding report data), US Letter, saved through `ExportService.SaveAsync`.
 
 ---
@@ -562,9 +562,10 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D60 | The release a user last saw notes for is kept in table `UserReleaseNotices` (UserID primary key, ReleaseID, SeenDate), owned by `ReleaseManager`, deleted with the user in `UserManager.DeleteUser` (D4) and listed as a child of `Users` in the sync schema like `UserReleasePins`. Any signed-in user writes their own marker; it is not administrator-only and not audited. The first sign-in after Stage B stores the current release without showing the panel. | `Users` stays owned by `UserManager`; a marker of what a user has read is not a regulated change. | 2026-11-09 |
 
 | D61 | Step images (test suites) are content-named PNG files in `Assets/TestSuites/images/`, written through `ContentImageStore` (one instance per folder, shared with Stage D's report template pictures), not blobs in the database. Never overwritten; swept when unreferenced and older than 30 days. | A blob in the database would bloat every backup, sync and suite version copy, and two suite versions could not share a picture. Files in the asset folder already travel with backups and portable paths (§5.5); content names make repeated imports and saves store nothing new. | 2026-11-10 |
-| D62 | Test reports are block-based: a test report template is a list of blocks in header, body and footer regions, drawn by one `ReportRenderer` with one `IBlockRenderer` per block type. Layouts are data (template versions in the database), not code. The fixed composer in `TestReportService` still makes the PDFs until step D2 wires the app to the renderer, and is then deleted. | One renderer and one catalogue serve every layout; a new block type is one catalogue entry and one renderer. | 2026-11-10 |
+| D62 | Test reports are block-based: a test report template is a list of blocks in header, body and footer regions, drawn by one `ReportRenderer` with one `IBlockRenderer` per block type. Layouts are data (template versions in the database), not code. The fixed composer in `TestReportService` was deleted in step D2 when the app was wired to the renderer. | One renderer and one catalogue serve every layout; a new block type is one catalogue entry and one renderer. | 2026-11-10 |
 | D63 | A null `TemplateVersionID` means Standard version 1. Published releases and existing test sessions are not changed: their PDFs keep the same content, and only new stamps record a version. | Old data needs no back-fill, and a signed record keeps the template it was made from. | 2026-11-10 |
 | D64 | Client copy is the default: a test report leaves out blocks tagged `internal` unless the full copy is asked for. | Clients never see internal notes by accident. | 2026-11-10 |
+| D65 | A test report is rendered only from templates: `TestReportService` makes every PDF through `ReportRenderer`; a null `TemplateVersionID` means Standard version 1; client copy is the default. The built-in Standard version 1 is the sole exception to immutability: at start-up `ReportTemplateManager.RefreshBuiltInStandard` replaces a stored copy that is still exactly the 2.0.13 built-in with the corrected one; a user's template is never changed. | One renderer and one stamped version per session keep each PDF reproducible; clients get the safe copy by default. | 2026-11-10 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

@@ -612,13 +612,13 @@ The walkthrough entry (one test's steps, manufacturer notes, criteria) is `Views
 
 ### 8.8 `Services/TestReportService.cs`
 
-`TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17, and `Letterhead`, the practice brand from `PracticeBrandManager.LoadLetterhead()`, drawn by `ReportLetterhead.Compose` as a first-page `ShowOnce` header item; the shielding and dose reports do the same) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
+`TestReportService.GeneratePdfAsync` (one test session) and `GenerateCombinedPdfAsync` (a day's sessions at a site, for the visit report) are the one entry point. The template version is `session.TemplateVersionID`, or Standard version 1 when it is null (architecture.md D63). `ReportContextBuilder` builds the `ReportContext` on the UI thread; `ReportRenderer` (below) draws the PDF on the thread pool. The fixed composer, `TestReportData` and `ReportImages.AttachAsync` were removed in step D2. US Letter, Lato.
 
-**Test report templates (step D1, renderer).** A report is made from a template version: a layout of blocks in header, body and footer regions. Today's PDFs are still made by the fixed composer above (`GeneratePdf`) until step D2 wires the app to the renderer; the renderer, the Standard seed and the golden fixtures below are not yet called by the app.
+**Test report templates (step D1, renderer).** A report is made from a template version: a layout of blocks in header, body and footer regions. Since step D2 every test report PDF is drawn by this renderer; the Standard seed and the golden fixtures below support it.
 
 `Models/Reporting/`: `ReportLayout` (page and style settings, and the blocks of each region; a `ReportBlock` has a type, settings, an optional `When` formula, `Tags` and `hideWhenEmpty`); `LayoutJson` (reads and writes the layout JSON; a file that does not read, such as one with an unknown property or block type, is refused with its JSON path); `BlockCatalogue` (every block type: placement, properties, renderer); `TemplateValidator` (problems as `TemplateProblem` values, picture and font checks passed in through `TemplateChecks`); `ReportTokenNames`; and `ReportTemplateManager`, the store on `VersionedStore` (tables `ReportTemplates`, `ReportTemplateVersions`; create, draft, publish, retire and delete, each behind `ClientAccess.EnsureAdministrator`).
 
-`Services/Reporting/ReportRenderer.cs` (QuestPDF) makes the PDF from a layout and a `ReportContext`, on the thread pool. `Render` draws the header, body and footer regions in order. A block whose `when` formula is false is left out; a block tagged `internal` is left out of a client copy (`RenderOptions.ClientCopy`; making the client copy the default is a later step); a block with `hideWhenEmpty` and no data is left out. A block whose renderer throws is drawn as a visible failed-block box and the report is still made. `ComposeBlocks` draws a list of blocks, and is also used by the columns block.
+`Services/Reporting/ReportRenderer.cs` (QuestPDF) makes the PDF from a layout and a `ReportContext`, on the thread pool. `Render` draws the header, body and footer regions in order. A block whose `when` formula is false is left out; a block tagged `internal` is left out of a client copy (`RenderOptions.ClientCopy`, the default unless Internal Copy is ticked); a block with `hideWhenEmpty` and no data is left out. A block whose renderer throws is drawn as a visible failed-block box and the report is still made. `ComposeBlocks` draws a list of blocks, and is also used by the columns block.
 
 Block renderers: `Services/Reporting/Blocks/` (`SimpleBlocks`, `PanelBlocks`, `SessionBlocks`, `TableBlocks`, `LayoutBlocks`, and `ReportStyle` for shared styling). Each implements `IBlockRenderer` (`Services/Reporting/IBlockRenderer.cs`) and is listed in its file's `All`, which `BlockRenderers.cs` collects. A renderer reads only the `ReportContext` and draws; it never reads the database.
 
@@ -626,7 +626,7 @@ Block renderers: `Services/Reporting/Blocks/` (`SimpleBlocks`, `PanelBlocks`, `S
 
 `ReportTokens` expands `{name}` tokens (names from `ReportTokenNames`) and `[[ ... ]]` optional segments: inside a segment, an empty or unknown token, or a zero count, drops the segment; outside one, a zero count prints `0`. `{page.number}` and `{page.count}` are left for the page layout.
 
-Standard seed: `ReportTemplateManager.SeedStandard` creates the template `Standard` with published version 1 from `ReportTemplates/standard.json`, once, under the marker `ReportTemplateSeedCompleted` in `AppSettings`; the suite seed calls it. A null `TemplateVersionID` means Standard version 1 (architecture.md D63).
+Standard seed: `ReportTemplateManager.SeedStandard` creates the template `Standard` with published version 1 from `ReportTemplates/standard.json`, once, under the marker `ReportTemplateSeedCompleted` in `AppSettings`; the suite seed calls it. A null `TemplateVersionID` means Standard version 1 (architecture.md D63). At start-up `ReportTemplateManager.RefreshBuiltInStandard` replaces a stored Standard version 1 that is still exactly the 2.0.13 built-in; a user's template is never changed (D65).
 
 Golden fixtures: `Tests/Olympus_2.Tests/Fixtures/reports/` holds one text file per case (for example `ct-base.txt`, `mri-base.txt`, `key-images.txt`, `retest.txt`, `signed-amended.txt`, `legacy.txt`), which the golden test compares with the renderer's output. `ReportFixtureWriter` (`Tests/Olympus_2.Tests/Reporting/`) writes them, and only when `OLYMPUS_WRITE_REPORT_FIXTURES=1`; a normal run does nothing.
 
@@ -683,7 +683,7 @@ Golden fixtures: `Tests/Olympus_2.Tests/Fixtures/reports/` holds one text file p
 * Site contacts (`Models/SitePointsOfContact.cs`): edited from the Equipment Manager's Point of Contact panel; read-only for clients.
 * Search (`Models/GlobalSearch.cs`): Ctrl+K box in the header. The index is read when the box gets focus, filtered in memory per keystroke, and limited to the account's visible sites.
 * CSV (`Services/CsvWriter.cs`): units and results from the Equipment Manager; formula-like text is prefixed with an apostrophe.
-* Site visits (`Models/SiteVisit.cs`): Plan Visit lists units due within 30 days; after each test the plan reappears with what is left; Visit Report combines the day's tests into one PDF (`TestReportService.GenerateCombinedPdf`).
+* Site visits (`Models/SiteVisit.cs`): Plan Visit lists units due within 30 days; after each test the plan reappears with what is left; Visit Report combines the day's tests into one PDF (`TestReportService.GenerateCombinedPdfAsync`).
 
 ### 8.17 DICOM Viewer (`Services/Dicom/`, `Models/Imaging/`)
 
@@ -740,7 +740,7 @@ test series, artifact record).
 | Viewer window | `DicomViewerWindow.OpenAsync(series, slice, compareWithBaseline)` hosts the viewer for saved series (`ViewerHostOptions`: read-only for clients); measurements are saved per slice 0.5 s after a change (`SavedAnnotationMapper`, JSON `{kind, points}`), not audited; key images (`ViewerPaneViewModel.KeyImages`, *Mark as key image*) are audited and ticked *Show in report*. |
 | Images tab | `UnitImagesViewModel` + `UnitImagesPanel` (Equipment Manager; read-only in the Client Report Viewer): groups by scan setting, baseline history, storage used, *Open*, *Compare with baseline*, *Mark as baseline*, *Edit details*, *Download DICOM (ZIP)* (`SeriesZipExporter`; client downloads logged), *Delete*. |
 | Links | Testing dialog › Images tab (`TestSessionEditorViewModel.Images.cs`: linked series, *Add from unit library…*, *Unlink*, test chips, key images with *Show in report*); follow-ups (*Link artifact record*); Daily QC records (`QcHistoryRow`, *Attach image series…*). |
-| Report images | `ReportImages.ForSessionAsync` renders the session's key images ticked *Show in report* (window/level, the slice's measurements, ≤ 1024 px, caption "scan setting · slice n/N · position · values"); `TestReportService` prints them two per row after Readings (`TestReportData.Images`); a missing file prints "Image file missing: …". Used by the Test Results tab, the testing dialog's PDF and the site visit report. |
+| Report images | `ReportImages.ForSessionAsync` renders the session's key images ticked *Show in report* (window/level, the slice's measurements, ≤ 1024 px, caption "scan setting · slice n/N · position · values"); the `keyImages` block prints them two per row after Readings (`ReportContext.KeyImages`); a missing file prints "Image file missing: …". Used by the Test Results tab, the testing dialog's PDF and the site visit report. |
 | Asset backup | `AssetBackupService` (Admin › Backups › Asset backup, `AdminViewModel.AssetBackup.cs`): see `architecture.md` §6.6 and D30. |
 | Demonstration series | `DemoDataService.AddImages`: per test session of DEMO-CT-401/402/904 "ACR – Adult abdomen" (8 slices) and "Daily water" (4), first year the baseline, 401's latest +6 HU; DEMO-MR-501 "ACR – T1"/"ACR – T2"; a ring-artifact record on 402. Written to `%TEMP%/Olympus/DemoImages`, saved through `SeriesSaver`, removed with the units. |
 
@@ -1058,7 +1058,7 @@ flowchart LR
     ST --> UT[Unit tabs]
     ST --> SS[Site summary]
     ST --> PA[PerformanceAverages]
-    DB --> RS[TestReportService → PDF]
+    DB --> RS[TestReportService → ReportRenderer → PDF]
     PS --> RS
 ```
 

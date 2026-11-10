@@ -392,9 +392,9 @@ public sealed class ReleaseTests : IDisposable
         var depth = new TestResult { TestId = "depth" };
         depth.Inputs["depth"] = "15.2";
 
-        Assert.Equal(("Measured kVp", "80 kV", "81 kV"), Assert.Single(Olympus_2.Services.TestReportService.ReadingRows(kvp, protocol.Find("kvp"))));
-        Assert.Equal(("Measured kVp", "90 kV", "91 kV"), Assert.Single(Olympus_2.Services.TestReportService.ReadingRows(changed, protocol.Find("kvp"))));
-        Assert.Equal(("Depth", "", "15.2 cm"), Assert.Single(Olympus_2.Services.TestReportService.ReadingRows(depth, protocol.Find("depth"))));
+        Assert.Equal(("Measured kVp", "80 kV", "81 kV"), Assert.Single(Olympus_2.Services.Reporting.Blocks.TableBlocks.ReadingRows(kvp, protocol.Find("kvp"), null)));
+        Assert.Equal(("Measured kVp", "90 kV", "91 kV"), Assert.Single(Olympus_2.Services.Reporting.Blocks.TableBlocks.ReadingRows(changed, protocol.Find("kvp"), null)));
+        Assert.Equal(("Depth", "", "15.2 cm"), Assert.Single(Olympus_2.Services.Reporting.Blocks.TableBlocks.ReadingRows(depth, protocol.Find("depth"), null)));
     }
 
     // ------------------------------------------------------------------ lifecycle: draft releases

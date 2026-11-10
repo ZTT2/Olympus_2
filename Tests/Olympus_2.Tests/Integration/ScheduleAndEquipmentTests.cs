@@ -370,7 +370,7 @@ public class TestEquipmentTests
     }
 
     [AvaloniaFact]
-    public void The_testing_dialog_offers_instruments_and_prints_them_on_the_report()
+    public async Task The_testing_dialog_offers_instruments_and_prints_them_on_the_report()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
@@ -402,7 +402,7 @@ public class TestEquipmentTests
         Assert.Equal("Good meter", Assert.Single(viewer.Instruments).Name);
         Assert.True(Assert.Single(viewer.Instruments).IsSelected);
 
-        var pdf = TestReportService.GeneratePdf(new TestReportData(site, unit, saved, protocol));
+        var pdf = await TestReportService.GeneratePdfAsync(site, unit, saved, new Olympus_2.Services.Reporting.RenderOptions(), CancellationToken.None);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
     }
 
