@@ -5,6 +5,21 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:ScopeViewModel"
              x:Class="Olympus_2.Views.ScopePane">
+    <UserControl.Styles>
+        <!-- A test of the scope's resolved suite is tinted by the layer that set it: make layer blue, model layer amber; base stays plain. -->
+        <Style Selector="Border.origin-row">
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BackgroundColor}" />
+        </Style>
+        <Style Selector="Border.origin-row.origin-make">
+            <Setter Property="Background" Value="{DynamicResource InfoColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
+        </Style>
+        <Style Selector="Border.origin-row.origin-model">
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+        </Style>
+    </UserControl.Styles>
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
         <Grid Grid.Row="0" ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <StackPanel Grid.Column="0" Spacing="4">
@@ -33,29 +48,41 @@
 
         <Grid Grid.Row="1" ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasLayer}">
             <Border Grid.Column="0" Classes="Panel">
-                <Grid RowDefinitions="Auto,Auto,*">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,8">
-                        <Button Content="Remove In This Layer" Command="{Binding RemoveInLayerCommand}" />
-                        <Button Content="Revert To Base" Command="{Binding RevertToBaseCommand}" />
-                    </StackPanel>
-                    <TextBlock Grid.Row="1" Classes="ErrorText" Text="{Binding ProblemText}" TextWrapping="Wrap"
+                <Grid RowDefinitions="Auto,Auto,Auto,*">
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8" IsVisible="{Binding CanEdit}">
+                        <Button Margin="0,0,8,8" Content="Add Test Here" Command="{Binding AddTestHereCommand}" />
+                        <Button Margin="0,0,8,8" Content="Override This Test" Command="{Binding OverrideThisTestCommand}" />
+                        <Button Margin="0,0,8,8" Content="Remove In This Scope" Command="{Binding RemoveInLayerCommand}" />
+                        <Button Margin="0,0,8,8" Content="Revert To Base" Command="{Binding RevertToBaseCommand}" />
+                    </WrapPanel>
+                    <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding OverrideHint}" TextWrapping="Wrap"
+                               IsVisible="{Binding OverrideHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Grid.Row="2" Classes="ErrorText" Text="{Binding ProblemText}" TextWrapping="Wrap"
                                IsVisible="{Binding ProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <ListBox Grid.Row="2" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
+                    <ListBox Grid.Row="3" x:Name="ScopeTests" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="suites:ResolvedTest">
-                                <StackPanel>
-                                    <TextBlock Classes="ItemTitle" Text="{Binding Test.Name}" />
-                                    <TextBlock Classes="Hint" Text="{Binding Origin}" />
-                                </StackPanel>
+                                <Border Classes="origin-row"
+                                        Classes.origin-make="{Binding Origin, Converter={x:Static views:ScopePane.IsMakeOrigin}}"
+                                        Classes.origin-model="{Binding Origin, Converter={x:Static views:ScopePane.IsModelOrigin}}">
+                                    <StackPanel>
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Test.Name}" />
+                                        <TextBlock Classes="Hint" Margin="16,0,0,0" Text="{Binding Origin, Converter={x:Static views:ScopePane.OriginText}}" />
+                                    </StackPanel>
+                                </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
             </Border>
             <Border Grid.Column="1" Classes="Panel Padded">
-                <Grid>
-                    <Grid IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}"><views:TestEditorPane DataContext="{Binding Editor}" /></Grid>
-                    <TextBlock Classes="Hint" Text="Select a test to change it in this layer." HorizontalAlignment="Center" VerticalAlignment="Center"
+                <Grid RowDefinitions="Auto,*">
+                    <ScrollViewer Grid.Row="0" MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8"
+                                  IsVisible="{Binding HasComparison}">
+                        <views:TestComparisonPane DataContext="{Binding Comparison}" />
+                    </ScrollViewer>
+                    <Grid Grid.Row="1" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}"><views:TestEditorPane DataContext="{Binding Editor}" /></Grid>
+                    <TextBlock Grid.Row="1" Classes="Hint" Text="Select a test to change it in this layer." HorizontalAlignment="Center" VerticalAlignment="Center"
                                IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" />
                 </Grid>
             </Border>

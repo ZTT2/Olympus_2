@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -492,6 +493,72 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         Outline.Rebuild();
         Select(test);
         MarkEdited(null);
+    }
+
+    // ------------------------------------------------------------------ Try This Draft On Unit
+
+    /// <summary>
+    /// Gives the dialog manager Try This Draft On Unit opens its dialogs on. The Test Suites page sets it; with none (the default)
+    /// <see cref="TryOnUnitCommand"/> does nothing.
+    /// </summary>
+    public Func<ShadUI.DialogManager?>? DialogProvider { get; set; }
+
+    /// <summary>
+    /// Builds the testing dialog of a trial run (spec section 8.4) for a unit: the draft's current working definition (<see cref="Definition"/>,
+    /// including edits not yet saved, so no save is needed first) resolved for the unit's make, model and unit attributes with the draft's
+    /// override layers, on a test session that exists only in memory. Nothing is written to the database: no test session, result or suite version.
+    /// </summary>
+    /// <param name="dialog">The dialog manager that will show the testing dialog.</param>
+    /// <param name="unit">The unit to try the draft on.</param>
+    /// <returns>The testing dialog view model in <see cref="SessionMode.Trial"/>.</returns>
+    public TestSessionEditorViewModel BuildTrialDialog(ShadUI.DialogManager dialog, Olympus_2.Models.Units unit)
+    {
+        // A copy, so a later edit of the draft cannot change a dialog that is already open.
+        var definition = SuiteDefinition.FromJson(Definition.ToJson());
+        var attributes = UnitAttributeReader.ValuesFor(unit);
+        var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
+        var version = _manager.GetVersion(VersionId) ?? new SuiteVersion { Id = VersionId };
+        var suite = _manager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId);
+        var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
+        var assignment = new SuiteAssignment(version, null, TrialSource, resolved.Make, resolved.Model, null, suite, resolved, snapshot);
+        var unitType = Olympus_2.Data.Modalities.Normalize(unit.Modality) ?? unit.Modality ?? string.Empty;
+        var session = TestSessionFactory.NewFromSuite(unit.id ?? 0, unitType, TestSession.TestTypes[0], DateTime.Today,
+            Olympus_2.Data.GlobalConfig.currentUser?.DisplayName, assignment);
+        var site = unit.SiteID is { } siteId ? Olympus_2.Models.EquipmentManager.GetSite(siteId) : null;
+        return new TestSessionEditorViewModel(dialog, site ?? new Olympus_2.Models.Sites { Name = string.Empty }, unit, resolved, session,
+            false, SessionMode.Trial);
+    }
+
+    /// <summary>The assignment source a trial run's in-memory test session carries; it is never stored.</summary>
+    private const string TrialSource = "trial";
+
+    /// <summary>
+    /// Try This Draft On Unit…: opens the unit picker, then the testing dialog in trial mode on the chosen unit. A draft with problems still
+    /// opens (the formula engine never throws); the picker notes how many problems there are.
+    /// </summary>
+    [RelayCommand]
+    private void TryOnUnit()
+    {
+        if (DialogProvider?.Invoke() is not { } dialog) return;
+        var picker = new TryDraftViewModel(dialog, Definition, _modality ?? string.Empty, Problems);
+        RegisterDialogs(dialog);
+        dialog.CreateDialog(picker)
+            .Dismissible()
+            .WithSuccessCallback(_ =>
+            {
+                if (picker.SelectedUnit is not { } unit) return;
+                dialog.CreateDialog(BuildTrialDialog(dialog, unit)).Show();
+            })
+            .Show();
+    }
+
+    /// <summary>Registers the unit picker and the testing dialog before they are opened; one the page already registered is left as it is.</summary>
+    private static void RegisterDialogs(ShadUI.DialogManager dialog)
+    {
+        try { dialog.Register<Olympus_2.Views.TryDraftView, TryDraftViewModel>(); }
+        catch (ArgumentException) { /* Already registered. */ }
+        try { dialog.Register<Olympus_2.Views.TestSessionEditorView, TestSessionEditorViewModel>(); }
+        catch (ArgumentException) { /* Already registered. */ }
     }
 
     private bool CanSave() => IsDirty;

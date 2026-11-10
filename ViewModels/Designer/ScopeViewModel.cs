@@ -55,17 +55,74 @@ public sealed partial class ScopeViewModel : ObservableObject
     /// <summary>Shown when an override op could not be applied; empty otherwise.</summary>
     [ObservableProperty] private string _problemText = string.Empty;
 
-    /// <summary>Creates the scope editor over <paramref name="definition"/>; <paramref name="changed"/> runs after each layer edit.</summary>
-    public ScopeViewModel(SuiteDefinition definition, Action changed)
+    /// <summary>
+    /// The selected test beside the same test of the suite below the layer, one row per field with the changed ones marked; it is
+    /// updated whenever the selected test or one of its fields changes.
+    /// </summary>
+    public TestComparisonViewModel Comparison { get; } = new();
+
+    /// <summary>
+    /// What Override This Test last did: how editing the selected test writes its op in this layer. Empty until the command runs
+    /// or the selection changes.
+    /// </summary>
+    [ObservableProperty] private string _overrideHint = string.Empty;
+
+    /// <summary>
+    /// Creates the scope editor over <paramref name="definition"/>; <paramref name="changed"/> runs after each layer edit.
+    /// <paramref name="canEdit"/> is false for a user who may not edit suites: the toolbar is then hidden.
+    /// </summary>
+    public ScopeViewModel(SuiteDefinition definition, Action changed, bool canEdit = true)
     {
         _definition = definition;
         _changed = changed;
+        CanEdit = canEdit;
         foreach (var l in definition.Overrides) Layers.Add(l);
         SelectedLayer = Layers.FirstOrDefault();
     }
 
+    /// <summary>True when the user may edit suites; the toolbar buttons are hidden otherwise.</summary>
+    public bool CanEdit { get; }
+
     /// <summary>True when a layer is selected.</summary>
     public bool HasLayer => SelectedLayer != null;
+
+    /// <summary>True when a test is selected, so the comparison is shown.</summary>
+    public bool HasComparison => SelectedTest != null && SelectedLayer != null;
+
+    /// <summary>The display name of a <see cref="ResolvedOrigin"/> value: "Base", "Make layer" or "Model layer".</summary>
+    public static string OriginLabel(string? origin) => origin switch
+    {
+        ResolvedOrigin.Make => "Make layer",
+        ResolvedOrigin.Model => "Model layer",
+        _ => "Base"
+    };
+
+    /// <summary>The style class that tints an outline row by <see cref="ResolvedOrigin"/>: "origin-base", "origin-make" or "origin-model".</summary>
+    public static string OriginClass(string? origin) => origin switch
+    {
+        ResolvedOrigin.Make => "origin-make",
+        ResolvedOrigin.Model => "origin-model",
+        _ => "origin-base"
+    };
+
+    /// <summary>The origin of every test of the selected scope's resolved suite by test id, for tinting the outline (<see cref="OutlineViewModel.SetOrigins"/>).</summary>
+    public System.Collections.Generic.IReadOnlyDictionary<string, string> OriginsById() =>
+        Tests.ToDictionary(t => t.Test.Id, t => t.Origin, StringComparer.OrdinalIgnoreCase);
+
+    private void UpdateComparison()
+    {
+        OnPropertyChanged(nameof(HasComparison));
+        if (SelectedTest is not { } selected || SelectedLayer == null) { Comparison.Update(null, null); return; }
+        Comparison.Update(_below.Find(selected.Test.Id)?.Test, selected.Test);
+    }
+
+    private void NotifyCommands()
+    {
+        RemoveInLayerCommand.NotifyCanExecuteChanged();
+        RevertToBaseCommand.NotifyCanExecuteChanged();
+        OverrideThisTestCommand.NotifyCanExecuteChanged();
+        AddTestHereCommand.NotifyCanExecuteChanged();
+    }
 
     private static bool Same(string? a, string? b) =>
         string.Equals((a ?? string.Empty).Trim(), (b ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
@@ -78,15 +135,15 @@ public sealed partial class ScopeViewModel : ObservableObject
     partial void OnSelectedLayerChanged(OverrideLayer? value)
     {
         OnPropertyChanged(nameof(HasLayer));
-        RemoveInLayerCommand.NotifyCanExecuteChanged();
-        RevertToBaseCommand.NotifyCanExecuteChanged();
+        NotifyCommands();
         Refresh(null);
     }
 
     partial void OnSelectedTestChanged(ResolvedTest? value)
     {
-        RemoveInLayerCommand.NotifyCanExecuteChanged();
-        RevertToBaseCommand.NotifyCanExecuteChanged();
+        NotifyCommands();
+        UpdateComparison();
+        if (!_keepEditor) OverrideHint = string.Empty;
         if (_keepEditor) return;
         if (value == null || SelectedLayer == null) { Editor = null; return; }
         var index = Tests.IndexOf(value);
@@ -117,6 +174,7 @@ public sealed partial class ScopeViewModel : ObservableObject
         foreach (var t in resolved.Tests) Tests.Add(t);
         ProblemText = string.Join(" ", resolved.Problems.Select(p => p.Message));
         if (keepId != null) SelectedTest = Tests.FirstOrDefault(t => Same(t.Test.Id, keepId));
+        NotifyCommands();
     }
 
     private static string? KeyOf(OverrideOp op) => op.Op == OverrideOp.Add ? op.Test?.Id : op.Id;
@@ -140,6 +198,7 @@ public sealed partial class ScopeViewModel : ObservableObject
         var baseTest = _below.Find(_editedKey)?.Test;
         WriteOp(_editedKey, OverrideOpBuilder.Derive(baseTest, Copy(Editor.Test), _afterId));
         RefreshOrigin(_editedKey);
+        UpdateComparison();
     }
 
     /// <summary>Re-resolves the layer and updates the edited row's origin label (base / layer) without rebuilding the form being typed in.</summary>
@@ -181,6 +240,47 @@ public sealed partial class ScopeViewModel : ObservableObject
 
     private bool HasTest() => SelectedTest != null && SelectedLayer != null;
 
+    private bool CanAddHere() => SelectedLayer != null && (SelectedTest != null || Tests.Count == 0);
+
+    private bool IdTaken(string id) =>
+        _definition.Find(id) != null
+        || Tests.Any(t => Same(t.Test.Id, id))
+        || _definition.Overrides.Any(l => l.Ops.Any(o => Same(KeyOf(o), id)));
+
+    /// <summary>
+    /// Adds a new numeric test (free id "test" + n, name "New test n") to this scope as an <c>add</c> op placed after the
+    /// selected test, in the same section, and selects it. With an empty scope it is added at the end of its section.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAddHere))]
+    private void AddTestHere()
+    {
+        if (SelectedLayer == null) return;
+        var after = SelectedTest?.Test;
+        var n = 1;
+        while (IdTaken("test" + n)) n++;
+        var test = new SuiteTest { Id = "test" + n, Name = "New test " + n, Section = after?.Section ?? "General" };
+        WriteOp(test.Id, OverrideOpBuilder.Derive(null, test, after?.Id));
+        Refresh(test.Id);
+    }
+
+    /// <summary>
+    /// Starts overriding the selected test in this scope. An unchanged test has no op (<see cref="OverrideOpBuilder.Derive"/>
+    /// returns null), so nothing is written yet: the test is kept selected for editing and <see cref="OverrideHint"/> says that
+    /// changing a field writes the patch (and changing it back drops it). A test already overridden here, or added here, says so.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasTest))]
+    private void OverrideThisTest()
+    {
+        if (SelectedTest is not { } t || SelectedLayer is not { } layer) return;
+        var id = _editedKey ?? t.Test.Id;
+        if (Editor == null) Editor = new TestEditorViewModel(t.Test, OnTestEdited, _below.Find(id)?.Test);
+        OverrideHint = layer.Ops.Any(o => Same(KeyOf(o), id))
+            ? "This test is already changed in this scope. Edit a field to change it further."
+            : _below.Find(id) == null
+                ? "This test is added in this scope. Edit it directly."
+                : "Change a field to override this test in this scope; the patch is written when a field differs from the base.";
+    }
+
     /// <summary>Removes the selected test from the suite in this layer only (a <c>remove</c> op).</summary>
     [RelayCommand(CanExecute = nameof(HasTest))]
     private void RemoveInLayer()
@@ -199,5 +299,122 @@ public sealed partial class ScopeViewModel : ObservableObject
         var id = _editedKey ?? t.Test.Id;
         WriteOp(id, null);
         Refresh(id);
+    }
+}
+
+/// <summary>One field of the side-by-side comparison of a scope's test with the base test.</summary>
+/// <param name="Field">The field name, such as "Name" or "Limits max".</param>
+/// <param name="BaseText">The field as it reads in the base suite (the suite below the layer); a dash when the test is not there or the field is empty.</param>
+/// <param name="ScopeText">The field as it reads in this scope; a dash when empty.</param>
+/// <param name="IsChanged">True when this scope's value differs from the base; the row is highlighted.</param>
+public sealed record TestComparisonRow(string Field, string BaseText, string ScopeText, bool IsChanged);
+
+/// <summary>
+/// The selected test of an override layer's scope beside the base test, one <see cref="TestComparisonRow"/> per field. The rows are
+/// built by <see cref="Compare"/> and replaced by <see cref="Update"/>, so the pane keeps one view model while the test is edited.
+/// </summary>
+public sealed partial class TestComparisonViewModel : ObservableObject
+{
+    /// <summary>The text shown instead of an empty field.</summary>
+    public const string Dash = "\u2014";
+
+    /// <summary>The notice shown when the test has no base test (it is added in the layer).</summary>
+    public const string NotInBase = "Not in the base suite";
+
+    private static readonly JsonSerializerOptions KeyJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    /// <summary>The rows, one per field; empty when no test is selected.</summary>
+    [ObservableProperty] private System.Collections.Generic.IReadOnlyList<TestComparisonRow> _rows = Array.Empty<TestComparisonRow>();
+
+    /// <summary><see cref="NotInBase"/> when the test has no base test; empty otherwise.</summary>
+    [ObservableProperty] private string _notice = string.Empty;
+
+    /// <summary>A short line such as "2 fields differ from the base."; empty when no test is shown.</summary>
+    [ObservableProperty] private string _summary = string.Empty;
+
+    /// <summary>How many rows are changed.</summary>
+    [ObservableProperty] private int _changedCount;
+
+    /// <summary>Creates an empty comparison.</summary>
+    public TestComparisonViewModel() { }
+
+    /// <summary>Creates the comparison of <paramref name="baseTest"/> with <paramref name="scopeTest"/>.</summary>
+    public TestComparisonViewModel(SuiteTest? baseTest, SuiteTest? scopeTest) => Update(baseTest, scopeTest);
+
+    /// <summary>Rebuilds <see cref="Rows"/>, <see cref="Notice"/>, <see cref="Summary"/> and <see cref="ChangedCount"/> for a pair of tests.</summary>
+    public void Update(SuiteTest? baseTest, SuiteTest? scopeTest)
+    {
+        var rows = Compare(baseTest, scopeTest);
+        Rows = rows;
+        ChangedCount = rows.Count(r => r.IsChanged);
+        Notice = scopeTest != null && baseTest == null ? NotInBase : string.Empty;
+        Summary = scopeTest == null ? string.Empty
+            : baseTest == null ? string.Empty
+            : ChangedCount == 0 ? "No differences from the base."
+            : ChangedCount == 1 ? "1 field differs from the base."
+            : ChangedCount + " fields differ from the base.";
+    }
+
+    /// <summary>
+    /// Compares two tests field by field: Name, Section, Kind, Reference, Criteria, Condition, Formula, Result unit, Decimals,
+    /// Limits min / max / pass, Inputs and Walkthrough (the last two as summaries, but changed when any value in them differs).
+    /// A missing test reads as a dash in every row. Both missing gives no rows.
+    /// </summary>
+    public static System.Collections.Generic.IReadOnlyList<TestComparisonRow> Compare(SuiteTest? baseTest, SuiteTest? scopeTest)
+    {
+        if (baseTest == null && scopeTest == null) return Array.Empty<TestComparisonRow>();
+        var rows = new System.Collections.Generic.List<TestComparisonRow>();
+
+        void Add(string field, Func<SuiteTest, string> text, Func<SuiteTest, string>? key = null)
+        {
+            var b = baseTest == null ? Dash : text(baseTest!);
+            var s = scopeTest == null ? Dash : text(scopeTest!);
+            var changed = baseTest == null || scopeTest == null
+                ? b != s
+                : (key ?? text)(baseTest!) != (key ?? text)(scopeTest!);
+            rows.Add(new TestComparisonRow(field, b, s, changed));
+        }
+
+        Add("Name", t => Show(t.Name));
+        Add("Section", t => Show(t.Section));
+        Add("Kind", t => Show(t.Kind));
+        Add("Reference", t => Show(t.Reference));
+        Add("Criteria", t => Show(t.Criteria));
+        Add("Condition", t => Show(t.When));
+        Add("Formula", t => Show(t.Formula));
+        Add("Result unit", t => Show(t.ResultUnit));
+        Add("Decimals", t => t.Decimals.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("Limits min", t => Show(t.Limits?.Min));
+        Add("Limits max", t => Show(t.Limits?.Max));
+        Add("Limits pass", t => Show(t.Limits?.Pass));
+        Add("Inputs", InputsSummary, t => JsonSerializer.Serialize(t.Inputs, KeyJson));
+        Add("Walkthrough", WalkthroughSummary, t => JsonSerializer.Serialize(t.Walkthrough, KeyJson));
+        return rows;
+    }
+
+    private static string Show(string? value) => string.IsNullOrEmpty(value) ? Dash : value;
+
+    private static string InputsSummary(SuiteTest test)
+    {
+        if (test.Inputs.Count == 0) return "None";
+        return string.Join("; ", test.Inputs.Select(i =>
+        {
+            var text = string.IsNullOrWhiteSpace(i.Label) ? i.Id : i.Id + " (" + i.Label + ")";
+            if (!string.IsNullOrWhiteSpace(i.Unit)) text += " [" + i.Unit + "]";
+            if (i.ReadingRule != "1") text += " x" + i.ReadingRule;
+            if (i.Nominal is { } nominal) text += " target " + nominal.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
+            return text;
+        }));
+    }
+
+    private static string WalkthroughSummary(SuiteTest test)
+    {
+        var w = test.Walkthrough;
+        var counts = $"{w.Steps.Count} steps, {w.Equipment.Count} equipment, {w.Notes.Count} notes, {w.ManufacturerNotes.Count} manufacturer notes";
+        return string.IsNullOrWhiteSpace(w.Purpose) ? counts : w.Purpose.Trim() + " (" + counts + ")";
     }
 }

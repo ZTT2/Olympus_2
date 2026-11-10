@@ -75,6 +75,25 @@ public sealed partial class OutlineViewModel : ObservableObject
 
     partial void OnFilterChanged(string value) => Rebuild();
 
+    private IReadOnlyDictionary<string, string>? _origins;
+
+    /// <summary>
+    /// The origin (a <see cref="ResolvedOrigin"/> value) of a suite test shown in an override layer's scope, so the outline can
+    /// tint its row; "base" when no origins were set or the id is not listed.
+    /// </summary>
+    public string OriginOf(string? testId) =>
+        testId != null && _origins != null && _origins.TryGetValue(testId, out var origin) ? origin : ResolvedOrigin.Base;
+
+    /// <summary>
+    /// Sets the origin of each suite test by id (from a resolved suite) and redraws the rows tinted by it; null clears the tint
+    /// so every row is base again.
+    /// </summary>
+    public void SetOrigins(IReadOnlyDictionary<string, string>? origins)
+    {
+        _origins = origins == null ? null : new Dictionary<string, string>(origins, StringComparer.OrdinalIgnoreCase);
+        Rebuild();
+    }
+
     /// <summary>
     /// Swaps in a new suite definition (after Undo or Redo) and rebuilds <see cref="Sections"/>; the selection is kept by
     /// test id when that test still exists, otherwise cleared.

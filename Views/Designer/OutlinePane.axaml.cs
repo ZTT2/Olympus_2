@@ -24,11 +24,21 @@ internal sealed class OutlineRow
     public OutlineRow(string section) => Section = section;
 
     /// <summary>A suite test row in <paramref name="section"/>.</summary>
-    public OutlineRow(string section, SuiteTest test)
+    public OutlineRow(string section, SuiteTest test, string origin = ResolvedOrigin.Base)
     {
         Section = section;
         Test = test;
+        Origin = origin;
     }
+
+    /// <summary>Where the suite test came from in the chosen scope (a <see cref="ResolvedOrigin"/> value); "base" outside an override layer.</summary>
+    public string Origin { get; } = ResolvedOrigin.Base;
+
+    /// <summary>True when a make layer set this suite test; the row is tinted.</summary>
+    public bool IsMake => Test != null && Origin == ResolvedOrigin.Make;
+
+    /// <summary>True when a model layer set this suite test; the row is tinted.</summary>
+    public bool IsModel => Test != null && Origin == ResolvedOrigin.Model;
 
     /// <summary>The section this row belongs to.</summary>
     public string Section { get; }
@@ -162,7 +172,7 @@ public partial class OutlinePane : UserControl
             foreach (var section in _vm.Sections)
             {
                 _rows.Add(new OutlineRow(section.Name));
-                foreach (var test in section.Tests) _rows.Add(new OutlineRow(section.Name, test));
+                foreach (var test in section.Tests) _rows.Add(new OutlineRow(section.Name, test, _vm.OriginOf(test.Id)));
             }
         }
         _syncing = true;

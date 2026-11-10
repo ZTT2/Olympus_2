@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:TestComparisonViewModel"
+             x:Class="Olympus_2.Views.TestComparisonPane">
+    <UserControl.Styles>
+        <!-- A field whose value in this scope differs from the base is highlighted. -->
+        <Style Selector="Border.cmp-row">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,3" />
+        </Style>
+        <Style Selector="Border.cmp-row.changed">
+            <Setter Property="Background" Value="{DynamicResource WarningColor20}" />
+        </Style>
+        <Style Selector="Border.cmp-row.changed TextBlock.cmp-scope">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="2">
+        <TextBlock x:Name="NoticeText" Classes="ItemTitle" Margin="6,0,0,0" Text="{Binding Notice}" TextWrapping="Wrap"
+                   IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="Hint" Margin="6,0,0,0" Text="{Binding Summary}" TextWrapping="Wrap"
+                   IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Grid ColumnDefinitions="120,*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="6,4,6,0">
+            <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Field" />
+            <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Base" />
+            <TextBlock Grid.Column="2" Classes="FieldLabel" Text="This scope" />
+        </Grid>
+        <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TestComparisonRow">
+                    <Border Classes="cmp-row" Classes.changed="{Binding IsChanged}">
+                        <Grid ColumnDefinitions="120,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Field}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding BaseText}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Classes="Body cmp-scope" Text="{Binding ScopeText}" TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
