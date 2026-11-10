@@ -115,7 +115,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Left and right arrows switch between several charts and graphs in that spot, and the section title changes with the chart. At least one is a pie chart of units by status: done, due soon, overdue, in progress.
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: The Dashboard's chart panel steps through five charts with arrows and its title follows: Equipment by Modality, Units by Work State, Tests Completed per Month, Overdue Units by Site, Open Follow-ups by Severity.
 - Size: medium
 - Depends: ADD-003
 - Notes: DECIDED: extra charts are tests completed per month, overdue units by site, open follow-ups by severity, plus any the agent proposes from available data. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
@@ -130,7 +130,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: In progress has sub-statuses such as scheduled, currently being tested, and report being finalized.
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: Each unit has a derived work state: Being tested (draft session), Report being finalized (latest session complete, unsigned), Scheduled (open Test due calendar task), else Done, Due soon, Overdue or Not scheduled.
 - Size: large
 - Depends:
 - Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.

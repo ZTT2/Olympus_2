@@ -115,7 +115,10 @@ public class DemoImagesTests
         Assert.True(checkedFiles > 50, $"{checkedFiles} files checked");
     }
 
-    private static void AssertRemoved()
+    private static HashSet<string> TempFolders() =>
+        Directory.Exists(DemoDataService.ImageTempRoot) ? Directory.GetFileSystemEntries(DemoDataService.ImageTempRoot).ToHashSet() : new HashSet<string>();
+
+    private static void AssertRemoved(HashSet<string> tempBefore)
     {
         var unitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
             .Select(u => u.id!.Value).ToList();
@@ -127,7 +130,8 @@ public class DemoImagesTests
         Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageSeriesFiles", r => r.Int(0) ?? 0).Single());
         Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageAnnotations", r => r.Int(0) ?? 0).Single());
         Assert.All(unitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
-        Assert.False(Directory.Exists(DemoDataService.ImageTempRoot) && Directory.EnumerateFileSystemEntries(DemoDataService.ImageTempRoot).Any());
+        // Nothing this run wrote is left in the temporary folder (another Olympus on this computer may be using it too).
+        Assert.Empty(TempFolders().Except(tempBefore));
     }
 
     [Fact]
@@ -136,10 +140,38 @@ public class DemoImagesTests
     public async Task Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them()
     {
         using var db = TestDatabase.Create();
+        var tempBefore = TempFolders();
         var result = AddDemo();
 
         await AssertAddedWithBaselines(result);
         await AssertAnonymised();
-        AssertRemoved();
+        AssertRemoved(tempBefore);
+    }
+
+    [Fact]
+    public void Adding_demonstration_data_leaves_another_runs_temporary_series_alone()
+    {
+        // The temporary folder is shared by every Olympus on the computer (and every test run): a series another
+        // run is writing there must survive this run finishing. It used to be deleted with everything else.
+        var theirs = Path.Combine(DemoDataService.ImageTempRoot, "other-run-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(theirs);
+        var file = Path.Combine(theirs, "0001.dcm");
+        File.WriteAllBytes(file, new byte[] { 1 });
+        try
+        {
+            using var db = TestDatabase.Create();
+            TestingTestData.AddSite(DemoDataService.MainSite);
+            TestingTestData.AddSite(DemoDataService.SecondSite);
+
+            Assert.True(DemoDataService.Add(Today, includeImages: false).Units > 0);
+            Assert.True(File.Exists(file));
+
+            DemoDataService.Remove();
+            Assert.True(File.Exists(file));
+        }
+        finally
+        {
+            Directory.Delete(theirs, true);
+        }
     }
 }

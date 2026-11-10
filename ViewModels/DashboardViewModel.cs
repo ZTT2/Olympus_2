@@ -19,8 +19,8 @@ using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One slice of the modality breakdown (drives both the pie chart and its legend).</summary>
-public sealed record ModalitySlice(string Name, int Count, string Color)
+/// <summary>One named count of the chart shown, with its colour (drives both a pie chart and its legend).</summary>
+public sealed record ChartSlice(string Name, int Count, string Color)
 {
     public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
 }
@@ -29,7 +29,7 @@ public partial class DashboardViewModel : PageViewModel
 {
     // Slice colours come from the theme's ChartSeries1..8 tokens; this gray ramp is the fallback
     // when a token cannot be found (for example before the theme is loaded).
-    private const int SliceCount = 8;
+    private const int SliceCount = DashboardCharts.MaxSlices;
     private static readonly string[] FallbackSliceColors =
         { "#E8E8E8", "#C6C6CA", "#A6A6AB", "#88888D", "#6C6C71", "#545458", "#404044", "#303034" };
 
@@ -37,18 +37,114 @@ public partial class DashboardViewModel : PageViewModel
     {
         var app = Avalonia.Application.Current;
         if (app != null
-            && app.TryGetResource("ChartSeries" + (index + 1), app.ActualThemeVariant, out var found)
+            && app.TryGetResource("ChartSeries" + (index % SliceCount + 1), app.ActualThemeVariant, out var found)
             && found is ISolidColorBrush brush)
             return brush.Color.ToString();
-        return FallbackSliceColors[index];
+        return FallbackSliceColors[index % SliceCount];
     }
-
-    public ISeries[] Series { get; set; } = Array.Empty<ISeries>();
 
     /// <summary>Gap colour between pie slices: the card background of the current theme.</summary>
     private static string SliceSeparatorColor => ChartStyle.Background;
 
-    public IReadOnlyList<ModalitySlice> ModalityBreakdown { get; private set; } = Array.Empty<ModalitySlice>();
+    /* ===== Charts: one panel that steps through them with its arrows ===== */
+
+    /// <summary>The charts, in the order the arrows step through them (empty until the first load).</summary>
+    public IReadOnlyList<DashboardChart> Charts { get; private set; } = Array.Empty<DashboardChart>();
+
+    /// <summary>Which of <see cref="Charts"/> is shown.</summary>
+    [ObservableProperty] private int _chartIndex;
+    partial void OnChartIndexChanged(int value) => ShowChart();
+
+    private DashboardChart? CurrentChart => ChartIndex >= 0 && ChartIndex < Charts.Count ? Charts[ChartIndex] : null;
+
+    /// <summary>The panel's title: the name of the chart shown.</summary>
+    public string ChartTitle => CurrentChart?.Title ?? DashboardCharts.ByModality;
+
+    /// <summary>"2 of 5", beside the arrows.</summary>
+    public string ChartPosition => Charts.Count == 0 ? string.Empty : $"{ChartIndex + 1} of {Charts.Count}";
+
+    public bool CanStepCharts => Charts.Count > 1;
+    public bool HasChartData => CurrentChart?.HasData == true;
+    public string ChartEmptyText => CurrentChart?.EmptyText ?? "No units recorded yet";
+    public bool IsPieChart => HasChartData && CurrentChart!.Kind == DashboardChartKind.Pie;
+    public bool IsColumnChart => HasChartData && CurrentChart!.Kind == DashboardChartKind.Columns;
+
+    /// <summary>The slices of a pie chart, or the columns of a column chart.</summary>
+    public ISeries[] ChartSeries { get; private set; } = Array.Empty<ISeries>();
+    public Axis[] ChartXAxes { get; private set; } = Array.Empty<Axis>();
+    public Axis[] ChartYAxes { get; private set; } = Array.Empty<Axis>();
+
+    /// <summary>The legend of a pie chart: each slice with its colour and count.</summary>
+    public IReadOnlyList<ChartSlice> ChartLegend { get; private set; } = Array.Empty<ChartSlice>();
+
+    /// <summary>The slices of the Equipment by Modality chart, whichever chart is shown.</summary>
+    public IReadOnlyList<ChartSlice> ModalityBreakdown { get; private set; } = Array.Empty<ChartSlice>();
+
+    [RelayCommand]
+    private void NextChart()
+    {
+        if (Charts.Count > 0) ChartIndex = (ChartIndex + 1) % Charts.Count;
+    }
+
+    [RelayCommand]
+    private void PreviousChart()
+    {
+        if (Charts.Count > 0) ChartIndex = (ChartIndex - 1 + Charts.Count) % Charts.Count;
+    }
+
+    private static IReadOnlyList<ChartSlice> Slices(DashboardChart chart) =>
+        chart.Values.Select((v, i) => new ChartSlice(v.Name, v.Count, SliceColor(i))).ToList();
+
+    private void ShowCharts(IReadOnlyList<DashboardChart> charts)
+    {
+        Charts = charts;
+        ModalityBreakdown = charts.FirstOrDefault(c => c.Title == DashboardCharts.ByModality) is { } modality
+            ? Slices(modality)
+            : Array.Empty<ChartSlice>();
+        if (ChartIndex >= charts.Count) ChartIndex = 0;   // raises ShowChart through the property
+        ShowChart();
+        OnPropertyChanged(nameof(ModalityBreakdown));
+        OnPropertyChanged(nameof(CanStepCharts));
+    }
+
+    /// <summary>Builds what the chart shown draws.</summary>
+    private void ShowChart()
+    {
+        var chart = CurrentChart;
+        ChartLegend = Array.Empty<ChartSlice>();
+        ChartSeries = Array.Empty<ISeries>();
+        ChartXAxes = Array.Empty<Axis>();
+        ChartYAxes = Array.Empty<Axis>();
+        if (chart is { HasData: true, Kind: DashboardChartKind.Pie })
+        {
+            ChartLegend = Slices(chart);
+            // The outline separates slices; with a single slice it would only draw a stray line from the
+            // centre to the edge, so leave it off.
+            var separate = ChartLegend.Count(s => s.Count > 0) > 1;
+            ChartSeries = ChartLegend
+                .Select(s => (ISeries)new PieSeries<int>
+                {
+                    Values = new[] { s.Count },
+                    Name = s.Name,
+                    Fill = new SolidColorPaint(SKColor.Parse(s.Color)),
+                    Stroke = separate ? new SolidColorPaint(SKColor.Parse(SliceSeparatorColor)) { StrokeThickness = 2 } : null
+                })
+                .ToArray();
+        }
+        else if (chart is { HasData: true, Kind: DashboardChartKind.Columns })
+        {
+            ChartSeries = new ISeries[] { ChartStyle.Columns(chart.Title, chart.Values.Select(v => (double?)v.Count), SliceColor(0)) };
+            ChartXAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
+            ChartYAxes = new[] { ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture)) };
+        }
+
+        foreach (var name in new[]
+                 {
+                     nameof(ChartTitle), nameof(ChartPosition), nameof(HasChartData), nameof(ChartEmptyText), nameof(IsPieChart),
+                     nameof(IsColumnChart), nameof(ChartSeries), nameof(ChartXAxes), nameof(ChartYAxes), nameof(ChartLegend)
+                 })
+            OnPropertyChanged(name);
+    }
 
     [ObservableProperty] private int _siteCount;
     [ObservableProperty] private int _unitCount;
@@ -437,50 +533,19 @@ public partial class DashboardViewModel : PageViewModel
             : "Task approved");
     }
 
+    /// <summary>Reads everything the Dashboard shows again.</summary>
+    [RelayCommand]
     private void Refresh()
     {
         _ = Loading.Run("sites and units", () => (Sites: EquipmentManager.GetSites(), Units: EquipmentManager.GetUnits()), data =>
         {
-            var units = data.Units;
             SiteCount = data.Sites.Count;
-            UnitCount = units.Count;
-
-            var groups = units
-                .GroupBy(u => Modalities.Normalize(u.Modality) ?? "Unspecified")
-                .Select(g => (Name: g.Key, Count: g.Count()))
-                .OrderByDescending(g => g.Count)
-                .ToList();
-
-            // Keep the chart readable: show the largest groups and fold the rest into "Other".
-            if (groups.Count > SliceCount)
-            {
-                var head = groups.Take(SliceCount - 1).ToList();
-                head.Add(("Other", groups.Skip(SliceCount - 1).Sum(g => g.Count)));
-                groups = head;
-            }
-
-            ModalityBreakdown = groups
-                .Select((g, i) => new ModalitySlice(g.Name, g.Count, SliceColor(i)))
-                .ToList();
-
-            // The dark outline separates slices; with a single slice it would only draw a stray
-            // line from the centre to the edge, so leave it off.
-            var separate = ModalityBreakdown.Count > 1;
-            Series = ModalityBreakdown
-                .Select(s => (ISeries)new PieSeries<int>
-                {
-                    Values = new[] { s.Count },
-                    Name = s.Name,
-                    Fill = new SolidColorPaint(SKColor.Parse(s.Color)),
-                    Stroke = separate ? new SolidColorPaint(SKColor.Parse(SliceSeparatorColor)) { StrokeThickness = 2 } : null
-                })
-                .ToArray();
-
+            UnitCount = data.Units.Count;
             LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
-            OnPropertyChanged(nameof(Series));
-            OnPropertyChanged(nameof(ModalityBreakdown));
             OnPropertyChanged(nameof(HasUnits));
         });
+        _ = Loading.Run("the dashboard charts",
+            () => DashboardCharts.Load(EquipmentManager.GetUnits(), EquipmentManager.GetSites(), DateTime.Today), ShowCharts);
         LoadDueUnits();
         LoadDueCalibrations();
         LoadQcAndFollowUps();

@@ -143,6 +143,7 @@ use the **canonical term**.
 | Custom interval | A test interval typed as a whole number of months (1–120) through the "Custom…" choice, for a standard interval or an interval override (e.g. mammography, 14 months). Stored like any other interval. | Custom… · Custom interval (months) | `TestSchedule.CustomChoice`, `TryParseCustom`; `IntervalChoice.IsCustom` |
 | Due date | Last tested plus the unit's test interval. *Avoid:* next test date. | Next Due | `DueItem` |
 | Due state | Not scheduled, Never tested, Overdue, Due soon (within 30 days) or Up to date. *Avoid:* Testing Status (old Dashboard label). | Due State (Dashboard) | `DueState`, `TestSchedule.StateOf` |
+| Work state | Where the work on a unit's test stands: its due state, unless work is under way. In progress: Being tested (a Draft test session), Report being finalized (the latest test session is Complete and not signed), Scheduled (an open "Test due" calendar task). Otherwise Done, Due soon, Overdue (also never tested) or Not scheduled. Derived, never stored. *Avoid:* status, progress. | Units by Work State (Dashboard chart) | `WorkState`, `UnitWork` |
 | Site visit | A day's testing at one site: the units due within 30 days, most urgent first. | Plan Visit | `Models/SiteVisit.cs` |
 | Visit report | One PDF combining a day's test reports at a site. | Visit Report | `TestReportService.GenerateCombinedPdf` |
 | Schedule | The Dashboard's calendar panel of calendar tasks. *Avoid:* calendar (alone). | Schedule | `DashboardViewModel`, `CalendarDayCell` |
