@@ -1596,6 +1596,10 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     private readonly SuiteTest? _suiteTest;
     private readonly Func<ContentImageStore> _store;
     private readonly Olympus_2.Models.Imaging.LatestOnly<byte[]?[]> _latest = new();
+    private Task _poolRead = Task.CompletedTask;
+
+    /// <summary>The latest pool read of the step image files (finished when none is running); a pure pool task, so tests may wait on it.</summary>
+    internal Task PoolRead => _poolRead;
     private Action<string, string>? _imageOpener;
     private int _loadVersion;
 
@@ -1770,16 +1774,21 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
         byte[]?[] bytes;
         try
         {
-            (isCurrent, bytes) = await _latest.Run(ct => Task.Run(() =>
+            (isCurrent, bytes) = await _latest.Run(ct =>
             {
-                var read = new byte[]?[paths.Count];
-                for (var i = 0; i < paths.Count; i++)
+                var pool = Task.Run(() =>
                 {
-                    ct.ThrowIfCancellationRequested();
-                    read[i] = store.ReadBytes(paths[i]);
-                }
-                return read;
-            }, ct));
+                    var read = new byte[]?[paths.Count];
+                    for (var i = 0; i < paths.Count; i++)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        read[i] = store.ReadBytes(paths[i]);
+                    }
+                    return read;
+                }, ct);
+                _poolRead = pool;
+                return pool;
+            });
         }
         catch (OperationCanceledException)
         {
@@ -1824,6 +1833,7 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     public void ReleaseImages()
     {
         Interlocked.Increment(ref _loadVersion);
+        _latest.Cancel();
         foreach (var step in Steps) step.ReleaseImage();
     }
 }

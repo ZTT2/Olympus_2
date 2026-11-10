@@ -548,6 +548,7 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
     {
         _imagesRequested = false;
         Interlocked.Increment(ref _loadVersion);
+        _latest.Cancel();
         foreach (var step in AllSteps) step.ReleaseImage();
     }
 

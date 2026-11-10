@@ -34,6 +34,53 @@ public sealed class WalkthroughStepViewModel : ObservableObject
         Step = step ?? throw new ArgumentNullException(nameof(step));
         _changed = changed ?? throw new ArgumentNullException(nameof(changed));
         _store = imageStore ?? new ContentImageStore("TestSuites/images");
+        if (HasImage) _ = LoadImageBytesAsync();
+    }
+
+    private byte[]? _imageBytes;
+    private int _bytesVersion;
+    private Task _poolRead = Task.CompletedTask;
+
+    /// <summary>
+    /// The bytes of the stored step image, read on the thread pool (not on the UI thread) for the view to turn into a bitmap;
+    /// null until they are read, when the step has no picture, or when its file is missing.
+    /// </summary>
+    public byte[]? ImageBytes
+    {
+        get => _imageBytes;
+        private set => SetProperty(ref _imageBytes, value);
+    }
+
+    /// <summary>The latest pool read of the picture file (finished when none is running); a pure pool task, so tests may wait on it.</summary>
+    internal Task PoolRead => _poolRead;
+
+    /// <summary>Reads the stored step image on the thread pool and then publishes it as <see cref="ImageBytes"/>; a newer call, or <see cref="ReleaseImage"/>, makes an older result be ignored.</summary>
+    public Task LoadImageBytesAsync()
+    {
+        var version = Interlocked.Increment(ref _bytesVersion);
+        if (!HasImage)
+        {
+            ImageBytes = null;
+            return Task.CompletedTask;
+        }
+
+        var path = Step.Image;
+        var read = Task.Run(() => _store.ReadBytes(path));
+        _poolRead = read;
+        return PublishAsync(read, version);
+    }
+
+    private async Task PublishAsync(Task<byte[]?> read, int version)
+    {
+        var bytes = await read;
+        if (version == Volatile.Read(ref _bytesVersion)) ImageBytes = bytes;
+    }
+
+    /// <summary>Lets go of the loaded picture bytes and ignores a read that is still running (the editor was replaced or closed).</summary>
+    public void ReleaseImage()
+    {
+        Interlocked.Increment(ref _bytesVersion);
+        ImageBytes = null;
     }
 
     /// <summary>Raised with a plain message when a picture could not be added (the view shows it as a toast); the step is left as it was.</summary>
@@ -153,5 +200,6 @@ public sealed class WalkthroughStepViewModel : ObservableObject
         OnPropertyChanged(nameof(HasImage));
         OnPropertyChanged(nameof(IsCaptionVisible));
         OnPropertyChanged(nameof(ImageMissing));
+        _ = LoadImageBytesAsync();
     }
 }

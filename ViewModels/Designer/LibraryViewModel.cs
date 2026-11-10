@@ -70,6 +70,9 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     /// <summary>The test editor over a copy of the selected entry's test; null when no entry is selected.</summary>
     [ObservableProperty] private TestEditorViewModel? _editor;
 
+    /// <summary>The form being replaced is disposed, so its timers stop and its picture bitmaps and reads are let go.</summary>
+    partial void OnEditorChanging(TestEditorViewModel? oldValue, TestEditorViewModel? newValue) => oldValue?.Dispose();
+
     /// <summary>Text the entry name or its test id must contain (not case-sensitive); empty lists every entry.</summary>
     [ObservableProperty] private string _filterText = string.Empty;
 
@@ -221,7 +224,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         RenameText = value?.Name ?? string.Empty;
         Editor = value == null
             ? null
-            : new TestEditorViewModel(Clone(value.Test), OnEditorChanged, null, new TestEditorContext { Modality = value.Modality });
+            : new TestEditorViewModel(Clone(value.Test), OnEditorChanged, null, new TestEditorContext { Modality = value.Modality }, SuiteDraftViewModel.TimerFactory?.Invoke());
         RenameSelectedCommand.NotifyCanExecuteChanged();
         DeleteSelectedCommand.NotifyCanExecuteChanged();
         RefreshDraftState();
