@@ -45,14 +45,14 @@ public class SchemaTwoTests
     // ---------------------------------------------------------------- version
 
     [Fact]
-    public void The_written_schema_version_is_2()
+    public void The_written_schema_version_is_3()
     {
-        Assert.Equal(2, SuiteDefinition.CurrentSchemaVersion);
-        Assert.Equal(2, SuiteJson.SchemaVersion);
+        Assert.Equal(3, SuiteDefinition.CurrentSchemaVersion);
+        Assert.Equal(3, SuiteJson.SchemaVersion);
         var definition = Def(T("a")).ToJson();
         var version = new SuiteVersion { VersionNumber = 1, State = SuiteStates.Draft, Definition = definition };
         var exported = JsonNode.Parse(SuiteJson.Export(new TestSuite { Modality = Modalities.CT, Name = "S" }, version, "Admin"))!;
-        Assert.Equal(2, exported["schemaVersion"]!.GetValue<int>());
+        Assert.Equal(3, exported["schemaVersion"]!.GetValue<int>());
     }
 
     [Theory]
@@ -66,9 +66,9 @@ public class SchemaTwoTests
     }
 
     [Fact]
-    public void Schema_3_is_refused_as_newer()
+    public void Schema_4_is_refused_as_newer()
     {
-        var result = ReadTest(schema: 3);
+        var result = ReadTest(schema: 4);
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);

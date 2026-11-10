@@ -83,7 +83,7 @@ public sealed class SuiteViewerTest
         var w = test.Walkthrough;
         Purpose = w.Purpose ?? string.Empty;
         EquipmentText = string.Join(" · ", w.Equipment);
-        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s}").ToList();
+        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s.Text}").ToList();
         Notes = w.Notes.ToList();
         UnitNotes = w.ManufacturerNotes.Where(n => n.AppliesTo(make, model)).Select(n => $"{n.Heading}: {n.Note}").ToList();
     }

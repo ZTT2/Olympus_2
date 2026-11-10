@@ -263,7 +263,7 @@ public static class SuiteDiff
         var wb = b.Walkthrough ?? new TestWalkthrough();
         Plain(prefix + "walkthrough.purpose", Blank(wa.Purpose), Blank(wb.Purpose), into);
         CompareLists(prefix + "walkthrough.equipment", wa.Equipment, wb.Equipment, into);
-        CompareLists(prefix + "walkthrough.steps", wa.Steps, wb.Steps, into);
+        CompareLists(prefix + "walkthrough.steps", wa.Steps.Select(s => s.Text ?? string.Empty).ToList(), wb.Steps.Select(s => s.Text ?? string.Empty).ToList(), into);
         CompareLists(prefix + "walkthrough.notes", wa.Notes, wb.Notes, into);
         CompareLists(prefix + "manufacturerNotes",
             wa.ManufacturerNotes.Select(NoteText).ToList(), wb.ManufacturerNotes.Select(NoteText).ToList(), into);

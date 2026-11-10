@@ -101,7 +101,7 @@ public class LegacyProtocolMapperTests
         protocol.GeneralNotes = new List<string> { "Note" };
         var test = protocol.Tests[0];
         test.Section = "Generator"; test.Reference = "AAPM 74"; test.Criteria = "Within 5 %"; test.ResultUnit = "%";
-        test.Walkthrough.Purpose = "Why"; test.Walkthrough.Steps.Add("Step");
+        test.Walkthrough.Purpose = "Why"; test.Walkthrough.Steps.Add(new WalkthroughStep { Text = "Step" });
         test.Walkthrough.ManufacturerNotes.Add(new ManufacturerNote { Make = "Siemens", Note = "Hint" });
 
         var definition = LegacyProtocolMapper.Map(protocol).Definition!;

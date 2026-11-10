@@ -181,7 +181,7 @@ public static class SuiteJson
         var w = new JsonObject();
         Put(w, "purpose", t.Walkthrough.Purpose);
         PutList(w, "equipment", t.Walkthrough.Equipment);
-        PutList(w, "steps", t.Walkthrough.Steps);
+        PutList(w, "steps", t.Walkthrough.Steps.Select(s => s.Text ?? string.Empty));
         PutList(w, "notes", t.Walkthrough.Notes);
         if (t.Walkthrough.ManufacturerNotes.Count > 0)
             w["manufacturerNotes"] = new JsonArray(t.Walkthrough.ManufacturerNotes.Select(m =>
@@ -643,7 +643,7 @@ public static class SuiteJson
             {
                 Purpose = Str(w, path, "purpose", false),
                 Equipment = StrList(w, path, "equipment"),
-                Steps = StrList(w, path, "steps"),
+                Steps = StrList(w, path, "steps").Select(WalkthroughStep.From).ToList(),
                 Notes = StrList(w, path, "notes")
             };
             if (Arr(w, path, "manufacturerNotes", false) is { } notes)

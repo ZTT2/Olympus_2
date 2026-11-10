@@ -225,10 +225,10 @@ public class SuiteResolverTests
     public void Patch_ArraysReplacedWhole()
     {
         var def = Def();
-        def.Tests[0].Walkthrough.Steps = new() { "one", "two" };
+        def.Tests[0].Walkthrough.Steps = new() { new Olympus_2.Models.Testing.WalkthroughStep { Text = "one" }, new Olympus_2.Models.Testing.WalkthroughStep { Text = "two" } };
         var r = SuiteResolver.ResolveLayers(def, Layer("S", null, Patch("a1", "{\"walkthrough\":{\"steps\":[\"only\"],\"purpose\":\"P\"}}")), null);
         var w = r.Find("a1")!.Test.Walkthrough;
-        Assert.Equal(new[] { "only" }, w.Steps.ToArray());
+        Assert.Equal(new[] { "only" }, w.Steps.Select(s => s.Text).ToArray());
         Assert.Equal("P", w.Purpose);
     }
 
