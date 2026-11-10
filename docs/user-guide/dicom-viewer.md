@@ -17,7 +17,7 @@ Files that could not be read are listed in an expandable section under the list.
 
 ## Look at a series
 
-- **Mouse:** the wheel changes slice, Ctrl and wheel zooms, right-drag changes the window and level (**W / L**, shown on the pane), and middle-drag pans. The left button uses the tool chosen in the toolbar.
+- **Mouse:** the wheel changes slice, Ctrl and wheel zooms, middle-drag (hold the wheel button) changes the window and level (**W / L**, shown on the pane), and right-drag pans. A right click without dragging opens a menu to choose a tool, **Reset View**, or, on a measurement, **Delete Measurement**. The left button uses the tool chosen in the toolbar.
 - **Keys:** Up and Down change slice by one, Page Up and Page Down by ten, Space plays or stops cine, Escape returns to the pointer, and Delete removes the selected measurement.
 - **Window/level presets (CT only):** keys 1 to 6 apply Soft tissue, Lung, Bone, Brain, ACR phantom and ACR low contrast. The same presets appear as buttons in the toolbar.
 - **Toolbar buttons:** invert grey scale, reset zoom, pan and window, and play or stop cine.

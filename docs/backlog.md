@@ -85,7 +85,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Single right click opens a context menu to select tools and to interact with or delete open measurements. Middle mouse button drives window and level. Holding the right mouse button pans the image. Behaviour similar to most modern DICOM viewers.
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: Middle-drag changes window/level, right-drag pans, a right click without dragging opens a menu with the ribbon tools, Reset View and, on a measurement, Delete Measurement.
 - Size: medium
 - Depends:
 - Notes: DECIDED: right click opens the menu on release if the pointer barely moved; dragging past a small threshold pans instead. Found: today right-drag is window/level and middle-drag is pan, so both swap. ASK: which menu items and measurement actions besides the tool list and Delete? PLAN: batch B5 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
