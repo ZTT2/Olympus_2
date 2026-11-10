@@ -87,7 +87,7 @@ public static class SeriesSaver
             try
             {
                 Directory.CreateDirectory(unitFolder);
-                Directory.Move(staging, final);
+                await MoveFolderAsync(staging, final);
                 moved = true;
             }
             catch
@@ -104,6 +104,27 @@ public static class SeriesSaver
         finally
         {
             if (!moved) DeleteFolder(staging);
+        }
+    }
+
+    /// <summary>
+    /// Moves a folder of files that were only just written. Windows refuses to rename a folder while any program
+    /// has one of its files open, and a virus scanner or the search indexer opens new files for a moment, so a
+    /// refusal is tried again for about a second before it is reported.
+    /// </summary>
+    internal static async Task MoveFolderAsync(string from, string to, int attempts = 10, int firstDelayMs = 20)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < attempts && Directory.Exists(from))
+            {
+                await Task.Delay(Math.Min(firstDelayMs * attempt, 250)).ConfigureAwait(false);
+            }
         }
     }
 
