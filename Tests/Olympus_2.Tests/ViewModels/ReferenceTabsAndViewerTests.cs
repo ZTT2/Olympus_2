@@ -528,6 +528,30 @@ public class DocumentViewerTests
     }
 
     [AvaloniaFact]
+    public async Task The_mouse_wheel_turns_the_page_only_past_the_edge_of_a_page()
+    {
+        using var pdf = new DocumentViewerViewModel(new DialogManager(), "Three pages", TempFile(".pdf", Pdf(3)));
+        await pdf.LoadAsync();
+        const double down = -1, up = 1, extent = 1500, viewport = 1000, bottom = 500;
+
+        // First page: only forward, and only from its bottom.
+        Assert.Equal(0, pdf.PageStepForWheel(down, 200, extent, viewport));
+        Assert.Equal(1, pdf.PageStepForWheel(down, bottom, extent, viewport));
+        Assert.Equal(0, pdf.PageStepForWheel(up, 0, extent, viewport));
+
+        // A middle page: back from its top, and scrolling up from further down stays on the page.
+        await pdf.GoToPage(2);
+        Assert.Equal(-1, pdf.PageStepForWheel(up, 0, extent, viewport));
+        Assert.Equal(0, pdf.PageStepForWheel(up, 200, extent, viewport));
+
+        // A page that fits has no scrolling to do first.
+        Assert.Equal(1, pdf.PageStepForWheel(down, 0, viewport, viewport));
+
+        await pdf.GoToPage(3);
+        Assert.Equal(0, pdf.PageStepForWheel(down, bottom, extent, viewport));
+    }
+
+    [AvaloniaFact]
     public async Task The_viewer_shows_pdf_word_images_and_text()
     {
         var pdf = new DocumentViewerViewModel(new DialogManager(), "Two pages", TempFile(".pdf", Pdf(2)));

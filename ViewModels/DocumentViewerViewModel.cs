@@ -103,6 +103,18 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         await RenderPdfPage();
     }
 
+    /// <summary>
+    /// The page to move by for a mouse wheel movement at this scroll position: +1 past the bottom of a page,
+    /// -1 above the top of one, 0 to scroll normally (also at the first and last page).
+    /// </summary>
+    public int PageStepForWheel(double wheelDelta, double offset, double extent, double viewport)
+    {
+        const double edge = 1;
+        if (wheelDelta < 0 && CanGoForward && offset >= extent - viewport - edge) return 1;
+        if (wheelDelta > 0 && CanGoBack && offset <= edge) return -1;
+        return 0;
+    }
+
     // ------------------------------------------------------------------ zoom
 
     [ObservableProperty]

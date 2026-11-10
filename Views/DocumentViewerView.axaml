@@ -14,11 +14,11 @@
             <Setter Property="Background" Value="White" />
             <Setter Property="BoxShadow" Value="0 2 10 0 #40000000" />
             <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,24" />
+            <Setter Property="Margin" Value="0,12" />
         </Style>
     </UserControl.Styles>
 
-    <shadUi:Card Width="1240" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="1360" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <!-- The dialog frame has its own close button. -->
@@ -36,52 +36,54 @@
             </Grid>
         </shadUi:Card.Header>
 
-        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
 
-            <!-- Toolbar -->
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
-                            IsVisible="{Binding HasPages}">
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Previous page"
-                            Command="{Binding PreviousPageCommand}">
-                        <LucideIcon Kind="ChevronLeft" />
-                    </Button>
-                    <TextBlock Classes="Body" VerticalAlignment="Center" MinWidth="110" TextAlignment="Center"
-                               Text="{Binding PageText}" />
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Next page"
-                            Command="{Binding NextPageCommand}">
-                        <LucideIcon Kind="ChevronRight" />
-                    </Button>
-                </StackPanel>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
-                            IsVisible="{Binding ShowContent}">
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Zoom out" Command="{Binding ZoomOutCommand}">
-                        <LucideIcon Kind="ZoomOut" />
-                    </Button>
-                    <Button Classes="Ghost" MinWidth="72" ToolTip.Tip="Reset to 100 %"
-                            Command="{Binding ResetZoomCommand}">
-                        <TextBlock Text="{Binding ZoomText}" />
-                    </Button>
-                    <Button Classes="Outline IconButton" ToolTip.Tip="Zoom in" Command="{Binding ZoomInCommand}">
-                        <LucideIcon Kind="ZoomIn" />
-                    </Button>
-                </StackPanel>
-
-                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Open the file in its default application"
-                        Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ExternalLink" />
-                        <TextBlock Text="Open in app" />
+            <!-- Tools, down the right of the document -->
+            <Grid Grid.Column="1" Width="96" RowDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceLg}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center"
+                                IsVisible="{Binding HasPages}">
+                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Previous page"
+                                Command="{Binding PreviousPageCommand}">
+                            <LucideIcon Kind="ChevronUp" />
+                        </Button>
+                        <TextBlock Classes="Body" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="{Binding PageText}" />
+                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Next page"
+                                Command="{Binding NextPageCommand}">
+                            <LucideIcon Kind="ChevronDown" />
+                        </Button>
                     </StackPanel>
+
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center"
+                                IsVisible="{Binding ShowContent}">
+                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom in"
+                                Command="{Binding ZoomInCommand}">
+                            <LucideIcon Kind="ZoomIn" />
+                        </Button>
+                        <Button Classes="Ghost" MinWidth="72" HorizontalAlignment="Center" ToolTip.Tip="Reset to 100 %"
+                                Command="{Binding ResetZoomCommand}">
+                            <TextBlock Text="{Binding ZoomText}" />
+                        </Button>
+                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom out"
+                                Command="{Binding ZoomOutCommand}">
+                            <LucideIcon Kind="ZoomOut" />
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+
+                <Button Grid.Row="2" Classes="Outline IconButton" HorizontalAlignment="Center"
+                        ToolTip.Tip="Open in app"
+                        Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
+                    <LucideIcon Kind="ExternalLink" />
                 </Button>
             </Grid>
 
-            <!-- Document -->
-            <Border x:Name="DocumentArea" Grid.Row="1" Background="{DynamicResource SurfaceInsetColor}"
+            <!-- Document: tall enough for a whole US Letter page at 100 % (880 × 11 / 8.5, plus its margins) -->
+            <Border x:Name="DocumentArea" Grid.Column="0" MaxHeight="1165" Background="{DynamicResource SurfaceInsetColor}"
                     CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
                 <Panel>
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                    <ScrollViewer x:Name="DocumentScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                   IsVisible="{Binding ShowContent}">
                         <LayoutTransformControl LayoutTransform="{Binding ZoomTransform}" HorizontalAlignment="Center">
                             <Panel>

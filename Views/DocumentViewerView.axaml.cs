@@ -5,9 +5,12 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
@@ -15,17 +18,52 @@ namespace Olympus_2.Views;
 
 public partial class DocumentViewerView : UserControl
 {
-    // A whole US Letter page at the 880 wide page size, with its margins: 880 × 11 / 8.5 + 48.
-    private const double FullPageHeight = 1190;
     private const double SmallestDocumentAreaHeight = 480;
-    // The dialog's header, toolbar and padding, and a little of the page left showing above and below it.
-    private const double HeightAroundDocumentArea = 235;
+    // One flick of the wheel sends many events: without a pause it would run through several pages.
+    private const long PageTurnPauseMilliseconds = 300;
 
     private DocumentViewerViewModel? _viewModel;
+    private ScrollViewer? _dialogScroll;
+    private long _nextPageTurnAt;
 
     public DocumentViewerView()
     {
         InitializeComponent();
+        // Tunnel: the scroll viewer would otherwise take the wheel event first, and it is the position before the
+        // event that says whether the reader was already at the edge of the page.
+        DocumentScroll.AddHandler(PointerWheelChangedEvent, OnDocumentWheel, RoutingStrategies.Tunnel);
+    }
+
+    private async void OnDocumentWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (_viewModel is not { } viewer) return;
+        var step = viewer.PageStepForWheel(e.Delta.Y, DocumentScroll.Offset.Y, DocumentScroll.Extent.Height, DocumentScroll.Viewport.Height);
+        if (step == 0) return;
+        e.Handled = true;
+        var now = Environment.TickCount64;
+        if (now < _nextPageTurnAt) return;
+        _nextPageTurnAt = now + PageTurnPauseMilliseconds;
+
+        await viewer.GoToPage(viewer.PageNumber + step);
+        // Going forward starts at the top of the next page, going back at the bottom of the previous one.
+        var y = step > 0 ? 0 : Math.Max(0, DocumentScroll.Extent.Height - DocumentScroll.Viewport.Height);
+        DocumentScroll.Offset = new Vector(DocumentScroll.Offset.X, y);
+    }
+
+    // The dialog frame scrolls anything taller than the window allows, which would carry the tools away with it.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _dialogScroll = DocumentArea.FindAncestorOfType<ScrollViewer>();
+        LayoutUpdated += ShrinkDocumentAreaToFitDialog;
+    }
+
+    private void ShrinkDocumentAreaToFitDialog(object? sender, EventArgs e)
+    {
+        if (_dialogScroll is null) return;
+        var overflow = _dialogScroll.Extent.Height - _dialogScroll.Viewport.Height;
+        if (overflow <= 0.5 || DocumentArea.MaxHeight <= SmallestDocumentAreaHeight) return;
+        DocumentArea.MaxHeight = Math.Max(SmallestDocumentAreaHeight, DocumentArea.MaxHeight - overflow);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -37,18 +75,11 @@ public partial class DocumentViewerView : UserControl
         ShowWordDocument();
     }
 
-    // Tall enough for a whole page, but never so tall that the toolbar leaves a small window.
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        var windowHeight = (TopLevel.GetTopLevel(this)?.ClientSize.Height ?? 0) / UiScaleService.CurrentScale;
-        DocumentArea.MaxHeight = Math.Clamp(windowHeight - HeightAroundDocumentArea, SmallestDocumentAreaHeight, FullPageHeight);
-    }
-
     // The dialog closes by removing this view: release the PDF and page images then.
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        LayoutUpdated -= ShrinkDocumentAreaToFitDialog;
         _viewModel?.Dispose();
     }
 
