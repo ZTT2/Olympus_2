@@ -77,7 +77,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-001 · DICOM Viewer: right-click context menu and mouse-button mapping
 - Kind: ADD
-- Status: planned
+- Status: fixed (ba6f993)
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer › image pane
