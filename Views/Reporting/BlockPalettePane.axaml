@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:BlockPaletteViewModel"
+             x:Class="Olympus_2.Views.BlockPalettePane">
+
+    <!-- The block palette of the report designer: the catalogue's block types, then the presets. Double-click or Enter inserts after the selected block; dragging an entry onto the canvas inserts it where it is dropped. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+
+            <TextBlock Classes="PanelTitle" Text="Blocks" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="Drag a block onto the page, or select a block and double-click an entry to insert it after that block." />
+
+            <!-- Why the last insert was refused -->
+            <TextBlock x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+
+            <ItemsControl x:Name="GroupList" ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PaletteGroup">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
+                            <ListBox ItemsSource="{Binding Entries}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PaletteEntry">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Size="16" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

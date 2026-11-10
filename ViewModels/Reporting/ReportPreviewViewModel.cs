@@ -1,0 +1,463 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Services.Reporting;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One test session in the preview's session picker: its id, the text shown ("site · unit · date") and its date.</summary>
+/// <param name="SessionId">The id of the test session.</param>
+/// <param name="Label">The text shown in the picker: site, unit and date, separated by " · ".</param>
+/// <param name="Date">The date of the test session (the picker lists the newest first).</param>
+public sealed record PreviewSessionChoice(int SessionId, string Label, DateTime Date);
+
+/// <summary>
+/// The steps of a preview that tests can replace, so a test does not need a database or a real PDF for every case. A null member means
+/// the real step: the Complete test sessions of the database, <see cref="ReportContextBuilder"/>, <see cref="ReportRenderer"/>,
+/// <see cref="PdfText"/> and the document viewer.
+/// </summary>
+public sealed record ReportPreviewSeams
+{
+    /// <summary>Lists the Complete test sessions of a template scope (a modality, or "Any"), in any order.</summary>
+    public Func<string, IReadOnlyList<PreviewSessionChoice>>? ListSessions { get; init; }
+
+    /// <summary>Builds the report context of a test session for a layout (called on the UI thread).</summary>
+    public Func<PreviewSessionChoice, ReportLayout, CancellationToken, Task<ReportContext>>? BuildContext { get; init; }
+
+    /// <summary>Renders a layout to PDF bytes (called off the UI thread by the view model's default; a replacement may do as it likes).</summary>
+    public Func<ReportLayout, ReportContext, RenderOptions, CancellationToken, Task<byte[]>>? Render { get; init; }
+
+    /// <summary>Gives the text of each page of a PDF, for the page-break markers.</summary>
+    public Func<byte[], IReadOnlyList<string>>? PageTexts { get; init; }
+
+    /// <summary>Makes the document viewer for a preview file; a replacement may return null (no viewer).</summary>
+    public Func<string, DocumentViewerViewModel?>? CreateViewer { get; init; }
+}
+
+/// <summary>
+/// The Preview pane of the report designer: Refresh Preview renders the real PDF of the open template draft for the chosen Complete test
+/// session (a client copy by default) and shows it in the document viewer. The report context is built on the UI thread, the render runs
+/// on the thread pool, and a <see cref="LatestOnly{T}"/> makes sure a slow render never replaces a newer one. It also gives the canvas
+/// the page map of the last render (the page-break markers) and the sample facts of the chosen test session (the block summaries).
+/// A preview that fails shows its message in <see cref="Error"/>; nothing here throws to the UI. It holds no Avalonia control type.
+/// </summary>
+public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
+{
+    private const int MaxSessions = 200;
+    private const string PreviewFolder = "ReportPreview";
+
+    private readonly ILayoutHost _host;
+    private readonly string _scope;
+    private readonly Func<string, IReadOnlyList<PreviewSessionChoice>> _listSessions;
+    private readonly Func<PreviewSessionChoice, ReportLayout, CancellationToken, Task<ReportContext>> _buildContext;
+    private readonly Func<ReportLayout, ReportContext, RenderOptions, CancellationToken, Task<byte[]>> _render;
+    private readonly Func<byte[], IReadOnlyList<string>> _pageTexts;
+    private readonly Func<string, DocumentViewerViewModel?> _createViewer;
+    private readonly LatestOnly<PreviewOutcome> _latest = new();
+    private readonly LatestOnly<SampleFacts?> _factsLatest = new();
+    private bool _disposed;
+    private DocumentViewerViewModel? _viewer;
+    private PageMap? _pageMap;
+    private SampleFacts? _facts;
+    private string? _previewPdf;
+    private bool _isBusy;
+    private bool _markersStale;
+    private string _error = string.Empty;
+    private bool _clientCopy = true;
+    private PreviewSessionChoice? _selectedSession;
+
+    /// <summary>What one render produced (or why it did not).</summary>
+    private sealed record PreviewOutcome(string? Path, PageMap? Map, SampleFacts? Facts, ReportLayout Layout, string? Error);
+
+    /// <summary>Creates the preview for an open template draft.</summary>
+    /// <param name="host">The open draft: its layout is what is rendered, and its changes make the page-break markers stale.</param>
+    /// <param name="scope">The scope of the template: a modality, or "Any". The session picker lists Complete test sessions of that modality (any modality for "Any").</param>
+    /// <param name="seams">Replacement steps for tests; null (or a null member) means the real step.</param>
+    public ReportPreviewViewModel(ILayoutHost host, string scope, ReportPreviewSeams? seams = null)
+    {
+        _host = host;
+        _scope = string.IsNullOrWhiteSpace(scope) ? "Any" : scope.Trim();
+        _listSessions = seams?.ListSessions ?? ListCompleteSessions;
+        _buildContext = seams?.BuildContext ?? BuildContextFor;
+        _render = seams?.Render ?? ((layout, context, options, ct) => Task.Run(() => ReportRenderer.Render(layout, context, options), ct));
+        _pageTexts = seams?.PageTexts ?? PdfText.PageTexts;
+        _createViewer = seams?.CreateViewer ?? (path => new DocumentViewerViewModel(new DialogManager(), "Report preview", path, ownsTemporaryFile: true));
+        RefreshPreviewCommand = new AsyncRelayCommand(RefreshAsync, () => SelectedSession is not null,
+            AsyncRelayCommandOptions.AllowConcurrentExecutions);
+        _host.PropertyChanged += OnHostChanged;
+        ReloadSessions();
+    }
+
+    /// <summary>The Complete test sessions of the template's scope, newest first, each shown as "site · unit · date".</summary>
+    public ObservableCollection<PreviewSessionChoice> Sessions { get; } = new();
+
+    /// <summary>The chosen test session; null when there is none. Choosing one reads its facts, so the canvas summaries show without a render.</summary>
+    public PreviewSessionChoice? SelectedSession
+    {
+        get => _selectedSession;
+        set
+        {
+            if (!SetProperty(ref _selectedSession, value)) return;
+            RefreshPreviewCommand.NotifyCanExecuteChanged();
+            FactsTask = LoadFactsAsync(value);
+        }
+    }
+
+    /// <summary>True to render a client copy (blocks tagged Internal left out); on by default.</summary>
+    public bool ClientCopy
+    {
+        get => _clientCopy;
+        set => SetProperty(ref _clientCopy, value);
+    }
+
+    /// <summary>Refresh Preview: renders the real PDF for the chosen test session. Disabled while no test session is chosen.</summary>
+    public IAsyncRelayCommand RefreshPreviewCommand { get; }
+
+    /// <summary>True while a preview is being made.</summary>
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set => SetProperty(ref _isBusy, value);
+    }
+
+    /// <summary>Why the last preview failed; empty when it did not.</summary>
+    public string Error
+    {
+        get => _error;
+        private set
+        {
+            if (SetProperty(ref _error, value)) OnPropertyChanged(nameof(HasError));
+        }
+    }
+
+    /// <summary>True when <see cref="Error"/> has text.</summary>
+    public bool HasError => _error.Length > 0;
+
+    /// <summary>The path of the temporary PDF of the last preview; null before the first one. Older preview files are deleted.</summary>
+    public string? PreviewPdf
+    {
+        get => _previewPdf;
+        private set => SetProperty(ref _previewPdf, value);
+    }
+
+    /// <summary>The document viewer showing <see cref="PreviewPdf"/>; null before the first preview.</summary>
+    public DocumentViewerViewModel? Viewer
+    {
+        get => _viewer;
+        private set
+        {
+            if (SetProperty(ref _viewer, value)) OnPropertyChanged(nameof(HasViewer));
+        }
+    }
+
+    /// <summary>True when there is a preview to show.</summary>
+    public bool HasViewer => _viewer is not null;
+
+    /// <summary>Which page each top-level body block starts on in the last preview (the page-break markers); null before the first preview.</summary>
+    public PageMap? PageMap
+    {
+        get => _pageMap;
+        private set => SetProperty(ref _pageMap, value);
+    }
+
+    /// <summary>The facts of the chosen test session that the canvas summaries quote; null when no test session is chosen or its facts could not be read.</summary>
+    public SampleFacts? Facts
+    {
+        get => _facts;
+        private set => SetProperty(ref _facts, value);
+    }
+
+    /// <summary>True when the draft has changed since the last preview, so its page-break markers no longer match (the canvas greys them).</summary>
+    public bool MarkersStale
+    {
+        get => _markersStale;
+        private set => SetProperty(ref _markersStale, value);
+    }
+
+    /// <summary>The facts load started by the last choice of a test session (completed when none has started).</summary>
+    public Task FactsTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Lists the test sessions again, keeping the chosen one when it is still listed, otherwise choosing the newest.</summary>
+    public void ReloadSessions()
+    {
+        IReadOnlyList<PreviewSessionChoice> found;
+        try
+        {
+            found = _listSessions(_scope);
+        }
+        catch (Exception ex)
+        {
+            LogService.Error("The test sessions for the report preview could not be listed.", ex);
+            found = Array.Empty<PreviewSessionChoice>();
+        }
+
+        var keep = SelectedSession?.SessionId;
+        Sessions.Clear();
+        foreach (var s in found.OrderByDescending(s => s.Date).ThenByDescending(s => s.SessionId).Take(MaxSessions)) Sessions.Add(s);
+        SelectedSession = Sessions.FirstOrDefault(s => s.SessionId == keep) ?? Sessions.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Makes the preview: builds the context (UI thread), renders on the thread pool with the client copy choice and the page-break anchors,
+    /// reads the page map and facts, and shows the PDF. When another refresh starts meanwhile, this one's result is dropped.
+    /// </summary>
+    public async Task RefreshAsync()
+    {
+        if (_disposed || SelectedSession is not { } choice) return;
+
+        var layout = _host.Layout;
+        var options = new RenderOptions(ClientCopy, Anchors: true);
+        IsBusy = true;
+        Error = string.Empty;
+
+        var (isCurrent, outcome) = await _latest.Run(async ct =>
+        {
+            try
+            {
+                var context = await _buildContext(choice, layout, ct);
+                ct.ThrowIfCancellationRequested();
+                var bytes = await _render(layout, context, options, ct);
+                ct.ThrowIfCancellationRequested();
+                var (map, file) = await Task.Run(() => (ReadPageMap(bytes, layout), WritePreviewFile(bytes)), ct);
+                return new PreviewOutcome(file, map, FactsFrom(context), layout, null);
+            }
+            catch (OperationCanceledException)
+            {
+                return new PreviewOutcome(null, null, null, layout, null);
+            }
+            catch (Exception ex)
+            {
+                LogService.Error("The report preview could not be made.", ex);
+                return new PreviewOutcome(null, null, null, layout, $"The preview could not be made: {ex.Message}");
+            }
+        });
+
+        if (_disposed || !isCurrent)
+        {
+            DeleteFile(outcome.Path);   // a newer refresh (or closing) took over: this render's file is not wanted
+            return;
+        }
+
+        IsBusy = false;
+        if (outcome.Error is not null)
+        {
+            Error = outcome.Error;
+            return;
+        }
+
+        if (outcome.Path is null) return;
+
+        var oldViewer = Viewer;
+        var oldPath = PreviewPdf;
+        PreviewPdf = outcome.Path;
+        PageMap = outcome.Map;
+        Facts = outcome.Facts ?? Facts;
+        MarkersStale = !ReferenceEquals(_host.Layout, outcome.Layout);
+
+        var viewer = CreateViewerSafely(outcome.Path);
+        Viewer = viewer;
+        if (viewer is not null) _ = viewer.LoadAsync();
+
+        oldViewer?.Dispose();
+        if (oldPath is not null && oldPath != outcome.Path) DeleteFile(oldPath);
+    }
+
+    /// <summary>Deletes the temporary preview file and stops following the draft.</summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _host.PropertyChanged -= OnHostChanged;
+        _latest.Cancel();
+        _factsLatest.Cancel();
+        var path = PreviewPdf;
+        Viewer?.Dispose();
+        Viewer = null;
+        DeleteFile(path);
+        PreviewPdf = null;
+    }
+
+    // ---- following the draft and the chosen test session ----
+
+    private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ILayoutHost.Layout) or null or "" && PageMap is not null) MarkersStale = true;
+    }
+
+    private async Task LoadFactsAsync(PreviewSessionChoice? choice)
+    {
+        if (choice is null)
+        {
+            Facts = null;
+            return;
+        }
+
+        try
+        {
+            var (isCurrent, facts) = await _factsLatest.Run(async ct =>
+            {
+                try
+                {
+                    var context = await _buildContext(choice, FactsLayout(), ct);
+                    return FactsFrom(context);
+                }
+                catch (OperationCanceledException)
+                {
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    LogService.Warn("The facts of the test session for the report designer could not be read.", ex);
+                    return null;
+                }
+            });
+            if (isCurrent && !_disposed) Facts = facts;
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn("The facts of the test session for the report designer could not be read.", ex);
+        }
+    }
+
+    /// <summary>A layout holding just the blocks whose counts the summaries quote, so reading the facts builds only those parts of the context.</summary>
+    private static ReportLayout FactsLayout()
+    {
+        var layout = new ReportLayout();
+        layout.Body.Add(new ReportBlock { Type = "keyImages", Id = "b1", Props = new JsonObject() });
+        layout.Body.Add(new ReportBlock { Type = "followUps", Id = "b2", Props = new JsonObject() });
+        return layout;
+    }
+
+    // ---- facts ----
+
+    /// <summary>
+    /// The facts the canvas summaries quote, read from a report context: the number of tests and failed tests, the readings (entered values,
+    /// not counting targets), key images, test equipment items and follow-ups (and how many are open), the site name, the unit label,
+    /// the physicist, the overall result as written and the test date.
+    /// </summary>
+    public static SampleFacts FactsFrom(ReportContext context)
+    {
+        var session = context.Session;
+        var readings = session.Results.Sum(r =>
+            r.Inputs.Count(kv => !string.IsNullOrWhiteSpace(kv.Value) && !kv.Key.EndsWith(":target", StringComparison.Ordinal)));
+        return new SampleFacts(
+            TestCount: session.Results.Count,
+            FailedCount: session.Results.Count(r => r.Status == TestStatus.Fail),
+            ReadingCount: readings,
+            KeyImageCount: context.KeyImages.Count,
+            InstrumentCount: session.Instruments.Count,
+            FollowUpCount: context.FollowUps.Count,
+            OpenFollowUpCount: context.FollowUps.Count(f => f.IsOpen),
+            SiteName: context.Site.Name,
+            UnitLabel: ExportService.UnitLabel(context.Unit),
+            PhysicistName: session.Physicist,
+            ResultText: session.OverallResult,
+            SessionDate: session.TestDate);
+    }
+
+    // ---- files and viewer ----
+
+    /// <summary>The page map of a rendered PDF; null (no markers, the preview still shows) when the page texts cannot be read.</summary>
+    private PageMap? ReadPageMap(byte[] pdf, ReportLayout layout)
+    {
+        try
+        {
+            return Services.Reporting.PageMap.From(_pageTexts(pdf), layout);
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn("The page texts of the report preview could not be read; the page-break markers are left out.", ex);
+            return null;
+        }
+    }
+
+    private static string WritePreviewFile(byte[] bytes)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "Olympus", PreviewFolder);
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, "preview-" + Guid.NewGuid().ToString("N") + ".pdf");
+        File.WriteAllBytes(file, bytes);
+        return file;
+    }
+
+    private static void DeleteFile(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not remove the temporary report preview {path}", e);
+        }
+    }
+
+    private DocumentViewerViewModel? CreateViewerSafely(string path)
+    {
+        try
+        {
+            return _createViewer(path);
+        }
+        catch (Exception ex)
+        {
+            LogService.Error("The report preview could not be opened in the viewer.", ex);
+            Error = $"The preview could not be shown: {ex.Message}";
+            return null;
+        }
+    }
+
+    // ---- the real steps ----
+
+    /// <summary>The Complete test sessions of a scope (any modality for "Any"), newest first, up to a limit.</summary>
+    private static IReadOnlyList<PreviewSessionChoice> ListCompleteSessions(string scope)
+    {
+        var any = string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase);
+        var sql = """
+                  SELECT s.ID, s.TestDate, st.SiteName, u.Make, u.Model, u.Modality
+                  FROM TestSessions s
+                  JOIN Units u ON u.ID = s.UnitID
+                  LEFT JOIN Sites st ON st.ID = CAST(u.SiteID AS INTEGER)
+                  WHERE s.Status = 'Complete'
+                  """ + (any ? "" : " AND s.UnitType = $m COLLATE NOCASE") + $" ORDER BY s.TestDate DESC, s.ID DESC LIMIT {MaxSessions}";
+        var rows = any
+            ? Db.Query(sql, ReadChoice)
+            : Db.Query(sql, ReadChoice, ("$m", scope));
+        return rows;
+    }
+
+    private static PreviewSessionChoice ReadChoice(Microsoft.Data.Sqlite.SqliteDataReader r)
+    {
+        var date = r.Date(1) ?? DateTime.MinValue;
+        var unit = new Units { Make = r.Str(3), Model = r.Str(4), Modality = r.Str(5) };
+        var site = string.IsNullOrWhiteSpace(r.Str(2)) ? "No site" : r.Str(2)!;
+        return new PreviewSessionChoice(r.Int(0) ?? 0,
+            $"{site} · {ExportService.UnitLabel(unit)} · {date.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}", date);
+    }
+
+    private static async Task<ReportContext> BuildContextFor(PreviewSessionChoice choice, ReportLayout layout, CancellationToken ct)
+    {
+        var session = TestManager.GetSession(choice.SessionId)
+                      ?? throw new InvalidOperationException("The test session could not be found.");
+        var unit = EquipmentManager.GetUnit(session.UnitId)
+                   ?? throw new InvalidOperationException("The unit of the test session could not be found.");
+        var site = unit.SiteID is { } siteId ? EquipmentManager.GetSite(siteId) : null;
+        return await ReportContextBuilder.CreateAsync(site ?? new Sites(), unit, session, layout, ct);
+    }
+}
