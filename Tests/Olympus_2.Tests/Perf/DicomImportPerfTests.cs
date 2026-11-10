@@ -79,6 +79,9 @@ public class DicomImportPerfTests
     public async Task The_viewer_imports_the_folder_with_every_frame_decoded()
     {
         var folder = Folder();
+        // As in the app: the viewer page has been open for a moment before the user picks a folder. Set
+        // OLYMPUS_BENCH_NO_WARMUP=1 to measure a first import without the warm-up.
+        if (Environment.GetEnvironmentVariable("OLYMPUS_BENCH_NO_WARMUP") != "1") await DicomImportWarmUp.RunAsync();
         for (var run = 1; run <= 3; run++)
         {
             using var viewer = new Olympus_2.ViewModels.DicomViewerViewModel();

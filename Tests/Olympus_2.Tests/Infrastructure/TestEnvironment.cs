@@ -49,6 +49,9 @@ public static class TestEnvironment
         // (Each stored hash records its own count, so verification is unaffected.)
         PasswordHasher.Iterations = 1_000;
 
+        // No background import behind the tests that open a viewer; the warm-up has its own test.
+        Olympus_2.Services.Dicom.DicomImportWarmUp.Enabled = false;
+
         // A test database is thrown away, so a commit need not wait for the disk (SQLite's default does).
         Db.TestConnectionPragma = "PRAGMA synchronous = OFF";
 

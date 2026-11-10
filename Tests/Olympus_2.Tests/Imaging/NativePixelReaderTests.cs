@@ -236,4 +236,20 @@ public class NativePixelReaderTests
         viewer.Dispose();
         Assert.All(all, s => Assert.Equal(0, Decoded(s)));
     }
+
+    [Fact]
+    public async Task The_warm_up_runs_an_import_and_leaves_nothing_behind()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "Olympus", "ViewerWarmUp");
+        var before = Directory.Exists(root) ? Directory.GetDirectories(root).ToHashSet() : new HashSet<string>();
+
+        await DicomImportWarmUp.RunAsync();
+
+        var left = Directory.Exists(root) ? Directory.GetDirectories(root).Where(d => !before.Contains(d)).ToList() : new List<string>();
+        Assert.Empty(left);
+
+        // Switched off (as the test suite has it), opening a viewer starts nothing.
+        Assert.False(DicomImportWarmUp.Enabled);
+        Assert.Same(Task.CompletedTask, DicomImportWarmUp.Start());
+    }
 }
