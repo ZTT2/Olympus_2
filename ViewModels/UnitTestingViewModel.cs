@@ -391,6 +391,16 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     [ObservableProperty] private IReadOnlyList<StatTile> _performanceTiles = Array.Empty<StatTile>();
 
+    /// <summary>The Performance tab's tests that are in the unit's current suite (all of them when the unit has no suite), listed first.</summary>
+    [ObservableProperty] private IReadOnlyList<TestAverage> _inSuiteTests = Array.Empty<TestAverage>();
+
+    /// <summary>Tests with results but no longer in the unit's current suite, listed below the rest under "No longer in suite".</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoLongerInSuite))]
+    private IReadOnlyList<TestAverage> _noLongerInSuiteTests = Array.Empty<TestAverage>();
+
+    /// <summary>True when the "No longer in suite" group has a result; the group is hidden otherwise.</summary>
+    public bool HasNoLongerInSuite => NoLongerInSuiteTests.Count > 0;
+
     public bool HasPerformance => PerformanceTests.Count > 0;
     public bool ShowNoPerformance => HasUnit && !HasPerformance;
 
@@ -411,6 +421,8 @@ public partial class UnitTestingViewModel : ViewModelBase
     private void ClearPerformance()
     {
         PerformanceTests = Array.Empty<TestAverage>();
+        InSuiteTests = Array.Empty<TestAverage>();
+        NoLongerInSuiteTests = Array.Empty<TestAverage>();
         PerformanceTiles = Array.Empty<StatTile>();
         ChartTests = Array.Empty<TestAverage>();
         SelectedChartTest = null;
@@ -434,11 +446,33 @@ public partial class UnitTestingViewModel : ViewModelBase
         });
     }
 
+    /// <summary>
+    /// The resolved suite the history joins use: the unit's current suite assignment, unless a suite was set here
+    /// (tests do that). Null when the unit has no suite, and then ids are used as they are.
+    /// </summary>
+    internal ResolvedSuite? HistorySuite
+    {
+        get => _historySuite ?? Assignment?.Assignment?.Resolved;
+        set => _historySuite = value;
+    }
+
+    private ResolvedSuite? _historySuite;
+
+    /// <summary>Joins a test's previous ids (<c>ResolvedSuite.IdsOf</c>); null when the unit has no suite.</summary>
+    private Func<string, IReadOnlyList<string>>? IdsOf => HistorySuite is { } suite ? suite.IdsOf : null;
+
+    /// <summary>True when the suite lists this test, or left it out of this unit on purpose (a condition), so it is not "No longer in suite".</summary>
+    private static bool IsInSuite(ResolvedSuite suite, string testId) =>
+        suite.Find(testId) is not null || suite.LeftOutIds.Contains(testId, StringComparer.OrdinalIgnoreCase);
+
     private void BuildPerformance(List<ResultPoint> results)
     {
         _performanceBuilt = true;
-        var tests = TestStatistics.Summarize(results);
+        var tests = TestStatistics.Summarize(results, IdsOf);
         PerformanceTests = tests;
+        var suite = HistorySuite;
+        InSuiteTests = suite is null ? tests : tests.Where(t => IsInSuite(suite, t.TestId)).ToList();
+        NoLongerInSuiteTests = suite is null ? Array.Empty<TestAverage>() : tests.Where(t => !IsInSuite(suite, t.TestId)).ToList();
         var c = CultureInfo.CurrentCulture;
         var sessions = results.Select(r => r.SessionId).Distinct().Count();
         var last = results.Count == 0 ? (DateTime?)null : results.Max(r => r.Date);
@@ -467,8 +501,9 @@ public partial class UnitTestingViewModel : ViewModelBase
         HistoryKey = Array.Empty<ChartKey>();
         if (test is null) return;
 
-        var points = UnitResults.Where(r => r.TestId == test.TestId && r.Value is not null &&
-                                            r.Status is TestStatus.Pass or TestStatus.Fail)
+        var ids = IdsOf?.Invoke(test.TestId) ?? new[] { test.TestId };
+        var points = UnitResults.Where(r => ids.Contains(r.TestId, StringComparer.OrdinalIgnoreCase) && r.Value is not null &&
+                                            r.Status is TestStatus.Pass or TestStatus.Fail or TestStatus.Recorded)
             .OrderBy(r => r.Date).ToList();
         if (points.Count == 0) return;
 
@@ -570,8 +605,8 @@ public partial class UnitTestingViewModel : ViewModelBase
         _comparisonBuilt = true;
         _unitResults = unitResults;
         _fleetResults = fleetResults;
-        var unitTests = TestStatistics.Summarize(UnitResults).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase);
-        var fleetTests = TestStatistics.Summarize(_fleetResults);
+        var unitTests = TestStatistics.Summarize(UnitResults, IdsOf).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase);
+        var fleetTests = TestStatistics.Summarize(_fleetResults, IdsOf);
         var sites = fleet.Select(u => u.SiteId).Distinct().Count();
         var testedUnits = _fleetResults.Select(r => r.UnitId).Distinct().Count();
 
@@ -630,8 +665,8 @@ public partial class UnitTestingViewModel : ViewModelBase
         TrendKey = Array.Empty<ChartKey>();
         if (row is null || !row.Fleet.IsNumeric) return;
 
-        var unitYears = TestStatistics.ByYear(UnitResults, row.TestId).ToDictionary(y => y.Year);
-        var fleetYears = TestStatistics.ByYear(_fleetResults, row.TestId).ToDictionary(y => y.Year);
+        var unitYears = TestStatistics.ByYear(UnitResults, row.TestId, IdsOf).ToDictionary(y => y.Year);
+        var fleetYears = TestStatistics.ByYear(_fleetResults, row.TestId, IdsOf).ToDictionary(y => y.Year);
         var years = unitYears.Keys.Union(fleetYears.Keys).OrderBy(y => y).ToList();
         if (years.Count == 0) return;
 

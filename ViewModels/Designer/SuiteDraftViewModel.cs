@@ -4,9 +4,70 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.ViewModels;
+
+/// <summary>One row of the suite constants grid in the suite header editor: an editable view of a <see cref="SuiteConstant"/>.</summary>
+public sealed class ConstantRowViewModel : ObservableObject
+{
+    private readonly Action _changed;
+
+    /// <summary>The suite constant this row edits.</summary>
+    public SuiteConstant Constant { get; }
+
+    /// <summary>Creates a row; <paramref name="changed"/> runs after every edit.</summary>
+    public ConstantRowViewModel(SuiteConstant constant, Action changed)
+    {
+        Constant = constant;
+        _changed = changed;
+    }
+
+    /// <summary>The constant id, the name a formula variable uses (<c>{const.id}</c>).</summary>
+    public string Id
+    {
+        get => Constant.Id;
+        set { if (Constant.Id == value) return; Constant.Id = value ?? string.Empty; OnPropertyChanged(); _changed(); }
+    }
+
+    /// <summary>The value as text (invariant culture).</summary>
+    public string Value
+    {
+        get => Constant.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        set
+        {
+            if (!double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d)) return;
+            if (Constant.Value == d) return;
+            Constant.Value = d;
+            OnPropertyChanged();
+            _changed();
+        }
+    }
+
+    /// <summary>The unit, or empty.</summary>
+    public string Unit
+    {
+        get => Constant.Unit ?? string.Empty;
+        set { var v = Trimmed(value); if (Constant.Unit == v) return; Constant.Unit = v; OnPropertyChanged(); _changed(); }
+    }
+
+    /// <summary>The label, or empty.</summary>
+    public string Label
+    {
+        get => Constant.Label ?? string.Empty;
+        set { var v = Trimmed(value); if (Constant.Label == v) return; Constant.Label = v; OnPropertyChanged(); _changed(); }
+    }
+
+    /// <summary>The symbol the typeset formula shows for this constant (Typst math); empty means the id.</summary>
+    public string Symbol
+    {
+        get => Constant.Symbol ?? string.Empty;
+        set { var v = Trimmed(value); if (Constant.Symbol == v) return; Constant.Symbol = v; OnPropertyChanged(); _changed(); }
+    }
+
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
 
 /// <summary>
 /// The draft suite version editor: header (equipment and general notes), the tests list with add, remove and move, the
@@ -19,6 +80,30 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private readonly SuiteManager _manager;
     private readonly SuiteDefinition? _basedOn;
     private readonly IReadOnlyCollection<SuiteDefinition>? _history;
+    private string? _modality;
+    private SuiteDefinition? _lastPublished;
+    private readonly HashSet<string> _publishedIds = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Counts the stored results and units that carry any id of an id set. Null counts through <see cref="TestManager.CountStoredResults"/> for the suite's modality;
+    /// used by Remove and by Rename… in the test form.
+    /// </summary>
+    public Func<IReadOnlyCollection<string>, (int Results, int Units)>? CountResults { get; set; }
+
+    private (int Results, int Units) Count(IReadOnlyCollection<string> ids) =>
+        CountResults is { } count ? count(ids) : TestManager.CountStoredResults(ids, _modality);
+
+    /// <summary>The suite constants grid rows.</summary>
+    public ObservableCollection<ConstantRowViewModel> Constants { get; } = new();
+
+    /// <summary>The constant selected in the grid, for Remove Constant.</summary>
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(RemoveConstantCommand))] private ConstantRowViewModel? _selectedConstant;
+
+    /// <summary>True while Remove waits for an answer because the selected test has stored results.</summary>
+    [ObservableProperty] private bool _isConfirmingRemove;
+
+    /// <summary>The question Remove asks: "214 results across 31 units will be listed under 'No longer in suite'."</summary>
+    [ObservableProperty] private string _removeConfirmText = string.Empty;
 
     /// <summary>The id of the draft suite version being edited.</summary>
     public int VersionId { get; }
@@ -54,6 +139,8 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         _basedOn = basedOn;
         _history = history;
         foreach (var t in definition.Tests) Tests.Add(t);
+        foreach (var c in definition.Constants) Constants.Add(new ConstantRowViewModel(c, MarkChanged));
+        LoadPublishedIds();
         Revalidate();
         SelectedTest = Tests.FirstOrDefault();
     }
@@ -81,9 +168,44 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private static List<string> Lines(string? text) =>
         (text ?? string.Empty).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
 
+    /// <summary>Reads the suite's modality and the ids of every test in a published or retired suite version of it.</summary>
+    private void LoadPublishedIds()
+    {
+        try
+        {
+            var version = _manager.GetVersion(VersionId);
+            if (version == null) return;
+            _modality = _manager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
+            _lastPublished = _manager.GetLatestPublished(version.SuiteId) is { } latest ? SuiteDefinition.FromJson(latest.Definition) : null;
+            foreach (var v in _manager.GetVersions(version.SuiteId).Where(v => v.State != SuiteStates.Draft))
+                foreach (var t in SuiteDefinition.FromJson(v.Definition).Tests)
+                    _publishedIds.Add(t.Id);
+        }
+        catch (System.Text.Json.JsonException e)
+        {
+            Olympus_2.Services.LogService.Warn("Could not read the published versions of the suite.", e);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            // Without the published versions every test counts as never published: its id stays editable.
+            Olympus_2.Services.LogService.Warn("Could not read the published versions of the suite.", e);
+        }
+    }
+
+    /// <summary>True when the test, under its id or one of its previous ids, exists in a published or retired suite version.</summary>
+    private bool IsPublished(SuiteTest test) =>
+        _publishedIds.Contains(test.Id) || (test.PreviousIds?.Any(_publishedIds.Contains) ?? false);
+
     partial void OnSelectedTestChanged(SuiteTest? value)
     {
-        Editor = value == null ? null : new TestEditorViewModel(value, MarkChanged);
+        IsConfirmingRemove = false;
+        Editor = value == null ? null : new TestEditorViewModel(value, MarkChanged, null, new TestEditorContext
+        {
+            Definition = Definition,
+            Modality = _modality,
+            IsPublished = IsPublished,
+            CountResults = Count
+        });
         RemoveTestCommand.NotifyCanExecuteChanged();
         MoveTestUpCommand.NotifyCanExecuteChanged();
         MoveTestDownCommand.NotifyCanExecuteChanged();
@@ -99,7 +221,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>Re-runs the validator over the in-memory definition and refills <see cref="Problems"/>.</summary>
     public void Revalidate()
     {
-        var found = SuiteValidator.Validate(Definition, _basedOn, _history)
+        var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality, _lastPublished)
             .OrderBy(p => p.IsError ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2).ToList();
         Problems.Clear();
         foreach (var p in found) Problems.Add(p);
@@ -123,11 +245,66 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
 
     private bool HasSelection() => SelectedTest != null;
 
-    /// <summary>Removes the selected test and selects its neighbour.</summary>
+    /// <summary>
+    /// Removes the selected test and selects its neighbour. A test with stored results asks first
+    /// (<see cref="RemoveConfirmText"/>, answered with <see cref="ConfirmRemoveCommand"/> or <see cref="CancelRemoveCommand"/>);
+    /// one without removes straight away.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void RemoveTest()
     {
         if (SelectedTest is not { } test) return;
+        var (results, units) = Count(ResolvedSuite.IdSet(test));
+        if (results > 0)
+        {
+            RemoveConfirmText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} will be listed under 'No longer in suite'.";
+            IsConfirmingRemove = true;
+            return;
+        }
+        RemoveNow(test);
+    }
+
+    /// <summary>Removes the selected test after the question was answered Yes.</summary>
+    [RelayCommand]
+    private void ConfirmRemove()
+    {
+        IsConfirmingRemove = false;
+        if (SelectedTest is { } test) RemoveNow(test);
+    }
+
+    /// <summary>Closes the Remove question without removing anything.</summary>
+    [RelayCommand]
+    private void CancelRemove() => IsConfirmingRemove = false;
+
+    /// <summary>Adds a suite constant at the end of the grid.</summary>
+    [RelayCommand]
+    private void AddConstant()
+    {
+        var n = Definition.Constants.Count + 1;
+        while (Definition.Constants.Any(c => c.Id == "constant" + n)) n++;
+        var constant = new SuiteConstant { Id = "constant" + n };
+        Definition.Constants.Add(constant);
+        var row = new ConstantRowViewModel(constant, MarkChanged);
+        Constants.Add(row);
+        SelectedConstant = row;
+        MarkChanged();
+    }
+
+    /// <summary>Removes the selected suite constant.</summary>
+    [RelayCommand(CanExecute = nameof(HasConstantSelection))]
+    private void RemoveConstant()
+    {
+        if (SelectedConstant is not { } row) return;
+        Definition.Constants.Remove(row.Constant);
+        Constants.Remove(row);
+        SelectedConstant = Constants.FirstOrDefault();
+        MarkChanged();
+    }
+
+    private bool HasConstantSelection() => SelectedConstant != null;
+
+    private void RemoveNow(SuiteTest test)
+    {
         var at = Definition.Tests.IndexOf(test);
         Definition.Tests.Remove(test);
         Tests.Remove(test);

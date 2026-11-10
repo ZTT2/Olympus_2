@@ -10,7 +10,7 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Checks a suite definition before publishing: S401 to S407 (errors), W502 to W505 (warnings), I506 (info).
+/// Checks a suite definition before publishing: S401 to S409 and S413 (errors; S413 is an invalid readings rule), W502 to W505 (warnings), I506 (info).
 /// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
 /// W503 (a test id removed in an earlier suite version returns) is computed when the version history is passed in.
 /// </summary>
@@ -40,10 +40,15 @@ public static class SuiteValidator
     /// <param name="definition">The definition to check.</param>
     /// <param name="basedOn">The version it was copied from, for the warnings that compare the two; or null.</param>
     /// <param name="history">The definitions of the suite's earlier published and retired versions, for W503; or null.</param>
+    /// <param name="modality">The suite's modality, for the unit attribute keys a formula or condition may use (F215); null allows only make, model and serial.</param>
+    /// <param name="lastPublished">The suite's last published version, which S408 compares dropped previous ids with; null falls back to <paramref name="basedOn"/>.</param>
     public static IReadOnlyList<SuiteProblem> Validate(SuiteDefinition definition, SuiteDefinition? basedOn = null,
-        IReadOnlyCollection<SuiteDefinition>? history = null)
+        IReadOnlyCollection<SuiteDefinition>? history = null, string? modality = null, SuiteDefinition? lastPublished = null)
     {
         var problems = new List<SuiteProblem>();
+        var unitKeys = UnitAttributeReader.KeysFor(modality);
+
+        AddPreviousIdProblems(problems, definition, lastPublished ?? basedOn);
 
         if (basedOn != null && history != null)
             foreach (var test in definition.Tests)
@@ -63,7 +68,7 @@ public static class SuiteValidator
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
         var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
         var baseKeys = new HashSet<string>();
-        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>());
+        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys);
 
         // Layers.
         var makeKeys = new Dictionary<string, HashSet<string>>();
@@ -97,7 +102,7 @@ public static class SuiteValidator
 
             var ownKeys = new HashSet<string>();
             var start = problems.Count;
-            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys);
+            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys);
             if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
             {
                 ownKeys.UnionWith(parentKeys);
@@ -114,6 +119,9 @@ public static class SuiteValidator
 
     private static readonly Regex TestIdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
 
+    // The same rule as SuiteJson.ReadingsPattern: "1" to "20" or "n".
+    private static readonly Regex ReadingsPattern = new("^([1-9]|1[0-9]|20|n)$", RegexOptions.Compiled);
+
     private static void AddIdProblem(List<SuiteProblem> problems, string scope, string? id)
     {
         if (!string.IsNullOrEmpty(id) && id.Length <= 40 && TestIdPattern.IsMatch(id)) return;
@@ -124,18 +132,52 @@ public static class SuiteValidator
     }
 
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
-        HashSet<string> ownKeys, HashSet<string> parentKeys)
+        HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys)
     {
         foreach (var p in resolved.Problems.Where(p => p.Scope == scope))
             problems.Add(p);
 
         var prefix = scope == "base" ? string.Empty : scope + ": ";
-        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants))
+        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants, unitKeys))
         {
             var key = Key(fp.Error.Code, fp.TestId, fp.Error.Message);
             ownKeys.Add(key);
             if (parentKeys.Contains(key)) continue;
             problems.Add(new SuiteProblem(fp.Error.Code, SeverityOf(fp.Error.Code), scope, fp.TestId, prefix + fp.Error.Message));
+        }
+
+        // S408 (previous ids that clash inside this layer's resolved suite): only for tests the layer itself touched.
+        if (!checkAll) AddLayerPreviousIdProblems(problems, resolved, scope, prefix);
+
+        // S409, S413, W507, W508: in a layer only for tests the layer itself touched.
+        var conditional = new HashSet<string>(resolved.TestList.Where(t => !string.IsNullOrWhiteSpace(t.When)).Select(t => t.Id), StringComparer.Ordinal);
+        foreach (var rt in resolved.Tests)
+        {
+            var test = rt.Test;
+            if (!checkAll && rt.Origin == ResolvedOrigin.Base) continue;
+            var hasLimits = test.Limits is { } lim &&
+                (!string.IsNullOrWhiteSpace(lim.Min) || !string.IsNullOrWhiteSpace(lim.Max) || !string.IsNullOrWhiteSpace(lim.Pass));
+            if (test.IsInformational && hasLimits)
+                problems.Add(new SuiteProblem("S409", ProblemSeverity.Error, scope, test.Id, prefix + "An Informational test can't have limits."));
+            if (!test.IsChecklist && !test.IsInformational && !hasLimits)
+                problems.Add(new SuiteProblem("W508", ProblemSeverity.Warning, scope, test.Id,
+                    prefix + $"'{test.Id}' has no limits, so it always passes. Make it Informational?"));
+            foreach (var input in test.Inputs.Where(i => !ReadingsPattern.IsMatch(i.ReadingRule)))
+                problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, scope, test.Id,
+                    prefix + $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
+
+            if (test.IsChecklist || conditional.Count == 0) continue;
+            var read = new List<string>();
+            foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+            {
+                if (string.IsNullOrWhiteSpace(text) || FormulaParser.Parse(text).Root is not { } root) continue;
+                foreach (var id in FormulaWalker.TestIds(root))
+                    if (conditional.Contains(id) && !read.Contains(id, StringComparer.Ordinal)) read.Add(id);
+            }
+
+            foreach (var id in read.Where(id => !string.Equals(id, test.Id, StringComparison.Ordinal)))
+                problems.Add(new SuiteProblem("W507", ProblemSeverity.Warning, scope, test.Id,
+                    prefix + $"'{test.Id}' uses '{id}', which has a condition; it will be Not performed where '{id}' is left out"));
         }
 
         // W502: unused inputs of numeric tests; in a layer only for tests the layer itself touched.
@@ -165,6 +207,48 @@ public static class SuiteValidator
             if (unparsed) continue;
             foreach (var input in test.Inputs.Where(i => !used.Contains(i.Id)))
                 problems.Add(new SuiteProblem("W502", ProblemSeverity.Warning, scope, test.Id, prefix + $"Input '{input.Id}' isn't used by the formula or limits."));
+        }
+    }
+
+    /// <summary>S408 in an override layer: a previous id of a test the layer added, replaced or patched that equals a current id or another test's previous id of the layer's resolved suite.</summary>
+    private static void AddLayerPreviousIdProblems(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, string prefix)
+    {
+        var tests = resolved.TestList;
+        var reportedShared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rt in resolved.Tests.Where(t => t.Origin != ResolvedOrigin.Base && t.Test.PreviousIds is { Count: > 0 }))
+            foreach (var previous in rt.Test.PreviousIds!.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var owner = tests.FirstOrDefault(t => SameId(t.Id, previous));
+                var user = owner ?? tests.FirstOrDefault(t => !ReferenceEquals(t, rt.Test) && t.PreviousIds is { } ids && ids.Any(p => SameId(p, previous)));
+                if (user != null && (owner != null || reportedShared.Add(previous)))
+                    problems.Add(new SuiteProblem("S408", ProblemSeverity.Error, scope, rt.Test.Id, prefix + $"Previous id '{previous}' is also used by '{user.Id}'"));
+            }
+    }
+
+    /// <summary>S408: a previous id equal to a current id or to another test's previous id, or one dropped from the last published version (or, without one, the version this draft was copied from).</summary>
+    private static void AddPreviousIdProblems(List<SuiteProblem> problems, SuiteDefinition definition, SuiteDefinition? basedOn)
+    {
+        // A previous id shared by two tests is one problem: it is reported on the first of them.
+        var reportedShared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var test in definition.Tests.Where(t => t.PreviousIds is { Count: > 0 }))
+            foreach (var previous in test.PreviousIds!.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var owner = definition.Tests.FirstOrDefault(t => SameId(t.Id, previous));
+                var user = owner ?? definition.Tests.FirstOrDefault(t => !ReferenceEquals(t, test) && t.PreviousIds is { } ids && ids.Any(p => SameId(p, previous)));
+                if (user != null && (owner != null || reportedShared.Add(previous)))
+                    problems.Add(new SuiteProblem("S408", ProblemSeverity.Error, "base", test.Id,
+                        $"Previous id '{previous}' is also used by '{user.Id}'"));
+            }
+
+        if (basedOn == null) return;
+        foreach (var old in basedOn.Tests.Where(t => t.PreviousIds is { Count: > 0 }))
+        {
+            var current = definition.Find(old.Id)
+                          ?? definition.Tests.FirstOrDefault(t => t.PreviousIds is { } ids && ids.Any(p => SameId(p, old.Id)));
+            if (current == null) continue;
+            foreach (var previous in old.PreviousIds!.Where(p => current.PreviousIds == null || !current.PreviousIds.Any(c => SameId(c, p))))
+                problems.Add(new SuiteProblem("S408", ProblemSeverity.Error, "base", current.Id,
+                    $"Previous id '{previous}' of '{current.Id}' was dropped; its results would no longer be linked to this test."));
         }
     }
 

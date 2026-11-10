@@ -34,6 +34,7 @@ public static class AssignmentSources
 /// <param name="Notice">A line to show the user (pin fell back to the practice default), or null.</param>
 /// <param name="Suite">The test suite the version belongs to (name for the legacy ProtocolName), or null when not loaded.</param>
 /// <param name="Resolved">The suite definition with the matched override layers applied (the resolved suite).</param>
+/// <param name="UnitAttributes">The unit attribute snapshot (JSON object of the values the resolved suite uses) taken in ResolveFor; null when the version uses none.</param>
 public sealed record SuiteAssignment(
     SuiteVersion SuiteVersion,
     Release? Release,
@@ -42,7 +43,8 @@ public sealed record SuiteAssignment(
     string? OverrideModel,
     string? Notice,
     TestSuite? Suite = null,
-    ResolvedSuite? Resolved = null)
+    ResolvedSuite? Resolved = null,
+    string? UnitAttributes = null)
 {
     /// <summary>The report template of the release, or <see cref="Models.Testing.Suites.Release.StandardTemplate"/> when there is none.</summary>
     public string ReportTemplate => Release?.ReportTemplate ?? Testing.Suites.Release.StandardTemplate;

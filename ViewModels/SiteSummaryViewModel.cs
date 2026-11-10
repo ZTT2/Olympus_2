@@ -73,6 +73,7 @@ public partial class SiteSummaryViewModel : ViewModelBase
     [ObservableProperty] private Axis[] _passRateYAxes = Array.Empty<Axis>();
 
     private List<TestAverage> _siteTests = new();
+    private Func<string, IReadOnlyList<string>>? _idsOf;
 
     private void Build()
     {
@@ -84,7 +85,10 @@ public partial class SiteSummaryViewModel : ViewModelBase
         _ = Attempt(() => _results = TestManager.GetResults(unitIds), "Could not read the test results.");
 
         ResultCount = _results.Count;
-        _siteTests = TestStatistics.Summarize(_results);
+        // The practice default release's suite for this modality joins renamed tests (previous ids) in every history.
+        var selected = SelectedModality ?? "";
+        _idsOf = PerformanceAveragesViewModel.DefaultIdsOf(m => Modalities.Is(m, selected));
+        _siteTests = TestStatistics.Summarize(_results, _idsOf);
 
         var c = CultureInfo.CurrentCulture;
         var tested = _results.Select(r => r.UnitId).Distinct().Count();
@@ -124,7 +128,7 @@ public partial class SiteSummaryViewModel : ViewModelBase
     private void BuildTable()
     {
         var perUnit = _modalityUnits.Select(u =>
-            TestStatistics.Summarize(_results.Where(r => r.UnitId == u.id)).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase)).ToList();
+            TestStatistics.Summarize(_results.Where(r => r.UnitId == u.id), _idsOf).ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase)).ToList();
 
         var rows = _siteTests.Select(t => new SiteSummaryRow(t,
             perUnit.Select(d => d.TryGetValue(t.TestId, out var a) ? Cell(a) : "—").ToArray())).ToList();
@@ -148,7 +152,7 @@ public partial class SiteSummaryViewModel : ViewModelBase
     {
         if (ShowLatest)
             return a.Latest.Value is { } v ? $"{TestFormat.Number(v, a.Decimals)} ({a.Latest.Status})" : a.Latest.Status;
-        return a.IsNumeric ? $"{a.MeanText} ({a.PassRateText})" : a.PassRateText;
+        return a.IsNumeric ? (a.HasPassRate ? $"{a.MeanText} ({a.PassRateText})" : a.MeanText) : a.PassRateText;
     }
 
     partial void OnSelectedChartTestChanged(TestAverage? value) => BuildTestChart(value);
@@ -160,10 +164,11 @@ public partial class SiteSummaryViewModel : ViewModelBase
         TestKey = Array.Empty<ChartKey>();
         if (test is null || _modalityUnits.Count == 0) return;
 
+        var ids = _idsOf?.Invoke(test.TestId) ?? new[] { test.TestId };
         var means = _modalityUnits.Select(u =>
         {
-            var values = _results.Where(r => r.UnitId == u.id && r.TestId == test.TestId && r.Value is not null &&
-                                             r.Status is TestStatus.Pass or TestStatus.Fail)
+            var values = _results.Where(r => r.UnitId == u.id && ids.Contains(r.TestId, StringComparer.OrdinalIgnoreCase) && r.Value is not null &&
+                                             r.Status is TestStatus.Pass or TestStatus.Fail or TestStatus.Recorded)
                 .Select(r => r.Value!.Value).ToList();
             return values.Count == 0 ? (double?)null : Math.Round(values.Average(), test.Decimals + 1);
         }).ToList();

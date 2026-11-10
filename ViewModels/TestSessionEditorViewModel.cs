@@ -118,6 +118,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _existing = session.Id is null ? null : session;
         _stamp = session;
         _suite = resolved;
+        _unitAttributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType);
         Site = site;
         Unit = unit;
         Protocol = ProtocolOf(resolved, session);
@@ -129,6 +130,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _physicist = session.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _sessionNotes = session.Notes;
         StartNotice = session.StartNotice;
+        SuiteNotices = string.Join("\n", resolved.Notices.Where(n => !string.IsNullOrWhiteSpace(n) &&
+                                                                   session.StartNotice?.Contains(n, StringComparison.Ordinal) != true));
 
         var tests = resolved.TestList;
         _graph = SuiteDependencyGraph.Build(tests);
@@ -154,11 +157,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             if (only is not null && !only.Contains(test.Id)) continue;
             var definition = Protocol.Find(test.Id)!;
             stored.Remove(test.Id, out var result);
-            previousResults.TryGetValue(test.Id, out var previous);
+            var previous = EarlierResult(previousResults, resolved.IdsOf(test.Id));
             if (previous is not null && !Comparable(previous, test)) previous = null;
 
             // A stored Not performed row whose test reads a Not performed test was propagated, not marked: it must clear when that test gets a result.
-            var marked = IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed);
+            // A test that reads a test left out by a condition was propagated too (E311); left-out ids are not in the graph.
+            var marked = IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed) && !ReadsLeftOut(test, resolved.LeftOutIds);
             var entry = new TestEntryViewModel(this, definition, number++, result,
                 isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase),
                 previous: previous, suiteTest: test, notPerformed: marked);
@@ -196,6 +200,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The resolved suite this dialog evaluates against; null on the protocol path.</summary>
     private readonly ResolvedSuite? _suite;
 
+    /// <summary>The unit attribute snapshot of the test session, read by formulas through <c>{unit.key}</c>.</summary>
+    private readonly IReadOnlyDictionary<string, UnitAttributeValue>? _unitAttributes;
+
     private readonly SuiteDependencyGraph? _graph;
     private readonly bool _loadingSuite;
     private readonly List<TestResult> _carried = new();
@@ -209,6 +216,19 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public string? StartNotice { get; }
 
     public bool HasStartNotice => !string.IsNullOrWhiteSpace(StartNotice);
+
+    /// <summary>The resolved suite's notices (for example a test kept because the unit has no value for a condition field) that the start notice does not already say; empty when there are none.</summary>
+    public string SuiteNotices { get; } = string.Empty;
+
+    public bool HasSuiteNotices => !string.IsNullOrWhiteSpace(SuiteNotices);
+
+    /// <summary>The earlier result of a test: the first of its ids (its id, then its previous ids) that the earlier test session has.</summary>
+    private static TestResult? EarlierResult(IReadOnlyDictionary<string, TestResult> earlier, IEnumerable<string> ids)
+    {
+        foreach (var id in ids)
+            if (earlier.TryGetValue(id, out var result)) return result;
+        return null;
+    }
 
     /// <summary>The stored results of the original test that a retest's tests read: read-only.</summary>
     public ObservableCollection<CarriedResultViewModel> CarriedResults { get; } = new();
@@ -226,9 +246,24 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private void EvaluateSuiteEntry(string id)
     {
         if (_suite is null || !_suiteEntries.TryGetValue(id, out var entry) || entry.SuiteTest is null) return;
-        var result = SuiteTestEvaluator.Evaluate(entry.SuiteTest, entry.Values(), _suite.Constants, _suiteResults, entry.NotPerformed);
+        var result = SuiteTestEvaluator.Evaluate(entry.SuiteTest, entry.Values(), _suite.Constants, _suiteResults, entry.NotPerformed,
+            _unitAttributes, _suite.LeftOutIds);
         _suiteResults[id] = result;
         entry.ApplySuiteResult(result);
+    }
+
+    /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>
+    private static bool ReadsLeftOut(SuiteTest test, IReadOnlyList<string> leftOutIds)
+    {
+        if (leftOutIds.Count == 0 || test.IsChecklist) return false;
+        foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass, test.When })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var parsed = FormulaParser.Parse(text);
+            if (parsed.Root is not null && FormulaWalker.TestIds(parsed.Root).Any(id => leftOutIds.Contains(id, StringComparer.Ordinal))) return true;
+        }
+
+        return false;
     }
 
     /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
@@ -274,7 +309,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             Name = t.Name,
             Section = t.Section,
             Reference = t.Reference,
-            Method = t.IsChecklist ? TestMethods.Checklist : "formula",
+            Method = t.IsChecklist ? TestMethods.Checklist : t.IsInformational ? InformationalMethod : "formula",
             ResultUnit = t.ResultUnit,
             Decimals = t.Decimals,
             Inputs = t.Inputs.Select(i => new TestInput { Id = i.Id, Label = i.Label, Unit = i.Unit, Nominal = i.Nominal }).ToList(),
@@ -283,6 +318,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             Walkthrough = t.Walkthrough
         }).ToList()
     };
+
+    /// <summary>The <c>TestResults.Method</c> stored for an Informational test.</summary>
+    public const string InformationalMethod = "informational";
 
     /// <summary>Limits that are plain numbers, so they can be shown before the test has a result. Formula limits appear once evaluated.</summary>
     private static TestLimits? LiteralLimits(SuiteLimits? limits)
@@ -369,7 +407,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         var byId = _previous.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase);
         foreach (var entry in Tests)
         {
-            if (!byId.TryGetValue(entry.Definition.Id, out var last)) continue;
+            // The earlier result is found under the test's id or one of its previous ids; readings copy by index.
+            if (EarlierResult(byId, _suite?.IdsOf(entry.Definition.Id) ?? new[] { entry.Definition.Id }) is not { } last) continue;
             if (entry.SuiteTest is not null && TestMethods.Is(last.Method, TestMethods.Checklist) != entry.IsChecklist) continue;
             filled += entry.FillFrom(last);
         }
@@ -448,7 +487,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 continue;
             }
 
-            input.Value = value.ToString(CultureInfo.CurrentCulture);
+            // The first empty reading of the input. A multi-reading input with none empty is reported as unmatched and left as it is.
+            var target = input.FirstEmptyReading() ?? (input.Readings.Count == 1 ? input.Readings[0] : null);
+            if (target is null)
+            {
+                unmatched.Add(reading.Name);
+                continue;
+            }
+
+            target.Value = value.ToString(CultureInfo.CurrentCulture);
             filled++;
         }
 
@@ -457,9 +504,24 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     // ------------------------------------------------------------------ keyboard entry
 
+    /// <summary>Every reading box in the order they are shown, skipping tests marked Not performed.</summary>
+    private List<ReadingViewModel> ActiveReadings() =>
+        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).SelectMany(i => i.Readings).ToList();
+
     /// <summary>
-    /// The reading after this one, in the order they are shown, skipping tests marked Not performed. Null after the
-    /// last reading. Enter in a reading moves here.
+    /// The reading box after this one, in the order they are shown: the next reading of the same input, then the first
+    /// reading of the next input, skipping tests marked Not performed. Null after the last one. Enter in a reading moves here.
+    /// </summary>
+    public ReadingViewModel? NextReading(ReadingViewModel current)
+    {
+        var all = ActiveReadings();
+        var index = all.IndexOf(current);
+        return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
+    }
+
+    /// <summary>
+    /// The input after this one, in the order they are shown, skipping tests marked Not performed. Null after the
+    /// last input.
     /// </summary>
     public TestInputViewModel? NextInput(TestInputViewModel current)
     {
@@ -468,9 +530,14 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
     }
 
-    /// <summary>The first reading still to enter (where the cursor starts), or null when every reading has a value.</summary>
+    /// <summary>The first reading still to enter (where the cursor starts), or null when every input has its readings.</summary>
+    public ReadingViewModel? FirstEmptyReading() =>
+        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).Where(i => i.NeedsReading)
+            .Select(i => i.FirstEmptyReading()).FirstOrDefault(r => r is not null);
+
+    /// <summary>The first input that still needs a reading, or null when every reading has a value.</summary>
     public TestInputViewModel? FirstEmptyInput() =>
-        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).FirstOrDefault(i => string.IsNullOrWhiteSpace(i.Value));
+        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).FirstOrDefault(i => i.NeedsReading);
 
     public string Subtitle =>
         $"{Site.Name} · {Unit.Modality} · {ExportService.UnitLabel(Unit)}" +
@@ -578,6 +645,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     [ObservableProperty] private int _failCount;
     [ObservableProperty] private int _incompleteCount;
     [ObservableProperty] private int _notPerformedCount;
+
+    /// <summary>How many tests have a value and no pass/fail judgement (Informational tests): not counted as passed or failed.</summary>
+    [ObservableProperty] private int _recordedCount;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallIsPass), nameof(OverallIsFail), nameof(OverallIsIncomplete))]
     private string _overallResult = TestStatus.Incomplete;
 
@@ -593,6 +663,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         FailCount = Tests.Count(t => t.Status == TestStatus.Fail);
         IncompleteCount = Tests.Count(t => t.Status == TestStatus.Incomplete);
         NotPerformedCount = Tests.Count(t => t.Status == TestStatus.NotPerformed);
+        RecordedCount = Tests.Count(t => t.Status == TestStatus.Recorded);
         OverallResult = TestStatus.Overall(Tests.Select(t => t.Status));
         OnPropertyChanged(nameof(ProgressText));
     }
@@ -640,6 +711,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             OverrideModel = _stamp?.OverrideModel,
             AssignmentSource = _stamp?.AssignmentSource,
             ReportTemplate = _stamp?.ReportTemplate,
+            UnitAttributes = _stamp?.UnitAttributes,
             CarriedResults = _carried,
             CarriedFromDate = _carriedFrom
         };
@@ -802,7 +874,8 @@ public partial class TestEntryViewModel : ObservableObject
         {
             // A suite test has a target wherever an input has a nominal value; a protocol's method decides for the whole test.
             Inputs.Add(new TestInputViewModel(this, definition, input, values, first,
-                suiteTest is null ? null : !suiteTest.IsChecklist && input.Nominal is not null));
+                suiteTest is null ? null : !suiteTest.IsChecklist && input.Nominal is not null,
+                suiteTest?.Inputs.FirstOrDefault(i => string.Equals(i.Id, input.Id, StringComparison.OrdinalIgnoreCase))));
             first = false;
         }
 
@@ -830,19 +903,30 @@ public partial class TestEntryViewModel : ObservableObject
         ? $"Changed {(v - p) / Math.Abs(p):+0%;-0%} since the previous test: check the set-up and the reading"
         : string.Empty;
 
-    /// <summary>Copies the stored readings of an earlier result into the fields that are still empty. Returns how many were filled.</summary>
+    /// <summary>
+    /// Copies the stored readings of an earlier result into the readings that are still empty, matching by input id and
+    /// reading index (an "n" input grows as needed). Returns how many were filled.
+    /// </summary>
     internal int FillFrom(TestResult earlier)
     {
         var filled = 0;
         foreach (var input in Inputs)
         {
-            if (!string.IsNullOrWhiteSpace(input.Value)) continue;
-            if (!earlier.Inputs.TryGetValue(input.Input.Id, out var value) || string.IsNullOrWhiteSpace(value)) continue;
-            if (SuiteTest is not null && input.HasTarget &&
+            var copied = 0;
+            var slots = input.IsOpenEnded ? ReadingKeys.MaxOpenReadings : input.Readings.Count;
+            for (var index = 1; index <= slots; index++)
+            {
+                var value = input.EarlierReading(earlier, index);
+                if (string.IsNullOrWhiteSpace(value)) continue;
+                if (input.ReadingAt(index) is not { } reading || !reading.IsEmpty) continue;
+                reading.Value = value;
+                copied++;
+            }
+
+            if (copied > 0 && SuiteTest is not null && input.HasTarget &&
                 earlier.Inputs.TryGetValue(TestEvaluator.TargetKey(input.Input.Id), out var target) && !string.IsNullOrWhiteSpace(target))
                 input.Target = target;
-            input.Value = value;
-            filled++;
+            filled += copied;
         }
 
         return filled;
@@ -867,9 +951,15 @@ public partial class TestEntryViewModel : ObservableObject
             if (SuiteResult is { } result && (result.LimitMin is not null || result.LimitMax is not null))
                 return TestFormat.Limits(result.LimitMin, result.LimitMax, Definition.Decimals, Definition.ResultUnit, IsChecklist);
             if (!string.IsNullOrWhiteSpace(SuiteTest?.Limits?.Pass) && !string.IsNullOrWhiteSpace(Criteria)) return Criteria;
-            return Definition.LimitText;
+            return IsInformational ? string.Empty : Definition.LimitText;
         }
     }
+
+    /// <summary>True for an Informational test: a value and no limits, shown as Recorded.</summary>
+    public bool IsInformational => SuiteTest?.IsInformational == true;
+
+    /// <summary>False for an Informational test, which has no limits to show.</summary>
+    public bool HasLimits => !IsInformational;
 
     /// <summary>The suite test behind this entry; null on the protocol path.</summary>
     public SuiteTest? SuiteTest { get; }
@@ -909,13 +999,17 @@ public partial class TestEntryViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
-        nameof(IsFail), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText))]
+        nameof(IsFail), nameof(IsRecorded), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText))]
     private TestEvaluation _evaluation = new(null, TestStatus.Incomplete, string.Empty);
 
     public string Status => Evaluation.Status;
     public bool IsPass => Status == TestStatus.Pass;
     public bool IsFail => Status == TestStatus.Fail;
-    public bool IsPending => !IsPass && !IsFail;
+
+    /// <summary>The test has a value and no pass/fail judgement (shown with the Recorded badge).</summary>
+    public bool IsRecorded => Status == TestStatus.Recorded;
+
+    public bool IsPending => !IsPass && !IsFail && !IsRecorded;
 
     public string ResultText => Evaluation.Value is { } v
         ? $"{Definition.FormatResult(v)} {Definition.ResultUnit}".Trim()
@@ -984,26 +1078,55 @@ public partial class TestEntryViewModel : ObservableObject
     }
 }
 
-/// <summary>One reading (or checklist item) of a test.</summary>
+/// <summary>
+/// One input of a test: a reading (or several, for a multi-reading input) or a checklist item. A single-reading input has
+/// one <see cref="ReadingViewModel"/>; a fixed-count input has that many; an "n" input has one box more than it has
+/// filled, up to <see cref="ReadingKeys.MaxOpenReadings"/>.
+/// </summary>
 public partial class TestInputViewModel : ObservableObject
 {
     private readonly TestEntryViewModel _entry;
 
     public TestInputViewModel(TestEntryViewModel entry, TestDefinition test, TestInput input,
-        IReadOnlyDictionary<string, string?> stored, bool isFirst = false, bool? hasTarget = null)
+        IReadOnlyDictionary<string, string?> stored, bool isFirst = false, bool? hasTarget = null, SuiteInput? suiteInput = null)
     {
         _entry = entry;
         IsFirst = isFirst;
         Input = input;
         IsChecklist = test.IsChecklist;
         HasTarget = hasTarget ?? test.HasTargets;
-        _value = stored.TryGetValue(input.Id, out var v) ? v : null;
+        // A checklist item is always a single answer.
+        SuiteInput = IsChecklist ? null : suiteInput;
         _target = stored.TryGetValue(TestEvaluator.TargetKey(input.Id), out var t) && !string.IsNullOrWhiteSpace(t)
             ? t
             : input.Nominal?.ToString(CultureInfo.CurrentCulture);
+
+        if (SuiteInput is { IsMultiReading: true } multi)
+        {
+            var slots = ReadingKeys.ReadList(multi, stored);
+            for (var i = 0; i < slots.Count; i++) Readings.Add(new ReadingViewModel(this, i + 1, slots[i]));
+            if (Readings.Count == 0) Readings.Add(new ReadingViewModel(this, 1, null));
+            if (IsOpenEnded && !IsReadOnly) KeepOneEmptyReading();
+        }
+        else
+        {
+            Readings.Add(new ReadingViewModel(this, 1, stored.TryGetValue(input.Id, out var v) ? v : null));
+        }
     }
 
     public TestInput Input { get; }
+
+    /// <summary>The suite input behind this one, with its reading rule; null on the protocol path and for a checklist item.</summary>
+    public SuiteInput? SuiteInput { get; }
+
+    /// <summary>One reading box per slot, in order. A single-reading input has exactly one.</summary>
+    public ObservableCollection<ReadingViewModel> Readings { get; } = new();
+
+    /// <summary>True when the input takes more than one reading (a fixed count or "n").</summary>
+    public bool IsMultiReading => SuiteInput?.IsMultiReading == true;
+
+    /// <summary>True for an "n" input: as many readings as are entered, up to 50.</summary>
+    public bool IsOpenEnded => SuiteInput?.IsOpenEnded == true;
 
     /// <summary>The test this reading belongs to (its live result and limits are shown beside the first reading).</summary>
     public TestEntryViewModel Entry => _entry;
@@ -1015,6 +1138,10 @@ public partial class TestInputViewModel : ObservableObject
     public string? Unit => Input.Unit;
     public bool IsChecklist { get; }
     public bool IsNumeric => !IsChecklist;
+
+    /// <summary>A numeric input with a single reading: shown as the one box beside its label.</summary>
+    public bool IsSingleNumeric => IsNumeric && !IsMultiReading;
+
     public bool HasTarget { get; }
     public bool CanEdit => _entry.CanEdit;
     public bool IsReadOnly => _entry.IsReadOnly;
@@ -1024,27 +1151,144 @@ public partial class TestInputViewModel : ObservableObject
         ? $"e.g. {n.ToString(CultureInfo.CurrentCulture)}"
         : "Reading";
 
-    /// <summary>The reading (numeric tests) or Pass / Fail / N/A (checklists).</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsInvalid))]
-    private string? _value;
+    /// <summary>The reading (numeric tests) or Pass / Fail / N/A (checklists) of a single-reading input; the first reading of a multi-reading one.</summary>
+    public string? Value
+    {
+        get => Readings[0].Value;
+        set => Readings[0].Value = value;
+    }
 
     /// <summary>The target to compare with (pre-filled from the protocol; can be changed).</summary>
     [ObservableProperty] private string? _target;
 
-    /// <summary>True when something that isn't a number was typed.</summary>
-    public bool IsInvalid => IsNumeric && !string.IsNullOrWhiteSpace(Value) && !TestFormat.TryParse(Value, out _);
+    /// <summary>True when something that isn't a number was typed in any reading.</summary>
+    public bool IsInvalid => IsNumeric && Readings.Any(r => r.IsInvalid);
 
-    partial void OnValueChanged(string? value) => _entry.Evaluate();
+    /// <summary>True while the input still needs a reading: a reading is empty, or (for "n") none has a value yet.</summary>
+    public bool NeedsReading => IsOpenEnded ? Readings.All(r => r.IsEmpty) || HasHole() : Readings.Any(r => r.IsEmpty);
+
+    // An "n" input with an empty box before its last reading is incomplete (a hole), as the evaluator treats it.
+    private bool HasHole()
+    {
+        var last = Readings.Count - 1;
+        while (last >= 0 && Readings[last].IsEmpty) last--;
+        for (var i = 0; i < last; i++)
+            if (Readings[i].IsEmpty) return true;
+        return false;
+    }
+
+    /// <summary>The first empty reading, or null when every box has a value.</summary>
+    public ReadingViewModel? FirstEmptyReading() => Readings.FirstOrDefault(r => r.IsEmpty);
+
+    /// <summary>
+    /// Reading <paramref name="index"/> (1-based). An "n" input grows to hold it (up to 50); null when the input has no such reading.
+    /// </summary>
+    internal ReadingViewModel? ReadingAt(int index)
+    {
+        if (index < 1) return null;
+        if (IsOpenEnded)
+            while (Readings.Count < index && Readings.Count < ReadingKeys.MaxOpenReadings)
+                Readings.Add(new ReadingViewModel(this, Readings.Count + 1, null));
+        return index <= Readings.Count ? Readings[index - 1] : null;
+    }
+
+    /// <summary>The stored text of reading <paramref name="index"/> in an earlier result (a single reading is the plain id, others <c>id#n</c>), or null.</summary>
+    internal string? EarlierReading(TestResult earlier, int index)
+    {
+        var plain = earlier.Inputs.TryGetValue(Input.Id, out var p) ? p : null;
+        if (!IsMultiReading) return plain ?? (earlier.Inputs.TryGetValue(ReadingKeys.Key(Input.Id, 1), out var first) && index == 1 ? first : null);
+        if (earlier.Inputs.TryGetValue(ReadingKeys.Key(Input.Id, index), out var value) && !string.IsNullOrWhiteSpace(value)) return value;
+        return index == 1 ? plain : null;
+    }
+
+    /// <summary>A reading box changed: an "n" input adds or drops its trailing empty box, then the test is evaluated again.</summary>
+    internal void ReadingChanged(ReadingViewModel reading)
+    {
+        if (IsOpenEnded) KeepOneEmptyReading();
+        if (reading.Index == 1) OnPropertyChanged(nameof(Value));
+        OnPropertyChanged(nameof(IsInvalid));
+        OnPropertyChanged(nameof(NeedsReading));
+        _entry.Evaluate();
+    }
+
+    /// <summary>An "n" input shows exactly one empty box after its last reading, up to the maximum.</summary>
+    private void KeepOneEmptyReading()
+    {
+        while (Readings.Count > 1 && Readings[^1].IsEmpty && Readings[^2].IsEmpty) Readings.RemoveAt(Readings.Count - 1);
+        if (!Readings[^1].IsEmpty && Readings.Count < ReadingKeys.MaxOpenReadings)
+            Readings.Add(new ReadingViewModel(this, Readings.Count + 1, null));
+    }
+
     partial void OnTargetChanged(string? value) => _entry.Evaluate();
 
+    /// <summary>
+    /// Writes the readings under their flat keys: <c>id</c> for a single reading, <c>id#n</c> for a multi-reading input
+    /// (empty boxes are left out, so an "n" input stores nothing above its highest reading). A number is written with a
+    /// '.' decimal point whatever culture it was typed in.
+    /// </summary>
     internal void WriteTo(Dictionary<string, string?> values)
     {
-        if (!string.IsNullOrWhiteSpace(Value)) values[Input.Id] = Value.Trim();
+        for (var i = 0; i < Readings.Count; i++)
+        {
+            var text = Readings[i].Value;
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var key = IsMultiReading ? ReadingKeys.Key(Input.Id, i + 1) : Input.Id;
+            values[key] = IsNumeric ? NormalizeNumber(text) : text.Trim();
+        }
+
         if (!HasTarget || string.IsNullOrWhiteSpace(Target)) return;
         // Only store a target that differs from the protocol's, so protocol corrections still apply.
         if (Input.Nominal is { } nominal && TestFormat.TryParse(Target, out var t) && Math.Abs(t - nominal) < 1e-12) return;
-        values[TestEvaluator.TargetKey(Input.Id)] = Target.Trim();
+        values[TestEvaluator.TargetKey(Input.Id)] = NormalizeNumber(Target);
     }
+
+    /// <summary>
+    /// A typed number as it is stored and evaluated: the text itself when it already reads the same with a '.' decimal
+    /// point, else the number the current culture read (de-DE "1,5" becomes "1.5"). Text that is not a number is kept as
+    /// typed, and never reads as a number later (en-US "1,5" is not 15).
+    /// </summary>
+    internal static string NormalizeNumber(string text)
+    {
+        var trimmed = text.Trim();
+        if (!TestFormat.TryParse(trimmed, out var number)) return trimmed;
+        if (ReadingKeys.ParseNumber(trimmed) is { } invariant && invariant == number) return trimmed;
+        return number.ToString("R", CultureInfo.InvariantCulture);
+    }
+}
+
+/// <summary>One reading box of an input: the text typed, which is checked and stored with the input's other readings.</summary>
+public sealed partial class ReadingViewModel : ObservableObject
+{
+    internal ReadingViewModel(TestInputViewModel input, int index, string? value)
+    {
+        Input = input;
+        Index = index;
+        _value = value;
+    }
+
+    /// <summary>The input this reading belongs to.</summary>
+    public TestInputViewModel Input { get; }
+
+    /// <summary>The 1-based position of the reading in its input (the n of the key <c>id#n</c>).</summary>
+    public int Index { get; }
+
+    public bool CanEdit => Input.CanEdit;
+    public bool IsReadOnly => Input.IsReadOnly;
+
+    /// <summary>The hint in an empty box: "Reading 2" for a multi-reading input, else the input's own hint.</summary>
+    public string Placeholder => Input.IsMultiReading ? $"Reading {Index}" : Input.ValuePlaceholder;
+
+    /// <summary>The text typed in this box.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsInvalid), nameof(IsEmpty))]
+    private string? _value;
+
+    /// <summary>True when nothing has been typed in this box.</summary>
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Value);
+
+    /// <summary>True when something that isn't a number was typed.</summary>
+    public bool IsInvalid => Input.IsNumeric && !IsEmpty && !TestFormat.TryParse(Value, out _);
+
+    partial void OnValueChanged(string? value) => Input.ReadingChanged(this);
 }
 
 /// <summary>The walkthrough for one test, with the notes for this unit's make and model.</summary>
@@ -1085,6 +1329,9 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     public IReadOnlyList<string> OtherNotes { get; }
     public bool HasOtherNotes => OtherNotes.Count > 0;
     public string CriteriaText => $"Pass criteria: {Test.Criteria ?? Test.LimitText}";
+
+    /// <summary>False when the test has no criteria to show (an Informational test), so the walkthrough hides the line.</summary>
+    public bool HasCriteria => !string.IsNullOrWhiteSpace(Test.Criteria ?? Test.LimitText);
     public string? Reference => Test.Reference;
     public bool HasReference => Test.HasReference;
 

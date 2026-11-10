@@ -255,7 +255,8 @@ public static class SuiteSeeder
         foreach (var (column, type) in new[]
                  {
                      ("SuiteVersionID", "INTEGER"), ("ReleaseID", "INTEGER"), ("OverrideMake", "TEXT"),
-                     ("OverrideModel", "TEXT"), ("AssignmentSource", "TEXT"), ("ReportTemplate", "TEXT")
+                     ("OverrideModel", "TEXT"), ("AssignmentSource", "TEXT"), ("ReportTemplate", "TEXT"),
+                     ("UnitAttributes", "TEXT")
                  })
             if (!Db.HasColumn(connection, "TestSessions", column))
                 Db.Execute(connection, $"ALTER TABLE TestSessions ADD COLUMN {column} {type}");

@@ -83,11 +83,22 @@ public static class TestManager
     /// <summary>The number of columns in <see cref="BaseSessionColumns"/>; the stamp columns, when selected, follow them.</summary>
     private const int BaseSessionColumnCount = 18;
 
+    /// <summary>The unit attribute snapshot column, added after the other stamp columns; a database without it is read and written without it.</summary>
+    private const string UnitAttributesColumn = "UnitAttributes";
+
+    /// <summary>The index of <see cref="UnitAttributesColumn"/> in a session row, when it is selected.</summary>
+    private const int UnitAttributesIndex = BaseSessionColumnCount + 6;
+
     private static bool HasStampColumns(SqliteConnection connection) =>
         Db.HasColumn(connection, "TestSessions", "SuiteVersionID");
 
+    private static bool HasUnitAttributesColumn(SqliteConnection connection) =>
+        Db.HasColumn(connection, "TestSessions", UnitAttributesColumn);
+
     private static string SessionColumns(SqliteConnection connection) =>
-        HasStampColumns(connection) ? $"{BaseSessionColumns}, {StampColumns}" : BaseSessionColumns;
+        !HasStampColumns(connection) ? BaseSessionColumns
+        : HasUnitAttributesColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}"
+        : $"{BaseSessionColumns}, {StampColumns}";
 
     private static TestSession ReadSession(SqliteDataReader r)
     {
@@ -108,6 +119,8 @@ public static class TestManager
             session.AssignmentSource = r.Str(22);
             session.ReportTemplate = r.Str(23);
         }
+
+        if (r.FieldCount > UnitAttributesIndex) session.UnitAttributes = r.Str(UnitAttributesIndex);
 
         return session;
     }
@@ -215,6 +228,13 @@ public static class TestManager
         var stampAssignments = stamped
             ? ", SuiteVersionID = $suite, ReleaseID = $release, OverrideMake = $omake, OverrideModel = $omodel, AssignmentSource = $asrc, ReportTemplate = $rtpl"
             : string.Empty;
+        var snapshot = stamped && HasUnitAttributesColumn(connection);
+        if (snapshot)
+        {
+            stampColumns += ", " + UnitAttributesColumn;
+            stampParameters += ", $uattr";
+            stampAssignments += ", UnitAttributes = $uattr";
+        }
 
         var p = new List<(string, object?)>
         {
@@ -234,6 +254,7 @@ public static class TestManager
             p.Add(("$asrc", session.AssignmentSource));
             p.Add(("$rtpl", session.ReportTemplate));
         }
+        if (snapshot) p.Add(("$uattr", session.UnitAttributes));
         var parameters = p.ToArray();
 
         using var transaction = connection.BeginTransaction();
@@ -437,6 +458,40 @@ public static class TestManager
                          """, r => new ResultPoint(
             r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Str(4) ?? string.Empty,
             r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12)));
+    }
+
+    /// <summary>
+    /// How many stored results (from completed test sessions) carry any id of the id set, and on how many units. Used by the
+    /// test designer to say what a rename keeps linked or a removal leaves under "No longer in suite". An empty set gives (0, 0).
+    /// With <paramref name="modality"/>, only sessions of units of that modality count (<see cref="Modalities.Is"/>, so legacy spellings match),
+    /// because test ids repeat across the suites of different modalities; null counts every modality.
+    /// </summary>
+    public static (int Results, int Units) CountStoredResults(IReadOnlyCollection<string> testIds, string? modality = null)
+    {
+        if (testIds.Count == 0) return (0, 0);
+        var parameters = new List<(string, object?)>();
+        var ids = IdParameters(testIds, parameters);
+        var rows = Db.Query($"""
+                             SELECT s.UnitID, s.UnitType
+                             FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
+                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids})
+                             """, r => (Unit: r.Int(0) ?? 0, Type: r.Str(1)), parameters.ToArray());
+        if (!string.IsNullOrWhiteSpace(modality)) rows = rows.Where(row => Modalities.Is(row.Type, modality)).ToList();
+        return (rows.Count, rows.Select(row => row.Unit).Distinct().Count());
+    }
+
+    /// <summary>Binds each id of an id set (<c>ResolvedSuite.IdsOf</c>) as a SQL parameter and returns the comma-separated parameter names.</summary>
+    private static string IdParameters(IReadOnlyCollection<string> ids, List<(string, object?)> parameters)
+    {
+        var names = new List<string>();
+        foreach (var id in ids.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var name = "$tid" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+            parameters.Add((name, id));
+            names.Add(name);
+        }
+
+        return string.Join(", ", names);
     }
 
     /// <summary>The ids of every unit that is an instance of the reference model.</summary>

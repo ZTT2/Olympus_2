@@ -13,6 +13,43 @@
     <UserControl.Styles>
     </UserControl.Styles>
 
+    <UserControl.Resources>
+                    <DataTemplate x:Key="TestRow" x:DataType="testing:TestAverage">
+                        <StackPanel>
+                            <Rectangle Classes="HDivider" Opacity="0.6" />
+                            <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
+                                <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
+                                <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
+                                <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding LatestText}" />
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                    <Border Classes="StatusBadge Pass" IsVisible="{Binding LatestPassed}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleCheck" />
+                                            <TextBlock Text="{Binding LatestStatus}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding LatestFailed}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleX" />
+                                            <TextBlock Text="{Binding LatestStatus}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Neutral"
+                                            IsVisible="{Binding LatestStatus, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Recorded}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Text="{Binding LatestStatus}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Column="4" Classes="Body" Text="{Binding MeanText}" />
+                                <TextBlock Grid.Column="5" Classes="Body" Text="{Binding StandardDeviationText}" />
+                                <TextBlock Grid.Column="6" Classes="Body" Text="{Binding Results}" />
+                                <TextBlock Grid.Column="7" Classes="Body" Text="{Binding PassRateText}" />
+                            </Grid>
+                        </StackPanel>
+                    </DataTemplate>
+    </UserControl.Resources>
+
     <!-- The selected unit's results over time (completed tests only). -->
     <Panel>
         <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -90,38 +127,14 @@
                         <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Tests" />
                         <TextBlock Grid.Column="7" Classes="FieldLabel" Text="Within limits" />
                     </Grid>
-                    <ItemsControl ItemsSource="{Binding PerformanceTests}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="testing:TestAverage">
-                                <StackPanel>
-                                    <Rectangle Classes="HDivider" Opacity="0.6" />
-                                    <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
-                                        <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
-                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
-                                        <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding LatestText}" />
-                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                                            <Border Classes="StatusBadge Pass" IsVisible="{Binding LatestPassed}">
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                    <LucideIcon Kind="CircleCheck" />
-                                                    <TextBlock Text="{Binding LatestStatus}" />
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Classes="StatusBadge Fail" IsVisible="{Binding LatestFailed}">
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                    <LucideIcon Kind="CircleX" />
-                                                    <TextBlock Text="{Binding LatestStatus}" />
-                                                </StackPanel>
-                                            </Border>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding MeanText}" />
-                                        <TextBlock Grid.Column="5" Classes="Body" Text="{Binding StandardDeviationText}" />
-                                        <TextBlock Grid.Column="6" Classes="Body" Text="{Binding Results}" />
-                                        <TextBlock Grid.Column="7" Classes="Body" Text="{Binding PassRateText}" />
-                                    </Grid>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding InSuiteTests}" ItemTemplate="{StaticResource TestRow}" />
+
+                    <!-- Results of tests the unit's current suite no longer has (spec section 6) -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoLongerInSuite}">
+                        <TextBlock Classes="GroupLabel" Margin="0,12,0,0" Text="NO LONGER IN SUITE" />
+                        <Rectangle Classes="HDivider" />
+                        <ItemsControl ItemsSource="{Binding NoLongerInSuiteTests}" ItemTemplate="{StaticResource TestRow}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <Border Classes="Panel Padded">

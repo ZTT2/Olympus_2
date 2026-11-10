@@ -11,7 +11,11 @@ namespace Olympus_2.Models.Testing.Suites;
 public sealed record FieldChange(string Path, string? Old, string? New);
 
 /// <summary>A suite test present in both versions with changes.</summary>
-public sealed record TestChange(string Id, string Name, IReadOnlyList<FieldChange> FieldChanges);
+public sealed record TestChange(string Id, string Name, IReadOnlyList<FieldChange> FieldChanges, string? RenamedFrom = null)
+{
+    /// <summary>"renamed kvp → kvpAccuracy" when the test was renamed (matched by previous id); otherwise null.</summary>
+    public string? RenameText => RenamedFrom is null ? null : $"renamed {RenamedFrom} → {Id}";
+}
 
 /// <summary>A suite test added or removed.</summary>
 public sealed record TestRef(string Id, string Name, string Section);
@@ -60,11 +64,15 @@ public sealed record SuiteDiffResult(
         var tests = new List<string>();
         if (Added.Count > 0) tests.Add($"{Added.Count} added");
         if (Removed.Count > 0) tests.Add($"{Removed.Count} removed");
-        if (Changed.Count > 0)
+        var renamed = Changed.Where(t => t.RenamedFrom is not null).ToList();
+        if (renamed.Count > 0) tests.Add($"{renamed.Count} renamed ({string.Join(", ", renamed.Select(t => t.RenameText!.Substring("renamed ".Length)))})");
+        // A rename is reported above; a test only counts as changed for what else changed.
+        var modified = Changed.Where(t => t.RenamedFrom is null || t.FieldChanges.Any(f => f.Path != "id")).ToList();
+        if (modified.Count > 0)
         {
-            var text = $"{Changed.Count} changed";
+            var text = $"{modified.Count} changed";
             var cats = Categories
-                .Select(c => (c, n: Changed.Count(t => t.FieldChanges.Any(f => CategoryOf(f.Path) == c))))
+                .Select(c => (c, n: modified.Count(t => t.FieldChanges.Any(f => f.Path != "id" && CategoryOf(f.Path) == c))))
                 .Where(x => x.n > 0).Select(x => $"{x.c} {x.n}").ToList();
             if (cats.Count > 0) text += $" ({string.Join(", ", cats)})";
             tests.Add(text);
@@ -93,30 +101,59 @@ public static class SuiteDiff
 
         var aTests = Distinct(a.Tests);
         var bTests = Distinct(b.Tests);
-        var added = bTests.Values.Where(t => !aTests.ContainsKey(t.Id)).Select(t => new TestRef(t.Id, t.Name, t.Section)).ToList();
-        var removed = aTests.Values.Where(t => !bTests.ContainsKey(t.Id)).Select(t => new TestRef(t.Id, t.Name, t.Section)).ToList();
 
-        var common = aTests.Keys.Where(bTests.ContainsKey).ToList();
-        var moved = MovedIds(bTests.Keys.ToList(), common);
+        // Pair the tests: the same id, or a test in b whose previous ids include an id only a has (a rename).
+        var pairs = new List<(string A, string B)>();
+        var usedA = new HashSet<string>(StringComparer.Ordinal);
+        var usedB = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in aTests.Keys.Where(bTests.ContainsKey))
+        {
+            pairs.Add((id, id));
+            usedA.Add(id);
+            usedB.Add(id);
+        }
+
+        foreach (var bt in bTests.Values.Where(t => !usedB.Contains(t.Id)).ToList())
+        {
+            var old = (bt.PreviousIds ?? new List<string>())
+                .FirstOrDefault(p => aTests.ContainsKey(p) && !bTests.ContainsKey(p) && !usedA.Contains(p));
+            if (old is null) continue;
+            pairs.Add((old, bt.Id));
+            usedA.Add(old);
+            usedB.Add(bt.Id);
+        }
+
+        var added = bTests.Values.Where(t => !usedB.Contains(t.Id)).Select(t => new TestRef(t.Id, t.Name, t.Section)).ToList();
+        var removed = aTests.Values.Where(t => !usedA.Contains(t.Id)).Select(t => new TestRef(t.Id, t.Name, t.Section)).ToList();
+
+        var aOrder = aTests.Keys.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i);
+        pairs = pairs.OrderBy(p => aOrder[p.A]).ToList();
+        var renameMap = pairs.Where(p => p.A != p.B).ToDictionary(p => p.A, p => p.B, StringComparer.Ordinal);
+        var moved = MovedIds(bTests.Keys.ToList(), pairs.Select(p => p.B).ToList());
         var aGraph = SuiteDependencyGraph.Build(a.Tests);
         var bGraph = SuiteDependencyGraph.Build(b.Tests);
         var aPos = aTests.Keys.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i + 1);
         var bPos = bTests.Keys.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i + 1);
 
         var changed = new List<TestChange>();
-        foreach (var id in common)
+        foreach (var (aId, bId) in pairs)
         {
             var changes = new List<FieldChange>();
-            CompareTest(aTests[id], bTests[id], "", changes, ref formatting);
-            if (moved.Contains(id)) changes.Add(new FieldChange("position", Num(aPos[id]), Num(bPos[id])));
-            var da = ListText(aGraph.DependsOn(id));
-            var db = ListText(bGraph.DependsOn(id));
+            if (aId != bId) changes.Add(new FieldChange("id", aId, bId));
+            CompareTest(aTests[aId], bTests[bId], "", changes, ref formatting);
+            if (aId == bId)
+                Plain("previousIds", PrevText(aTests[aId]), PrevText(bTests[bId]), changes);
+            if (moved.Contains(bId)) changes.Add(new FieldChange("position", Num(aPos[aId]), Num(bPos[bId])));
+            var da = ListText(aGraph.DependsOn(aId).Select(d => renameMap.TryGetValue(d, out var nd) ? nd : d));
+            var db = ListText(bGraph.DependsOn(bId));
             if (da != db) changes.Add(new FieldChange("dependsOn", da, db));
-            if (changes.Count > 0) changed.Add(new TestChange(id, bTests[id].Name, changes));
+            if (changes.Count > 0) changed.Add(new TestChange(bId, bTests[bId].Name, changes, aId != bId ? aId : null));
         }
 
         return new SuiteDiffResult(header, added, removed, changed, CompareOverrides(a, b, ref formatting), formatting);
     }
+
+    private static string? PrevText(SuiteTest t) => t.PreviousIds is { Count: > 0 } p ? ListText(p) : null;
 
     private static Dictionary<string, SuiteTest> Distinct(IEnumerable<SuiteTest> tests)
     {
@@ -174,6 +211,7 @@ public static class SuiteDiff
             Plain($"constants[{id}].value", Num(x.Value), Num(y.Value), into);
             Plain($"constants[{id}].unit", Blank(x.Unit), Blank(y.Unit), into);
             Plain($"constants[{id}].label", Blank(x.Label), Blank(y.Label), into);
+            Plain($"constants[{id}].symbol", Blank(x.Symbol), Blank(y.Symbol), into);
         }
     }
 
@@ -216,6 +254,7 @@ public static class SuiteDiff
         Plain(prefix + "resultUnit", Blank(a.ResultUnit), Blank(b.ResultUnit), into);
         Plain(prefix + "decimals", Num(a.Decimals), Num(b.Decimals), into);
         Formula(prefix + "formula", a.Formula, b.Formula, into, ref formatting);
+        Formula(prefix + "when", a.When, b.When, into, ref formatting);
         Formula(prefix + "limits.min", a.Limits?.Min, b.Limits?.Min, into, ref formatting);
         Formula(prefix + "limits.max", a.Limits?.Max, b.Limits?.Max, into, ref formatting);
         Formula(prefix + "limits.pass", a.Limits?.Pass, b.Limits?.Pass, into, ref formatting);
@@ -254,6 +293,9 @@ public static class SuiteDiff
             Plain($"{prefix}inputs[{id}].label", x.Label, y.Label, into);
             Plain($"{prefix}inputs[{id}].unit", Blank(x.Unit), Blank(y.Unit), into);
             Plain($"{prefix}inputs[{id}].nominal", x.Nominal is { } nx ? Num(nx) : null, y.Nominal is { } ny ? Num(ny) : null, into);
+            Plain($"{prefix}inputs[{id}].readings", x.ReadingRule, y.ReadingRule, into);
+            Plain($"{prefix}inputs[{id}].symbol", Blank(x.Symbol), Blank(y.Symbol), into);
+            Plain($"{prefix}inputs[{id}].dicom", x.Dicom?.ToJsonString(), y.Dicom?.ToJsonString(), into);
         }
 
         var oa = a.Inputs.Select(i => i.Id).Distinct(StringComparer.Ordinal).Where(bi.ContainsKey).ToList();
@@ -302,7 +344,7 @@ public static class SuiteDiff
             {
                 fa.TryGetValue(k, out var va);
                 fb.TryGetValue(k, out var vb);
-                if (k.StartsWith("limits.", StringComparison.Ordinal) || k == "formula") Formula(p + "set." + k, va, vb, into, ref formatting);
+                if (k.StartsWith("limits.", StringComparison.Ordinal) || k is "formula" or "when") Formula(p + "set." + k, va, vb, into, ref formatting);
                 else Plain(p + "set." + k, va, vb, into);
             }
 

@@ -78,6 +78,7 @@ use the **canonical term**.
 | Section | The heading a test is grouped under in a test protocol. | | `TestDefinition.Section` |
 | Input | A slot for one reading defined by a test. | | `TestInput` |
 | Reading | A measured value (or checklist answer) entered for an input. *Avoid:* measurement, value (alone). | | `TestInputViewModel.Value`; `TestResults.InputData` |
+| Reading index | The 1-based position of one reading of a multi-reading input; stored in the flat key `<id>#n`. | | `ReadingKeys` |
 | Target | The nominal or set value a reading is compared with; can be changed per test session. | Target | `TestInput.Nominal`; stored as `<id>:target` |
 | Limits | The minimum and/or maximum a test result must fall within. | Limits | `TestLimits`; `LimitMin`, `LimitMax` |
 | Test method | How a test's readings become a result: value, percentError, deviation, cov, linearity, checklist. | | `TestMethods`, `TestEvaluator` |
@@ -86,7 +87,8 @@ use the **canonical term**.
 | Test type | Why a test session was run: Annual survey, Acceptance test, Post-repair, Quarterly QC, Other. | Test type | `TestSession.TestType` |
 | Draft / Complete | The state of a test session. Only Complete test sessions count in statistics, due dates and the client view. *Avoid:* finished, submitted. | Save Draft, Complete | `TestSession.Status` |
 | Test result | The stored outcome of one test in one test session, keeping the name, unit and limits used. | Result | `TestResult`; table `TestResults` |
-| Result status | Pass, Fail, Incomplete or Not performed for one test result. | Status | `TestStatus`; `TestResults.Status` |
+| Result status | Pass, Fail, Incomplete, Not performed or Recorded for one test result. | Status | `TestStatus`; `TestResults.Status` |
+| Recorded | The result status of an informational test: it has a value and no pass/fail judgement. Left out of pass rates; counts as Pass in the overall result. | Recorded | `TestStatus.Recorded` |
 | Not performed | A test deliberately skipped in a test session. | Not performed | `TestStatus.NotPerformed` |
 | Overall result | Session-level outcome: Fail if any test failed, Pass if every performed test passed, otherwise Incomplete. | Overall result | `TestSession.OverallResult`; `TestStatus.Overall` |
 | Unit status | The overall result of a unit's latest Complete test session. | Status (unit details) | `Units.CurrentStatus` |
@@ -113,8 +115,12 @@ use the **canonical term**.
 | Suite definition | The JSON document of a suite version: header, ordered tests, suite constants, override layers. | | `SuiteDefinition`; `TestSuiteVersions.Definition` |
 | Draft / Published / Retired | The state of a suite version or of a release (not of a test session; see Overloaded words). A suite has at most one draft suite version. | | `SuiteStates`; `State` columns |
 | Suite test | One check inside a suite definition: stable `id`, kind (numeric or checklist), inputs, formula, limits. The "test" of a test suite. | | `SuiteTest`, `SuiteInput`, `SuiteLimits`, `SuiteSample` |
+| Informational test | A suite test with inputs and a formula, no limits. Its result is Recorded. | | `SuiteTest.Informational`; JSON kind `informational` |
+| Condition | A boolean formula over unit attributes and suite constants that decides whether a suite test applies to a unit; false leaves the test out of the resolved suite. *Avoid:* rule, filter. | | `SuiteTest.When`; JSON `when` |
+| Previous id | A former id of a renamed suite test, keeping its stored results linked. The id set is built only by `ResolvedSuite.IdsOf`. | | `SuiteTest.PreviousIds`; JSON `previousIds` |
 | Formula | The text that works out a suite test's result or one of its limits (Typst math subset). Replaces the test method for suite tests. *Avoid:* expression, equation. | | `SuiteTest.Formula`, `SuiteLimits.Min/Max/Pass`; mapped from methods by `LegacyProtocolMapper` |
 | Formula variable | A name in braces in a formula, e.g. `{kv80}`, `{kv80.target}`, `{const.name}`, `{test.hvl.result}`. *Avoid:* reference (already overloaded). | | `VariableExpr`, `VariableKind`; values come from `FormulaScope` |
+| Unit attribute | A value of the unit under test available to formulas as `{unit.<key>}`: make, model, serial and each reference model field of the modality group. *Avoid:* unit property, unit field. | | `UnitAttributeReader`; snapshot `TestSessions.UnitAttributes` |
 | Suite constant | A suite-level named number, `{const.name}`. Not a shielding constant or dose rate constant. | | `SuiteConstant`; `SuiteDefinition.Constants` |
 | Cross-test result | A formula's use of another test's stored result (rounded to decimals + 2) in the same session, `{test.<id>.result}`. Derived from formulas, never stored. | | `VariableKind.Test`, `TestOutcome`, `SuiteDependencyGraph` |
 | Formula engine | The one formula engine: the pure code that reads, checks, evaluates and typesets formulas: lexer, parser, validator, evaluator, dependency graph, `SuiteTestEvaluator`, typesetter, editor model and guide. Not the legacy `TestEvaluator`. | | `Models/Testing/Suites/Formulas/` (namespace `Olympus_2.Models.Testing.Suites.Formulas`): `FormulaLexer`, `FormulaParser`, `FormulaValidator`, `FormulaEvaluator`, `FormulaFunctions`, `FormulaScope`, `FormulaTypesetter`, `FormulaEditorModel`, `FormulaGuide` |
@@ -415,6 +421,7 @@ Words that mean several things. Always qualify them.
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
 | group | sidebar group (PHYSICIST / CLIENT APPLICATIONS headings) · page group (Physics Testing, Radiation Safety, Physics Tools) · modality group |
 | reference | formula reference (a `{path}` variable in a formula) · reference model (baseline specification of a make and model) · reference field · regulatory reference (a cited rule, `DataSource`); never bare "reference" |
+| reading | reading (one measured value or checklist answer) · reading index (the position in a multi-reading input, `<id>#n`) |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
 | version | suite version · release (no version number) · test session version (amendment) · protocol version (legacy `TestProtocol.Version`) · `schemaVersion` (suite definition format) |
 | draft | Draft test session · draft suite version · draft release; always qualify |

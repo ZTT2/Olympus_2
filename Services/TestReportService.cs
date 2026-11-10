@@ -75,7 +75,7 @@ public static class TestReportService
             Name = t.Name,
             Section = t.Section,
             Reference = t.Reference,
-            Method = t.IsChecklist ? TestMethods.Checklist : "formula",
+            Method = t.IsChecklist ? TestMethods.Checklist : t.IsInformational ? "informational" : "formula",
             FormulaUsesTargets = t.Formula?.Contains(".target}", StringComparison.Ordinal) == true,
             ResultUnit = t.ResultUnit,
             Decimals = t.Decimals,
@@ -257,7 +257,8 @@ public static class TestReportService
                 ("Date", s.TestDate.ToString("D", C)), ("Type", s.TestType), ("Physicist", s.Physicist), ("Status", s.Status),
                 ("Protocol", $"{s.ProtocolName} (v{s.ProtocolVersion})"),
                 ("Results", $"{results.Count(r => r.Status == TestStatus.Pass)} pass · {results.Count(r => r.Status == TestStatus.Fail)} fail · " +
-                            $"{results.Count(r => r.Status is TestStatus.Incomplete or TestStatus.NotPerformed)} not done")
+                            $"{results.Count(r => r.Status is TestStatus.Incomplete or TestStatus.NotPerformed)} not done" +
+                            (results.Any(r => r.Status == TestStatus.Recorded) ? $" · {results.Count(r => r.Status == TestStatus.Recorded)} recorded" : ""))
             }));
         });
     }
@@ -320,8 +321,8 @@ public static class TestReportService
                 Cell(t, shade).Text(r.TestName).SemiBold();
                 Cell(t, shade).Text(r.Section ?? "—");
                 Cell(t, shade).Text(r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim());
-                Cell(t, shade).Text(r.LimitDisplay);
-                Cell(t, shade).Text(r.Status).SemiBold().FontColor(StatusColor(r.Status));
+                Cell(t, shade).Text(LimitText(r));
+                Cell(t, shade).Text(StatusText(r)).SemiBold().FontColor(StatusColor(r.Status));
             }
         }));
     }
@@ -341,7 +342,7 @@ public static class TestReportService
                     test.Item().Text(t =>
                     {
                         t.Span(r.TestName).SemiBold();
-                        t.Span($"   {r.Status}").FontColor(StatusColor(r.Status)).SemiBold();
+                        t.Span($"   {StatusText(r)}").FontColor(StatusColor(r.Status)).SemiBold();
                     });
                     if (definition?.Criteria is { Length: > 0 } criteria)
                         test.Item().Text(criteria).FontSize(8).FontColor(Muted);
@@ -377,6 +378,44 @@ public static class TestReportService
         }));
     }
 
+    /// <summary>The status column of a result: its status, so a Recorded result prints "Recorded" (it has no pass/fail judgement).</summary>
+    internal static string StatusText(TestResult r) => r.Status;
+
+    /// <summary>The limits column of a result: nothing ("—") for a Recorded result, otherwise its limits.</summary>
+    internal static string LimitText(TestResult r) => r.Status == TestStatus.Recorded ? "—" : r.LimitDisplay;
+
+    /// <summary>
+    /// The readings of a multi-reading input as one line: the readings as entered, comma-separated, then their mean in
+    /// brackets (to the test's decimals), for example "12.1, 12.3, 12.2 (mean 12.2)". A reading not yet entered prints "—"
+    /// and is left out of the mean. Null when the stored values hold no multi-reading key for this input.
+    /// </summary>
+    internal static string? MultiReadingText(TestResult r, string inputId)
+    {
+        var slots = new SortedDictionary<int, string?>();
+        foreach (var (key, value) in r.Inputs)
+            if (key.Contains('#') && Olympus_2.Models.Testing.Suites.ReadingKeys.TryParse(key, out var id, out var index)
+                && string.Equals(id, inputId, StringComparison.OrdinalIgnoreCase))
+                slots[index] = value;
+        if (slots.Count == 0) return null;
+
+        var parts = new List<string>();
+        var numbers = new List<double>();
+        for (var i = 1; i <= slots.Keys.Max(); i++)
+        {
+            slots.TryGetValue(i, out var text);
+            var parsed = Olympus_2.Models.Testing.Suites.ReadingKeys.ParseNumber(text);
+            // A stored reading is written with a point; it is printed in the culture used for the mean.
+            parts.Add(parsed is not null ? InCulture(text!) : string.IsNullOrWhiteSpace(text) ? "—" : text.Trim());
+            if (parsed is { } number) numbers.Add(number);
+        }
+
+        var line = string.Join(", ", parts);
+        return numbers.Count == 0 ? line : $"{line} (mean {TestFormat.Number(numbers.Average(), r.Decimals)})";
+    }
+
+    /// <summary>A stored reading (written with a point) with the decimal separator of the report's culture, keeping its digits as typed.</summary>
+    private static string InCulture(string storedNumber) => storedNumber.Trim().Replace(".", C.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal);
+
     internal static List<(string Label, string Target, string Value)> ReadingRows(TestResult r, TestDefinition? definition)
     {
         var rows = new List<(string, string, string)>();
@@ -384,7 +423,10 @@ public static class TestReportService
         {
             foreach (var input in definition.Inputs)
             {
-                var value = r.Inputs.TryGetValue(input.Id, out var v) && !string.IsNullOrWhiteSpace(v) ? v : "—";
+                var multi = definition.IsChecklist ? null : MultiReadingText(r, input.Id);
+                var value = multi ?? (r.Inputs.TryGetValue(input.Id, out var v) && !string.IsNullOrWhiteSpace(v)
+                    ? Olympus_2.Models.Testing.Suites.ReadingKeys.ParseNumber(v) is not null ? InCulture(v) : v
+                    : "—");
                 var target = definition.HasTargets ? TestEvaluator.Target(input, r.Inputs)?.ToString(C) ?? "—" : "";
                 var unit = string.IsNullOrWhiteSpace(input.Unit) ? "" : " " + input.Unit;
                 rows.Add((input.Label, target.Length > 0 && target != "—" ? target + unit : target,

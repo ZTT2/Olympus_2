@@ -48,11 +48,13 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         var basedOn = _suites.GetVersion(draft.BasedOnVersionId) is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
         var history = _suites.GetVersions(draft.SuiteId).Where(v => v.State != SuiteStates.Draft)
             .Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
-        var problems = SuiteValidator.Validate(definition, basedOn, history);
+        var previous = _suites.GetLatestPublished(draft.SuiteId);
+        var previousDefinition = previous is null ? null : SuiteDefinition.FromJson(previous.Definition);
+        var modality = _suites.GetSuites().FirstOrDefault(s => s.Id == draft.SuiteId)?.Modality;
+        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previousDefinition);
         Errors = problems.Where(p => p.IsError).Select(p => $"{p.Code} {p.Scope}: {p.Message}").ToList();
         Warnings = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => new PublishWarningRow(p)).ToList();
         foreach (var w in Warnings) w.PropertyChanged += (_, _) => Refresh();
-        var previous = _suites.GetLatestPublished(draft.SuiteId);
         Diff = new SuiteDiffViewModel(
             previous is null ? "Nothing" : $"Version {previous.VersionNumber}",
             previous is null ? new SuiteDefinition() : SuiteDefinition.FromJson(previous.Definition),

@@ -10,8 +10,8 @@
     "schemaVersion": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 1,
-      "description": "The file format version. This build reads version 1 and older; a newer version is refused."
+      "maximum": 2,
+      "description": "The file format version. This build reads versions 1 and 2 and writes 2; a newer version is refused. Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change."
     },
     "exportedAt": { "type": "string", "description": "Informational, ignored on import. ISO-8601 UTC." },
     "exportedBy": { "type": "string", "description": "Informational, ignored on import." },
@@ -66,7 +66,8 @@
         "id": { "$ref": "#/$defs/name" },
         "value": { "type": "number", "description": "Finite." },
         "unit": { "type": "string" },
-        "label": { "type": "string" }
+        "label": { "type": "string" },
+        "symbol": { "type": "string", "description": "Typst math shown for this constant in the typeset formula. Absent means the id." }
       }
     },
     "test": {
@@ -77,7 +78,9 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-z][A-Za-z0-9]*$", "description": "Unique within the definition. Reserved words are allowed for tests." },
         "name": { "type": "string", "minLength": 1, "maxLength": 200 },
         "section": { "type": "string", "default": "General" },
-        "kind": { "enum": [ "numeric", "checklist" ], "default": "numeric" },
+        "kind": { "enum": [ "numeric", "informational", "checklist" ], "default": "numeric", "description": "An informational test has inputs and a formula but no limits; its result is Recorded." },
+        "when": { "type": "string", "minLength": 1, "description": "A boolean formula over {unit.…} and {const.…} only. False leaves the test out of that unit's resolved suite. Absent means always included." },
+        "previousIds": { "type": "array", "items": { "$ref": "#/$defs/previousId" }, "default": [], "description": "Ids this test had in earlier suite versions, so its history stays linked." },
         "reference": { "type": "string" },
         "criteria": { "type": "string" },
         "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/input" }, "description": "For a checklist test, the items." },
@@ -104,7 +107,10 @@
         "id": { "$ref": "#/$defs/name" },
         "label": { "type": "string", "minLength": 1 },
         "unit": { "type": "string", "description": "A display label." },
-        "nominal": { "type": "number", "description": "Finite. Absent means no target." }
+        "nominal": { "type": "number", "description": "Finite. Absent means no target." },
+        "readings": { "type": "string", "pattern": "^([1-9]|1[0-9]|20|n)$", "default": "1", "description": "How many readings the input takes: \"1\" to \"20\", or \"n\" for as many as are entered." },
+        "symbol": { "type": "string", "description": "Typst math shown for this input in the typeset formula. Absent means the id." },
+        "dicom": { "type": [ "object", "null" ], "description": "Reserved for DICOM input mappings; stored and exported unchanged, not used." }
       }
     },
     "limits": {
@@ -178,6 +184,13 @@
         { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "add", "replace" ] } } }, "then": { "required": [ "test" ] } },
         { "if": { "required": [ "op" ], "properties": { "op": { "const": "patch" } } }, "then": { "required": [ "set" ] } }
       ]
+    },
+    "previousId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[a-z][A-Za-z0-9]*$",
+      "description": "An earlier id of a test; follows the id rule."
     },
     "name": {
       "type": "string",

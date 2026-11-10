@@ -138,6 +138,7 @@ public static class SuiteJson
                 var n = new JsonObject { ["id"] = c.Id, ["value"] = c.Value };
                 Put(n, "unit", c.Unit);
                 Put(n, "label", c.Label);
+                Put(n, "symbol", c.Symbol);
                 return (JsonNode?)n;
             }).ToArray());
         o["tests"] = new JsonArray(d.Tests.Select(t => (JsonNode?)TestNode(t)).ToArray());
@@ -151,6 +152,8 @@ public static class SuiteJson
         var o = new JsonObject { ["id"] = t.Id, ["name"] = t.Name };
         Put(o, "section", t.Section);
         Put(o, "kind", t.Kind);
+        Put(o, "when", t.When);
+        PutList(o, "previousIds", t.PreviousIds);
         Put(o, "reference", t.Reference);
         Put(o, "criteria", t.Criteria);
         o["inputs"] = new JsonArray(t.Inputs.Select(i =>
@@ -158,6 +161,9 @@ public static class SuiteJson
             var n = new JsonObject { ["id"] = i.Id, ["label"] = i.Label };
             Put(n, "unit", i.Unit);
             if (i.Nominal is { } nominal) n["nominal"] = nominal;
+            if (!string.IsNullOrWhiteSpace(i.Readings) && i.Readings.Trim() != "1") n["readings"] = i.Readings.Trim();
+            Put(n, "symbol", i.Symbol);
+            if (i.Dicom is { } dicom) n["dicom"] = dicom.DeepClone();
             return (JsonNode?)n;
         }).ToArray());
         Put(o, "formula", t.Formula);
@@ -491,14 +497,14 @@ public static class SuiteJson
                 {
                     var p = $"{path}.constants[{i}]";
                     if (constants[i] is not JsonObject c) { Error(p, "Must be an object."); continue; }
-                    Known(c, p, "id", "value", "unit", "label");
+                    Known(c, p, "id", "value", "unit", "label", "symbol");
                     var id = Str(c, p, "id", true);
                     CheckName(p + ".id", id, "constant id", constantIds);
                     var value = Num(c, p, "value", true);
                     def.Constants.Add(new SuiteConstant
                     {
                         Id = id ?? string.Empty, Value = value ?? 0,
-                        Unit = Str(c, p, "unit", false), Label = Str(c, p, "label", false)
+                        Unit = Str(c, p, "unit", false), Label = Str(c, p, "label", false), Symbol = Str(c, p, "symbol", false)
                     });
                 }
 
@@ -528,7 +534,7 @@ public static class SuiteJson
         private SuiteTest Test(JsonObject t, string path, HashSet<string>? testIds)
         {
             Known(t, path, "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit",
-                "decimals", "limits", "walkthrough", "sample");
+                "decimals", "limits", "walkthrough", "sample", "when", "previousIds");
             var test = new SuiteTest();
             var id = Str(t, path, "id", true);
             if (id is not null)
@@ -542,11 +548,13 @@ public static class SuiteJson
             test.Name = Str(t, path, "name", true, 200) ?? string.Empty;
             test.Section = Str(t, path, "section", false) ?? "General";
             var kind = Str(t, path, "kind", false) ?? SuiteTest.Numeric;
-            if (kind != SuiteTest.Numeric && kind != SuiteTest.Checklist)
-                Error(path + ".kind", "Must be \"numeric\" or \"checklist\".");
+            if (kind != SuiteTest.Numeric && kind != SuiteTest.Checklist && kind != SuiteTest.Informational)
+                Error(path + ".kind", "Must be \"numeric\", \"informational\" or \"checklist\".");
             test.Kind = kind;
             test.Reference = Str(t, path, "reference", false);
             test.Criteria = Str(t, path, "criteria", false);
+            test.When = Str(t, path, "when", false);
+            test.PreviousIds = PreviousIdList(t, path);
 
             var inputIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (Arr(t, path, "inputs", true) is { } inputs)
@@ -556,19 +564,21 @@ public static class SuiteJson
                 {
                     var p = $"{path}.inputs[{i}]";
                     if (inputs[i] is not JsonObject n) { Error(p, "Must be an object."); continue; }
-                    Known(n, p, "id", "label", "unit", "nominal");
+                    Known(n, p, "id", "label", "unit", "nominal", "readings", "symbol", "dicom");
                     var inputId = Str(n, p, "id", true);
                     CheckName(p + ".id", inputId, "input id", inputIds);
                     test.Inputs.Add(new SuiteInput
                     {
                         Id = inputId ?? string.Empty, Label = Str(n, p, "label", true) ?? string.Empty,
-                        Unit = Str(n, p, "unit", false), Nominal = Num(n, p, "nominal", false)
+                        Unit = Str(n, p, "unit", false), Nominal = Num(n, p, "nominal", false),
+                        Readings = ReadingsRule(n, p), Symbol = Str(n, p, "symbol", false),
+                        Dicom = Obj(n, p, "dicom", false)?.DeepClone() as JsonObject
                     });
                 }
             }
 
             var checklist = kind == SuiteTest.Checklist;
-            test.Formula = Str(t, path, "formula", !checklist && kind == SuiteTest.Numeric);
+            test.Formula = Str(t, path, "formula", !checklist);
             if (checklist && t.ContainsKey("formula")) Error(path + ".formula", "A checklist test has no formula.");
             test.ResultUnit = Str(t, path, "resultUnit", false);
 
@@ -590,6 +600,40 @@ public static class SuiteJson
             if (Obj(t, path, "walkthrough", false) is { } w) test.Walkthrough = Walkthrough(w, path + ".walkthrough");
             if (Obj(t, path, "sample", false) is { } s) test.Sample = Sample(s, path + ".sample");
             return test;
+        }
+
+        private static readonly Regex ReadingsPattern = new("^([1-9]|1[0-9]|20|n)$", RegexOptions.Compiled);
+
+        /// <summary>The <c>readings</c> rule of an input: "1" to "20" or "n"; "1" is the default and is kept as absent.</summary>
+        private string? ReadingsRule(JsonObject n, string path)
+        {
+            var rule = Str(n, path, "readings", false);
+            if (rule is null) return null;
+            if (!ReadingsPattern.IsMatch(rule))
+            {
+                Error(path + ".readings", "Must be \"1\" to \"20\" or \"n\".");
+                return null;
+            }
+
+            return rule == "1" ? null : rule;
+        }
+
+        /// <summary>The <c>previousIds</c> of a test; each must follow the id rule. Null when there are none.</summary>
+        private List<string>? PreviousIdList(JsonObject t, string path)
+        {
+            if (Arr(t, path, "previousIds", false) is not { } arr) return null;
+            var result = new List<string>();
+            for (var i = 0; i < arr.Count; i++)
+            {
+                var p = $"{path}.previousIds[{i.ToString(CultureInfo.InvariantCulture)}]";
+                if (arr[i] is not JsonValue v || v.GetValueKind() != JsonValueKind.String) { Error(p, "Must be a string."); continue; }
+                var id = v.GetValue<string>().Trim();
+                if (id.Length > MaxId || !IdPattern.IsMatch(id))
+                    Error(p, $"The previous id '{id}' must match ^[a-z][A-Za-z0-9]*$ and be at most {MaxId.ToString(CultureInfo.InvariantCulture)} characters.");
+                else if (!result.Contains(id, StringComparer.Ordinal)) result.Add(id);
+            }
+
+            return result.Count == 0 ? null : result;
         }
 
         private TestWalkthrough Walkthrough(JsonObject w, string path)
