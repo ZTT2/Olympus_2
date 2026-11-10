@@ -77,10 +77,15 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
             if (resolved.Count == 0) return null;
             return id => resolved.SelectMany(s => s.IdsOf(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
-        catch (Exception e)
+        catch (System.Text.Json.JsonException e)
+        {
+            LogService.Warn("Could not read the suites for the history joins.", e);
+            return null;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
         {
             // Suites not set up yet (or unreadable): the averages still work, just without joining renamed tests.
-            Console.WriteLine($"[Olympus] Could not read the suites for the history joins: {e.Message}");
+            LogService.Warn("Could not read the suites for the history joins.", e);
             return null;
         }
     }

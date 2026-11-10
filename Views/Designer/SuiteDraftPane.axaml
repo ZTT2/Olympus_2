@@ -6,7 +6,29 @@
              x:DataType="vm:SuiteDraftViewModel"
              x:Class="Olympus_2.Views.SuiteDraftPane">
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
-        <Grid Grid.Row="0" ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Grid.Column="2" Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="FieldLabel" Text="Suite constants" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Content="Add Constant" Command="{Binding AddConstantCommand}" />
+                        <Button Content="Remove Constant" Command="{Binding RemoveConstantCommand}" />
+                    </StackPanel>
+                </Grid>
+                <ListBox ItemsSource="{Binding Constants}" SelectedItem="{Binding SelectedConstant}" MaxHeight="96">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConstantRowViewModel">
+                            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
+                                <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="Value" />
+                                <TextBox Grid.Column="2" Text="{Binding Unit}" PlaceholderText="Unit" />
+                                <TextBox Grid.Column="3" Text="{Binding Label}" PlaceholderText="Label" />
+                                <TextBox Grid.Column="4" Text="{Binding Symbol}" PlaceholderText="Symbol" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
             <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock Classes="FieldLabel" Text="Equipment (one per line)" />
                 <TextBox Text="{Binding EquipmentText}" AcceptsReturn="True" MinHeight="64" MaxHeight="96" />
@@ -15,7 +37,7 @@
                 <TextBlock Classes="FieldLabel" Text="General notes (one per line)" />
                 <TextBox Text="{Binding GeneralNotesText}" AcceptsReturn="True" MinHeight="64" MaxHeight="96" />
             </StackPanel>
-            <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="4">
+            <StackPanel Grid.Column="3" VerticalAlignment="Bottom" Spacing="4">
                 <TextBlock Classes="ErrorText" Text="{Binding SaveError}" IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <Button Content="Save Draft" Command="{Binding SaveCommand}" />
             </StackPanel>
@@ -30,6 +52,15 @@
                         <Button Content="Move Up" Command="{Binding MoveTestUpCommand}" />
                         <Button Content="Move Down" Command="{Binding MoveTestDownCommand}" />
                     </StackPanel>
+                    <Border Grid.Row="1" Classes="Panel Padded" IsVisible="{Binding IsConfirmingRemove}" VerticalAlignment="Top" ZIndex="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Content="Remove Anyway" Command="{Binding ConfirmRemoveCommand}" />
+                                <Button Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <ListBox Grid.Row="1" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="suites:SuiteTest">

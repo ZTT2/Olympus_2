@@ -545,6 +545,9 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * Stamp columns on `TestSessions` (`SuiteVersionID`, `ReleaseID`, `OverrideMake`, `OverrideModel`, `AssignmentSource`, `ReportTemplate`) are added only by the suite seed upgrade, after its before-upgrade backup. `TestManager` reads and writes them only when they exist, so a database without suites works as before.
 * `TestSessionFactory` (`Models/Testing/TestSessionFactory.cs`) makes sessions: `NewFromSuite` (a new test on a resolved suite), `StartFromLast` (from the unit's last completed session, carrying its readings across where the tests still match and noting what changed), `CreateRetest` (the failed tests and their dependants). `Stamp` writes the `SuiteAssignment` onto the session.
 * `ReleaseManager` (`Models/Testing/Suites/ReleaseManager.cs`) answers the assignment: `ResolveFor(userId, unit)` for a new session (the user's release pin, else the practice default release), `AssignmentFor(session)` for a stamped session.
+* Unit attributes: `TestSession.UnitAttributes` holds the snapshot of the `{unit.<key>}` values the suite was resolved with (`UnitAttributeReader`); reopening, amending and retesting resolve with that snapshot.
+* Flat reading keys: a multi-reading input stores `<id>#n` per reading in `TestResult.Inputs` (a single reading keeps `<id>`). `Method` stores `informational` for an informational test, whose status is `Recorded`.
+* `TestManager.GetResults(unitIds, testIds)`, `GetPreviousResult(unitId, excludeSessionId, onOrBefore, testIds)` and `CountStoredResults(testIds)` take the id set from `ResolvedSuite.IdsOf`, so a renamed test keeps its stored results through its previous ids.
 
 `TestManager` (static):
 
@@ -555,7 +558,9 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 | `GetSession(id)` | One session with its results. |
 | `SaveSession(session)` | Insert or update; replaces the results; recomputes `OverallResult`; updates the unit's `LastTested` / `CurrentStatus` from its latest **completed** session. One transaction. |
 | `DeleteSession(id)` | Deletes and updates the unit's status. |
-| `GetResults(unitIds)` | Every result of completed sessions for the units, oldest first. |
+| `GetResults(unitIds, testIds)` | Every result of completed sessions for the units, optionally only for the given test ids, oldest first. |
+| `GetPreviousResult(unitId, excludeSessionId, onOrBefore, testIds)` | A unit's newest stored result for the test ids before a date, excluding one session. |
+| `CountStoredResults(testIds)` | Results and units stored for the test ids. |
 | `UnitsOfModel(referenceModelId)` | Units linked to a model. |
 
 ### 8.6 `TestStatistics.cs` — averages
@@ -578,6 +583,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * `ActiveTab` (bound to the unit tab index) builds the Performance tab (`EnsurePerformance`) or the Reference Comparisons tab (`EnsureComparison`) only when shown.
 * Test Results tab: `Sessions` / `SessionSource`, `NewTest`, `OpenTest`, `ViewReport`, `ExportReport`, `DeleteSession`. Clients see only completed sessions and can't add, edit or delete.
 * Performance tab: `PerformanceTiles`, `PerformanceTests`, `ChartTests` / `SelectedChartTest` → `HistorySeries` (results over time with limit lines), `PassRateSeries`.
+* Performance tab: a "No longer in suite" group lists tests with stored results that the unit's resolved suite no longer contains.
 * Reference Comparisons tab: `ComparisonSummary`, `ComparisonTiles`, `ComparisonRows` (`ComparisonRow(Unit, Fleet)` with `DifferenceText`, `ZScore`, `IsUnusual` at |z| ≥ 2), `DeviationSeries` (z-score bars), `SelectedComparison` → `TrendSeries` (this unit vs model average by year). The fleet is every unit linked to the same reference model at any site, this unit included.
 * `Changed` event: raised after a save or delete so the Equipment Manager refreshes the unit's last-tested date and status.
 
@@ -591,6 +597,9 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * Summary counts: `PassCount`, `FailCount`, `IncompleteCount`, `NotPerformedCount`, `OverallResult`, `ProgressText`.
 * Navigation: `SelectedTabIndex` and the `ScrollRequested(tab, index)` event, handled in `TestSessionEditorView.axaml.cs` by scrolling the right list to the entry once the tab has been laid out.
 * Commands: `SaveDraft`, `Complete`, `ExportPdf`, `Cancel`. `BuildSession(status)` creates the `TestSession` (results for tests no longer in the protocol are kept unchanged).
+* Multi-reading inputs: `TestInputViewModel.Readings` holds one `ReadingViewModel` per slot. Boxes wrap; an "n" input keeps one empty box after the last filled one, up to 50. Enter moves through `NextReading`.
+* Fill From Previous and Start from last copy readings by (test id, input id, index), matched through `ResolvedSuite.IdsOf`.
+* Summary: `RecordedCount`. The Recorded badge is `StatusBadge.Neutral`. Suite notices show in `SuiteNotices`.
 
 **`SiteSummaryViewModel`**: `ModalityOptions` (modalities present at the site), `SelectedModality`, `ShowLatest` (latest result instead of average), `Tiles`, `TableSource` (one column per unit, built in code), `ChartTests` / `SelectedChartTest` → `TestSeries` (unit averages with limits), `PassRateSeries`.
 

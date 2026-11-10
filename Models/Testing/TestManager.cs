@@ -466,6 +466,23 @@ public static class TestManager
             parameters.ToArray());
     }
 
+    /// <summary>
+    /// How many stored results (from completed test sessions) carry any id of the id set, and on how many units. Used by the
+    /// test designer to say what a rename keeps linked or a removal leaves under "No longer in suite". An empty set gives (0, 0).
+    /// </summary>
+    public static (int Results, int Units) CountStoredResults(IReadOnlyCollection<string> testIds)
+    {
+        if (testIds.Count == 0) return (0, 0);
+        var parameters = new List<(string, object?)>();
+        var ids = IdParameters(testIds, parameters);
+        var row = Db.Query($"""
+                            SELECT COUNT(*), COUNT(DISTINCT s.UnitID)
+                            FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
+                            WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids})
+                            """, r => (r.Int(0) ?? 0, r.Int(1) ?? 0), parameters.ToArray()).FirstOrDefault();
+        return row;
+    }
+
     /// <summary>Binds each id of an id set (<c>ResolvedSuite.IdsOf</c>) as a SQL parameter and returns the comma-separated parameter names.</summary>
     private static string IdParameters(IReadOnlyCollection<string> ids, List<(string, object?)> parameters)
     {
