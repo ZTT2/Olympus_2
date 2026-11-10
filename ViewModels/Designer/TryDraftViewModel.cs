@@ -62,7 +62,7 @@ public sealed partial class TryDraftViewModel : ViewModelBase
         _dialog = dialog;
         Draft = draft;
         Modality = Modalities.Normalize(modality) ?? modality ?? string.Empty;
-        problems ??= SuiteValidator.Validate(draft, null, null, Modality, null);
+        problems ??= SuiteValidator.Validate(draft, null, null, Modality, null, SuiteManager.StepImageExists);
         var errors = problems.Count(p => p.IsError);
         var warnings = problems.Count(p => p.Severity == ProblemSeverity.Warning);
         ProblemsNote = errors == 0 && warnings == 0 ? string.Empty

@@ -371,24 +371,18 @@ public sealed class SuiteManager
     /// <summary>
     /// The stored paths of every step image that a suite version (draft, published or retired) or a test library
     /// entry names, including the tests inside override ops and the steps of a patch op. Read from the database
-    /// only; a missing table counts as empty. Paths use forward slashes and are compared without regard to case.
+    /// only. Paths use forward slashes and are compared without regard to case. <b>It throws when anything cannot be
+    /// read</b> (a missing table, an unreadable definition or library entry): a picture that looks unused only because its
+    /// reference could not be read must never be deleted, so the caller (the sweep) then deletes nothing.
     /// </summary>
     public IReadOnlySet<string> ReferencedImages()
     {
         var images = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var stored in Read("SELECT Definition FROM TestSuiteVersions", r => r.GetString(0)))
+        foreach (var stored in Db.Query("SELECT Definition FROM TestSuiteVersions", r => r.GetString(0)))
             AddDefinitionImages(images, stored);
-        foreach (var stored in Read("SELECT Definition FROM TestLibrary", r => r.GetString(0)))
-        {
-            try
-            {
-                if (JsonSerializer.Deserialize<SuiteTest>(stored, ImageReadOptions) is { } test) AddTestImages(images, test);
-            }
-            catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException)
-            {
-                // an unreadable library entry names no pictures here
-            }
-        }
+        foreach (var stored in Db.Query("SELECT Definition FROM TestLibrary", r => r.GetString(0)))
+            AddTestImages(images, JsonSerializer.Deserialize<SuiteTest>(stored, ImageReadOptions)
+                                  ?? throw new InvalidOperationException("A test library entry is empty."));
         return images;
     }
 
@@ -396,15 +390,7 @@ public sealed class SuiteManager
 
     private static void AddDefinitionImages(HashSet<string> images, string stored)
     {
-        SuiteDefinition definition;
-        try
-        {
-            definition = SuiteDefinition.FromJson(stored);
-        }
-        catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException)
-        {
-            return;   // an unreadable version names no pictures here
-        }
+        var definition = SuiteDefinition.FromJson(stored);   // throws when unreadable: see ReferencedImages
         foreach (var test in definition.Tests) AddTestImages(images, test);
         foreach (var layer in definition.Overrides)
             foreach (var op in layer.Ops)

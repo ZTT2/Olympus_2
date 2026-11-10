@@ -99,7 +99,7 @@ public sealed partial class TestEditorViewModel : ObservableObject
         Problems.Clear();
         if (_context?.Definition is { } definition)
         {
-            var all = SuiteValidator.Validate(definition, null, null, _context.Modality);
+            var all = SuiteValidator.Validate(definition, null, null, _context.Modality, null, SuiteManager.StepImageExists);
             foreach (var p in all
                          .Where(p => p.TestId != null && string.Equals(p.TestId, Test.Id, StringComparison.OrdinalIgnoreCase))
                          .OrderBy(p => p.Severity == ProblemSeverity.Error ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2))
