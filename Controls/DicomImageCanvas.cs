@@ -106,7 +106,7 @@ public partial class DicomImageCanvas : Control
     {
         switch (e.PropertyName)
         {
-            case nameof(ViewerPaneViewModel.Frame) or nameof(ViewerPaneViewModel.Window) or nameof(ViewerPaneViewModel.Invert):
+            case nameof(ViewerPaneViewModel.Frame) or nameof(ViewerPaneViewModel.Window) or nameof(ViewerPaneViewModel.Invert) or nameof(ViewerPaneViewModel.Lut):
                 _bitmapStale = true;
                 InvalidateVisual();
                 break;
@@ -209,7 +209,7 @@ public partial class DicomImageCanvas : Control
     private void EnsureBitmap(ViewerPaneViewModel pane, ImageFrame frame)
     {
         if (!_bitmapStale && ReferenceEquals(_bitmapFrame, frame) && _bitmap is not null) return;
-        var bgra = ImageRenderer.ToBgra(frame, pane.Window, pane.Invert);
+        var bgra = ImageRenderer.ToBgra(frame, pane.Window, pane.Invert, pane.Lut);
         if (_bitmap is null || _bitmap.PixelSize.Width != frame.Width || _bitmap.PixelSize.Height != frame.Height)
         {
             _bitmap?.Dispose();

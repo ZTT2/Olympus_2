@@ -119,6 +119,28 @@
                                                     <LucideIcon Grid.Column="1" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Button>
+                                            <!-- Colour drop-down: the chosen colour look-up table (LUT) is shown on the button; the list shows every LUT -->
+                                            <Button Classes="Outline" Width="160" HorizontalContentAlignment="Stretch"
+                                                    ToolTip.Tip="Colour look-up table">
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                                        <Border Classes="DropdownSurface" Width="280">
+                                                            <ListBox ItemsSource="{Binding LutOptions}" SelectedItem="{Binding SelectedLut, Mode=TwoWay}"
+                                                                     MaxHeight="320">
+                                                                <ListBox.ItemTemplate>
+                                                                    <DataTemplate x:DataType="img:ColourLut">
+                                                                        <TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                    </DataTemplate>
+                                                                </ListBox.ItemTemplate>
+                                                            </ListBox>
+                                                        </Border>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                    <TextBlock VerticalAlignment="Center" Text="{Binding SelectedLut.Name}" TextTrimming="CharacterEllipsis" />
+                                                    <LucideIcon Grid.Column="1" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                                                 <TextBlock Classes="Hint" VerticalAlignment="Center" Text="W" ToolTip.Tip="Window width: the image intensity range shown as grey levels." />
                                                 <Button Classes="Outline IconButton" ToolTip.Tip="Narrower window (1 %)" Command="{Binding NudgeWindowCommand}" CommandParameter="W-">

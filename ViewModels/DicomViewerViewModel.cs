@@ -73,6 +73,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         var first = new ViewerPaneViewModel { IsActive = true };
         Panes.Add(first);
         Attach(first);
+        first.PropertyChanged += OnActivePaneLutChanged;
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
@@ -118,9 +119,15 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
 
     partial void OnActivePaneChanged(ViewerPaneViewModel? oldValue, ViewerPaneViewModel newValue)
     {
-        if (oldValue is not null) oldValue.IsActive = false;
+        if (oldValue is not null)
+        {
+            oldValue.IsActive = false;
+            oldValue.PropertyChanged -= OnActivePaneLutChanged;
+        }
         newValue.IsActive = true;
+        newValue.PropertyChanged += OnActivePaneLutChanged;
         OnActivePaneSwitched();
+        OnPropertyChanged(nameof(SelectedLut));
     }
 
     /// <summary>Imports files, folders, DICOMDIRs or ZIPs. A running import is cancelled first.</summary>
@@ -411,6 +418,28 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
 
     [RelayCommand]
     private void ToggleCine() => ActivePane.ToggleCine();
+
+    /// <summary>The colour LUTs the viewer offers, grey first.</summary>
+    public IReadOnlyList<ColourLut> LutOptions { get; } = ColourLuts.All;
+
+    /// <summary>The active pane's colour LUT. Setting it changes the active pane only.</summary>
+    public ColourLut SelectedLut
+    {
+        get => ActivePane.Lut;
+        set { if (value is not null) ActivePane.Lut = value; }
+    }
+
+    [RelayCommand]
+    private void SetLut(ColourLut? lut)
+    {
+        if (lut is not null) SelectedLut = lut;
+    }
+
+    /// <summary>The active pane's LUT changes: the ribbon and the context menu show the new one.</summary>
+    private void OnActivePaneLutChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewerPaneViewModel.Lut)) OnPropertyChanged(nameof(SelectedLut));
+    }
 
     private static TopLevel? TopLevelOrNull() =>
         Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } w } ? TopLevel.GetTopLevel(w) : null;
