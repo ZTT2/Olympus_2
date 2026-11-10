@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -33,6 +34,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public const int ImagesTab = 4;
 
     private readonly DialogManager _dialog;
+
+    /// <summary>What was entered when the dialog opened or was last saved; compared to know whether closing would lose anything.</summary>
+    private string? _savedState;
+
+    /// <summary>What to do once the dialog has closed, while the question about unsaved changes is showing.</summary>
+    private Action? _afterClose;
     private readonly TestSession? _existing;
 
     /// <summary>The stored session's id: the existing one, or the draft saved after an error.</summary>
@@ -97,6 +104,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         InitImages();
 
         // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
+        _savedState = CurrentState();
         if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
     }
 
@@ -189,6 +197,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         UpdateSummary();
         InitImages();
 
+        _savedState = CurrentState();
         if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
     }
 
@@ -731,11 +740,13 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Complete() => Save(TestSession.Complete);
 
-    private void Save(string status)
+    private bool Save(string status)
     {
-        if (!Persist(status)) return;
+        if (!Persist(status)) return false;
         CrashHandler.UnregisterDraftSaver(this);
+        IsClosed = true;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
+        return true;
     }
 
     /// <summary>Validates and stores the session without closing the dialog; false (with a message) when it can't be saved.</summary>
@@ -769,6 +780,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             if (session.RetestOfSessionId is { } original && session.IsComplete)
                 TestIssues.LinkRetest(original, session.Id!.Value);
             Result = session;
+            _savedState = CurrentState();
         }
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -814,10 +826,111 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void Cancel()
+    private void Cancel() => RequestClose();
+
+    /// <summary>True when something entered differs from what was last saved (or, if never saved, from what the dialog opened with) and can still be saved.</summary>
+    public bool HasUnsavedChanges => !IsReadOnly && !IsClosed && _savedState != CurrentState();
+
+    /// <summary>True once the dialog has been closed.</summary>
+    internal bool IsClosed { get; private set; }
+
+    /// <summary>True while the question about unsaved changes is showing.</summary>
+    internal bool IsConfirmingClose { get; private set; }
+
+    /// <summary>A completed test stays complete when saved from the question: only a new test or a draft is saved as a draft.</summary>
+    private bool KeepsComplete => IsSigned || _existing is { IsComplete: true };
+
+    /// <summary>The save button of the question about unsaved changes.</summary>
+    internal string CloseSaveText => KeepsComplete ? CompleteText : "Save Draft";
+
+    /// <summary>
+    /// Closes the testing dialog. With unsaved changes it asks first whether to save them, discard them or stay;
+    /// <paramref name="afterClose"/> runs once the dialog has really closed (the window's close button uses it).
+    /// </summary>
+    public void RequestClose(Action? afterClose = null)
+    {
+        if (IsConfirmingClose) return;
+        if (!HasUnsavedChanges)
+        {
+            CloseWithoutSaving();
+            afterClose?.Invoke();
+            return;
+        }
+
+        IsConfirmingClose = true;
+        _afterClose = afterClose;
+        InnerDialog.CreateDialog("Save your changes?", "The changes to this test session will be lost if you discard them.")
+            .WithPrimaryButton(CloseSaveText, () =>
+            {
+                InnerDialog.Close(true);
+                SaveAndClose();
+            })
+            .WithSecondaryButton("Discard", () =>
+            {
+                InnerDialog.Close(true);
+                DiscardAndClose();
+            }, DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () =>
+            {
+                InnerDialog.Close(false);
+                KeepEditing();
+            })
+            .Show();
+    }
+
+    /// <summary>The answer Save: saves and closes. If it can't be saved (for example no reason for an amendment) the dialog stays open with the message.</summary>
+    internal void SaveAndClose()
+    {
+        IsConfirmingClose = false;
+        var afterClose = _afterClose;
+        _afterClose = null;
+        if (Save(KeepsComplete ? TestSession.Complete : TestSession.Draft)) afterClose?.Invoke();
+    }
+
+    /// <summary>The answer Discard: closes without saving.</summary>
+    internal void DiscardAndClose()
+    {
+        IsConfirmingClose = false;
+        var afterClose = _afterClose;
+        _afterClose = null;
+        CloseWithoutSaving();
+        afterClose?.Invoke();
+    }
+
+    /// <summary>The answer Cancel: stays in the dialog with everything as entered.</summary>
+    internal void KeepEditing()
+    {
+        IsConfirmingClose = false;
+        _afterClose = null;
+    }
+
+    private void CloseWithoutSaving()
     {
         CrashHandler.UnregisterDraftSaver(this);
+        IsClosed = true;
         _dialog.Close(this);
+    }
+
+    /// <summary>What can be saved, in a form that can be compared. Empty text counts as nothing entered.</summary>
+    private string CurrentState()
+    {
+        static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+        return JsonSerializer.Serialize(new
+        {
+            TestDateText,
+            TestType,
+            Physicist = Text(Physicist),
+            Notes = Text(SessionNotes),
+            Reason = Text(AmendmentReason),
+            Tests = Tests.Select(t => new
+            {
+                t.Definition.Id,
+                Inputs = t.Values().Where(v => !string.IsNullOrWhiteSpace(v.Value)).OrderBy(v => v.Key, StringComparer.Ordinal).ToList(),
+                Notes = Text(t.Notes),
+                t.NotPerformed
+            }).ToList(),
+            Instruments = Instruments.Where(i => i.IsSelected).Select(i => i.ToSessionInstrument()).ToList()
+        });
     }
 }
 
