@@ -210,6 +210,66 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Depends:
 - Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails. UPDATE after 20c83eb: not reproduced in 15 more full runs and 40 runs of the test alone. Confirmed by test that Windows refuses to rename a folder while a file in it is open (as a virus scanner opens new files), which is what `SeriesSaver` does straight after writing; the move is now retried for about a second. This is the likely cause, not a proven one: leave open until the failure has stayed away, or the test's message names something else. CAUSE FOUND (8a82256): the failure came back and the test printed the log: the temporary series folder had been deleted while in use. `DemoDataService.Add` ended by deleting the whole `%TEMP%/Olympus/DemoImages` folder, which every Olympus and every test run on the computer shares, so one run finishing removed what another was writing. It now removes that folder only when empty. The earlier folder-move retry was not the cause; it stays as a hardening.
 
+### ADD-005 · DICOM Viewer: colour lookup tables (LUTs)
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: DICOM and images
+- Where: DICOM Viewer › image pane (how a frame's values become colours)
+- Observed: Frames are shown in grey only (with invert).
+- Expected: Colour LUTs in the DICOM Viewer, for example a PET heat view.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends:
+- Notes: Found: `ImageRenderer.ToBgra` maps window/level to grey (with `InvertDisplay`); a LUT would slot in there, shared by the canvas, thumbnails and the PNG export. ASK: which LUTs; per pane or for all panes; whether exports and report images use the LUT; whether a colour bar is wanted; where the control goes.
+
+### ADD-006 · Test suites: a designable input page (spreadsheet-like) for combined data sets
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › suite editor (defining a suite test's inputs), and the testing dialog (entering readings)
+- Observed: A suite test's inputs are single readings; a data collection that yields several measurements at once cannot be laid out or entered as one set.
+- Expected: A designable input page, like a spreadsheet, for more complex combined data sets and data input (e.g. each data collection for X-ray at a given technique gives at least 7 different measurements).
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends:
+- Notes: Needs a design spec before a plan (new concept; touches suite definitions, the formula engine's variables, the testing dialog and reports). The suite designer code is on `master` (`ViewModels/Designer/`, `Views/Designer/`), not on the backlog branch. ASK: see the questions asked on 2026-11-10; overlap with the Stage B, C and D specs to be checked when the spec is written.
+
+### LAY-002 · Test Suites page: the formula editor is too small
+- Kind: LAY
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › suite editor › test editor (the formula editor boxes: Condition, Formula, limits)
+- Observed: The formula editor covers too little of the screen, which makes it hard to use.
+- Expected: The formula editor stretches to cover more of the screen.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: small
+- Depends:
+- Notes: Found on `master`: `Controls/FormulaEditor` is used four times in `Views/Designer/TestEditorPane.axaml` (condition, formula, minimum, maximum). ASK: which of the four, and how it should grow. Could be done as part of CHG-006.
+
+### CHG-006 · Test Suites page: restyle and make it easier to use
+- Kind: CHG
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page (suite list, suite editor and its panes: outline, test editor, library, scope, live preview; Releases tab)
+- Observed: The test suite designer page is ugly and hard to use.
+- Expected: A serious revamp of both its styling and its usability.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: LAY-002
+- Notes: Glossary name: Test Suites page (the "designer" is its suite editor). Code on `master`: `Views/Designer/` (about 15 panes), `ViewModels/Designer/`. Needs specifics before a plan: ASK which panes and tasks are worst, and whether a redesign mock-up should come first. ADD-006 changes the same page, so the two should be designed together.
+
 ## Parked / won't do
 
 One line each with the reason, e.g. `- ADD-004 · Dark-mode logo: parked until OLY-31 lands`.
