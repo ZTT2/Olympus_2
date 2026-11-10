@@ -244,10 +244,16 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private void AddToRelease()
     {
         if (SelectedRelease is not { } choice) return;
+        if (string.IsNullOrEmpty(_modality))
+        {
+            ReleaseNotice = "The suite could not be found, so its version cannot be added to a release.";
+            return;
+        }
+        Release? created = null;
         try
         {
             var target = choice.IsCreateNext
-                ? _releases.CreateDraftRelease(NextReleaseName(), null, _releases.DefaultRelease()?.Id)
+                ? created = _releases.CreateDraftRelease(NextReleaseName(), null, _releases.DefaultRelease()?.Id)
                 : choice.Release!;
             var items = _releases.GetItems(target.Id).Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
             items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId });
@@ -257,9 +263,29 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             LoadReleaseChoices();
             SelectedRelease = AvailableDraftReleases.FirstOrDefault(c => c.Release?.Id == target.Id) ?? SelectedRelease;
         }
-        catch (Exception ex) when (ex is SuiteLifecycleException or UnauthorizedAccessException or ArgumentException)
+        catch (SuiteLifecycleException ex)
         {
             ReleaseNotice = ex.Message;
+            DiscardCreated(created);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            ReleaseNotice = ex.Message;
+            DiscardCreated(created);
+        }
+        catch (ArgumentException ex)
+        {
+            ReleaseNotice = ex.Message;
+            DiscardCreated(created);
+        }
+    }
+
+    /// <summary>Removes a draft release this click created when filling it failed, so a retry does not leave an empty one behind.</summary>
+    private void DiscardCreated(Release? created)
+    {
+        if (created is null) return;
+        try { _releases.DeleteDraftRelease(created.Id); }
+        catch (SuiteLifecycleException) { /* Leave it: the notice already says what went wrong. */ }
+        catch (UnauthorizedAccessException) { /* Same. */ }
     }
 }

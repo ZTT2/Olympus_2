@@ -47,8 +47,6 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <summary>The Suggest From Pattern dialog that was opened last (null before the first); kept so tests can reach it.</summary>
     public NewTestPatternViewModel? PatternDialog { get; private set; }
 
-    private Dictionary<string, string>? _appliedOrigins;
-
     /// <summary>Creates the page on the real managers.</summary>
     public TestSuitesViewModel() : this(new SuiteManager(), new ReleaseManager())
     {
@@ -157,38 +155,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     /// <summary>
     /// The override layer editor on the draft's current definition (an edit in it counts as a structure edit for Undo). Only an
-    /// administrator may edit in it, and the draft's outline is tinted by the origin of each test of the selected layer.
+    /// administrator may edit in it. The tint by origin shows in the Scope tab's own list of the layer's resolved suite; the
+    /// Draft tab's outline stays the base suite and is never tinted.
     /// </summary>
-    private ScopeViewModel NewScope(SuiteDraftViewModel draft)
-    {
-        var scope = new ScopeViewModel(draft.Definition, () => draft.MarkEdited(null), GlobalConfig.currentUser is not { } user || user.IsAdministrator);
-        _appliedOrigins = null;
-        scope.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(ScopeViewModel.SelectedLayer) or nameof(ScopeViewModel.SelectedTest)) ApplyOrigins(draft, scope);
-        };
-        scope.Tests.CollectionChanged += (_, e) =>
-        {
-            if (e.Action == NotifyCollectionChangedAction.Replace) ApplyOrigins(draft, scope);
-        };
-        ApplyOrigins(draft, scope);
-        return scope;
-    }
-
-    /// <summary>Tints the draft's outline by the origins of the scope's selected layer, or clears the tint when no layer is selected.</summary>
-    private void ApplyOrigins(SuiteDraftViewModel draft, ScopeViewModel scope)
-    {
-        if (scope.SelectedLayer == null)
-        {
-            _appliedOrigins = null;
-            draft.Outline.SetOrigins(null);
-            return;
-        }
-        var origins = new Dictionary<string, string>(scope.OriginsById(), StringComparer.OrdinalIgnoreCase);
-        if (_appliedOrigins != null && _appliedOrigins.Count == origins.Count && origins.All(o => _appliedOrigins.TryGetValue(o.Key, out var v) && v == o.Value)) return;
-        _appliedOrigins = origins;
-        draft.Outline.SetOrigins(origins);
-    }
+    private ScopeViewModel NewScope(SuiteDraftViewModel draft) =>
+        new(draft.Definition, () => draft.MarkEdited(null), GlobalConfig.currentUser is not { } user || user.IsAdministrator);
 
     /// <summary>Stops the open draft's autosave and clears the draft and its layer editor.</summary>
     private void CloseDraft()

@@ -85,7 +85,7 @@ public sealed class TestSuitesAssemblyTests
 
         f.Draft.SelectedTest = null;
         Dispatcher.UIThread.RunJobs();
-        Assert.False(suggest.IsEnabled);
+        Assert.True(suggest.IsEffectivelyEnabled);   // a pattern can start an empty suite
         Assert.False(save.IsEnabled);
         Assert.True(tryOn.IsEnabled);
 
@@ -177,7 +177,7 @@ public sealed class TestSuitesAssemblyTests
     }
 
     [AvaloniaFact]
-    public void Selecting_a_scope_layer_tints_the_outline_and_clearing_it_removes_the_tint()
+    public void A_scope_layer_tints_its_own_list_and_leaves_the_draft_outline_alone()
     {
         using var f = new Fixture(openDraft: true);
         var scope = f.Page.Scope!;
@@ -193,13 +193,10 @@ public sealed class TestSuitesAssemblyTests
         scope.AddTestHereCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
+        // The scope's own list carries the origin; the Draft tab's outline is the base suite and stays untinted.
         var added = scope.Tests.First(t => t.Origin == ResolvedOrigin.Make).Test;
-        Assert.Equal(ResolvedOrigin.Make, f.Draft.Outline.OriginOf(added.Id));
-        var baseTest = f.Draft.Definition.Tests.First();
-        Assert.Equal(ResolvedOrigin.Base, f.Draft.Outline.OriginOf(baseTest.Id));
-
-        scope.SelectedLayer = null;
-        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ResolvedOrigin.Make, scope.OriginsById()[added.Id]);
+        Assert.Equal(ResolvedOrigin.Base, scope.OriginsById()[f.Draft.Definition.Tests.First().Id]);
         Assert.Equal(ResolvedOrigin.Base, f.Draft.Outline.OriginOf(added.Id));
     }
 

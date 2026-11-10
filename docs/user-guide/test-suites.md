@@ -115,7 +115,7 @@ sure. A saved draft is not live: tests use a suite only after it is published (*
 ## Editing in a make or model layer
 
 A layer changes the tests for one make, or one make and model. Open it from the Scope sub-tab and
-the test designer shows the layer: the tests the layer adds or changes are tinted in the **Outline**.
+the test designer shows the layer: the tests the layer adds or changes are tinted in the Scope tab's list by where they come from (base, make layer or model layer).
 
 - The **layer test** is shown side by side with the **base test** it changes, so you can see
   exactly what differs.

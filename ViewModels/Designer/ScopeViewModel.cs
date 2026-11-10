@@ -106,8 +106,12 @@ public sealed partial class ScopeViewModel : ObservableObject
     };
 
     /// <summary>The origin of every test of the selected scope's resolved suite by test id, for tinting the outline (<see cref="OutlineViewModel.SetOrigins"/>).</summary>
-    public System.Collections.Generic.IReadOnlyDictionary<string, string> OriginsById() =>
-        Tests.ToDictionary(t => t.Test.Id, t => t.Origin, StringComparer.OrdinalIgnoreCase);
+    public System.Collections.Generic.IReadOnlyDictionary<string, string> OriginsById()
+    {
+        var origins = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in Tests) origins.TryAdd(t.Test.Id, t.Origin);   // a draft with problems may repeat an id
+        return origins;
+    }
 
     private void UpdateComparison()
     {
