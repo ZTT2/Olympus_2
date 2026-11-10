@@ -98,12 +98,12 @@ public sealed class ContentImageStoreTests : IDisposable
     {
         var stored = (await store.AddAsync(Png(50, 50), CancellationToken.None))!;
         var file = store.Resolve(stored)!;
-        var past = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        File.SetLastWriteTimeUtc(file, past);
+        var before = File.ReadAllBytes(file);
 
         await store.AddAsync(Png(50, 50), CancellationToken.None);
 
-        Assert.Equal(past, File.GetLastWriteTimeUtc(file));
+        Assert.Equal(before, File.ReadAllBytes(file));
+        Assert.Single(FilesInFolder());
     }
 
     [Fact]
@@ -207,6 +207,43 @@ public sealed class ContentImageStoreTests : IDisposable
         Assert.Equal(first, second);
         Assert.Equal(png, store.ReadBytes(first));
         Assert.Single(FilesInFolder());
+    }
+
+    [Fact]
+    public async Task Imported_bytes_must_be_a_complete_PNG_not_another_format_or_a_truncated_file()
+    {
+        var png = Png(40, 40);
+
+        Assert.Null(await store.AddStoredAsync(Encode(40, 40, SKEncodedImageFormat.Jpeg), CancellationToken.None));
+        Assert.Null(await store.AddStoredAsync(png[..(png.Length / 2)], CancellationToken.None));
+        Assert.Empty(FilesInFolder());
+        Assert.NotNull(await store.AddStoredAsync(png, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Adding_a_picture_that_is_already_stored_makes_it_recent_again()
+    {
+        var png = Png(40, 40);
+        var stored = (await store.AddStoredAsync(png, CancellationToken.None))!;
+        File.SetLastWriteTimeUtc(store.Resolve(stored)!, DateTime.UtcNow.AddDays(-90));
+
+        await store.AddStoredAsync(png, CancellationToken.None);
+
+        Assert.Equal(0, store.Sweep(new HashSet<string>(), DateTime.UtcNow.AddDays(-30)));
+        Assert.True(store.Exists(stored));
+    }
+
+    [Fact]
+    public async Task Sweep_leaves_files_that_are_not_pictures_alone()
+    {
+        var stored = (await store.AddStoredAsync(Png(40, 40), CancellationToken.None))!;
+        var stray = Path.Combine(Path.GetDirectoryName(store.Resolve(stored)!)!, "Thumbs.db");
+        File.WriteAllText(stray, "x");
+        File.SetLastWriteTimeUtc(stray, DateTime.UtcNow.AddDays(-90));
+        File.SetLastWriteTimeUtc(store.Resolve(stored)!, DateTime.UtcNow.AddDays(-90));
+
+        Assert.Equal(1, store.Sweep(new HashSet<string>(), DateTime.UtcNow.AddDays(-30)));
+        Assert.True(File.Exists(stray));
     }
 
     [Fact]

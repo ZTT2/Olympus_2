@@ -67,7 +67,7 @@ public sealed class ContentImageStore
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            if (!IsImage(pngBytes)) return null;
+            if (!IsDecodablePng(pngBytes)) return null;
             ct.ThrowIfCancellationRequested();
             return Write(pngBytes);
         }, ct);
@@ -123,7 +123,7 @@ public sealed class ContentImageStore
         var limit = olderThan.ToUniversalTime();
 
         string[] files;
-        try { files = Directory.GetFiles(folder); }
+        try { files = Directory.GetFiles(folder, "*.png"); }   // only the pictures this store wrote; a stray file is not ours to delete
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return 0; }
 
         var deleted = 0;
@@ -146,13 +146,15 @@ public sealed class ContentImageStore
 
     // ------------------------------------------------------------------ helpers
 
-    /// <summary>True when Skia recognises the bytes as an image it can decode.</summary>
-    private static bool IsImage(byte[] bytes)
+    /// <summary>True when the bytes are a PNG that decodes completely (a truncated file or another format is refused).</summary>
+    private static bool IsDecodablePng(byte[] bytes)
     {
         try
         {
             using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false));
-            return codec is not null && codec.Info.Width > 0 && codec.Info.Height > 0;
+            if (codec is null || codec.EncodedFormat != SKEncodedImageFormat.Png) return false;
+            using var bitmap = new SKBitmap(codec.Info);
+            return codec.GetPixels(codec.Info, bitmap.GetPixels()) == SKCodecResult.Success;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -207,7 +209,12 @@ public sealed class ContentImageStore
         var stored = subfolder + "/" + name;
         try
         {
-            if (File.Exists(target)) return stored;
+            if (File.Exists(target))
+            {
+                // Re-adding a picture makes it recent again, so the start-up sweep cannot take it before the draft that names it is saved.
+                try { File.SetLastWriteTimeUtc(target, DateTime.UtcNow); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                return stored;
+            }
 
             Directory.CreateDirectory(folder);
             var temp = Path.Combine(folder, $"{name}.{Guid.NewGuid():N}.tmp");

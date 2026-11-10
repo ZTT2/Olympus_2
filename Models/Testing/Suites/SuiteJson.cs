@@ -159,9 +159,10 @@ public static partial class SuiteJson
     {
         if (!stepObjects && step.Image is null && step.Caption is null) return JsonValue.Create(step.Text ?? string.Empty)!;
         var n = new JsonObject();
-        if (step.Text is not null) n["text"] = step.Text;
-        if (step.Image is not null) n["image"] = step.Image;
-        if (step.Caption is not null) n["caption"] = step.Caption;
+        // Empty strings are left out, as the reader treats them as absent: a hash must survive export and import.
+        if (!string.IsNullOrEmpty(step.Text)) n["text"] = step.Text;
+        if (!string.IsNullOrEmpty(step.Image)) n["image"] = step.Image;
+        if (!string.IsNullOrEmpty(step.Caption)) n["caption"] = step.Caption;
         return n;
     }
 

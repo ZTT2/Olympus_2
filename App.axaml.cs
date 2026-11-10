@@ -102,7 +102,8 @@ public partial class App : Application
 
             // The orphan sweep of test suite pictures runs after the schema step, on the thread pool, so it never delays the first frame.
             // Only in the desktop app: a headless test run shares one test database with its tests, and a background read would race them.
-            if (desktopLifetime is not null)
+            // And only when the suite tables exist (the upgrade may have been postponed): without them every picture would look unused.
+            if (desktopLifetime is not null && includeSuites)
             _ = Task.Run(() =>
             {
                 try

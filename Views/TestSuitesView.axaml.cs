@@ -18,7 +18,7 @@ namespace Olympus_2.Views;
 /// </summary>
 public partial class TestSuitesView : UserControl
 {
-    private static readonly FilePickerFileType SuiteFile = new("Test suite file") { Patterns = new[] { "*.json" } };
+    private static readonly FilePickerFileType SuiteFile = new("Test suite file") { Patterns = new[] { "*.json", "*.zip" } };
 
     /// <summary>Creates the page and listens for the designer shortcuts on the tunnel route, before a focused text box sees the key.</summary>
     public TestSuitesView()

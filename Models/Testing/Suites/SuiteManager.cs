@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
@@ -338,6 +339,28 @@ public sealed class SuiteManager
         var version = GetVersion(versionId) ?? throw new SuiteLifecycleException("There is no such suite version.");
         var suite = GetSuites().FirstOrDefault(s => s.Id == version.SuiteId) ?? throw new SuiteLifecycleException("There is no such test suite.");
         return SuiteJson.Export(suite, version, AuditTrail.CurrentUserName);
+    }
+
+    /// <summary>
+    /// The file bytes for a suite version with its step images embedded (JSON, or a ZIP when the JSON would pass 20 MB),
+    /// exported under the signed-in user's name. A picture that is missing from the Assets folder is left out and listed.
+    /// </summary>
+    public byte[] ExportVersionFile(int versionId, out bool isZip, out IReadOnlyList<string> missingImages)
+    {
+        var version = GetVersion(versionId) ?? throw new SuiteLifecycleException("There is no such suite version.");
+        var suite = GetSuites().FirstOrDefault(s => s.Id == version.SuiteId) ?? throw new SuiteLifecycleException("There is no such test suite.");
+        return SuiteJson.ExportFile(suite, version, AuditTrail.CurrentUserName, StepImages.ReadBytes, out isZip, out missingImages);
+    }
+
+    /// <summary>
+    /// Stores the step images of an imported suite file (administrators only) and points the definition's steps at the stored names,
+    /// before the draft that names them is saved. Steps whose picture is not in the file lose it and are listed as warnings; a
+    /// picture that cannot be stored is an error (the import must be refused).
+    /// </summary>
+    public ImageImportResult StoreImportedImages(SuiteDefinition definition, IReadOnlyDictionary<string, byte[]> imagesInFile)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can import a suite version.");
+        return SuiteJson.PrepareImages(definition, imagesInFile, bytes => StepImages.AddStoredAsync(bytes, CancellationToken.None).GetAwaiter().GetResult());
     }
 
     private static readonly Services.ContentImageStore StepImages = new("TestSuites/images");

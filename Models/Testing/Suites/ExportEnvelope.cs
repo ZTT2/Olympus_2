@@ -191,6 +191,10 @@ public static class ExportEnvelope
 
             var bytes = ReadBounded(entry);
             if (bytes is null) return Fail(tooBig);
+            // The header's size can understate the real one, so the total is rechecked on the bytes actually read.
+            total += bytes.Length - entry.Length;
+            if (total > MaxTotalBytes)
+                return Fail($"The file is larger than {MaxTotalBytes / (1024 * 1024)} MB once unpacked; it was refused.");
             if (isJson) json = Decode(bytes);
             else images[folder + "/" + FileNamePart(name)] = bytes;
         }

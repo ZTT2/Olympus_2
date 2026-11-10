@@ -187,6 +187,18 @@ public class SchemaThreeTests
     }
 
     [Fact]
+    public void A_cleared_text_or_caption_does_not_break_the_content_hash_after_export_and_import()
+    {
+        var definition = DefinitionWithSteps(new WalkthroughStep { Text = "", Image = "TestSuites/images/b.png", Caption = "" });
+        var hash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(definition.ToJson()));
+
+        var read = SuiteJson.Read(ExportOf(definition, hash));
+
+        Assert.True(read.Ok);
+        Assert.True(read.HashMatches);
+    }
+
+    [Fact]
     public void An_exported_file_with_a_content_hash_verifies_when_read_back()
     {
         var definition = DefinitionWithSteps(
