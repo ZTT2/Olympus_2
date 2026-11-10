@@ -87,7 +87,7 @@ public class SuiteValidatorTests
     public void S403_a_duplicate_test_id_in_the_base()
     {
         var def = Def();
-        def.Tests.Add(T("A"));
+        def.Tests.Add(T("a"));
         var problem = Assert.Single(SuiteValidator.Validate(def));
         Assert.Equal("S403", problem.Code);
         Assert.Equal("base", problem.Scope);
@@ -259,5 +259,27 @@ public class SuiteValidatorTests
         var def = Def(Layer("Siemens", null, Remove("zz")));
         def.Tests[0].Inputs.Add(new SuiteInput { Id = "y", Label = "Y" });
         Assert.Equal(new[] { "W502", "S401" }, SuiteValidator.Validate(def).Select(p => p.Code));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("1abc")]
+    [InlineData("Abc")]
+    [InlineData("has space")]
+    [InlineData("a-b")]
+    public void S408_a_blank_or_malformed_test_id_is_an_error(string id)
+    {
+        var def = new SuiteDefinition { Tests = { T("ok") } };
+        def.Tests[0].Id = id;
+        var problems = SuiteValidator.Validate(def);
+        Assert.Contains(problems, p => p.Code == "S408" && p.Severity == ProblemSeverity.Error);
+    }
+
+    [Fact]
+    public void S408_a_valid_id_and_a_too_long_id()
+    {
+        Assert.DoesNotContain(SuiteValidator.Validate(new SuiteDefinition { Tests = { T("ctNumber2") } }), p => p.Code == "S408");
+        Assert.Contains(SuiteValidator.Validate(new SuiteDefinition { Tests = { T("a" + new string('b', 40)) } }), p => p.Code == "S408");
     }
 }

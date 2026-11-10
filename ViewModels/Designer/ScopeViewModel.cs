@@ -29,6 +29,7 @@ public sealed partial class ScopeViewModel : ObservableObject
     private ResolvedSuite _below = SuiteResolver.ResolveLayers(new SuiteDefinition(), null, null);
     private string? _editedKey;
     private string? _afterId;
+    private bool _keepEditor;
 
     /// <summary>The override layers of the definition.</summary>
     public ObservableCollection<OverrideLayer> Layers { get; } = new();
@@ -86,6 +87,7 @@ public sealed partial class ScopeViewModel : ObservableObject
     {
         RemoveInLayerCommand.NotifyCanExecuteChanged();
         RevertToBaseCommand.NotifyCanExecuteChanged();
+        if (_keepEditor) return;
         if (value == null || SelectedLayer == null) { Editor = null; return; }
         var index = Tests.IndexOf(value);
         _afterId = index > 0 ? Tests[index - 1].Test.Id : null;
@@ -137,6 +139,23 @@ public sealed partial class ScopeViewModel : ObservableObject
         if (Editor == null || _editedKey == null) return;
         var baseTest = _below.Find(_editedKey)?.Test;
         WriteOp(_editedKey, OverrideOpBuilder.Derive(baseTest, Copy(Editor.Test), _afterId));
+        RefreshOrigin(_editedKey);
+    }
+
+    /// <summary>Re-resolves the layer and updates the edited row's origin label (base / layer) without rebuilding the form being typed in.</summary>
+    private void RefreshOrigin(string id)
+    {
+        if (SelectedLayer is not { } layer || SelectedTest is not { } selected) return;
+        var makeLayer = MakeLayerOf(layer);
+        var resolved = IsModelLayer(layer)
+            ? SuiteResolver.ResolveLayers(_definition, makeLayer, layer)
+            : SuiteResolver.ResolveLayers(_definition, layer, null);
+        var fresh = resolved.Tests.FirstOrDefault(t => Same(t.Test.Id, id));
+        var index = Tests.IndexOf(selected);
+        if (fresh == null || index < 0 || fresh.Origin == selected.Origin) return;
+        _keepEditor = true;
+        try { Tests[index] = new ResolvedTest(selected.Test, fresh.Origin); SelectedTest = Tests[index]; }
+        finally { _keepEditor = false; }
     }
 
     private bool CanAddLayer() => !string.IsNullOrWhiteSpace(NewMake);

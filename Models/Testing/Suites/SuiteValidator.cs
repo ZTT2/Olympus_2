@@ -51,6 +51,13 @@ public static class SuiteValidator
                     problems.Add(new SuiteProblem("W503", ProblemSeverity.Warning, "base", test.Id,
                         $"'{test.Id}' was removed in an earlier version and returns; it is treated as the same test."));
 
+        // Test-id rule (spec §1): the same rule the import applies. Ids identify results and override ops.
+        foreach (var test in definition.Tests)
+            AddIdProblem(problems, "base", test.Id);
+        foreach (var layer in definition.Overrides)
+            foreach (var op in layer.Ops.Where(o => o.Test != null))
+                AddIdProblem(problems, ScopeOf(layer), op.Test!.Id);
+
         // Base.
         foreach (var dup in definition.Tests.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
@@ -104,6 +111,17 @@ public static class SuiteValidator
     }
 
     private static string Key(string code, string? testId, string message) => code + "|" + testId + "|" + message;
+
+    private static readonly Regex TestIdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
+
+    private static void AddIdProblem(List<SuiteProblem> problems, string scope, string? id)
+    {
+        if (!string.IsNullOrEmpty(id) && id.Length <= 40 && TestIdPattern.IsMatch(id)) return;
+        problems.Add(new SuiteProblem("S408", ProblemSeverity.Error, scope, string.IsNullOrWhiteSpace(id) ? null : id,
+            string.IsNullOrWhiteSpace(id)
+                ? "A test has no id. Test ids identify results and overrides, so every test needs one."
+                : $"The test id '{id}' must start with a lowercase letter, use only letters and digits, and be at most 40 characters."));
+    }
 
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
         HashSet<string> ownKeys, HashSet<string> parentKeys)
