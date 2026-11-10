@@ -270,6 +270,13 @@ Shielding verification photos live in `Assets/Shielding/Verifications/<verificat
 verification's first save are staged in `Verifications/_staging/<editor session>/` and moved in after the save
 (`VerificationPhotoStore`, D27). File work happens after the database transaction commits and is logged, not thrown.
 
+Walkthrough step pictures (test suites, Stage C) live in `Assets/TestSuites/images/`, through
+`ContentImageStore` (one instance per folder, also used by report template pictures in Stage D). A file is
+named by content: the first 32 hex characters of the SHA-256 of its PNG bytes, `<hash>.png`. A file is never
+overwritten or edited, so every published suite version keeps the pictures it names, and the same picture
+is stored once. The stored value is the portable relative path. At start-up, after the schema step, files
+that no suite version or test library entry names, and that are older than 30 days, are deleted (`Sweep`).
+
 ### 5.6 Configuration as data
 
 * **Test suites** are data (D31): versioned JSON in the database, edited on the Test Suites page, resolved at run time by `SuiteResolver`. The legacy **test protocols** are JSON, embedded as resources and written to the data folder, now a seed source and fallback; a higher
@@ -553,6 +560,8 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D58 | The values a resolved suite uses are stored in `TestSessions.UnitAttributes` when the test session is created, and passed to `SuiteResolver.Resolve`. | Reopening, amending or retesting gives the same tests whatever happens to the unit or its reference model later. | 2026-11-09 |
 | D59 | Save on leave: the test designer has no unsaved-changes prompt. A draft is not live, so it is saved when the administrator leaves the page (page view model `Dispose`), switches suite, and from the `desktopLifetime.Exit` handler before the exit backup. Undo covers mistakes. If the save on leave is refused, a copy of the draft goes to the data folder's `Recovery` folder and a notice (`UserNotices`) tells the user; leaving is not blocked. | A navigation veto would need a hook in the shell that every page passes through; saving on leave keeps the shell free of one. | 2026-11-09 |
 | D60 | The release a user last saw notes for is kept in table `UserReleaseNotices` (UserID primary key, ReleaseID, SeenDate), owned by `ReleaseManager`, deleted with the user in `UserManager.DeleteUser` (D4) and listed as a child of `Users` in the sync schema like `UserReleasePins`. Any signed-in user writes their own marker; it is not administrator-only and not audited. The first sign-in after Stage B stores the current release without showing the panel. | `Users` stays owned by `UserManager`; a marker of what a user has read is not a regulated change. | 2026-11-09 |
+
+| D61 | Step images (test suites) are content-named PNG files in `Assets/TestSuites/images/`, written through `ContentImageStore` (one instance per folder, shared with Stage D's report template pictures), not blobs in the database. Never overwritten; swept when unreferenced and older than 30 days. | A blob in the database would bloat every backup, sync and suite version copy, and two suite versions could not share a picture. Files in the asset folder already travel with backups and portable paths (§5.5); content names make repeated imports and saves store nothing new. | 2026-11-10 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

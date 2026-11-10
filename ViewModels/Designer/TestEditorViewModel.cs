@@ -10,8 +10,26 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using ContentImageStore = Olympus_2.Services.ContentImageStore;
+using Units = Olympus_2.Models.Units;
 
 namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// One choice in the walkthrough preview's unit picker: a make and model whose manufacturer notes the preview shows as the
+/// physicist will see them. <see cref="NoUnit"/> has neither, so every manufacturer note shows under "Other manufacturers".
+/// </summary>
+/// <param name="Make">The make; empty for <see cref="NoUnit"/>.</param>
+/// <param name="Model">The model; empty when only the make is known.</param>
+/// <param name="Label">The text the picker shows.</param>
+public sealed record WalkthroughPreviewUnit(string Make, string Model, string Label)
+{
+    /// <summary>The "No unit" choice.</summary>
+    public static WalkthroughPreviewUnit NoUnit { get; } = new(string.Empty, string.Empty, "No unit");
+
+    /// <inheritdoc />
+    public override string ToString() => Label;
+}
 
 /// <summary>
 /// What the test form needs to know about its draft: the definition (suite constants and the other tests), the suite's modality
@@ -36,6 +54,18 @@ public sealed class TestEditorContext
     /// Null refreshes the strip immediately after every change.
     /// </summary>
     public IDraftTimer? ProblemsTimer { get; init; }
+
+    /// <summary>The makes the walkthrough editor's make boxes offer; null takes the makes of existing units of the suite's modality and of the draft's override layers.</summary>
+    public IReadOnlyList<string>? KnownMakes { get; init; }
+
+    /// <summary>The models the walkthrough editor's model boxes offer for a make; null takes the models of existing units of the suite's modality and of the draft's override layers.</summary>
+    public Func<string, IReadOnlyList<string>>? ModelsForMake { get; init; }
+
+    /// <summary>The store the walkthrough editor writes step images to; null means the store for <c>TestSuites/images</c>.</summary>
+    public ContentImageStore? ImageStore { get; init; }
+
+    /// <summary>The existing units of the suite's modality (their makes and models feed the walkthrough editor's suggestions and its preview's unit picker); null lists them from the database.</summary>
+    public Func<IReadOnlyList<Units>>? UnitSource { get; init; }
 }
 
 /// <summary>
@@ -74,8 +104,120 @@ public sealed partial class TestEditorViewModel : ObservableObject
         foreach (var i in test.Inputs) Inputs.Add(new InputRowViewModel(i, InputEdited));
         QuickFillInput = Inputs.FirstOrDefault();
         Preview = new LivePreviewViewModel(test, context?.Definition, context?.Modality);
+        test.Walkthrough ??= new TestWalkthrough();
+        Walkthrough = new WalkthroughEditorViewModel(test.Walkthrough, WalkthroughEdited, new WalkthroughEditorContext
+        {
+            KnownMakes = context?.KnownMakes ?? new LazyList<string>(MakesOfUnits),
+            ModelsForMake = context?.ModelsForMake ?? ModelsOfUnits,
+            ImageStore = context?.ImageStore
+        });
+        _previewUnits = new LazyList<WalkthroughPreviewUnit>(BuildPreviewUnits);
+        RebuildWalkthroughPreview();
         if (context?.ProblemsTimer is { } timer) timer.Tick += OnProblemsTick;
         RefreshProblems();
+    }
+
+    // ------------------------------------------------------------------ walkthrough
+
+    private readonly LazyList<WalkthroughPreviewUnit> _previewUnits;
+    private IReadOnlyList<Units>? _unitCatalog;
+    private WalkthroughEntryViewModel? _walkthroughPreview;
+
+    /// <summary>The walkthrough editor over the test's walkthrough: purpose, equipment, steps with step images, notes and manufacturer notes.</summary>
+    public WalkthroughEditorViewModel Walkthrough { get; }
+
+    /// <summary>The testing dialog's own walkthrough entry for this test, as the physicist will see it for the chosen unit; rebuilt after every edit, and when the unit changes.</summary>
+    public WalkthroughEntryViewModel? WalkthroughPreview => _walkthroughPreview;
+
+    /// <summary>The choices of the preview's unit picker: "No unit", then each make and model of existing units of the suite's modality (and of the draft's override layers).</summary>
+    public IReadOnlyList<WalkthroughPreviewUnit> PreviewUnits => _previewUnits;
+
+    /// <summary>The unit whose manufacturer notes the preview shows; "No unit" lists every manufacturer note under "Other manufacturers".</summary>
+    [ObservableProperty] private WalkthroughPreviewUnit? _selectedPreviewUnit = WalkthroughPreviewUnit.NoUnit;
+
+    /// <summary>The Fit To Tablet Width toggle: when on, the preview is <see cref="PreviewWidth"/> wide, so the physicist's tablet layout can be checked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewWidth))]
+    private bool _fitToTabletWidth;
+
+    /// <summary>The width of the preview in pixels: 768 when Fit To Tablet Width is on, otherwise NaN (as wide as the form).</summary>
+    public double PreviewWidth => FitToTabletWidth ? TabletWidth : double.NaN;
+
+    /// <summary>The width of the preview with Fit To Tablet Width on.</summary>
+    public const double TabletWidth = 768;
+
+    partial void OnSelectedPreviewUnitChanged(WalkthroughPreviewUnit? value) => RebuildWalkthroughPreview();
+
+    private void WalkthroughEdited()
+    {
+        LastEditedField = "Walkthrough";
+        Edited();
+    }
+
+    /// <summary>Rebuilds the preview entry from the test, the chosen unit and the draft's suite constants, and starts loading its step images.</summary>
+    private void RebuildWalkthroughPreview()
+    {
+        var chosen = SelectedPreviewUnit ?? WalkthroughPreviewUnit.NoUnit;
+        var unit = new Units { Make = Blank(chosen.Make), Model = Blank(chosen.Model), Modality = _context?.Modality };
+        var entry = WalkthroughEntryViewModel.ForPreview(Test, unit, _context?.Definition?.Constants ?? new List<SuiteConstant>(), Walkthrough.ImageStore);
+        var old = _walkthroughPreview;
+        _walkthroughPreview = entry;
+        old?.ReleaseImages();
+        OnPropertyChanged(nameof(WalkthroughPreview));
+        _ = entry.LoadImagesAsync();
+    }
+
+    /// <summary>The existing units of the suite's modality (listed once, only when asked for; none when they cannot be listed).</summary>
+    private IReadOnlyList<Units> UnitCatalog()
+    {
+        if (_unitCatalog != null) return _unitCatalog;
+        IReadOnlyList<Units> units = _context?.UnitSource is { } source ? source() : (Preview?.UnitChoices.Select(c => c.Unit).ToList() ?? new List<Units>());
+        return _unitCatalog = units;
+    }
+
+    /// <summary>The make and model pairs the walkthrough editor offers: those of existing units and those named by the draft's override layers.</summary>
+    private IEnumerable<(string Make, string Model)> KnownMakeModels()
+    {
+        foreach (var u in UnitCatalog())
+            if (!string.IsNullOrWhiteSpace(u.Make)) yield return (u.Make.Trim(), u.Model?.Trim() ?? string.Empty);
+        foreach (var layer in _context?.Definition?.Overrides ?? new List<OverrideLayer>())
+            if (!string.IsNullOrWhiteSpace(layer.Make)) yield return (layer.Make.Trim(), layer.Model?.Trim() ?? string.Empty);
+    }
+
+    private IReadOnlyList<string> MakesOfUnits() => KnownMakeModels().Select(p => p.Make)
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private IReadOnlyList<string> ModelsOfUnits(string make) => KnownMakeModels()
+        .Where(p => p.Model.Length > 0 && string.Equals(p.Make, make.Trim(), StringComparison.OrdinalIgnoreCase)).Select(p => p.Model)
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private IReadOnlyList<WalkthroughPreviewUnit> BuildPreviewUnits()
+    {
+        var list = new List<WalkthroughPreviewUnit> { WalkthroughPreviewUnit.NoUnit };
+        list.AddRange(KnownMakeModels().Distinct()
+            .Select(p => new WalkthroughPreviewUnit(p.Make, p.Model, p.Model.Length == 0 ? p.Make : $"{p.Make} {p.Model}"))
+            .GroupBy(u => u.Label, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+            .OrderBy(u => u.Label, StringComparer.CurrentCultureIgnoreCase));
+        return list;
+    }
+
+    /// <summary>A list whose items are worked out the first time it is read, so a form that never looks at the suggestions never lists the units.</summary>
+    private sealed class LazyList<T> : IReadOnlyList<T>
+    {
+        private readonly Func<IReadOnlyList<T>> _load;
+        private IReadOnlyList<T>? _items;
+
+        public LazyList(Func<IReadOnlyList<T>> load) => _load = load;
+
+        private IReadOnlyList<T> Items => _items ??= _load();
+
+        public int Count => Items.Count;
+
+        public T this[int index] => Items[index];
+
+        public IEnumerator<T> GetEnumerator() => Items.GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     /// <summary>The property name of the last edit made through the form (for example "Formula"), "Inputs" for an input grid edit; null before any edit. The draft editor coalesces undo entries by it.</summary>
@@ -112,6 +254,7 @@ public sealed partial class TestEditorViewModel : ObservableObject
     {
         _context?.ProblemsTimer?.Stop();
         RefreshProblems();
+        RebuildWalkthroughPreview();
     }
 
     private void InputEdited()
@@ -129,7 +272,11 @@ public sealed partial class TestEditorViewModel : ObservableObject
         QuickFillCommand.NotifyCanExecuteChanged();
         _changed();
         if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
-        else RefreshProblems();
+        else
+        {
+            RefreshProblems();
+            RebuildWalkthroughPreview();
+        }
         Preview?.Refresh();
     }
 

@@ -96,8 +96,11 @@ use the **canonical term**.
 | Site test status | The stored test status of a site. Not the Dashboard's Due State panel. | Test Status | `Sites.CurrentTestStatus` |
 | Site test status | The stored test status of a site. Not the Dashboard's Testing Status. | Site Test Status (site header) | `Sites.CurrentTestStatus` |
 | Testing dialog | The dialog for entering a test session, with Tests, Testing Walkthrough, Summary, Test Equipment and Images tabs. *Avoid:* test dialog, test editor. | | `TestSessionEditorViewModel`, `TestSessionEditorView` |
-| Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel` |
-| Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote` |
+| Walkthrough | Step-by-step instructions for performing one test. | Testing Walkthrough tab | `TestWalkthrough`, `WalkthroughEntryViewModel`, `WalkthroughEntryView` (the entry, shared by the testing dialog, the designer preview and View Suite) |
+| Manufacturer note | A walkthrough note that applies to one make (and optionally model). | | `ManufacturerNote`, `ManufacturerNoteRowViewModel` |
+| Walkthrough step | One numbered step of a test's walkthrough: text, an optional step image and an optional caption. *Avoid:* instruction, item, card (on screen the editor's cards are "steps"). | Step 1, Step 2 … (Walkthrough editor; testing dialog) | `WalkthroughStep`, `WalkthroughStepViewModel`, `WalkthroughStepDisplay` |
+| Step image | The picture attached to one walkthrough step, a PNG file in `Assets/TestSuites/images/` named by its content. *Avoid:* image (DICOM only), photo, key image, picture on a report. | Picture; Add Picture…, Replace, Remove Picture; "Image missing" | `ContentImageStore`; stored path in `WalkthroughStep.ImagePath` |
+| Walkthrough editor | The Walkthrough group of the test editor in the test designer: purpose, equipment, notes, walkthrough steps, manufacturer notes and the preview. *Avoid:* walkthrough designer, steps tab. | Walkthrough group (Test designer); Fit To Tablet Width | `WalkthroughEditorViewModel`, `WalkthroughEditorPane`, `TestEditorPane` (Walkthrough group) |
 | Previous value | A test's result from the unit's newest other Complete test session, shown for comparison. | Previous | `TestManager.GetPreviousCompleted` |
 | Sharp change | A result that moved more than 10 % from its previous value, even if within limits. *Avoid:* drift (reserved for terminology drift in this file). | flag | `TestSessionFactory.IsSharpChange` |
 | Meter file import | Filling readings from a Name/Value/Unit CSV exported by meter software. | Import Meter File | `Services/MeterImport.cs` |
@@ -436,6 +439,7 @@ Words that mean several things. Always qualify them.
 | constant | suite constant · shielding constant · dose rate constant |
 | pin | release pin; floorplan markers are never "pins" |
 | assignment / assigned | suite assignment · assigned site |
+| picture | step image (a walkthrough step's picture) · unit photo · verification photo · image series (DICOM); never "image" for a step |
 | Series tab | the ribbon's Series tab (Import, Series picker) · the side panel's Series tab (the series list); docs say which one each time |
 
 ---

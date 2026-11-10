@@ -98,10 +98,23 @@
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}" Text="{Binding EquipmentLine}" />
                                                     <StackPanel Spacing="2" IsVisible="{Binding HasSteps}">
                                                         <TextBlock Classes="GroupLabel" Text="STEPS" />
+                                                        <!-- Each step: number, text, picture (scaled to the width, at most 480 px tall) and caption, as the testing dialog shows it. -->
                                                         <ItemsControl ItemsSource="{Binding Steps}">
                                                             <ItemsControl.ItemTemplate>
-                                                                <DataTemplate x:DataType="sys:String">
-                                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+                                                                <DataTemplate x:DataType="vm:WalkthroughStepDisplay">
+                                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                                                        <TextBlock Grid.Column="0" Classes="Hint" FontWeight="SemiBold" MinWidth="24" VerticalAlignment="Top"
+                                                                                   Text="{Binding Number, StringFormat='{}{0}.'}" />
+                                                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                                                            <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasText}" Text="{Binding Text}" />
+                                                                            <TextBlock Classes="Hint" IsVisible="{Binding IsImageLoading}" Text="Loading picture…" />
+                                                                            <TextBlock Classes="Hint" IsVisible="{Binding IsImageMissing}" Text="Image missing" />
+                                                                            <Image Source="{Binding Image}" IsVisible="{Binding HasBitmap}" Stretch="Uniform"
+                                                                                   StretchDirection="DownOnly" MaxHeight="480" HorizontalAlignment="Left" Cursor="Hand"
+                                                                                   ToolTip.Tip="Open the picture full size" Tapped="OnStepImageTapped" />
+                                                                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCaption}" Text="{Binding Caption}" />
+                                                                        </StackPanel>
+                                                                    </Grid>
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>

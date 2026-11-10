@@ -1,0 +1,181 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:WalkthroughEditorViewModel"
+             x:Class="Olympus_2.Views.WalkthroughEditorPane">
+    <UserControl.Styles>
+        <!-- The line that shows where a dragged step or a dropped picture lands. -->
+        <Style Selector="Rectangle.StepDropLine">
+            <Setter Property="Height" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
+        </Style>
+        <Style Selector="Border.StepHandle">
+            <Setter Property="Cursor" Value="SizeAll" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="MinWidth" Value="28" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="{DynamicResource SpaceMd}">
+
+        <!-- Purpose -->
+        <StackPanel Spacing="4">
+            <TextBlock Classes="FieldLabel" Text="Purpose" />
+            <TextBox x:Name="PurposeBox" Text="{Binding Purpose}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"
+                     PlaceholderText="What this test is for" />
+        </StackPanel>
+
+        <!-- Equipment -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="FieldLabel" Text="Equipment" VerticalAlignment="Center" />
+                <Button x:Name="AddEquipmentButton" Grid.Column="1" Classes="Outline" Content="Add Equipment" Command="{Binding AddEquipmentCommand}" />
+            </Grid>
+            <ItemsControl x:Name="EquipmentList" ItemsSource="{Binding Equipment}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WalkthroughTextRowViewModel">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
+                            <TextBox Grid.Column="0" Text="{Binding Text}" PlaceholderText="Equipment needed" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline" Content="Move Up" CommandParameter="{Binding}"
+                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveEquipmentUpCommand}" />
+                                <Button Classes="Outline" Content="Move Down" CommandParameter="{Binding}"
+                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveEquipmentDownCommand}" />
+                                <Button Classes="Outline" Content="Remove" CommandParameter="{Binding}"
+                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveEquipmentCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Steps: cards that are reordered by dragging, by Alt+Up and Alt+Down, or by the Move buttons -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                    <TextBlock Classes="FieldLabel" Text="Steps" />
+                    <TextBlock Classes="Hint" Text="{Binding StepCountText}" />
+                </StackPanel>
+                <Button x:Name="AddStepButton" Grid.Column="1" Classes="Outline" Content="Add Step" Command="{Binding AddStepCommand}" />
+            </Grid>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasSteps}"
+                       Text="No steps yet. Add a step, or drop a picture file here to start one." />
+            <ListBox x:Name="StepList" ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WalkthroughStepViewModel">
+                        <StackPanel>
+                            <!-- Thin drop zone before this card: a picture file dropped here adds a step -->
+                            <Border Classes="StepDropZone" Height="12" Background="Transparent">
+                                <Rectangle Classes="StepDropLine" IsVisible="False" />
+                            </Border>
+                            <Border Classes="Panel Padded StepCard">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <Border Grid.Column="0" Classes="StepHandle" ToolTip.Tip="Drag to reorder (or press Alt+Up or Alt+Down)">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Top" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56"
+                                                 PlaceholderText="What to do in this step" />
+
+                                        <!-- Picture area -->
+                                        <TextBlock Classes="Hint" Text="Loading picture…" IsVisible="{Binding IsImageLoading}" />
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasImage}">
+                                            <TextBlock Classes="Hint" Text="Image missing" IsVisible="{Binding ImageMissing}" />
+                                            <Border Classes="PhotoFrame" HorizontalAlignment="Left" IsVisible="{Binding !ImageMissing}">
+                                                <Image Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="240" MaxWidth="480">
+                                                    <Image.Source>
+                                                        <MultiBinding Converter="{x:Static views:WalkthroughEditorPane.StepBitmap}">
+                                                            <Binding Path="." />
+                                                            <Binding Path="ImagePath" />
+                                                        </MultiBinding>
+                                                    </Image.Source>
+                                                </Image>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBox Text="{Binding Caption}" IsVisible="{Binding IsCaptionVisible}" PlaceholderText="Caption for the picture" />
+
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Outline" Content="Add Picture…" IsVisible="{Binding !HasImage}" Click="OnPickPictureClick" />
+                                            <Button Classes="Outline" Content="Replace" IsVisible="{Binding HasImage}" Click="OnPickPictureClick" />
+                                            <Button Classes="Outline" Content="Remove Picture" IsVisible="{Binding HasImage}" Click="OnRemovePictureClick" />
+                                            <Button Classes="Outline" Content="Duplicate" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).DuplicateStepCommand}" />
+                                            <Button Classes="Outline" Content="Move Up" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveStepUpCommand}" />
+                                            <Button Classes="Outline" Content="Move Down" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveStepDownCommand}" />
+                                            <Button Classes="Destructive" Content="Remove" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveStepCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <!-- Drop zone after the last card -->
+            <Border x:Name="EndDropZone" Classes="StepDropZone" Height="12" Background="Transparent">
+                <Rectangle Classes="StepDropLine" IsVisible="False" />
+            </Border>
+        </StackPanel>
+
+        <!-- Notes -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="FieldLabel" Text="Notes" VerticalAlignment="Center" />
+                <Button x:Name="AddNoteButton" Grid.Column="1" Classes="Outline" Content="Add Note" Command="{Binding AddNoteCommand}" />
+            </Grid>
+            <ItemsControl x:Name="NoteList" ItemsSource="{Binding Notes}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WalkthroughTextRowViewModel">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
+                            <TextBox Grid.Column="0" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Note" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+                                <Button Classes="Outline" Content="Move Up" CommandParameter="{Binding}"
+                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveNoteUpCommand}" />
+                                <Button Classes="Outline" Content="Move Down" CommandParameter="{Binding}"
+                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveNoteDownCommand}" />
+                                <Button Classes="Outline" Content="Remove" CommandParameter="{Binding}"
+                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveNoteCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Manufacturer notes: shown to the physicist when the unit's make (and model) match -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="FieldLabel" Text="Manufacturer notes" VerticalAlignment="Center" />
+                <Button x:Name="AddManufacturerNoteButton" Grid.Column="1" Classes="Outline" Content="Add Manufacturer Note"
+                        Command="{Binding AddManufacturerNoteCommand}" />
+            </Grid>
+            <ItemsControl x:Name="ManufacturerNoteList" ItemsSource="{Binding ManufacturerNotes}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ManufacturerNoteRowViewModel">
+                        <Grid ColumnDefinitions="*,*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
+                            <AutoCompleteBox Grid.Column="0" Text="{Binding Make}" ItemsSource="{Binding MakeSuggestions}"
+                                             FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="Make" />
+                            <AutoCompleteBox Grid.Column="1" Text="{Binding ModelText}" ItemsSource="{Binding ModelSuggestions}"
+                                             FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="Model" />
+                            <TextBox Grid.Column="2" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Note for this make and model" />
+                            <Button Grid.Column="3" Classes="Outline" Content="Remove" VerticalAlignment="Top" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveManufacturerNoteCommand}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
