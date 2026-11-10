@@ -151,4 +151,44 @@ public class TrialRunTests
         Assert.True(Shows(window, "Export PDF"));
         window.Close();
     }
+
+    private static void ShowImagesTab(Window window)
+    {
+        var tabs = window.GetVisualDescendants().OfType<TabControl>()
+            .First(t => t.Items.OfType<TabItem>().Any(i => i.Header as string == "Images"));
+        tabs.SelectedItem = tabs.Items.OfType<TabItem>().First(i => i.Header as string == "Images");
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public void A_trial_run_hides_the_buttons_that_link_image_series()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        var editor = Open(unit, site, SessionMode.Trial);
+        Assert.False(editor.CanLinkImages);
+        var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        ShowImagesTab(window);
+
+        Assert.False(Shows(window, "Add image series…"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_normal_dialog_shows_the_buttons_that_link_image_series()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        var editor = Open(unit, site, SessionMode.Normal);
+        Assert.True(editor.CanLinkImages);
+        var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        ShowImagesTab(window);
+
+        Assert.True(Shows(window, "Add image series…"));
+        window.Close();
+    }
 }

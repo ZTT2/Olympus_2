@@ -278,6 +278,16 @@ public sealed partial class NewTestPatternViewModel : ViewModelBase
             problem = $"The {SecondInputLabel.ToLowerInvariant()} must start with a letter and use only letters and digits.";
             return null;
         }
+        if (ShowSecondInput)
+        {
+            // Half-value always writes its first input as "thickness"; Linearity's first input is the typed output id.
+            var first = SelectedPattern == TestPattern.InterpolatedHalfValue ? "thickness" : InputId.Trim();
+            if (string.Equals(first, SecondInputId.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                problem = $"The {SecondInputLabel.ToLowerInvariant()} must differ from the {(SelectedPattern == TestPattern.InterpolatedHalfValue ? "thickness id" : InputIdLabel.ToLowerInvariant())} '{first}'.";
+                return null;
+            }
+        }
         if (ShowTarget && !string.IsNullOrWhiteSpace(Target))
         {
             if (!TestFormat.TryParse(Target, out var t) || !double.IsFinite(t))
