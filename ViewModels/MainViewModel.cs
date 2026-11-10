@@ -34,6 +34,7 @@ public partial class MainViewModel : PageViewModel
     {
         _pageFactory = pageFactory;
         _dialog = new DialogManager();
+        _dialog.Register<Views.ReleaseNotesView, ReleaseNotesViewModel>();
         _toastManager = new ToastManager();
         UserAuthentication.CurrentUserUpdated += (_, _) => RefreshCurrentUser();
         // A restored database may have different accounts: everyone signs in again.
@@ -92,6 +93,20 @@ public partial class MainViewModel : PageViewModel
         CurrentPage = home;
     }
 
+    /// <summary>
+    /// After sign-in: opens the release notes panel ("What changed in your tests") when the user's effective release is
+    /// not the one they last saw. Nothing here can block sign-in; closing the dialog any way stores the release as seen.
+    /// </summary>
+    private void ShowReleaseNotes()
+    {
+        if (ReleaseNotesViewModel.CreateFor(Dialog, CurrentUser) is not { } notes) return;
+        Dialog.CreateDialog(notes)
+            .Dismissible()
+            .WithSuccessCallback(_ => notes.MarkSeen())
+            .WithCancelCallback(notes.MarkSeen)
+            .Show();
+    }
+
     /// <summary>Signs out: clears the current user and returns to the login screen.</summary>
     [RelayCommand]
     private void Logout()
@@ -144,6 +159,7 @@ public partial class MainViewModel : PageViewModel
             {
                 CurrentUser = changed;
                 GoToHome();
+                ShowReleaseNotes();
                 ToastManager.CreateToast("Password changed")
                     .WithContent("Your new password is saved.")
                     .WithDelay(2)
@@ -197,6 +213,7 @@ public partial class MainViewModel : PageViewModel
             case SignInResult.Succeeded:
                 CurrentUser = GlobalConfig.currentUser;
                 GoToHome();
+                ShowReleaseNotes();
                 break;
             case SignInResult.PasswordChangeRequired when CurrentPage is LoginViewModel login:
                 login.BeginPasswordChange(account!);

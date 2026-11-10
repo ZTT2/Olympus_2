@@ -265,9 +265,8 @@ public static class UserManager
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
         // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
         ReleaseManager.DeletePin(transaction, userId.Value);
+        ReleaseManager.DeleteNotice(transaction, userId.Value);
         ClientAccess.ForgetUser(transaction, userId);
-        // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
-        ReleaseManager.DeletePin(transaction, userId.Value);
         if (stored.Count > 0)
             Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.Value.ToString(CultureInfo.InvariantCulture),
                 Olympus_2.Models.Audit.AuditTrail.Deleted, "Username", stored[0].Username, null);

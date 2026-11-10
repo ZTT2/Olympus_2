@@ -7,6 +7,7 @@
              xmlns:sys="using:System"
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TestSessionEditorView"
              x:DataType="vm:TestSessionEditorViewModel">
@@ -249,6 +250,17 @@
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasCalculation}">
+                                                        <TextBlock Classes="FieldLabel" Text="Calculation" />
+                                                        <Border Classes="Panel Padded">
+                                                            <controls:MathBlock Formula="{Binding CalculationFormula}" Symbols="{Binding CalculationSymbols}" />
+                                                        </Border>
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCalculationResultUnit}"
+                                                                   Text="{Binding CalculationResultUnit}" />
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCalculationLimits}"
+                                                                   Text="{Binding CalculationLimits}" />
                                                     </StackPanel>
 
                                                     <TextBlock Classes="Body" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"

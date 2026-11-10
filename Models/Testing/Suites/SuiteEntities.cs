@@ -94,3 +94,11 @@ public sealed class UserReleasePin
     public DateTime? PinnedDate { get; set; }
     public string? PinnedBy { get; set; }
 }
+
+/// <summary>The release a user last saw in the "What changed in your tests" release notes panel, and when.</summary>
+public sealed class UserReleaseNotice
+{
+    public int UserId { get; set; }
+    public int ReleaseId { get; set; }
+    public DateTime? SeenDate { get; set; }
+}

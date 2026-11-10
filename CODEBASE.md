@@ -234,6 +234,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `TestInstruments` | `InstrumentManager` | ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, Retired, Created/ModifiedDate; check sources and meters: Nuclide, Activity, ActivityUnit, ActivityReferenceDate, ActivityReferenceTime (`HH:mm`, nullable, decay to the hour), MaxReading, ReadingUnit (nullable, added in shielding phase 6) | Test equipment, including check sources. |
 | `TestSessionInstruments` | `InstrumentManager` | (SessionID, InstrumentID) primary key, Name, MakeModel, SerialNumber, CalibrationDue | What each session used, as it was then. |
 | `TestSessions` (added columns) | `TestManager` | Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID | Sign-off, amendment version and retest link. |
+| `TestSessions` (suite columns) | `SuiteSeeder.CreateSuiteSchema` | SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate, UnitAttributes (JSON snapshot of the `{unit.<key>}` values the suite was resolved with, D58) | Added with the suite tables; stamp which suite version, release and layers a session ran on. |
 | `AuditLog` | `AuditTrail` | ID, At (UTC), UserName, Entity, EntityID, Action, Field, OldValue, NewValue | Append-only change history, written in the same transaction as the change. No patient names or MRNs. |
 | `TestIssues` | `TestIssues` | ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID, VerificationID (nullable; shielding verification follow-ups, §8.12) | A failed result followed to a fix (Follow-ups page). |
 | `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos` | `ShieldingVerificationManager` | see §9.5 (phase 8) | Child tables of a verification, replaced on every save. |
@@ -244,7 +245,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `QcChecks`, `QcRecords` | `QualityControl` | checks: UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active · records: CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes | Daily and weekly QC. |
 | `DoseReports`, `DoseReportUnits` | `DoseReports` | SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes · (ReportID, UnitID) | Patient dosimetry, filed by site. |
 | `TestSuites`, `TestSuiteVersions` | `SuiteManager` (`Models/Testing/Suites/`) | suites: ID, Modality (unique), Name, Description, CreatedDate/By; versions: suite, number, state (draft/published/retired), definition JSON, hash, change note, publish and retire stamps | One suite per modality; one draft per suite (partial unique index); a published version is immutable (§8.19, D31). Created by the suite seed upgrade. |
-| `Releases`, `ReleaseItems`, `UserReleasePins` | `ReleaseManager` | releases: ID, Name (unique), State, Notes, ReportTemplate, created/published/retired stamps; items: (ReleaseID, Modality) to SuiteVersionID; pins: UserID (primary key), ReleaseID, PinnedDate, PinnedBy | A release bundles one published suite version per modality; a user pin overrides the practice default release (D33). |
+| `Releases`, `ReleaseItems`, `UserReleasePins`, `UserReleaseNotices` | `ReleaseManager` | releases: ID, Name (unique), State, Notes, ReportTemplate, created/published/retired stamps; items: (ReleaseID, Modality) to SuiteVersionID; pins: UserID (primary key), ReleaseID, PinnedDate, PinnedBy; notices: UserID (primary key), ReleaseID, SeenDate | A release bundles one published suite version per modality; a user pin overrides the practice default release (D33). A notice is the release whose notes the user last saw in the release notes panel (§8.20); a child of `Users` in the sync schema, deleted with the user, not audited. |
 | `TestLibrary` | `TestLibrary` (`Models/Testing/Suites/`) | ID, Name, Modality (null fits any modality), Definition (one suite test as JSON), ModifiedDate/By | Practice-wide single suite tests, kept apart from any suite. Copies made into a suite are independent. Not audited. Sync group B (editable records). |
 | `TestResults` | `TestManager` | ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData (JSON), SortOrder | Index on SessionID. Keeps the name, unit and limits used at the time. |
 
@@ -574,6 +575,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 |---|---|---|
 | `UnitTestingViewModel` | `UnitTestingPanel`, `UnitPerformancePanel`, `UnitComparisonPanel` | The Testing, Performance and Reference Comparisons tabs of the selected unit. |
 | `TestSessionEditorViewModel` (+ `TestEntryViewModel`, `TestInputViewModel`, `WalkthroughEntryViewModel`) | `TestSessionEditorView` | The testing dialog. |
+| `SuiteViewerViewModel` | `SuiteViewerView` | The read-only "View Suite" dialog opened from the unit's Testing tab. |
 | `SiteSummaryViewModel` | `SiteSummaryView` | Units of one modality at a site, compared. |
 | `PerformanceAveragesViewModel` | `PerformanceAveragesView` | Model-wide averages on the Resources page. |
 
@@ -586,6 +588,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * Performance tab: a "No longer in suite" group lists tests with stored results that the unit's resolved suite no longer contains.
 * Reference Comparisons tab: `ComparisonSummary`, `ComparisonTiles`, `ComparisonRows` (`ComparisonRow(Unit, Fleet)` with `DifferenceText`, `ZScore`, `IsUnusual` at |z| ≥ 2), `DeviationSeries` (z-score bars), `SelectedComparison` → `TrendSeries` (this unit vs model average by year). The fleet is every unit linked to the same reference model at any site, this unit included.
 * `Changed` event: raised after a save or delete so the Equipment Manager refreshes the unit's last-tested date and status.
+* View Suite (`UnitTestingViewModel`, `UnitTestingPanel`): a button on the Testing tab that opens `SuiteViewerViewModel` / `SuiteViewerView`, a read-only dialog of the suite this unit gets for the signed-in user (the suite assignment and its layers shown as on the tab): sections, tests, typeset formulas, limits, criteria and walkthrough. It writes nothing and clients see nothing new (spec `docs/specs/test-suites-stage-b.md` §9).
 
 **`TestSessionEditorViewModel`**
 
@@ -593,7 +596,7 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 * `Tests` (one `TestEntryViewModel` per test, in protocol order; `IsFirstInSection` draws section headers) and `Walkthrough` (one `WalkthroughEntryViewModel` per test).
 * `TestEntryViewModel`: `Inputs`, `NotPerformed`, `Notes`, `Evaluation` → `Status`, `ResultText`, `Detail`; re-evaluates whenever an input changes. `ShowWalkthroughCommand` jumps to the walkthrough.
 * `TestInputViewModel`: `Value` (reading or checklist answer), `Target` (pre-filled from the protocol, only stored when changed), `IsInvalid`.
-* `WalkthroughEntryViewModel`: `Steps` (numbered), `UnitNotes` (manufacturer notes for this unit's make and model), `OtherNotes`, `CriteriaText`, `BackToTestCommand`.
+* `WalkthroughEntryViewModel`: `Steps` (numbered), `UnitNotes` (manufacturer notes for this unit's make and model), `OtherNotes`, `CriteriaText`, `BackToTestCommand`. Calculation block (step B5): `HasCalculation` (a numeric suite test with a formula; false for a checklist or a test with no formula), `CalculationFormula` (the resolved test's formula, override layers applied), `CalculationSymbols` (`SuiteTestSymbols`, the Symbol field of each input and suite constant), `CalculationResultUnit` and `CalculationLimits` (in the Tests tab's wording, following `LimitText`). The view draws it with `Controls/MathBlock` (§8.18). The Tests tab is unchanged.
 * Summary counts: `PassCount`, `FailCount`, `IncompleteCount`, `NotPerformedCount`, `OverallResult`, `ProgressText`.
 * Navigation: `SelectedTabIndex` and the `ScrollRequested(tab, index)` event, handled in `TestSessionEditorView.axaml.cs` by scrolling the right list to the entry once the tab has been laid out.
 * Commands: `SaveDraft`, `Complete`, `ExportPdf`, `Cancel`. `BuildSession(status)` creates the `TestSession` (results for tests no longer in the protocol are kept unchanged).
@@ -752,25 +755,7 @@ The editor: `FormulaEditorModel` (pure) gives highlight runs and completions for
 Suites are versioned JSON snapshots (architecture.md D31, D34). Lifecycle rules: one draft per suite (partial unique index, D31); `Publish` numbers the version, hashes the stored definition and writes the publish in one transaction; a published version is immutable; `Retire` is refused while a published release uses the version.
 
 | Type | File | Role |
-|---|---|### 8.20 Test Suites page, release pin and seed banner (`ViewModels/TestSuitesViewModel.cs`, `ViewModels/Designer/`, `Views/Designer/`)
-
-Models added in Stage A (all in `Models/Testing/Suites/`): `SuiteSeeder` (`PrepareStartup`, `Run`, `TryAgain`, `State`, `LastResult`: the one-time import of the legacy protocols as base suites, a release and the practice default, after a before-upgrade backup, D35), `ReleaseManager` (releases, items, practice default, user pins, `ResolveFor`, `AssignmentFor`), `SuiteAssignment` / `AssignmentResult` / `AssignmentSources` (which suite version, release and layers a unit's session uses, or why it is not testable), `OverrideOpBuilder.Derive(baseTest, edited, afterId)` (turns an edit made in a make or make + model scope into an add / replace / remove / patch op), `LegacyProtocolMapper`, `SuiteDefinition` and `SuiteEntities` (the stored shapes).
-
-| View model | View (`Views/Designer/`) | Role |
 |---|---|---|
-| `TestSuitesViewModel` | page shell (sidebar "Test Suites", `ApplicationPageNames.TestSuites`) | Owns the children below; loads with `Loading.Run`. |
-| `Designer/SuiteListViewModel` | `SuiteListPane` | Suites by modality with latest version and draft. |
-| `Designer/SuiteDraftViewModel` | `SuiteDraftPane`, `VersionListPane` | Draft editor: tests, validation findings, save, discard, publish, retire. |
-| `Designer/TestEditorViewModel`, `InputRowViewModel` | `TestEditorPane` | One test (method, formula, limits, inputs) in the base or the selected scope. |
-| `Designer/ScopeViewModel` | `ScopePane` | Base / make / make + model layer switch; edits in a layer become override ops through `OverrideOpBuilder`. |
-| `Designer/ReleasesViewModel` | `ReleasesPane` | Releases tab: compose, publish, retire, practice default, coverage gaps. |
-| `Designer/PublishSuiteViewModel` | `PublishSuiteView` (dialog) | Errors, warnings to acknowledge, change note, version diff, publish. |
-| `Designer/SuiteDiffViewModel` | `SuiteDiffView` | Rows from `SuiteDiff` / `ReleaseDiff`. |
-| `Designer/SuiteSeedBannerViewModel` | `SuiteSeedBanner` | Seed pending / postponed / failed notice with Try again; shown on Home (`HomeViewModel.SeedBanner`) and Admin (`AdminViewModel.SeedBanner`). |
-
-Release pin picker: `UserEditorViewModel` (`ReleasePinOptions`, `NoReleasePinText`, `CanPinRelease`; administrators only) saves or clears the user's `UserReleasePins` row through `ReleaseManager`; a retired current pin stays listed so it is not lost silently.
-
----|
 | `SuiteManager`, `SuiteLifecycleException`, `PublishResult` | `SuiteManager.cs` | Create suite, create/save/delete draft, publish, retire, verify hash, import and export a version. |
 | `VersionedStore` | `Data/VersionedStore.cs` | Table-agnostic draft/publish/retire SQL, reused by Stage D templates. |
 | `SuiteResolver`, `ResolvedSuite`, `ResolvedTest` | `SuiteResolver.cs`, `ResolvedSuite.cs` | Base, then make, then make + model layers; `ApplyMergePatch`; each test records its origin (base, make, model). Never stored. |
@@ -779,9 +764,33 @@ Release pin picker: `UserEditorViewModel` (`ReleasePinOptions`, `NoReleasePinTex
 | `SuiteDiff`, `SuiteDiffResult`, `ReleaseDiff` | `SuiteDiff.cs`, `ReleaseDiff.cs` | `Compare` between versions (`Summary()`); `ReleaseDiff.Compare` between releases. |
 | `SuiteJson` | `SuiteJson.cs` | Canonical form and hash, strict reader with JSON-path errors, export, legacy protocol import. Schema: `docs/specs/olympus-suite.schema.json`. |
 
+### 8.20 Test Suites page, release pin, seed banner and release notes (`ViewModels/Designer/TestSuitesViewModel.cs`, `ViewModels/Designer/`, `Views/TestSuitesView.axaml`, `Views/Designer/`)
+
+Models added in Stage A (all in `Models/Testing/Suites/`): `SuiteSeeder` (`PrepareStartup`, `Run`, `TryAgain`, `State`, `LastResult`: the one-time import of the legacy protocols as base suites, a release and the practice default, after a before-upgrade backup, D35), `ReleaseManager` (releases, items, practice default, user pins, release notices (`GetNotice`, `SetNoticeSeen`, `EffectiveRelease`, `DeleteNotice`), `ResolveFor`, `AssignmentFor`), `SuiteAssignment` / `AssignmentResult` / `AssignmentSources` (which suite version, release and layers a unit's session uses, or why it is not testable), `OverrideOpBuilder.Derive(baseTest, edited, afterId)` (turns an edit made in a make or make + model scope into an add / replace / remove / patch op), `LegacyProtocolMapper`, `SuiteDefinition` and `SuiteEntities` (the stored shapes).
+
+The page (`Views/TestSuitesView.axaml`, administrators only) has three tabs: **Suites** (suite list, version list, and for the selected draft a Draft and a Scope sub-tab, with Publish), **Releases** and **Test Library**. The designer panes are described in §8.21.
+
+| View model (`ViewModels/Designer/`) | View | Role |
+|---|---|---|
+| `TestSuitesViewModel` (namespace `Olympus_2.ViewModels`) | `Views/TestSuitesView` (sidebar "Test Suites", `ApplicationPageNames.TestSuites`) | Owns the children below (`List`, `Releases`, `Draft`, `Scope`, `Library`); save on leave, `FlushOpenDraft()`; registers the Publish and Suggest From Pattern dialogs. |
+| `SuiteListViewModel` | `Views/Designer/SuiteListPane`, `VersionListPane` | Suites by modality with latest version and draft; the version list. |
+| `SuiteDraftViewModel` | `SuiteDraftPane` | Draft editor (§8.21): outline, test editor, live preview, validation findings, save, discard, publish, retire, try draft. |
+| `TestEditorViewModel`, `InputRowViewModel` | `TestEditorPane` | One test (method, formula, limits, inputs) in the base or the selected scope. |
+| `ScopeViewModel`, `TestComparisonViewModel` | `ScopePane`, `TestComparisonPane` | Base / make / make + model layer switch; edits in a layer become override ops through `OverrideOpBuilder`; a layer test beside its base test. |
+| `ReleasesViewModel` | `ReleasesPane` | Releases tab: compose, publish, retire, practice default, coverage gaps. |
+| `PublishSuiteViewModel` | `PublishSuiteView` (dialog) | Errors, warnings to acknowledge, change note, version diff, publish, Add To Release. |
+| `SuiteDiffViewModel` | `SuiteDiffView` | Rows from `SuiteDiff` / `ReleaseDiff`. |
+| `LibraryViewModel` | `LibraryPane` | Test Library tab: save a test in, add to the open draft, delete. |
+| `NewTestPatternViewModel` | `NewTestPatternView` (dialog) | Suggest From Pattern. |
+| `TryDraftViewModel` | `TryDraftView` (dialog) | Picks the unit for a trial run (§8.21). |
+| `SuiteSeedBannerViewModel` | `SuiteSeedBanner` | Seed pending / postponed / failed notice with Try again; shown on Home (`HomeViewModel.SeedBanner`) and Admin (`AdminViewModel.SeedBanner`). |
+| `ReleaseNotesViewModel` | `Views/ReleaseNotesView` (dialog "What changed in your tests") | Step B5. Shown from `MainViewModel` after sign-in when the user's `ReleaseManager.EffectiveRelease` differs from the release in their `UserReleaseNotices` row: per modality the user has units for, the suite version change (`SuiteDiff.Summary()`) and the change notes of the versions between. Dismissing calls `SetNoticeSeen`. The first sign-in after Stage B stores the current release without showing anything. Writing the marker is not administrator-only and not audited. |
+
+Release pin picker: `UserEditorViewModel` (`ReleasePinOptions`, `NoReleasePinText`, `CanPinRelease`; administrators only) saves or clears the user's `UserReleasePins` row through `ReleaseManager`; a retired current pin stays listed so it is not lost silently.
+
 ### 8.21 Test designer (`ViewModels/Designer/`, `Views/Designer/`, `Views/TestEntryCard.axaml`, `Controls/DispatcherDraftTimer.cs`)
 
-The Suites tab's draft editor (glossary: test designer) has three panes: suite list, Outline, and the test editor with the Live preview. `SuiteDraftViewModel` owns the draft and its children: `Core` (a `DraftEditorViewModel<SuiteDefinition>`), `Outline` (`OutlineViewModel`) and `Editor` (`TestEditorViewModel`, null when no test is selected; the right pane then shows the suite header). `TestSuitesViewModel` owns the page, the Scope sub-tab, save-on-leave and `FlushOpenDraft()`.
+The test designer is the Suites tab's draft editor (glossary: test designer; the other tabs of the page are in §8.20). Its panes are the suite list, the Outline and the test editor with the Live preview. `SuiteDraftViewModel` owns the draft and its children: `Core` (a `DraftEditorViewModel<SuiteDefinition>`), `Outline` (`OutlineViewModel`) and `Editor` (`TestEditorViewModel`, null when no test is selected; the right pane then shows the suite header). `TestSuitesViewModel` owns the page, the Scope sub-tab, save-on-leave and `FlushOpenDraft()`.
 
 | Type | File | Role |
 |---|---|---|
@@ -802,7 +811,8 @@ Pitfalls:
 Designer extras (step B4):
 
 * **Test patterns** (`Models/Testing/Suites/TestPatterns.cs`): `TestPattern` enum; `TestPatternInfo` gives the names and descriptions in Suggest From Pattern order; `TestPatterns.Create(pattern, PatternOptions)` returns a `SuiteTest`. The dialog is `NewTestPatternViewModel`.
-* **Test library** (`Models/Testing/Suites/TestLibrary.cs`): static class `TestLibrary` and `LibraryEntry`; table `TestLibrary` is created additively with the suite tables. It is a root table in sync group B (`Olympus.Sync.Contracts/SyncSchema.cs`, editable records). Save To Library copies a test in; Add To Suite… copies it into the draft with a new unique id. The tab is `LibraryViewModel`.
+* **Test library** (`Models/Testing/Suites/TestLibrary.cs`): static class `TestLibrary` and `LibraryEntry`; table `TestLibrary` is created additively with the suite tables. It is a root table in sync group B (`Olympus.Sync.Contracts/SyncSchema.cs`, editable records). Save To Library copies a test in; Add To Suite… copies it into the draft with a new unique id. The tab is `LibraryViewModel` (Refresh, Rename, Add To Suite…, Delete with a Yes / No confirmation); it takes the open draft through the page's `CurrentDraft` delegate.
+* **Draft toolbar** (`SuiteDraftPane`): Save Draft, Undo, Redo, Remove Test, Suite Header, Suggest From Pattern…, Save To Library, Try This Draft On Unit…. How a draft saves: edits stay in memory until the draft is saved. `Save Draft` (enabled when `IsDirty`) calls `Core.Flush()`, which writes through `SuiteManager.SaveDraft` (administrators only, not audited; a refusal shows in `SaveError`). The draft also saves on leave (see the save-on-leave pitfall below) and autosaves every two minutes (`DraftEditorViewModel.AutosaveInterval`, only when the app has set `SuiteDraftViewModel.TimerFactory`). Validation problems never block a save, only Publish.
 * **Trial mode**: `SessionMode.Trial`. `TestSessionEditorViewModel` exposes `Mode`, `IsTrial`, hides session actions when trial, and sets the title "Trial run: nothing is saved". Save, persist and export paths return early when `IsTrial`, and the crash draft saver is not registered. `TryDraftViewModel` picks the unit; `SuiteDraftViewModel.BuildTrialDialog` opens the testing dialog. Any new save or export path in the testing dialog must check `IsTrial`.
 * **Layer scope comparison**: `ScopeViewModel` drives the layer scope; `TestComparisonViewModel.Compare` sets up the layer test beside its base test, shown in `Views/Designer/TestComparisonPane`. The tint by origin (base, make layer, model layer) shows in the Scope tab's own list; `OutlineViewModel.SetOrigins` exists but the Draft tab outline (the base suite) is not tinted.
 * **Add To Release**: at the end of `PublishSuiteViewModel`. The dialog stays open after publish; Close uses `CancelCommand`, and its result is Success = `HasPublished`.
@@ -965,6 +975,8 @@ Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, 
 | `UnitReportEditorViewModel` | Attach a report file to a unit. |
 | `TestSessionEditorViewModel` | Testing dialog (§8.7). |
 | `SiteSummaryViewModel` | Site/modality comparison (§8.7). |
+| `SuiteViewerViewModel` | Read-only View Suite dialog of a unit's suite (§8.7). |
+| `ReleaseNotesViewModel` | "What changed in your tests" panel shown by `MainViewModel` after sign-in (§8.20). |
 | `DocumentViewerViewModel` | Shows PDF (page by page), Word, images and text with zoom; `LoadAsync`, `OpenExternally`. Optional `ownsTemporaryFile` deletes a generated preview after disposal/loading completes; ordinary document files are retained. |
 | `ReferenceModelEditorViewModel` | Reference model form built from the schema (`Sections` of `ReferenceFieldEditor`), Performance Averages tab, CT protocols tab, `BuildModel`, `Save`. |
 | `ResourceEditorViewModel` | Resource details, file (copy into library or link) and/or web address. |

@@ -294,6 +294,7 @@ public static class SyncSchema
                 natural: new[] { "Username" }, clientPush: true),
             Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
             Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
+            Child("UserReleaseNotices", "Users", "UserID", "UserID>Users ReleaseID>Releases SeenDate", sortKey: "UserID"),
 
             // ---- group E
             Root("AppSettings", E, "Key# Value*DefaultReleaseID:{Releases}", syncedKeys: new[] { "DefaultReleaseID" },

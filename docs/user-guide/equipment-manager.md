@@ -65,6 +65,21 @@ On the **Details** tab you see the make, model, modality, **Serial no.**, **Room
 3. Or click **Add from unit library…** to link a series already saved for this unit.
 4. Use **Open** to view a series and **Unlink** to remove the link. Tick **Show in report** on a key image to print it in the report. The chip on a test row (a picture symbol and a number) opens that test's linked series.
 
+## View a unit's test suite
+1. Select the unit and open the **Testing** tab.
+2. Click **View Suite**. A read-only window opens with the tests this unit gets for your account: the sections, each test with its formula, its limits and criteria, and its walkthrough.
+3. The window follows the same suite assignment and make or model changes that the Testing tab shows. It changes nothing, so close it when you are done.
+
+## Calculations in the walkthrough
+On the **Testing Walkthrough** tab of the testing dialog, each step for a test now has a **Calculation** block. It shows the test's formula as it is written, with the limits beside it. Use it to check how a result is worked out before you enter the readings. The **Tests** tab is unchanged.
+
+## What changed in your tests
+When your tests change, Olympus shows a window titled **What changed in your tests** after you sign in. Your tests change when the practice default release changes, or when your release is changed for you. The window lists each modality you have units for, with its version change (for example version 3 to version 5), a summary of what changed, and the notes the changes came with.
+
+- Click **Got It** to close the window. Olympus will not show it again for that release.
+- The first time you sign in after an update, Olympus records the current release and shows nothing.
+- Sessions you started before the change keep the release they started on.
+
 ## Continue, open or retest a test
 - Select a test in the list and click **Continue** (draft), **Open** (complete) or **Open / Amend** (signed). The list shows Date, Type, Physicist, Status, Result, Signed and Retest.
 - Click **Retest Failed** on a completed failed test to start a new test of only the failed items, linked to the original test's follow-ups.

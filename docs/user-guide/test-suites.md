@@ -181,6 +181,24 @@ To give one user a different release from the practice default:
    default again.
 3. Save. The pinned user tests with that release's suites from then on.
 
+## For physicists
+
+Physicists do not manage suites or releases; these pages are for administrators. Physicists see the
+results of the suites and releases they are given, and the following pages describe what they see:
+
+- [View a unit's test suite](equipment-manager.md#view-a-units-test-suite) shows the suite a unit gets
+  for your account.
+- [Calculations in the walkthrough](equipment-manager.md#calculations-in-the-walkthrough) shows the
+  formula and limits of each test in the testing dialog.
+- [What changed in your tests](equipment-manager.md#what-changed-in-your-tests) explains the window you
+  see after a release change.
+
+A **release** is the set of test versions your tests run on, one per modality. The **practice default
+release** applies to everyone, unless an administrator has pinned you to another release. When the
+default changes, the tests you start afterwards use the new versions. Tests you have already started
+keep the release they began on. The first time you sign in after a change, Olympus shows what changed
+in each modality you have units for, once.
+
 ## Messages you may see
 
 - "Published ... It can no longer be changed." The version or release is locked.

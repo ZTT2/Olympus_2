@@ -43,6 +43,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         _dialog = dialog;
         _notify = notify;
         IsReadOnly = readOnly;
+        RegisterSuiteViewer();
         SessionSource = new FlatTreeDataGridSource<TestSession>(Sessions)
             .WithTextColumn("Date", s => s.TestDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Type", s => s.TestType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -62,7 +63,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     public bool CanEdit => !IsReadOnly;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoUnit), nameof(CanAddTest), nameof(CanStartFromLast), nameof(AssignmentText),
-        nameof(NewTestTip), nameof(StartFromLastTip))]
+        nameof(NewTestTip), nameof(StartFromLastTip), nameof(CanViewSuite), nameof(ViewSuiteTip))]
     private bool _hasUnit;
 
     public bool ShowNoUnit => !HasUnit;
