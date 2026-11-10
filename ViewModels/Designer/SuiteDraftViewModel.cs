@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -71,9 +72,10 @@ public sealed class ConstantRowViewModel : ObservableObject
 
 /// <summary>
 /// The draft suite version editor: header (equipment and general notes), the tests list with add, remove and move, the
-/// test form for the selected test and a live problems list from <see cref="SuiteValidator"/>. Edits stay in memory
-/// until <see cref="SaveCommand"/> calls <see cref="SuiteManager.SaveDraft"/> (which requires an administrator;
-/// draft edits are not audited).
+/// test form for the selected test and a live problems list from <see cref="SuiteValidator"/>. The working copy lives in
+/// <see cref="Core"/>, which keeps Undo and Redo and saves it every 2 minutes; an edit stays in memory until the draft is saved
+/// (<see cref="SaveCommand"/>, <see cref="Flush"/>, the autosave, or the page being left) through <see cref="SuiteManager.SaveDraft"/>
+/// (which requires an administrator; draft edits are not audited).
 /// </summary>
 public sealed partial class SuiteDraftViewModel : ViewModelBase
 {
@@ -83,6 +85,13 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private string? _modality;
     private SuiteDefinition? _lastPublished;
     private readonly HashSet<string> _publishedIds = new(StringComparer.OrdinalIgnoreCase);
+    private bool _syncingSelection;
+
+    /// <summary>
+    /// Makes the timer a draft autosaves on (and its test forms re-validate on). The desktop app sets it at start-up to a
+    /// dispatcher-backed timer; null (the default) means no autosave and no delayed validation, so tests never wait.
+    /// </summary>
+    public static Func<IDraftTimer?>? TimerFactory { get; set; }
 
     /// <summary>
     /// Counts the stored results and units that carry any id of an id set. Null counts through <see cref="TestManager.CountStoredResults"/> for the suite's modality;
@@ -108,8 +117,17 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>The id of the draft suite version being edited.</summary>
     public int VersionId { get; }
 
-    /// <summary>The definition being edited.</summary>
-    public SuiteDefinition Definition { get; }
+    /// <summary>The draft editing core: the working copy, the unsaved-changes flag, Undo and Redo, and the autosave.</summary>
+    public DraftEditorViewModel<SuiteDefinition> Core { get; }
+
+    /// <summary>The definition being edited (<see cref="Core"/>'s working copy: a new object after Undo or Redo).</summary>
+    public SuiteDefinition Definition => Core.Working;
+
+    /// <summary>The outline of the definition: sections and tests, with add, duplicate, remove, move and filter.</summary>
+    public OutlineViewModel Outline { get; }
+
+    /// <summary>Raised after Undo or Redo replaced <see cref="Definition"/> with another object, so a view model that holds the old one can be rebuilt.</summary>
+    public event EventHandler? DefinitionReplaced;
 
     /// <summary>The tests, in suite order.</summary>
     public ObservableCollection<SuiteTest> Tests { get; } = new();
@@ -124,10 +142,16 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     [ObservableProperty] private TestEditorViewModel? _editor;
 
     /// <summary>True when the draft has edits not yet saved.</summary>
-    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(SaveCommand))] private bool _isDirty;
+    public bool IsDirty => Core.IsDirty;
 
     /// <summary>Shown when saving failed; empty otherwise.</summary>
-    [ObservableProperty] private string _saveError = string.Empty;
+    public string SaveError => Core.SaveError;
+
+    /// <summary>True when there is an edit to undo.</summary>
+    public bool CanUndo => Core.CanUndo;
+
+    /// <summary>True when there is an undone edit to redo.</summary>
+    public bool CanRedo => Core.CanRedo;
 
     /// <summary>Creates the editor for a draft; <paramref name="basedOn"/> and <paramref name="history"/> feed the validator's warnings.</summary>
     public SuiteDraftViewModel(SuiteManager manager, int versionId, SuiteDefinition definition,
@@ -135,28 +159,126 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     {
         _manager = manager;
         VersionId = versionId;
-        Definition = definition;
         _basedOn = basedOn;
         _history = history;
+        Core = new DraftEditorViewModel<SuiteDefinition>(definition, d => d.ToJson(), SuiteDefinition.FromJson,
+            d => Attempt(() => _manager.SaveDraft(VersionId, d), "The draft could not be saved."), null, TimerFactory?.Invoke());
+        Core.PropertyChanged += OnCoreChanged;
+        Core.Restored += OnCoreRestored;
         foreach (var t in definition.Tests) Tests.Add(t);
-        foreach (var c in definition.Constants) Constants.Add(new ConstantRowViewModel(c, MarkChanged));
+        foreach (var c in definition.Constants) Constants.Add(new ConstantRowViewModel(c, ConstantChanged));
+        Outline = new OutlineViewModel(definition, OnOutlineChanged);
+        Outline.PropertyChanged += OnOutlinePropertyChanged;
+        Outline.RemoveRequested += (_, _) => RemoveTest();
         LoadPublishedIds();
         Revalidate();
         SelectedTest = Tests.FirstOrDefault();
     }
 
+    /// <summary>Saves the draft when it has unsaved edits; true when it is saved afterwards, false when the save was refused (<see cref="SaveError"/> says why).</summary>
+    public bool Flush() => Core.Flush();
+
+    /// <summary>Stops the autosave timer; the page calls it when it closes the draft.</summary>
+    public void Stop() => Core.Stop();
+
+    private void OnCoreChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(DraftEditorViewModel<SuiteDefinition>.IsDirty):
+                OnPropertyChanged(nameof(IsDirty));
+                SaveCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(DraftEditorViewModel<SuiteDefinition>.SaveError):
+                OnPropertyChanged(nameof(SaveError));
+                break;
+            case nameof(DraftEditorViewModel<SuiteDefinition>.CanUndo):
+                OnPropertyChanged(nameof(CanUndo));
+                UndoCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(DraftEditorViewModel<SuiteDefinition>.CanRedo):
+                OnPropertyChanged(nameof(CanRedo));
+                RedoCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(DraftEditorViewModel<SuiteDefinition>.Working):
+                OnPropertyChanged(nameof(Definition));
+                break;
+        }
+    }
+
+    /// <summary>After Undo or Redo: rebuilds everything that was made from the old definition and keeps the selected test (by id).</summary>
+    private void OnCoreRestored(object? sender, EventArgs e)
+    {
+        var selectedId = SelectedTest?.Id;
+        IsConfirmingRemove = false;
+        SelectedConstant = null;
+        Constants.Clear();
+        foreach (var c in Definition.Constants) Constants.Add(new ConstantRowViewModel(c, ConstantChanged));
+        Tests.Clear();
+        foreach (var t in Definition.Tests) Tests.Add(t);
+        Outline.Reload(Definition);
+        Select(selectedId == null ? null : Definition.Find(selectedId));
+        Revalidate();
+        OnPropertyChanged(nameof(Definition));
+        OnPropertyChanged(nameof(EquipmentText));
+        OnPropertyChanged(nameof(GeneralNotesText));
+        DefinitionReplaced?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnOutlinePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(OutlineViewModel.SelectedTest) || _syncingSelection) return;
+        _syncingSelection = true;
+        try { SelectedTest = Outline.SelectedTest; }
+        finally { _syncingSelection = false; }
+    }
+
+    /// <summary>After the outline changed the definition (add, duplicate, remove, move): refreshes the flat list, the selection and the problems.</summary>
+    private void OnOutlineChanged()
+    {
+        SyncTests();
+        var target = Outline.SelectedTest;
+        if (target == null || !Definition.Tests.Contains(target))
+            target = SelectedTest != null && Definition.Tests.Contains(SelectedTest) ? SelectedTest : Tests.FirstOrDefault();
+        Select(target);
+        MarkEdited(null);
+    }
+
+    /// <summary>Makes <see cref="Tests"/> match the definition's tests again.</summary>
+    private void SyncTests()
+    {
+        if (Tests.SequenceEqual(Definition.Tests)) return;
+        var keep = SelectedTest;
+        Tests.Clear();
+        foreach (var t in Definition.Tests) Tests.Add(t);
+        if (keep != null && Definition.Tests.Contains(keep) && !ReferenceEquals(SelectedTest, keep)) SelectedTest = keep;
+    }
+
+    /// <summary>Selects a test in the list and the outline.</summary>
+    private void Select(SuiteTest? test)
+    {
+        SelectedTest = test;
+        if (ReferenceEquals(Outline.SelectedTest, test)) return;
+        var was = _syncingSelection;
+        _syncingSelection = true;
+        try { Outline.SelectedTest = test; }
+        finally { _syncingSelection = was; }
+    }
+
+    private void ConstantChanged() => MarkEdited("Constants");
+
     /// <summary>The equipment lines, one per line.</summary>
     public string EquipmentText
     {
         get => string.Join(Environment.NewLine, Definition.Equipment);
-        set { Definition.Equipment = Lines(value); OnPropertyChanged(); MarkChanged(); }
+        set { Definition.Equipment = Lines(value); OnPropertyChanged(); MarkEdited("Equipment"); }
     }
 
     /// <summary>The general notes, one per line.</summary>
     public string GeneralNotesText
     {
         get => string.Join(Environment.NewLine, Definition.GeneralNotes);
-        set { Definition.GeneralNotes = Lines(value); OnPropertyChanged(); MarkChanged(); }
+        set { Definition.GeneralNotes = Lines(value); OnPropertyChanged(); MarkEdited("GeneralNotes"); }
     }
 
     /// <summary>The number of errors in <see cref="Problems"/>.</summary>
@@ -199,22 +321,42 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     partial void OnSelectedTestChanged(SuiteTest? value)
     {
         IsConfirmingRemove = false;
+        if (!_syncingSelection && !ReferenceEquals(Outline.SelectedTest, value))
+        {
+            _syncingSelection = true;
+            try { Outline.SelectedTest = value; }
+            finally { _syncingSelection = false; }
+        }
         Editor = value == null ? null : new TestEditorViewModel(value, MarkChanged, null, new TestEditorContext
         {
             Definition = Definition,
             Modality = _modality,
             IsPublished = IsPublished,
-            CountResults = Count
+            CountResults = Count,
+            ProblemsTimer = TimerFactory?.Invoke()
         });
         RemoveTestCommand.NotifyCanExecuteChanged();
         MoveTestUpCommand.NotifyCanExecuteChanged();
         MoveTestDownCommand.NotifyCanExecuteChanged();
+        DuplicateTestCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>
+    /// Records that the definition changed (the test form or a layer edit calls it): adds an Undo step (edits to the same field of
+    /// the test form within a second are one step) and re-validates.
+    /// </summary>
     public void MarkChanged()
     {
-        IsDirty = true;
-        SaveError = string.Empty;
+        MarkEdited(Editor?.LastEditedField);
+        // An edit of a test's name, id or section changes what the outline shows (the outline's own edits rebuild it themselves).
+        Outline.RebuildIfChanged();
+    }
+
+    /// <summary>As <see cref="MarkChanged"/> for an edit of the named field; a null field (a structure edit) always starts a new Undo step.</summary>
+    /// <param name="field">The name of the field that changed, or null for a structure edit.</param>
+    public void MarkEdited(string? field)
+    {
+        Core.Edited(field);
         Revalidate();
     }
 
@@ -239,9 +381,26 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         var at = SelectedTest == null ? Definition.Tests.Count : Definition.Tests.IndexOf(SelectedTest) + 1;
         Definition.Tests.Insert(at, test);
         Tests.Insert(at, test);
-        SelectedTest = test;
-        MarkChanged();
+        Outline.Rebuild();
+        Select(test);
+        MarkEdited(null);
     }
+
+    /// <summary>Suite Header: deselects the test so the suite header editor (equipment, general notes, constants) shows.</summary>
+    [RelayCommand]
+    private void ShowSuiteHeader() => Select(null);
+
+    /// <summary>Duplicates the selected test (the outline's Duplicate) and selects the copy.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void DuplicateTest() => Outline.DuplicateSelected();
+
+    /// <summary>Goes back one edit.</summary>
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => Core.Undo();
+
+    /// <summary>Reapplies the edit that Undo took back.</summary>
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => Core.Redo();
 
     private bool HasSelection() => SelectedTest != null;
 
@@ -284,10 +443,10 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         while (Definition.Constants.Any(c => c.Id == "constant" + n)) n++;
         var constant = new SuiteConstant { Id = "constant" + n };
         Definition.Constants.Add(constant);
-        var row = new ConstantRowViewModel(constant, MarkChanged);
+        var row = new ConstantRowViewModel(constant, ConstantChanged);
         Constants.Add(row);
         SelectedConstant = row;
-        MarkChanged();
+        MarkEdited(null);
     }
 
     /// <summary>Removes the selected suite constant.</summary>
@@ -298,7 +457,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         Definition.Constants.Remove(row.Constant);
         Constants.Remove(row);
         SelectedConstant = Constants.FirstOrDefault();
-        MarkChanged();
+        MarkEdited(null);
     }
 
     private bool HasConstantSelection() => SelectedConstant != null;
@@ -308,8 +467,9 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         var at = Definition.Tests.IndexOf(test);
         Definition.Tests.Remove(test);
         Tests.Remove(test);
-        SelectedTest = Tests.Count == 0 ? null : Tests[Math.Min(at, Tests.Count - 1)];
-        MarkChanged();
+        Outline.Rebuild();
+        Select(Tests.Count == 0 ? null : Tests[Math.Min(at, Tests.Count - 1)]);
+        MarkEdited(null);
     }
 
     /// <summary>Moves the selected test one place up.</summary>
@@ -329,22 +489,14 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         Definition.Tests.RemoveAt(from);
         Definition.Tests.Insert(to, test);
         Tests.Move(from, to);
-        SelectedTest = test;
-        MarkChanged();
+        Outline.Rebuild();
+        Select(test);
+        MarkEdited(null);
     }
 
     private bool CanSave() => IsDirty;
 
     /// <summary>Saves the draft through <see cref="SuiteManager.SaveDraft"/>; a refusal is shown in <see cref="SaveError"/>.</summary>
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private void Save()
-    {
-        if (Attempt(() => _manager.SaveDraft(VersionId, Definition), "The draft could not be saved.") is { } message)
-        {
-            SaveError = message;
-            return;
-        }
-        IsDirty = false;
-        SaveError = string.Empty;
-    }
+    private void Save() => Core.Flush();
 }

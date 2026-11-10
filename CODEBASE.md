@@ -602,6 +602,8 @@ Loading rules: a missing file is written from the default. An unreadable or inva
 
 **`SiteSummaryViewModel`**: `ModalityOptions` (modalities present at the site), `SelectedModality`, `ShowLatest` (latest result instead of average), `Tiles`, `TableSource` (one column per unit, built in code), `ChartTests` / `SelectedChartTest` → `TestSeries` (unit averages with limits), `PassRateSeries`.
 
+The test card that the testing dialog and the live preview share is `Views/TestEntryCard.axaml` (§8.21).
+
 ### 8.8 `Services/TestReportService.cs`
 
 `TestReportData(Site, Unit, Session, Protocol?)` (+ optional `Images`, from `ReportImages`, §8.17, and `Letterhead`, the practice brand from `PracticeBrandManager.LoadLetterhead()`, drawn by `ReportLetterhead.Compose` as a first-page `ShowOnce` header item; the shielding and dose reports do the same) → `GeneratePdf(data)` (US Letter portrait, Lato): header, overall result badge, equipment and test panels, the test equipment used (with the calibration due date recorded for each), summary table, readings per test (labels, targets and criteria from the protocol), key images (two per row, captioned) when there are any, notes, sign-off lines. `DefaultFileName(site, unit, session)`.
@@ -775,6 +777,26 @@ Release pin picker: `UserEditorViewModel` (`ReleasePinOptions`, `NoReleasePinTex
 | `SuiteProblem` | `SuiteProblem.cs` | One finding: code, severity, scope, test id, message. |
 | `SuiteDiff`, `SuiteDiffResult`, `ReleaseDiff` | `SuiteDiff.cs`, `ReleaseDiff.cs` | `Compare` between versions (`Summary()`); `ReleaseDiff.Compare` between releases. |
 | `SuiteJson` | `SuiteJson.cs` | Canonical form and hash, strict reader with JSON-path errors, export, legacy protocol import. Schema: `docs/specs/olympus-suite.schema.json`. |
+
+### 8.21 Test designer (`ViewModels/Designer/`, `Views/Designer/`, `Views/TestEntryCard.axaml`, `Controls/DispatcherDraftTimer.cs`)
+
+The Suites tab's draft editor (glossary: test designer) has three panes: suite list, Outline, and the test editor with the Live preview. `SuiteDraftViewModel` owns the draft and its children: `Core` (a `DraftEditorViewModel<SuiteDefinition>`), `Outline` (`OutlineViewModel`) and `Editor` (`TestEditorViewModel`, null when no test is selected; the right pane then shows the suite header). `TestSuitesViewModel` owns the page, the Scope sub-tab, save-on-leave and `FlushOpenDraft()`.
+
+| Type | File | Role |
+|---|---|---|
+| `DraftEditorViewModel<T>` | `ViewModels/Designer/DraftEditorViewModel.cs` | Working copy, `IsDirty`, snapshot undo/redo (100 steps), autosave every 2 minutes through an injected `IDraftTimer`, `Flush()`, `Restored` event. Stage D reuses it for report templates. |
+| `IDraftTimer`, `DispatcherDraftTimer` | `Controls/DispatcherDraftTimer.cs` | The timer seam and its dispatcher-based implementation. |
+| `OutlineViewModel`, `OutlineSectionViewModel` | `ViewModels/Designer/OutlineViewModel.cs` | Sections and tests; `MoveTest(id, section, index)`; add, duplicate, remove, filter. View `Views/Designer/OutlinePane`. |
+| `TestEditorViewModel` | `ViewModels/Designer/TestEditorViewModel.cs` | One test: Identity, Inputs, Calculation, Limits quick-fill ("Within ± % Of Target": -p/100 × target and p/100 × target), Problems (re-validated 300 ms after the last change); `LastEditedField`. View `TestEditorPane`. |
+| `LivePreviewViewModel` | `ViewModels/Designer/LivePreviewViewModel.cs` | Sample readings, "other results" for `{test.…}`, unit attribute samples. View `Views/Designer/LivePreviewPane`. |
+| `TestEntryCard` | `Views/TestEntryCard.axaml` | The test card and inputs template, shared by `TestSessionEditorView` and the live preview. |
+
+Pitfalls:
+* `DraftEditorViewModel.Restored` fires after undo, redo or a restore. `SuiteDraftViewModel.OnCoreRestored` rebuilds `Outline` and `Editor`, so the views rebind; never keep an editor reference across a restore.
+* Undo coalescing: `SuiteDraftViewModel.MarkChanged()` passes `Editor?.LastEditedField` to `DraftEditorViewModel`. Set `LastEditedField` before the edit is marked; edits to the same field within one second are one undo step. It is reset to null on selection change.
+* The live preview builds a throwaway `TestSessionEditorViewModel`. Dispose it and call `CrashHandler.UnregisterDraftSaver` for it, or the preview is written to disk as a real test draft.
+* Save on leave (architecture.md D59): no navigation veto. Saves happen in `TestSuitesViewModel.Dispose` (HomeViewModel calls it), on suite or version switch, and in `FlushOpenDraft()` from the `desktopLifetime.Exit` handler in `App.axaml.cs`, before the exit backup. `FlushOpenDraft` is static, so it must not depend on the page being open.
+* Ctrl+Z and Ctrl+Y are handled on the tunnel route, so a formula box's own text undo does not take them first.
 
 ## 9. Shielding design
 

@@ -142,6 +142,7 @@ use the **canonical term**.
 | Suite seed banner | The notice on the Admin page when the suite seed could not finish; Try Again runs it again. *Avoid:* seed error. | Try Again (banner) | `SuiteSeedBanner`, `SuiteSeedBannerViewModel`; `AdminView` |
 | Test Suites page | The administrator page for suites and releases, opened from the Test Suites button in the sidebar footer. Two tabs: Suites and Releases. *Avoid:* suite editor (for the draft editor only), protocols page. | Test Suites | `TestSuitesViewModel` (`ViewModels/Designer/`), `TestSuitesView` (`Views/`); tabs use `SuiteListViewModel` and `ReleasesViewModel` |
 | Publish dialog | The dialog that publishes a draft as the next published suite version. Errors block publishing; each warning must be acknowledged; a change note is entered and the changes since the last published version are shown. *Avoid:* publish window. | Publish Suite Version | `PublishSuiteView`, `PublishSuiteViewModel` (`Views/Designer/`, `ViewModels/Designer/`) |
+| Test designer | The Suites tab's three-pane draft editor: suite list, Outline (sections and tests) and test editor with the Live preview. Shown when a draft is open. *Avoid:* suite editor, draft editor (for the whole designer). | Suites tab with a draft open | `SuiteDraftViewModel`, `OutlineViewModel`, `TestEditorViewModel`, `LivePreviewViewModel` |
 | App setting | A key/value pair kept in the database so it travels with backups. Not a settings-file option. | | `AppSettings` (`Data/AppSettings.cs`); table `AppSettings` |
 
 ## Due dates, visits and the schedule

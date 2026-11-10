@@ -10,7 +10,7 @@
              x:DataType="vm:TestSuitesViewModel"
              x:Class="Olympus_2.Views.TestSuitesView">
     <Grid>
-        <TabControl>
+        <TabControl x:Name="PageTabs">
             <TabItem Header="Suites">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Classes.draft="{Binding HasDraft}">
                     <ScrollViewer.Styles>
@@ -29,7 +29,7 @@
                         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
                             <Button Content="Publish" Command="{Binding PublishCommand}" />
                         </StackPanel>
-                        <TabControl Grid.Row="1">
+                        <TabControl x:Name="DraftTabs" Grid.Row="1">
                             <TabItem Header="Draft">
                                 <views:SuiteDraftPane DataContext="{Binding Draft}" />
                             </TabItem>
@@ -45,6 +45,6 @@
                 <designer:ReleasesPane DataContext="{Binding Releases}" />
             </TabItem>
         </TabControl>
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <shadUi:DialogHost x:Name="DialogLayer" Manager="{Binding Dialog}" />
     </Grid>
 </UserControl>

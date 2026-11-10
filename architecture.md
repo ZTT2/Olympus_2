@@ -550,6 +550,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D56 | Multi-reading inputs store one flat key per reading, `<id>#n`, in `TestResult.Inputs`; a single reading keeps `<id>`. | No column or row shape changes, so every stored row stays valid. | 2026-11-09 |
 | D57 | Informational tests get a status of their own, `TestStatus.Recorded`: counted as Pass in `TestStatus.Overall` and left out of pass rates. | Numeric tests without limits are not converted and keep Pass. | 2026-11-09 |
 | D58 | The values a resolved suite uses are stored in `TestSessions.UnitAttributes` when the test session is created, and passed to `SuiteResolver.Resolve`. | Reopening, amending or retesting gives the same tests whatever happens to the unit or its reference model later. | 2026-11-09 |
+| D59 | Save on leave: the test designer has no unsaved-changes prompt. A draft is not live, so it is saved when the administrator leaves the page (page view model `Dispose`), switches suite, and from the `desktopLifetime.Exit` handler before the exit backup. Undo covers mistakes. | A navigation veto would need a hook in the shell that every page passes through; saving on leave keeps the shell free of one. | 2026-11-09 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

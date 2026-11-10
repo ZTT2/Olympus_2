@@ -24,10 +24,9 @@ Choose a suite on the left. Its versions list shows each version as Draft, Publi
 
 1. **New draft.** Select a version and click **New Draft**. A suite has at most one draft. If one
    exists, the message says so; delete it with **Delete Draft** first (this cannot be undone).
-2. **Edit tests.** In the draft editor, click **Add Test**, then edit its id, kind, inputs, formula
-   and limits. Use **Move Up**, **Move Down** and **Remove** to order and clean up the tests. Set
-   the equipment and general notes, and click **Save Draft**. The **Problems** list shows what
-   stops publishing (errors) and what to check (warnings).
+2. **Edit tests.** Open the draft in the [test designer](#test-designer) below. Set the equipment
+   and general notes in the suite header. The **Problems** strip shows what stops publishing
+   (errors) and what to check (warnings).
 3. **Override layers.** A layer changes the tests for one make, or one make and model, without
    copying the suite. It can add, replace, remove or patch a test. The base tests stay as they are.
 4. **Publish.** Click **Publish** to open **Publish Suite Version**.
@@ -45,6 +44,72 @@ Choose a suite on the left. Its versions list shows each version as Draft, Publi
    nothing is imported.
 8. **Compare.** Select a version, choose another in **Compare with**, and the differences between
    the two are shown.
+
+## Test designer
+
+When a draft is open, the Suites tab shows three panes: the **suite list** on the left, the
+**Outline** in the middle and the **test editor** on the right. When no test is selected, the right
+pane shows the suite header: equipment, general notes and suite constants.
+
+### Outline
+
+- Click a test to open it in the test editor. Sections and their tests are listed in order.
+- **Add Test** adds a test to the section you are in. **Duplicate** copies the selected test.
+  **Remove** deletes it.
+- To move a test, drag it onto a new place, inside its section or into another one; a line shows
+  where it will land. Or select it and press **Alt+Up** or **Alt+Down** to move it one place.
+- The filter box at the top narrows the list to the tests that match what you type.
+
+### Test editor
+
+Each group can be collapsed by clicking its heading.
+
+- **Identity**: the test's name, id and kind (numeric, checklist or informational).
+- **Inputs**: the readings the tester enters. Press **Ctrl+Shift+I** for a new input. An input can
+  take several readings.
+- **Calculation**: the formula, shown typeset as you type. A problem in the formula is underlined
+  in red; point at it to read the message. Press **Ctrl+Space** in the box to complete a word. The
+  **Formula Reference** button opens the formula syntax and the list of functions.
+- **Limits**: the pass and fail limits. **Within ± % Of Target** fills both limits at once: enter a
+  target and a percentage, and the limits become the target minus and plus that percentage of it.
+- **Live preview**: the test as the tester will see it, with sample readings you type in. Results of
+  other tests used in a formula appear in the **other results** table. Enter sample values for the
+  unit details the test depends on to check which tests apply.
+- **Problems**: the errors and warnings for the test. They are checked again about 300 ms after you
+  stop typing.
+
+### Undo and redo
+
+- **Ctrl+Z** undoes and **Ctrl+Y** redoes, up to 100 steps back.
+- Changes to the same field within one second count as one step, so typing a word is one undo.
+
+### Saving
+
+You do not need to click anything to keep your work. The draft is saved:
+
+- when you leave the Test Suites page;
+- when you select another suite or version;
+- every 2 minutes while there are unsaved changes;
+- when you exit Olympus.
+
+Olympus does not ask "save changes?" when you leave. **Ctrl+S** saves at once if you want to be
+sure. A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens
+**Publish Suite Version**).
+
+### Shortcuts
+
+| Key | What it does |
+|---|---|
+| Ctrl+S | Save the draft now |
+| Ctrl+N | Add a new test |
+| Ctrl+Shift+I | Add a new input |
+| F2 | Rename the selected test |
+| Ctrl+D | Duplicate the selected test |
+| Ctrl+P | Publish (opens Publish Suite Version) |
+| Ctrl+Z | Undo |
+| Ctrl+Y | Redo |
+| Ctrl+Space | Complete a word in a formula box |
+| Alt+Up, Alt+Down | Move the selected test up or down |
 
 ## Releases tab
 
@@ -69,4 +134,4 @@ To give one user a different release from the practice default:
 - "Published ... It can no longer be changed." The version or release is locked.
 - "Delete this draft? It cannot be recovered." Deleting a draft is permanent.
 - "Nothing was imported." The file had problems; see the list it shows.
-- "The draft could not be saved." Check the message beside **Save Draft**, then try again.
+- "The draft could not be saved." Check the message on screen, then try again.
