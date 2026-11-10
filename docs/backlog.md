@@ -107,7 +107,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-002 · Dashboard: cycling charts, including a unit-status pie chart
 - Kind: ADD
-- Status: planned
+- Status: fixed (8a82256)
 - Priority: P2
 - Area: App structure
 - Where: Dashboard › the section currently showing equipment by modality
@@ -122,7 +122,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-003 · Units: "in progress" sub-statuses
 - Kind: ADD
-- Status: planned
+- Status: fixed (8a82256)
 - Priority: P2
 - Area: Due dates, visits and the schedule
 - Where: Units (status shown on Dashboard and Equipment Manager)
@@ -133,7 +133,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance: Each unit has a derived work state: Being tested (draft session), Report being finalized (latest session complete, unsigned), Scheduled (open Test due calendar task), else Done, Due soon, Overdue or Not scheduled.
 - Size: large
 - Depends:
-- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`. BUILT: Report being finalized = the unit's latest test session is Complete and not signed. ASK: if completed sessions are often left unsigned, most tested units will show this state; should it be limited (for example to sessions completed in the last 30 days)? Scheduled relies on the calendar task's name (calendar tasks have no unit column).
 
 ### CHG-003 · Version number: bump on every commit
 - Kind: CHG
@@ -197,7 +197,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### BUG-001 · Tests: a demonstration image series is sometimes not saved
 - Kind: BUG
-- Status: in-progress
+- Status: fixed (8a82256)
 - Priority: P2
 - Area: DICOM and images
 - Where: `DemoImagesTests.Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them`; `DemoDataService.SaveSeries`
@@ -208,7 +208,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance: The cause is known and fixed, or shown to be outside the app; 30 full runs without the failure.
 - Size: small
 - Depends:
-- Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails. UPDATE after 20c83eb: not reproduced in 15 more full runs and 40 runs of the test alone. Confirmed by test that Windows refuses to rename a folder while a file in it is open (as a virus scanner opens new files), which is what `SeriesSaver` does straight after writing; the move is now retried for about a second. This is the likely cause, not a proven one: leave open until the failure has stayed away, or the test's message names something else.
+- Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails. UPDATE after 20c83eb: not reproduced in 15 more full runs and 40 runs of the test alone. Confirmed by test that Windows refuses to rename a folder while a file in it is open (as a virus scanner opens new files), which is what `SeriesSaver` does straight after writing; the move is now retried for about a second. This is the likely cause, not a proven one: leave open until the failure has stayed away, or the test's message names something else. CAUSE FOUND (8a82256): the failure came back and the test printed the log: the temporary series folder had been deleted while in use. `DemoDataService.Add` ended by deleting the whole `%TEMP%/Olympus/DemoImages` folder, which every Olympus and every test run on the computer shares, so one run finishing removed what another was writing. It now removes that folder only when empty. The earlier folder-move retry was not the cause; it stays as a hardening.
 
 ## Parked / won't do
 
