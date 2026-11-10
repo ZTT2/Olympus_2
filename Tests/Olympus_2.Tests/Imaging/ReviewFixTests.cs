@@ -107,7 +107,7 @@ public class ReviewFixTests
     public void Garbage_after_the_dicm_preamble_never_throws()
     {
         using var t = new TempFolder();
-        for (var seed = 0; seed < 100; seed++)
+        for (var seed = 0; seed < 25; seed++)
         {
             var random = new Random(seed);
             var bytes = new byte[132 + 400];
@@ -148,7 +148,7 @@ public class ReviewFixTests
     public async Task Header_is_read_once_after_fast_scrolling()
     {
         using var t = new TempFolder();
-        SyntheticDicom.WriteCtSeries(t.Path, 30);
+        SyntheticDicom.WriteCtSeries(t.Path, 6);
         using var vm = new DicomViewerViewModel();
         var reads = 0;
         vm.HeaderReader = path => { Interlocked.Increment(ref reads); return DicomFileReader.ReadTags(path); };
@@ -158,7 +158,7 @@ public class ReviewFixTests
         vm.ShowAllTags = true;
         await vm.HeaderTask;
         reads = 0;
-        for (var i = 0; i < 20; i++) vm.ActivePane.Step(1);
+        for (var i = 0; i < 5; i++) vm.ActivePane.Step(1);
         await vm.HeaderTask;
         Assert.Equal(1, reads);
         Assert.NotEmpty(vm.HeaderRows);

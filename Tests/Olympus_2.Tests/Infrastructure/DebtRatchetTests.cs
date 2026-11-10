@@ -162,6 +162,8 @@ public class DebtRatchetTests
             .Select(l => int.Parse(l, System.Globalization.CultureInfo.InvariantCulture)).Single();
         Assert.True(count <= limit,
             $"Catch_count_only_falls: {count} 'catch (Exception' under ViewModels/ exceeds the {limit} in DebtAllowLists/catch-count.txt. Catch the specific exception (or let it propagate) instead of raising the number.");
+        Assert.True(count == limit,
+            $"Catch_count_only_falls: only {count} 'catch (Exception' remain under ViewModels/. Lower the {limit} in DebtAllowLists/catch-count.txt to {count}.");
     }
 
     private static int CountOccurrences(string text, string needle)

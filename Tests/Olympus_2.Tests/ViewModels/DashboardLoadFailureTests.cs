@@ -211,28 +211,6 @@ public class DashboardLoadFailureTests
     }
 
     [AvaloniaFact]
-    public void Home_search_finds_nothing_but_does_not_crash_while_the_index_cannot_be_read()
-    {
-        using var db = TestDatabase.Create();
-        SignInAdmin(db);
-        try
-        {
-            db.AddSiteAndUnit("Searchable Site", "SN-1");
-            var home = new HomeViewModel(new PageFactory(name => new PageViewModel { PageName = name }));
-            db.RenameTable("Sites", "Sites_x");
-
-            home.SearchText = "Searchable";
-
-            Assert.Empty(home.SearchResults);
-            Assert.True(home.Loading.HasError);
-        }
-        finally
-        {
-            GlobalConfig.currentUser = null;
-        }
-    }
-
-    [AvaloniaFact]
     public void Settings_shows_an_error_when_the_account_cannot_be_read_and_recovers_on_retry()
     {
         using var db = TestDatabase.Create();

@@ -136,6 +136,14 @@ public class CtShieldingTests
     }
 
     [Fact]
+    public void An_isocentre_on_the_barrier_is_reported_by_name()
+    {
+        var r = CtShieldingCalculator.Calculate(Inputs(sources: new[] { new SourceShare("Scanner A", 3, 0.5), new SourceShare("Scanner B", 0, 0.5) }));
+        Assert.False(r.Ok);
+        Assert.Contains("Scanner B", r.Problem);
+        Assert.Contains("on the barrier", r.Problem);
+    }
+    [Fact]
     public void Ct_shares_come_from_the_floorplan()
     {
         var m = new FloorplanModel();

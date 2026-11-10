@@ -109,9 +109,26 @@ public class SuiteStorageTests
     [Fact]
     public void Only_an_administrator_can_pin_a_user()
     {
-        using var db = TestDatabase.Create(includeSuites: true);
+        using var db = TestDatabase.Create();
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
         Assert.Throws<UnauthorizedAccessException>(() => new ReleaseManager().SetPin(1, 1));
+    }
+
+    [Fact]
+    public void Pinning_a_user_again_replaces_the_earlier_pin()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        GlobalConfig.currentUser = new User { Username = "root", AccessLevel = AccessLevels.Administrator };
+        var releases = new ReleaseManager();
+
+        releases.SetPin(7, 1);
+        releases.SetPin(7, 2);
+
+        var pin = releases.GetPin(7)!;
+        Assert.Equal(2, pin.ReleaseId);
+        Assert.Equal("root", pin.PinnedBy);
+        using var c = db.Open();
+        Assert.Equal(1, Db.ScalarLong(c, "SELECT COUNT(*) FROM UserReleasePins WHERE UserID = 7"));
     }
 
     [Fact]

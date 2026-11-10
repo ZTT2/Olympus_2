@@ -16,6 +16,10 @@ namespace Olympus_2.Tests.ViewModels;
 
 public class ClientReportViewerTests
 {
+    // Client Report Viewer unit tabs: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
+    private const int ViewerDesignsTab = 4;
+    private const int ViewerReportsTab = 5;
+
     /// <summary>Three sites with one unit each (and a second unit at North), returning the site IDs.</summary>
     private static (int North, int South, int East) SeedSites()
     {
@@ -163,32 +167,6 @@ public class ClientReportViewerTests
     }
 
     [AvaloniaFact]
-    public void Empty_states_follow_the_site_and_unit_lists()
-    {
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-
-        var page = new EquipmentManagerViewModel();
-        Assert.True(page.HasNoSites);
-        Assert.False(page.HasSites);
-
-        var changes = new List<string?>();
-        page.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
-        EquipmentManager.AddSite(NewSite("Lonely Clinic"));
-        page.SiteList.Add(EquipmentManager.GetSites().Single());
-        Assert.Contains(nameof(EquipmentManagerViewModel.HasNoSites), changes);
-        Assert.True(page.HasSites);
-        Assert.False(page.HasNoSites);
-
-        // A selected site with no units shows the "no units" empty state.
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        Assert.True(page.SiteHasNoUnits);
-
-        page.SiteList.Clear();
-        Assert.True(page.HasNoSites);
-    }
-
-    [AvaloniaFact]
     public void The_viewer_is_read_only_and_limited_to_the_clients_sites()
     {
         using var db = TestDatabase.Create();
@@ -204,11 +182,11 @@ public class ClientReportViewerTests
         Assert.Equal(new[] { north, south }.OrderBy(i => i), vm.SiteList.Select(s => s.SiteID!.Value).OrderBy(i => i));
         Assert.DoesNotContain(vm.UnitList, u => u.SiteID == east);
         Assert.Equal(3, vm.UnitList.Count);
+        Assert.Equal(2, GroupedRows.Items(vm.SiteGroups).Count());   // the grouped rows hold only the visible sites
         Assert.Equal("Showing the 2 sites assigned to your account.", vm.ScopeText);
 
         // Selecting a site shows its units and counts, as on the Equipment Manager page.
-        var northIndex = vm.SiteList.ToList().FindIndex(s => s.SiteID == north);
-        vm.Source.RowSelection!.SelectedIndex = new IndexPath(northIndex);
+        vm.SelectSite(north);
         Assert.True(vm.FacilitySelected);
         Assert.False(vm.SiteHasNoUnits);
         Assert.Equal("North Clinic", vm.SiteName);
@@ -260,13 +238,13 @@ public class ClientReportViewerTests
         // A physicist attaches a report on the Equipment Manager page.
         var file = TempFile(".pdf");
         var editor = new UnitReportEditorViewModel(new DialogManager(), unit);
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { /* dialog not shown */ }
+        editor.SaveCommand.Execute(null);
         Assert.Equal("Choose the report file.", editor.ValidationMessage);
         editor.UseFile(file);
         Assert.StartsWith("report ", editor.Title);
         editor.Title = "2026 annual survey";
         editor.ReportDate = new DateTime(2026, 3, 14);
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
+        editor.SaveCommand.Execute(null);
 
         var saved = Assert.Single(UnitReportManager.GetReports(unit.id));
         Assert.Equal("2026 annual survey", saved.Title);
@@ -282,11 +260,11 @@ public class ClientReportViewerTests
         ClientAccess.SetSites(client.UserId, new[] { north });
         GlobalConfig.currentUser = client;
         var vm = new ClientReportViewerViewModel();
-        vm.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        var units = Enumerable.Range(0, vm.SourceUnit.Rows.Count).Select(i => (Units)vm.SourceUnit.Rows[i].Model!).ToList();
-        vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(units.FindIndex(u => u.id == unit.id));
-        vm.SelectedUnitTabIndex = 4;                                     // Shielding Designs (read when first shown)
-        vm.SelectedUnitTabIndex = 5;                                     // Reports
+        vm.SelectSite(GroupedRows.Items(vm.SiteGroups).First().SiteID);
+        var units = GroupedRows.Items(vm.UnitGroups).ToList();
+        vm.SelectUnit(unit.id);
+        vm.SelectedUnitTabIndex = ViewerDesignsTab;                      // read when first shown
+        vm.SelectedUnitTabIndex = ViewerReportsTab;
         Assert.Equal(1, vm.ReportsTab.ReportCount);
         Assert.Equal(1, vm.DesignsTab.DesignCount);
         Assert.False(vm.ReportsTab.ShowNoReports);
@@ -301,7 +279,7 @@ public class ClientReportViewerTests
         Assert.Single(UnitReportManager.GetReports(unit.id));
 
         // The other unit at the site has none.
-        vm.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(units.FindIndex(u => u.id != unit.id));
+        vm.SelectUnit(units.First(u => u.id != unit.id).id);
         Assert.True(vm.ReportsTab.ShowNoReports);
         Assert.True(vm.DesignsTab.ShowNoDesigns);
 
@@ -311,9 +289,11 @@ public class ClientReportViewerTests
         Assert.False(File.Exists(resolved));
         var second = new UnitReport { UnitID = unit.id, Title = "Acceptance", ReportType = "Acceptance test" };
         UnitReportManager.AddReport(second, TempFile(".docx"));
+        var copy = GlobalConfig.ResolveAssetPath(second.FilePath)!;
+        Assert.True(File.Exists(copy));
         EquipmentManager.DeleteUnit(unit.id);
         Assert.Empty(UnitReportManager.GetReports(unit.id));
-        Assert.False(File.Exists(GlobalConfig.ResolveAssetPath(second.FilePath) ?? "missing"));
+        Assert.False(File.Exists(copy));
     }
 
     [AvaloniaFact]
@@ -332,7 +312,7 @@ public class ClientReportViewerTests
         Assert.True(editor.IsClient);
         editor.SiteChoices.Single(c => c.SiteId == south).IsSelected = true;
         editor.SiteChoices.Single(c => c.SiteId == east).IsSelected = true;
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { /* dialog not shown */ }
+        editor.SaveCommand.Execute(null);
         Assert.Null(editor.ValidationMessage);
         var saved = editor.Result!;
         Assert.Equal(new HashSet<int> { south, east }, ClientAccess.GetSiteIds(saved.UserId));
@@ -346,12 +326,12 @@ public class ClientReportViewerTests
         edit.SelectNoSitesCommand.Execute(null);
         Assert.All(edit.SiteChoices, c => Assert.False(c.IsSelected));
         edit.SiteChoices.Single(c => c.SiteId == north).IsSelected = true;
-        try { edit.SaveCommand.Execute(null); } catch (Exception) { }
+        edit.SaveCommand.Execute(null);
         Assert.Equal(new HashSet<int> { north }, ClientAccess.GetSiteIds(saved.UserId));
 
         // Making the account a physicist clears its site list (physicists see every site).
         var promote = new UserEditorViewModel(new DialogManager(), UserManager.GetUser(saved.UserId)) { AccessLevelName = "Physicist" };
-        try { promote.SaveCommand.Execute(null); } catch (Exception) { }
+        promote.SaveCommand.Execute(null);
         Assert.Empty(ClientAccess.GetSiteIds(saved.UserId));
     }
 
@@ -368,8 +348,8 @@ public class ClientReportViewerTests
             var viewer = new ClientReportViewerViewModel();
             var window = new Window { Width = 2200, Height = 1300, Content = new ClientReportViewerView { DataContext = viewer } };
             window.Show();
-            viewer.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-            viewer.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+            viewer.SelectSite(GroupedRows.Items(viewer.SiteGroups).First().SiteID);
+            viewer.SelectUnit(GroupedRows.Items(viewer.UnitGroups).First().id);
             Dispatcher.UIThread.RunJobs();
             Assert.NotNull(window.CaptureRenderedFrame());
             // No add, edit or delete buttons anywhere on the page.
@@ -388,8 +368,8 @@ public class ClientReportViewerTests
         var manager = new EquipmentManagerViewModel();
         var managerWindow = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = manager } };
         managerWindow.Show();
-        manager.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        manager.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+        manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
         Dispatcher.UIThread.RunJobs();
         Assert.NotNull(managerWindow.CaptureRenderedFrame());
         Assert.False(manager.IsReadOnly);

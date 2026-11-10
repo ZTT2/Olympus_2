@@ -133,11 +133,11 @@ public class OutsideDesignAndFilterTests
 
         var vm = new ShieldingViewModel();
         Assert.True(vm.ShieldedModalitiesOnly);
-        vm.Source.RowSelection!.SelectedIndex = new IndexPath(0);
+        GroupedRows.Select(vm.Source, vm.SiteGroups, _ => true);
         Assert.Equal(3, vm.SiteUnitCount);                 // x-ray, PET, gamma camera
-        Assert.Equal(3, vm.SourceUnit.Rows.Count);
+        Assert.Equal(3, GroupedRows.Items(vm.UnitGroups).Count());
         vm.ShieldedModalitiesOnly = false;
-        Assert.Equal(4, vm.SourceUnit.Rows.Count);
+        Assert.Equal(4, GroupedRows.Items(vm.UnitGroups).Count());
     }
 
     [AvaloniaFact]

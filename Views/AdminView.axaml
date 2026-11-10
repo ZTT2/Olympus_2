@@ -319,10 +319,22 @@
                             <ItemsControl ItemsSource="{Binding Intervals}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ModalityIntervalRow">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
+                                              ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" Margin="0,4">
                                             <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Modality}" />
                                             <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
                                                       ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" />
+                                            <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto"
+                                                  ColumnSpacing="{DynamicResource SpaceSm}" Width="{DynamicResource FormFieldWidth}"
+                                                  IsVisible="{Binding IsCustom}">
+                                                <TextBox Grid.Column="0" PlaceholderText="Months, for example 14"
+                                                         Text="{Binding CustomMonths}" />
+                                                <Button Grid.Column="1" Classes="Outline" Content="Apply"
+                                                        Command="{Binding ApplyCustomCommand}" />
+                                            </Grid>
+                                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="ErrorText" TextWrapping="Wrap"
+                                                       Width="{DynamicResource FormFieldWidth}"
+                                                       IsVisible="{Binding HasCustomProblem}" Text="{Binding CustomProblem}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

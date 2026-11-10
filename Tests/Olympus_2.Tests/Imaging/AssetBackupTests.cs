@@ -70,6 +70,7 @@ public class AssetBackupTests
             Assert.Equal(File.GetLastWriteTimeUtc(f), File.GetLastWriteTimeUtc(Target(dest.Path, f)));
         }
         Assert.True(BackupService.Settings.LastAssetBackup >= before);
+        Assert.Empty(Directory.EnumerateFiles(dest.Path, "*" + AssetBackupService.PartialSuffix, SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -169,19 +170,6 @@ public class AssetBackupTests
         {
             Directory.Delete(staging, true);
         }
-    }
-
-    [Fact]
-    public async Task Partial_files_never_remain_after_success()
-    {
-        using var db = TestDatabase.Create();
-        using var sample = new Sample(5);
-        using var dest = new TempFolder();
-
-        var result = await Run(dest.Path);
-
-        Assert.True(result.Completed);
-        Assert.Empty(Directory.EnumerateFiles(dest.Path, "*" + AssetBackupService.PartialSuffix, SearchOption.AllDirectories));
     }
 
     [Fact]

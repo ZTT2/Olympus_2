@@ -21,7 +21,7 @@ public class FollowUpsListTests
     }
 
     [AvaloniaFact]
-    public void Filter_narrows_the_list_and_ignores_case()
+    public void Filter_narrows_the_list_ignores_case_and_clears_back_to_the_full_list()
     {
         using var db = TestDatabase.Create();
         var alpha = OpenIssueAt(db, "Alpha Hospital", "SN-A");
@@ -35,17 +35,6 @@ public class FollowUpsListTests
         Assert.True(page.IsFiltering);
         Assert.False(page.HasNoItems);
         Assert.False(page.NoMatches);
-    }
-
-    [AvaloniaFact]
-    public void ClearFilter_restores_the_list()
-    {
-        using var db = TestDatabase.Create();
-        OpenIssueAt(db, "Alpha Hospital", "SN-A");
-        OpenIssueAt(db, "Beta Clinic", "SN-B");
-        var page = new FollowUpsViewModel();
-        page.FilterText = "alpha";
-        Assert.Single(page.Items);
 
         page.ClearFilterCommand.Execute(null);
 

@@ -43,10 +43,17 @@ public class DemoImagesTests
         return sum / 81;
     }
 
-    [Fact]
-    // Over 3 s: generating the synthetic DICOM series. Not shared: series folders are keyed by unit id under one
-    // folder for the whole run, so a second test's Remove would delete the files of a shared database.
-    public async Task Demo_add_creates_series_and_baselines()
+    /// <summary>What the demonstration data logged about series it could not save (it carries on without them).</summary>
+    private static string NotSavedLog()
+    {
+        if (!File.Exists(LogService.CurrentFile)) return "No log.";
+        using var stream = new FileStream(LogService.CurrentFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var lines = new StreamReader(stream).ReadToEnd().Split('\n');
+        var at = Array.FindLastIndex(lines, l => l.Contains("was not saved"));
+        return at < 0 ? "Nothing logged." : string.Join(" | ", lines.Skip(at).Take(12).Select(l => l.Trim()));
+    }
+
+    private static async Task AssertAddedWithBaselines(DemoDataResult result)
     {
         using var db = TestDatabase.Create(includeSuites: true);
         var result = AddDemo();
@@ -62,7 +69,7 @@ public class DemoImagesTests
             foreach (var setting in new[] { DemoDataService.AcrCtSetting, DemoDataService.WaterSetting })
             {
                 var ofSetting = series.Where(s => s.ScanSetting == setting).ToList();
-                Assert.Equal(sessions.Count, ofSetting.Count);
+                Assert.True(sessions.Count == ofSetting.Count, $"{serial} {setting}: {sessions.Count} sessions, {ofSetting.Count} series. " + NotSavedLog());
                 Assert.All(ofSetting, s => Assert.NotNull(s.TestSessionId));
                 var baseline = Assert.Single(ofSetting, s => s.IsBaseline);
                 Assert.Equal(sessions.Min(x => x.TestDate).Date, baseline.AcquisitionDate?.Date);
@@ -90,8 +97,7 @@ public class DemoImagesTests
         Assert.Equal(106, latestMean, 1);
     }
 
-    [Fact]
-    public async Task Demo_series_are_anonymised()
+    private static async Task AssertAnonymised()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         AddDemo();
@@ -113,9 +119,10 @@ public class DemoImagesTests
         Assert.True(checkedFiles > 50, $"{checkedFiles} files checked");
     }
 
-    [Fact]
-    // Over 3 s: generating the synthetic DICOM series, then removing them.
-    public void Demo_remove_deletes_series_rows_and_folders()
+    private static HashSet<string> TempFolders() =>
+        Directory.Exists(DemoDataService.ImageTempRoot) ? Directory.GetFileSystemEntries(DemoDataService.ImageTempRoot).ToHashSet() : new HashSet<string>();
+
+    private static void AssertRemoved(HashSet<string> tempBefore)
     {
         using var db = TestDatabase.Create(includeSuites: true);
         AddDemo();
@@ -129,6 +136,48 @@ public class DemoImagesTests
         Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageSeriesFiles", r => r.Int(0) ?? 0).Single());
         Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM ImageAnnotations", r => r.Int(0) ?? 0).Single());
         Assert.All(unitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
-        Assert.False(Directory.Exists(DemoDataService.ImageTempRoot) && Directory.EnumerateFileSystemEntries(DemoDataService.ImageTempRoot).Any());
+        // Nothing this run wrote is left in the temporary folder (another Olympus on this computer may be using it too).
+        Assert.Empty(TempFolders().Except(tempBefore));
+    }
+
+    [Fact]
+    // Over 3 s: generating the synthetic DICOM series. One test, in order: series folders are keyed by unit id under one
+    // folder for the whole run, so the removal must follow the checks on the same database.
+    public async Task Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them()
+    {
+        using var db = TestDatabase.Create();
+        var tempBefore = TempFolders();
+        var result = AddDemo();
+
+        await AssertAddedWithBaselines(result);
+        await AssertAnonymised();
+        AssertRemoved(tempBefore);
+    }
+
+    [Fact]
+    public void Adding_demonstration_data_leaves_another_runs_temporary_series_alone()
+    {
+        // The temporary folder is shared by every Olympus on the computer (and every test run): a series another
+        // run is writing there must survive this run finishing. It used to be deleted with everything else.
+        var theirs = Path.Combine(DemoDataService.ImageTempRoot, "other-run-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(theirs);
+        var file = Path.Combine(theirs, "0001.dcm");
+        File.WriteAllBytes(file, new byte[] { 1 });
+        try
+        {
+            using var db = TestDatabase.Create();
+            TestingTestData.AddSite(DemoDataService.MainSite);
+            TestingTestData.AddSite(DemoDataService.SecondSite);
+
+            Assert.True(DemoDataService.Add(Today, includeImages: false).Units > 0);
+            Assert.True(File.Exists(file));
+
+            DemoDataService.Remove();
+            Assert.True(File.Exists(file));
+        }
+        finally
+        {
+            Directory.Delete(theirs, true);
+        }
     }
 }

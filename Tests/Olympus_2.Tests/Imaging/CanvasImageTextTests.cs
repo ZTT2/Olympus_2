@@ -49,6 +49,15 @@ public class CanvasImageTextTests
 
     private static List<DicomImageCanvas> Canvases(Visual root) => root.GetVisualDescendants().OfType<DicomImageCanvas>().ToList();
 
+    private static byte[] Snapshot(Window window)
+    {
+        var frame = window.CaptureRenderedFrame()!;
+        using var fb = frame.Lock();
+        var bytes = new byte[fb.RowBytes * fb.Size.Height];
+        System.Runtime.InteropServices.Marshal.Copy(fb.Address, bytes, 0, bytes.Length);
+        return bytes;
+    }
+
     [AvaloniaFact]
     public async Task The_canvas_has_image_text_on_by_default_and_follows_the_page()
     {
@@ -141,15 +150,16 @@ public class CanvasImageTextTests
         pane.EndShape(new PixelPoint(15, 15));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.NotNull(window.CaptureRenderedFrame());
+        var withText = Snapshot(window);
         vm.ShowImageText = false;
         Dispatcher.UIThread.RunJobs();
-        Assert.NotNull(window.CaptureRenderedFrame());
+        var withoutText = Snapshot(window);
+        Assert.NotEqual(withText, withoutText);
         window.Close();
     }
 
     [AvaloniaFact]
-    public async Task A_pane_without_geometry_renders()
+    public async Task A_pane_without_geometry_draws_image_text_only_when_it_is_on()
     {
         using var t = new TempFolder();
         new DicomFile(SyntheticDicom.RgbSlice()).Save(t.File("rgb.dcm"));
@@ -159,10 +169,11 @@ public class CanvasImageTextTests
         var (window, _) = Show(vm);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.NotNull(window.CaptureRenderedFrame());
+        var withText = Snapshot(window);
         vm.ShowImageText = false;
         Dispatcher.UIThread.RunJobs();
-        Assert.NotNull(window.CaptureRenderedFrame());
+        var withoutText = Snapshot(window);
+        Assert.NotEqual(withText, withoutText);
         window.Close();
     }
 }

@@ -64,11 +64,15 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
 }
 
 /// <summary>
-/// An interval in a combo box (months; 0 = not scheduled; null = the modality's standard interval, units only).
+/// An interval in a combo box (months; 0 = not scheduled; null = the modality's standard interval, units only;
+/// <see cref="TestSchedule.CustomChoice"/> = "Custom…", which asks for a number of months and is never stored).
 /// Choices are equal when their months are, so a rebuilt list keeps the selection.
 /// </summary>
 public sealed record IntervalChoice(int? Months, string Label)
 {
+    /// <summary>The "Custom…" entry: the months come from a field beside the combo box.</summary>
+    public bool IsCustom => Months == TestSchedule.CustomChoice;
+
     public bool Equals(IntervalChoice? other) => other is not null && other.Months == Months;
     public override int GetHashCode() => Months.GetHashCode();
     public override string ToString() => Label;
@@ -88,6 +92,22 @@ public static class TestSchedule
 
     /// <summary>Interval choices offered in the editors (months; 0 = not scheduled).</summary>
     public static readonly IReadOnlyList<int> StandardIntervals = new[] { 1, 3, 6, 12, 24, 36, 0 };
+
+    /// <summary>The months value of the "Custom…" choice (a marker for the editors; never stored).</summary>
+    public const int CustomChoice = -1;
+
+    /// <summary>The longest custom interval (10 years).</summary>
+    public const int MaxCustomMonths = 120;
+
+    public const string CustomLabel = "Custom…";
+
+    public static readonly string CustomProblem =
+        $"Enter a whole number of months from 1 to {MaxCustomMonths}.";
+
+    /// <summary>A custom interval typed by the user: a whole number of months from 1 to <see cref="MaxCustomMonths"/>.</summary>
+    public static bool TryParseCustom(string? text, out int months) =>
+        int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out months)
+        && months >= 1 && months <= MaxCustomMonths;
 
     public static void CreateTables()
     {
@@ -110,12 +130,14 @@ public static class TestSchedule
         { } m => $"Every {m.ToString(CultureInfo.CurrentCulture)} months"
     };
 
-    /// <summary>Choices for a modality's standard interval.</summary>
+    /// <summary>Choices for a modality's standard interval: the standard ones, a stored custom one, then "Custom…".</summary>
     public static List<IntervalChoice> ModalityChoices(int current)
     {
-        var months = StandardIntervals.Contains(current) ? StandardIntervals : StandardIntervals.Append(current);
-        return months.Distinct().OrderBy(m => m == 0 ? int.MaxValue : m)
+        var months = current < 0 || StandardIntervals.Contains(current) ? StandardIntervals : StandardIntervals.Append(current);
+        var choices = months.Distinct().OrderBy(m => m == 0 ? int.MaxValue : m)
             .Select(m => new IntervalChoice(m, IntervalText(m))).ToList();
+        choices.Add(new IntervalChoice(CustomChoice, CustomLabel));
+        return choices;
     }
 
     /// <summary>Choices for a unit: its modality's standard interval first, then the overrides.</summary>
@@ -125,9 +147,10 @@ public static class TestSchedule
         {
             new(null, $"Standard for the modality ({IntervalText(standardMonths).ToLower(CultureInfo.CurrentCulture)})")
         };
-        var months = current is { } c && !StandardIntervals.Contains(c) ? StandardIntervals.Append(c) : StandardIntervals;
+        var months = current is >= 0 and var c && !StandardIntervals.Contains(c) ? StandardIntervals.Append(c) : StandardIntervals;
         choices.AddRange(months.Distinct().OrderBy(m => m == 0 ? int.MaxValue : m)
             .Select(m => new IntervalChoice(m, m == 0 ? "Not scheduled (this unit)" : IntervalText(m) + " (this unit)")));
+        choices.Add(new IntervalChoice(CustomChoice, CustomLabel));
         return choices;
     }
 

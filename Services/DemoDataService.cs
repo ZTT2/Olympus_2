@@ -102,8 +102,11 @@ public static partial class DemoDataService
         Db.Query("SELECT COUNT(*) FROM Units WHERE SerialNumber LIKE $p", r => r.Int(0) ?? 0, ("$p", SerialPrefix + "%"))
             .FirstOrDefault() > 0;
 
-    /// <summary>Adds the demonstration data (units already present are left as they are).</summary>
-    public static DemoDataResult Add(DateTime? today = null, int seed = 20261106)
+    /// <summary>
+    /// Adds the demonstration data (units already present are left as they are). With <paramref name="includeImages"/>
+    /// false the synthetic image series, the slowest part, are not written.
+    /// </summary>
+    public static DemoDataResult Add(DateTime? today = null, int seed = 20261106, bool includeImages = true)
     {
         ClientAccess.EnsureCanEdit();
         var now = (today ?? DateTime.Today).Date;
@@ -162,9 +165,11 @@ public static partial class DemoDataService
             unitsAdded++;
             addedUnits.Add(unit);
             sessionsAdded += AddHistory(unit, d.Quality, random, now, instruments);
-            imagesAdded += AddImages(unit, d.Serial);
+            if (includeImages) imagesAdded += AddImages(unit, d.Serial);
         }
-        DeleteFolder(ImageTempRoot);
+        // Each series removed its own temporary folder. The folder above them is shared by every Olympus on this
+        // computer, so it is only removed when nothing is left in it: another run may be writing there right now.
+        DeleteFolderIfEmpty(ImageTempRoot);
 
         // The newer features, from a random stream of their own so the tests and image series above don't change.
         var extras = DemoDataExtras.None with { Instruments = instrumentsAdded };
@@ -306,6 +311,12 @@ public static partial class DemoDataService
         {
             DeleteFolder(folder);
         }
+    }
+
+    private static void DeleteFolderIfEmpty(string folder)
+    {
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: false); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // not empty, or in use: leave it
     }
 
     private static void DeleteFolder(string folder)

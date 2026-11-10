@@ -42,6 +42,9 @@ public class DicomTagMapTests
     public void Setup_is_idempotent()
     {
         DicomSetup.EnsureInitialised();
+        var codecs = DicomSetup.CodecsAvailable;
         DicomSetup.EnsureInitialised();
+        Assert.Equal(codecs, DicomSetup.CodecsAvailable);
+        Assert.Equal("KVP", DicomTag.KVP.DictionaryEntry.Keyword);
     }
 }

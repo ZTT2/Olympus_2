@@ -19,7 +19,7 @@ public class HeaderTabTests
 
     private static async Task<(DicomViewerViewModel Vm, Counter Counter)> Loaded(TempFolder t, int slices = 4)
     {
-        SyntheticDicom.WriteCtSeries(t.Path, slices);
+        SyntheticDicom.WriteCtSeries(t.Path, slices, size: 8);
         var vm = new DicomViewerViewModel();
         var counter = new Counter();
         vm.HeaderReader = path =>
@@ -183,11 +183,26 @@ public class HeaderTabTests
     }
 
     [AvaloniaFact]
-    public async Task Copying_the_summary_reports_in_the_status_line()
+    public async Task Header_filter_matches_tag_number_name_or_value_and_hides_the_rest()
     {
         using var t = new TempFolder();
-        var (vm, _) = await Loaded(t);
-        using var _ = vm;
+        using var vm = await WithFixedRows(t);
+        Assert.Equal(5, vm.HeaderRows.Count);
+
+        vm.HeaderFilter = "0018,0060";
+        Assert.Equal(new[] { "(0018,0060)" }, vm.HeaderRows.Select(r => r.Tag));
+        vm.HeaderFilter = "ACME";
+        Assert.Equal(new[] { "(0009,0010)" }, vm.HeaderRows.Select(r => r.Tag));
+        vm.HeaderFilter = "kvp";
+        Assert.Equal(new[] { "(0018,0060)" }, vm.HeaderRows.Select(r => r.Tag));
+        vm.HeaderFilter = "slice";
+        Assert.Equal(new[] { "(0018,0050)" }, vm.HeaderRows.Select(r => r.Tag));
+    }
+
+    [AvaloniaFact]
+    public void Copying_the_summary_reports_in_the_status_line()
+    {
+        using var vm = new DicomViewerViewModel();
         vm.NotifySummaryCopied(true);
         Assert.Equal("Summary copied.", vm.StatusText);
         vm.NotifySummaryCopied(false);

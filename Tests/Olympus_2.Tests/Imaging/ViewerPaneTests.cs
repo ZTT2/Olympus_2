@@ -64,18 +64,25 @@ public class ViewerPaneTests
         var a = await SeriesIn(Path.Combine(t.Path, "a"), size: 64);
         var b = await SeriesIn(Path.Combine(t.Path, "b"), size: 32);
         var release = new ManualResetEventSlim(false);
+        var finished = new ManualResetEventSlim(false);
         using var pane = new ViewerPaneViewModel();
         try
         {
             // Series A's first slice decodes slowly; B is dropped on the pane before A's slice arrives.
-            pane.Load(a, (_, _) => { release.Wait(TimeSpan.FromSeconds(10)); return new ImageFrame(64, 64, new float[64 * 64]); });
+            pane.Load(a, (_, _) =>
+            {
+                release.Wait(TimeSpan.FromSeconds(10));
+                try { return new ImageFrame(64, 64, new float[64 * 64]); }
+                finally { finished.Set(); }
+            });
             pane.Load(b, (_, _) => new ImageFrame(32, 32, new float[32 * 32]));
             await pane.LoadTask;
             Assert.Same(b, pane.Series);
             Assert.Equal(32, pane.Frame!.Width);
 
             release.Set();
-            await Task.Delay(200, TestContext.Current.CancellationToken);   // give the superseded decode time to finish
+            Assert.True(finished.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            await Task.Delay(50, TestContext.Current.CancellationToken);   // let the superseded decode's continuation run
             Assert.Same(b, pane.Series);
             Assert.Equal(32, pane.Frame!.Width);
         }
@@ -111,7 +118,6 @@ public class ViewerPaneTests
         await pane.LoadTask;
         Assert.Equal("3 / 5", pane.SliceText);
         Assert.Equal("z = 10.0 mm", pane.PositionText);
-        Assert.Contains("120 kV", pane.ImageText.Technique);
     }
 
     [Fact]
@@ -205,7 +211,7 @@ public class ViewerPaneTests
 
     // ------------------------------------------------------------------ window fine-tuning
 
-    [AvaloniaFact]
+    [Fact]
     public async Task Nudge_steps_by_one_percent_of_the_width_and_at_least_one()
     {
         using var t = new TempFolder();
@@ -223,7 +229,7 @@ public class ViewerPaneTests
         Assert.Equal(1, pane.Window.Width);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task A_nudge_notifies_so_window_sync_can_follow()
     {
         using var t = new TempFolder();

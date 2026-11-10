@@ -1,0 +1,215 @@
+# Olympus Backlog
+
+Living list of bugs, layout errors and wanted changes. Written by the user, triaged and
+worked by agents. Finished items live in [backlog-archive.md](backlog-archive.md).
+
+## How to use this file (agents: read this block first)
+
+1. **Read only the sections you need.** `grep -n "^### " docs/backlog.md` lists every entry.
+   Read **Inbox** and **Open**; read **Parked** only when asked.
+2. **Triage the Inbox.** Turn each raw line into a full entry under **Open** (next free ID
+   for its Kind, e.g. `LAY-015`). Keep the user's wording in `Observed` / `Expected`.
+   **Never invent expected behaviour, acceptance or repro steps**: if a mandatory field is
+   unknown, put the question in `Notes` as `ASK:` and leave `Status: inbox`.
+3. **Name things with the glossary** (`glossary.md`): `Area` is a glossary section name,
+   `Where` uses exact on-screen labels. Locate code with `grep` on those labels.
+4. **Plan from Open.** Group entries by `Area` and `Depends`, size each with the
+   `CLAUDE.md` §0c tiers (`Size`), and propose batches. Do not start work the user has not
+   asked for. Several entries touching the same file belong in one batch.
+5. **Update `Status` as you go**; never delete an entry. On the green build set
+   `Status: fixed (<short hash>)`. Only the user sets `verified`.
+6. **Archive:** when an entry is `verified` (or `wontfix`), move the whole entry to
+   `docs/backlog-archive.md` (newest first) in the same commit as the change.
+7. **Keep it small.** Append or edit only the affected entries; never reflow the file.
+
+### Entry format
+
+```md
+### LAY-014 · Settings: Save button clipped at 1280 px width
+- Kind: BUG | LAY | CHG | ADD | REM
+- Status: inbox | open | planned | in-progress | fixed (hash) | verified | parked | wontfix
+- Priority: P1 blocks work · P2 annoying · P3 polish
+- Area: <glossary section, e.g. Accounts and access>
+- Where: <page › tab › control, exact on-screen labels>
+- Observed: <what happens now>
+- Expected: <what should happen; for ADD/CHG the wanted behaviour and why>
+- Repro: <numbered steps, or "always">
+- Evidence: <screenshot path, log line, build/commit>
+- Acceptance: <checkable: how we know it is done>
+- Size: small | medium | large      (agent fills in)
+- Depends: <IDs>
+- Notes: <decisions, rejected ideas, `ASK:` questions for the user>
+```
+
+- **Kinds:** `BUG` broken behaviour · `LAY` layout or visual error · `CHG` change something
+  that exists · `ADD` new feature · `REM` remove something. ID = Kind + 3-digit number,
+  numbered per Kind, never reused.
+- **Mandatory:** Kind, Status, Where, and Observed (BUG/LAY) or Expected (CHG/ADD/REM).
+  Everything else may be blank; blank is better than guessed.
+- **Priority** defaults to P2 when unstated.
+
+---
+
+## Inbox
+
+Raw notes, no format needed. One line each; add a screenshot path if you have one.
+
+<!-- e.g. - login screen: button overlaps footer at small window  (C:\shots\login.png) -->
+
+## Open
+
+Ordered by priority, then ID. All P2 because none was stated; adjust as you like.
+
+### CHG-001 · DICOM Viewer: series import is slow
+- Kind: CHG
+- Status: fixed (2b06362)
+- Priority: P2
+- Area: DICOM and images
+- Where: DICOM Viewer › opening / importing a series
+- Observed: Series import is slow.
+- Expected: Noticeably faster import, by optimising the C# code or by a C# wrapper around Rust code.
+- Repro: always (series size not given)
+- Evidence:
+- Acceptance: The test folder `Olympus2/TestImages` (2,324 files, 1.3 GB) fully loads in under 500 ms with every pixel decoded.
+- Size: large
+- Depends:
+- Notes: DECIDED: every pixel decoded inside the 500 ms, no lazy loading; a C# wrapper around Rust code is allowed if C# cannot reach it. Found: all files are uncompressed (Explicit VR Little Endian). PLAN: batch B4 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`. MEASURED 2026-11-09 after 4db409e (Release build, files in the system cache, viewer import with every pixel decoded): 290 to 640 ms on repeat imports (typically about 400), 530 to 670 ms for the first import after the app starts (one-time compilation), was about 1,100 ms for scan and decode alone. First read from the SATA drive the folder is on: at least 2.4 s, set by the drive. Not yet reliably under 500 ms. MEASURED again after 01378e4 (own header reader added): 340 to 530 ms on repeat imports (typically about 390), 460 to 590 ms for the first import after the app starts. Opening the 2,324 files alone costs about 100 ms and is the operating system's cost, so parsing has nothing left to give. MEASURED after 2b06362 (warm-up when the viewer opens; Release, files in the system cache): first import after launch 280 to 350 ms (470 to 500 without the warm-up), repeat imports 220 to 320 ms with one of twelve runs at 600 ms. NOT covered: the first read from the SATA drive after a restart (at least 2.4 s, set by the drive; the NVMe drive would fix it), and Debug builds, which are slower.
+
+### ADD-001 · DICOM Viewer: right-click context menu and mouse-button mapping
+- Kind: ADD
+- Status: fixed (ba6f993)
+- Priority: P2
+- Area: DICOM and images
+- Where: DICOM Viewer › image pane
+- Observed: No context menu to pick tools or manage measurements.
+- Expected: Single right click opens a context menu to select tools and to interact with or delete open measurements. Middle mouse button drives window and level. Holding the right mouse button pans the image. Behaviour similar to most modern DICOM viewers.
+- Repro: n/a
+- Evidence:
+- Acceptance: Middle-drag changes window/level, right-drag pans, a right click without dragging opens a menu with the ribbon tools, Reset View and, on a measurement, Delete Measurement.
+- Size: medium
+- Depends:
+- Notes: DECIDED: right click opens the menu on release if the pointer barely moved; dragging past a small threshold pans instead. Found: today right-drag is window/level and middle-drag is pan, so both swap. ASK: which menu items and measurement actions besides the tool list and Delete? PLAN: batch B5 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### CHG-002 · Tables: flat tree grids become hierarchical (grouped)
+- Kind: CHG
+- Status: fixed (cc7fa54)
+- Priority: P2
+- Area: App structure
+- Where: Equipment Manager (sites, units), follow-ups, test equipment, shielding designs, dosimetry, and the same lists in the Client Report Viewer
+- Observed: Most tables are a flat tree grid.
+- Expected: Hierarchical grids with group headers: Sites by State then Facility; Units by modality, with Room added as a displayed column; Follow-ups by site then severity; Test equipment by instrument type; Shielding like Sites and Units, with shielding designs grouped by document type (shielding design vs verification); Dosimetry by exam type. Also applies to the Client Report Viewer.
+- Repro: n/a
+- Evidence:
+- Acceptance: Sites grouped by State then Facility and units by modality with a Room column (Equipment Manager, Client Report Viewer, Shielding); follow-ups by site then severity; dose reports by exam type; test equipment by instrument type; each shielding design with its verifications under it. Headers show counts and start expanded.
+- Size: large
+- Depends:
+- Notes: DECIDED: groups start expanded, headers show counts, e.g. `MRI (6)`. Split into one entry per table when planning; the first piece is a shared grouped-grid control. ASK: can the user still sort within a group? Do the Sites and Units headers combine into one tree (State > Facility > Unit)? PLAN: batch B6 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### ADD-002 · Dashboard: cycling charts, including a unit-status pie chart
+- Kind: ADD
+- Status: fixed (8a82256)
+- Priority: P2
+- Area: App structure
+- Where: Dashboard › the section currently showing equipment by modality
+- Observed: Only the equipment by modality graph is shown.
+- Expected: Left and right arrows switch between several charts and graphs in that spot, and the section title changes with the chart. At least one is a pie chart of units by status: done, due soon, overdue, in progress.
+- Repro: n/a
+- Evidence:
+- Acceptance: The Dashboard's chart panel steps through five charts with arrows and its title follows: Equipment by Modality, Units by Work State, Tests Completed per Month, Overdue Units by Site, Open Follow-ups by Severity.
+- Size: medium
+- Depends: ADD-003
+- Notes: DECIDED: extra charts are tests completed per month, overdue units by site, open follow-ups by severity, plus any the agent proposes from available data. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### ADD-003 · Units: "in progress" sub-statuses
+- Kind: ADD
+- Status: fixed (8a82256)
+- Priority: P2
+- Area: Due dates, visits and the schedule
+- Where: Units (status shown on Dashboard and Equipment Manager)
+- Observed: No in-progress status exists.
+- Expected: In progress has sub-statuses such as scheduled, currently being tested, and report being finalized.
+- Repro: n/a
+- Evidence:
+- Acceptance: Each unit has a derived work state: Being tested (draft session), Report being finalized (latest session complete, unsigned), Scheduled (open Test due calendar task), else Done, Due soon, Overdue or Not scheduled.
+- Size: large
+- Depends:
+- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`. BUILT: Report being finalized = the unit's latest test session is Complete and not signed. ASK: if completed sessions are often left unsigned, most tested units will show this state; should it be limited (for example to sessions completed in the last 30 days)? Scheduled relies on the calendar task's name (calendar tasks have no unit column).
+
+### CHG-003 · Version number: bump on every commit
+- Kind: CHG
+- Status: fixed (55155ad)
+- Priority: P2
+- Area: App structure
+- Where: Settings page › About Olympus (version label)
+- Observed: Shows 2.0.0 and never changes (set in `Olympus_2.csproj`; `SyncOptions.MinimumAppVersion` also says 2.0.0).
+- Expected: Agents update the version with each commit using industry-standard semantic versioning patch increments.
+- Repro: always
+- Evidence:
+- Acceptance: Settings › About Olympus shows the three-part version from `Olympus_2.csproj`; CLAUDE.md §0c tells every agent to raise the patch number once per branch or PR.
+- Size: small
+- Depends:
+- Notes: DECIDED: bump the patch number once per PR/merge, not per commit. Needs a CLAUDE.md rule, and build settings changes need the board to merge (section 4.2). Version lives in `Olympus_2.csproj`; check it does not drop below `SyncOptions.MinimumAppVersion`. ASK: do minor and major bumps stay manual? PLAN: batch B1 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### ADD-004 · Test intervals: custom interval per modality
+- Kind: ADD
+- Status: fixed (c90de83)
+- Priority: P2
+- Area: Due dates, visits and the schedule
+- Where: Admin page › test intervals
+- Observed: Modality and per-unit intervals can be stored as any number of months, but both lists only offer the standard choices, so 14 months cannot be picked.
+- Expected: A custom interval setting for modalities with odd exceptions, for example mammography at 14 months.
+- Repro: n/a
+- Evidence:
+- Acceptance: Admin › Test Intervals and the unit editor each offer Custom… and accept 1 to 120 months; 14 months for mammography gives a due date 14 months after the last test.
+- Size: small
+- Depends:
+- Notes: DECIDED: modality-level custom interval in months (mammography = 14) plus a per-unit override. Found: storage exists (`TestIntervals`, `Units.TestIntervalMonths`); only a Custom choice is missing, no schema change. PLAN: batch B3 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### CHG-004 · Test suite: full audit
+- Kind: CHG
+- Status: fixed (c6320bd)
+- Priority: P2
+- Area: Testing
+- Where: `Tests/Olympus_2.Tests` (unit and integration tests)
+- Observed: Tests not audited; some may be unimportant, inaccurate or obsolete.
+- Expected: Every test is important, accurate and still applicable, with complete coverage and the shortest possible full-suite run time.
+- Repro: n/a
+- Evidence:
+- Acceptance: Every test file audited; full suite green twice; run time and removed tests reported in `docs/test-audit-2026-11-09.md` (app tests 1 min 47 s to about 1 min, 2,164 to 2,220 tests).
+- Size: large
+- Depends:
+- Notes: DECIDED: the agent may delete or merge tests on its own judgement and report the list afterwards. Record the baseline run time and slowest tests first, then audit by area in batches. PLAN: batch B2 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`.
+
+### CHG-005 · Test suite: audit follow-ups
+- Kind: CHG
+- Status: open
+- Priority: P3
+- Area: Testing
+- Where: `Tests/Olympus_2.Tests` (Calculation, ViewModels, Services)
+- Observed: The 2026-11-09 audit left items it could not finish; see "Not done" in `docs/test-audit-2026-11-09.md`.
+- Expected: NCRP 147 table values checked against the published tables; the untested calculation paths covered; the "does nothing" guard tests and the remaining empty `catch` blocks fixed.
+- Repro: n/a
+- Evidence: `docs/test-audit-2026-11-09.md`
+- Acceptance:
+- Size: medium
+- Depends: CHG-004
+- Notes: ASK: can you supply NCRP 147 Tables A.1, 4.5 and 4.7 (PDF or typed values)? An agent must not fill them from memory. ASK: is the `round()` difference between the formula editor (half away from zero) and the suite engine (half to even) intended?
+
+### BUG-001 · Tests: a demonstration image series is sometimes not saved
+- Kind: BUG
+- Status: fixed (8a82256)
+- Priority: P2
+- Area: DICOM and images
+- Where: `DemoImagesTests.Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them`; `DemoDataService.SaveSeries`
+- Observed: Once in about 18 full test runs on 2026-11-09 the test found 2 saved series for a unit and scan setting where 3 were expected. It passes when run alone and in the 5 full runs that followed.
+- Expected: Every demonstration image series is saved on every run.
+- Repro: intermittent; full suite only so far
+- Evidence: `DemoDataService.SaveSeries` logs "was not saved" and carries on, so the reason was lost. The test now prints those log lines when it fails.
+- Acceptance: The cause is known and fixed, or shown to be outside the app; 30 full runs without the failure.
+- Size: small
+- Depends:
+- Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails. UPDATE after 20c83eb: not reproduced in 15 more full runs and 40 runs of the test alone. Confirmed by test that Windows refuses to rename a folder while a file in it is open (as a virus scanner opens new files), which is what `SeriesSaver` does straight after writing; the move is now retried for about a second. This is the likely cause, not a proven one: leave open until the failure has stayed away, or the test's message names something else. CAUSE FOUND (8a82256): the failure came back and the test printed the log: the temporary series folder had been deleted while in use. `DemoDataService.Add` ended by deleting the whole `%TEMP%/Olympus/DemoImages` folder, which every Olympus and every test run on the computer shares, so one run finishing removed what another was writing. It now removes that folder only when empty. The earlier folder-move retry was not the cause; it stays as a hardening.
+
+## Parked / won't do
+
+One line each with the reason, e.g. `- ADD-004 · Dark-mode logo: parked until OLY-31 lands`.

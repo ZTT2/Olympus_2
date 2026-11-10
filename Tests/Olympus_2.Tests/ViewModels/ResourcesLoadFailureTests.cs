@@ -65,7 +65,7 @@ public class ResourcesLoadFailureTests
         Assert.Single(page.Tabs.Single(t => t.Name == ModalityGroup.CT).Resources);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Resources_names_the_view_Reference_Models()
     {
         Assert.Equal("Reference Models", ResourceViewModel.ModelsView);
@@ -116,7 +116,7 @@ public class ResourcesLoadFailureTests
     {
         using var db = TestDatabase.Create();
         ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
-        var editor = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, null) { Make = "GE", Model = "Revolution" };
+        var editor = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, null) { Make = "ge", Model = "REVOLUTION" };   // case does not matter
 
         editor.SaveCommand.Execute(null);
 

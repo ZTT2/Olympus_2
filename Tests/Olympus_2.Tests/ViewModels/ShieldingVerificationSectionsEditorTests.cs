@@ -285,7 +285,7 @@ public class ShieldingVerificationSectionsEditorTests
         vm.VerificationPhotos!.AddFiles(new[] { Png() });
 
         var view = new ShieldingVerificationEditorView { DataContext = vm };
-        var window = new Window { Width = 1800, Height = 1200, Content = view };
+        var window = new Window { Width = 1200, Height = 800, Content = view };
         window.Show();
         vm.SelectedTabIndex = 0;
         Dispatcher.UIThread.RunJobs();

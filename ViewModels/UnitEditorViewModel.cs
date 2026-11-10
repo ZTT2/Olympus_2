@@ -94,7 +94,15 @@ public partial class UnitEditorViewModel : ViewModelBase
     /// <summary>The modality's standard interval first, then intervals for this unit only.</summary>
     [ObservableProperty] private IReadOnlyList<IntervalChoice> _intervalOptions = Array.Empty<IntervalChoice>();
 
-    [ObservableProperty] private IntervalChoice? _selectedInterval;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomInterval))]
+    private IntervalChoice? _selectedInterval;
+
+    /// <summary>"Custom…" is chosen: the months field is shown and its value is saved as the interval override.</summary>
+    public bool IsCustomInterval => SelectedInterval?.IsCustom == true;
+
+    /// <summary>The months typed for a custom interval override.</summary>
+    [ObservableProperty] private string? _customIntervalMonths;
 
     private int? StandardInterval =>
         _standardIntervals.TryGetValue(Modalities.Normalize(Modality) ?? string.Empty, out var m) ? m : TestSchedule.DefaultIntervalMonths;
@@ -256,6 +264,18 @@ public partial class UnitEditorViewModel : ViewModelBase
             return;
         }
 
+        var interval = SelectedInterval?.Months;
+        if (IsCustomInterval)
+        {
+            if (!TestSchedule.TryParseCustom(CustomIntervalMonths, out var custom))
+            {
+                ValidationMessage = "Test interval: " + TestSchedule.CustomProblem;
+                return;
+            }
+
+            interval = custom;
+        }
+
         var unit = _existing ?? new Units { SiteID = _site.SiteID };
         unit.Modality = Modality;
         unit.Make = reference?.Make?.Trim() ?? Make?.Trim();
@@ -268,7 +288,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.Room = Room?.Trim();
         unit.Notes = Notes;
         unit.Owner = Owner?.Trim();
-        unit.TestIntervalMonths = SelectedInterval?.Months;
+        unit.TestIntervalMonths = interval;
 
         if (Photo != null && (IsNew || _photoChanged))
             unit.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units, $"{unit.SiteID}_{unit.SerialNumber}")

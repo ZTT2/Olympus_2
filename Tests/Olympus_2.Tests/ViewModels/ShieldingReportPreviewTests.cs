@@ -18,8 +18,8 @@ public class ShieldingReportPreviewTests
         var verification = new ShieldingVerification { DesignId = id, UnitId = unit.id!.Value, Notes = "Saved verification" };
         ShieldingVerificationManager.Save(verification);
         var page = new ShieldingViewModel();
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        page.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        GroupedRows.Select(page.Source, page.SiteGroups, _ => true);
+        GroupedRows.Select(page.SourceUnit, page.UnitGroups, _ => true);
         page.SourceDesign.RowSelection!.SelectedIndex = new IndexPath(0);
         page.SelectedVerification = Assert.Single(page.VerificationList);
         return (page, id, verification);
@@ -85,7 +85,7 @@ public class ShieldingReportPreviewTests
         Assert.False(File.Exists(viewer.FilePath));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Ordinary_document_viewers_keep_their_source_files()
     {
         var file = Path.Combine(Path.GetTempPath(), $"olympus-viewer-test-{Guid.NewGuid():N}.txt");

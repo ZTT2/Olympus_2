@@ -49,7 +49,6 @@ public class AccessGateTests
     [MemberData(nameof(Rules))]
     public void The_static_gates_follow_the_access_level(string who, bool physicistApplications, bool admin)
     {
-        using var db = TestDatabase.Create();
         try
         {
             SignIn(who);

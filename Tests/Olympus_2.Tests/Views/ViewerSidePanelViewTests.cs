@@ -45,7 +45,7 @@ public class ViewerSidePanelViewTests
         => view.FindControl<ViewerSidePanelView>("SidePanel")!.GetVisualDescendants().OfType<TabControl>().Single();
 
     [AvaloniaFact]
-    public void Tab_headers_are_series_measurements_profile_header()
+    public void The_side_panel_has_its_four_tabs_with_the_series_list_in_the_first_and_nothing_left_of_the_panes()
     {
         using var vm = new DicomViewerViewModel();
         var (window, view) = Show(vm);
@@ -53,17 +53,7 @@ public class ViewerSidePanelViewTests
         {
             var headers = SideTabs(view).Items.OfType<TabItem>().Select(i => i.Header?.ToString()).ToArray();
             Assert.Equal(new[] { "Series", "Measurements", "Profile", "Header" }, headers);
-        }
-        finally { window.Close(); }
-    }
 
-    [AvaloniaFact]
-    public void The_series_list_is_in_the_series_tab_and_nothing_is_left_of_the_panes()
-    {
-        using var vm = new DicomViewerViewModel();
-        var (window, view) = Show(vm);
-        try
-        {
             var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "SeriesList");
             Assert.NotNull(list.FindAncestorOfType<ViewerSeriesTab>());
             var body = view.FindControl<Grid>("PageBody")!;

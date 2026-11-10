@@ -28,7 +28,7 @@ public sealed partial class DicomViewerViewModel
     public IReadOnlyList<ToolOption> ToolOptions { get; } = new[]
     {
         new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements (Esc)", LucideIconKind.MousePointer2),
-        new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or middle-drag with any tool)", LucideIconKind.Hand),
+        new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or right-drag with any tool)", LucideIconKind.Hand),
         new ToolOption(ViewerTool.Zoom, "Zoom", "Drag up or down to zoom (or Ctrl + wheel)", LucideIconKind.ZoomIn),
         new ToolOption(ViewerTool.Distance, "Distance", "Length between two points", LucideIconKind.Ruler, StartsGroup: true),
         new ToolOption(ViewerTool.Angle, "Angle", "Draw one arm to the vertex, then click the end of the other arm", LucideIconKind.Triangle),

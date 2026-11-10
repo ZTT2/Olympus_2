@@ -1,0 +1,220 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Olympus_2.Controls;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services.Imaging;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using PixelPoint = Olympus_2.Models.Imaging.PixelPoint;
+
+namespace Olympus_2.Tests.Imaging;
+
+/// <summary>
+/// The pane's mouse buttons (middle-drag window/level, right-drag pan, right click context menu) and what the
+/// viewer context menu offers.
+/// </summary>
+public class ViewerContextMenuTests
+{
+    public ViewerContextMenuTests() => TestEnvironment.UseInvariantNumbers();
+
+    /// <summary>A viewer with one CT series open in its first pane.</summary>
+    private static async Task<DicomViewerViewModel> Viewer(TempFolder t)
+    {
+        SyntheticDicom.WriteCtSeries(t.Path, 3, seriesDescription: "A");
+        var vm = new DicomViewerViewModel();
+        await vm.ImportPathsAsync(new[] { t.Path });
+        vm.OpenInPane(vm.Series.Single(), vm.Panes[0]);
+        await vm.Panes[0].LoadTask;
+        vm.ActivePane = vm.Panes[0];
+        return vm;
+    }
+
+    /// <summary>The canvas of pane 1 inside a host that carries the viewer, as the viewer page does.</summary>
+    private static (Window Window, DicomImageCanvas Canvas) Show(DicomViewerViewModel vm)
+    {
+        var canvas = new DicomImageCanvas { Pane = vm.Panes[0], Tool = vm.Tool, Width = 320, Height = 320 };
+        var host = new UserControl { DataContext = vm, Content = canvas };
+        var window = new Window { Width = 320, Height = 320, Content = host };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, canvas);
+    }
+
+    private static Annotation Draw(ViewerPaneViewModel pane, ViewerTool tool, PixelPoint from, PixelPoint to)
+    {
+        var a = pane.BeginShape(tool, from)!;
+        pane.UpdateShape(to);
+        pane.EndShape(to);
+        return a;
+    }
+
+    [AvaloniaFact]
+    public async Task Middle_drag_changes_the_window_and_level_and_does_not_pan()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, canvas) = Show(vm);
+        try
+        {
+            var pane = vm.Panes[0];
+            var before = pane.Window;
+            window.MouseDown(new Point(100, 100), MouseButton.Middle);
+            window.MouseMove(new Point(140, 130), RawInputModifiers.MiddleMouseButton);
+            window.MouseUp(new Point(140, 130), MouseButton.Middle);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.NotEqual(before, pane.Window);
+            Assert.Equal(0, pane.PanX);
+            Assert.Equal(0, pane.PanY);
+            Assert.Null(canvas.OpenMenuEntries);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task Right_drag_pans_and_opens_no_menu()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, canvas) = Show(vm);
+        try
+        {
+            var pane = vm.Panes[0];
+            var before = pane.Window;
+            window.MouseDown(new Point(100, 100), MouseButton.Right);
+            window.MouseMove(new Point(130, 100), RawInputModifiers.RightMouseButton);
+            window.MouseMove(new Point(160, 120), RawInputModifiers.RightMouseButton);
+            window.MouseUp(new Point(160, 120), MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(60, pane.PanX, 3);
+            Assert.Equal(20, pane.PanY, 3);
+            Assert.Equal(before, pane.Window);
+            Assert.Null(canvas.OpenMenuEntries);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_right_click_within_the_drag_threshold_opens_the_menu_and_does_not_pan()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var (window, canvas) = Show(vm);
+        try
+        {
+            var pane = vm.Panes[0];
+            window.MouseDown(new Point(100, 100), MouseButton.Right);
+            window.MouseMove(new Point(102, 101), RawInputModifiers.RightMouseButton);   // a shaky click, under 4 px
+            window.MouseUp(new Point(102, 101), MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(0, pane.PanX);
+            Assert.Equal(0, pane.PanY);
+            var entries = Assert.IsAssignableFrom<IReadOnlyList<ViewerMenuEntry>>(canvas.OpenMenuEntries);
+            Assert.Equal(vm.ToolOptions.Select(o => o.Label).Append(ViewerContextMenu.ResetLabel), entries.Select(e => e.Label));
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_right_click_on_a_measurement_selects_it_and_offers_delete()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var pane = vm.Panes[0];
+        var kept = Draw(pane, ViewerTool.Distance, new PixelPoint(5, 5), new PixelPoint(25, 5));
+        var target = Draw(pane, ViewerTool.Distance, new PixelPoint(10, 40), new PixelPoint(40, 40));
+        pane.Selected = kept;
+        var (window, canvas) = Show(vm);
+        try
+        {
+            var at = canvas.TranslatePoint(canvas.ImageToScreen(new PixelPoint(25, 40)), window)!.Value;
+            window.MouseDown(at, MouseButton.Right);
+            window.MouseUp(at, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(target, pane.Selected);
+            var entries = canvas.OpenMenuEntries!;
+            Assert.Equal(ViewerContextMenu.DeleteLabel, entries[0].Label);
+
+            entries[0].Run();
+            Assert.Equal(new[] { kept }, pane.Annotations);
+            Assert.Null(pane.Selected);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task The_black_out_editor_host_has_no_menu_but_still_pans()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var pane = vm.Panes[0];
+        var canvas = new DicomImageCanvas { Pane = pane, Width = 320, Height = 320 };   // no viewer above it
+        var window = new Window { Width = 320, Height = 320, Content = canvas };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            window.MouseDown(new Point(100, 100), MouseButton.Right);
+            window.MouseUp(new Point(100, 100), MouseButton.Right);
+            Assert.Null(canvas.OpenMenuEntries);
+
+            window.MouseDown(new Point(100, 100), MouseButton.Right);
+            window.MouseMove(new Point(150, 100), RawInputModifiers.RightMouseButton);
+            window.MouseUp(new Point(150, 100), MouseButton.Right);
+            Assert.Equal(50, pane.PanX, 3);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task The_menu_lists_the_ribbon_tools_in_their_groups_and_ticks_the_current_one()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var pane = vm.Panes[0];
+        vm.Tool = ViewerTool.Ellipse;
+
+        var entries = ViewerContextMenu.Build(vm, pane, under: null);
+
+        var tools = entries.Take(vm.ToolOptions.Count).ToList();
+        Assert.Equal(vm.ToolOptions.Select(o => (o.Label, o.Icon, o.StartsGroup)), tools.Select(e => (e.Label, e.Icon, e.StartsGroup)));
+        Assert.Equal("Ellipse", Assert.Single(entries, e => e.IsChecked).Label);
+        var reset = entries[^1];
+        Assert.Equal(ViewerContextMenu.ResetLabel, reset.Label);
+        Assert.True(reset.StartsGroup);
+        Assert.DoesNotContain(entries, e => e.Label == ViewerContextMenu.DeleteLabel);
+
+        // With a measurement under the pointer Delete comes first and the tools start a new group.
+        var a = Draw(pane, ViewerTool.Distance, new PixelPoint(5, 5), new PixelPoint(25, 5));
+        var withDelete = ViewerContextMenu.Build(vm, pane, a);
+        Assert.Equal(ViewerContextMenu.DeleteLabel, withDelete[0].Label);
+        Assert.True(withDelete[1].StartsGroup);
+        Assert.Equal(entries.Count + 1, withDelete.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task Menu_entries_choose_the_tool_and_reset_the_view()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var pane = vm.Panes[0];
+        var entries = ViewerContextMenu.Build(vm, pane, under: null);
+
+        entries.Single(e => e.Label == "Distance").Run();
+        Assert.Equal(ViewerTool.Distance, vm.Tool);
+        Assert.Equal(ViewerTool.Distance, vm.SelectedToolOption?.Tool);   // the ribbon follows
+
+        pane.Pan(30, 10, notify: false);
+        pane.SetZoom(2, notify: false);
+        entries[^1].Run();
+        Assert.Equal(0, pane.PanX);
+        Assert.Equal(1, pane.Zoom);
+    }
+}

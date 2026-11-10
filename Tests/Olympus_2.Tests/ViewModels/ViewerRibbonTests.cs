@@ -28,13 +28,12 @@ public class ViewerRibbonTests
     }
 
     [Fact]
-    public void Hosted_viewer_has_no_series_tab()
-        => Assert.DoesNotContain(ViewerRibbonLayout.TabsFor(isHosted: true), t => t.Name == "Series");
-
-    [Fact]
-    public void Hosted_viewer_has_no_save_to_unit()
-        => Assert.DoesNotContain(nameof(DicomViewerViewModel.SaveToUnitCommand),
-            ViewerRibbonLayout.TabsFor(isHosted: true).SelectMany(t => t.Groups).SelectMany(g => g.CommandNames));
+    public void Hosted_viewer_has_no_series_tab_and_no_save_to_unit()
+    {
+        var tabs = ViewerRibbonLayout.TabsFor(isHosted: true);
+        Assert.DoesNotContain(tabs, t => t.Name == "Series");
+        Assert.DoesNotContain(nameof(DicomViewerViewModel.SaveToUnitCommand), tabs.SelectMany(t => t.Groups).SelectMany(g => g.CommandNames));
+    }
 
     [AvaloniaTheory]
     [InlineData(false)]

@@ -192,24 +192,36 @@
 
             <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
 
-            <!-- Modality breakdown -->
+            <!-- Charts: one panel, stepped through with the arrows; the title names the chart shown -->
             <Border Grid.Column="0" Classes="Panel">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <TextBlock Classes="PanelTitle" Text="Equipment by Modality" />
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ChartTitle}" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Previous chart"
+                                    IsVisible="{Binding CanStepCharts}" Command="{Binding PreviousChartCommand}">
+                                <LucideIcon Kind="ChevronLeft" />
+                            </Button>
+                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
+                                       IsVisible="{Binding CanStepCharts}" Text="{Binding ChartPosition}" />
+                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Next chart"
+                                    IsVisible="{Binding CanStepCharts}" Command="{Binding NextChartCommand}">
+                                <LucideIcon Kind="ChevronRight" />
+                            </Button>
+                        </Grid>
                     </Border>
 
                     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}"
                           Margin="{DynamicResource PanelPadding}"
-                          IsVisible="{Binding HasUnits}">
-                        <lvc:PieChart Grid.Column="0" Series="{Binding Series}" MaxWidth="440" MaxHeight="440" />
+                          IsVisible="{Binding IsPieChart}">
+                        <lvc:PieChart Grid.Column="0" Series="{Binding ChartSeries}" MaxWidth="440" MaxHeight="440" />
 
                         <ItemsControl Grid.Column="1"
                                       VerticalAlignment="Center"
                                       MinWidth="240"
-                                      ItemsSource="{Binding ModalityBreakdown}">
+                                      ItemsSource="{Binding ChartLegend}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="viewmodel:ModalitySlice">
+                                <DataTemplate x:DataType="viewmodel:ChartSlice">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                                         <Border Grid.Column="0" Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" CornerRadius="{DynamicResource SmCornerRadius}"
                                                 Background="{Binding Brush}" VerticalAlignment="Center" />
@@ -223,14 +235,21 @@
                         </ItemsControl>
                     </Grid>
 
+                    <lvc:CartesianChart Grid.Row="1" Margin="{DynamicResource PanelPadding}"
+                                        IsVisible="{Binding IsColumnChart}"
+                                        Series="{Binding ChartSeries}"
+                                        XAxes="{Binding ChartXAxes}"
+                                        YAxes="{Binding ChartYAxes}" />
+
                     <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceMd}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                                IsVisible="{Binding !HasUnits}">
+                                IsVisible="{Binding !HasChartData}">
                         <LucideIcon Kind="ClipboardList" Size="{DynamicResource IconSizeLg}"
                                     Foreground="{DynamicResource MutedColor}" HorizontalAlignment="Center" />
                         <TextBlock Classes="Secondary" HorizontalAlignment="Center"
-                                   Text="No units recorded yet" />
+                                   Text="{Binding ChartEmptyText}" />
                         <TextBlock Classes="Hint" HorizontalAlignment="Center"
+                                   IsVisible="{Binding !HasUnits}"
                                    Text="Add units in the Equipment Manager to see the breakdown." />
                     </StackPanel>
                 </Grid>

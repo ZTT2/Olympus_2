@@ -736,4 +736,15 @@
         <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
+
+    <!-- GroupHeader: the first-column cell of a group header row in a grouped list (Controls/GroupHeaderCell). -->
+    <Style Selector="Border.GroupHeader">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,1" />
+        <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="Border.GroupHeader TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
 </Styles>

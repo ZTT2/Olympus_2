@@ -70,7 +70,7 @@ public partial class EquipmentManagerViewModel
     [RelayCommand]
     private void ManageContacts()
     {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        if (SelectedSite is not { } site) return;
         var contacts = new SiteContactsViewModel(Dialog, site, IsReadOnly);
         Dialog.CreateDialog(contacts)
             .WithSuccessCallback(_ => LoadContacts(site))
@@ -84,7 +84,7 @@ public partial class EquipmentManagerViewModel
     [RelayCommand]
     private async Task ExportUnitsCsv(Control? anchor)
     {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        if (SelectedSite is not { } site) return;
         var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
         await ExportCsv(anchor, "Export units", $"{GlobalConfig.SafeFileName(site.Name, "Site")}_units.csv",
             () => CsvWriter.UnitList(units));
@@ -94,7 +94,7 @@ public partial class EquipmentManagerViewModel
     [RelayCommand]
     private async Task ExportResultsCsv(Control? anchor)
     {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        if (SelectedSite is not { } site) return;
         var unit = SelectedUnitItem;
         var ids = unit?.id is { } one ? new List<int> { one } : UnitList.Where(u => u.SiteID == site.SiteID && u.id is not null).Select(u => u.id!.Value).ToList();
         var name = unit is null ? GlobalConfig.SafeFileName(site.Name, "Site") : GlobalConfig.SafeFileName(ExportService.UnitLabel(unit), "Unit");
@@ -121,7 +121,7 @@ public partial class EquipmentManagerViewModel
     [RelayCommand]
     private void PlanSiteVisit()
     {
-        if (IsReadOnly || Source.RowSelection?.SelectedItem is not { } site) return;
+        if (IsReadOnly || SelectedSite is not { } site) return;
         _visitSiteId = site.SiteID;
         ShowVisit(site);
     }

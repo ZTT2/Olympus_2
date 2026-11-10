@@ -59,15 +59,6 @@ public class WallKindTests
         Assert.Equal(0.4, back.GridOpacity);
         Assert.Equal(WallKinds.Window, back.Walls[0].Kind);
     }
-
-    [Fact]
-    public void Older_designs_load_as_walls_with_a_solid_grid()
-    {
-        var back = FloorplanModel.FromJson("""{"Walls":[{"X1":0,"Y1":0,"X2":2,"Y2":0}],"GridSize":0.5}""");
-        Assert.Equal(WallKinds.Wall, back.Walls[0].Kind);
-        Assert.Equal(1, back.GridOpacity);
-        Assert.Equal(0.5, back.GridSize);
-    }
 }
 
 /// <summary>Barrier outlines: mitred corners, T junctions, free ends, and door/window thickness.</summary>
@@ -305,69 +296,100 @@ public class BarrierAndGridRenderingTests
 /// <summary>Zooming the editor canvas and the grid / tool commands.</summary>
 public class ZoomAndGridCommandTests
 {
-    private static FloorplanCanvas ShowCanvas()
+    private static (FloorplanCanvas Canvas, Window Window) ShowCanvas()
     {
         var canvas = new FloorplanCanvas { Model = new FloorplanModel() };
         var window = new Window { Width = 800, Height = 600, Content = canvas };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        return canvas;
+        return (canvas, window);
     }
 
     [AvaloniaFact]
     public void Zoom_in_and_out_within_limits()
     {
-        var canvas = ShowCanvas();
-        var start = canvas.Scale;
-        canvas.ZoomIn();
-        Assert.Equal(start * 1.5, canvas.Scale, 6);
-        Assert.Equal(Math.Round(canvas.Scale / FloorplanCanvas.DefaultScale * 100, 1), canvas.ZoomPercent);
+        var (canvas, window) = ShowCanvas();
+        try
+        {
+            var start = canvas.Scale;
+            canvas.ZoomIn();
+            Assert.Equal(start * 1.5, canvas.Scale, 6);
+            Assert.Equal(Math.Round(canvas.Scale / FloorplanCanvas.DefaultScale * 100, 1), canvas.ZoomPercent);
 
-        for (var i = 0; i < 60; i++) canvas.ZoomIn();
-        Assert.Equal(FloorplanCanvas.MaxScale, canvas.Scale);
-        Assert.Equal(10000, canvas.ZoomPercent); // 4000 px/m = 10 000 %
+            for (var i = 0; i < 60; i++) canvas.ZoomIn();
+            Assert.Equal(FloorplanCanvas.MaxScale, canvas.Scale);
+            Assert.Equal(10000, canvas.ZoomPercent); // 4000 px/m = 10 000 %
 
-        for (var i = 0; i < 60; i++) canvas.ZoomOut();
-        Assert.Equal(FloorplanCanvas.MinScale, canvas.Scale);
+            for (var i = 0; i < 60; i++) canvas.ZoomOut();
+            Assert.Equal(FloorplanCanvas.MinScale, canvas.Scale);
 
-        canvas.SetZoomPercent(100);
-        Assert.Equal(FloorplanCanvas.DefaultScale, canvas.Scale, 6);
-        Assert.Equal(100, canvas.ZoomPercent);
+            canvas.SetZoomPercent(100);
+            Assert.Equal(FloorplanCanvas.DefaultScale, canvas.Scale, 6);
+            Assert.Equal(100, canvas.ZoomPercent);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
     public void Zooming_keeps_the_anchor_point_still()
     {
-        var canvas = ShowCanvas();
-        var model = canvas.Model!;
-        model.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 1, Y2 = 0 });
-        var world = new Point(1, 0);
-        var startScale = canvas.Scale;
+        var (canvas, window) = ShowCanvas();
+        try
+        {
+            var model = canvas.Model!;
+            model.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 1, Y2 = 0 });
+            var world = new Point(1, 0);
+            var startScale = canvas.Scale;
 
-        var anchor = canvas.WorldToScreen(world);
-        canvas.ZoomBy(3, anchor);
-        Assert.Equal(anchor.X, canvas.WorldToScreen(world).X, 6);
-        Assert.Equal(anchor.Y, canvas.WorldToScreen(world).Y, 6);
+            var anchor = canvas.WorldToScreen(world);
+            canvas.ZoomBy(3, anchor);
+            Assert.Equal(anchor.X, canvas.WorldToScreen(world).X, 6);
+            Assert.Equal(anchor.Y, canvas.WorldToScreen(world).Y, 6);
 
-        canvas.ZoomBy(1 / 3.0, anchor);
-        Assert.Equal(startScale, canvas.Scale, 6);
-        Assert.Equal(anchor.X, canvas.WorldToScreen(world).X, 6);
+            canvas.ZoomBy(1 / 3.0, anchor);
+            Assert.Equal(startScale, canvas.Scale, 6);
+            Assert.Equal(anchor.X, canvas.WorldToScreen(world).X, 6);
 
-        var other = new Point(400, 300);
-        var worldUnderOther = new Point((other.X - canvas.WorldToScreen(new Point(0, 0)).X) / canvas.Scale,
-            (other.Y - canvas.WorldToScreen(new Point(0, 0)).Y) / canvas.Scale);
-        canvas.ZoomBy(2.5, other);
-        Assert.Equal(other.X, canvas.WorldToScreen(worldUnderOther).X, 6);
-        Assert.Equal(other.Y, canvas.WorldToScreen(worldUnderOther).Y, 6);
+            var other = new Point(400, 300);
+            var worldUnderOther = new Point((other.X - canvas.WorldToScreen(new Point(0, 0)).X) / canvas.Scale,
+                (other.Y - canvas.WorldToScreen(new Point(0, 0)).Y) / canvas.Scale);
+            canvas.ZoomBy(2.5, other);
+            Assert.Equal(other.X, canvas.WorldToScreen(worldUnderOther).X, 6);
+            Assert.Equal(other.Y, canvas.WorldToScreen(worldUnderOther).Y, 6);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
     public void Fit_after_zooming_restores_a_sensible_scale()
     {
-        var canvas = ShowCanvas();
-        for (var i = 0; i < 30; i++) canvas.ZoomIn();
-        canvas.ZoomToFit();
-        Assert.InRange(canvas.Scale, FloorplanCanvas.MinScale, 200);
+        var (canvas, window) = ShowCanvas();
+        try
+        {
+            for (var i = 0; i < 30; i++) canvas.ZoomIn();
+            canvas.ZoomToFit();
+            // With nothing drawn the default 12 × 8 m area, plus 1 m all round, fills the canvas.
+            var size = canvas.Bounds.Size;
+            Assert.Equal(Math.Min(size.Width / 14, size.Height / 10), canvas.Scale, 6);
+
+            // A long wall is fitted by its length, and both ends are on screen.
+            canvas.Model!.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 40, Y2 = 0 });
+            for (var i = 0; i < 30; i++) canvas.ZoomIn();
+            canvas.ZoomToFit();
+            Assert.Equal(Math.Min(size.Width / 42, size.Height / 2), canvas.Scale, 6);
+            Assert.InRange(canvas.WorldToScreen(new Point(0, 0)).X, 0, size.Width);
+            Assert.InRange(canvas.WorldToScreen(new Point(40, 0)).X, 0, size.Width);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static ShieldingDesignEditorViewModel Vm() =>

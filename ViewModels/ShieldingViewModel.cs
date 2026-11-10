@@ -32,9 +32,9 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private ToastManager _toast;
 
     // Built by BuildSources() in the constructor.
-    [ObservableProperty] private FlatTreeDataGridSource<Sites> _source = null!;
-    [ObservableProperty] private FlatTreeDataGridSource<Units> _sourceUnit = null!;
-    [ObservableProperty] private FlatTreeDataGridSource<ShieldingDesign> _sourceDesign = null!;
+    [ObservableProperty] private HierarchicalTreeDataGridSource<GroupRow<Sites>> _source = null!;
+    [ObservableProperty] private HierarchicalTreeDataGridSource<GroupRow<Units>> _sourceUnit = null!;
+    [ObservableProperty] private HierarchicalTreeDataGridSource<ShieldingDocumentRow> _sourceDesign = null!;
 
     // Selection state
     [ObservableProperty] private bool _facilitySelected;
@@ -128,7 +128,19 @@ public partial class ShieldingViewModel : PageViewModel
 
     public BulkObservableCollection<Sites> SiteList { get; } = new();
     public BulkObservableCollection<Units> UnitList { get; } = new();
+
+    /// <summary>The sites grid's rows: State, then Facility, then the site (grouped list).</summary>
+    public BulkObservableCollection<GroupRow<Sites>> SiteGroups { get; } = new();
+
+    /// <summary>The units grid's rows: by modality, then the unit (grouped list).</summary>
+    public BulkObservableCollection<GroupRow<Units>> UnitGroups { get; } = new();
     public BulkObservableCollection<ShieldingDesign> DesignList { get; } = new();
+
+    /// <summary>The rows of the designs grid: each design of <see cref="DesignList"/>, its verifications under it.</summary>
+    public BulkObservableCollection<ShieldingDocumentRow> DesignRows { get; } = new();
+
+    /// <summary>True while the rows under a design are replaced, so the selection moving is not taken for the user choosing.</summary>
+    private bool _syncingDesignRows;
 
     /// <summary>The selected design's shielding verifications, newest first.</summary>
     public BulkObservableCollection<VerificationListRow> VerificationList { get; } = new();
@@ -175,28 +187,32 @@ public partial class ShieldingViewModel : PageViewModel
         set
         {
             _siteFilterString = value ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                Source.Filter(null);
-                IsFiltering = false;
-            }
-            else
-            {
-                Source.Filter(x => Matches(x.Name, value) || Matches(x.Shortcode, value) ||
-                                   Matches(x.FacilityName, value) || Matches(x.State, value));
-                IsFiltering = true;
-            }
+            IsFiltering = !string.IsNullOrWhiteSpace(value);
 
-            Source.RefreshFilter();
-            NoSitesMatch = IsFiltering && !SiteList.Any(x => Matches(x.Name, value!) || Matches(x.Shortcode, value!) ||
-                                                              Matches(x.FacilityName, value!) || Matches(x.State, value!));
+            RebuildSites();
+            NoSitesMatch = IsFiltering && !SiteList.Any(x => SiteMatchesFilter(x, value!));
             OnPropertyChanged();
         }
     }
 
-    private Sites? SelectedSite => Source?.RowSelection?.SelectedItem;
-    private Units? SelectedUnit => SourceUnit?.RowSelection?.SelectedItem;
-    private ShieldingDesign? SelectedDesign => SourceDesign?.RowSelection?.SelectedItem;
+    private Sites? SelectedSite => Source?.RowSelection?.SelectedItem?.Item;
+    private Units? SelectedUnit => SourceUnit?.RowSelection?.SelectedItem?.Item;
+
+    private static bool SiteMatchesFilter(Sites x, string filter) =>
+        Matches(x.Name, filter) || Matches(x.Shortcode, filter) || Matches(x.FacilityName, filter) || Matches(x.State, filter);
+
+    /// <summary>Rebuilds the sites grid from <see cref="SiteList"/> and the site filter, keeping the selected site when it is still listed.</summary>
+    private void RebuildSites()
+    {
+        if (Source is null) return;
+        var keep = SelectedSite?.SiteID;
+        var filter = _siteFilterString;
+        var sites = string.IsNullOrWhiteSpace(filter) ? SiteList.ToList() : SiteList.Where(x => SiteMatchesFilter(x, filter)).ToList();
+        SiteGroups.ReplaceAll(GroupedRows.Build(sites, s => s.Name, s => s.State, s => s.FacilityName));
+        Source.ExpandAll();
+        if (keep is not null) GroupedRows.Select(Source, SiteGroups, s => s.SiteID == keep);
+    }
+    private ShieldingDesign? SelectedDesign => SourceDesign?.RowSelection?.SelectedItem?.Design;
 
     partial void OnDesignBarriersChanged(IReadOnlyList<ShieldingBarrier> value)
     {
@@ -225,6 +241,7 @@ public partial class ShieldingViewModel : PageViewModel
                    Counts: ShieldingManager.GetDesignCountsByUnit()),
             data =>
             {
+                var keepUnit = SelectedUnit?.id;
                 SiteList.ReplaceAll(data.Sites);
                 UnitList.ReplaceAll(data.Units);
                 _designCounts = data.Counts;
@@ -233,34 +250,42 @@ public partial class ShieldingViewModel : PageViewModel
 
                 if (!string.IsNullOrWhiteSpace(_siteFilterString))
                     SiteFilterString = _siteFilterString;
+                else
+                    RebuildSites();
 
-                // A reload starts from no selection, as a rebuilt grid always did.
-                UpdateSelectedSite();
+                // A reload keeps the selected site and unit when they are still listed.
+                UpdateSelectedSite(keepUnit);
             });
     }
 
     /// <summary>Builds the three grids once; <see cref="LoadSource"/> only replaces the rows behind them.</summary>
     private void BuildSources()
     {
-        Source = new FlatTreeDataGridSource<Sites>(SiteList)
-            .WithReadOnlyText("State", s => s.State)
-            .WithReadOnlyText("Facility", s => s.FacilityName)
-            .WithReadOnlyText("Site", s => s.Name)
-            .WithReadOnlyText("Shortcode", s => s.Shortcode);
+        Source = GridColumns.Grouped(SiteGroups, "State / facility / site")
+            .WithItemText<Sites, string>("Shortcode", s => s.Shortcode);
 
-        SourceUnit = new FlatTreeDataGridSource<Units>(UnitList)
-            .WithReadOnlyText("Modality", u => u.Modality)
-            .WithReadOnlyText("Make", u => u.Make)
-            .WithTemplateColumn<Units>("Model", new FuncDataTemplate<Units>((unit, _) => ModelCell(unit)))
-            .WithReadOnlyText("Room", u => u.Room);
+        SourceUnit = GridColumns.Grouped(UnitGroups, "Modality / unit")
+            .WithItemTemplate<Units>("Model", unit => ModelCell(unit), unit => unit.Model)
+            .WithItemText<Units, string>("Room", u => u.Room);
 
-        var designs = new FlatTreeDataGridSource<ShieldingDesign>(DesignList)
-            .WithReadOnlyText("Design", d => d.Name)
-            .WithReadOnlyText("Revision", d => d.RevisionDisplay);
-        designs.Columns.Add(new TemplateColumn<ShieldingDesign>("Status",
-            new FuncDataTemplate<ShieldingDesign>((design, _) =>
-                StatusBadgeCell.Create(design?.Status, DesignStatusBadgeClass(design?.Status))), null!, null,
-            new TemplateColumnOptions<ShieldingDesign>
+        // Each shielding design with its shielding verifications under it.
+        var documentColumn = new TemplateColumn<ShieldingDocumentRow>("Design / verification",
+            new FuncDataTemplate<ShieldingDocumentRow>((row, _) => GroupHeaderCell.Create(row?.Label, isHeader: false)), null!, null,
+            new TemplateColumnOptions<ShieldingDocumentRow>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(left?.Label, right?.Label, StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(right?.Label, left?.Label, StringComparison.CurrentCultureIgnoreCase)
+            });
+        var designs = new HierarchicalTreeDataGridSource<ShieldingDocumentRow>(DesignRows)
+        {
+            Columns = { new HierarchicalExpanderColumn<ShieldingDocumentRow>(documentColumn, row => row.Children) }
+        }
+            .WithReadOnlyText("Revision", d => d.Revision);
+        designs.Columns.Add(new TemplateColumn<ShieldingDocumentRow>("Status",
+            new FuncDataTemplate<ShieldingDocumentRow>((row, _) => StatusBadgeCell.Create(row?.Status, row?.StatusBadgeClass)), null!, null,
+            new TemplateColumnOptions<ShieldingDocumentRow>
             {
                 CanUserResizeColumn = true,
                 CanUserSortColumn = true,
@@ -268,25 +293,27 @@ public partial class ShieldingViewModel : PageViewModel
                 CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
             }));
         SourceDesign = designs
-            .WithReadOnlyText("Modified", d => d.ModifiedDisplay);
+            .WithReadOnlyText("Result", d => d.Result)
+            .WithReadOnlyText("Modified / surveyed", d => d.DateText);
 
         UpdateSelectedSite();
 
         Source.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedSite();
         SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
-        SourceDesign.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedDesign();
+        SourceDesign.RowSelection!.SelectionChanged += (_, _) =>
+        {
+            if (!_syncingDesignRows) UpdateSelectedDesign();
+        };
     }
 
     private void ApplyUnitFilter()
     {
         var siteId = SelectedSite?.SiteID;
-        if (siteId is null)
-            SourceUnit.Filter(_ => false);
-        else if (ShieldedModalitiesOnly)
-            SourceUnit.Filter(u => u.SiteID == siteId && ShieldingOptions.IsShielded(u.Modality));
-        else
-            SourceUnit.Filter(u => u.SiteID == siteId);
-        SourceUnit.RefreshFilter();
+        var shown = siteId is null
+            ? new List<Units>()
+            : UnitList.Where(u => u.SiteID == siteId && (!ShieldedModalitiesOnly || ShieldingOptions.IsShielded(u.Modality))).ToList();
+        UnitGroups.ReplaceAll(GroupedRows.Build(shown, u => u.Make, u => u.Modality, order: Modalities.All));
+        SourceUnit.ExpandAll();
 
         var visible = siteId is null ? 0
             : UnitList.Count(u => u.SiteID == siteId && (!ShieldedModalitiesOnly || ShieldingOptions.IsShielded(u.Modality)));
@@ -296,7 +323,7 @@ public partial class ShieldingViewModel : PageViewModel
             : "No units at this site";
     }
 
-    private void UpdateSelectedSite()
+    private void UpdateSelectedSite(int? keepUnitId = null)
     {
         var site = SelectedSite;
         FacilitySelected = site != null;
@@ -313,6 +340,7 @@ public partial class ShieldingViewModel : PageViewModel
 
         SourceUnit.RowSelection?.Clear();
         ApplyUnitFilter();
+        if (keepUnitId is not null) GroupedRows.Select(SourceUnit, UnitGroups, u => u.id == keepUnitId);
         UpdateSelectedUnit();
     }
 
@@ -328,7 +356,7 @@ public partial class ShieldingViewModel : PageViewModel
         RefreshDesigns();
     }
 
-    /// <summary>Reloads the selected unit's designs in place (the designs grid updates automatically).</summary>
+    /// <summary>Reloads the selected unit's designs in place, each with its verifications under it.</summary>
     private void RefreshDesigns()
     {
         var unitId = SelectedUnit?.id;
@@ -338,6 +366,7 @@ public partial class ShieldingViewModel : PageViewModel
             _designsUnitId = unitId;
             SourceDesign.RowSelection?.Clear();
             DesignList.Clear();
+            DesignRows.Clear();
             UnitDesignCount = 0;
             UpdateSelectedDesign();
         }
@@ -348,10 +377,17 @@ public partial class ShieldingViewModel : PageViewModel
             return;
         }
 
-        _ = Loading.Run("the shielding designs", () => ShieldingManager.GetDesignsForUnit(unitId), designs =>
+        _ = Loading.Run("the shielding designs", () =>
+        {
+            var designs = ShieldingManager.GetDesignsForUnit(unitId);
+            return (Designs: designs, Verifications: ShieldingVerificationManager.GetForDesigns(designs.Select(d => d.DesignID)));
+        }, loaded =>
         {
             SourceDesign.RowSelection?.Clear();
-            DesignList.ReplaceAll(designs);
+            DesignList.ReplaceAll(loaded.Designs);
+            DesignRows.ReplaceAll(loaded.Designs.Select(d => new ShieldingDocumentRow(d,
+                d.DesignID is { } id && loaded.Verifications.TryGetValue(id, out var verifications) ? verifications : null)));
+            SourceDesign.ExpandAll();
             UnitDesignCount = DesignList.Count;
             UpdateSelectedDesign();
         });
@@ -361,7 +397,37 @@ public partial class ShieldingViewModel : PageViewModel
     {
         DesignSelected = SelectedDesign != null;
         LoadDesignDetail();
-        RefreshVerifications(SelectedDesign?.DesignID);
+        // A verification row selected in the grid is also the one selected in the details pane.
+        RefreshVerifications(SelectedDesign?.DesignID, SourceDesign?.RowSelection?.SelectedItem?.Verification?.Id);
+    }
+
+    /// <summary>
+    /// Puts <paramref name="verifications"/> under their design in the grid (after a load, a save, a signature or
+    /// a delete) and keeps the grid's selection on the same design or verification.
+    /// </summary>
+    private void ShowVerificationRows(int designId, IReadOnlyList<ShieldingVerification> verifications)
+    {
+        var index = DesignRows.ToList().FindIndex(r => r.Design.DesignID == designId);
+        if (index < 0) return;
+        var row = DesignRows[index];
+        if (row.Children.Select(c => c.Key).SequenceEqual(verifications.Select(ShieldingDocumentRow.KeyOf))) return;
+
+        var selected = SourceDesign.RowSelection?.SelectedItem;
+        var inThisDesign = selected is not null && ReferenceEquals(selected.Design, row.Design);
+        var keep = inThisDesign ? selected!.Verification?.Id : null;
+        _syncingDesignRows = true;
+        try
+        {
+            row.ReplaceChildren(verifications);
+            SourceDesign.Expand(new IndexPath(index));
+            if (!inThisDesign) return;
+            var child = keep is null ? -1 : row.Children.ToList().FindIndex(c => c.Verification?.Id == keep);
+            SourceDesign.RowSelection!.SelectedIndex = child < 0 ? new IndexPath(index) : new IndexPath(new[] { index, child });
+        }
+        finally
+        {
+            _syncingDesignRows = false;
+        }
     }
 
     /// <summary>Loads the selected design's full record for the details pane.</summary>
@@ -424,7 +490,9 @@ public partial class ShieldingViewModel : PageViewModel
         {
             var current = SelectedVerification?.Verification.Id;
             var keep = current != chosenAtCall ? current : select ?? current;
-            VerificationList.ReplaceAll(verifications.Select(v => new VerificationListRow(v)));
+            var list = verifications.ToList();
+            VerificationList.ReplaceAll(list.Select(v => new VerificationListRow(v)));
+            ShowVerificationRows(id, list);
             SelectedVerification = VerificationList.FirstOrDefault(r => r.Verification.Id == keep);
             NotifyVerificationsChanged();
         });
@@ -707,29 +775,4 @@ public partial class ShieldingViewModel : PageViewModel
             })
             .Show();
     }
-}
-
-/// <summary>A shielding verification in the Shielding page's list: date, method, status and result.</summary>
-public sealed class VerificationListRow : ObservableObject
-{
-    public VerificationListRow(ShieldingVerification verification) => Verification = verification;
-
-    public ShieldingVerification Verification { get; }
-    public string DateText => Verification.DateDisplay;
-    public string MethodText => Verification.IsCheckSource && !string.IsNullOrWhiteSpace(Verification.SourceNuclide)
-        ? $"Check source · {Verification.SourceNuclide}"
-        : Verification.IsXRay && Verification.XrayKvp is { } kvp ? $"X-ray beam · {kvp.ToString(CultureInfo.CurrentCulture)} kVp" : Verification.Method;
-    public string StatusText => Verification.IsSigned
-        ? $"Signed{(Verification.Version > 1 ? $" · v{Verification.Version.ToString(CultureInfo.CurrentCulture)}" : "")}"
-        : Verification.Status;
-    /// <summary>Draft shows the Neutral badge; Complete and Signed show the Accent badge.</summary>
-    public bool StatusIsFinal => !string.Equals(Verification.Status, "Draft", StringComparison.OrdinalIgnoreCase);
-    public string ResultText => Verification.Result ?? "—";
-    public string? ResultReason => Verification.ResultReason;
-    public Controls.FloorplanMarkerState State => VerificationText.StateFor(Verification.Result, Verification.Points.Count > 0 || Verification.Result is not null);
-    public Avalonia.Media.IBrush ResultBrush => Controls.FloorplanMarkerRenderer.BrushFor(State);
-    public string? Surveyor => Verification.Surveyor;
-
-    /// <summary>The theme changed: the result colour is read again.</summary>
-    public void RefreshThemeBrushes() => OnPropertyChanged(nameof(ResultBrush));
 }

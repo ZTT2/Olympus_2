@@ -180,7 +180,9 @@ public class RoadmapScreenTests
         editor.CompleteCommand.Execute(null);
         Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
         Assert.Equal(original.Id, editor.Result!.RetestOfSessionId);
-        Assert.All(TestIssues.Get(unit.id!.Value, includeResolved: true).Where(i => i.SessionId == original.Id),
+        var originalIssues = TestIssues.Get(unit.id!.Value, includeResolved: true).Where(i => i.SessionId == original.Id).ToList();
+        Assert.NotEmpty(originalIssues);
+        Assert.All(originalIssues,
             i => Assert.Equal(editor.Result.Id, i.RetestSessionId));
     }
 
@@ -392,7 +394,7 @@ public class RoadmapScreenTests
     }
 
     [AvaloniaFact]
-    public void Clients_switch_between_units_and_their_sites_dosimetry_reports()
+    public void The_client_report_viewer_switches_between_units_and_a_sites_dosimetry_reports()
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit();

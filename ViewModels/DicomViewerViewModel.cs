@@ -76,6 +76,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
+        // The first import of a session would otherwise pay for compiling the import code.
+        DicomImportWarmUp.Start();
         // A viewer always opens after sign-in: read this account's custom presets afresh (also after a restore or a
         // sync). The hosted constructor chains to this one. Unsubscribed in Dispose: the event is static.
         WindowPresetManager.Reload();
@@ -109,6 +111,11 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     /// <summary>Thumbnails of the last import; finished when every thumbnail has been drawn.</summary>
     public Task ThumbnailsTask { get; private set; } = Task.CompletedTask;
 
+    /// <summary>The decoding of every imported frame ahead of viewing (completed when nothing is being preloaded).</summary>
+    public Task PreloadTask { get; private set; } = Task.CompletedTask;
+
+    private readonly CancellationTokenSource _preloadCts = new();
+
     partial void OnActivePaneChanged(ViewerPaneViewModel? oldValue, ViewerPaneViewModel newValue)
     {
         if (oldValue is not null) oldValue.IsActive = false;
@@ -128,8 +135,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         StatusText = "Reading files…";
         try
         {
-            var progress = new Progress<int>(n => { if (ReferenceEquals(_importCts, cts)) ImportProgress = n; });
-            var result = await DicomSeriesLoader.ScanAsync(paths, progress, cts.Token);
+            // Files are read on several cores, so the counts can arrive out of order: never step back.
+            var progress = new Progress<int>(n => { if (ReferenceEquals(_importCts, cts) && n > ImportProgress) ImportProgress = n; });
+            var budget = SeriesPreloader.DefaultBudgetBytes();
+            var result = await DicomSeriesLoader.ScanAsync(paths, progress, cts.Token, budget);
             if (cts.IsCancellationRequested)
             {
                 // Nothing from a cancelled scan is shown, so its extracted ZIPs can go now.
@@ -158,6 +167,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             StatusText = result.Series.Count == 0
                 ? "No DICOM images found." + skippedText
                 : $"Imported {result.Series.Count} series ({images} image{(images == 1 ? "" : "s")}).{skippedText}";
+            // Most frames were decoded during the scan; the rest (compressed, multi-frame) are decoded now, on all
+            // cores, so the panes and the thumbnails never wait for a slice.
+            var preload = SeriesPreloader.PreloadAsync(result.Series, budget, _preloadCts.Token);
+            PreloadTask = Task.WhenAll(PreloadTask, preload);
             ThumbnailsTask = RenderThumbnailsAsync(added);
             if (ActivePane.Series is null && added.Count > 0) OpenInPane(added[0]);
         }
@@ -194,7 +207,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
                 try
                 {
                     var (header, frame) = s.FrameAt(s.FrameCount / 2);
-                    var f = DicomPixelLoader.Load(header, frame).Downsample(ThumbnailSize);
+                    var middle = s.FrameCount / 2;
+                    var f = (SeriesPreloader.FramesOf(s).Get(middle) ?? DicomPixelLoader.Load(header, frame)).Downsample(ThumbnailSize);
                     return (Width: f.Width, Height: f.Height, Pixels: ImageRenderer.ToBgra(f, WindowLevel.Default(f), false));
                 }
                 catch (Exception e) when (e is DicomPixelException or IOException or InvalidOperationException or ArgumentException)
@@ -412,6 +426,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         // The side panel window shares this view model: close it first, so it never shows a disposed page.
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();
+        _preloadCts.Cancel();
+        foreach (var item in Series) SeriesPreloader.FramesOf(item.Series).Clear();   // the decoded frames are large
         FlushAnnotations();
         foreach (var p in Panes)
         {

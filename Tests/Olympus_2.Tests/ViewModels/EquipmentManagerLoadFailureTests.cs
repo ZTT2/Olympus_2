@@ -27,7 +27,7 @@ public class EquipmentManagerLoadFailureTests
     }
 
     private static void SelectSite(EquipmentManagerViewModel page, string name) =>
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(page.SiteList.ToList().FindIndex(s => s.Name == name));
+        page.SelectSite(page.SiteList.First(s => s.Name == name).SiteID);
 
     private static int AddContact(int siteId, string name) =>
         SiteContacts.Save(new SiteContact { SiteId = siteId, Name = name, IsPrimary = true });
@@ -53,7 +53,7 @@ public class EquipmentManagerLoadFailureTests
 
             Assert.Equal(2, page.SiteList.Count);
             Assert.Equal(2, page.UnitList.Count);
-            Assert.Equal(2, page.Source.Rows.Count);
+            Assert.Equal(2, GroupedRows.Items(page.SiteGroups).Count());
             Assert.True(page.Loading.HasError);
 
             db.RenameTable("Units_x", "Units");
@@ -133,16 +133,22 @@ public class EquipmentManagerLoadFailureTests
         }
     }
 
-    [AvaloniaFact]
-    public void Equipment_Manager_view_shows_the_load_error_banner_only_after_a_failed_load()
+    [AvaloniaTheory]
+    [InlineData("Equipment Manager")]
+    [InlineData("Client Report Viewer")]
+    public void The_view_shows_the_load_error_banner_only_after_a_failed_load(string pageName)
     {
         using var db = TestDatabase.Create();
         SignInAsAdmin(db);
         try
         {
             db.AddSiteAndUnit("Alpha Clinic", "SN-A");
-            var page = new EquipmentManagerViewModel();
-            var window = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = page } };
+            var client = pageName == "Client Report Viewer";
+            EquipmentManagerViewModel page = client ? new ClientReportViewerViewModel() : new EquipmentManagerViewModel();
+            Control content = client
+                ? new ClientReportViewerView { DataContext = page }
+                : new EquipmentManagerView { DataContext = page };
+            var window = new Window { Width = 2200, Height = 1300, Content = content };
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
@@ -322,37 +328,6 @@ public class EquipmentManagerLoadFailureTests
         }
     }
 
-    [AvaloniaFact]
-    public void Client_Report_Viewer_view_shows_the_load_error_banner_only_after_a_failed_load()
-    {
-        using var db = TestDatabase.Create();
-        SignInAsAdmin(db);
-        try
-        {
-            db.AddSiteAndUnit("Alpha Clinic", "SN-A");
-            var page = new ClientReportViewerViewModel();
-            var window = new Window { Width = 2200, Height = 1300, Content = new ClientReportViewerView { DataContext = page } };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
-
-            var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
-            var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));
-            Assert.False(callout.IsVisible);
-            Assert.Equal(0, banner.DesiredSize.Height);
-
-            db.RenameTable("Units", "Units_x");
-            page.ReloadCommand.Execute(null);
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.True(callout.IsVisible);
-            Assert.Contains(callout.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == page.Loading.Error);
-            window.Close();
-        }
-        finally
-        {
-            GlobalConfig.currentUser = null;
-        }
-    }
 
     // ------------------------------------------------------------------ the Add Site / Edit Site dialog
 

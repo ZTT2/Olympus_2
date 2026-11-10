@@ -580,7 +580,7 @@ public class TestingViewModelTests
         Assert.True(summary.ShowNoResults);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Demonstration_data_is_added_once_and_removed_cleanly()
     {
         using var db = TestDatabase.Create(includeSuites: true);
@@ -589,26 +589,23 @@ public class TestingViewModelTests
         TestingTestData.AddSite(DemoDataService.SecondSite);
         var mine = TestingTestData.AddUnit(1, Modalities.CT, "GE", "Revolution EVO", "REAL-1", null);
 
-        var added = DemoDataService.Add(new DateTime(2026, 11, 6));
+        var added = DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false);
         Assert.True(added.Units >= 15, added.Message);
         Assert.True(added.Sessions > added.Units * 2, added.Message);
         Assert.True(DemoDataService.IsInstalled());
         Assert.NotNull(EquipmentManager.GetUnit(mine.id!.Value)!.ReferenceModelID);   // linked to the demo model
-        Assert.Equal(0, DemoDataService.Add(new DateTime(2026, 11, 6)).Units);              // already there
+        Assert.Equal(0, DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false).Units);   // already there
 
         var ct = EquipmentManager.GetUnits().First(u => u.SerialNumber == "DEMO-CT-401");
         var results = TestManager.GetResults(new[] { ct.id!.Value });
         Assert.Contains(results, r => r.TestId == "waterHu" && r.Value is not null);
         Assert.Contains(results, r => r.Status == TestStatus.Pass);
 
-        var demoUnitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).Select(u => u.id!.Value).ToList();
-        Assert.True(added.ImageSeries > 0, added.Message);
+        Assert.Equal(0, added.ImageSeries);
 
         var removed = DemoDataService.Remove();
         Assert.Equal(added.Units, removed.Units);
         Assert.False(DemoDataService.IsInstalled());
-        Assert.Equal(0, Olympus_2.Tests.Imaging.DemoImagesTests.SeriesCount());
-        Assert.All(demoUnitIds, id => Assert.False(Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString()))));
         Assert.Empty(ReferenceDataManager.GetReferenceModels());
         var survivor = EquipmentManager.GetUnit(mine.id!.Value)!;
         Assert.Null(survivor.ReferenceModelID);                                             // other units are kept, unlinked
@@ -668,10 +665,10 @@ public class TestingViewModelTests
         summaryWindow.Close();
 
         var manager = new EquipmentManagerViewModel();
-        var managerWindow = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = manager } };
+        var managerWindow = new Window { Width = 1600, Height = 1000, Content = new EquipmentManagerView { DataContext = manager } };
         managerWindow.Show();
-        manager.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        manager.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+        manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
         for (var tab = 0; tab < 5; tab++)
         {
             manager.SelectedUnitTabIndex = tab;

@@ -223,8 +223,8 @@ public class UnitTabsLoadFailureTests
         var page = new EquipmentManagerViewModel();
         var window = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = page } };
         window.Show();
-        page.Source.RowSelection!.SelectedIndex = new IndexPath(0);
-        page.SourceUnit.RowSelection!.SelectedIndex = new IndexPath(0);
+        page.SelectSite(GroupedRows.Items(page.SiteGroups).First().SiteID);
+        page.SelectUnit(GroupedRows.Items(page.UnitGroups).First().id);
         return (window, page, unit, site);
     }
 

@@ -129,6 +129,41 @@ public class ResourceAndDosimetryListTests
     }
 
     [AvaloniaFact]
+    public void Dosimetry_groups_reports_by_exam_type_in_the_listed_order_with_counts()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-1", ExamType = DoseReport.Ct });
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-2", ExamType = DoseReport.Radiography });
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-3", ExamType = DoseReport.Ct });
+        var page = new DosimetryViewModel();
+
+        Assert.Equal(new[] { "Radiography (1)", "CT (2)" }, page.Groups.Select(g => g.Label).ToArray());
+        Assert.Equal(page.Items.Count, GroupedRows.Items(page.Groups).Count());
+    }
+
+    [AvaloniaFact]
+    public void Dosimetry_selection_survives_a_reload_and_a_filter()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-1", ExamType = DoseReport.Ct });
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-2", ExamType = DoseReport.Radiography });
+        var page = new DosimetryViewModel();
+        GroupedRows.Select(page.Source, page.Groups, r => r.Report.PatientMrn == "MRN-2");
+        Assert.Equal("MRN-2", page.Selected?.Report.PatientMrn);
+
+        page.RefreshCommand.Execute(null);
+        Assert.Equal("MRN-2", page.Selected?.Report.PatientMrn);
+
+        page.FilterText = "MRN-2";
+        Assert.Equal("MRN-2", page.Selected?.Report.PatientMrn);
+        Assert.Single(GroupedRows.Items(page.Groups));
+    }
+
+    [AvaloniaFact]
     public void Dosimetry_edit_and_delete_do_nothing_without_a_selection()
     {
         using var db = TestDatabase.Create();

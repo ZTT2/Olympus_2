@@ -19,11 +19,12 @@ public class SyncSchemaTests
     }
 
     [Fact]
-    public void Every_table_and_column_in_a_new_database_is_classified()
+    public void Every_table_and_column_in_a_new_database_is_classified_and_every_classified_column_exists()
     {
         using var db = TestDatabase.Create(includeSuites: true);
+        var actual = DatabaseColumns(db);
         var problems = new List<string>();
-        foreach (var (table, columns) in DatabaseColumns(db))
+        foreach (var (table, columns) in actual)
         {
             if (SyncSchema.IsLocalTable(table)) continue;
             var def = SyncSchema.Find(table);
@@ -36,15 +37,6 @@ public class SyncSchemaTests
             problems.AddRange(columns.Where(c => def.Column(c) is null).Select(c => $"column {table}.{c} is not classified"));
         }
 
-        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
-    }
-
-    [Fact]
-    public void Every_classified_column_exists_in_a_new_database()
-    {
-        using var db = TestDatabase.Create(includeSuites: true);
-        var actual = DatabaseColumns(db);
-        var problems = new List<string>();
         foreach (var table in SyncSchema.Tables)
         {
             if (!actual.TryGetValue(table.Name, out var columns))

@@ -166,6 +166,7 @@ public class VerificationCalculatorTests
     public void Missing_readings_or_specification_are_incomplete()
     {
         Assert.Equal(VerificationResults.Incomplete, Eval(CheckSource(), Barrier(), Point(null, 5)).Result);
+        Assert.Equal(VerificationResults.Incomplete, Eval(CheckSource(), Barrier(), Point(10, null)).Result);
         Assert.Equal(VerificationResults.Incomplete, Eval(CheckSource(background: 10), Barrier(), Point(8, 5)).Result);
 
         var noSpec = Eval(CheckSource(), Barrier(""), Point(100, 50));

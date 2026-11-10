@@ -79,7 +79,7 @@ public class ShieldingReportTests
     private static string PdfText(byte[] pdf) => Encoding.Latin1.GetString(pdf);
 
     [Fact]
-    public void Generates_a_pdf_with_metadata()
+    public void Generates_a_pdf_that_names_the_producer()
     {
         var pdf = ShieldingReportService.GeneratePdf(Data());
         Assert.True(pdf.Length > 5000);

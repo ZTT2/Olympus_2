@@ -1,4 +1,5 @@
 using Olympus_2.Data;
+using Olympus_2.Services;
 
 namespace Olympus_2.Tests.Calculation;
 
@@ -66,6 +67,49 @@ public class NcrpTableA1Tests
     [InlineData(40, false)]
     [InlineData(100, false)]
     public void Molybdenum_anode_range(int kvp, bool expected) => Assert.Equal(expected, NcrpTableA1.IsMolybdenumAnode(kvp));
+
+    [Fact]
+    public void Every_fit_is_physically_plausible_and_transmission_falls_with_thickness()
+    {
+        foreach (var ((kvp, material), fit) in NcrpTableA1.Fits)
+        {
+            var label = $"{material} {kvp} kVp";
+            Assert.InRange(fit.Alpha, 1e-3, 100);
+            Assert.InRange(fit.Gamma, 0.05, 5);
+            Assert.InRange(Math.Abs(fit.Beta), 0, 1000);
+            Assert.True(fit.Alpha + fit.Beta > 0, $"{label}: alpha + beta must be positive for a defined curve");
+
+            Assert.Equal(1, ArcherCalculator.Transmission(0, fit.Alpha, fit.Beta, fit.Gamma), 9);
+            var previous = 1.0;
+            foreach (var x in new[] { 1.0, 5.0, 20.0, 40.0 })
+            {
+                var t = ArcherCalculator.Transmission(x, fit.Alpha, fit.Beta, fit.Gamma);
+                Assert.True(double.IsFinite(t) && t >= 0 && t < 1, $"{label} at {x} mm: {t}");
+                Assert.True(t <= previous, $"{label}: transmission rises between thicknesses at {x} mm");
+                previous = t;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("Lead", 1.0)]
+    [InlineData("Steel", 5.0)]
+    [InlineData("Concrete", 50.0)]
+    [InlineData("Gypsum Wallboard", 50.0)]
+    [InlineData("Plate Glass", 20.0)]
+    [InlineData("Wood", 50.0)]
+    public void A_harder_beam_transmits_more_through_the_same_barrier(string material, double thickness)
+    {
+        foreach (var series in new[] { NcrpTableA1.KvpValues.Where(NcrpTableA1.IsMolybdenumAnode),
+                     NcrpTableA1.KvpValues.Where(k => !NcrpTableA1.IsMolybdenumAnode(k)) })
+        {
+            var fits = series.Select(k => (Kvp: k, Fit: NcrpTableA1.Get(k, material))).Where(f => f.Fit is not null).ToList();
+            var low = fits.First();
+            var high = fits.Last();
+            double T((int Kvp, NcrpTableA1.Fit? Fit) f) => ArcherCalculator.Transmission(thickness, f.Fit!.Value.Alpha, f.Fit.Value.Beta, f.Fit.Value.Gamma);
+            Assert.True(T(high) > T(low), $"{material}: {high.Kvp} kVp should transmit more than {low.Kvp} kVp");
+        }
+    }
 }
 
 public class NcrpTable45Tests
@@ -124,8 +168,27 @@ public class NcrpTable47Tests
     }
 
     [Fact]
-    public void Totals_are_never_less_than_their_parts()
+    public void Every_distribution_has_positive_values_and_totals_that_match_their_parts()
     {
+        foreach (var d in new[]
+                 {
+                     "Rad Room (all barriers)", "Rad Room (chest bucky)", "Rad Room (floor or other barriers)",
+                     "Fluoroscopy Tube (R&F room)", "Rad Tube (R&F room)", "Chest Room", "Mammography Room",
+                     "Cardiac Angiography", "Peripheral Angiography"
+                 })
+        {
+            var r = NcrpTable47.Get(d)!;
+            Assert.True(r.WorkloadPerPatient > 0, d);
+            Assert.True(r.FieldArea > 0, d);
+            foreach (var component in NcrpTable47.Components) Assert.True(r.Kerma(component) is > 0, $"{d}: {component}");
+            // the published totals are the sums of their parts rounded to two figures
+            Assert.InRange(r.LeakageSideScatter, r.SideScatter * 0.99, (r.SideScatter + r.Leakage) * 1.15);
+            Assert.InRange(r.LeakageForwardBackscatter, r.ForwardBackscatter * 0.99, (r.ForwardBackscatter + r.Leakage) * 1.15);
+        }
+    }
+
+    [Fact]
+    public void Totals_are_never_less_than_their_parts()    {
         foreach (var d in new[] { "Rad Room (all barriers)", "Chest Room", "Cardiac Angiography", "Mammography Room" })
         {
             var r = NcrpTable47.Get(d)!;

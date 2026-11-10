@@ -87,22 +87,31 @@ public class UnitImagesTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var s = await SaveCt(unit.id!.Value);
-        using var vm = await Opened(s);
-        var pane = vm.ActivePane;
+        var delay = DicomViewerViewModel.AnnotationSaveDelay;
+        DicomViewerViewModel.AnnotationSaveDelay = TimeSpan.FromMilliseconds(100);
+        try
+        {
+            using var vm = await Opened(s);
+            var pane = vm.ActivePane;
 
-        pane.BeginShape(ViewerTool.Distance, new PixelPoint(2, 2));
-        pane.EndShape(new PixelPoint(20, 2));
-        Assert.Empty(ImageSeriesManager.Annotations(s.Id));   // saved after a pause, not on every change
-        await vm.AnnotationSaveTask;
+            pane.BeginShape(ViewerTool.Distance, new PixelPoint(2, 2));
+            pane.EndShape(new PixelPoint(20, 2));
+            Assert.Empty(ImageSeriesManager.Annotations(s.Id));   // saved after a pause, not on every change
+            await vm.AnnotationSaveTask;
 
-        var saved = Assert.Single(ImageSeriesManager.Annotations(s.Id));
-        Assert.Equal(0, saved.SliceIndex);
-        Assert.Equal("Distance", saved.Kind);
-        Assert.False(saved.IsKeyImage);
+            var saved = Assert.Single(ImageSeriesManager.Annotations(s.Id));
+            Assert.Equal(0, saved.SliceIndex);
+            Assert.Equal("Distance", saved.Kind);
+            Assert.False(saved.IsKeyImage);
 
-        pane.DeleteSelected();
-        await vm.AnnotationSaveTask;
-        Assert.Empty(ImageSeriesManager.Annotations(s.Id));
+            pane.DeleteSelected();
+            await vm.AnnotationSaveTask;
+            Assert.Empty(ImageSeriesManager.Annotations(s.Id));
+        }
+        finally
+        {
+            DicomViewerViewModel.AnnotationSaveDelay = delay;
+        }
     }
 
     [AvaloniaFact]
@@ -177,6 +186,7 @@ public class UnitImagesTests
 
         var key = Assert.Single(ImageSeriesManager.Annotations(s.Id));
         Assert.True(key.IsKeyImage);
+        Assert.True(key.ShowInReport);
         Assert.Equal(1, key.SliceIndex);
         Assert.Equal(pane.Window.Centre, key.WindowCentre);
         Assert.Equal(pane.Window.Width, key.WindowWidth);

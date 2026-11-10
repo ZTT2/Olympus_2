@@ -31,17 +31,12 @@ public class DicomViewerViewModelTests
         Assert.False(vm.IsImporting);
         Assert.Equal("Imported 2 series (7 images). 1 file skipped.", vm.StatusText);
         Assert.Contains(vm.Series, s => s.Title == "CT · Head" && s.Detail.StartsWith("4 images"));
-    }
 
-    [AvaloniaFact]
-    public async Task Importing_the_same_series_twice_does_not_duplicate_it()
-    {
-        using var t = TwoSeriesAndJunk();
-        using var vm = new DicomViewerViewModel();
-        await vm.ImportPathsAsync(new[] { t.Path });
+        // Importing the same folder again does not duplicate its series.
         await vm.ImportPathsAsync(new[] { t.Path });
         Assert.Equal(2, vm.Series.Count);
     }
+
 
     [AvaloniaFact]
     public async Task Thumbnail_is_rendered_after_import()
@@ -115,6 +110,8 @@ public class DicomViewerViewModelTests
         Dispatcher.UIThread.RunJobs();
         Assert.NotNull(window.CaptureRenderedFrame());
         Assert.Equal(2, vm.Panes.Count);
+        var ellipse = Assert.Single(vm.ActivePane.Annotations);
+        Assert.StartsWith("Mean", ellipse.ValueText);
         window.Close();
     }
 }

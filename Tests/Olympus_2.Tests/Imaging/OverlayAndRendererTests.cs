@@ -180,7 +180,7 @@ public class OverlayAndRendererTests
     {
         using var t = new TempFolder();
         SyntheticDicom.WriteCtSeries(t.Path, 2);
-        var vm = new DicomViewerViewModel();
+        using var vm = new DicomViewerViewModel();
         await vm.ImportPathsAsync(new[] { t.Path });
         await vm.ActivePane.LoadTask;
         Assert.NotNull(vm.BuildPng());

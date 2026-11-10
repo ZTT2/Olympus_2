@@ -75,6 +75,32 @@ public class RoiAndProfileTests
     }
 
     [Fact]
+    public void Too_few_points_or_a_degenerate_shape_give_no_statistics()
+    {
+        var f = Field(10, 10, (_, _) => 1);
+        Assert.Null(RoiStatistics.Compute(f, RoiShape.Rectangle, new[] { new PixelPoint(2, 2) }));
+        Assert.Null(RoiStatistics.Compute(f, RoiShape.Freehand, new[] { new PixelPoint(0, 0), new PixelPoint(5, 5) }));
+        Assert.Null(RoiStatistics.Compute(f, RoiShape.Ellipse, new[] { new PixelPoint(5, 5), new PixelPoint(5, 5) }));
+    }
+
+    [Fact]
+    public void Fwhm_is_null_for_a_flat_profile_or_fewer_than_three_samples()
+    {
+        var flat = LineProfile.Sample(Field(40, 3, (_, _) => 7), new PixelPoint(0, 1.5), new PixelPoint(40, 1.5));
+        Assert.Null(LineProfile.Fwhm(flat));
+        Assert.Null(LineProfile.Fwhm(new ProfileData(new[] { 0.0, 1 }, new[] { 0.0, 5 }, true)));
+    }
+
+    [Fact]
+    public void A_profile_running_past_the_image_edge_repeats_the_edge_value()
+    {
+        var f = Field(10, 3, (x, _) => x);
+        var p = LineProfile.Sample(f, new PixelPoint(0, 1.5), new PixelPoint(20, 1.5));
+        Assert.Equal(9, p.Values[^1], 6);
+        Assert.Equal(0, p.Values[0], 6);
+    }
+
+    [Fact]
     public void Fwhm_of_top_hat_equals_its_width()
     {
         var f = Field(40, 3, (x, _) => x is >= 15 and <= 24 ? 100 : 0);

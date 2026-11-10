@@ -18,9 +18,7 @@ public class ShieldingDesignEditorViewModelTests
     private static ShieldingDesignEditorViewModel NewEditor(ShieldingDesign? design = null,
         ShieldingEditorMode mode = ShieldingEditorMode.Create)
     {
-        TestEnvironment.UseInvariantNumbers();
-        GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
-        return new ShieldingDesignEditorViewModel(mode, Site, Unit, design, new DialogManager());
+        return ShieldingEditorTestHelper.NewEditor(Site, Unit, mode, design);
     }
 
     /// <summary>Workload for the hand-checked 100 kVp example (tube output 0.05 mGy/mA·min, 100 patients × 1 mA·min).</summary>
@@ -228,14 +226,6 @@ public class ShieldingDesignEditorViewModelTests
             Assert.True(vm.CancelTool(), tool);
             Assert.Equal(FloorplanTool.Select, vm.Tool);
         }
-
-        vm.SetToolCommand.Execute("SetScale");
-        vm.DrawingImport.MeasuredScaleLength = 2.5;
-        vm.DrawingImport.ScaleRealDistanceText = "3 m";
-        Assert.True(vm.CancelTool());
-        Assert.Equal(FloorplanTool.Select, vm.Tool);
-        Assert.Null(vm.DrawingImport.MeasuredScaleLength);
-        Assert.Null(vm.DrawingImport.ScaleRealDistanceText);
     }
 
     [Theory]

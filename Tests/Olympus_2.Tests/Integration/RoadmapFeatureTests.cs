@@ -161,6 +161,7 @@ public class RoadmapFeatureTests
         var unit = UnitAt("Resolve Site", "RES-1");
         Completed(unit, new DateTime(2026, 3, 9), scale: 3.0);
         var issue = TestIssues.Get(unit.id!.Value).First();
+        Assert.Throws<ArgumentException>(() => TestIssues.Resolve(issue.Id, "  ", DateTime.Now));
 
         TestIssues.Update(issue.Id, TestIssues.Critical, "Jordan Lee", new DateTime(2026, 3, 10));
         TestIssues.Resolve(issue.Id, "Replaced the detector and retested", new DateTime(2026, 3, 12));
@@ -361,11 +362,14 @@ public class RoadmapFeatureTests
         var checkId = QualityControl.AddCheck(new QcCheck
         {
             UnitId = unit.id!.Value, Frequency = QcCheck.Weekly, Name = "Mammography phantom image",
-            CreatedDate = DateTime.Today
+            CreatedDate = DateTime.Today.AddDays(-14)
         });
         var monday = QualityControl.StartOfWeek(DateTime.Today);
         var thisWeekend = monday.AddDays(6);
 
+        Assert.Equal(QcDueState.Missed, Assert.Single(QualityControl.DueFor(unit.id!.Value, thisWeekend)).State);
+
+        QualityControl.Record(checkId, monday.AddDays(-7), null, "Tech");
         QualityControl.Record(checkId, thisWeekend, null, "Tech");
         Assert.Equal(QcDueState.Done, Assert.Single(QualityControl.DueFor(unit.id!.Value, monday.AddDays(6))).State);
     }
@@ -534,6 +538,7 @@ public class RoadmapFeatureTests
         var other = UnitAt("Elsewhere Site", "ELS-1");
         var plan = SiteVisit.Plan(here.SiteID!.Value, DateTime.Today);
 
+        Assert.Contains(plan, item => item.Unit.id == here.id);
         Assert.All(plan, item => Assert.Equal(here.SiteID, item.Unit.SiteID));
         Assert.DoesNotContain(plan, item => item.Unit.id == other.id);
         Assert.Contains("Serial number", SiteVisit.ToCsv(plan));

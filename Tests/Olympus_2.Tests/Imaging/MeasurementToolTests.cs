@@ -158,26 +158,6 @@ public class MeasurementToolTests
     }
 
     [AvaloniaFact]
-    public async Task Header_filter_matches_tag_name_or_value()
-    {
-        using var t = new TempFolder();
-        SyntheticDicom.WriteCtSeries(t.Path, 2);
-        using var vm = new DicomViewerViewModel();
-        await vm.ImportPathsAsync(new[] { t.Path });
-        await vm.ActivePane.LoadTask;
-        vm.SelectedSideTab = SidePanelTab.Header;
-        vm.ShowAllTags = true;
-        await vm.HeaderTask;
-        Assert.NotEmpty(vm.HeaderRows);
-        vm.HeaderFilter = "0018,0060";
-        Assert.Single(vm.HeaderRows, r => r.Tag == "(0018,0060)");
-        vm.HeaderFilter = "STANDARD";
-        Assert.Contains(vm.HeaderRows, r => r.Value == "STANDARD");
-        vm.HeaderFilter = "kvp";
-        Assert.Contains(vm.HeaderRows, r => r.Tag == "(0018,0060)");
-    }
-
-    [AvaloniaFact]
     public async Task Canvas_drag_with_distance_tool_adds_annotation()
     {
         using var t = new TempFolder();

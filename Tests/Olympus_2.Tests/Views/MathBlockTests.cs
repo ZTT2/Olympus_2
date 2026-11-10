@@ -57,15 +57,21 @@ public class MathBlockTests
         foreach (var block in blocks) panel.Children.Add(block);
 
         var window = Show(new ScrollViewer { Content = panel });
-        window.UpdateLayout();
-
-        Assert.NotNull(window.CaptureRenderedFrame());
-        foreach (var block in blocks)
+        try
         {
-            Assert.True(block.DesiredSize.Width > 0, $"{block.Formula} measured empty");
-            Assert.False(block.RenderedNode is MathText { Hue: MathHue.Error }, $"{block.Formula} fell back to raw text");
+            window.UpdateLayout();
+
+            Assert.NotNull(window.CaptureRenderedFrame());
+            foreach (var block in blocks)
+            {
+                Assert.True(block.DesiredSize.Width > 0, $"{block.Formula} measured empty");
+                Assert.False(block.RenderedNode is MathText { Hue: MathHue.Error }, $"{block.Formula} fell back to raw text");
+            }
         }
-        window.Close();
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -80,21 +86,28 @@ public class MathBlockTests
         };
         var plain = new MathBlock { Formula = "1 + 2", UseColors = false };
         var window = Show(new StackPanel { Children = { invalid, badSymbol, plain } });
-        window.UpdateLayout();
+        try
+        {
+            window.UpdateLayout();
 
-        Assert.NotNull(window.CaptureRenderedFrame());
-        var raw = Assert.IsType<MathText>(invalid.RenderedNode);
-        Assert.Equal("(1 +", raw.Text);
-        Assert.Equal(MathHue.Error, raw.Hue);
-        Assert.True(invalid.DesiredSize.Width > 0);
-        Assert.True(badSymbol.DesiredSize.Width > 0);
+            Assert.NotNull(window.CaptureRenderedFrame());
+            var raw = Assert.IsType<MathText>(invalid.RenderedNode);
+            Assert.Equal("(1 +", raw.Text);
+            Assert.Equal(MathHue.Error, raw.Hue);
+            Assert.True(invalid.DesiredSize.Width > 0);
+            Assert.True(badSymbol.DesiredSize.Width > 0);
+            Assert.IsType<MathFraction>(badSymbol.RenderedNode);   // an invalid Symbol falls back to the reference itself, not raw text
 
-        // Changing the formula re-typesets it.
-        invalid.Formula = "1 / 2";
-        Dispatcher.UIThread.RunJobs();
-        Assert.IsType<MathFraction>(invalid.RenderedNode);
-        Assert.NotNull(window.CaptureRenderedFrame());
-        window.Close();
+            // Changing the formula re-typesets it.
+            invalid.Formula = "1 / 2";
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsType<MathFraction>(invalid.RenderedNode);
+            Assert.NotNull(window.CaptureRenderedFrame());
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -111,13 +124,13 @@ public class MathBlockTests
 
     /// <summary>
     /// Eyeball check: set OLYMPUS_MATH_PREVIEW to an output .png path and run this test to render
-    /// every guide example (print palette, 3× scale) into one tall image. Does nothing otherwise.
+    /// every guide example (print palette, 3× scale) into one tall image. Skipped otherwise.
     /// </summary>
     [AvaloniaFact]
     public void Preview_png_for_eyeballing()
     {
         var path = Environment.GetEnvironmentVariable("OLYMPUS_MATH_PREVIEW");
-        if (string.IsNullOrWhiteSpace(path)) return;
+        if (string.IsNullOrWhiteSpace(path)) Assert.Skip("Set OLYMPUS_MATH_PREVIEW to an output .png path to run this eyeball check.");
 
         const double fontSize = 18, scale = 3, gap = 8, labelSize = 9;
         var label = new Typeface(FontFamily.Default);

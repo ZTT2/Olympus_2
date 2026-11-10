@@ -52,21 +52,11 @@ public class TestSessionsMigrationTests
     }
 
     [Fact]
-    public void The_old_table_really_lacks_the_new_columns()
-    {
-        using var db = TestDatabase.Create();
-        MakeOldSchema(db);
-
-        var columns = Columns(db);
-
-        foreach (var added in AddedColumns) Assert.DoesNotContain(added, columns);
-    }
-
-    [Fact]
     public void Migration_adds_the_five_columns_and_keeps_the_old_row_unsigned_at_version_1()
     {
         using var db = TestDatabase.Create();
         MakeOldSchema(db);
+        foreach (var added in AddedColumns) Assert.DoesNotContain(added, Columns(db));
 
         TestManager.CreateTables();
 

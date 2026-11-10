@@ -79,6 +79,19 @@ public class NmShieldingTests
     }
 
     [Fact]
+    public void A_vial_ignores_the_voiding_factor_and_the_transmission_is_the_goal_over_the_unshielded_dose()
+    {
+        Assert.Equal(Calc(p: 1, s: Patient(vial: true)).UnshieldedKerma!.Value, Calc(p: 1, s: Patient(vial: true, voids: true)).UnshieldedKerma!.Value, 12);
+        var r = Calc(p: 1, t: 1, s: Patient());
+        Assert.Equal(1.0 / r.UnshieldedKerma!.Value, r.Transmission!.Value, 9);
+    }
+
+    [Fact]
+    public void A_negative_delay_is_reported()
+    {
+        Assert.Contains("delay", Calc(s: Patient(delay: -1)).Problem);
+    }
+    [Fact]
     public void Mixed_nuclides_are_each_attenuated_by_their_own_curve()
     {
         var pet = Patient("F-18", label: "PET uptake");

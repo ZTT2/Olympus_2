@@ -1,4 +1,6 @@
 using Avalonia.Headless.XUnit;
+using Docnet.Core;
+using Docnet.Core.Models;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -182,6 +184,30 @@ public class PracticeBrandTests
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
     }
 
+    private static string ReadText(byte[] pdf)
+    {
+        lock (PdfRenderer.Gate)
+        {
+            using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(1.0));
+            return string.Join("\n", Enumerable.Range(0, reader.GetPageCount()).Select(i =>
+            {
+                using var page = reader.GetPageReader(i);
+                return page.GetText();
+            }));
+        }
+    }
+
+    private static void AssertLetterhead(byte[] pdf, ReportLetterhead letterhead)
+    {
+        AssertPdf(pdf);
+        var text = ReadText(pdf);
+        if (letterhead.Name is { Length: > 0 } name) Assert.Contains(name, text);
+        else Assert.DoesNotContain("Example Medical Physics LLC", text);
+        foreach (var line in letterhead.ContactLines.Where(l => l.Length < 30)) Assert.Contains(line, text);
+        if (letterhead.Logo is { Length: > 100 })
+            Assert.Contains("/Subtype /Image", System.Text.Encoding.Latin1.GetString(pdf));
+    }
+
     [Fact]
     public void Every_report_makes_a_pdf_with_no_letterhead_a_name_only_a_logo_only_and_a_full_letterhead()
     {
@@ -196,9 +222,9 @@ public class PracticeBrandTests
         var design = new ShieldingDesign { Name = "Design", UnitID = unit.id };
         foreach (var letterhead in Letterheads())
         {
-            AssertPdf(TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead }));
-            AssertPdf(ShieldingReportService.GeneratePdf(new ShieldingReportData(site, unit, design, null, null) { Letterhead = letterhead }));
-            AssertPdf(DoseReportService.GeneratePdf(new DoseReportDisplay(dose, site.Name, new[] { unit }) { Letterhead = letterhead }));
+            AssertLetterhead(TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead }), letterhead);
+            AssertLetterhead(ShieldingReportService.GeneratePdf(new ShieldingReportData(site, unit, design, null, null) { Letterhead = letterhead }), letterhead);
+            AssertLetterhead(DoseReportService.GeneratePdf(new DoseReportDisplay(dose, site.Name, new[] { unit }) { Letterhead = letterhead }), letterhead);
         }
     }
 
@@ -211,7 +237,8 @@ public class PracticeBrandTests
         session.Notes = string.Join("\n", Enumerable.Range(1, 150).Select(i => $"Note line {i}"));
         var letterhead = new ReportLetterhead("Example Medical Physics LLC", new[] { "1 Main St" }, PngBytes(600, 200));
         var two = TestReportService.GeneratePdf(new TestReportData(site, unit, session, null) { Letterhead = letterhead });
-        AssertPdf(two);
+        AssertLetterhead(two, letterhead);
+        Assert.True(PdfDrawingImporter.PageCount(two) > 1);
 
         var other = TestingTestData.CompleteSession(unit, DateTime.Today);
         var visit = TestReportService.GenerateCombinedPdf(new[]
@@ -219,7 +246,8 @@ public class PracticeBrandTests
             new TestReportData(site, unit, session, null) { Letterhead = letterhead },
             new TestReportData(site, unit, other, null) { Letterhead = letterhead }
         }, "Visit");
-        AssertPdf(visit);
+        AssertLetterhead(visit, letterhead);
+        Assert.True(PdfDrawingImporter.PageCount(visit) > PdfDrawingImporter.PageCount(two));
     }
 
     [Fact]

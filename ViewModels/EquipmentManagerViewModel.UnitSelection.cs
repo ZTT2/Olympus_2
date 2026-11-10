@@ -101,7 +101,7 @@ public partial class EquipmentManagerViewModel
     [RelayCommand]
     private void ShowSiteSummary()
     {
-        if (Source.RowSelection?.SelectedItem is not { } site) return;
+        if (SelectedSite is not { } site) return;
         var units = UnitList.Where(u => u.SiteID == site.SiteID).ToList();
         var summary = new SiteSummaryViewModel(Dialog, site, units, SelectedUnitItem?.Modality);
         Dialog.CreateDialog(summary).Dismissible().Show();
@@ -109,7 +109,7 @@ public partial class EquipmentManagerViewModel
 
     private void UpdateSelectedUnit()
     {
-        var unit = SourceUnit.RowSelection?.SelectedItem;
+        var unit = SelectedUnitItem;
         Loading.Forget("the unit's last test");   // a failed refresh of the unit no longer selected is dropped
         UnitSelected = unit != null;
         // The due text of the same unit stays until it is worked out again (UpdateSelectedUnitDue clears another unit's).
@@ -121,8 +121,8 @@ public partial class EquipmentManagerViewModel
         _ = ShowUnitPhotoAsync(unit?.PhotoPath);
         var shown = unit is not null && IsVisible(unit.SiteID) ? unit : null;
         ShowReportsAndDesigns(shown);
-        Testing.Load(shown, Source.RowSelection?.SelectedItem);
-        Images.Load(shown, Source.RowSelection?.SelectedItem);
+        Testing.Load(shown, SelectedSite);
+        Images.Load(shown, SelectedSite);
     }
 
     /// <summary>Width the unit and site photos are decoded to (they are shown much smaller).</summary>

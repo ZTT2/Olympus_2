@@ -49,6 +49,7 @@ public class DicomHeaderSummaryTests
 
             Assert.DoesNotContain(s, x => x.Title == "Device");
             Assert.Null(Row(s, "Image", "Slice position"));
+            Assert.Equal("z = 5 mm", Row(DicomHeaderSummary.Build(bare, 1, 1, "z = 5 mm"), "Image", "Slice position")!.Value);
         });
     }
 

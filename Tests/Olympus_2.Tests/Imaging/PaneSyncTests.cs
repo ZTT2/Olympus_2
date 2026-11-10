@@ -46,12 +46,6 @@ public class PaneSyncTests
         Assert.Same(first, vm.Panes[0]);
         Assert.Same(first, vm.ActivePane);
         Assert.Equal(1, vm.PaneColumns);
-    }
-
-    [AvaloniaFact]
-    public void Layout_flags_follow_the_layout()
-    {
-        using var vm = new DicomViewerViewModel();
         Assert.True(vm.IsLayout1);
         vm.Layout = 4;
         Assert.True(vm.IsLayout4);
@@ -80,10 +74,15 @@ public class PaneSyncTests
         using var _ = vm;
         var bChanges = 0;
         b.ViewChanged += (_, _) => bChanges++;
+        vm.SyncWindow = true;
+        vm.SyncZoom = true;
         a.Step(1);
         a.ApplyPreset(2);
+        a.SetZoom(2, notify: true);
         Assert.Equal(0, bChanges);
         Assert.Equal(1, a.SliceIndex);
+        Assert.Equal(a.Window, b.Window);
+        Assert.Equal(2, b.Zoom);
     }
 
     [AvaloniaFact]

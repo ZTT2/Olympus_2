@@ -14,7 +14,7 @@ The four cards across the top are:
 - **Total Unit Count** ("All units in database").
 - **Testing Status**: three numbers, in this order: Overdue, Due in 30 days, Up to date. Hover over the first number to see "Past their due date, or never tested".
 
-Each card shows "Last updated" with the time the figures were loaded. **Equipment by Modality** shows a pie chart of your units by modality. If it says "No units recorded yet", add units in the [Equipment Manager](equipment-manager.md).
+Each card shows "Last updated" with the time the figures were loaded. The chart panel shows one chart at a time; the arrows in its header step through them and the title names the chart shown: **Equipment by Modality**, **Units by Work State** (done, due soon, overdue, and the units in progress: scheduled, being tested, report being finalized), **Tests Completed per Month** (the last 12 months), **Overdue Units by Site** and **Open Follow-ups by Severity**. A unit is "scheduled" when the calendar has an open "Test due" task for it, "being tested" when it has a draft test session, and "report being finalized" when its latest test session is complete but not signed. If it says "No units recorded yet", add units in the [Equipment Manager](equipment-manager.md).
 
 ## Find units that are due for testing
 1. Look at the **Due for Testing** panel. Its subtitle reads, for example, "3 overdue · 5 due within 30 days".

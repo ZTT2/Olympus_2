@@ -61,7 +61,16 @@ public sealed record DicomHeader
 
     /// <summary>Geometry and display values; null for files without an image.</summary>
     public DicomImageInfo? Image { get; init; }
+
+    /// <summary>
+    /// Where the uncompressed pixel data sits in the file, when the scan could tell (little-endian, not
+    /// encapsulated). Lets <see cref="NativePixelReader"/> read a frame without parsing the file again.
+    /// </summary>
+    public NativePixels? NativePixels { get; init; }
 }
+
+/// <summary>The position and layout of uncompressed pixel data inside a DICOM file.</summary>
+public sealed record NativePixels(long Offset, long Length, int BitsAllocated, int HighBit, int SamplesPerPixel);
 
 /// <summary>Geometry, pixel format and technique of an image.</summary>
 public sealed record DicomImageInfo(

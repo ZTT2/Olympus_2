@@ -22,7 +22,7 @@ public class PaneImageTextTests
         return pane;
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task Content_has_title_counter_position_technique_window_and_zoom()
     {
         using var t = new TempFolder();
@@ -39,7 +39,7 @@ public class PaneImageTextTests
         Assert.Equal("Zoom 100 %", c.Zoom);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task Content_changes_with_slice_window_and_zoom()
     {
         using var t = new TempFolder();
@@ -66,7 +66,7 @@ public class PaneImageTextTests
         Assert.Contains("ImageText", raised);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task A_window_matching_a_preset_names_it()
     {
         using var t = new TempFolder();
@@ -75,7 +75,7 @@ public class PaneImageTextTests
         Assert.Equal(pane.Presets[0].Name, pane.ImageText.PresetName);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task A_custom_window_names_none()
     {
         using var t = new TempFolder();
@@ -99,7 +99,7 @@ public class PaneImageTextTests
         Assert.Equal("1 / 1", content.SliceCounter);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task The_key_image_marker_is_plain_text_without_a_star()
     {
         using var t = new TempFolder();
@@ -110,7 +110,7 @@ public class PaneImageTextTests
         Assert.All(marker, ch => Assert.True(ch < 128));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void A_pane_without_a_series_has_default_content()
     {
         using var pane = new ViewerPaneViewModel();

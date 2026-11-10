@@ -1,5 +1,8 @@
 using Avalonia.Headless.XUnit;
 using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Xunit;
@@ -19,6 +22,44 @@ public class ShieldingListTests
             db.AddSiteAndUnit("Site", "SN-1");
             Assert.False(new ShieldingViewModel().HasNoSites);
         }
+    }
+
+    [AvaloniaFact]
+    public void Shielding_groups_the_units_by_modality_in_the_listed_order_with_counts()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit("Site", "SN-1");   // an x-ray room
+        foreach (var (modality, serial) in new[] { (Modalities.CT, "SN-CT"), (Modalities.XRayRoom, "SN-XR2"), (Modalities.NMPET, "SN-PET") })
+            EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = modality, Make = "GE", Model = "M", SerialNumber = serial, Room = "1" });
+        var vm = new ShieldingViewModel();
+        GroupedRows.Select(vm.Source, vm.SiteGroups, _ => true);
+
+        var expected = Modalities.All.Where(m => ShieldingOptions.IsShielded(m) && vm.UnitList.Any(u => u.Modality == m))
+            .Select(m => $"{m} ({vm.UnitList.Count(u => u.Modality == m)})").ToArray();
+        Assert.Equal(expected, vm.UnitGroups.Select(g => g.Label).ToArray());
+        Assert.Equal(vm.UnitList.Count(u => ShieldingOptions.IsShielded(u.Modality)), GroupedRows.Items(vm.UnitGroups).Count());
+        Assert.Equal(vm.SiteList.Count, GroupedRows.Items(vm.SiteGroups).Count());
+    }
+
+    [AvaloniaFact]
+    public void Shielding_selection_survives_a_reload_and_a_site_filter()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit("Site", "SN-1");
+        var vm = new ShieldingViewModel();
+        GroupedRows.Select(vm.Source, vm.SiteGroups, s => s.SiteID == site.SiteID);
+        GroupedRows.Select(vm.SourceUnit, vm.UnitGroups, u => u.id == unit.id);
+        Assert.True(vm.UnitSelected);
+
+        vm.LoadSourceCommand.Execute(null);
+        Assert.True(vm.FacilitySelected);
+        Assert.True(vm.UnitSelected);
+
+        vm.SiteFilterString = "Site";
+        Assert.True(vm.FacilitySelected);
+        Assert.Single(GroupedRows.Items(vm.SiteGroups));
+        vm.SiteFilterString = "no such site anywhere";
+        Assert.Empty(vm.SiteGroups);
     }
 
     [AvaloniaFact]

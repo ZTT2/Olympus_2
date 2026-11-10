@@ -115,6 +115,31 @@ public class FormulaEvaluatorTests
         Assert.False(Bool("not (1 < 2)"));
     }
 
+    [Theory]
+    [InlineData("frac", 2, 2)]
+    [InlineData("sqrt", 1, 1)]
+    [InlineData("root", 2, 2)]
+    [InlineData("abs", 1, 1)]
+    [InlineData("exp", 1, 1)]
+    [InlineData("ln", 1, 1)]
+    [InlineData("log", 1, 1)]
+    [InlineData("min", 1, int.MaxValue)]
+    [InlineData("max", 1, int.MaxValue)]
+    [InlineData("mean", 1, int.MaxValue)]
+    [InlineData("sd", 2, int.MaxValue)]
+    [InlineData("worst", 1, int.MaxValue)]
+    public void Every_function_accepts_exactly_its_argument_counts(string name, int min, int max)
+    {
+        Assert.Contains(name, FormulaFunctions.Names);
+        Assert.NotNull(FormulaFunctions.ArityProblem(name, min - 1));
+        Assert.Null(FormulaFunctions.ArityProblem(name, min));
+        if (max == int.MaxValue) Assert.Null(FormulaFunctions.ArityProblem(name, 50));
+        else
+        {
+            Assert.Null(FormulaFunctions.ArityProblem(name, max));
+            Assert.NotNull(FormulaFunctions.ArityProblem(name, max + 1));
+        }
+    }
     // ------------------------------------------------------------------ evaluation errors
 
     [Fact]

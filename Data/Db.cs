@@ -14,6 +14,12 @@ public static class Db
     /// <summary>How long a write waits for another connection to finish before failing (milliseconds).</summary>
     public const int BusyTimeoutMs = 5000;
 
+    /// <summary>
+    /// Test suite only: an extra statement run on every connection (the tests turn off the wait for the disk
+    /// after each commit, which a throw-away database does not need). Always null in the app.
+    /// </summary>
+    internal static string? TestConnectionPragma { get; set; }
+
     public static SqliteConnection Open()
     {
         var connection = new SqliteConnection(GlobalConfig.ConnectionString);
@@ -22,6 +28,11 @@ public static class Db
         using var busy = connection.CreateCommand();
         busy.CommandText = $"PRAGMA busy_timeout = {BusyTimeoutMs}";
         busy.ExecuteNonQuery();
+        if (TestConnectionPragma is { } pragma)
+        {
+            busy.CommandText = pragma;
+            busy.ExecuteNonQuery();
+        }
         return connection;
     }
 

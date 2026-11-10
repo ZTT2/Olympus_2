@@ -15,9 +15,7 @@ public class ShieldingSourcesEditorTests
 
     private static ShieldingDesignEditorViewModel NewEditor()
     {
-        TestEnvironment.UseInvariantNumbers();
-        GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
-        var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, Site, Unit, null, new DialogManager());
+        var vm = ShieldingEditorTestHelper.NewEditor(Site, Unit);
         vm.PatientsPerWeekText = "100";
         vm.WorkloadPerPatientText = "1";
         vm.BeamKvpChoice = ShieldingDesignEditorViewModel.KvpLabel(100);

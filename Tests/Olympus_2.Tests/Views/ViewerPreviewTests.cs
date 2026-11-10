@@ -17,13 +17,13 @@ public class ViewerPreviewTests
 {
     /// <summary>
     ///     Eyeball check: set OLYMPUS_PAGE_PREVIEW to an output folder and run this test to save .png files of the
-    ///     DICOM Viewer in several states and both themes. Does nothing otherwise.
+    ///     DICOM Viewer in several states and both themes. Skipped otherwise.
     /// </summary>
     [AvaloniaFact]
     public async Task Preview_png_of_the_viewer()
     {
         var folder = Environment.GetEnvironmentVariable("OLYMPUS_PAGE_PREVIEW");
-        if (string.IsNullOrWhiteSpace(folder)) return;
+        if (string.IsNullOrWhiteSpace(folder)) Assert.Skip("Set OLYMPUS_PAGE_PREVIEW to an output folder to run this eyeball check.");
         Directory.CreateDirectory(folder);
 
         var current = UiScaleService.Settings.Theme;

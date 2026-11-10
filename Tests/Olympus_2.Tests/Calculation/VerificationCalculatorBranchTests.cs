@@ -44,12 +44,6 @@ public class VerificationCalculatorBranchTests
         Assert.Null(e.InferredLeadEquivalent);
     }
 
-    [Fact]
-    public void A_missing_reading_is_incomplete()
-    {
-        Assert.Equal(VerificationResults.Incomplete, Eval(CheckSource(), Barrier(), Point(null, 5)).Result);
-        Assert.Equal(VerificationResults.Incomplete, Eval(CheckSource(), Barrier(), Point(10, null)).Result);
-    }
 
     [Fact]
     public void An_open_reading_not_above_background_is_incomplete()

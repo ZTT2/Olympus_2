@@ -49,6 +49,12 @@ public static class TestEnvironment
         // (Each stored hash records its own count, so verification is unaffected.)
         PasswordHasher.Iterations = 1_000;
 
+        // No background import behind the tests that open a viewer; the warm-up has its own test.
+        Olympus_2.Services.Dicom.DicomImportWarmUp.Enabled = false;
+
+        // A test database is thrown away, so a commit need not wait for the disk (SQLite's default does).
+        Db.TestConnectionPragma = "PRAGMA synchronous = OFF";
+
         var culture = CultureInfo.GetCultureInfo("en-US");
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
@@ -88,7 +94,7 @@ public sealed class TestDatabase : IDisposable
 
     public string Path { get; }
 
-    private TestDatabase(bool includeSuites)
+    private TestDatabase(bool includeSuites, bool fromEmpty)
     {
         SuiteSeeder.ResetState();
         _previous = GlobalConfig.dbLocation_test;
@@ -96,15 +102,20 @@ public sealed class TestDatabase : IDisposable
         Path = System.IO.Path.Combine(TestEnvironment.Root, $"test_{Guid.NewGuid():N}.db");
         GlobalConfig.appState = "Design";
         GlobalConfig.dbLocation_test = Path;
+        if (!fromEmpty) File.Copy(EnsureTemplate(), Path);
         if (includeSuites)
         {
             // The suite seed reads the protocol folder and sets SuiteSeeder state per run, which a copied file
-            // cannot reproduce, so suite databases are still built per test (only a few tests ask for them).
+            // cannot reproduce, so the seed runs per test: over the copied plain template (the upgrade path,
+            // about 0.3 s cheaper than building the schema), or over an empty file when the test asks for it.
             DatabaseSchema.EnsureCreated(true);
-            ShieldingManager.CreateTables();
-            ReferenceDataManager.CreateTables();
+            if (fromEmpty)
+            {
+                ShieldingManager.CreateTables();
+                ReferenceDataManager.CreateTables();
+            }
         }
-        else File.Copy(EnsureTemplate(), Path);
+        else if (fromEmpty) throw new ArgumentException("A plain database always comes from the template.");
     }
 
     /// <summary>How many template databases have been built in this run (one per variant).</summary>
@@ -147,7 +158,9 @@ public sealed class TestDatabase : IDisposable
     /// seeded with the 14 test suites, like a real first start after the upgrade. Seeding is opt-in because it
     /// added about 45 s (21 %) to the full run when every test database had it.
     /// </summary>
-    public static TestDatabase Create(bool includeSuites = false) => new(includeSuites);
+    /// <param name="fromEmpty">With suites only: build the whole schema in an empty file, as a first start does,
+    /// for the few tests whose subject is a new database. Otherwise the seed runs over the plain template.</param>
+    public static TestDatabase Create(bool includeSuites = false, bool fromEmpty = false) => new(includeSuites, fromEmpty);
 
     public SqliteConnection Open()
     {
@@ -210,5 +223,12 @@ public sealed class TestDatabase : IDisposable
         GlobalConfig.dbLocation_test = _previous;
         SuiteSeeder.ResetState();
         SqliteConnection.ClearAllPools();
+        // About half a megabyte per test otherwise stays in the temp folder until the run ends (or for good,
+        // when a run is stopped).
+        foreach (var file in new[] { Path, Path + "-wal", Path + "-shm" })
+        {
+            try { File.Delete(file); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* removed with Root at exit */ }
+        }
     }
 }

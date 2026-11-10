@@ -184,7 +184,19 @@ public class BackupAndLogTests
         BackupService.Settings.KeepCount = 10;
         BackupService.Settings.IntervalHours = 24;
         BackupService.SaveSettings();
-        Assert.Equal("1.5 KB", BackupService.FormatSize(1536));
+    }
+
+    [Theory]
+    [InlineData(0L, "0 B")]
+    [InlineData(1023L, "1023 B")]
+    [InlineData(1536L, "1.5 KB")]
+    [InlineData(5L * 1024 * 1024, "5 MB")]
+    public void File_sizes_are_formatted_in_bytes_kb_and_mb(long bytes, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        try { Assert.Equal(expected, BackupService.FormatSize(bytes)); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
     }
 
     [AvaloniaFact]

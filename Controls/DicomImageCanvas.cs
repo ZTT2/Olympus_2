@@ -18,8 +18,8 @@ namespace Olympus_2.Controls;
 
 /// <summary>
 /// Draws one viewer pane: the frame at its window/level, scaled to fit × zoom and panned, with corner text and
-/// the slice's annotations. Mouse: wheel = slice, Ctrl+wheel = zoom, right-drag = window/level,
-/// middle-drag = pan, left = the current tool.
+/// the slice's annotations. Mouse: wheel = slice, Ctrl+wheel = zoom, middle-drag = window/level,
+/// right-drag = pan, right click = the viewer context menu, left = the current tool.
 /// </summary>
 public partial class DicomImageCanvas : Control
 {
@@ -49,7 +49,10 @@ public partial class DicomImageCanvas : Control
     private WriteableBitmap? _bitmap;
     private ImageFrame? _bitmapFrame;
     private bool _bitmapStale = true;
-    private Point? _rightDrag, _middleDrag;
+    private Point? _windowDrag, _panDrag;
+
+    /// <summary>Where the right button went down, while that press can still be a click (not yet a drag).</summary>
+    private Point? _rightPress;
 
     public DicomImageCanvas()
     {
@@ -402,11 +405,16 @@ public partial class DicomImageCanvas : Control
         base.OnPointerPressed(e);
         Focus();
         var point = e.GetCurrentPoint(this);
-        if (point.Properties.IsRightButtonPressed) { _rightDrag = point.Position; e.Handled = true; return; }
-        if (point.Properties.IsMiddleButtonPressed || (point.Properties.IsLeftButtonPressed && Tool == ViewerTool.Pan))
+        if (point.Properties.IsRightButtonPressed)
         {
-            _middleDrag = point.Position; e.Handled = true; return;
+            // A click (released within the drag threshold) opens the context menu; a drag pans.
+            _panDrag = point.Position;
+            _rightPress = point.Position;
+            e.Handled = true;
+            return;
         }
+        if (point.Properties.IsMiddleButtonPressed) { _windowDrag = point.Position; e.Handled = true; return; }
+        if (point.Properties.IsLeftButtonPressed && Tool == ViewerTool.Pan) { _panDrag = point.Position; e.Handled = true; return; }
         if (point.Properties.IsLeftButtonPressed) e.Handled = OnToolPressed(e, point.Position);
     }
 
@@ -416,16 +424,21 @@ public partial class DicomImageCanvas : Control
         var pane = Pane;
         if (pane is null) return;
         var p = e.GetPosition(this);
-        if (_rightDrag is { } r)
+        if (_windowDrag is { } w)
         {
-            pane.AdjustWindow(p.X - r.X, p.Y - r.Y);
-            _rightDrag = p;
+            pane.AdjustWindow(p.X - w.X, p.Y - w.Y);
+            _windowDrag = p;
             return;
         }
-        if (_middleDrag is { } m)
+        if (_panDrag is { } m)
         {
+            if (_rightPress is { } pressed)
+            {
+                if (!DragThreshold.Exceeded(pressed, p)) return;   // still a click
+                _rightPress = null;
+            }
             pane.Pan(p.X - m.X, p.Y - m.Y, notify: true);
-            _middleDrag = p;
+            _panDrag = p;
             return;
         }
         OnToolMoved(e, p);
@@ -434,9 +447,11 @@ public partial class DicomImageCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (_rightDrag is not null || _middleDrag is not null)
+        if (_windowDrag is not null || _panDrag is not null)
         {
-            _rightDrag = null; _middleDrag = null;
+            var clicked = _rightPress;
+            _windowDrag = null; _panDrag = null; _rightPress = null;
+            if (clicked is { } at) OpenContextMenu(at);
             return;
         }
         OnToolReleased(e, e.GetPosition(this));
@@ -445,7 +460,7 @@ public partial class DicomImageCanvas : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        _rightDrag = null; _middleDrag = null;
+        _windowDrag = null; _panDrag = null; _rightPress = null;
     }
 
     private partial bool OnToolPressed(PointerPressedEventArgs e, Point at);

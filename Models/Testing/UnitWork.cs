@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+
+namespace Olympus_2.Models.Testing;
+
+/// <summary>
+/// Where the work on a unit's test stands: the due state, refined by work that is under way. Derived from
+/// what is already stored (calendar tasks and test sessions); nothing sets it by hand.
+/// </summary>
+public enum WorkState
+{
+    /// <summary>The unit's interval is "not scheduled".</summary>
+    NotScheduled,
+
+    /// <summary>Tested and not due soon.</summary>
+    Done,
+    DueSoon,
+
+    /// <summary>Overdue, or never tested.</summary>
+    Overdue,
+
+    /// <summary>In progress: the calendar has an open "Test due" task for the unit.</summary>
+    Scheduled,
+
+    /// <summary>In progress: the unit has a Draft test session.</summary>
+    BeingTested,
+
+    /// <summary>In progress: the unit's latest test session is Complete and not signed yet.</summary>
+    ReportBeingFinalized
+}
+
+/// <summary>What test sessions say about the work on one unit.</summary>
+public readonly record struct SessionProgress(bool HasDraft, bool LatestIsCompleteUnsigned);
+
+/// <summary>Works out each unit's <see cref="WorkState"/>.</summary>
+public static class UnitWork
+{
+    /// <summary>The work states in the order they are listed and charted.</summary>
+    public static readonly IReadOnlyList<WorkState> Order = new[]
+    {
+        WorkState.Done, WorkState.DueSoon, WorkState.Overdue, WorkState.Scheduled, WorkState.BeingTested,
+        WorkState.ReportBeingFinalized, WorkState.NotScheduled
+    };
+
+    /// <summary>
+    /// The work state. Work under way comes first (a Draft session, then a Complete session waiting for its
+    /// signature, then a calendar task); otherwise it is the due state.
+    /// </summary>
+    public static WorkState Of(DueState due, SessionProgress sessions, bool hasOpenTask)
+    {
+        if (sessions.HasDraft) return WorkState.BeingTested;
+        if (sessions.LatestIsCompleteUnsigned) return WorkState.ReportBeingFinalized;
+        if (hasOpenTask) return WorkState.Scheduled;
+        return due switch
+        {
+            DueState.NotScheduled => WorkState.NotScheduled,
+            DueState.NeverTested or DueState.Overdue => WorkState.Overdue,
+            DueState.DueSoon => WorkState.DueSoon,
+            _ => WorkState.Done
+        };
+    }
+
+    public static bool IsInProgress(WorkState state) =>
+        state is WorkState.Scheduled or WorkState.BeingTested or WorkState.ReportBeingFinalized;
+
+    public static string Text(WorkState state) => state switch
+    {
+        WorkState.NotScheduled => "Not scheduled",
+        WorkState.Done => "Done",
+        WorkState.DueSoon => "Due soon",
+        WorkState.Overdue => "Overdue",
+        WorkState.Scheduled => "Scheduled",
+        WorkState.BeingTested => "Being tested",
+        _ => "Report being finalized"
+    };
+
+    /// <summary>The work state of every unit of <paramref name="schedule"/> (read from the database).</summary>
+    public static Dictionary<int, WorkState> For(IReadOnlyList<DueItem> schedule)
+    {
+        var sessions = SessionProgressByUnit();
+        var tasks = OpenTaskNames();
+        var result = new Dictionary<int, WorkState>();
+        foreach (var item in schedule)
+        {
+            if (item.Unit.id is not { } id) continue;
+            sessions.TryGetValue(id, out var progress);
+            result[id] = Of(item.State, progress, tasks.Contains(item.TaskName));
+        }
+        return result;
+    }
+
+    /// <summary>Per unit: whether it has a Draft session, and whether its latest session is Complete and unsigned.</summary>
+    public static Dictionary<int, SessionProgress> SessionProgressByUnit()
+    {
+        var rows = Db.Query("SELECT UnitID, Status, SignedDate FROM TestSessions ORDER BY UnitID, TestDate DESC, ID DESC",
+            r => (Unit: r.Int(0) ?? 0, Status: r.Str(1), Signed: r.Str(2)));
+        var result = new Dictionary<int, SessionProgress>();
+        foreach (var unit in rows.GroupBy(r => r.Unit))
+        {
+            var latest = unit.First();
+            result[unit.Key] = new SessionProgress(
+                HasDraft: unit.Any(s => string.Equals(s.Status, TestSession.Draft, StringComparison.OrdinalIgnoreCase)),
+                LatestIsCompleteUnsigned: string.Equals(latest.Status, TestSession.Complete, StringComparison.OrdinalIgnoreCase)
+                                          && string.IsNullOrWhiteSpace(latest.Signed));
+        }
+        return result;
+    }
+
+    /// <summary>The names of the calendar's open (not completed) tasks; empty when there is no calendar yet.</summary>
+    public static HashSet<string> OpenTaskNames()
+    {
+        try
+        {
+            return Db.Query("SELECT Name FROM CalendarTasks WHERE IsCompleted = 0", r => r.Str(0) ?? string.Empty)
+                .ToHashSet(StringComparer.Ordinal);
+        }
+        catch (SqliteException)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);   // no calendar tables in this database yet
+        }
+    }
+}

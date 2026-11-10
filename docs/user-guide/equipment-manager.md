@@ -37,7 +37,7 @@ If a site has no contact the page says "No contact recorded for this site."
 1. Select a site, then click **+** in the Units panel (tooltip "Add unit to the selected site"). To change a unit, select it and click the pencil button ("Edit selected unit").
 2. Choose **Modality \***, then **Manufacturer \*** and **Model \***. The makes and models come from the reference models on the [Resources](resources.md) page.
 3. Enter **Serial Number \*** (it must be unique). Optionally fill in **Model Number**, **Local ID**, **Department**, **Room** and **Primary Physicist**.
-4. Set **Test interval**: "Standard for the modality" uses the interval set in the Admin page; the other choices override it for this unit, and "Not scheduled (this unit)" removes it from due lists.
+4. Set **Test interval**: "Standard for the modality" uses the interval set in the Admin page; the other choices override it for this unit, and "Not scheduled (this unit)" removes it from due lists. **Custom…** shows a **Custom interval (months)** field for any whole number of months from 1 to 120.
 5. Add **Notes** and a photo if you like (**UNIT PHOTO**).
 6. Click **Add Unit** (or **Save Changes**). Olympus shows "Unit added" or "Unit saved".
 

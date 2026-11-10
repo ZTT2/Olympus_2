@@ -77,7 +77,7 @@ public class LoadStateTests
         }
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void LoadState_applies_the_result_and_clears_IsLoading()
     {
         var state = new LoadState();
@@ -91,7 +91,7 @@ public class LoadStateTests
         Assert.False(state.HasError);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void LoadState_failure_keeps_data_sets_Error_and_logs()
     {
         var state = new LoadState();
@@ -111,7 +111,7 @@ public class LoadStateTests
         Assert.Equal("Could not load units.", other.Error);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void LoadState_Retry_reruns_the_failed_load_and_clears_Error()
     {
         var state = new LoadState();
@@ -129,7 +129,7 @@ public class LoadStateTests
         Assert.Equal(2, calls);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Error_shows_the_most_recent_failure_that_is_still_failing()
     {
         var state = new LoadState();
@@ -152,7 +152,7 @@ public class LoadStateTests
         Assert.False(state.HasError);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Forget_drops_a_failed_load_and_its_retry()
     {
         var state = new LoadState();
@@ -174,7 +174,7 @@ public class LoadStateTests
         Assert.Equal(0, applied);                // a forgotten load is not retried
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Retry_skips_a_failure_that_an_earlier_rerun_already_reloaded()
     {
         var state = new LoadState();
@@ -281,11 +281,16 @@ public class LoadStateTests
         { new Exception("x"), "Fallback." },
     };
 
-    [AvaloniaTheory]
+    [Theory]
     [MemberData(nameof(Mappings))]
     public void UserMessages_For_maps_exceptions(Exception error, string expected)
     {
         Assert.Equal(expected, UserMessages.For(error, "Fallback."));
+    }
+
+    [Fact]
+    public void The_database_busy_message_is_plain()
+    {
         Assert.Equal("The database is busy. Try again in a moment.", UserMessages.DatabaseBusy);
     }
 
@@ -316,7 +321,7 @@ public class LoadStateTests
         Assert.False(await probe.RunWithToastAsync(() => Task.FromException(new IOException("disk"))));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Attempt_returns_null_on_success_and_the_message_on_failure()
     {
         var probe = new Probe();
@@ -361,7 +366,7 @@ public class LoadStateTests
         Assert.Equal("Admin", GlobalConfig.currentUser?.Username);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void CheckPassword_does_not_sign_anyone_in()
     {
         using var db = TestDatabase.Create();
@@ -377,7 +382,7 @@ public class LoadStateTests
         Assert.Equal(account!.UserId, GlobalConfig.currentUser?.UserId);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void Sign_in_fails_cleanly_when_the_sign_in_cannot_be_recorded()
     {
         using var db = TestDatabase.Create();

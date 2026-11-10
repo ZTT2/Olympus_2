@@ -68,6 +68,15 @@ data → §6 · Paperclip PRs and merging → §4.2, §9.
   - `CODEBASE.md`: §0 + §14, then the sections the change touches.
   - `glossary.md`: the feature-area section(s) + "Overloaded words" (+ "Known drift").
   - `architecture.md`: §13 "Where new code goes" + the section a decision concerns.
+- **Backlog:** `docs/backlog.md` is the user's living list of bugs, layout errors and
+  wanted changes. Asked to triage, plan or fix from it: read its "How to use this file"
+  block first; archive finished entries to `docs/backlog-archive.md`.
+- **Version number:** `<Version>` in `Olympus_2.csproj` (shown in Settings › About Olympus;
+  keep the two strings in `Packaging/macOS/Info.plist` equal to it) is `major.minor.patch`.
+  Raise **patch** by one, once, in every branch or PR that changes the app (code, assets,
+  packaging), not for docs-only work. Minor and major only when the user says so. If
+  `master` already has your number when you merge or rebase, take the next one. Never go
+  below `SyncOptions.MinimumAppVersion`.
 - **Task tier — decide first:**
   - **Small** (≤ 3 files, no schema, access-rule or page change): one line saying what
     you'll touch (chat, or the Paperclip start comment), then do it. No written plan,

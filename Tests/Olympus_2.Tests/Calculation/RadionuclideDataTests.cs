@@ -78,9 +78,9 @@ public class RadionuclideTableTests
         Assert.Equal(0.5, tc.DecayFactor(6.015), 6);
         var cs = Nuclide("Cs-137");
         var reference = new DateTime(2025, 1, 1);
-        Assert.Equal(100 * Math.Exp(-Math.Log(2) / 30.1671), cs.ActivityAt(100, reference, reference.AddDays(365.25)), 4);
+        Assert.Equal(100 * Math.Exp(-Math.Log(2) / 30.1671), cs.ActivityAt(100, reference, reference.AddDays(365.25), TimeZoneInfo.Utc), 4);
         // A date before the reference date gives a higher activity.
-        Assert.True(cs.ActivityAt(100, reference, reference.AddYears(-1)) > 100);
+        Assert.True(cs.ActivityAt(100, reference, reference.AddYears(-1), TimeZoneInfo.Utc) > 100);
     }
 
     [Fact]

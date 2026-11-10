@@ -19,6 +19,14 @@ public class DragThresholdTests
         => Assert.True(DragThreshold.Exceeded(new Point(10, 10), new Point(15, 10)));
 
     [Fact]
+    public void Exactly_four_pixels_is_still_a_click()
+        => Assert.False(DragThreshold.Exceeded(new Point(10, 10), new Point(14, 10)));
+
+    [Fact]
+    public void A_diagonal_movement_is_measured_by_its_distance()
+        => Assert.True(DragThreshold.Exceeded(new Point(10, 10), new Point(13, 13)));
+
+    [Fact]
     public async Task A_series_drag_carries_the_item_itself()
     {
         using var t = new TempFolder();

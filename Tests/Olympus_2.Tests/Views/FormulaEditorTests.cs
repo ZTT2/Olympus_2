@@ -30,32 +30,38 @@ public class FormulaEditorTests
     {
         var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema() };
         var window = Show(editor);
-        var highlight = Part<TextBlock>(editor, "PART_Highlight");
-        var input = Part<TextBox>(editor, "PART_Input");
+        try
+        {
+            var highlight = Part<TextBlock>(editor, "PART_Highlight");
+            var input = Part<TextBox>(editor, "PART_Input");
 
-        editor.Text = "sqrt({kvp80}) + 2";
-        Dispatcher.UIThread.RunJobs();
+            editor.Text = "sqrt({kvp80}) + 2";
+            Dispatcher.UIThread.RunJobs();
 
-        Assert.NotNull(highlight.Inlines);
-        Assert.True(highlight.Inlines!.Count > 1, $"{highlight.Inlines.Count} inline(s)");
-        Assert.Equal(editor.Text, string.Concat(highlight.Inlines.OfType<Run>().Select(r => r.Text)));
-        Assert.Equal(editor.Text, input.Text);
+            Assert.NotNull(highlight.Inlines);
+            Assert.True(highlight.Inlines!.Count > 1, $"{highlight.Inlines.Count} inline(s)");
+            Assert.Equal(editor.Text, string.Concat(highlight.Inlines.OfType<Run>().Select(r => r.Text)));
+            Assert.Equal(editor.Text, input.Text);
 
-        // Typing into the input layer flows back to Text.
-        input.Text = "1 + 2";
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("1 + 2", editor.Text);
-        Assert.Equal("1 + 2", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
+            // Typing into the input layer flows back to Text.
+            input.Text = "1 + 2";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("1 + 2", editor.Text);
+            Assert.Equal("1 + 2", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
 
-        // Characters the lexer rewrites are replaced in the text itself, so positions match the screen.
-        editor.Text = "2×3";
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("2 times 3", editor.Text);
-        Assert.Equal("2 times 3", input.Text);
-        Assert.Equal("2 times 3", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
+            // Characters the lexer rewrites are replaced in the text itself, so positions match the screen.
+            editor.Text = "2×3";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("2 times 3", editor.Text);
+            Assert.Equal("2 times 3", input.Text);
+            Assert.Equal("2 times 3", string.Concat(highlight.Inlines!.OfType<Run>().Select(r => r.Text)));
 
-        Assert.NotNull(window.CaptureRenderedFrame());
-        window.Close();
+            Assert.NotNull(window.CaptureRenderedFrame());
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -63,24 +69,30 @@ public class FormulaEditorTests
     {
         var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema() };
         var window = Show(editor);
+        try
+        {
 
-        editor.Text = "{kvp8} + 1";
-        editor.ValidateNow();
+            editor.Text = "{kvp8} + 1";
+            editor.ValidateNow();
 
-        var error = Assert.Single(editor.Errors);
-        Assert.Equal("Unknown input \"kvp8\" — did you mean \"kvp80\"?", error.Message);
-        Assert.Equal("{kvp80}", error.Replacement);
-        var highlight = Part<TextBlock>(editor, "PART_Highlight");
-        Assert.Contains(highlight.Inlines!.OfType<Run>(), r => r.Text?.Contains("kvp8", StringComparison.Ordinal) == true && r.TextDecorations is not null);
+            var error = Assert.Single(editor.Errors);
+            Assert.Equal("Unknown input \"kvp8\" — did you mean \"kvp80\"?", error.Message);
+            Assert.Equal("{kvp80}", error.Replacement);
+            var highlight = Part<TextBlock>(editor, "PART_Highlight");
+            Assert.Contains(highlight.Inlines!.OfType<Run>(), r => r.Text?.Contains("kvp8", StringComparison.Ordinal) == true && r.TextDecorations is not null);
 
-        editor.Text = "{kvp80} + 1";
-        editor.ValidateNow();
-        Assert.Empty(editor.Errors);
+            editor.Text = "{kvp80} + 1";
+            editor.ValidateNow();
+            Assert.Empty(editor.Errors);
 
-        editor.Text = "";
-        editor.ValidateNow();
-        Assert.Empty(editor.Errors);
-        window.Close();
+            editor.Text = "";
+            editor.ValidateNow();
+            Assert.Empty(editor.Errors);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     // Keys go through FormulaEditor.HandleKey (internal), which runs the editor's tunnelling KeyDown
@@ -91,14 +103,20 @@ public class FormulaEditorTests
     {
         var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema(), Text = "1 + 2" };
         var window = Show(editor);
-        var raised = 0;
-        editor.FormulaChanged += (_, _) => raised++;
+        try
+        {
+            var raised = 0;
+            editor.FormulaChanged += (_, _) => raised++;
 
-        Assert.True(editor.HandleKey(Key.Enter, KeyModifiers.Control));
-        Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.HandleKey(Key.Enter, KeyModifiers.Control));
+            Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(1, raised);
-        window.Close();
+            Assert.Equal(1, raised);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -106,14 +124,20 @@ public class FormulaEditorTests
     {
         var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema(), Text = "1 + 2" };
         var window = Show(editor);
-        var raised = 0;
-        editor.FormulaChanged += (_, _) => raised++;
+        try
+        {
+            var raised = 0;
+            editor.FormulaChanged += (_, _) => raised++;
 
-        Assert.False(editor.IsCompletionOpen);
-        Assert.False(editor.HandleKey(Key.Enter));
-        Assert.Equal("1 + 2", editor.Text);
-        Assert.Equal(0, raised);
-        window.Close();
+            Assert.False(editor.IsCompletionOpen);
+            Assert.False(editor.HandleKey(Key.Enter));
+            Assert.Equal("1 + 2", editor.Text);
+            Assert.Equal(0, raised);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -121,38 +145,44 @@ public class FormulaEditorTests
     {
         var editor = new FormulaEditor { Schema = FormulaEditorModelTests.Schema() };
         var window = Show(editor);
-        var input = Part<TextBox>(editor, "PART_Input");
+        try
+        {
+            var input = Part<TextBox>(editor, "PART_Input");
 
-        editor.Text = "2 * {";
-        Dispatcher.UIThread.RunJobs();
-        input.CaretIndex = 5;
+            editor.Text = "2 * {";
+            Dispatcher.UIThread.RunJobs();
+            input.CaretIndex = 5;
 
-        // Ctrl+Space opens the list with the first entry preselected; Enter accepts it.
-        Assert.True(editor.HandleKey(Key.Space, KeyModifiers.Control));
-        Assert.True(editor.IsCompletionOpen);
-        Assert.Equal(0, editor.CompletionList!.SelectedIndex);
-        Assert.True(editor.HandleKey(Key.Enter));
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("2 * {kvp80}", editor.Text);
-        Assert.Equal(11, input.CaretIndex);
-        Assert.False(editor.IsCompletionOpen);
+            // Ctrl+Space opens the list with the first entry preselected; Enter accepts it.
+            Assert.True(editor.HandleKey(Key.Space, KeyModifiers.Control));
+            Assert.True(editor.IsCompletionOpen);
+            Assert.Equal(0, editor.CompletionList!.SelectedIndex);
+            Assert.True(editor.HandleKey(Key.Enter));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("2 * {kvp80}", editor.Text);
+            Assert.Equal(11, input.CaretIndex);
+            Assert.False(editor.IsCompletionOpen);
 
-        // Escape closes the list without changing the text.
-        editor.Text = "2 * {";
-        Dispatcher.UIThread.RunJobs();
-        input.CaretIndex = 5;
-        Assert.True(editor.HandleKey(Key.Space, KeyModifiers.Control));
-        Assert.True(editor.IsCompletionOpen);
-        Assert.True(editor.HandleKey(Key.Escape));
-        Assert.False(editor.IsCompletionOpen);
-        Assert.Equal("2 * {", editor.Text);
+            // Escape closes the list without changing the text.
+            editor.Text = "2 * {";
+            Dispatcher.UIThread.RunJobs();
+            input.CaretIndex = 5;
+            Assert.True(editor.HandleKey(Key.Space, KeyModifiers.Control));
+            Assert.True(editor.IsCompletionOpen);
+            Assert.True(editor.HandleKey(Key.Escape));
+            Assert.False(editor.IsCompletionOpen);
+            Assert.Equal("2 * {", editor.Text);
 
-        // With nothing selected, Enter closes the list and is not swallowed.
-        Assert.True(editor.HandleKey(Key.Space, KeyModifiers.Control));
-        editor.CompletionList!.SelectedIndex = -1;
-        Assert.False(editor.HandleKey(Key.Enter));
-        Assert.False(editor.IsCompletionOpen);
-        Assert.Equal("2 * {", editor.Text);
-        window.Close();
+            // With nothing selected, Enter closes the list and is not swallowed.
+            Assert.True(editor.HandleKey(Key.Space, KeyModifiers.Control));
+            editor.CompletionList!.SelectedIndex = -1;
+            Assert.False(editor.HandleKey(Key.Enter));
+            Assert.False(editor.IsCompletionOpen);
+            Assert.Equal("2 * {", editor.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }

@@ -160,7 +160,7 @@ public class NmDesignEditorTests
         Assert.Null(new ShieldingDesign().NmHourlyCheck);    // older designs: checked by default
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void The_report_calculates_nm_barriers_the_same_way()
     {
         var plan = new FloorplanModel();

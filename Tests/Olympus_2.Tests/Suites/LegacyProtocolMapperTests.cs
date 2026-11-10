@@ -199,6 +199,22 @@ public class LegacyProtocolMapperTests
     }
 
     [Fact]
+    public void An_input_nominal_value_that_is_not_finite_is_a_fallback_reason()
+    {
+        var result = LegacyProtocolMapper.Map(ProtocolWith(Test("t", "value", ("a", double.NaN))));
+        Assert.Contains("nominal value that isn't a finite number", result.FailureReason);
+        Assert.Null(result.Definition);
+    }
+
+    [Fact]
+    public void A_blank_section_becomes_General()
+    {
+        var test = Test("t", "value", ("a", null));
+        test.Section = "  ";
+        Assert.Equal("General", MapOne(test).Section);
+    }
+
+    [Fact]
     public void A_limit_that_is_not_finite_is_a_fallback_reason()
     {
         var test = Test("t", "value", ("a", null));
@@ -232,6 +248,7 @@ public class LegacyProtocolMapperTests
                 Assert.Equal(test.IsChecklist, test.Formula is null);
         }
 
+        Assert.Equal(Modalities.All.Sum(m => TestProtocolService.Default(m)!.Tests.Count), total);
         Assert.Equal(87, total);
     }
 

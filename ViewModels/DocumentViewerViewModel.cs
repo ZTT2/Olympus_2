@@ -123,8 +123,13 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
 
     // ------------------------------------------------------------------ loading
 
+    /// <summary>The load started by the last <see cref="LoadAsync"/> (completed when none has started).</summary>
+    public Task LoadTask { get; private set; } = Task.CompletedTask;
+
     /// <summary>Loads the file (reading and rendering happen off the UI thread).</summary>
-    public async Task LoadAsync()
+    public Task LoadAsync() => LoadTask = LoadCoreAsync();
+
+    private async Task LoadCoreAsync()
     {
         if (_disposed) return;
         if (!File.Exists(FilePath))
@@ -146,7 +151,14 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
             {
                 case DocumentKind.Pdf:
                     var path = FilePath;
-                    _pdf = await Task.Run(() => new PdfRenderer(path));
+                    _pdf = await Task.Run(() =>
+                    {
+                        var renderer = new PdfRenderer(path);
+                        if (!_disposed) return renderer;
+                        renderer.Dispose();   // closed while opening: release the file here, the UI thread may be busy
+                        return null;
+                    });
+                    if (_pdf is null) return;
                     if (_disposed) { _pdf.Dispose(); _pdf = null; return; }
                     PageCount = _pdf.PageCount;
                     if (PageCount == 0) Message = "The PDF has no pages.";
