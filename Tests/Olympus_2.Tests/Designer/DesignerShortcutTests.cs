@@ -1,0 +1,179 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Designer;
+
+/// <summary>The test designer's shortcuts (Ctrl+S, Ctrl+N, Ctrl+Shift+I, F2, Ctrl+D, Ctrl+Z, Ctrl+Y) on the Suites tab, and the three-pane layout of the draft.</summary>
+public sealed class DesignerShortcutTests
+{
+    /// <summary>The page in a window with the CT suite's draft open (or no draft), the way the render tests show it.</summary>
+    private sealed class Fixture : IDisposable
+    {
+        public readonly TestDatabase Db;
+        public readonly SuiteManager Suites = new();
+        public readonly TestSuitesViewModel Page;
+        public readonly Window Window;
+        public readonly TestSuitesView View;
+
+        public Fixture(bool openDraft)
+        {
+            Db = TestDatabase.Create(includeSuites: true);
+            Db.SkipAdminPasswordChange();
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+            var ct = Suites.GetSuites().First(s => s.Modality == "CT");
+            if (Suites.GetDraft(ct.Id) is { } old) Suites.DeleteDraft(old.Id);
+            if (openDraft) Suites.CreateDraft(ct.Id, Suites.GetLatestPublished(ct.Id)?.Id);
+            Page = new TestSuitesViewModel();
+            Window = new Window { Width = 1456, Height = 819, Content = Page };
+            Window.DataTemplates.Add(new ViewLocator());
+            Window.Show();
+            Page.List.SelectedVersion = openDraft ? Page.List.Versions.First(v => v.State == SuiteStates.Draft) : null;
+            Dispatcher.UIThread.RunJobs();
+            View = Window.GetVisualDescendants().OfType<TestSuitesView>().Single();
+        }
+
+        public SuiteDraftViewModel Draft => Page.Draft!;
+
+        /// <summary>A visible text box inside the page, so a key reaches the page the way it does from a focused box.</summary>
+        public Control Target => View.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.IsEffectivelyVisible) ?? (Control)View;
+
+        public KeyEventArgs Press(Key key, KeyModifiers modifiers = KeyModifiers.None)
+        {
+            var e = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers };
+            Target.RaiseEvent(e);
+            Dispatcher.UIThread.RunJobs();
+            return e;
+        }
+
+        public void Dispose()
+        {
+            Window.Close();
+            GlobalConfig.currentUser = null;
+            Db.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void New_test_duplicate_undo_redo_and_save_work_from_the_keyboard()
+    {
+        using var f = new Fixture(openDraft: true);
+        var draft = f.Draft;
+        var start = draft.Tests.Count;
+        Assert.False(draft.IsDirty);
+
+        Assert.True(f.Press(Key.N, KeyModifiers.Control).Handled);
+        Assert.Equal(start + 1, draft.Tests.Count);
+        Assert.StartsWith("New test", draft.SelectedTest!.Name);
+
+        Assert.True(f.Press(Key.D, KeyModifiers.Control).Handled);
+        Assert.Equal(start + 2, draft.Tests.Count);
+        Assert.EndsWith("(copy)", draft.SelectedTest!.Name);
+
+        Assert.True(f.Press(Key.Z, KeyModifiers.Control).Handled);
+        Assert.Equal(start + 1, draft.Tests.Count);
+
+        Assert.True(f.Press(Key.Y, KeyModifiers.Control).Handled);
+        Assert.Equal(start + 2, draft.Tests.Count);
+
+        Assert.True(draft.IsDirty);
+        Assert.True(f.Press(Key.S, KeyModifiers.Control).Handled);
+        Assert.False(draft.IsDirty);
+        Assert.Equal(string.Empty, draft.SaveError);
+        var stored = SuiteDefinition.FromJson(f.Suites.GetVersion(draft.VersionId)!.Definition);
+        Assert.Equal(start + 2, stored.Tests.Count);
+    }
+
+    [AvaloniaFact]
+    public void Undo_belongs_to_the_draft_even_when_there_is_nothing_to_undo()
+    {
+        using var f = new Fixture(openDraft: true);
+        var start = f.Draft.Tests.Count;
+
+        Assert.True(f.Press(Key.Z, KeyModifiers.Control).Handled);
+        Assert.True(f.Press(Key.Y, KeyModifiers.Control).Handled);
+        Assert.Equal(start, f.Draft.Tests.Count);
+        Assert.False(f.Draft.IsDirty);
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_Shift_I_adds_an_input_to_the_selected_test()
+    {
+        using var f = new Fixture(openDraft: true);
+        f.Draft.SelectedTest = f.Draft.Tests.First();
+        Dispatcher.UIThread.RunJobs();
+        var editor = f.Draft.Editor!;
+        var inputs = editor.Inputs.Count;
+
+        Assert.True(f.Press(Key.I, KeyModifiers.Control | KeyModifiers.Shift).Handled);
+
+        Assert.Equal(inputs + 1, editor.Inputs.Count);
+    }
+
+    [AvaloniaFact]
+    public void F2_opens_the_rename_panel_of_a_published_test()
+    {
+        using var f = new Fixture(openDraft: true);
+        f.Draft.SelectedTest = f.Draft.Tests.First();
+        Dispatcher.UIThread.RunJobs();
+        var editor = f.Draft.Editor!;
+        Assert.True(editor.CanRename, "the first test of the published CT suite is published, so its id is locked");
+        Assert.False(editor.IsRenaming);
+
+        Assert.True(f.Press(Key.F2).Handled);
+
+        Assert.True(editor.IsRenaming);
+    }
+
+    [AvaloniaFact]
+    public void Without_a_draft_the_shortcuts_do_nothing_and_do_not_throw()
+    {
+        using var f = new Fixture(openDraft: false);
+        Assert.Null(f.Page.Draft);
+        var versions = f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count();
+
+        foreach (var (key, modifiers) in new[]
+                 {
+                     (Key.S, KeyModifiers.Control), (Key.N, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
+                     (Key.Z, KeyModifiers.Control), (Key.Y, KeyModifiers.Control), (Key.P, KeyModifiers.Control),
+                     (Key.I, KeyModifiers.Control | KeyModifiers.Shift), (Key.F2, KeyModifiers.None)
+                 })
+            Assert.False(f.Press(key, modifiers).Handled, $"{modifiers}+{key} was handled without a draft");
+
+        Assert.Null(f.Page.Draft);
+        Assert.Equal(versions, f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count());
+    }
+
+    [AvaloniaFact]
+    public void The_draft_area_shows_the_outline_the_test_editor_and_the_suite_header_editor()
+    {
+        using var f = new Fixture(openDraft: true);
+        f.Draft.SelectedTest = f.Draft.Tests.First();
+        Dispatcher.UIThread.RunJobs();
+
+        var pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
+        var outline = pane.GetVisualDescendants().OfType<OutlinePane>().First();
+        Assert.True(outline.IsEffectivelyVisible && outline.Bounds.Width > 0 && outline.Bounds.Height > 0, $"outline bounds {outline.Bounds}");
+        var editor = pane.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Width > 0 && editor.Bounds.Height > 0, $"test editor bounds {editor.Bounds}");
+        Assert.False(pane.FindControl<Control>("SuiteHeaderEditor")!.IsEffectivelyVisible);
+
+        f.Draft.SelectedTest = null;
+        Dispatcher.UIThread.RunJobs();
+
+        var header = pane.FindControl<Control>("SuiteHeaderEditor")!;
+        Assert.True(header.IsEffectivelyVisible && header.Bounds.Width > 0 && header.Bounds.Height > 0, $"header editor bounds {header.Bounds}");
+        var equipment = pane.FindControl<TextBox>("EquipmentBox")!;
+        Assert.True(equipment.IsEffectivelyVisible && equipment.Bounds.Width > 0 && equipment.Bounds.Height > 0, $"equipment box bounds {equipment.Bounds}");
+        Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TestEditorPane>(), e => e.IsEffectivelyVisible);
+    }
+}

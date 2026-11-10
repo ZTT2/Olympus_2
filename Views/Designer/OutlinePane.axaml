@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:OutlineViewModel"
+             x:Class="Olympus_2.Views.OutlinePane">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <TextBox Grid.Row="0" x:Name="FilterBox" PlaceholderText="Filter tests" Text="{Binding Filter}" />
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Button Content="Add Test" Command="{Binding AddTestCommand}" />
+            <Button Content="Duplicate" Command="{Binding DuplicateCommand}" />
+            <Button Content="Remove" Command="{Binding RemoveCommand}" />
+        </StackPanel>
+        <Grid Grid.Row="2" x:Name="Host">
+            <ListBox x:Name="RowList">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="views:OutlineRow">
+                        <Setter Property="IsHitTestVisible" Value="{Binding !IsHeader}" />
+                        <Setter Property="Focusable" Value="{Binding !IsHeader}" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="views:OutlineRow">
+                        <Grid>
+                            <TextBlock Classes="GroupLabel" Text="{Binding HeaderText}" IsVisible="{Binding IsHeader}" Margin="0,8,0,0" />
+                            <StackPanel IsVisible="{Binding !IsHeader}">
+                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <!-- The drop indicator line of a drag in progress; it never takes the pointer. -->
+            <Border x:Name="DropLine" Height="2" VerticalAlignment="Top" HorizontalAlignment="Stretch"
+                    Background="{DynamicResource PrimaryColor}" IsHitTestVisible="False" IsVisible="False" />
+        </Grid>
+    </Grid>
+</UserControl>

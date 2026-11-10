@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Controls;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Views;
+
+/// <summary>
+/// One line of the outline list: a section header or a suite test. The list is flat so one selection spans every section.
+/// </summary>
+internal sealed class OutlineRow
+{
+    /// <summary>A section header row for <paramref name="section"/>.</summary>
+    public OutlineRow(string section) => Section = section;
+
+    /// <summary>A suite test row in <paramref name="section"/>.</summary>
+    public OutlineRow(string section, SuiteTest test)
+    {
+        Section = section;
+        Test = test;
+    }
+
+    /// <summary>The section this row belongs to.</summary>
+    public string Section { get; }
+
+    /// <summary>The suite test; null on a section header.</summary>
+    public SuiteTest? Test { get; }
+
+    /// <summary>True on a section header.</summary>
+    public bool IsHeader => Test == null;
+
+    /// <summary>The section name on a header, empty on a test row.</summary>
+    public string HeaderText => Test == null ? Section : string.Empty;
+
+    /// <summary>The suite test name; empty on a header.</summary>
+    public string Title => Test?.Name ?? string.Empty;
+
+    /// <summary>The suite test id; empty on a header.</summary>
+    public string Hint => Test?.Id ?? string.Empty;
+}
+
+/// <summary>Where a row of the outline list sits, in the coordinates of the pane's list area (used to work out a drop position).</summary>
+/// <param name="Section">The section the row belongs to.</param>
+/// <param name="IsHeader">True for a section header, false for a suite test.</param>
+/// <param name="IndexInSection">The suite test's position among its section's tests (0-based); 0 for a header.</param>
+/// <param name="Top">The row's top edge.</param>
+/// <param name="Height">The row's height.</param>
+public readonly record struct OutlineRowSlot(string Section, bool IsHeader, int IndexInSection, double Top, double Height);
+
+/// <summary>Where a dragged suite test would land: the section, the position among that section's tests, and the y of the drop indicator line.</summary>
+/// <param name="Section">The target section name.</param>
+/// <param name="Index">The position among the target section's tests, counted with the dragged test still in place.</param>
+/// <param name="LineY">The y of the drop indicator line.</param>
+public readonly record struct OutlineDropTarget(string Section, int Index, double LineY);
+
+/// <summary>
+/// The outline pane of the test designer: the suite tests of a suite definition grouped by section, with a filter box, Add Test,
+/// Duplicate and Remove. A suite test is reordered by dragging it (a line shows where it lands) or with Alt+Up and Alt+Down.
+/// Dragging is off while a filter is typed, because positions in a filtered list are not positions in the suite.
+/// </summary>
+public partial class OutlinePane : UserControl
+{
+    private static readonly DataFormat<string> TestFormat = DataFormat.CreateInProcessFormat<string>("olympus.outline-test");
+
+    private OutlineViewModel? _vm;
+    private List<OutlineRow> _rows = new();
+    private bool _syncing;
+    private PointerPressedEventArgs? _press;
+    private Point _pressAt;
+    private SuiteTest? _pressTest;
+
+    /// <summary>Creates the pane.</summary>
+    public OutlinePane()
+    {
+        InitializeComponent();
+        AddHandler(KeyDownEvent, OnPaneKeyDown, RoutingStrategies.Tunnel);
+        RowList.SelectionChanged += OnRowSelectionChanged;
+        RowList.AddHandler(PointerPressedEvent, OnPointerPressedOnRow, RoutingStrategies.Tunnel);
+        RowList.AddHandler(PointerMovedEvent, OnPointerMovedOnRow, RoutingStrategies.Tunnel, handledEventsToo: true);
+        RowList.AddHandler(PointerReleasedEvent, OnPointerEnded, RoutingStrategies.Tunnel, handledEventsToo: true);
+        RowList.AddHandler(PointerCaptureLostEvent, OnPointerEnded, RoutingStrategies.Direct);
+        DragDrop.SetAllowDrop(Host, true);
+        Host.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        Host.AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
+        Host.AddHandler(DragDrop.DropEvent, OnDrop);
+        DataContextChanged += (_, _) => Attach(DataContext as OutlineViewModel);
+        Attach(DataContext as OutlineViewModel);
+    }
+
+    /// <summary>
+    /// Works out where a dragged suite test lands when the pointer is at <paramref name="y"/> over <paramref name="rows"/>
+    /// (in top-to-bottom order): over a section header, the start of that section; in the upper half of a test row, before it;
+    /// in the lower half, after it; below every row, the end of the last section. Null when there are no rows.
+    /// </summary>
+    public static OutlineDropTarget? DropTargetFor(IReadOnlyList<OutlineRowSlot> rows, double y)
+    {
+        if (rows.Count == 0) return null;
+        foreach (var row in rows)
+        {
+            var bottom = row.Top + row.Height;
+            if (y >= bottom) continue;
+            if (row.IsHeader) return new OutlineDropTarget(row.Section, 0, bottom);
+            return y < row.Top + row.Height / 2
+                ? new OutlineDropTarget(row.Section, row.IndexInSection, row.Top)
+                : new OutlineDropTarget(row.Section, row.IndexInSection + 1, bottom);
+        }
+        var last = rows[^1];
+        var count = rows.Where(r => !r.IsHeader && r.Section == last.Section).Select(r => r.IndexInSection + 1).DefaultIfEmpty(0).Max();
+        return new OutlineDropTarget(last.Section, count, last.Top + last.Height);
+    }
+
+    /// <summary>
+    /// The index to give <c>OutlineViewModel.MoveTest</c> for a drop at <paramref name="target"/>: that method counts the target
+    /// section without the moved test, so a test dragged further down its own section lands one place earlier.
+    /// </summary>
+    public static int MoveIndex(string sourceSection, int sourceIndex, OutlineDropTarget target) =>
+        sourceSection == target.Section && sourceIndex < target.Index ? target.Index - 1 : target.Index;
+
+    private void Attach(OutlineViewModel? vm)
+    {
+        if (ReferenceEquals(vm, _vm)) return;
+        if (_vm != null)
+        {
+            _vm.Sections.CollectionChanged -= OnSectionsChanged;
+            _vm.PropertyChanged -= OnVmPropertyChanged;
+        }
+        _vm = vm;
+        if (_vm != null)
+        {
+            _vm.Sections.CollectionChanged += OnSectionsChanged;
+            _vm.PropertyChanged += OnVmPropertyChanged;
+        }
+        RebuildRows();
+    }
+
+    private void OnSectionsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildRows();
+
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OutlineViewModel.SelectedTest)) SelectCurrentRow();
+    }
+
+    /// <summary>Rebuilds the flat row list from the sections, keeps the selection and, when the list had the focus, gives it back to the selected row.</summary>
+    private void RebuildRows()
+    {
+        var hadFocus = RowList.IsKeyboardFocusWithin;
+        _rows = new List<OutlineRow>();
+        if (_vm != null)
+        {
+            foreach (var section in _vm.Sections)
+            {
+                _rows.Add(new OutlineRow(section.Name));
+                foreach (var test in section.Tests) _rows.Add(new OutlineRow(section.Name, test));
+            }
+        }
+        _syncing = true;
+        try
+        {
+            RowList.ItemsSource = _rows;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+        SelectCurrentRow();
+        if (hadFocus && RowList.SelectedItem is { } selected)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (RowList.ContainerFromItem(selected) is { } container) container.Focus();
+            }, DispatcherPriority.Loaded);
+        }
+    }
+
+    /// <summary>Selects the list row of the view model's selected test (none when it is not shown) and scrolls it into view.</summary>
+    private void SelectCurrentRow()
+    {
+        var test = _vm?.SelectedTest;
+        var row = test == null ? null : _rows.FirstOrDefault(r => ReferenceEquals(r.Test, test));
+        if (ReferenceEquals(RowList.SelectedItem, row)) return;
+        _syncing = true;
+        try
+        {
+            RowList.SelectedItem = row;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+        if (row != null) Dispatcher.UIThread.Post(() => RowList.ScrollIntoView(row), DispatcherPriority.Loaded);
+    }
+
+    private void OnRowSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || _vm == null) return;
+        if (RowList.SelectedItem is OutlineRow { IsHeader: true })
+        {
+            // A section header cannot be selected: go back to the selected test's row.
+            SelectCurrentRow();
+            if (RowList.SelectedItem is OutlineRow { IsHeader: true }) RowList.SelectedItem = null;
+            return;
+        }
+        var test = (RowList.SelectedItem as OutlineRow)?.Test;
+        if (!ReferenceEquals(_vm.SelectedTest, test)) _vm.SelectedTest = test;
+    }
+
+    private void OnPaneKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || _vm == null) return;
+        if (e.KeyModifiers != KeyModifiers.Alt || e.Key is not (Key.Up or Key.Down)) return;
+        e.Handled = true;
+        _vm.MoveSelected(e.Key == Key.Up ? -1 : 1);
+    }
+
+    // ---- drag to reorder (follows ViewerSeriesTab: 4 px threshold, the press kept for DoDragDropAsync) ----
+
+    private void OnPointerPressedOnRow(object? sender, PointerPressedEventArgs e)
+    {
+        ClearPress();
+        if (_vm == null || !string.IsNullOrWhiteSpace(_vm.Filter)) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is not OutlineRow { Test: { } test }) return;
+        _press = e;
+        _pressAt = e.GetPosition(this);
+        _pressTest = test;
+    }
+
+    private async void OnPointerMovedOnRow(object? sender, PointerEventArgs e)
+    {
+        if (_press is not { } press || _pressTest is not { } test) return;
+        if (!DragThreshold.Exceeded(_pressAt, e.GetPosition(this))) return;
+        ClearPress();
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(TestFormat, test.Id));
+        try
+        {
+            await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            DropLine.IsVisible = false;
+        }
+    }
+
+    private void OnPointerEnded(object? sender, RoutedEventArgs e) => ClearPress();
+
+    private void ClearPress()
+    {
+        _press = null;
+        _pressTest = null;
+    }
+
+    /// <summary>The drop position for the pointer in <paramref name="e"/>, from the rows' current places; null when the drag is not a suite test.</summary>
+    private OutlineDropTarget? CurrentDropTarget(DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(TestFormat) == null) return null;
+        var slots = new List<OutlineRowSlot>();
+        var index = 0;
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            var row = _rows[i];
+            if (row.IsHeader) index = 0;
+            if (RowList.ContainerFromIndex(i) is Control container && container.TranslatePoint(new Point(0, 0), Host) is { } origin)
+                slots.Add(new OutlineRowSlot(row.Section, row.IsHeader, row.IsHeader ? 0 : index, origin.Y, container.Bounds.Height));
+            if (!row.IsHeader) index++;
+        }
+        return DropTargetFor(slots, e.GetPosition(Host).Y);
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        if (CurrentDropTarget(e) is not { } target)
+        {
+            DropLine.IsVisible = false;
+            return;
+        }
+        e.DragEffects = DragDropEffects.Move;
+        e.Handled = true;
+        DropLine.Margin = new Thickness(0, Math.Max(0, target.LineY - 1), 0, 0);
+        DropLine.IsVisible = true;
+    }
+
+    private void OnDragLeave(object? sender, DragEventArgs e) => DropLine.IsVisible = false;
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        DropLine.IsVisible = false;
+        if (_vm == null || e.DataTransfer.TryGetValue(TestFormat) is not { } id) return;
+        if (CurrentDropTarget(e) is not { } target) return;
+        e.Handled = true;
+        var source = _vm.Sections.FirstOrDefault(s => s.Tests.Any(t => t.Id == id));
+        var sourceIndex = source == null ? -1 : source.Tests.ToList().FindIndex(t => t.Id == id);
+        _vm.MoveTest(id, target.Section, source == null ? target.Index : MoveIndex(source.Name, sourceIndex, target));
+    }
+}

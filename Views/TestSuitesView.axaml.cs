@@ -2,25 +2,76 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using CommunityToolkit.Mvvm.Input;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
-/// <summary>The Test Suites page: a Suites tab and a Releases tab. Supplies the file pickers the suite list needs.</summary>
+/// <summary>
+/// The Test Suites page: a Suites tab and a Releases tab. Supplies the file pickers the suite list needs and the test designer's
+/// shortcuts (Ctrl+S, Ctrl+N, Ctrl+Shift+I, F2, Ctrl+D, Ctrl+P, Ctrl+Z, Ctrl+Y), which are active while the Suites tab shows a draft.
+/// </summary>
 public partial class TestSuitesView : UserControl
 {
     private static readonly FilePickerFileType SuiteFile = new("Test suite file") { Patterns = new[] { "*.json" } };
 
+    /// <summary>Creates the page and listens for the designer shortcuts on the tunnel route, before a focused text box sees the key.</summary>
     public TestSuitesView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnTunnelKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is not TestSuitesViewModel vm) return;
             vm.List.PickSavePath = PickSavePathAsync;
             vm.List.PickOpenPath = PickOpenPathAsync;
         };
+    }
+
+    /// <summary>
+    /// Maps a designer gesture to a command of the current view models and runs it when it can execute; the event is marked
+    /// handled when a command ran. Ctrl+Z and Ctrl+Y always belong to the whole-draft undo, even inside a text box (the draft
+    /// changes on every keystroke, so the box's own undo would fight the snapshot undo). Nothing happens without an open draft.
+    /// </summary>
+    private void OnTunnelKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || DataContext is not TestSuitesViewModel { Draft: { } draft } page) return;
+        if (PageTabs.SelectedIndex != 0) return;
+        var onDesigner = DraftTabs.SelectedIndex == 0;
+        var modifiers = e.KeyModifiers;
+
+        if (modifiers == KeyModifiers.Control)
+        {
+            switch (e.Key)
+            {
+                case Key.S: e.Handled = Run(draft.SaveCommand); return;
+                case Key.P: e.Handled = Run(page.PublishCommand); return;
+                case Key.Z: Run(draft.UndoCommand); e.Handled = true; return;
+                case Key.Y: Run(draft.RedoCommand); e.Handled = true; return;
+                case Key.N when onDesigner: e.Handled = Run(draft.Outline.AddTestCommand); return;
+                case Key.D when onDesigner: e.Handled = Run(draft.Outline.DuplicateCommand); return;
+            }
+        }
+        else if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            if (e.Key == Key.Z) { Run(draft.RedoCommand); e.Handled = true; }
+            else if (e.Key == Key.I && onDesigner && draft.Editor is { } editor) e.Handled = Run(editor.AddInputCommand);
+        }
+        else if (modifiers == KeyModifiers.None && e.Key == Key.F2 && onDesigner && draft.Editor is { CanRename: true } renaming)
+        {
+            e.Handled = Run(renaming.RenameCommand);
+        }
+    }
+
+    /// <summary>Runs the command when it can execute; returns whether it ran.</summary>
+    private static bool Run(IRelayCommand command)
+    {
+        if (!command.CanExecute(null)) return false;
+        command.Execute(null);
+        return true;
     }
 
     private async Task<string?> PickSavePathAsync(string suggestedName)
