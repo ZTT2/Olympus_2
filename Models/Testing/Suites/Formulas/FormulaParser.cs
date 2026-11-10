@@ -45,13 +45,20 @@ public static class FormulaParser
         "nu", "xi", "omicron", "pi", "rho", "sigma", "tau", "upsilon", "phi", "chi", "psi", "omega"
     };
 
-    public static ParseResult Parse(string? text)
+    public static ParseResult Parse(string? text) => Parse(text, sessionVariables: false);
+
+    /// <summary>
+    /// Parses a formula text. With <paramref name="sessionVariables"/> (a block's <c>when</c> in a test report template,
+    /// Stage D spec §3.3) <c>{session.x}</c> is a <see cref="VariableKind.Session"/> variable; otherwise it stays an
+    /// input named <c>session</c>.
+    /// </summary>
+    public static ParseResult Parse(string? text, bool sessionVariables)
     {
         var lexed = FormulaLexer.Tokenize(text);
         if (lexed.Errors.Count > 0) return new ParseResult(null, lexed.Errors);
         try
         {
-            var parser = new Parser(lexed.Tokens);
+            var parser = new Parser(lexed.Tokens, sessionVariables);
             var root = parser.ParseFormula();
             parser.ExpectEnd();
             return new ParseResult(root, Array.Empty<FormulaError>());
@@ -77,7 +84,13 @@ public static class FormulaParser
         private int _depth;
         private int _bigOperators;
 
-        public Parser(IReadOnlyList<Token> tokens) => _tokens = tokens;
+        private readonly bool _sessionVariables;
+
+        public Parser(IReadOnlyList<Token> tokens, bool sessionVariables)
+        {
+            _tokens = tokens;
+            _sessionVariables = sessionVariables;
+        }
 
         private Token Current => _tokens[_pos];
         private Token Peek(int offset) => _tokens[Math.Min(_pos + offset, _tokens.Count - 1)];
@@ -501,10 +514,11 @@ public static class FormulaParser
         private static bool CanNameIndex(string word) =>
             !IsKeyword(word) && !FormulaFunctions.IsKnown(word) && word is not ("sum" or "product" or "cases");
 
-        private static Expr ParseVariable(Token t)
+        private Expr ParseVariable(Token t)
         {
             var parts = t.Text.Split('.');
-            var takesReadingNumber = parts.Length == 2 && parts[0] is not ("const" or "test" or "unit");
+            var takesReadingNumber = parts.Length == 2 && parts[0] is not ("const" or "test" or "unit")
+                && !(_sessionVariables && parts[0] == "session");
             for (var i = 0; i < parts.Length; i++)
             {
                 if (Name.IsMatch(parts[i]) || (i == 1 && takesReadingNumber && ReadingNumber.IsMatch(parts[i]))) continue;
@@ -521,6 +535,7 @@ public static class FormulaParser
                     if (parts[0] == "const") return Make(VariableKind.Const, parts[1], null);
                     if (parts[0] == "test") return Make(VariableKind.Test, parts[1], null);
                     if (parts[0] == "unit") return Make(VariableKind.Unit, parts[1], null);
+                    if (_sessionVariables && parts[0] == "session") return Make(VariableKind.Session, parts[1], null);
                     return Make(VariableKind.Input, parts[0], parts[1]);
                 case 3 when parts[0] == "test":
                     return Make(VariableKind.Test, parts[1], parts[2]);

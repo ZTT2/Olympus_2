@@ -25,6 +25,8 @@
     <ItemGroup>
         <!-- Default test protocols, written to the data folder's TestProtocols folder when missing. -->
         <EmbeddedResource Include="TestProtocols\*.json" LogicalName="TestProtocols.%(Filename)%(Extension)" />
+        <!-- Test report template layouts (Standard), read by ReportTemplateManager. -->
+        <EmbeddedResource Include="ReportTemplates\*.json" LogicalName="ReportTemplates.%(Filename)%(Extension)" />
         <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->
         <EmbeddedResource Include="Themes\*.json" LogicalName="Themes.%(Filename)%(Extension)" />
         <!-- The formula-language guide, shown in the Test Designer and used by the guide-driven tests. -->

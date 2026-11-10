@@ -1,26 +1,269 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using SkiaSharp;
 
 namespace Olympus_2.Services.Reporting;
 
 /// <summary>Makes the PDF of a test report from a layout (a template version) and a report context.</summary>
 public static class ReportRenderer
 {
+    private const string Ink = "#111113";
+    private const string FallbackFont = "Lato";
+
+    // The block renderers of the render running on this thread (null outside a render), and whether the render
+    // is the second, "probing" pass that checks each block alone so a failing block can be drawn as a box.
+    [ThreadStatic] private static IReadOnlyDictionary<string, IBlockRenderer>? _renderers;
+    [ThreadStatic] private static bool _probing;
+
+    private static readonly ConcurrentDictionary<string, bool> FontInstalled = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Makes the PDF of one test report. A failing block is drawn as a visible box; the report is still made.</summary>
     public static byte[] Render(ReportLayout layout, ReportContext context, RenderOptions options)
-        => throw new NotImplementedException();
+        => Render(layout, context, options, Registry);
 
     /// <summary>Makes one PDF of several test reports, each with its own layout and context.</summary>
     public static byte[] RenderCombined(IReadOnlyList<(ReportLayout Layout, ReportContext Context)> reports, string title, RenderOptions options)
-        => throw new NotImplementedException();
+    {
+        if (reports.Count == 0) throw new ArgumentException("There are no tests to put in the report.", nameof(reports));
+        var first = reports[0].Context;
+        var metadata = new DocumentMetadata
+        {
+            Title = title,
+            Author = first.Session.Physicist ?? "Olympus",
+            Subject = first.Site.Name ?? "Site visit",
+            Creator = first.Letterhead.CreatorName,
+            Producer = "Olympus (QuestPDF)"
+        };
+        return RenderDocument(reports.Select(r => (r.Layout, r.Context with { Layout = r.Layout, Options = options })).ToList(),
+            metadata, Registry);
+    }
 
     internal static byte[] Render(ReportLayout layout, ReportContext context, RenderOptions options,
         IReadOnlyDictionary<string, IBlockRenderer> renderers)
-        => throw new NotImplementedException();
+    {
+        var ctx = context with { Layout = layout, Options = options };
+        var metadata = new DocumentMetadata
+        {
+            Title = $"{ctx.Session.TestType} – {ExportService.UnitLabel(ctx.Unit)}",
+            Author = ctx.Session.Physicist ?? "Olympus",
+            Subject = $"{ctx.Site.Name} – {ExportService.UnitLabel(ctx.Unit)}",
+            Creator = ctx.Letterhead.CreatorName,
+            Producer = "Olympus (QuestPDF)"
+        };
+        return RenderDocument(new[] { (layout, ctx) }, metadata, renderers);
+    }
 
     /// <summary>Draws a list of blocks one under the other (used by the columns block).</summary>
     internal static void ComposeBlocks(IContainer container, IReadOnlyList<ReportBlock> blocks, ReportContext context)
-        => throw new NotImplementedException();
+        => container.Column(col => DrawBlocks(col, blocks, context));
+
+    // The one place the registry of block renderers is read.
+    private static IReadOnlyDictionary<string, IBlockRenderer> Registry => _renderers ?? BlockRenderers.ByType;
+
+    private static byte[] RenderDocument(IReadOnlyList<(ReportLayout Layout, ReportContext Context)> pages,
+        DocumentMetadata metadata, IReadOnlyDictionary<string, IBlockRenderer> renderers)
+    {
+        TestReportService.Configure();
+        var previousRenderers = _renderers;
+        var previousProbing = _probing;
+        _renderers = renderers;
+        try
+        {
+            try
+            {
+                _probing = false;
+                return Build(pages, metadata);
+            }
+            catch (Exception ex)
+            {
+                LogService.Warn("The test report could not be made in one pass; checking each block on its own.", ex);
+            }
+
+            _probing = true;
+            return Build(pages, metadata);
+        }
+        finally
+        {
+            _renderers = previousRenderers;
+            _probing = previousProbing;
+        }
+    }
+
+    private static byte[] Build(IReadOnlyList<(ReportLayout Layout, ReportContext Context)> pages, DocumentMetadata metadata)
+    {
+        using var ms = new MemoryStream();
+        Document.Create(doc =>
+            {
+                foreach (var (layout, context) in pages) ComposePage(doc, layout, context);
+            })
+            .WithMetadata(metadata)
+            .GeneratePdf(ms);
+        return ms.ToArray();
+    }
+
+    private static void ComposePage(IDocumentContainer doc, ReportLayout layout, ReportContext context)
+    {
+        doc.Page(page =>
+        {
+            ConfigurePage(page, layout.Page);
+            page.Header().Column(col => DrawBlocks(col, layout.Header, context));
+            page.Content().PaddingVertical(10).Column(col =>
+            {
+                col.Spacing(14);
+                DrawBlocks(col, layout.Body, context);
+            });
+            page.Footer().Column(col => DrawBlocks(col, layout.Footer, context));
+        });
+    }
+
+    private static void ConfigurePage(PageDescriptor page, PageSettings settings)
+    {
+        var size = string.Equals(settings.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
+        if (string.Equals(settings.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
+        var font = ResolveFont(settings.Font);
+        var baseSize = (float)settings.BaseSize;
+        page.Size(size);
+        page.Margin((float)settings.Margins);
+        page.PageColor(Colors.White);
+        page.DefaultTextStyle(s => s.FontSize(baseSize).FontColor(Ink).FontFamily(font));
+    }
+
+    /// <summary>The font to use: the template's font when installed, else Lato (one log line per missing family).</summary>
+    private static string ResolveFont(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family)) return FallbackFont;
+        if (string.Equals(family, FallbackFont, StringComparison.OrdinalIgnoreCase)) return FallbackFont;
+        var installed = FontInstalled.GetOrAdd(family, name =>
+        {
+            var found = SKFontManager.Default.FontFamilies.Any(f => string.Equals(f, name, StringComparison.OrdinalIgnoreCase));
+            if (!found) LogService.Warn($"The font \"{name}\" of the report template is not installed; using {FallbackFont}.");
+            return found;
+        });
+        return installed ? family : FallbackFont;
+    }
+
+    /// <summary>Walks a list of blocks into a column: leaves out the blocks that don't apply, draws the rest.</summary>
+    private static void DrawBlocks(ColumnDescriptor col, IReadOnlyList<ReportBlock> blocks, ReportContext context)
+    {
+        foreach (var block in blocks)
+        {
+            if (LeftOut(block, context)) continue;
+            var current = block;
+            col.Item().Element(c => DrawBlock(c, current, context));
+        }
+    }
+
+    private static bool LeftOut(ReportBlock block, ReportContext context)
+    {
+        if (!string.IsNullOrWhiteSpace(block.When) && !WhenHolds(block, context)) return true;
+        if (context.Options.ClientCopy && block.HasTag("internal")) return true;
+        if (context.Suite is null && string.Equals(block.Type, "formula", StringComparison.Ordinal)) return true;
+        if (block.Flag("hideWhenEmpty") && Registry.TryGetValue(block.Type, out var renderer))
+        {
+            try
+            {
+                if (renderer.IsEmpty(block, context)) return true;
+            }
+            catch (Exception ex)
+            {
+                LogService.Warn($"Could not tell whether the {block.Type} block is empty; keeping it.", ex);
+            }
+        }
+        return false;
+    }
+
+    /// <summary>True when the block's <c>when</c> is true; a <c>when</c> that fails to evaluate keeps the block.</summary>
+    private static bool WhenHolds(ReportBlock block, ReportContext context)
+    {
+        try
+        {
+            var result = FormulaEvaluator.EvaluateBlockWhen(block.When, SessionScope(context));
+            if (result.Ok && result.Value is { } value && value.IsBoolean) return value.Boolean;
+            LogService.Warn($"The condition of the {block.Type} block ({block.Id}) could not be evaluated; keeping the block.");
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn($"The condition of the {block.Type} block ({block.Id}) could not be evaluated; keeping the block.", ex);
+        }
+        return true;
+    }
+
+    private static FormulaScope SessionScope(ReportContext context)
+    {
+        var session = context.Session;
+        var scope = new FormulaScope();
+        scope.Session["overall"] = FormulaValue.Of(session.OverallResult ?? "Incomplete");
+        scope.Session["testType"] = FormulaValue.Of(session.TestType ?? string.Empty);
+        scope.Session["status"] = FormulaValue.Of(session.Status ?? string.Empty);
+        scope.Session["failCount"] = FormulaValue.Of((double)session.Results.Count(r => r.Status == TestStatus.Fail));
+        scope.Session["passCount"] = FormulaValue.Of((double)session.Results.Count(r => r.Status == TestStatus.Pass));
+        scope.Session["recordedCount"] = FormulaValue.Of((double)session.Results.Count(r => r.Status == TestStatus.Recorded));
+        scope.Session["imageCount"] = FormulaValue.Of((double)context.KeyImages.Count);
+        scope.Session["instrumentCount"] = FormulaValue.Of((double)session.Instruments.Count);
+        scope.Session["isRetest"] = FormulaValue.Of(session.RetestOfSessionId is not null);
+        scope.Session["isSigned"] = FormulaValue.Of(session.IsSigned);
+        scope.Session["hasNotes"] = FormulaValue.Of(!string.IsNullOrWhiteSpace(session.Notes));
+        return scope;
+    }
+
+    /// <summary>Draws one block. In the probing pass the block is first drawn alone; a failure becomes a visible box.</summary>
+    private static void DrawBlock(IContainer container, ReportBlock block, ReportContext context)
+    {
+        Registry.TryGetValue(block.Type, out var renderer);
+        if (!_probing)
+        {
+            if (renderer is null) throw new InvalidOperationException($"Unknown block type \"{block.Type}\".");
+            try
+            {
+                renderer.Compose(container, block, context);
+            }
+            catch
+            {
+                // Rethrown so the whole render falls back to the probing pass, which draws the failed-block box.
+                throw;
+            }
+            return;
+        }
+
+        var failure = Probe(renderer, block, context);
+        if (failure is null)
+        {
+            renderer!.Compose(container, block, context);
+            return;
+        }
+
+        LogService.Error($"The {block.Type} block ({block.Id}) of a test report could not be drawn.", failure);
+        container.Border(0.75f).BorderColor(Colors.Red.Medium).Padding(6)
+            .Text($"This block could not be drawn: {block.Type} ({failure.Message})");
+    }
+
+    /// <summary>Draws the block alone into a throwaway document; returns what went wrong, or null.</summary>
+    private static Exception? Probe(IBlockRenderer? renderer, ReportBlock block, ReportContext context)
+    {
+        if (renderer is null) return new InvalidOperationException($"Unknown block type \"{block.Type}\".");
+        try
+        {
+            using var ms = new MemoryStream();
+            Document.Create(doc => doc.Page(page =>
+                {
+                    ConfigurePage(page, context.Layout.Page);
+                    page.Content().Element(c => renderer.Compose(c, block, context));
+                }))
+                .GeneratePdf(ms);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex;
+        }
+    }
 }

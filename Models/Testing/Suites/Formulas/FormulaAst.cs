@@ -50,7 +50,10 @@ public enum VariableKind
     Unknown,
 
     /// <summary><c>{unit.key}</c>: a unit attribute (Stage B spec §5). <see cref="VariableExpr.Name"/> is the key.</summary>
-    Unit
+    Unit,
+
+    /// <summary><c>{session.overall}</c>: a value of the test session, read only in a report block's <c>when</c> (Stage D spec §3.3). <see cref="VariableExpr.Name"/> is the name after <c>session.</c>.</summary>
+    Session
 }
 
 public sealed class VariableExpr : Expr

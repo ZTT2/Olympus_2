@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace Olympus_2.Models.Reporting;
+
+/// <summary>The block catalogue entries (spec §3.1): one description per block type, in table order.</summary>
+public static partial class BlockCatalogue
+{
+    static partial void AddEntries(List<BlockDescription> entries)
+    {
+        const BlockPlacement BodyColumn = BlockPlacement.Body | BlockPlacement.Column;
+        const BlockPlacement Everywhere = BlockPlacement.Header | BlockPlacement.Footer | BlockPlacement.Body | BlockPlacement.Column;
+
+        static JsonNode? Str(string? value) => value is null ? null : JsonValue.Create(value);
+        static JsonNode Num(double value) => JsonValue.Create(value)!;
+        static JsonNode Int(int value) => JsonValue.Create(value)!;
+        static JsonNode Bool(bool value) => JsonValue.Create(value)!;
+        static JsonNode Strings(params string[] values) =>
+            new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        static JsonNode Numbers(params double[] values) =>
+            new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        static JsonNode Empty() => new JsonArray();
+        static PropertyDescription Prop(string name, string label, PropertyKind kind, JsonNode? def,
+            double? min = null, double? max = null, string[]? choices = null) =>
+            new(name, label, kind, def, min, max, choices);
+
+        entries.Add(new BlockDescription("text", "Text", "type", Everywhere,
+        [
+            Prop("text", "Text", PropertyKind.TokenText, Str("")),
+            Prop("style", "Style", PropertyKind.Choice, Str("body"),
+                choices: ["body", "title", "subtitle", "caption", "small"]),
+            Prop("align", "Align", PropertyKind.Choice, Str("left"), choices: ["left", "center", "right"]),
+        ]));
+
+        entries.Add(new BlockDescription("heading", "Heading", "heading", Everywhere,
+        [
+            Prop("text", "Text", PropertyKind.TokenText, Str("")),
+            Prop("level", "Level", PropertyKind.Integer, Int(2), min: 1, max: 3),
+        ]));
+
+        entries.Add(new BlockDescription("image", "Image", "image", Everywhere,
+        [
+            Prop("image", "Image", PropertyKind.ImagePath, null),
+            Prop("width", "Width", PropertyKind.Number, null),
+            Prop("align", "Align", PropertyKind.Choice, Str("left"), choices: ["left", "center", "right"]),
+            Prop("caption", "Caption", PropertyKind.TokenText, Str("")),
+        ]));
+
+        entries.Add(new BlockDescription("columns", "Columns", "columns-2", Everywhere,
+        [
+            Prop("widths", "Widths", PropertyKind.Widths, Numbers(1, 1)),
+        ]));
+
+        entries.Add(new BlockDescription("letterhead", "Letterhead", "building", Everywhere, []));
+
+        entries.Add(new BlockDescription("infoPanel", "Info Panel", "info", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("")),
+            Prop("rows", "Rows", PropertyKind.InfoRows, Empty()),
+        ]));
+
+        entries.Add(new BlockDescription("instruments", "Instruments", "wrench", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Test equipment")),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("resultBadge", "Result Badge", "badge-check", BodyColumn,
+        [
+            Prop("showCounts", "Show counts", PropertyKind.Boolean, Bool(false)),
+        ]));
+
+        entries.Add(new BlockDescription("summaryTable", "Summary Table", "table", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Summary of results")),
+            Prop("columns", "Columns", PropertyKind.OrderedChoices,
+                Strings("number", "test", "section", "result", "limits", "status"),
+                choices: ["number", "test", "section", "result", "limits", "status", "previous", "change", "notes"]),
+            Prop("filter", "Filter", PropertyKind.Choice, Str("all"), choices: ["all", "failed", "section"]),
+            Prop("section", "Section", PropertyKind.Section, null),
+            Prop("groupBySection", "Group by section", PropertyKind.Boolean, Bool(false)),
+        ]));
+
+        entries.Add(new BlockDescription("readings", "Readings", "list-checks", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Readings")),
+            Prop("sections", "Sections", PropertyKind.Section, null),
+            Prop("groupBySection", "Group by section", PropertyKind.Boolean, Bool(false)),
+            Prop("showTargets", "Show targets", PropertyKind.Boolean, Bool(true)),
+            Prop("showCriteria", "Show criteria", PropertyKind.Boolean, Bool(true)),
+            Prop("showNotes", "Show notes", PropertyKind.Boolean, Bool(true)),
+            Prop("showFormula", "Show formula", PropertyKind.Boolean, Bool(false)),
+            Prop("showWork", "Show work", PropertyKind.Boolean, Bool(false)),
+            Prop("showStepImages", "Show step images", PropertyKind.Boolean, Bool(false)),
+            Prop("skipNotPerformed", "Skip not performed", PropertyKind.Boolean, Bool(false)),
+        ]));
+
+        entries.Add(new BlockDescription("formula", "Formula", "sigma", BodyColumn,
+        [
+            Prop("testId", "Test", PropertyKind.TestId, null),
+            Prop("showWork", "Show work", PropertyKind.Boolean, Bool(false)),
+        ]));
+
+        entries.Add(new BlockDescription("chart", "Chart", "chart-line", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("")),
+            Prop("kind", "Kind", PropertyKind.Choice, Str("history"), choices: ["history", "passRate"]),
+            Prop("testId", "Test", PropertyKind.TestId, null),
+            Prop("sessions", "Sessions", PropertyKind.Integer, Int(10), min: 2, max: 30),
+            Prop("height", "Height", PropertyKind.Number, Num(160)),
+        ]));
+
+        entries.Add(new BlockDescription("keyImages", "Key Images", "images", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Images")),
+            Prop("perRow", "Per row", PropertyKind.Integer, Int(2), min: 1, max: 3),
+            Prop("showCaptions", "Show captions", PropertyKind.Boolean, Bool(true)),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("followUps", "Follow-Ups", "flag", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Follow-ups")),
+            Prop("filter", "Filter", PropertyKind.Choice, Str("open"), choices: ["open", "all"]),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("notes", "Notes", "sticky-note", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Notes")),
+            Prop("source", "Source", PropertyKind.Choice, Str("session"), choices: ["session", "suite"]),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("signature", "Signature", "pen-line", BodyColumn,
+        [
+            Prop("lines", "Lines", PropertyKind.TokenTextList,
+                Strings("Medical physicist[[: {session.physicist}]]", "Date")),
+            Prop("showSigned", "Show signed", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("spacer", "Spacer", "move-vertical", Everywhere,
+        [
+            Prop("height", "Height", PropertyKind.Number, Num(12)),
+        ]));
+
+        entries.Add(new BlockDescription("rule", "Rule", "minus", Everywhere,
+        [
+            Prop("thickness", "Thickness", PropertyKind.Number, Num(0.75)),
+            Prop("color", "Color", PropertyKind.Choice, Str("muted"), choices: ["muted", "accent"]),
+        ]));
+
+        entries.Add(new BlockDescription("pageBreak", "Page Break", "scissors", BlockPlacement.Body, []));
+    }
+}

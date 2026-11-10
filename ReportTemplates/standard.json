@@ -1,0 +1,9 @@
+{
+  "page": { "size": "Letter", "orientation": "portrait", "margins": 43.2, "font": "Lato", "baseSize": 9 },
+  "styles": { "accent": "#1F4E79", "tableStripe": true },
+  "header": [],
+  "body": [
+    { "type": "text", "id": "b1", "props": { "text": "Placeholder" }, "when": null, "tags": [], "children": null }
+  ],
+  "footer": []
+}

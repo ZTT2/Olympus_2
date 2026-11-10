@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 
@@ -194,7 +195,10 @@ public static class SuiteSeeder
             using var connection = Db.Open();
             CreateSuiteSchema(connection);
             if (AppSettings.Get(connection, AppSettings.SuiteSeedCompleted) is not null)
+            {
+                ReportTemplateManager.SeedStandard(connection);
                 return Finish(new SeedResult(SeedOutcome.AlreadySeeded));
+            }
 
             var plan = ImportPlan.Build();
             Dictionary<string, int> versionIds;
@@ -207,6 +211,7 @@ public static class SuiteSeeder
             foreach (var fallback in plan.Entries.Where(e => e.FallbackReason is not null))
                 LogService.Warn($"{fallback.File}: {fallback.FallbackReason}; the built-in protocol was imported instead");
             RunSelfCheck(plan, versionIds);
+            ReportTemplateManager.SeedStandard(connection);
             return Finish(new SeedResult(SeedOutcome.Seeded));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
@@ -252,6 +257,10 @@ public static class SuiteSeeder
         Db.Execute(connection, AppSettings.TableSql);
         SuiteManager.CreateTables(connection);
         ReleaseManager.CreateTables(connection);
+        ReportTemplateManager.CreateTables(connection);
+        foreach (var table in new[] { "ReleaseItems", "TestSessions" })
+            if (!Db.HasColumn(connection, table, "TemplateVersionID"))
+                Db.Execute(connection, $"ALTER TABLE {table} ADD COLUMN TemplateVersionID INTEGER");
         TestLibrary.CreateTable(connection);
         foreach (var (column, type) in new[]
                  {
