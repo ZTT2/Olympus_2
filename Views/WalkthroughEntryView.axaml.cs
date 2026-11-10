@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
@@ -10,5 +12,15 @@ public partial class WalkthroughEntryView : UserControl
     public WalkthroughEntryView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>Clicking a step image opens it full size in the document viewer.</summary>
+    private void OnStepImageTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Control { DataContext: WalkthroughStepDisplay step })
+        {
+            step.OpenImageCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 }
