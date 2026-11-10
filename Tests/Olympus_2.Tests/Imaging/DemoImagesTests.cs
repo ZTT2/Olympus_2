@@ -55,8 +55,6 @@ public class DemoImagesTests
 
     private static async Task AssertAddedWithBaselines(DemoDataResult result)
     {
-        using var db = TestDatabase.Create(includeSuites: true);
-        var result = AddDemo();
         Assert.True(result.ImageSeries > 0, result.Message);
         Assert.Equal(result.ImageSeries, SeriesCount());
         Assert.Contains("image series", result.Message);
@@ -99,9 +97,7 @@ public class DemoImagesTests
 
     private static async Task AssertAnonymised()
     {
-        using var db = TestDatabase.Create(includeSuites: true);
-        AddDemo();
-        var units = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+        var units =EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
         var checkedFiles = 0;
         foreach (var s in units.SelectMany(u => ImageSeriesManager.ForUnit(u.id!.Value)))
         {
@@ -124,9 +120,7 @@ public class DemoImagesTests
 
     private static void AssertRemoved(HashSet<string> tempBefore)
     {
-        using var db = TestDatabase.Create(includeSuites: true);
-        AddDemo();
-        var unitIds = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
+        var unitIds =EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix))
             .Select(u => u.id!.Value).ToList();
         Assert.Contains(unitIds, id => Directory.Exists(Path.Combine(GlobalConfig.assetPath_Images, id.ToString())));
 
@@ -145,7 +139,7 @@ public class DemoImagesTests
     // folder for the whole run, so the removal must follow the checks on the same database.
     public async Task Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var tempBefore = TempFolders();
         var result = AddDemo();
 

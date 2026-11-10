@@ -208,9 +208,9 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
     [Fact]
     public void Demo_remove_is_refused_while_a_demo_unit_has_a_test_signed_by_someone_else()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         AddSignedIn(db);
-        var demoUnits = EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
+        var demoUnits =EquipmentManager.GetUnits().Where(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)).ToList();
         var unsigned = demoUnits.SelectMany(u => TestManager.GetSessions(u.id!.Value))
             .Select(s => TestManager.GetSession(s.Id!.Value)!).First(s => s.IsComplete && !s.IsSigned);
         TestManager.Sign(unsigned.Id!.Value, "Other Physicist", "MS");

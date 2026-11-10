@@ -121,11 +121,16 @@ public class SuiteStorageTests
         GlobalConfig.currentUser = new User { Username = "root", AccessLevel = AccessLevels.Administrator };
         var releases = new ReleaseManager();
 
-        releases.SetPin(7, 1);
-        releases.SetPin(7, 2);
+        var first = releases.DefaultRelease()!;
+        var draft = releases.CreateDraftRelease("Second release", "notes", null);
+        releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, releases.GetItems(first.Id));
+        Assert.True(releases.PublishRelease(draft.Id).Published);
+
+        releases.SetPin(7, first.Id);
+        releases.SetPin(7, draft.Id);
 
         var pin = releases.GetPin(7)!;
-        Assert.Equal(2, pin.ReleaseId);
+        Assert.Equal(draft.Id, pin.ReleaseId);
         Assert.Equal("root", pin.PinnedBy);
         using var c = db.Open();
         Assert.Equal(1, Db.ScalarLong(c, "SELECT COUNT(*) FROM UserReleasePins WHERE UserID = 7"));
