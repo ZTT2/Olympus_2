@@ -101,6 +101,7 @@ public partial class TemplateListViewModel : VersionListViewModel
 {
     private readonly ReportTemplateManager _manager;
     private readonly ReleaseManager _releases;
+    private bool _reloading;
 
     /// <summary>Creates the list over a template manager (and a release manager, for the "used by N releases" count) and loads it.</summary>
     public TemplateListViewModel(ReportTemplateManager manager, ReleaseManager? releases = null)
@@ -172,22 +173,40 @@ public partial class TemplateListViewModel : VersionListViewModel
     {
         var keepTemplate = SelectedTemplate?.Id;
         var keepVersion = SelectedVersion?.Version.Id;
-        Templates.Clear();
-        foreach (var t in _manager.GetTemplates()) Templates.Add(t);
-        SelectedTemplate = Templates.FirstOrDefault(t => t.Id == keepTemplate) ?? Templates.FirstOrDefault();
-        LoadVersions();
-        SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
+        var keepCompare = CompareWith?.Version.Id;
+        // The lists are emptied and refilled, and the list controls report the transient selections back. Nothing may react to those:
+        // the page would close and reopen the open draft's designer (losing its Undo history). One change notice goes out at the end,
+        // and only when the selected version really is another one.
+        _reloading = true;
+        try
+        {
+            Templates.Clear();
+            foreach (var t in _manager.GetTemplates()) Templates.Add(t);
+            SelectedTemplate = Templates.FirstOrDefault(t => t.Id == keepTemplate) ?? Templates.FirstOrDefault();
+            LoadVersions();
+            SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
+            CompareWith = keepCompare is { } id ? Versions.FirstOrDefault(v => v.Version.Id == id) : null;
+        }
+        finally
+        {
+            _reloading = false;
+        }
+        if (SelectedVersion?.Version.Id != keepVersion) OnPropertyChanged(nameof(SelectedVersion));
     }
 
     partial void OnSelectedTemplateChanged(ReportTemplate? value)
     {
+        if (_reloading) return;
         LoadVersions();
         SelectedVersion = Versions.FirstOrDefault();
         CompareWith = null;
     }
 
     /// <summary>Tells the view that <see cref="SelectedVersion"/> changed.</summary>
-    protected override void OnSelectedRowReplaced(IVersionRow? value) => OnPropertyChanged(nameof(SelectedVersion));
+    protected override void OnSelectedRowReplaced(IVersionRow? value)
+    {
+        if (!_reloading) OnPropertyChanged(nameof(SelectedVersion));
+    }
 
     /// <summary>Tells the view that <see cref="CompareWith"/> changed.</summary>
     protected override void OnCompareWithRowReplaced(IVersionRow? value) => OnPropertyChanged(nameof(CompareWith));
@@ -280,10 +299,12 @@ public partial class TemplateListViewModel : VersionListViewModel
     {
         var a = (TemplateVersionRow)older;
         var b = (TemplateVersionRow)newer;
-        return new TemplateDiffViewModel(a.Label, LayoutOf(a.Version), b.Label, LayoutOf(b.Version));
+        return new TemplateDiffViewModel(a.Label, LayoutOf(a), b.Label, LayoutOf(b));
     }
 
-    private static ReportLayout LayoutOf(ReportTemplateVersion version) => LayoutJson.Read(version.Layout).Layout ?? new ReportLayout();
+    /// <summary>The layout of a version; refuses (the message shows in <see cref="VersionListViewModel.Message"/>) when it cannot be read, so a diff never reads as "everything removed".</summary>
+    private static ReportLayout LayoutOf(TemplateVersionRow row) =>
+        LayoutJson.Read(row.Version.Layout).Layout ?? throw new InvalidOperationException($"The layout of {row.Label} could not be read.");
 
     /// <summary>New: creates a template from <see cref="NewName"/> and <see cref="NewScope"/> and selects it.</summary>
     [RelayCommand]

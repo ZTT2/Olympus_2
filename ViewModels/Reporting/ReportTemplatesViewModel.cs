@@ -251,6 +251,8 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
             List.Message = $"Published as version {dialog.PublishedVersionNumber}.";
             CloseDesigner();
             List.Reload();
+            // The reload keeps the selected version, so it does not report a change: open the published version's designer here.
+            LoadDesigner();
         }
         Dialog.CreateDialog(dialog)
             .Dismissible()

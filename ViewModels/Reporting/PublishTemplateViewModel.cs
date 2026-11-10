@@ -135,6 +135,11 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
         {
             ErrorMessage = ex.Message;
         }
+        catch (System.Data.Common.DbException ex)
+        {
+            LogService.Error("A template version could not be published", ex);
+            ErrorMessage = UserMessages.For(ex, "The template version could not be published.");
+        }
     }
 
     /// <summary>Cancel before publishing, or Close after it: closes the dialog; after a publish it closes with success so the page reloads.</summary>

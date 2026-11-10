@@ -293,6 +293,50 @@ public sealed class TemplateDraftTests : IDisposable
         Assert.Null(vm.Diff);
     }
 
+    [Fact]
+    public void Compare_refuses_a_version_whose_layout_cannot_be_read_and_opens_no_diff()
+    {
+        var (template, firstId) = NewPublished("Unreadable compare", "Hello");
+        var second = _manager.CreateDraft(template.Id, firstId);
+        Assert.True(_manager.Publish(second.Id, "Next").Published);
+        using (var c = _db.Open())
+            Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id", ("$l", "{ not json"), ("$id", second.Id));
+        var vm = NewList();
+        vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
+        vm.CompareWith = vm.Versions.Single(v => v.VersionId == firstId);
+        vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == second.Id);
+
+        vm.CompareCommand.Execute(null);
+
+        Assert.Null(vm.Diff);
+        Assert.False(vm.HasDiff);
+        Assert.Equal("The layout of Version 2 could not be read.", vm.Message);
+    }
+
+    [Fact]
+    public void Reload_keeps_the_selection_and_tells_the_page_only_when_the_selected_version_changed()
+    {
+        var (template, firstId) = NewPublished("Reloaded", "Hello");
+        var draft = _manager.CreateDraft(template.Id, firstId);
+        var vm = NewList();
+        vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
+        vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == draft.Id);
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        vm.Reload();
+
+        Assert.Equal(template.Id, vm.SelectedTemplate!.Id);
+        Assert.Equal(draft.Id, vm.SelectedVersion!.VersionId);
+        Assert.DoesNotContain(nameof(TemplateListViewModel.SelectedVersion), raised);
+
+        // The selected draft is gone: the selection moves and the page is told once.
+        _manager.DeleteDraft(draft.Id);
+        vm.Reload();
+        Assert.Equal(firstId, vm.SelectedVersion!.VersionId);
+        Assert.Single(raised, nameof(TemplateListViewModel.SelectedVersion));
+    }
+
     // ------------------------------------------------------------------ the draft
 
     [Fact]
@@ -546,6 +590,22 @@ public sealed class TemplateDraftTests : IDisposable
         Assert.Equal("Published To publish as version 1.", vm.ResultMessage);
         Assert.False(vm.CanPublish);
         Assert.Equal(template.Id, published.TemplateId);
+    }
+
+    [Fact]
+    public void A_database_failure_while_publishing_is_shown_in_the_dialog()
+    {
+        var (_, draft) = NewDraft("Database failure");
+        var vm = NewPublishDialog(draft.Id, _manager);
+        vm.ChangeNote = "A note";
+        using (var c = _db.Open())
+            Db.Execute(c, "CREATE TRIGGER FailPublish BEFORE UPDATE ON ReportTemplateVersions BEGIN SELECT RAISE(ABORT, 'disk failure'); END;");
+
+        vm.PublishCommand.Execute(null);
+
+        Assert.Equal("The template version could not be published.", vm.ErrorMessage);
+        Assert.False(vm.HasPublished);
+        Assert.Equal(SuiteStates.Draft, _manager.GetVersion(draft.Id)!.State);
     }
 
     [Fact]

@@ -202,6 +202,25 @@ public sealed class ReportDesignerTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Reloading_the_list_keeps_the_open_designer_and_its_Undo_history()
+    {
+        var (template, draft) = NewDraft("Reload keeps");
+        var page = OpenPage("Reload keeps");
+        Show(page);
+        var designer = page.Designer!;
+        Assert.True(designer.Draft.Apply(TextEdit(designer.Draft.Layout, "Changed")));
+        Assert.True(designer.Draft.CanUndo);
+
+        page.List.Reload();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Same(designer, page.Designer);
+        Assert.True(page.Designer!.Draft.CanUndo);
+        Assert.Equal(draft.Id, page.List.SelectedVersion!.VersionId);
+        Assert.Equal(template.Id, page.List.SelectedTemplate!.Id);
+    }
+
+    [AvaloniaFact]
     public void A_published_version_opens_read_only_with_no_editable_designer()
     {
         var (template, draft) = NewDraft("Frozen");
