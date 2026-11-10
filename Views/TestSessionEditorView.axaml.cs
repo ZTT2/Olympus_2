@@ -13,6 +13,7 @@ namespace Olympus_2.Views;
 public partial class TestSessionEditorView : UserControl
 {
     private TestSessionEditorViewModel? _viewModel;
+    private Window? _window;
 
     public TestSessionEditorView()
     {
@@ -33,10 +34,28 @@ public partial class TestSessionEditorView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this) as Window;
+        if (_window is not null) _window.Closing += OnWindowClosing;
         Dispatcher.UIThread.Post(() =>
         {
             if (_viewModel is { CanEdit: true } vm && vm.FirstEmptyReading() is { } first) Focus(first);
         }, DispatcherPriority.Background);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_window is not null) _window.Closing -= OnWindowClosing;
+        _window = null;
+    }
+
+    /// <summary>The window's close button asks about unsaved changes as Close does, and the window closes once they are dealt with.</summary>
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown) return;
+        if (_viewModel is not { HasUnsavedChanges: true } vm || _window is not { } window) return;
+        e.Cancel = true;
+        vm.RequestClose(window.Close);
     }
 
     /// <summary>
