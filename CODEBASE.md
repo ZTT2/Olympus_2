@@ -40,7 +40,7 @@ Read this and §14 first; open other sections only for the area a change touches
 | Config & reference data | `Data/GlobalConfig.cs`, `Data/Modalities.cs`, `Models/ReferenceData.cs`, `Models/ReferenceDataManager.cs` | — | `ReferenceDataEditorViewModels.cs`, `ResourceViewModels.cs` | `Services/` | §4, §7 |
 | Accounts & access | `Models/User.cs`, `UserManager.cs`, `UserAuthentication.cs`, `PasswordHasher.cs`, `ClientAccess.cs` (`EnsureCanEdit()`) | — | `LoginViewModel.cs`, `AdminViewModel*.cs`, `AdminRows.cs` | `ViewModels/`, `Integration/` | §5, §12.4 |
 | Sites & units | `Models/EquipmentManager.cs` | — | `EquipmentManagerViewModel*.cs`, `SiteEditorViewModel.cs` | `ViewModels/` | §6, §11.3 |
-| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Testing/Formulas/`, `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `UnitReportsViewModel.cs`, `UnitDesignsViewModel.cs`, `UnitImagesViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
+| Testing (protocols, sessions, reports) | `TestProtocols/*.json`, `Models/Testing/` (`TestProtocol`, `TestEvaluator`, `TestSession`, `TestManager`, `TestSchedule`, `TestInstrument`, `TestIssues`, `TestProtocolService`), `Models/Testing/Suites/Formulas/`, `Models/Audit/AuditTrail.cs` | `TestReportService.cs`, `DoseReportService.cs`, `ExportService.cs` | `UnitTestingViewModel.cs`, `UnitReportsViewModel.cs`, `UnitDesignsViewModel.cs`, `UnitImagesViewModel.cs`, `FollowUpViewModels.cs`, `ClientReportViewer*` | `Calculation/`, `Services/`, `ViewModels/` | §8, §12.2–12.3 |
 | Daily/weekly QC, dosimetry | `Models/Qc/QualityControl.cs`, `Models/Dosimetry/` | — | `QcCheckEditor*`, `DosimetryViewModels.cs` | `Calculation/` | §8.14–8.15 |
 | Shielding & floorplan | `Models/Floorplan.cs`, `FloorplanItems.cs`, `Models/Shielding/` (verifications), `Data/Ncrp*.cs`, `RadionuclideTable.cs` | `ShieldingConstants.cs`, `CtShieldingCalculator.cs`, `NmShieldingCalculator.cs`, `ShieldingVerificationCalculator.cs`, `ShieldingVerificationSections.cs`, `SurveyPlanner.cs`, `VerificationPhotoStore.cs` | `ShieldingViewModel.cs`, `ShieldingDesignEditorViewModel*.cs` (six files), `ShieldingMethodInputsViewModel.cs`, `DrawingImportViewModel.cs`, `ShieldingVerificationEditorViewModel*.cs` (five files), `ShieldingVerificationRows.cs`, `ShieldingVerificationSections.cs`; `Controls/FloorplanCanvas*.cs`, `FloorplanRenderer.cs`, `FloorplanPalette.cs`, `FloorplanMarkers.cs` | `Floorplan/`, `Calculation/` | §9 |
 | DICOM viewer | `Models/Imaging/` | `Services/Dicom/`, `Services/Imaging/`, `ImageService.cs` | `DicomViewerViewModel*.cs`; `Controls/DicomImageCanvas*.cs` | `Imaging/` | §8.17 |
@@ -712,25 +712,29 @@ test series, artifact record).
 | Asset backup | `AssetBackupService` (Admin › Backups › Asset backup, `AdminViewModel.AssetBackup.cs`): see `architecture.md` §6.6 and D30. |
 | Demonstration series | `DemoDataService.AddImages`: per test session of DEMO-CT-401/402/904 "ACR – Adult abdomen" (8 slices) and "Daily water" (4), first year the baseline, 401's latest +6 HU; DEMO-MR-501 "ACR – T1"/"ACR – T2"; a ring-artifact record on 402. Written to `%TEMP%/Olympus/DemoImages`, saved through `SeriesSaver`, removed with the units. |
 
-### 8.18 Formula language (`Models/Testing/Formulas/`, `Controls/MathBlock.cs`, `Controls/FormulaEditor.cs`)
+### 8.18 Formula engine (`Models/Testing/Suites/Formulas/`, `Controls/MathBlock.cs`, `Controls/MathRenderer.cs`, `Controls/FormulaEditor.cs`)
 
-A Typst-subset formula language for test definitions, with `{path}` references to inputs, earlier tests, unit fields and constants. Pipeline: `FormulaLexer` → `FormulaParser` → AST (`FormulaNode`) → `FormulaEvaluator` / `FormulaValidator` / `FormulaTypesetter` (→ `MathLayout` nodes → `MathBlock` / `MathRenderer`). Problems are values, never exceptions (`FormulaError`, `FormulaResult.Problem`). Positions are 0-based offsets into the normalized source, with a length. `Models/Testing/Formulas/` is pure: no Avalonia, SQLite or `GlobalConfig`. `TestEvaluator` is unchanged until S2. User guide: `docs/formula-language.md`; decision D46 in `architecture.md`.
+The one formula engine (architecture.md D55; design in `docs/specs/test-suites-stage-b.md` §2). A Typst-subset formula language for suite tests, with `{path}` references to inputs, earlier tests, unit attributes and constants. Pipeline: `FormulaLexer` → `FormulaParser` → `Expr` tree (`FormulaAst.cs`) → `FormulaValidator` (against a `ValidationContext`) → `FormulaEvaluator` (with `FormulaMath` and `FormulaFunctions`), driven per test by `SuiteTestEvaluator`. Typesetting: `FormulaTypesetter` turns the same `Expr` tree into `MathNode` records (`MathLayout.cs`), drawn by `Controls/MathBlock` and `Controls/MathRenderer` (`RenderPng` for QuestPDF). Problems are values, never exceptions: `FormulaError` (`Code`, `Message`, `Start`, `Length`). Codes are F1xx parse, F2xx validate and E3xx evaluate (spec §2.3 and §4.5); E300 means the formula was not validated. E308–E310, E312 and E313 make a test Incomplete; E311 makes it Not performed. Values are numbers, booleans, lists of numbers and text (`FormulaValue.cs`); a formula's result must be a number or a boolean. Positions are 0-based offsets into the normalized source. The folder is pure: no Avalonia, SQLite or `GlobalConfig`.
+
+The editor: `FormulaEditorModel` (pure) gives highlight runs and completions for a `ValidationContext`. `Controls/FormulaEditor` (`.axaml`) hosts it with a `Context` property and shows highlighting, error tooltips, completion and a live `MathBlock` preview. The guide: `FormulaGuide` loads `docs/formula-language.md`, so `FormulaGuideTests` keep the guide and `FormulaFunctions` in step in both directions.
 
 | Type | File | Role |
 |---|---|---|
-| `FormulaLexer`, `FormulaToken` | `FormulaLexer.cs`, `FormulaToken.cs` | Normalizes pasted Unicode and tokenizes; `TokenKind`, `ReferenceKind`. |
-| `FormulaParser`, `ParseResult` | `FormulaParser.cs`, `FormulaNode.cs` | Recursive descent to an AST (depth capped at 64); returns errors as values. |
-| `FormulaNode` and its records | `FormulaNode.cs` | AST: number, string, reference, symbol, unary, binary, call, script, big operator, cases. |
-| `ReferencePath` | `ReferencePath.cs` | A parsed `{path}`: kind, id, optional property. |
-| `FormulaEvaluator`, `IFormulaScope` | `FormulaEvaluator.cs`, `IFormulaScope.cs` | Evaluates an AST against a scope; returns a `FormulaResult`. |
-| `FormulaValue` (`NumberValue`, `BoolValue`, `ListValue`, `TextValue`), `InputValues`, `FormulaResult` | `FormulaValue.cs` | Values and results; `Problem` carries Incomplete messages. |
-| `FormulaValidator`, `FormulaSchema`, `InputSchema`, `FormulaKind` | `FormulaValidator.cs`, `FormulaSchema.cs` | Checks a formula against the test's inputs and earlier tests; result kind Number or Condition. |
-| `FormulaFunctions`, `FunctionInfo` | `FormulaFunctions.cs` | The function table (names, signatures, arity). |
-| `FormulaTypesetter`, `IFormulaSymbols`, `MathNode` records | `FormulaTypesetter.cs`, `MathLayout.cs` | AST to math layout (row, fraction, scripts, radical, bracket, overline, big operator, cases). |
+| `FormulaLexer`, `Token`, `TokenKind`, `LexResult` | `FormulaLexer.cs` | Normalizes pasted Unicode and tokenizes. |
+| `FormulaParser`, `ParseResult` | `FormulaParser.cs` | Recursive descent to an `Expr` tree; returns errors as values. |
+| `Expr` and its subclasses (`NumberExpr`, `StringExpr`, `VariableExpr`, `UnaryExpr`, `BinaryExpr`, `CallExpr`, `GroupExpr`, `BigOperatorExpr`, `BoundIndexExpr`, `ReadingCountExpr`, `CasesExpr`, `SubscriptExpr`, `SymbolExpr`) | `FormulaAst.cs` | The AST: numbers, text, variables, operators, calls, big operators (`sum`, `product`), cases, scripts. |
+| `FormulaValidator`, `ValidationContext`, `FormulaProblem` | `FormulaValidator.cs` | Checks a formula against the suite's inputs, earlier tests, unit attributes and constants (F2xx). |
+| `FormulaEvaluator`, `EvalResult`, `FormulaMath` | `FormulaEvaluator.cs`, `FormulaMath.cs` | Evaluates an `Expr` tree against a `FormulaScope` (E3xx). |
+| `FormulaFunctions` | `FormulaFunctions.cs` | The function table (names, signatures, arity). |
+| `FormulaValue` | `FormulaValue.cs` | Values: numbers, booleans, lists of numbers, text. |
+| `FormulaScope` | `FormulaScope.cs` | What a formula reads: inputs, earlier test results, unit attributes, constants. |
+| `SuiteTestEvaluator`, `SuiteDependencyGraph` | `SuiteTestEvaluator.cs`, `SuiteDependencyGraph.cs` | Evaluates a suite test's result and limits; orders tests that use other tests' results. |
+| `FormulaError` | `FormulaError.cs` | Code, message, position and length of a problem; `NotPerformedSource` for E307. |
+| `FormulaTypesetter`, `IFormulaSymbols`, `MathNode` records | `FormulaTypesetter.cs`, `MathLayout.cs` | `Expr` to math layout (row, fraction, scripts, radical, bracket, overline, big operator, cases). |
 | `FormulaEditorModel`, `HighlightRun`, `Completion` | `FormulaEditorModel.cs` | Pure highlighting and completion logic for the editor. |
 | `FormulaGuide` | `FormulaGuide.cs` | Loads the guide so tests keep it in step with the functions. |
-| `MathBlock`, `MathRenderer`, `MathPalette` | `Controls/MathBlock.cs`, `Controls/MathRenderer.cs` | Draws a layout with `DrawingContext` using theme colours; `RenderPng` for QuestPDF; shows raw text in the error colour for an invalid formula. |
-| `FormulaEditor` | `Controls/FormulaEditor.cs`, `.axaml` | Editor control: highlighting, error tooltips, completion, live `MathBlock` preview. |
+| `MathBlock`, `MathRenderer` | `Controls/MathBlock.cs`, `Controls/MathRenderer.cs` | Draws a layout with `DrawingContext` using theme colours; `RenderPng` for QuestPDF; shows raw text in the error colour for an invalid formula. |
+| `FormulaEditor` | `Controls/FormulaEditor.cs`, `.axaml` | Editor control with a `Context` property: highlighting, error tooltips, completion, live `MathBlock` preview. |
 
 ### 8.19 Suite lifecycle, resolution and validation (`Models/Testing/Suites/`, `Data/VersionedStore.cs`)
 
