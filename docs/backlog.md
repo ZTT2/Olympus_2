@@ -242,7 +242,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### LAY-002 · Test Suites page: the formula editor is too small
 - Kind: LAY
-- Status: open
+- Status: fixed (f2ba8f4)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page › suite editor › test editor (the formula editor boxes: Condition, Formula, limits)
