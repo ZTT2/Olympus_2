@@ -37,7 +37,26 @@ public static class DicomPixelLoader
         return single;
     }
 
+    /// <summary>
+    /// One frame in modality units. Uncompressed greyscale files are read straight from the file
+    /// (<see cref="NativePixelReader"/>); everything else goes through fo-dicom (<see cref="LoadWithFoDicom"/>).
+    /// </summary>
     public static ImageFrame Load(DicomHeader header, int frameIndex)
+    {
+        var info = header.Image ?? throw new DicomPixelException("The file has no image.");
+        return NativePixelReader.TryRead(header, info, frameIndex) is { } values
+            ? Frame(header, info, info.Columns, info.Rows, values, null)
+            : LoadWithFoDicom(header, frameIndex);
+    }
+
+    /// <summary>The frame when the fast reader can decode it, else null (nothing is thrown).</summary>
+    internal static ImageFrame? TryLoadFast(DicomHeader header, int frameIndex) =>
+        header.Image is { } info && NativePixelReader.TryRead(header, info, frameIndex) is { } values
+            ? Frame(header, info, info.Columns, info.Rows, values, null)
+            : null;
+
+    /// <summary>The fo-dicom decoder: every transfer syntax and pixel format, and the reference for the fast path.</summary>
+    internal static ImageFrame LoadWithFoDicom(DicomHeader header, int frameIndex)
     {
         DicomSetup.EnsureInitialised();
         var info = header.Image ?? throw new DicomPixelException("The file has no image.");
@@ -116,6 +135,11 @@ public static class DicomPixelLoader
                 values[i] = (float)(pixels.GetPixel(i % w, i / w) * slope + intercept);
         }
 
+        return Frame(header, info, w, h, values, rgb);
+    }
+
+    private static ImageFrame Frame(DicomHeader header, DicomImageInfo info, int w, int h, float[] values, uint[]? rgb)
+    {
         var isCt = string.Equals(header.Modality, "CT", StringComparison.OrdinalIgnoreCase)
                    || string.Equals(info.RescaleType, "HU", StringComparison.OrdinalIgnoreCase);
         return new ImageFrame(w, h, values)

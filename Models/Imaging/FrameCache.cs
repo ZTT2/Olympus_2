@@ -28,12 +28,18 @@ public sealed class FrameCache : IDisposable
     private int _current;
     private bool _disposed;
 
-    public FrameCache(int count, Func<int, CancellationToken, ImageFrame> load, long budgetBytes = DefaultBudgetBytes, int prefetch = 3)
+    private readonly Func<int, ImageFrame?>? _ready;
+
+    /// <param name="ready">Frames decoded ahead of viewing by someone else (the preload after an import): asked
+    /// first, answered at once, and never counted against this cache's budget.</param>
+    public FrameCache(int count, Func<int, CancellationToken, ImageFrame> load, long budgetBytes = DefaultBudgetBytes, int prefetch = 3,
+        Func<int, ImageFrame?>? ready = null)
     {
         Count = count;
         _load = load;
         _budget = budgetBytes;
         _prefetch = prefetch;
+        _ready = ready;
     }
 
     public int Count { get; }
@@ -54,6 +60,7 @@ public sealed class FrameCache : IDisposable
             _current = index;
             if (_frames.TryGetValue(index, out var cached)) return Task.FromResult<ImageFrame?>(cached);
         }
+        if (_ready?.Invoke(index) is { } ready) return Task.FromResult<ImageFrame?>(ready);
         return Start(index).WaitAsync(ct);
     }
 
@@ -65,6 +72,7 @@ public sealed class FrameCache : IDisposable
             _current = index;
             if (_frames.TryGetValue(index, out var f)) { frame = f; return true; }
         }
+        if (_ready?.Invoke(index) is { } ready) { frame = ready; return true; }
         frame = null!;
         return false;
     }
@@ -76,7 +84,7 @@ public sealed class FrameCache : IDisposable
         {
             foreach (var i in new[] { around + d, around - d })
             {
-                if (i < 0 || i >= Count || _failures.ContainsKey(i)) continue;
+                if (i < 0 || i >= Count || _failures.ContainsKey(i) || _ready?.Invoke(i) is not null) continue;
                 lock (_gate)
                     if (_frames.ContainsKey(i)) continue;
                 _ = Start(i);

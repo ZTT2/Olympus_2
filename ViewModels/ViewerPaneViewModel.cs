@@ -186,12 +186,19 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         StopCine();
         CancelPendingShape();
         _cache?.Dispose();
-        loader ??= (i, _) =>
+        // Frames preloaded after the import are shown at once; the rest are decoded as the user gets to them.
+        Func<int, ImageFrame?>? ready = null;
+        if (loader is null)
         {
-            var (header, frame) = series.FrameAt(i);
-            return DicomPixelLoader.Load(header, frame);
-        };
-        _cache = new FrameCache(series.FrameCount, loader);
+            var preloaded = SeriesPreloader.FramesOf(series);
+            ready = preloaded.Get;
+            loader = (i, _) =>
+            {
+                var (header, frame) = series.FrameAt(i);
+                return DicomPixelLoader.Load(header, frame);
+            };
+        }
+        _cache = new FrameCache(series.FrameCount, loader, ready: ready);
         _windowChosen = false;
         SliceCount = series.FrameCount;
         _slicePositions = Enumerable.Range(0, series.FrameCount).Select(i =>

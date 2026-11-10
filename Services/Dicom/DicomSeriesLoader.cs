@@ -52,16 +52,19 @@ public static class DicomSeriesLoader
 {
     public const string SortedByInstance = "Slices sorted by instance number (positions missing or inconsistent)";
 
-    public static Task<SeriesScanResult> ScanAsync(IReadOnlyList<string> paths, IProgress<int>? filesRead, CancellationToken ct) =>
-        Task.Run(() => Scan(paths, filesRead, ct), ct);
+    /// <param name="preloadBudgetBytes">Above zero, uncompressed single-frame images are also decoded during the scan,
+    /// up to this many bytes of decoded frames, and left in <see cref="SeriesPreloader.FramesOf"/> for the panes.</param>
+    public static Task<SeriesScanResult> ScanAsync(IReadOnlyList<string> paths, IProgress<int>? filesRead, CancellationToken ct,
+        long preloadBudgetBytes = 0) =>
+        Task.Run(() => Scan(paths, filesRead, ct, preloadBudgetBytes), ct);
 
-    private static SeriesScanResult Scan(IReadOnlyList<string> paths, IProgress<int>? filesRead, CancellationToken ct)
+    private static SeriesScanResult Scan(IReadOnlyList<string> paths, IProgress<int>? filesRead, CancellationToken ct, long preloadBudgetBytes)
     {
         ct.ThrowIfCancellationRequested();
         var temps = new List<string>();
         try
         {
-            return ScanInto(paths, filesRead, temps, ct);
+            return ScanInto(paths, filesRead, temps, ct, preloadBudgetBytes);
         }
         catch
         {
@@ -77,7 +80,8 @@ public static class DicomSeriesLoader
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + folder, e); }
     }
 
-    private static SeriesScanResult ScanInto(IReadOnlyList<string> paths, IProgress<int>? filesRead, List<string> temps, CancellationToken ct)
+    private static SeriesScanResult ScanInto(IReadOnlyList<string> paths, IProgress<int>? filesRead, List<string> temps, CancellationToken ct,
+        long preloadBudgetBytes)
     {
         var skipped = new List<SkippedFile>();
         var files = new List<string>();
@@ -109,16 +113,38 @@ public static class DicomSeriesLoader
             else skipped.Add(new SkippedFile(path, "File not found"));
         }
 
-        var headers = new List<DicomHeader>();
+        // Headers are read on every core; the results keep the order of the files, so the outcome does not
+        // depend on which core finished first. With a preload budget, each uncompressed single-frame image is
+        // decoded in the same pass, while its file is fresh in the cache and other cores wait for the disk.
+        var unique = files.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var results = new DicomReadResult[unique.Length];
+        var decoded = preloadBudgetBytes > 0 ? new ImageFrame?[unique.Length] : null;
+        long planned = 0;
         var count = 0;
-        foreach (var file in files.Distinct(StringComparer.OrdinalIgnoreCase))
+        DicomSetup.EnsureInitialised();
+        Parallel.For(0, unique.Length, new ParallelOptions { CancellationToken = ct }, i =>
         {
-            ct.ThrowIfCancellationRequested();
-            var r = DicomFileReader.Read(file);
-            if (r.Header is { Kind: "Image" } h) headers.Add(h);
+            var r = results[i] = DicomFileReader.Read(unique[i]);
+            if (decoded is not null && r.Header is { Kind: "Image", FrameCount: 1, NativePixels: not null, Image: { } image } h)
+            {
+                var bytes = (long)image.Rows * image.Columns * sizeof(float);
+                if (Interlocked.Add(ref planned, bytes) <= preloadBudgetBytes) decoded[i] = DicomPixelLoader.TryLoadFast(h, 0);
+            }
+            filesRead?.Report(Interlocked.Increment(ref count));
+        });
+
+        var headers = new List<DicomHeader>();
+        var frames = new Dictionary<DicomHeader, ImageFrame>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < unique.Length; i++)
+        {
+            var (file, r) = (unique[i], results[i]);
+            if (r.Header is { Kind: "Image" } h)
+            {
+                headers.Add(h);
+                if (decoded?[i] is { } frame) frames[h] = frame;
+            }
             else if (r.Header is { } other) skipped.Add(new SkippedFile(file, $"Not an image ({other.Kind})"));
             else skipped.Add(new SkippedFile(file, r.SkipReason ?? DicomFileReader.Truncated));
-            filesRead?.Report(++count);
         }
 
         var series = headers
@@ -127,6 +153,14 @@ public static class DicomSeriesLoader
             .OrderBy(s => s.StudyDate ?? DateTime.MaxValue)
             .ThenBy(s => s.Description, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+
+        if (frames.Count > 0)
+            foreach (var s in series)
+            {
+                var store = SeriesPreloader.FramesOf(s);
+                for (var i = 0; i < s.FrameCount; i++)
+                    if (frames.TryGetValue(s.FrameAt(i).Header, out var frame)) store.Set(i, frame);
+            }
         return new SeriesScanResult(series, skipped, temps);
     }
 

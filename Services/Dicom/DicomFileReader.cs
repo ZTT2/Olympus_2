@@ -54,7 +54,8 @@ public static class DicomFileReader
         DicomFile file;
         try
         {
-            file = DicomFile.Open(path, FileReadOption.SkipLargeTags);
+            // Large values stay in the file (read when asked for), which also tells us where the pixel data is.
+            file = DicomFile.Open(path, FileReadOption.ReadLargeOnDemand, LargeValueBytes);
         }
         catch (DicomFileException e) when (IsNotDicom(e))
         {
@@ -145,6 +146,7 @@ public static class DicomFileReader
             Radionuclide = Radionuclide(ds),
             AdministeredActivity = DicomTagMap.Read(ds, "Administered activity"),
             Image = hasImage ? ImageInfo(ds) : null,
+            NativePixels = hasImage ? NativePixelsOf(ds, syntax) : null,
         };
     }
 
@@ -154,6 +156,24 @@ public static class DicomFileReader
         if (!GeneralSrSopClasses.Contains(sop)) return false;
         return ds.TryGetSequence(DicomTag.ConceptNameCodeSequence, out var seq) && seq.Items.Count > 0
                && Text(seq.Items[0], DicomTag.CodeValue) == "113701";
+    }
+
+    /// <summary>Values this long or longer are left in the file while a header is read (pixel data, mostly).</summary>
+    private const int LargeValueBytes = 1024;
+
+    /// <summary>
+    /// Where the pixel data is, for files whose pixels can be read without a codec: little-endian, not
+    /// encapsulated and left in the file by the read above. Null otherwise (the fo-dicom decoder is used).
+    /// </summary>
+    private static NativePixels? NativePixelsOf(DicomDataset ds, DicomTransferSyntax syntax)
+    {
+        if (syntax.IsEncapsulated || syntax.IsDeflate || syntax.Endian != FellowOakDicom.IO.Endian.Little) return null;
+        if (ds.GetDicomItem<DicomElement>(DicomTag.PixelData)?.Buffer is not FellowOakDicom.IO.Buffer.FileByteBuffer buffer) return null;
+        var bitsStored = Int(ds, DicomTag.BitsStored) ?? 16;
+        return new NativePixels(buffer.Position, buffer.Size,
+            BitsAllocated: Int(ds, DicomTag.BitsAllocated) ?? 0,
+            HighBit: Int(ds, DicomTag.HighBit) ?? bitsStored - 1,
+            SamplesPerPixel: Int(ds, DicomTag.SamplesPerPixel) ?? 1);
     }
 
     private static DicomImageInfo ImageInfo(DicomDataset ds)
