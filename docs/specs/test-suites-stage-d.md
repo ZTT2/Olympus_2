@@ -100,7 +100,7 @@ validator, the palette, the properties pane and the defaults all read it.
 
 | Type | Properties (default) | Notes |
 |---|---|---|
-| `text` | `text` (token text, §3.2), `style` (`body` \| `title` \| `subtitle` \| `caption` \| `small`), `align` (`left`) | |
+| `text` | `text` (token text, §3.2), `style` (`body` \| `title` \| `subtitle` \| `caption` \| `small`), `align` (`left`), `size` (null = the style's), `semibold` (false), `letterSpacing` (null) | the last three refine a style; the Standard template's header needs them |
 | `heading` | `text`, `level` 1–3 (2) | section heading with the accent rule |
 | `image` | `image` (stored path), `width` pt (null = fit), `align`, `caption` | template image, §3.4 |
 | `columns` | `widths` (relative numbers, 2 or 3) | holds `children`; may sit inside one other `columns` at most |

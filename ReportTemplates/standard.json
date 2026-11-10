@@ -7,11 +7,11 @@
       "type": "columns", "id": "b2", "props": { "widths": [1, 1] }, "when": null, "tags": [],
       "children": [
         [
-          { "type": "text", "id": "b3", "props": { "text": "MEDICAL PHYSICS TEST REPORT", "style": "small" }, "when": null, "tags": [], "children": null },
+          { "type": "text", "id": "b3", "props": { "text": "MEDICAL PHYSICS TEST REPORT", "style": "small", "semibold": true, "letterSpacing": 0.08 }, "when": null, "tags": [], "children": null },
           { "type": "heading", "id": "b4", "props": { "text": "{session.testType}", "level": 3 }, "when": null, "tags": [], "children": null }
         ],
         [
-          { "type": "text", "id": "b5", "props": { "text": "{site.name} · {unit.label}", "style": "body", "align": "right" }, "when": null, "tags": [], "children": null },
+          { "type": "text", "id": "b5", "props": { "text": "{site.name} · {unit.label}", "style": "body", "size": 8.5, "align": "right" }, "when": null, "tags": [], "children": null },
           { "type": "text", "id": "b6", "props": { "text": "{session.testDate} · {session.status}", "style": "caption", "align": "right" }, "when": null, "tags": [], "children": null }
         ]
       ]
