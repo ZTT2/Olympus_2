@@ -89,7 +89,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         MoveTestDownCommand.NotifyCanExecuteChanged();
     }
 
-    private void MarkChanged()
+    public void MarkChanged()
     {
         IsDirty = true;
         SaveError = string.Empty;

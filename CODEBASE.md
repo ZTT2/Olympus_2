@@ -243,6 +243,8 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 | `SiteContacts` | `SiteContacts` | ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary | Points of contact; at most one primary per site. |
 | `QcChecks`, `QcRecords` | `QualityControl` | checks: UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active · records: CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes | Daily and weekly QC. |
 | `DoseReports`, `DoseReportUnits` | `DoseReports` | SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes · (ReportID, UnitID) | Patient dosimetry, filed by site. |
+| `TestSuites`, `TestSuiteVersions` | `SuiteManager` (`Models/Testing/Suites/`) | suites: ID, Modality (unique), Name, Description, CreatedDate/By; versions: suite, number, state (draft/published/retired), definition JSON, hash, change note, publish and retire stamps | One suite per modality; one draft per suite (partial unique index); a published version is immutable (§8.19, D31). Created by the suite seed upgrade. |
+| `Releases`, `ReleaseItems`, `UserReleasePins` | `ReleaseManager` | releases: ID, Name (unique), State, Notes, ReportTemplate, created/published/retired stamps; items: (ReleaseID, Modality) to SuiteVersionID; pins: UserID (primary key), ReleaseID, PinnedDate, PinnedBy | A release bundles one published suite version per modality; a user pin overrides the practice default release (D33). |
 | `TestResults` | `TestManager` | ID, SessionID, TestID, TestName, Section, Method, ResultValue, ResultUnit, Decimals, Status, LimitMin, LimitMax, Notes, InputData (JSON), SortOrder | Index on SessionID. Keeps the name, unit and limits used at the time. |
 
 ```mermaid
@@ -436,7 +438,7 @@ All testing code lives in `Models/Testing/`, with view models in `ViewModels/` a
 
 ### 8.1 Protocol definitions (JSON)
 
-Each unit type has one legacy protocol file. Defaults are in the repository's `TestProtocols/` folder, embedded in the assembly (`LogicalName = TestProtocols.<file>`), and written to the data folder's `TestProtocols/` folder by `EnsureFiles` at start-up. The tests a unit runs now come from its suite (§8.19): these files are read only by the suite seed (`LegacyProtocolMapper`) and as the fallback for a modality whose file is rejected (D35). Editing a file after the seed changes no suite.
+**Legacy layer.** The app runs tests from resolved suites (§8.19, §8.20); the protocol-file layer below is a fallback and the source of the one-time suite import. Each unit type has one legacy protocol file. Defaults are in the repository's `TestProtocols/` folder, embedded in the assembly (`LogicalName = TestProtocols.<file>`), and written to the data folder's `TestProtocols/` folder by `EnsureFiles` at start-up. The tests a unit runs now come from its suite (§8.19): these files are read only by the suite seed (`LegacyProtocolMapper`) and as the fallback for a modality whose file is rejected (D35). Editing a file after the seed changes no suite.
 
 | Unit type | File |
 |---|---|
@@ -485,7 +487,7 @@ Shape of a protocol file:
 
 ### 8.2 `TestProtocol.cs` — protocol model
 
-Legacy model. `TestReportService.ProtocolFor` still returns a `TestProtocol`, built from the session's resolved suite, so the report code keeps this type.
+Legacy model (import source and fallback; §8.1). `TestReportService.ProtocolFor` still returns a `TestProtocol`, built from the session's resolved suite, so the report code keeps this type.
 
 | Type | Members |
 |---|---|
@@ -518,7 +520,9 @@ Inputs are stored as a dictionary: input id → reading (or checklist answer). A
 
 `TestStatus` holds the statuses (`Pass`, `Fail`, `Incomplete`, `Not performed`), checklist answers (`Pass`, `Fail`, `N/A`) and `Overall(statuses)`: Fail if any test failed; Pass if every test that was performed passed; otherwise Incomplete.
 
-### 8.4 `TestProtocolService.cs` — loading protocols
+### 8.4 `TestProtocolService.cs` — loading protocols (fallback)
+
+No longer the source of the tests a unit runs: used by `LegacyProtocolMapper` for the seed and as the fallback for a modality whose suite or file is rejected (D35).
 
 | Member | Purpose |
 |---|---|
@@ -727,7 +731,25 @@ A Typst-subset formula language for test definitions, with `{path}` references t
 Suites are versioned JSON snapshots (architecture.md D31, D34). Lifecycle rules: one draft per suite (partial unique index, D31); `Publish` numbers the version, hashes the stored definition and writes the publish in one transaction; a published version is immutable; `Retire` is refused while a published release uses the version.
 
 | Type | File | Role |
+|---|---|### 8.20 Test Suites page, release pin and seed banner (`ViewModels/TestSuitesViewModel.cs`, `ViewModels/Designer/`, `Views/Designer/`)
+
+Models added in Stage A (all in `Models/Testing/Suites/`): `SuiteSeeder` (`PrepareStartup`, `Run`, `TryAgain`, `State`, `LastResult`: the one-time import of the legacy protocols as base suites, a release and the practice default, after a before-upgrade backup, D35), `ReleaseManager` (releases, items, practice default, user pins, `ResolveFor`, `AssignmentFor`), `SuiteAssignment` / `AssignmentResult` / `AssignmentSources` (which suite version, release and layers a unit's session uses, or why it is not testable), `OverrideOpBuilder.Derive(baseTest, edited, afterId)` (turns an edit made in a make or make + model scope into an add / replace / remove / patch op), `LegacyProtocolMapper`, `SuiteDefinition` and `SuiteEntities` (the stored shapes).
+
+| View model | View (`Views/Designer/`) | Role |
 |---|---|---|
+| `TestSuitesViewModel` | page shell (sidebar "Test Suites", `ApplicationPageNames.TestSuites`) | Owns the children below; loads with `Loading.Run`. |
+| `Designer/SuiteListViewModel` | `SuiteListPane` | Suites by modality with latest version and draft. |
+| `Designer/SuiteDraftViewModel` | `SuiteDraftPane`, `VersionListPane` | Draft editor: tests, validation findings, save, discard, publish, retire. |
+| `Designer/TestEditorViewModel`, `InputRowViewModel` | `TestEditorPane` | One test (method, formula, limits, inputs) in the base or the selected scope. |
+| `Designer/ScopeViewModel` | `ScopePane` | Base / make / make + model layer switch; edits in a layer become override ops through `OverrideOpBuilder`. |
+| `Designer/ReleasesViewModel` | `ReleasesPane` | Releases tab: compose, publish, retire, practice default, coverage gaps. |
+| `Designer/PublishSuiteViewModel` | `PublishSuiteView` (dialog) | Errors, warnings to acknowledge, change note, version diff, publish. |
+| `Designer/SuiteDiffViewModel` | `SuiteDiffView` | Rows from `SuiteDiff` / `ReleaseDiff`. |
+| `Designer/SuiteSeedBannerViewModel` | `SuiteSeedBanner` | Seed pending / postponed / failed notice with Try again; shown on Home (`HomeViewModel.SeedBanner`) and Admin (`AdminViewModel.SeedBanner`). |
+
+Release pin picker: `UserEditorViewModel` (`ReleasePinOptions`, `NoReleasePinText`, `CanPinRelease`; administrators only) saves or clears the user's `UserReleasePins` row through `ReleaseManager`; a retired current pin stays listed so it is not lost silently.
+
+---|
 | `SuiteManager`, `SuiteLifecycleException`, `PublishResult` | `SuiteManager.cs` | Create suite, create/save/delete draft, publish, retire, verify hash, import and export a version. |
 | `VersionedStore` | `Data/VersionedStore.cs` | Table-agnostic draft/publish/retire SQL, reused by Stage D templates. |
 | `SuiteResolver`, `ResolvedSuite`, `ResolvedTest` | `SuiteResolver.cs`, `ResolvedSuite.cs` | Base, then make, then make + model layers; `ApplyMergePatch`; each test records its origin (base, make, model). Never stored. |
@@ -870,6 +892,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | Dosimetry | `DosimetryViewModel` (+ `DoseReportEditorViewModel`) | §8.15. |
 | DICOM Viewer | `DicomViewerViewModel` | §8.17. Disposed when the page is left. |
 | Test Equipment | `TestEquipmentViewModel` (+ `InstrumentEditorViewModel`) | §8.10. |
+| Test Suites | `TestSuitesViewModel` (+ `Designer/*`) | §8.20. |
 
 Sidebar order and visibility (`Views/HomeView.axaml`): PHYSICIST APPLICATIONS (Administrator, Physicist) — Dashboard, Equipment Manager, Shielding, Daily QC, Follow-ups, Dosimetry, DICOM Viewer, Test Equipment, Resources; CLIENT APPLICATIONS (everyone) — Client Report Viewer; then Settings (everyone) and Admin (Administrator). End-user guides per page: [docs/user-guide/](docs/user-guide/README.md).
 
