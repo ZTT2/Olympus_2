@@ -42,6 +42,67 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <summary>The override layer editor of the selected draft, or null.</summary>
     [ObservableProperty] private ScopeViewModel? _scope;
 
+    /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen))]
+    private SuiteScreen _screen = SuiteScreen.SuiteList;
+
+    /// <summary>The screen the Edit Test screen returns to.</summary>
+    [ObservableProperty] private SuiteScreen? _previousScreen;
+
+    /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
+    [ObservableProperty] private int _pageTab;
+
+    /// <summary>Where the test on the Edit Test screen lives: the suite draft, an override layer or the test library.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
+
+    /// <summary>True when the Edit Test screen edits a library test.</summary>
+    public bool IsLibraryEdit => EditSource == SuiteEditSource.Library;
+
+    /// <summary>True when the suite links show (Preview This Test, the Tests and Outline crumb, previous and next, the position text).</summary>
+    public bool ShowSuiteLinks => EditSource != SuiteEditSource.Library;
+
+    /// <summary>True while the suite list screen is shown.</summary>
+    public bool IsSuiteListScreen => Screen == SuiteScreen.SuiteList;
+
+    /// <summary>True while the Versions screen is shown.</summary>
+    public bool IsVersionsScreen => Screen == SuiteScreen.Versions;
+
+    /// <summary>True while the suite home is shown.</summary>
+    public bool IsHomeScreen => Screen == SuiteScreen.Home;
+
+    /// <summary>True while the Tests and Outline screen is shown.</summary>
+    public bool IsOutlineScreen => Screen == SuiteScreen.Outline;
+
+    /// <summary>True while the Edit Test screen is shown.</summary>
+    public bool IsEditTestScreen => Screen == SuiteScreen.EditTest;
+
+    /// <summary>True while the Scope screen is shown.</summary>
+    public bool IsScopeScreen => Screen == SuiteScreen.Scope;
+
+    /// <summary>True while the Preview and Try screen is shown.</summary>
+    public bool IsPreviewScreen => Screen == SuiteScreen.Preview;
+
+    /// <summary>True while the Publish screen is shown.</summary>
+    public bool IsPublishScreen => Screen == SuiteScreen.Publish;
+
+    /// <summary>The suite home for the open draft; null until task 5.4 builds it.</summary>
+    [ObservableProperty] private SuiteHomeViewModel? _home;
+
+    /// <summary>The breadcrumb trail of the current screen; empty until task 5.4 computes it.</summary>
+    [ObservableProperty] private IReadOnlyList<BreadcrumbItem> _breadcrumbs = Array.Empty<BreadcrumbItem>();
+
+    /// <summary>The editor of the current test (library, layer or suite); null until task 5.4 switches it.</summary>
+    public TestEditorViewModel? ActiveEditor => null;
+
+    /// <summary>The name of the override layer being edited, or null.</summary>
+    [ObservableProperty] private string? _editingLayerName;
+
+    /// <summary>The Publish screen's view model; null until the Publish screen is entered.</summary>
+    [ObservableProperty] private PublishSuiteViewModel? _publishing;
+
+    /// <summary>True when the screen being left has edits that were not saved explicitly.</summary>
+    [ObservableProperty] private bool _pendingEdits;
+
     /// <summary>The Test Library tab's content.</summary>
     public LibraryViewModel Library { get; }
 
@@ -295,6 +356,64 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             return null;
         }
     }
+
+    /// <summary>Saves the editor that the current screen shows (explicit Save, Ctrl+S). Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private void ActiveSave()
+    {
+    }
+
+    /// <summary>Opens a screen through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task ShowScreenAsync(SuiteScreen screen) => Task.CompletedTask;
+
+    /// <summary>Opens the selected suite's home through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task OpenSuiteAsync() => Task.CompletedTask;
+
+    /// <summary>Back To Suite: returns to the suite home through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task BackToSuiteAsync() => Task.CompletedTask;
+
+    /// <summary>Back To Suite List: returns to the suite list through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task BackToListAsync() => Task.CompletedTask;
+
+    /// <summary>Back: returns to <see cref="PreviousScreen"/> through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task GoBackAsync() => Task.CompletedTask;
+
+    /// <summary>Opens the screen or page tab of a breadcrumb through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task NavigateToCrumbAsync(BreadcrumbItem crumb) => Task.CompletedTask;
+
+    /// <summary>Opens a test on the Edit Test screen through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task OpenTestAsync(SuiteTest test) => Task.CompletedTask;
+
+    /// <summary>Goes to the previous test in outline order through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task PreviousTestAsync() => Task.CompletedTask;
+
+    /// <summary>Goes to the next test in outline order through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task NextTestAsync() => Task.CompletedTask;
+
+    /// <summary>Preview This Test: opens the Preview screen for the test through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task PreviewThisTestAsync() => Task.CompletedTask;
+
+    /// <summary>Edit In Layer: opens the selected layer test on the Edit Test screen through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task EditLayerTestAsync() => Task.CompletedTask;
+
+    /// <summary>Edit Test on the Test Library tab: opens a library entry on the Edit Test screen. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task EditLibraryTestAsync(LibraryEntry entry) => Task.CompletedTask;
+
+    /// <summary>Back To Test Library: returns to the Test Library tab through the leave check. Does nothing yet (task 5.4).</summary>
+    [RelayCommand]
+    private Task BackToLibraryAsync() => Task.CompletedTask;
 
     /// <summary>Publish: saves the open draft and opens the Publish dialog; afterwards both tabs reload.</summary>
     [RelayCommand]
