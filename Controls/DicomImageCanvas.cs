@@ -268,7 +268,9 @@ public partial class DicomImageCanvas : Control
     {
         if (pane.Series is null) return;
         var requests = BuildLabelRequests(pane);
-        var plan = ImageTextLayout.Arrange(pane.ImageText with { ShowText = ShowImageText }, requests,
+        var content = (pane.ImageText with { ShowText = ShowImageText })
+            .WithColourBar(pane.Lut, pane.Window, pane.Frame?.Rgb is not null);
+        var plan = ImageTextLayout.Arrange(content, requests,
             Bounds.Width, Bounds.Height, Scale, 1, Measure);
 
         // Corner text, orientation letters and the scale bar first; then the leaders and labels of unselected
@@ -290,6 +292,18 @@ public partial class DicomImageCanvas : Control
             }
         }
         DrawBlock(context, plan.ScaleBarLabel);
+        if (plan.ColourBar is { } colourBar)
+        {
+            var x = Math.Round(colourBar.Strip.X);
+            var w = Math.Round(colourBar.Strip.Width);
+            for (var r = 0; r < colourBar.RowCount; r++)
+            {
+                var brush = new SolidColorBrush(Color.FromUInt32(colourBar.ColourAtRow(r) | 0xFF000000u));
+                context.FillRectangle(brush, new Rect(x, colourBar.FirstRow + r, w, 1));
+            }
+            DrawBlock(context, colourBar.TopLabel);
+            DrawBlock(context, colourBar.BottomLabel);
+        }
 
         foreach (var selected in new[] { false, true })
         {

@@ -121,6 +121,8 @@ public static class ImageRenderer
             return (font.MeasureText(text), font.Metrics.Descent - font.Metrics.Ascent);
         }
 
+        // The colour bar shows the LUT over the window; colour frames never show it.
+        content = content.WithColourBar(lut, wl, f.Rgb is not null);
         var plan = ImageTextLayout.Arrange(content, requests, f.Width * scale, f.Height * scale, scale, scale, Measure);
 
         using var line = new SKPaint { Style = SKPaintStyle.Stroke, IsAntialias = true };
@@ -146,6 +148,18 @@ public static class ImageRenderer
             }
         }
         DrawBlock(canvas, plan.ScaleBarLabel, scale, regular, bold);
+        if (plan.ColourBar is { } colourBar)
+        {
+            using var fill = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = false };
+            float cx = (float)Math.Round(colourBar.Strip.X), cw = (float)Math.Round(colourBar.Strip.Width);
+            for (var r = 0; r < colourBar.RowCount; r++)
+            {
+                fill.Color = new SKColor(colourBar.ColourAtRow(r) | 0xFF000000u);
+                canvas.DrawRect(new SKRect(cx, colourBar.FirstRow + r, cx + cw, colourBar.FirstRow + r + 1), fill);
+            }
+            DrawBlock(canvas, colourBar.TopLabel, scale, regular, bold);
+            DrawBlock(canvas, colourBar.BottomLabel, scale, regular, bold);
+        }
 
         foreach (var selected in new[] { false, true })
         {

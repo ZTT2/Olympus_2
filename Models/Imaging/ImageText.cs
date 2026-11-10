@@ -84,6 +84,50 @@ public sealed record ImageTextContent
 
     /// <summary>True when the image text is shown at all.</summary>
     public bool ShowText { get; init; } = true;
+
+    /// <summary>The colour LUT the colour bar shows, or null (or Grey) for no colour bar.</summary>
+    public ColourLut? ColourBarLut { get; init; }
+
+    /// <summary>The window's top value, as text, at the top of the colour bar.</summary>
+    public string ColourBarTop { get; init; } = string.Empty;
+
+    /// <summary>The window's bottom value, as text, at the bottom of the colour bar.</summary>
+    public string ColourBarBottom { get; init; } = string.Empty;
+
+    /// <summary>
+    /// This content with the colour bar of <paramref name="lut"/> over <paramref name="window"/>: the window's top
+    /// (centre + width/2) and bottom (centre - width/2) as labels. A null or Grey LUT, or a colour frame, gives none.
+    /// </summary>
+    public ImageTextContent WithColourBar(ColourLut? lut, WindowLevel window, bool colourFrame)
+    {
+        if (colourFrame || lut is null || string.Equals(lut.Name, ColourLuts.Grey.Name, StringComparison.Ordinal))
+            return this with { ColourBarLut = null, ColourBarTop = string.Empty, ColourBarBottom = string.Empty };
+        var f = System.Globalization.CultureInfo.CurrentCulture;
+        return this with
+        {
+            ColourBarLut = lut,
+            ColourBarTop = (window.Centre + window.Width / 2).ToString("0", f),
+            ColourBarBottom = (window.Centre - window.Width / 2).ToString("0", f),
+        };
+    }
+}
+
+/// <summary>The colour bar: its strip, the LUT it shows (top = highest value) and the labels of its two ends.</summary>
+public sealed record ColourBarPlan(TextRect Strip, ColourLut Lut, TextBlockPlan TopLabel, TextBlockPlan BottomLabel)
+{
+    /// <summary>The first pixel row of the strip.</summary>
+    public int FirstRow => (int)Math.Round(Strip.Y);
+
+    /// <summary>The number of pixel rows of the strip.</summary>
+    public int RowCount => Math.Max(2, (int)Math.Round(Strip.Height));
+
+    /// <summary>The ARGB colour of pixel row <paramref name="row"/> (0 = top) of the strip: the top row is the LUT's highest entry, the bottom row its lowest.</summary>
+    public uint ColourAtRow(int row)
+    {
+        int last = RowCount - 1;
+        int index = 255 - (int)Math.Round(Math.Clamp(row, 0, last) * 255.0 / last);
+        return Lut.Argb[index];
+    }
 }
 
 /// <summary>The laid-out image text of one pane. Each member is null when that part is not drawn.</summary>
@@ -109,6 +153,9 @@ public sealed record ImageTextPlan
 
     /// <summary>The label of the scale bar, or null when not drawn.</summary>
     public TextBlockPlan? ScaleBarLabel { get; init; }
+
+    /// <summary>The colour bar, or null when not drawn.</summary>
+    public ColourBarPlan? ColourBar { get; init; }
 
     /// <summary>One entry per label request, in the same order; null where the request has no label.</summary>
     public IReadOnlyList<TextBlockPlan?> Labels { get; init; } = Array.Empty<TextBlockPlan?>();
