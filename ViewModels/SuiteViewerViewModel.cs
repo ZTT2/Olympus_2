@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One input of a suite test as the View Suite dialog lists it: label, unit, target and how many readings it takes.</summary>
+public sealed class SuiteViewerInput
+{
+    /// <summary>Creates the line for one suite input.</summary>
+    public SuiteViewerInput(SuiteInput input)
+    {
+        Label = string.IsNullOrWhiteSpace(input.Label) ? input.Id : input.Label;
+        Unit = input.Unit ?? string.Empty;
+        TargetText = input.Nominal is { } nominal ? nominal.ToString("G", CultureInfo.CurrentCulture) : string.Empty;
+        ReadingsText = input.ReadingRule switch
+        {
+            "1" => string.Empty,
+            "n" or "N" => "as many readings as are taken",
+            var count => $"{count} readings"
+        };
+        var parts = new List<string> { string.IsNullOrEmpty(Unit) ? Label : $"{Label} ({Unit})" };
+        if (TargetText.Length > 0) parts.Add($"target {TargetText}");
+        if (ReadingsText.Length > 0) parts.Add(ReadingsText);
+        Text = string.Join(" · ", parts);
+    }
+
+    /// <summary>The input's label (its id when it has none).</summary>
+    public string Label { get; }
+
+    /// <summary>The unit of the readings, or empty.</summary>
+    public string Unit { get; }
+
+    /// <summary>The target as text, or empty when the input has none.</summary>
+    public string TargetText { get; }
+
+    /// <summary>How many readings the input takes ("3 readings", "as many readings as are taken"), or empty for the single reading.</summary>
+    public string ReadingsText { get; }
+
+    /// <summary>The whole line the dialog shows, such as "Tube voltage (kV) · target 80".</summary>
+    public string Text { get; }
+}
+
+/// <summary>One suite test as the View Suite dialog shows it: its inputs, typeset formula, limits and walkthrough.</summary>
+public sealed class SuiteViewerTest
+{
+    /// <summary>Creates the entry for a resolved suite test.</summary>
+    /// <param name="number">The test's position in the whole resolved suite, counting from 1.</param>
+    /// <param name="resolved">The suite test with the override layer that last set it.</param>
+    /// <param name="constants">The resolved suite's suite constants, used for formula symbols.</param>
+    /// <param name="make">The make that selects the manufacturer notes shown, or null.</param>
+    /// <param name="model">The model that selects the manufacturer notes shown, or null.</param>
+    public SuiteViewerTest(int number, ResolvedTest resolved, IReadOnlyList<SuiteConstant> constants, string? make, string? model)
+    {
+        var test = resolved.Test;
+        Test = test;
+        Number = number.ToString(CultureInfo.CurrentCulture);
+        Name = test.Name;
+        Id = test.Id;
+        IsInformational = test.IsInformational;
+        KindText = test.IsChecklist ? "Checklist" : test.IsInformational ? "Informational · Recorded" : string.Empty;
+        LayerText = resolved.Origin switch
+        {
+            ResolvedOrigin.Make => "From the make override layer",
+            ResolvedOrigin.Model => "From the model override layer",
+            _ => string.Empty
+        };
+        Reference = test.Reference ?? string.Empty;
+        Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
+        Formula = test.Formula ?? string.Empty;
+        FormulaSymbols = new ViewerSymbols(test.Inputs.ToList(), constants.ToList());
+        ResultUnit = test.ResultUnit ?? string.Empty;
+        LimitText = LimitsOf(test);
+        var criteria = test.Criteria ?? string.Empty;
+        CriteriaText = criteria.Trim().Length > 0 && !string.Equals(criteria.Trim(), LimitText, StringComparison.Ordinal) ? $"Pass criteria: {criteria.Trim()}" : string.Empty;
+
+        var w = test.Walkthrough;
+        Purpose = w.Purpose ?? string.Empty;
+        EquipmentText = string.Join(" · ", w.Equipment);
+        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s}").ToList();
+        Notes = w.Notes.ToList();
+        UnitNotes = w.ManufacturerNotes.Where(n => n.AppliesTo(make, model)).Select(n => $"{n.Heading}: {n.Note}").ToList();
+    }
+
+    /// <summary>The suite test.</summary>
+    public SuiteTest Test { get; }
+
+    /// <summary>The test's number in the resolved suite, as text.</summary>
+    public string Number { get; }
+
+    /// <summary>The test's name.</summary>
+    public string Name { get; }
+
+    /// <summary>The test's id, which is its identity across suite versions.</summary>
+    public string Id { get; }
+
+    /// <summary>The id as the dialog shows it ("id: ct-kvp").</summary>
+    public string IdText => $"id: {Id}";
+
+    /// <summary>True for an informational test, whose result is Recorded and which has no limits.</summary>
+    public bool IsInformational { get; }
+
+    /// <summary>"Checklist", "Informational · Recorded", or empty for an ordinary numeric test.</summary>
+    public string KindText { get; }
+
+    /// <summary>True when <see cref="KindText"/> has something to show.</summary>
+    public bool HasKindText => KindText.Length > 0;
+
+    /// <summary>Which override layer set the test, or empty when it comes from the base suite.</summary>
+    public string LayerText { get; }
+
+    /// <summary>True when an override layer set the test.</summary>
+    public bool HasLayerText => LayerText.Length > 0;
+
+    /// <summary>The standard or report the test comes from, or empty.</summary>
+    public string Reference { get; }
+
+    /// <summary>True when the test has a reference.</summary>
+    public bool HasReference => Reference.Length > 0;
+
+    /// <summary>The test's inputs, in order.</summary>
+    public IReadOnlyList<SuiteViewerInput> Inputs { get; }
+
+    /// <summary>True when the test has inputs.</summary>
+    public bool HasInputs => Inputs.Count > 0;
+
+    /// <summary>The result formula source; empty for a checklist or a test without one, which then shows no formula block.</summary>
+    public string Formula { get; }
+
+    /// <summary>True when the test has a formula to typeset.</summary>
+    public bool HasFormula => !string.IsNullOrWhiteSpace(Formula);
+
+    /// <summary>The symbols the typeset formula shows for each formula variable and suite constant.</summary>
+    public IFormulaSymbols FormulaSymbols { get; }
+
+    /// <summary>The result unit, or empty.</summary>
+    public string ResultUnit { get; }
+
+    /// <summary>The result unit as the dialog shows it ("Result unit: mm").</summary>
+    public string ResultUnitText => $"Result unit: {ResultUnit}";
+
+    /// <summary>True when the test has a result unit.</summary>
+    public bool HasResultUnit => ResultUnit.Length > 0;
+
+    /// <summary>The limits in words, as the testing dialog shows them: "± 5 %", "≥ 2.9 mm Al", "All items pass", or the limit formulas when they are not plain numbers. Empty for an informational test.</summary>
+    public string LimitText { get; }
+
+    /// <summary>The limits as the dialog shows them ("Limits: ± 5 %").</summary>
+    public string LimitsLine => $"Limits: {LimitText}";
+
+    /// <summary>True when the test has limits to show (not an informational test).</summary>
+    public bool HasLimits => LimitText.Length > 0;
+
+    /// <summary>The criteria text ("Pass criteria: ..."), or empty when there is none or it repeats the limits.</summary>
+    public string CriteriaText { get; }
+
+    /// <summary>True when there are criteria to show.</summary>
+    public bool HasCriteria => CriteriaText.Length > 0;
+
+    /// <summary>The walkthrough's purpose, or empty.</summary>
+    public string Purpose { get; }
+
+    /// <summary>True when the walkthrough has a purpose.</summary>
+    public bool HasPurpose => Purpose.Trim().Length > 0;
+
+    /// <summary>The walkthrough's equipment, joined with " · ".</summary>
+    public string EquipmentText { get; }
+
+    /// <summary>The equipment as the dialog shows it ("Equipment: ...").</summary>
+    public string EquipmentLine => $"Equipment: {EquipmentText}";
+
+    /// <summary>True when the walkthrough lists equipment.</summary>
+    public bool HasEquipment => EquipmentText.Length > 0;
+
+    /// <summary>The walkthrough steps, numbered.</summary>
+    public IReadOnlyList<string> Steps { get; }
+
+    /// <summary>True when the walkthrough has steps.</summary>
+    public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>The walkthrough notes.</summary>
+    public IReadOnlyList<string> Notes { get; }
+
+    /// <summary>True when the walkthrough has notes.</summary>
+    public bool HasNotes => Notes.Count > 0;
+
+    /// <summary>The manufacturer notes that apply to this unit's make and model.</summary>
+    public IReadOnlyList<string> UnitNotes { get; }
+
+    /// <summary>True when a manufacturer note applies to this unit.</summary>
+    public bool HasUnitNotes => UnitNotes.Count > 0;
+
+    /// <summary>
+    /// The limits in words. Plain-number limits read as the testing dialog shows them; a limit that is a formula of the
+    /// readings is shown as its formula, because it can only be worked out once readings are entered.
+    /// </summary>
+    internal static string LimitsOf(SuiteTest test)
+    {
+        if (test.IsChecklist) return "All items pass";
+        if (test.IsInformational) return string.Empty;
+        var limits = test.Limits;
+        if (limits is null) return TestFormat.Limits(null, null, test.Decimals, test.ResultUnit);
+        if (!string.IsNullOrWhiteSpace(limits.Pass))
+            return !string.IsNullOrWhiteSpace(test.Criteria) ? test.Criteria!.Trim() : $"Pass when: {limits.Pass!.Trim()}";
+
+        var minText = limits.Min?.Trim();
+        var maxText = limits.Max?.Trim();
+        var minLiteral = TryLiteral(minText, out var min);
+        var maxLiteral = TryLiteral(maxText, out var max);
+        if (minLiteral && maxLiteral) return TestFormat.Limits(min, max, test.Decimals, test.ResultUnit);
+
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(minText)) parts.Add($"minimum {minText}");
+        if (!string.IsNullOrEmpty(maxText)) parts.Add($"maximum {maxText}");
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>True when the text is empty (no limit, value null) or a plain number.</summary>
+    private static bool TryLiteral(string? text, out double? value)
+    {
+        value = null;
+        if (string.IsNullOrEmpty(text)) return true;
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)) return false;
+        value = parsed;
+        return true;
+    }
+
+    /// <summary>The symbols of one test's inputs and the suite constants for the typeset formula.</summary>
+    private sealed class ViewerSymbols : IFormulaSymbols
+    {
+        private readonly List<SuiteInput> _inputs;
+        private readonly List<SuiteConstant> _constants;
+
+        public ViewerSymbols(List<SuiteInput> inputs, List<SuiteConstant> constants)
+        {
+            _inputs = inputs;
+            _constants = constants;
+        }
+
+        public string? SymbolFor(ReferencePath path) => path.Kind switch
+        {
+            VariableKind.Input => Blank(_inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol),
+            VariableKind.Const => Blank(_constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol),
+            _ => null
+        };
+
+        public string? ValueTextFor(ReferencePath path) => path.Kind switch
+        {
+            VariableKind.Input => _inputs.FirstOrDefault(i => i.Id == path.Id)?.Nominal?.ToString("R", CultureInfo.InvariantCulture),
+            VariableKind.Const => _constants.FirstOrDefault(c => c.Id == path.Id)?.Value.ToString("R", CultureInfo.InvariantCulture),
+            _ => null
+        };
+
+        private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+}
+
+/// <summary>One section of the View Suite dialog: its heading and its tests in order.</summary>
+public sealed class SuiteViewerSection
+{
+    /// <summary>Creates a section.</summary>
+    public SuiteViewerSection(string name, IReadOnlyList<SuiteViewerTest> tests)
+    {
+        Name = name;
+        Tests = tests;
+    }
+
+    /// <summary>The section's name.</summary>
+    public string Name { get; }
+
+    /// <summary>The section's name in capitals, as a heading.</summary>
+    public string Heading => Name.ToUpperInvariant();
+
+    /// <summary>The section's tests, in suite order.</summary>
+    public IReadOnlyList<SuiteViewerTest> Tests { get; }
+}
+
+/// <summary>
+/// The read-only View Suite dialog: the resolved suite (the suite version with the matching make and model override layers
+/// applied) that a unit gets for the signed-in user, with its sections, tests, typeset formulas, limits, criteria and
+/// walkthroughs. It holds no readings and changes nothing.
+/// </summary>
+public sealed partial class SuiteViewerViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+
+    /// <summary>Creates the dialog for a suite assignment.</summary>
+    /// <param name="dialog">The dialog manager that shows this dialog.</param>
+    /// <param name="assignment">The unit's suite assignment, from <see cref="ReleaseManager.ResolveFor(int?, Olympus_2.Models.Units)"/>.</param>
+    /// <param name="assignmentText">The suite assignment line exactly as the Testing tab shows it (suite, version, release, overrides).</param>
+    /// <param name="noticeText">The release pin fallback notice the tab shows beside it, or empty.</param>
+    public SuiteViewerViewModel(DialogManager dialog, SuiteAssignment assignment, string assignmentText, string noticeText = "")
+    {
+        _dialog = dialog;
+        Assignment = assignment;
+        AssignmentText = assignmentText;
+        NoticeText = noticeText;
+        Title = string.IsNullOrWhiteSpace(assignment.SuiteName) ? "Test suite" : assignment.SuiteName;
+        VersionText = $"Version {assignment.SuiteVersion.VersionNumber}";
+        ReleaseName = assignment.Release?.Name ?? string.Empty;
+
+        var resolved = assignment.Resolved;
+        Equipment = resolved?.Equipment.ToList() ?? new List<string>();
+        GeneralNotes = resolved?.GeneralNotes.ToList() ?? new List<string>();
+        Constants = (resolved?.Constants ?? Array.Empty<SuiteConstant>())
+            .Select(c => $"{(string.IsNullOrWhiteSpace(c.Label) ? c.Id : c.Label)} = {c.Value.ToString("G", CultureInfo.CurrentCulture)}{(string.IsNullOrWhiteSpace(c.Unit) ? "" : " " + c.Unit)}")
+            .ToList();
+
+        var sections = new List<SuiteViewerSection>();
+        if (resolved is not null)
+        {
+            var number = 0;
+            var tests = resolved.Tests
+                .Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model))
+                .ToList();
+            foreach (var group in tests.GroupBy(t => t.Test.Section, StringComparer.OrdinalIgnoreCase))
+                sections.Add(new SuiteViewerSection(group.Key, group.ToList()));
+        }
+
+        Sections = sections;
+        TestCount = sections.Sum(s => s.Tests.Count);
+    }
+
+    /// <summary>The suite assignment shown.</summary>
+    public SuiteAssignment Assignment { get; }
+
+    /// <summary>The suite name (or "Test suite" when it is not loaded).</summary>
+    public string Title { get; }
+
+    /// <summary>The suite version, such as "Version 3".</summary>
+    public string VersionText { get; }
+
+    /// <summary>The release the suite version came from, or empty for a retest or a legacy assignment.</summary>
+    public string ReleaseName { get; }
+
+    /// <summary>True when there is a release name to show.</summary>
+    public bool HasRelease => ReleaseName.Length > 0;
+
+    /// <summary>The version and release line under the title ("Version 3 · Release 'Spring 2027'").</summary>
+    public string SubtitleText => HasRelease ? $"{VersionText} · Release '{ReleaseName}'" : VersionText;
+
+    /// <summary>The suite assignment line exactly as the unit's Testing tab shows it.</summary>
+    public string AssignmentText { get; }
+
+    /// <summary>The release pin fallback notice, or empty.</summary>
+    public string NoticeText { get; }
+
+    /// <summary>True when there is a notice.</summary>
+    public bool HasNotice => NoticeText.Length > 0;
+
+    /// <summary>The equipment the whole suite needs.</summary>
+    public IReadOnlyList<string> Equipment { get; }
+
+    /// <summary>The equipment as one line ("Equipment: ...").</summary>
+    public string EquipmentLine => $"Equipment: {string.Join(" · ", Equipment)}";
+
+    /// <summary>True when the suite lists equipment.</summary>
+    public bool HasEquipment => Equipment.Count > 0;
+
+    /// <summary>The suite's general notes.</summary>
+    public IReadOnlyList<string> GeneralNotes { get; }
+
+    /// <summary>True when the suite has general notes.</summary>
+    public bool HasGeneralNotes => GeneralNotes.Count > 0;
+
+    /// <summary>The suite constants, one line each ("Name = value unit").</summary>
+    public IReadOnlyList<string> Constants { get; }
+
+    /// <summary>The suite constants as one line ("Constants: ...").</summary>
+    public string ConstantsLine => $"Constants: {string.Join(" · ", Constants)}";
+
+    /// <summary>True when the suite has constants.</summary>
+    public bool HasConstants => Constants.Count > 0;
+
+    /// <summary>The sections in suite order, each with its tests.</summary>
+    public IReadOnlyList<SuiteViewerSection> Sections { get; }
+
+    /// <summary>How many tests the resolved suite has.</summary>
+    public int TestCount { get; }
+
+    /// <summary>The count as text ("12 tests in 4 sections").</summary>
+    public string CountText => $"{TestCount} test{(TestCount == 1 ? "" : "s")} in {Sections.Count} section{(Sections.Count == 1 ? "" : "s")}";
+
+    /// <summary>Closes the dialog.</summary>
+    [RelayCommand]
+    private void Close() => _dialog.Close(this);
+}

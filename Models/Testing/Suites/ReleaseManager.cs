@@ -10,8 +10,8 @@ using Olympus_2.Models;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Storage of releases, their items and user release pins (<c>Releases</c>, <c>ReleaseItems</c>,
-/// <c>UserReleasePins</c>) and the practice default release (<c>AppSettings['DefaultReleaseID']</c>).
+/// Storage of releases, their items, user release pins and the release notes each user has seen (<c>Releases</c>, <c>ReleaseItems</c>,
+/// <c>UserReleasePins</c>, <c>UserReleaseNotices</c>) and the practice default release (<c>AppSettings['DefaultReleaseID']</c>).
 /// Holds the tables, reads, the seeder's inserts, the release lifecycle, pins and the suite assignment rules. A missing table means "not set up yet" and reads answer empty.
 /// </summary>
 public sealed class ReleaseManager
@@ -45,6 +45,12 @@ public sealed class ReleaseManager
                                    ReleaseID  INTEGER NOT NULL,
                                    PinnedDate  TEXT,
                                    PinnedBy  TEXT);
+                               """);
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS UserReleaseNotices (
+                                   UserID  INTEGER NOT NULL PRIMARY KEY,
+                                   ReleaseID  INTEGER NOT NULL,
+                                   SeenDate  TEXT);
                                """);
     }
 
@@ -414,6 +420,44 @@ public sealed class ReleaseManager
         transaction.Commit();
     }
 
+    /// <summary>The release notice a user last saw, or null when none has been recorded (or the suites aren't set up).</summary>
+    public UserReleaseNotice? GetNotice(int userId) =>
+        Read("SELECT UserID, ReleaseID, SeenDate FROM UserReleaseNotices WHERE UserID = $u",
+            r => new UserReleaseNotice { UserId = r.GetInt32(0), ReleaseId = r.GetInt32(1), SeenDate = r.Date(2) },
+            ("$u", userId)).FirstOrDefault();
+
+    /// <summary>
+    /// Records that a user has seen a release's notes (replacing an earlier notice). Any signed-in user records their own;
+    /// not audited. A missing table (suites not set up yet) is ignored.
+    /// </summary>
+    public void SetNoticeSeen(int userId, int releaseId)
+    {
+        try
+        {
+            using var connection = Db.Open();
+            Db.Execute(connection, """
+                                   INSERT INTO UserReleaseNotices (UserID, ReleaseID, SeenDate) VALUES ($u, $r, $d)
+                                   ON CONFLICT(UserID) DO UPDATE SET ReleaseID = excluded.ReleaseID, SeenDate = excluded.SeenDate
+                                   """,
+                ("$u", userId), ("$r", releaseId), ("$d", DateTime.UtcNow));
+        }
+        catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
+        {
+            // Suites not set up yet: there is no notice to keep.
+        }
+    }
+
+    /// <summary>
+    /// The release a user is tested with: their pin when that release exists and is published, else the practice
+    /// default. Null when neither exists. Never throws (missing tables answer null).
+    /// </summary>
+    public Release? EffectiveRelease(int userId)
+    {
+        var pinned = GetPin(userId) is { } pin ? GetRelease(pin.ReleaseId) : null;
+        if (pinned is not null && pinned.State == SuiteStates.Published) return pinned;
+        return DefaultRelease();
+    }
+
     /// <summary>All release pins, for the admin pins list.</summary>
     public List<UserReleasePin> GetPins() =>
         Read("SELECT UserID, ReleaseID, PinnedDate, PinnedBy FROM UserReleasePins ORDER BY UserID",
@@ -429,6 +473,22 @@ public sealed class ReleaseManager
         {
             if (Db.Execute(transaction, "DELETE FROM UserReleasePins WHERE UserID = $u", ("$u", userId)) > 0)
                 AuditTrail.Record(transaction, "UserReleasePin", userId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
+        }
+        catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
+        {
+            // Suites not set up yet: nothing to delete.
+        }
+    }
+
+    /// <summary>
+    /// Removes a user's release notice inside the caller's transaction (used when the user is deleted: there are no
+    /// foreign keys). Not audited. Skipped when the table doesn't exist yet.
+    /// </summary>
+    internal static void DeleteNotice(SqliteTransaction transaction, int userId)
+    {
+        try
+        {
+            Db.Execute(transaction, "DELETE FROM UserReleaseNotices WHERE UserID = $u", ("$u", userId));
         }
         catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
         {

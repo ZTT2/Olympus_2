@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:sys="using:System"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="720"
+             x:Class="Olympus_2.Views.SuiteViewerView"
+             x:DataType="vm:SuiteViewerViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    </UserControl.KeyBindings>
+
+    <!-- The suite a unit gets for the signed-in user, read-only: sections, tests, typeset formulas, limits and walkthroughs. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="4">
+                <shadUi:CardTitle>
+                    <TextBlock Text="{Binding Title}" />
+                </shadUi:CardTitle>
+                <TextBlock Classes="Secondary" Text="{Binding SubtitleText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssignmentText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}" Text="{Binding NoticeText}" />
+                <TextBlock Classes="Hint" Text="{Binding CountText}" />
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+
+                <!-- What the whole suite needs. -->
+                <StackPanel Spacing="4" IsVisible="{Binding HasEquipment}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding EquipmentLine}" />
+                </StackPanel>
+                <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasConstants}" Text="{Binding ConstantsLine}" />
+                <StackPanel Spacing="4" IsVisible="{Binding HasGeneralNotes}">
+                    <TextBlock Classes="GroupLabel" Text="NOTES" />
+                    <ItemsControl ItemsSource="{Binding GeneralNotes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="sys:String">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SuiteViewerSection">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Heading}" />
+                                <ItemsControl ItemsSource="{Binding Tests}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SuiteViewerTest">
+                                            <Border Classes="Panel Padded" Margin="0,0,0,8">
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+
+                                                    <!-- Identity. -->
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center"
+                                                                   Text="{Binding Number, StringFormat='{}{0}.'}" />
+                                                        <TextBlock Grid.Column="1" Classes="PanelTitle" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                                   Text="{Binding Name}" />
+                                                        <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding IdText}" />
+                                                    </Grid>
+                                                    <TextBlock Classes="Secondary" IsVisible="{Binding HasKindText}" Text="{Binding KindText}" />
+                                                    <TextBlock Classes="Secondary" IsVisible="{Binding HasLayerText}" Text="{Binding LayerText}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasReference}"
+                                                               Text="{Binding Reference, StringFormat='Reference: {0}'}" />
+
+                                                    <!-- Inputs. -->
+                                                    <StackPanel Spacing="2" IsVisible="{Binding HasInputs}">
+                                                        <TextBlock Classes="GroupLabel" Text="INPUTS" />
+                                                        <ItemsControl ItemsSource="{Binding Inputs}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:SuiteViewerInput">
+                                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+
+                                                    <!-- Calculation: only a test with a formula has this block. -->
+                                                    <StackPanel Spacing="4" IsVisible="{Binding HasFormula}">
+                                                        <TextBlock Classes="GroupLabel" Text="CALCULATION" />
+                                                        <controls:MathBlock Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
+                                                        <TextBlock Classes="Hint" IsVisible="{Binding HasResultUnit}" Text="{Binding ResultUnitText}" />
+                                                    </StackPanel>
+
+                                                    <!-- Limits and criteria. -->
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasLimits}" Text="{Binding LimitsLine}" />
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasCriteria}" Text="{Binding CriteriaText}" />
+
+                                                    <!-- Walkthrough. -->
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasPurpose}" Text="{Binding Purpose}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}" Text="{Binding EquipmentLine}" />
+                                                    <StackPanel Spacing="2" IsVisible="{Binding HasSteps}">
+                                                        <TextBlock Classes="GroupLabel" Text="STEPS" />
+                                                        <ItemsControl ItemsSource="{Binding Steps}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="sys:String">
+                                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                    <StackPanel Spacing="2" IsVisible="{Binding HasNotes}">
+                                                        <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                                        <ItemsControl ItemsSource="{Binding Notes}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="sys:String">
+                                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                    <StackPanel Spacing="2" IsVisible="{Binding HasUnitNotes}">
+                                                        <TextBlock Classes="GroupLabel" Text="FOR THIS UNIT" />
+                                                        <ItemsControl ItemsSource="{Binding UnitNotes}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="sys:String">
+                                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Classes="Outline" Command="{Binding CloseCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Close" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

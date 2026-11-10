@@ -29,6 +29,13 @@
                         <TextBlock Text="Start from Last Test" />
                     </StackPanel>
                 </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}"
+                        ToolTip.Tip="{Binding ViewSuiteTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ViewSuiteCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ListChecks" />
+                        <TextBlock Text="View Suite" />
+                    </StackPanel>
+                </Button>
                 <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"
                         ToolTip.Tip="{Binding OpenTip}" Command="{Binding OpenTestCommand}">
                     <StackPanel Classes="ButtonContent">

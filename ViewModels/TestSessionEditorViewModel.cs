@@ -216,6 +216,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The resolved suite this dialog evaluates against; null on the protocol path.</summary>
     private readonly ResolvedSuite? _suite;
 
+    /// <summary>The resolved suite's constants (empty on the protocol path), for the symbols of the walkthrough's typeset formulas.</summary>
+    internal IReadOnlyList<SuiteConstant> SuiteConstants => _suite?.Constants ?? Array.Empty<SuiteConstant>();
+
     /// <summary>The unit attribute snapshot of the test session, read by formulas through <c>{unit.key}</c>.</summary>
     private readonly IReadOnlyDictionary<string, UnitAttributeValue>? _unitAttributes;
 
@@ -1445,6 +1448,14 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
         OtherNotes = w.ManufacturerNotes.Where(n => !n.AppliesTo(unit.Make, unit.Model))
             .Select(n => $"{n.Heading}: {n.Note}").ToList();
         UnitNotesHeader = $"FOR THIS UNIT ({ExportService.UnitLabel(unit).ToUpperInvariant()})";
+        CalculationSymbols = new SuiteTestSymbols(test.SuiteTest?.Inputs ?? new List<SuiteInput>(), owner.SuiteConstants);
+        // The limits follow the test's result, so the block's limits line follows LimitText.
+        test.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(TestEntryViewModel.LimitText)) return;
+            OnPropertyChanged(nameof(CalculationLimits));
+            OnPropertyChanged(nameof(HasCalculationLimits));
+        };
     }
 
     public TestEntryViewModel Test { get; }
@@ -1473,8 +1484,64 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     public string? Reference => Test.Reference;
     public bool HasReference => Test.HasReference;
 
+    /// <summary>True when the walkthrough shows a Calculation block: a numeric suite test that has a formula. False for a checklist or any test with no formula, so the whole block is hidden.</summary>
+    public bool HasCalculation => Test.SuiteTest is { IsChecklist: false } suiteTest && !string.IsNullOrWhiteSpace(suiteTest.Formula);
+
+    /// <summary>The formula of the resolved suite test (override layers already applied), for the typeset Calculation block; empty when there is none.</summary>
+    public string CalculationFormula => HasCalculation ? Test.SuiteTest!.Formula! : string.Empty;
+
+    /// <summary>The symbols the typeset formula shows: each input's and suite constant's Symbol field.</summary>
+    public IFormulaSymbols CalculationSymbols { get; }
+
+    /// <summary>The result unit line of the Calculation block, such as "Result unit: mm Al"; empty when the test has no result unit.</summary>
+    public string CalculationResultUnit =>
+        string.IsNullOrWhiteSpace(Test.Definition.ResultUnit) ? string.Empty : $"Result unit: {Test.Definition.ResultUnit}";
+
+    /// <summary>True when the Calculation block shows a result unit line.</summary>
+    public bool HasCalculationResultUnit => CalculationResultUnit.Length > 0;
+
+    /// <summary>The limits line of the Calculation block, in the Tests tab's wording (for example "Limits: 2.5 to 3.5 mm Al"); empty for an Informational test, which has no limits.</summary>
+    public string CalculationLimits => string.IsNullOrWhiteSpace(Test.LimitText) ? string.Empty : $"Limits: {Test.LimitText}";
+
+    /// <summary>True when the Calculation block shows a limits line.</summary>
+    public bool HasCalculationLimits => CalculationLimits.Length > 0;
+
     [RelayCommand]
     private void BackToTest() => _owner.ShowTest(Test.Index);
+}
+
+/// <summary>
+/// Gives the typeset formula the Symbol field of each input and suite constant of a resolved suite test. It matches the symbols the
+/// test designer's preview uses (the designer keeps its own private copy).
+/// </summary>
+internal sealed class SuiteTestSymbols : IFormulaSymbols
+{
+    private readonly IReadOnlyList<SuiteInput> _inputs;
+    private readonly IReadOnlyList<SuiteConstant> _constants;
+
+    public SuiteTestSymbols(IReadOnlyList<SuiteInput> inputs, IReadOnlyList<SuiteConstant> constants)
+    {
+        _inputs = inputs;
+        _constants = constants;
+    }
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    /// <inheritdoc />
+    public string? SymbolFor(ReferencePath path) => path.Kind switch
+    {
+        VariableKind.Input => Blank(_inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol),
+        VariableKind.Const => Blank(_constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol),
+        _ => null
+    };
+
+    /// <inheritdoc />
+    public string? ValueTextFor(ReferencePath path) => path.Kind switch
+    {
+        VariableKind.Input => _inputs.FirstOrDefault(i => i.Id == path.Id)?.Nominal?.ToString("R", CultureInfo.InvariantCulture),
+        VariableKind.Const => _constants.FirstOrDefault(c => c.Id == path.Id)?.Value.ToString("R", CultureInfo.InvariantCulture),
+        _ => null
+    };
 }
 
 /// <summary>An instrument in the testing dialog's Test Equipment tab (ticked when it was used).</summary>

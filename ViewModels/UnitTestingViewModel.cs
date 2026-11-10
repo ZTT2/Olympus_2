@@ -43,6 +43,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         _dialog = dialog;
         _notify = notify;
         IsReadOnly = readOnly;
+        RegisterSuiteViewer();
         SessionSource = new FlatTreeDataGridSource<TestSession>(Sessions)
             .WithTextColumn("Date", s => s.TestDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Type", s => s.TestType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
@@ -62,7 +63,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     public bool CanEdit => !IsReadOnly;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoUnit), nameof(CanAddTest), nameof(CanStartFromLast), nameof(AssignmentText),
-        nameof(NewTestTip), nameof(StartFromLastTip))]
+        nameof(NewTestTip), nameof(StartFromLastTip), nameof(CanViewSuite), nameof(ViewSuiteTip))]
     private bool _hasUnit;
 
     public bool ShowNoUnit => !HasUnit;
@@ -283,6 +284,39 @@ public partial class UnitTestingViewModel : ViewModelBase
                 }, true);
             })
             .Show();
+    }
+
+    // ================================================================== View Suite
+
+    /// <summary>Registers the View Suite dialog before it is ever opened; one the page already registered is left as it is.</summary>
+    private void RegisterSuiteViewer()
+    {
+        try { _dialog.Register<Olympus_2.Views.SuiteViewerView, SuiteViewerViewModel>(); }
+        catch (ArgumentException) { /* Already registered. */ }
+    }
+
+    /// <summary>View Suite is read-only, so every user may use it; it needs a unit whose suite assignment resolved a suite.</summary>
+    public bool CanViewSuite => HasUnit && Assignment is { Assignment.Resolved: not null };
+
+    /// <summary>The tooltip of View Suite: its purpose, or why it is disabled.</summary>
+    public string ViewSuiteTip => CanViewSuite ? "View the test suite this unit is tested with: tests, formulas, limits and walkthroughs"
+        : HasUnit && Assignment?.DisabledReason is { } reason ? reason
+        : "View the test suite this unit is tested with";
+
+    partial void OnAssignmentChanged(AssignmentResult? value)
+    {
+        OnPropertyChanged(nameof(CanViewSuite));
+        OnPropertyChanged(nameof(ViewSuiteTip));
+        ViewSuiteCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Opens the read-only View Suite dialog on the suite this unit gets for the signed-in user.</summary>
+    [RelayCommand(CanExecute = nameof(CanViewSuite))]
+    private void ViewSuite()
+    {
+        if (!CanViewSuite || ResolveNow() is not { Resolved: not null } assignment) return;
+        var viewer = new SuiteViewerViewModel(_dialog, assignment, AssignmentText, NoticeText);
+        _dialog.CreateDialog(viewer).Dismissible().Show();
     }
 
     /// <summary>Re-reads sessions and results after a change.</summary>
