@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models;
 
 namespace Olympus_2.Models.Testing.Suites;
@@ -71,9 +72,12 @@ public sealed class ReleaseManager
         id is null ? null : Read($"SELECT {ReleaseColumns} FROM Releases WHERE ID = $id", ReadRelease, ("$id", id)).FirstOrDefault();
 
     public List<ReleaseItem> GetItems(int releaseId) =>
-        Read("SELECT ReleaseID, Modality, SuiteVersionID FROM ReleaseItems WHERE ReleaseID = $r ORDER BY Modality",
-            r => new ReleaseItem { ReleaseId = r.GetInt32(0), Modality = r.GetString(1), SuiteVersionId = r.GetInt32(2) },
-            ("$r", releaseId));
+        Read(ItemSelect + " WHERE ReleaseID = $r ORDER BY Modality", ReadItem, ("$r", releaseId));
+
+    private const string ItemSelect = "SELECT ReleaseID, Modality, SuiteVersionID, TemplateVersionID FROM ReleaseItems";
+
+    private static ReleaseItem ReadItem(SqliteDataReader r) =>
+        new() { ReleaseId = r.GetInt32(0), Modality = r.GetString(1), SuiteVersionId = r.GetInt32(2), TemplateVersionID = r.Int(3) };
 
     /// <summary>The practice default release, or null when none is set (or the suites aren't set up).</summary>
     public Release? DefaultRelease()
@@ -184,7 +188,7 @@ public sealed class ReleaseManager
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
         var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
         var assignment = new SuiteAssignment(version, release, source!, resolved.Make, resolved.Model, WithNotices(notice, resolved),
-            suites.GetSuiteByModality(modality), resolved, snapshot);
+            suites.GetSuiteByModality(modality), resolved, snapshot, item.TemplateVersionID);
         return AssignmentResult.Testable(assignment);
     }
 
@@ -206,7 +210,7 @@ public sealed class ReleaseManager
         var resolved = SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes);
         var suite = suites.GetSuites().FirstOrDefault(x => x.Id == version.SuiteId);
         return new SuiteAssignment(version, release, source ?? AssignmentSources.Retest, session.OverrideMake, session.OverrideModel,
-            WithNotices(null, resolved), suite, resolved, session.UnitAttributes);
+            WithNotices(null, resolved), suite, resolved, session.UnitAttributes, session.TemplateVersionID);
     }
 
     /// <summary>The assignment notice: the pin notice (if any), then one line for each notice of the resolved suite; null when there are none.</summary>
@@ -235,12 +239,11 @@ public sealed class ReleaseManager
             var source = Db.Query(transaction, $"SELECT {ReleaseColumns} FROM Releases WHERE ID = $id", ReadRelease, ("$id", sourceId)).FirstOrDefault()
                          ?? throw new SuiteLifecycleException("There is no such release to copy.");
             release.ReportTemplate = source.ReportTemplate;
-            items = Db.Query(transaction, "SELECT ReleaseID, Modality, SuiteVersionID FROM ReleaseItems WHERE ReleaseID = $r",
-                r => new ReleaseItem { ReleaseId = r.GetInt32(0), Modality = r.GetString(1), SuiteVersionId = r.GetInt32(2) }, ("$r", sourceId));
+            items = Db.Query(transaction, ItemSelect + " WHERE ReleaseID = $r", ReadItem, ("$r", sourceId));
         }
         release.Id = InsertRelease(transaction, release);
         foreach (var item in items)
-            InsertItem(transaction, new ReleaseItem { ReleaseId = release.Id, Modality = item.Modality, SuiteVersionId = item.SuiteVersionId });
+            InsertItem(transaction, new ReleaseItem { ReleaseId = release.Id, Modality = item.Modality, SuiteVersionId = item.SuiteVersionId, TemplateVersionID = item.TemplateVersionID });
         transaction.Commit();
         return release;
     }
@@ -284,7 +287,7 @@ public sealed class ReleaseManager
             ("$n", clean), ("$no", notes), ("$rt", string.IsNullOrWhiteSpace(reportTemplate) ? Release.StandardTemplate : reportTemplate), ("$id", releaseId));
         Db.Execute(transaction, "DELETE FROM ReleaseItems WHERE ReleaseID = $r", ("$r", releaseId));
         foreach (var item in items)
-            InsertItem(transaction, new ReleaseItem { ReleaseId = releaseId, Modality = Modalities.Normalize(item.Modality)!, SuiteVersionId = item.SuiteVersionId });
+            InsertItem(transaction, new ReleaseItem { ReleaseId = releaseId, Modality = Modalities.Normalize(item.Modality)!, SuiteVersionId = item.SuiteVersionId, TemplateVersionID = item.TemplateVersionID });
         transaction.Commit();
     }
 
@@ -312,8 +315,7 @@ public sealed class ReleaseManager
         using var transaction = connection.BeginTransaction();
         if (RequireState(transaction, releaseId) != SuiteStates.Draft)
             throw new SuiteLifecycleException("Only a draft release can be published.");
-        var items = Db.Query(transaction, "SELECT ReleaseID, Modality, SuiteVersionID FROM ReleaseItems WHERE ReleaseID = $r ORDER BY Modality",
-            r => new ReleaseItem { ReleaseId = r.GetInt32(0), Modality = r.GetString(1), SuiteVersionId = r.GetInt32(2) }, ("$r", releaseId));
+        var items = Db.Query(transaction, ItemSelect + " WHERE ReleaseID = $r ORDER BY Modality", ReadItem, ("$r", releaseId));
         var problems = new List<string>();
         if (items.Count == 0) problems.Add("A release needs at least one suite version.");
         var suites = new SuiteManager();
@@ -323,6 +325,8 @@ public sealed class ReleaseManager
             if (version is null) problems.Add($"The {item.Modality} suite version no longer exists.");
             else if (version.State != SuiteStates.Published) problems.Add($"The {item.Modality} suite version is {version.State.ToLowerInvariant()}; only a published suite version can be released.");
             else if (!suites.VerifyHash(version)) problems.Add($"The {item.Modality} suite version does not match its content hash.");
+            else if (item.TemplateVersionID is { } templateVersionId)
+                problems.AddRange(TemplateProblems(item.Modality, version, templateVersionId));
         }
         if (problems.Count > 0) return new ReleasePublishResult(false, problems);
 
@@ -330,9 +334,56 @@ public sealed class ReleaseManager
         Db.Execute(transaction, "UPDATE Releases SET State = 'Published', PublishedDate = $d, PublishedBy = $by WHERE ID = $id",
             ("$d", now), ("$by", AuditTrail.CurrentUserName), ("$id", releaseId));
         var name = Db.Query(transaction, "SELECT Name FROM Releases WHERE ID = $id", r => r.GetString(0), ("$id", releaseId)).First();
-        AuditTrail.Record(transaction, "Release", Id(releaseId), "Published", null, null, $"{name}: {items.Count} suite versions");
+        var templates = items.Where(i => i.TemplateVersionID is not null).Select(i => $"{i.Modality} report layout is template version {Id(i.TemplateVersionID!.Value)}").ToList();
+        AuditTrail.Record(transaction, "Release", Id(releaseId), "Published", null, null,
+            $"{name}: {items.Count} suite versions" + (templates.Count == 0 ? string.Empty : "; " + string.Join("; ", templates)));
         transaction.Commit();
         return new ReleasePublishResult(true, Array.Empty<string>());
+    }
+
+    /// <summary>
+    /// The reasons a release item's template version can't be released (empty when it can): the template version is missing
+    /// or not published, its layout can't be read, or it names a test or section the item's resolved base suite (no make or
+    /// model override layers) doesn't have (R603). Never throws.
+    /// </summary>
+    private static List<string> TemplateProblems(string modality, SuiteVersion version, int templateVersionId)
+    {
+        var problems = new List<string>();
+        try
+        {
+            var templates = new ReportTemplateManager();
+            if (templates.GetVersion(templateVersionId) is not { } templateVersion)
+            {
+                problems.Add($"The {modality} report template version no longer exists.");
+                return problems;
+            }
+
+            if (templateVersion.State != SuiteStates.Published)
+            {
+                problems.Add($"The {modality} report template version is {templateVersion.State.ToLowerInvariant()}; only a published template version can be released.");
+                return problems;
+            }
+
+            var read = LayoutJson.Read(templateVersion.Layout);
+            if (read.Layout is null)
+            {
+                problems.Add($"The {modality} report template version's layout can't be read.");
+                return problems;
+            }
+
+            var scope = templates.GetTemplate(templateVersion.TemplateId)?.Scope ?? "Any";
+            var resolved = SuiteResolver.Resolve(version.ParseDefinition(), null, null);
+            var suiteName = version.VersionNumber is { } number ? $"{modality} suite version {number.ToString(CultureInfo.InvariantCulture)}" : $"the {modality} suite version";
+            foreach (var problem in TemplateValidator.Validate(read.Layout, scope, resolved, new TemplateChecks(SuiteReferencesAreErrors: true, SuiteName: suiteName)))
+                if (problem.Code == "R603" && problem.Severity == ProblemSeverity.Error)
+                    problems.Add($"The {modality} report template doesn't fit its suite version: {problem.Message} (R603).");
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            problems.Add($"The {modality} report template version could not be checked: {e.Message}");
+        }
+
+        return problems;
     }
 
     /// <summary>
@@ -510,8 +561,8 @@ public sealed class ReleaseManager
     }
 
     internal static void InsertItem(SqliteTransaction transaction, ReleaseItem item) =>
-        Db.Execute(transaction, "INSERT INTO ReleaseItems (ReleaseID, Modality, SuiteVersionID) VALUES ($r, $m, $v)",
-            ("$r", item.ReleaseId), ("$m", item.Modality), ("$v", item.SuiteVersionId));
+        Db.Execute(transaction, "INSERT INTO ReleaseItems (ReleaseID, Modality, SuiteVersionID, TemplateVersionID) VALUES ($r, $m, $v, $t)",
+            ("$r", item.ReleaseId), ("$m", item.Modality), ("$v", item.SuiteVersionId), ("$t", item.TemplateVersionID));
 
     private static List<T> Read<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {

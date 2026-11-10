@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -13,6 +14,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Services.Imaging;
+using Olympus_2.Services.Reporting;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -240,20 +242,11 @@ public partial class SiteVisitViewModel : ViewModelBase
                     return;
                 }
 
-                var reports = done.Select(d => new TestReportData(Site, d.Unit, d.Session, TestReportService.ProtocolFor(d.Session))).ToList();
                 var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
                     $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
-                    async () =>
-                    {
-                        var withImages = new List<TestReportData>();
-                        foreach (var r in reports) withImages.Add(await ReportImages.AttachAsync(r));
-                        return await Task.Run(() =>
-                        {
-                            var letterhead = PracticeBrandManager.LoadLetterhead();
-                            return TestReportService.GenerateCombinedPdf(withImages.Select(r => r with { Letterhead = letterhead }).ToList(), $"Site visit – {Site.Name} – {DayText}");
-                        });
-                    });
-                if (saved is not null) Message = $"Visit report ({reports.Count} test{(reports.Count == 1 ? "" : "s")}) saved: {saved}";
+                    async () => await TestReportService.GenerateCombinedPdfAsync(done.Select(d => (Site, d.Unit, d.Session)).ToList(),
+                        $"Site visit – {Site.Name} – {DayText}", new RenderOptions(ClientCopy: true), CancellationToken.None));
+                if (saved is not null) Message = $"Visit report ({done.Count} test{(done.Count == 1 ? "" : "s")}) saved: {saved}";
             }, "Could not create the visit report.") is { } failure)
             Message = failure;
     }
