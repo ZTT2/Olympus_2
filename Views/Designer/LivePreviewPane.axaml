@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:LivePreviewViewModel"
              x:Class="Olympus_2.Views.LivePreviewPane">
-    <StackPanel Spacing="{DynamicResource SpaceMd}">
+    <StackPanel Classes="StackMd">
         <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SummaryText}" />
 
         <!-- The testing dialog's own test card, fed by the sample readings; the readings are real fields -->
@@ -14,14 +14,19 @@
 
         <!-- Sample results of the other tests this test reads -->
         <Border Classes="Panel Padded" IsVisible="{Binding HasOtherResults}">
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Classes="StackSm">
                 <TextBlock Classes="FieldLabel" Text="Other results" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="Sample results of the other tests this test reads. Type over them to see the result change." />
                 <ItemsControl ItemsSource="{Binding OtherResults}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Classes="StackXs" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:OtherResultRow">
-                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,2">
+                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Name}" />
                                     <TextBlock Classes="Hint" Text="{Binding Id}" />
@@ -36,11 +41,11 @@
 
         <!-- Unit picker and the unit attribute samples -->
         <Border Classes="Panel Padded" IsVisible="{Binding HasUnitSamples}">
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Classes="StackSm">
                 <TextBlock Classes="FieldLabel" Text="Unit attributes" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="Sample values of the unit under test. Pick a unit to fill them, or type your own." />
-                <StackPanel Spacing="4" IsVisible="{Binding HasUnitChoices}">
+                <StackPanel Classes="StackXs" IsVisible="{Binding HasUnitChoices}">
                     <TextBlock Classes="FieldLabel" Text="Fill from a unit" />
                     <ComboBox ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnit}"
                               PlaceholderText="Pick a unit" HorizontalAlignment="Stretch">
@@ -52,9 +57,14 @@
                     </ComboBox>
                 </StackPanel>
                 <ItemsControl ItemsSource="{Binding UnitSamples}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Classes="StackXs" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:UnitSampleRow">
-                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,2">
+                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
                                     <TextBlock Classes="Hint" IsVisible="{Binding IsUsed}" Text="Used by this test" />

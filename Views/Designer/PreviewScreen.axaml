@@ -1,6 +1,50 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
              x:Class="Olympus_2.Views.PreviewScreen"
              x:DataType="vm:TestSuitesViewModel">
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Header: the title with the test name, Back, Back To Suite and the one accent button Try Draft On Unit -->
+        <Border Grid.Row="0" Classes="ScreenHeader">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Preview And Try" VerticalAlignment="Center" />
+                    <TextBlock Classes="Hint" Text="{Binding ActiveEditor.Name, StringFormat=': {0}'}" VerticalAlignment="Center"
+                               IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
+                    <Button Classes="Ghost" Content="Back" Command="{Binding GoBackCommand}" />
+                    <Button Classes="Ghost" Content="Back To Suite" Command="{Binding BackToSuiteCommand}" />
+                    <Button Classes="Primary" Content="Try Draft On Unit" Command="{Binding Draft.TryOnUnitCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Body: one scroller. The live preview of the open test, or a test picker over the draft's tests when no test is open. -->
+        <ScrollViewer Grid.Row="1" Padding="{DynamicResource PanelPadding}">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+
+                <Border Classes="Panel Padded" IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNull}}">
+                    <StackPanel DataContext="{Binding Draft}" x:DataType="vm:SuiteDraftViewModel" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel" Text="Test" />
+                        <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="suites:SuiteTest">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Border>
+
+                <Panel IsVisible="{Binding ActiveEditor.Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <views:LivePreviewPane DataContext="{Binding ActiveEditor.Preview}" />
+                </Panel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>
