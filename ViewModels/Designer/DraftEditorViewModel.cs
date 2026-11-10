@@ -161,24 +161,14 @@ public sealed class DraftEditorViewModel<T> : ObservableObject where T : class
 
     /// <summary>
     /// Saves the working copy when it is dirty. Returns true when it is clean afterwards; false when the save returned an error
-    /// message or threw (then <see cref="SaveError"/> is set and the copy stays dirty).
+    /// message (then <see cref="SaveError"/> is set and the copy stays dirty). The save function reports failures as a message and does not throw.
     /// </summary>
     public bool Flush()
     {
         if (!IsDirty)
             return true;
 
-        string? error;
-        try
-        {
-            error = _save(Working);
-        }
-        catch (Exception ex)
-        {
-            LogService.Warn("Draft save failed", ex);
-            error = string.IsNullOrEmpty(ex.Message) ? "The draft could not be saved." : ex.Message;
-        }
-
+        var error = _save(Working);
         if (error != null)
         {
             SaveError = error;

@@ -337,4 +337,64 @@ public sealed class OutlineTests
         vm.Rebuild();
         Assert.Equal("A:a1,a2,a3|Beta:b1,b2|C:c1,c2", Shown(vm));
     }
+
+    [Fact]
+    public void Rebuild_Raises_One_Collection_Change()
+    {
+        var (vm, _, _) = New();
+        var raised = 0;
+        vm.Sections.CollectionChanged += (_, _) => raised++;
+
+        vm.Rebuild();
+
+        Assert.Equal(1, raised);
+        Assert.Equal("A:a1,a2,a3|B:b1,b2|C:c1,c2", Shown(vm));
+    }
+
+    [Fact]
+    public void RebuildIfChanged_Rebuilds_Only_When_A_Name_Id_Or_Section_Differs()
+    {
+        var (vm, d, _) = New();
+        var raised = 0;
+        vm.Sections.CollectionChanged += (_, _) => raised++;
+
+        Assert.False(vm.RebuildIfChanged());
+        Assert.Equal(0, raised);
+
+        d.Find("b1")!.Name = "Renamed";
+        Assert.True(vm.RebuildIfChanged());
+        Assert.Equal(1, raised);
+        Assert.Equal("Renamed", vm.Sections[1].Tests[0].Name);
+
+        d.Find("b1")!.Section = "A";
+        Assert.True(vm.RebuildIfChanged());
+        Assert.Equal("A:a1,a2,a3,b1|B:b2|C:c1,c2", Shown(vm));
+        Assert.False(vm.RebuildIfChanged());
+    }
+
+    [Fact]
+    public void Remove_Raises_RemoveRequested_Instead_Of_Removing_When_Someone_Listens()
+    {
+        var (vm, d, calls) = New();
+        vm.SelectedTest = d.Find("a2");
+        var requested = 0;
+        vm.RemoveRequested += (_, _) => requested++;
+
+        vm.RemoveCommand.Execute(null);
+
+        Assert.Equal(1, requested);
+        Assert.NotNull(d.Find("a2"));
+        Assert.Equal(0, calls[0]);
+    }
+
+    [Fact]
+    public void Remove_Removes_Straight_Away_When_Nobody_Listens()
+    {
+        var (vm, d, _) = New();
+        vm.SelectedTest = d.Find("a2");
+
+        vm.RemoveCommand.Execute(null);
+
+        Assert.Null(d.Find("a2"));
+    }
 }

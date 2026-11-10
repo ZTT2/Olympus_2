@@ -49,7 +49,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _suiteManager = suites;
         _dialog = new DialogManager();
         _dialog.Register<PublishSuiteView, PublishSuiteViewModel>();
-        _list = new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
+        _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel(releases, suites);
         _list.PropertyChanged += OnListChanged;
         _openPage = new WeakReference<TestSuitesViewModel>(this);
@@ -63,14 +63,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         List.PropertyChanged -= OnListChanged;
-        try
-        {
-            Draft?.Flush();
-        }
-        catch (Exception e)
-        {
-            LogService.Warn("The open draft could not be saved when the page was left.", e);
-        }
+        Draft?.Flush();
         Draft?.Stop();
         if (_openPage is { } open && open.TryGetTarget(out var page) && ReferenceEquals(page, this)) _openPage = null;
         GC.SuppressFinalize(this);
@@ -82,17 +75,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// </summary>
     public static bool FlushOpenDraft()
     {
-        try
-        {
-            if (_openPage is { } open && open.TryGetTarget(out var page))
-                return page.Draft?.Flush() ?? true;
-            return true;
-        }
-        catch (Exception e)
-        {
-            LogService.Warn("The open draft could not be saved on exit.", e);
-            return false;
-        }
+        return _openPage is { } open && open.TryGetTarget(out var page) ? page.Draft?.Flush() ?? true : true;
     }
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
@@ -102,6 +85,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     private void LoadDraft()
     {
+        if (Draft is { } gone && List.SelectedVersion?.Version.Id != gone.VersionId && !IsOpenDraft(gone.VersionId))
+        {
+            // The draft was deleted (Delete Draft, New Draft From... over it) or is no longer a draft: its edits have nowhere to go.
+            CloseDraft();
+        }
         if (Draft is { } open && List.SelectedVersion?.Version.Id != open.VersionId && !open.Flush())
         {
             // The save was refused: keep the open draft (its SaveError says why) and put the selection back.
@@ -132,6 +120,20 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         Draft?.Stop();
         Draft = draft;
         Scope = NewScope(draft);
+    }
+
+    /// <summary>True when the suite version still exists and is a draft (a database error counts as still open, so the save is attempted and reports it).</summary>
+    private bool IsOpenDraft(int versionId)
+    {
+        try
+        {
+            return _suiteManager.GetVersion(versionId) is { State: SuiteStates.Draft };
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            Olympus_2.Services.LogService.Warn("Could not check whether the open draft still exists.", e);
+            return true;
+        }
     }
 
     /// <summary>The override layer editor on the draft's current definition (an edit in it counts as a structure edit for Undo).</summary>

@@ -13,6 +13,7 @@
                 <Button Content="Undo" Command="{Binding UndoCommand}" />
                 <Button Content="Redo" Command="{Binding RedoCommand}" />
                 <Button Content="Remove Test" Command="{Binding RemoveTestCommand}" />
+                <Button Content="Suite Header" Command="{Binding ShowSuiteHeaderCommand}" />
                 <TextBlock Classes="ErrorText" VerticalAlignment="Center" Text="{Binding SaveError}"
                            IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>

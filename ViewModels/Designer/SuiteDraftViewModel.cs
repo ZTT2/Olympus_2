@@ -169,6 +169,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         foreach (var c in definition.Constants) Constants.Add(new ConstantRowViewModel(c, ConstantChanged));
         Outline = new OutlineViewModel(definition, OnOutlineChanged);
         Outline.PropertyChanged += OnOutlinePropertyChanged;
+        Outline.RemoveRequested += (_, _) => RemoveTest();
         LoadPublishedIds();
         Revalidate();
         SelectedTest = Tests.FirstOrDefault();
@@ -344,7 +345,12 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// Records that the definition changed (the test form or a layer edit calls it): adds an Undo step (edits to the same field of
     /// the test form within a second are one step) and re-validates.
     /// </summary>
-    public void MarkChanged() => MarkEdited(Editor?.LastEditedField);
+    public void MarkChanged()
+    {
+        MarkEdited(Editor?.LastEditedField);
+        // An edit of a test's name, id or section changes what the outline shows (the outline's own edits rebuild it themselves).
+        Outline.RebuildIfChanged();
+    }
 
     /// <summary>As <see cref="MarkChanged"/> for an edit of the named field; a null field (a structure edit) always starts a new Undo step.</summary>
     /// <param name="field">The name of the field that changed, or null for a structure edit.</param>
@@ -379,6 +385,10 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         Select(test);
         MarkEdited(null);
     }
+
+    /// <summary>Suite Header: deselects the test so the suite header editor (equipment, general notes, constants) shows.</summary>
+    [RelayCommand]
+    private void ShowSuiteHeader() => Select(null);
 
     /// <summary>Duplicates the selected test (the outline's Duplicate) and selects the copy.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]

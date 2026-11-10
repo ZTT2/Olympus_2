@@ -9,6 +9,7 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
+using ShadUI;
 using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.Designer;
@@ -151,6 +152,50 @@ public sealed class DesignerShortcutTests
 
         Assert.Null(f.Page.Draft);
         Assert.Equal(versions, f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count());
+    }
+
+    [AvaloniaFact]
+    public void The_shortcuts_do_nothing_while_a_dialog_is_open()
+    {
+        using var f = new Fixture(openDraft: true);
+        var draft = f.Draft;
+        draft.Outline.AddTest();
+        var start = draft.Tests.Count;
+        f.Page.Dialog.CreateDialog("Test Suites", "A question").WithPrimaryButton("Yes", () => { }).Show();
+        Dispatcher.UIThread.RunJobs();
+
+        // Ctrl+Z inside a focused text box is the box's own undo (it marks the event handled), so the whole-draft undo
+        // is checked through the draft's state below rather than through Handled.
+        foreach (var (key, modifiers) in new[]
+                 {
+                     (Key.N, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
+                     (Key.S, KeyModifiers.Control), (Key.P, KeyModifiers.Control)
+                 })
+            Assert.False(f.Press(key, modifiers).Handled, $"{modifiers}+{key} was handled behind the dialog");
+        f.Press(Key.Z, KeyModifiers.Control);
+        f.Press(Key.Y, KeyModifiers.Control);
+
+        Assert.Equal(start, draft.Tests.Count);
+        Assert.True(draft.IsDirty);
+        Assert.True(draft.CanUndo);
+    }
+
+    [AvaloniaFact]
+    public void The_Suite_Header_button_shows_the_suite_header_editor_again()
+    {
+        using var f = new Fixture(openDraft: true);
+        var pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
+        Assert.NotNull(f.Draft.SelectedTest);
+        Assert.False(pane.FindControl<Control>("SuiteHeaderEditor")!.IsEffectivelyVisible);
+        var button = pane.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "Suite Header"));
+
+        button.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Null(f.Draft.SelectedTest);
+        Assert.Null(f.Draft.Editor);
+        var equipment = pane.FindControl<TextBox>("EquipmentBox")!;
+        Assert.True(equipment.IsEffectivelyVisible && equipment.Bounds.Width > 0 && equipment.Bounds.Height > 0, $"equipment box bounds {equipment.Bounds}");
     }
 
     [AvaloniaFact]

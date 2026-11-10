@@ -112,6 +112,51 @@ public class OutlinePaneTests
         window.Close();
     }
 
+    [AvaloniaFact]
+    public void A_rebuild_redraws_the_rows_once()
+    {
+        var vm = new OutlineViewModel(Definition(), () => { });
+        var (window, pane) = Show(vm);
+        var list = pane.GetVisualDescendants().OfType<ListBox>().Single();
+        var assigned = 0;
+        list.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ItemsControl.ItemsSourceProperty) assigned++;
+        };
+
+        vm.Rebuild();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(1, assigned);
+        Assert.Equal(6, ((System.Collections.IEnumerable)list.ItemsSource!).Cast<object>().Count());   // 2 headers + 4 tests
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_selected_row_keeps_the_keyboard_focus_after_Alt_Down_so_the_next_Alt_Down_still_arrives()
+    {
+        var definition = Definition();
+        var vm = new OutlineViewModel(definition, () => { });
+        var (window, pane) = Show(vm);
+        vm.SelectedTest = definition.Find("t1");
+        Dispatcher.UIThread.RunJobs();
+        var list = pane.GetVisualDescendants().OfType<ListBox>().Single();
+        var row = (Control)list.ContainerFromItem(list.SelectedItem!)!;
+        row.Focus();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(list.IsKeyboardFocusWithin, "the selected row took the focus before the move");
+
+        Alt(pane, Key.Down);
+        Assert.Equal("t2,t1,t3,t4", Order(definition));
+        Assert.True(list.IsKeyboardFocusWithin, "the focus came back to the list after the rebuild");
+        Assert.Equal("t1", (list.SelectedItem as OutlineRow)?.Test?.Id);
+
+        Alt(pane, Key.Down);
+        Assert.Equal("Second", definition.Find("t1")!.Section);
+        Assert.True(list.IsKeyboardFocusWithin, "and again after the second move");
+        window.Close();
+    }
+
     [Fact]
     public void The_drop_position_follows_the_pointer_over_the_rows()
     {

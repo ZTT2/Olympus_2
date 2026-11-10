@@ -47,6 +47,7 @@ public sealed partial class OutlineViewModel : ObservableObject
 
     private SuiteDefinition _definition;
     private readonly Action _changed;
+    private string _shownKey = string.Empty;
 
     /// <summary>Creates the outline over <paramref name="definition"/>; <paramref name="changed"/> runs after every structure edit.</summary>
     public OutlineViewModel(SuiteDefinition definition, Action changed)
@@ -58,7 +59,7 @@ public sealed partial class OutlineViewModel : ObservableObject
     }
 
     /// <summary>The sections in order of first appearance, holding only the suite tests that match <see cref="Filter"/>; a section with no match is left out.</summary>
-    public ObservableCollection<OutlineSectionViewModel> Sections { get; } = new();
+    public BulkObservableCollection<OutlineSectionViewModel> Sections { get; } = new();
 
     /// <summary>The suite test selected in the outline; null when none.</summary>
     [ObservableProperty]
@@ -86,16 +87,43 @@ public sealed partial class OutlineViewModel : ObservableObject
         Rebuild();
     }
 
-    /// <summary>Rebuilds <see cref="Sections"/> from the current definition and filter (after an outside edit such as a rename).</summary>
+    /// <summary>
+    /// Rebuilds <see cref="Sections"/> from the current definition and filter (after an outside edit such as a rename), with one
+    /// collection change so the pane redraws once. The selection is kept.
+    /// </summary>
     public void Rebuild()
     {
-        Sections.Clear();
+        var sections = BuildSections();
+        _shownKey = KeyOf(sections);
+        Sections.ReplaceAll(sections);
+    }
+
+    /// <summary>
+    /// Rebuilds <see cref="Sections"/> only when what the outline shows (a test's section, id or name, or which tests match the
+    /// filter) differs from the last build; the test editor calls it after every edit so titles and section grouping follow a
+    /// rename without redrawing the list for an edit that does not change it. Returns true when it rebuilt.
+    /// </summary>
+    public bool RebuildIfChanged()
+    {
+        if (KeyOf(BuildSections()) == _shownKey) return false;
+        Rebuild();
+        return true;
+    }
+
+    private List<OutlineSectionViewModel> BuildSections()
+    {
+        var sections = new List<OutlineSectionViewModel>();
         foreach (var group in Groups())
         {
             var shown = group.Tests.Where(Matches).ToList();
-            if (shown.Count > 0) Sections.Add(new OutlineSectionViewModel(group.Name, shown));
+            if (shown.Count > 0) sections.Add(new OutlineSectionViewModel(group.Name, shown));
         }
+        return sections;
     }
+
+    /// <summary>A text that differs whenever a row of the outline would read differently: section, id and name of every shown test.</summary>
+    private static string KeyOf(IEnumerable<OutlineSectionViewModel> sections) =>
+        string.Join("\n", sections.Select(s => s.Name + "\t" + string.Join("\t", s.Tests.Select(t => t.Id + "\u001f" + t.Name))));
 
     /// <summary>
     /// Moves the suite test <paramref name="id"/> into <paramref name="section"/> at <paramref name="index"/>, counted among the
@@ -222,8 +250,18 @@ public sealed partial class OutlineViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void Duplicate() => DuplicateSelected();
 
+    /// <summary>
+    /// Raised by the Remove button instead of removing, so the owner can ask about stored results first; it then calls
+    /// <see cref="RemoveSelected"/> itself. Without a subscriber the Remove button removes straight away.
+    /// </summary>
+    public event EventHandler? RemoveRequested;
+
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void Remove() => RemoveSelected();
+    private void Remove()
+    {
+        if (RemoveRequested is { } requested) requested(this, EventArgs.Empty);
+        else RemoveSelected();
+    }
 
     private sealed class Group
     {

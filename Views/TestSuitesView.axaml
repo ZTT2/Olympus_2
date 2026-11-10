@@ -45,6 +45,6 @@
                 <designer:ReleasesPane DataContext="{Binding Releases}" />
             </TabItem>
         </TabControl>
-        <shadUi:DialogHost Manager="{Binding Dialog}" />
+        <shadUi:DialogHost x:Name="DialogLayer" Manager="{Binding Dialog}" />
     </Grid>
 </UserControl>

@@ -22,7 +22,7 @@ namespace Olympus_2.ViewModels;
 /// stand in for <c>{unit.…}</c>; a unit picker fills them from a real unit. Nothing here throws to the page: a problem shows as
 /// the card's own status.
 /// </summary>
-public sealed partial class LivePreviewViewModel : ObservableObject
+public sealed partial class LivePreviewViewModel : ViewModelBase
 {
     /// <summary>How many readings an "n" input (or an input with an unreadable rule) gets as a sample.</summary>
     private const int SampleOpenReadings = 3;
@@ -116,15 +116,9 @@ public sealed partial class LivePreviewViewModel : ObservableObject
     /// </summary>
     public void Refresh()
     {
-        try
+        _error = Attempt(Rebuild, "The live preview could not be built.");
+        if (_error is not null)
         {
-            Rebuild();
-            _error = null;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not build the live preview: {e.Message}");
-            _error = e.Message;
             Card = null;
             _owner = null;
         }
@@ -136,14 +130,7 @@ public sealed partial class LivePreviewViewModel : ObservableObject
     {
         if (value is null) return;
         IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null;
-        try
-        {
-            attributes = UnitAttributeReader.ValuesFor(value.Unit);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not read the unit's attributes: {e.Message}");
-        }
+        Attempt(() => attributes = UnitAttributeReader.ValuesFor(value.Unit), "The unit's attributes could not be read.");
 
         _suspend++;
         try
@@ -352,21 +339,15 @@ public sealed partial class LivePreviewViewModel : ObservableObject
 
     private IReadOnlyList<UnitChoice> LoadUnitChoices()
     {
-        try
-        {
-            var modality = Modalities.Normalize(_modality);
-            if (modality is null) return Array.Empty<UnitChoice>();
-            return EquipmentManager.GetUnits()
-                .Where(u => string.Equals(Modalities.Normalize(u.Modality), modality, StringComparison.OrdinalIgnoreCase))
-                .Select(u => new UnitChoice(u))
-                .OrderBy(c => c.Label, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not list the units for the live preview: {e.Message}");
-            return Array.Empty<UnitChoice>();
-        }
+        var modality = Modalities.Normalize(_modality);
+        if (modality is null) return Array.Empty<UnitChoice>();
+        IReadOnlyList<UnitChoice> choices = Array.Empty<UnitChoice>();
+        Attempt(() => choices = EquipmentManager.GetUnits()
+            .Where(u => string.Equals(Modalities.Normalize(u.Modality), modality, StringComparison.OrdinalIgnoreCase))
+            .Select(u => new UnitChoice(u))
+            .OrderBy(c => c.Label, StringComparer.CurrentCultureIgnoreCase)
+            .ToList(), "The units could not be listed for the live preview.");
+        return choices;
     }
 }
 

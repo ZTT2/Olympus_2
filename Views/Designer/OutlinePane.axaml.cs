@@ -75,6 +75,8 @@ public partial class OutlinePane : UserControl
     private OutlineViewModel? _vm;
     private List<OutlineRow> _rows = new();
     private bool _syncing;
+    private bool _restoreFocus;
+    private bool _focusPosted;
     private PointerPressedEventArgs? _press;
     private Point _pressAt;
     private SuiteTest? _pressTest;
@@ -173,11 +175,17 @@ public partial class OutlinePane : UserControl
             _syncing = false;
         }
         SelectCurrentRow();
-        if (hadFocus && RowList.SelectedItem is { } selected)
+        if (hadFocus) _restoreFocus = true;
+        if (_restoreFocus && !_focusPosted)
         {
+            // Replacing the rows removed the focused row: once the new rows exist, focus the selected one (looked up then, so a
+            // second rebuild before this runs is covered too).
+            _focusPosted = true;
             Dispatcher.UIThread.Post(() =>
             {
-                if (RowList.ContainerFromItem(selected) is { } container) container.Focus();
+                _focusPosted = false;
+                _restoreFocus = false;
+                if (RowList.SelectedItem is { } selected && RowList.ContainerFromItem(selected) is { } container) container.Focus();
             }, DispatcherPriority.Loaded);
         }
     }

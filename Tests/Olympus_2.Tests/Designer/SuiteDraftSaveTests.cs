@@ -152,6 +152,132 @@ public sealed class SuiteDraftSaveTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Deleting_an_edited_draft_closes_it_and_lets_the_page_switch_versions()
+    {
+        var version = NewDraft();
+        var page = OpenPage(version);
+        AddAndRename(page.Draft!, "Never saved");
+        Assert.True(page.Draft!.IsDirty);
+        page.List.Confirm = _ => Task.FromResult(true);
+
+        await page.List.DeleteDraftAsync();
+
+        Assert.Null(_suites.GetVersion(version.Id));
+        Assert.Null(page.Draft);
+        Assert.Null(page.Scope);
+        Assert.NotNull(page.List.SelectedVersion);
+        Assert.NotEqual(SuiteStates.Draft, page.List.SelectedVersion!.State);
+        Assert.Equal(version.SuiteId, page.List.SelectedSuite!.Id);
+
+        // The page can open a new draft afterwards.
+        var next = _suites.CreateDraft(version.SuiteId, null);
+        page.List.Reload();
+        page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == next.Id);
+        Assert.Equal(next.Id, page.Draft!.VersionId);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public void A_refused_save_still_keeps_an_existing_draft_open_when_another_version_is_selected()
+    {
+        var version = NewDraft();
+        var page = OpenPage(version);
+        var draft = page.Draft!;
+        AddAndRename(draft, "Cannot be saved");
+        GlobalConfig.currentUser = new User { Username = "tech", AccessLevel = AccessLevels.Administrator + 1 };
+
+        page.List.SelectedVersion = page.List.Versions.First(v => v.State != SuiteStates.Draft);
+
+        Assert.Same(draft, page.Draft);
+        Assert.NotEmpty(draft.SaveError);
+        Assert.Equal(version.Id, page.List.SelectedVersion!.Version.Id);
+    }
+
+    [AvaloniaFact]
+    public void Renaming_a_test_or_changing_its_section_in_the_test_form_updates_the_outline()
+    {
+        var version = NewDraft();
+        var page = OpenPage(version);
+        var draft = page.Draft!;
+        draft.AddTestCommand.Execute(null);
+        var test = draft.SelectedTest!;
+        var editor = draft.Editor!;
+        var rebuilt = 0;
+        draft.Outline.Sections.CollectionChanged += (_, _) => rebuilt++;
+
+        editor.Name = "Renamed in the form";
+        Assert.Equal(1, rebuilt);
+
+        editor.Section = "A Brand New Section";
+
+        Assert.Equal(2, rebuilt);
+        var section = Assert.Single(draft.Outline.Sections, s => s.Name == "A Brand New Section");
+        Assert.Same(test, Assert.Single(section.Tests));
+        Assert.Equal("Renamed in the form", section.Tests[0].Name);
+        Assert.Same(test, draft.Outline.SelectedTest);
+        Assert.Same(test, draft.SelectedTest);
+        Assert.Same(editor, draft.Editor);
+
+        editor.Id = "renamedId";
+        Assert.Equal(3, rebuilt);
+        Assert.Equal("renamedId", draft.Outline.Sections.SelectMany(s => s.Tests).Single(t => ReferenceEquals(t, test)).Id);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public void Removing_through_the_outline_asks_first_when_the_test_has_stored_results()
+    {
+        var version = NewDraft();
+        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        draft.AddTestCommand.Execute(null);
+        var test = draft.SelectedTest!;
+        Assert.Same(test, draft.Outline.SelectedTest);
+        draft.CountResults = _ => (7, 3);
+
+        draft.Outline.RemoveCommand.Execute(null);
+
+        Assert.True(draft.IsConfirmingRemove);
+        Assert.Contains(test, draft.Definition.Tests);
+        Assert.Contains("7 results across 3 units", draft.RemoveConfirmText);
+
+        draft.ConfirmRemoveCommand.Execute(null);
+
+        Assert.DoesNotContain(test, draft.Definition.Tests);
+        Assert.DoesNotContain(draft.Outline.Sections.SelectMany(s => s.Tests), t => ReferenceEquals(t, test));
+    }
+
+    [AvaloniaFact]
+    public void Removing_through_the_outline_without_stored_results_removes_at_once()
+    {
+        var version = NewDraft();
+        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        draft.AddTestCommand.Execute(null);
+        var test = draft.SelectedTest!;
+        draft.CountResults = _ => (0, 0);
+
+        draft.Outline.RemoveCommand.Execute(null);
+
+        Assert.False(draft.IsConfirmingRemove);
+        Assert.DoesNotContain(test, draft.Definition.Tests);
+    }
+
+    [AvaloniaFact]
+    public void Show_Suite_Header_deselects_the_test_and_closes_the_test_form()
+    {
+        var version = NewDraft();
+        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        if (draft.SelectedTest is null) draft.AddTestCommand.Execute(null);
+        Assert.NotNull(draft.SelectedTest);
+        Assert.NotNull(draft.Editor);
+
+        draft.ShowSuiteHeaderCommand.Execute(null);
+
+        Assert.Null(draft.SelectedTest);
+        Assert.Null(draft.Editor);
+        Assert.Null(draft.Outline.SelectedTest);
+    }
+
+    [AvaloniaFact]
     public void Edits_to_the_same_field_within_a_second_are_one_undo_step()
     {
         var version = NewDraft();
