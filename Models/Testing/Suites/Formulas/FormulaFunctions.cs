@@ -19,8 +19,21 @@ public static class FormulaFunctions
         ["min"] = (1, int.MaxValue),
         ["max"] = (1, int.MaxValue),
         ["mean"] = (1, int.MaxValue),
-        ["sd"] = (2, int.MaxValue),
-        ["worst"] = (1, int.MaxValue)
+        ["avg"] = (1, int.MaxValue),
+        ["median"] = (1, int.MaxValue),
+        ["count"] = (1, int.MaxValue),
+        ["sd"] = (1, int.MaxValue),
+        ["worst"] = (1, int.MaxValue),
+        ["floor"] = (1, 1),
+        ["ceil"] = (1, 1),
+        ["round"] = (2, 2),
+        ["percenterror"] = (2, 2),
+        ["deviation"] = (2, 2),
+        ["cov"] = (1, 1),
+        ["linearity"] = (2, 2),
+        ["interpolate"] = (3, 3),
+        ["halfvalue"] = (2, 2),
+        ["linfit"] = (2, 2)
     };
 
     public static IEnumerable<string> Names => Table.Keys;

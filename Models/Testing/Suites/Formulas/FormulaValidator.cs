@@ -163,6 +163,9 @@ public static class FormulaValidator
                 return Kind.Number;
             case GroupExpr g:
                 return Check(g.Inner, ctx, errors, inputs, tests);
+            case StringExpr s:
+                errors.Add(new FormulaError("F212", "Text can only be a cases label or be compared with a text unit attribute", s.Start, s.Length));
+                return Kind.Unknown;
             case VariableExpr v:
                 CheckVariable(v, ctx, errors, inputs, tests);
                 return Kind.Number;
@@ -198,6 +201,7 @@ public static class FormulaValidator
             {
                 var problem = FormulaFunctions.ArityProblem(c.Name, c.Args.Count);
                 if (problem is not null) errors.Add(new FormulaError("F204", problem, c.Start, c.Length));
+                else if (c.Name == "sd" && c.Args.Count == 1) errors.Add(new FormulaError("F204", "sd needs at least 2 values", c.Start, c.Length));
                 foreach (var arg in c.Args)
                     Expect(Check(arg, ctx, errors, inputs, tests), Kind.Number, arg, $"{c.Name} needs numbers", errors);
                 return Kind.Number;

@@ -7,7 +7,21 @@ namespace Olympus_2.Models.Testing.Suites.Formulas;
 public enum TokenKind
 {
     Number, Variable, Word, Plus, Minus, Star, Slash, Caret, LParen, RParen, Comma,
-    Less, Greater, LessEq, GreaterEq, Equal, NotEqual, End
+    Less, Greater, LessEq, GreaterEq, Equal, NotEqual,
+
+    /// <summary><c>[</c>.</summary>
+    LBracket,
+
+    /// <summary><c>]</c>.</summary>
+    RBracket,
+
+    /// <summary><c>_</c>: a subscript, or the limits of a big operator.</summary>
+    Underscore,
+
+    /// <summary>A <c>"text"</c> literal; <see cref="Token.Text"/> is what is between the quotes.</summary>
+    String,
+
+    End
 }
 
 /// <summary>A lexical token. <see cref="Text"/> is the word, or the inside of the braces for a variable.</summary>
@@ -44,7 +58,10 @@ public sealed class LexResult
     public IReadOnlyList<FormulaError> Errors { get; }
 }
 
-/// <summary>Splits formula text into tokens (spec §4.1). Total: it never throws and never loops.</summary>
+/// <summary>
+/// Splits formula text into tokens (docs/formula-language.md §3). Positions index the text as given, so a pasted
+/// × or ≤ keeps its place. Total: it never throws and never loops.
+/// </summary>
 public static class FormulaLexer
 {
     /// <summary>The longest formula text accepted; keeps the syntax tree shallow enough to evaluate.</summary>
@@ -69,6 +86,13 @@ public static class FormulaLexer
             if (char.IsWhiteSpace(c))
             {
                 i++;
+                continue;
+            }
+
+            var next = i + 1 < text.Length ? text[i + 1] : '\0';
+            if (c == '/' && next == '/')
+            {
+                i = EndOfLine(text, i);
                 continue;
             }
 
@@ -99,21 +123,39 @@ public static class FormulaLexer
                 continue;
             }
 
-            var next = i + 1 < text.Length ? text[i + 1] : '\0';
+            if (IsQuote(c))
+            {
+                var close = ClosingQuote(text, i + 1);
+                if (close < 0)
+                {
+                    errors.Add(new FormulaError("F101", $"The text at {FormulaError.Number(i + 1)} has no closing quote", i, EndOfLine(text, i) - i));
+                    break;
+                }
+
+                tokens.Add(new Token(TokenKind.String, text.Substring(i + 1, close - i - 1), i, close - i + 1));
+                i = close + 1;
+                continue;
+            }
+
             switch (c)
             {
                 case '+': Add(TokenKind.Plus, 1); break;
-                case '-': Add(TokenKind.Minus, 1); break;
+                case '-': case '−': case '–': Add(TokenKind.Minus, 1); break;
                 case '*': Add(TokenKind.Star, 1); break;
                 case '/': Add(TokenKind.Slash, 1); break;
                 case '^': Add(TokenKind.Caret, 1); break;
                 case '(': Add(TokenKind.LParen, 1); break;
                 case ')': Add(TokenKind.RParen, 1); break;
+                case '[': Add(TokenKind.LBracket, 1); break;
+                case ']': Add(TokenKind.RBracket, 1); break;
+                case '_': Add(TokenKind.Underscore, 1); break;
                 case ',': Add(TokenKind.Comma, 1); break;
                 case '=': Add(TokenKind.Equal, 1); break;
                 case '≤': Add(TokenKind.LessEq, 1); break;
                 case '≥': Add(TokenKind.GreaterEq, 1); break;
                 case '≠': Add(TokenKind.NotEqual, 1); break;
+                case '×': AddWord("times"); break;
+                case '·': AddWord("dot"); break;
                 case '<':
                     if (next == '=') Add(TokenKind.LessEq, 2); else Add(TokenKind.Less, 1);
                     break;
@@ -134,6 +176,12 @@ public static class FormulaLexer
                 tokens.Add(new Token(kind, text.Substring(i, length), i, length));
                 i += length;
             }
+
+            void AddWord(string word)
+            {
+                tokens.Add(new Token(TokenKind.Word, word, i, 1));
+                i++;
+            }
         }
 
         tokens.Add(new Token(TokenKind.End, string.Empty, text.Length, 0));
@@ -142,18 +190,54 @@ public static class FormulaLexer
 
     private static bool IsLetter(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
 
+    private static bool IsDigit(char c) => c is >= '0' and <= '9';
+
+    /// <summary>A straight quote, or a curly one pasted from a document.</summary>
+    private static bool IsQuote(char c) => c is '"' or '“' or '”' or '„';
+
+    private static int EndOfLine(string text, int from)
+    {
+        var i = from;
+        while (i < text.Length && text[i] is not ('\n' or '\r')) i++;
+        return i;
+    }
+
+    /// <summary>The index of the next quote on this line, or -1.</summary>
+    private static int ClosingQuote(string text, int from)
+    {
+        var end = EndOfLine(text, from);
+        for (var i = from; i < end; i++)
+        {
+            if (IsQuote(text[i])) return i;
+        }
+
+        return -1;
+    }
+
+    /// <summary>Reads <c>12</c>, <c>1.5</c>, <c>1e-3</c> or <c>2.5E+6</c>. An <c>e</c> not followed by digits is left for the next token.</summary>
     private static int ReadNumber(string text, int start, List<Token> tokens, List<FormulaError> errors)
     {
         var i = start;
-        while (i < text.Length && text[i] is >= '0' and <= '9') i++;
-        if (i + 1 < text.Length && text[i] == '.' && text[i + 1] is >= '0' and <= '9')
+        while (i < text.Length && IsDigit(text[i])) i++;
+        if (i + 1 < text.Length && text[i] == '.' && IsDigit(text[i + 1]))
         {
             i++;
-            while (i < text.Length && text[i] is >= '0' and <= '9') i++;
+            while (i < text.Length && IsDigit(text[i])) i++;
+        }
+
+        if (i < text.Length && text[i] is 'e' or 'E')
+        {
+            var exponent = i + 1;
+            if (exponent < text.Length && text[exponent] is '+' or '-') exponent++;
+            if (exponent < text.Length && IsDigit(text[exponent]))
+            {
+                while (exponent < text.Length && IsDigit(text[exponent])) exponent++;
+                i = exponent;
+            }
         }
 
         var literal = text.Substring(start, i - start);
-        if (double.TryParse(literal, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value))
+        if (double.TryParse(literal, NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value))
             tokens.Add(new Token(TokenKind.Number, literal, start, i - start, value));
         else
             errors.Add(new FormulaError("F101", $"The number \"{Shorten(literal)}\" is too large at {FormulaError.Number(start + 1)}", start, i - start));
@@ -166,12 +250,12 @@ public static class FormulaLexer
     private static int ReadWord(string text, int start, List<Token> tokens)
     {
         var i = start;
-        while (i < text.Length && (IsLetter(text[i]) || text[i] is >= '0' and <= '9')) i++;
+        while (i < text.Length && (IsLetter(text[i]) || IsDigit(text[i]))) i++;
         var word = text.Substring(start, i - start);
         var suffix = word switch { "lt" or "gt" => "eq", "eq" => "not", _ => null };
         if (suffix is not null && i < text.Length && text[i] == '.' &&
             string.CompareOrdinal(text, i + 1, suffix, 0, suffix.Length) == 0 &&
-            (i + 1 + suffix.Length >= text.Length || !(IsLetter(text[i + 1 + suffix.Length]) || text[i + 1 + suffix.Length] is >= '0' and <= '9')))
+            (i + 1 + suffix.Length >= text.Length || !(IsLetter(text[i + 1 + suffix.Length]) || IsDigit(text[i + 1 + suffix.Length]))))
         {
             i += 1 + suffix.Length;
             word = text.Substring(start, i - start);

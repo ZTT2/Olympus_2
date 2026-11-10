@@ -100,6 +100,7 @@ internal static class FormulaTestHelpers
     {
         NumberExpr n => n.Value.ToString(CultureInfo.InvariantCulture),
         VariableExpr v => "{" + v.Raw + "}",
+        GroupExpr g => Show(g.Inner),
         UnaryExpr u => $"({u.Op} {Show(u.Operand)})",
         BinaryExpr b => $"({Show(b.Left)} {b.Op} {Show(b.Right)})",
         CallExpr c => $"{c.Name}[{string.Join(", ", c.Args.Select(Show))}]",
