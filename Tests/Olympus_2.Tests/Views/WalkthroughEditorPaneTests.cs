@@ -9,6 +9,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using SkiaSharp;
@@ -17,9 +18,9 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-/// The walkthrough editor in the test designer (Stage C step 2, C2.4): the real <see cref="TestEditorPane"/> and
-/// <see cref="WalkthroughEditorPane"/> are drawn in a headless window with two steps (one with a stored step image) and a
-/// manufacturer note, and the editor's keys, toast path and preview are exercised.
+/// The walkthrough editor in the test designer (Stage C step 2, C2.4): the real <see cref="EditTestScreen"/> (its Walkthrough tab,
+/// for the tests that draw the preview too) or <see cref="WalkthroughEditorPane"/> alone is drawn in a headless window with two
+/// steps (one with a stored step image) and a manufacturer note, and the editor's keys, toast path and preview are exercised.
 /// </summary>
 public sealed class WalkthroughEditorPaneTests : IDisposable
 {
@@ -30,11 +31,14 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     private readonly string _subfolder = "TestSuites/images-pane-" + Guid.NewGuid().ToString("N");
     private readonly ContentImageStore _store;
     private int _edits;
+    private readonly SuiteManager _suites = new();
+    private readonly List<string> _sharedImages = new();
 
     public WalkthroughEditorPaneTests() => _store = new ContentImageStore(_subfolder);
 
     public void Dispose()
     {
+        GlobalConfig.currentUser = null;
         var folder = Path.Combine(GlobalConfig.assetsRoot, _subfolder.Replace('/', Path.DirectorySeparatorChar));
         // A background picture write may still hold a file for a moment; the folder is under the throw-away test Assets root anyway.
         // The forms read their picture files on the thread pool; a read still in flight holds the file, so let go of the forms and wait for the
@@ -43,6 +47,11 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         {
             editor.Dispose();
             editor.PoolReads.Wait(TimeSpan.FromSeconds(10));
+        }
+        foreach (var stored in _sharedImages)
+        {
+            var file = Path.Combine(GlobalConfig.assetsRoot, stored.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(file)) File.Delete(file);
         }
         if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
     }
@@ -68,7 +77,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     {
         var stored = await _store.AddAsync(Png(40, 30), TestContext.Current.CancellationToken);
         Assert.NotNull(stored);
-        var test = new SuiteTest { Id = "hvl", Name = "Half-value layer", Section = "Beam quality", Criteria = "2.5 mm Al or more" };
+        var test = new SuiteTest { Id = "walkHvl", Name = "Half-value layer", Section = "Beam quality", Criteria = "2.5 mm Al or more" };
         test.Walkthrough.Purpose = "Check the beam quality.";
         test.Walkthrough.Steps = new List<WalkthroughStep>
         {
@@ -126,21 +135,77 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         target.RaiseEvent(args);
     }
 
+    /// <summary>Stores a picture in the draft editor's image folder (<c>TestSuites/images</c>) and returns its stored path.</summary>
+    private async Task<string> StoreInDraftImageFolderAsync(byte[] png)
+    {
+        var stored = await new ContentImageStore("TestSuites/images").AddAsync(png, TestContext.Current.CancellationToken);
+        Assert.NotNull(stored);
+        _sharedImages.Add(stored!);
+        return stored!;
+    }
+
+    /// <summary>Selects the Walkthrough tab of the Edit Test screen: its controls are drawn only while that tab is selected.</summary>
+    private static void ShowWalkthroughTab(Visual screen, Window window)
+    {
+        screen.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = 1;
+        Settle(window);
+    }
+
+    /// <summary>
+    /// Opens the test on the real Edit Test screen of a draft suite and returns the page; the test's editor is <c>page.ActiveEditor</c>.
+    /// Signs in as the seeded Admin, adds one Siemens Somatom and one GE Revolution (the preview's unit picker lists them) and adds the
+    /// test to the draft. The calling test holds the database.
+    /// </summary>
+    private async Task<TestSuitesViewModel> OpenTestOnEditScreenAsync(TestDatabase db, SuiteTest test)
+    {
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        EquipmentManager.AddSite(new Sites
+        {
+            Name = "Walkthrough Hospital", FacilityName = "Walkthrough Health", AddressLine1 = "1 Main St", City = "Anchorage",
+            State = "Alaska", ZIP = "99501", Shortcode = "WH"
+        });
+        var site = EquipmentManager.GetSites().Single(s => s.Name == "Walkthrough Hospital");
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "Siemens", Model = "Somatom", SerialNumber = "SN-WT-1", Room = "1", Department = "Radiology" });
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution", SerialNumber = "SN-WT-2", Room = "2", Department = "Radiology" });
+
+        var suite = _suites.GetSuiteByModality("CT")!;
+        var draft = _suites.CreateDraft(suite.Id, null);
+        var page = new TestSuitesViewModel();
+        page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
+        page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == draft.Id);
+        page.AddSuggestedTest(page.Draft!, test);
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Save);
+        await page.OpenTestCommand.ExecuteAsync(page.Draft!.Definition.Find(test.Id));
+        _editors.Add(page.ActiveEditor!);
+        return page;
+    }
+
     // ------------------------------------------------------------------ the drawn editor
 
     [AvaloniaFact]
     public async Task The_walkthrough_group_draws_the_step_cards_the_picture_and_the_preview()
     {
-        var test = await TestWithTwoStepsAsync();
-        var vm = EditorFor(test);
+        using var db = TestDatabase.Create(includeSuites: true);
+        var source = await TestWithTwoStepsAsync();
+        // The draft's editor reads pictures from the TestSuites/images store, which resolves only its own folder: the picture goes there.
+        source.Walkthrough.Steps[0].Image = await StoreInDraftImageFolderAsync(Png(41, 31));
+        var page = await OpenTestOnEditScreenAsync(db, source);
+        var vm = page.ActiveEditor!;
+        var test = vm.Test;
         await vm.WalkthroughPreview!.LoadImagesAsync();
-        var pane = new TestEditorPane { DataContext = vm };
+        var pane = new EditTestScreen { DataContext = page };
         var window = ShowIn(pane);
+        ShowWalkthroughTab(pane, window);
+        await vm.Walkthrough.Steps[0].LoadImageBytesAsync();
+        Settle(window);
         try
         {
-            var group = Named<Expander>(pane, "WalkthroughGroup");
+            // The Walkthrough tab is a plain stack now (no expander): it is drawn when its tab is selected.
+            var group = Named<StackPanel>(pane, "WalkthroughGroup");
             Assert.True(group.IsVisible && group.Bounds.Height > 0, $"group bounds {group.Bounds}");
-            Assert.True(group.IsExpanded);
+            Assert.True(group.IsEffectivelyVisible);
             Assert.True(Named<WalkthroughEditorPane>(pane, "WalkthroughEditor").Bounds.Height > 0);
 
             // The editor is not squashed: both step cards draw with room for their text box and buttons.
@@ -214,13 +279,17 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     [AvaloniaFact]
     public async Task Add_Step_adds_a_card_that_draws_and_the_preview_follows()
     {
-        var test = await TestWithTwoStepsAsync();
-        var vm = EditorFor(test);
-        var pane = new TestEditorPane { DataContext = vm };
+        using var db = TestDatabase.Create(includeSuites: true);
+        var source = await TestWithTwoStepsAsync();
+        var page = await OpenTestOnEditScreenAsync(db, source);
+        var vm = page.ActiveEditor!;
+        var test = vm.Test;
+        var draft = page.Draft!;
+        var pane = new EditTestScreen { DataContext = page };
         var window = ShowIn(pane);
+        ShowWalkthroughTab(pane, window);
         try
         {
-            var before = _edits;
             Named<Button>(pane, "AddStepButton").Command!.Execute(null);
             Settle(window);
 
@@ -228,7 +297,8 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
             Assert.Equal(3, cards.Count);
             Assert.True(cards[2].Bounds.Height > 100, $"new card bounds {cards[2].Bounds}");
             Assert.Equal(3, test.Walkthrough.Steps.Count);
-            Assert.True(_edits > before);
+            // The step edit reaches the draft's undo stack (the editor reports its change to the draft, not to a plain callback).
+            Assert.True(draft.CanUndo);
             Assert.Equal("Walkthrough", vm.LastEditedField);
             Assert.Equal(3, vm.WalkthroughPreview!.Steps.Count);
             Assert.Contains("3.", VisibleTexts(pane.GetVisualDescendants().OfType<WalkthroughEntryView>().Single()));
@@ -243,9 +313,12 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     [AvaloniaFact]
     public async Task Fit_To_Tablet_Width_sets_the_preview_to_768_pixels()
     {
-        var vm = EditorFor(await TestWithTwoStepsAsync());
-        var pane = new TestEditorPane { DataContext = vm };
+        using var db = TestDatabase.Create(includeSuites: true);
+        var page = await OpenTestOnEditScreenAsync(db, await TestWithTwoStepsAsync());
+        var vm = page.ActiveEditor!;
+        var pane = new EditTestScreen { DataContext = page };
         var window = ShowIn(pane);
+        ShowWalkthroughTab(pane, window);
         try
         {
             var frame = Named<Border>(pane, "WalkthroughPreviewFrame");
@@ -281,7 +354,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     {
         var test = await TestWithTwoStepsAsync();
         var vm = EditorFor(test);
-        var pane = new TestEditorPane { DataContext = vm };
+        var pane = new WalkthroughEditorPane { DataContext = vm.Walkthrough };
         var window = ShowIn(pane);
         try
         {
@@ -322,7 +395,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     {
         var test = await TestWithTwoStepsAsync();
         var vm = EditorFor(test);
-        var pane = new TestEditorPane { DataContext = vm };
+        var pane = new WalkthroughEditorPane { DataContext = vm.Walkthrough };
         var window = ShowIn(pane);
         try
         {
@@ -342,7 +415,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     {
         var test = await TestWithTwoStepsAsync();
         var vm = EditorFor(test);
-        var pane = new TestEditorPane { DataContext = vm };
+        var pane = new WalkthroughEditorPane { DataContext = vm.Walkthrough };
         var window = ShowIn(pane);
         var notices = new List<(string Title, string Message)>();
         Action<string, string> listener = (title, message) => notices.Add((title, message));

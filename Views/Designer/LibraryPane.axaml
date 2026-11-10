@@ -5,82 +5,81 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
              xmlns:views="clr-namespace:Olympus_2.Views"
-             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="600"
+             mc:Ignorable="d"
              x:Class="Olympus_2.Views.Designer.LibraryPane"
              x:DataType="vm:LibraryViewModel">
-    <Grid ColumnDefinitions="340,*" ColumnSpacing="{DynamicResource SpaceMd}">
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
 
-        <!-- The list: filter boxes, the entries, and the empty-state messages. -->
-        <Border Grid.Column="0" Classes="Panel">
-            <Grid RowDefinitions="Auto,Auto,*">
-                <Border Grid.Row="0" Classes="PanelHeader">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="PanelTitle" Text="Test library" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Classes="Outline" Content="Refresh" Command="{Binding RefreshCommand}" />
-                    </Grid>
-                </Border>
-                <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
-                    <TextBox x:Name="FilterBox" Text="{Binding FilterText}" PlaceholderText="Filter by name or id" />
-                    <ComboBox x:Name="ModalityBox" HorizontalAlignment="Stretch" ItemsSource="{Binding ModalityOptions}"
-                              SelectedItem="{Binding ModalityFilter}" />
-                </StackPanel>
-                <Grid Grid.Row="2">
-                    <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="suites:LibraryEntry">
-                                <StackPanel Spacing="2">
-                                    <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Classes="Hint" Text="{Binding Test.Id}" />
-                                        <TextBlock Classes="Hint" Text="{Binding Modality, TargetNullValue='Any modality'}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <StackPanel x:Name="EmptyState" Classes="EmptyState" IsVisible="{Binding IsLibraryEmpty}">
-                        <TextBlock Text="No tests in the library yet. Use Save To Library on a test in the designer." />
-                    </StackPanel>
-                    <StackPanel x:Name="NoMatchState" Classes="EmptyState" IsVisible="{Binding HasNoMatches}">
-                        <TextBlock Text="No tests match the filter." />
-                    </StackPanel>
+            <!-- The list header: the title and Refresh. -->
+            <Border Grid.Row="0" Classes="PanelHeader">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="PanelTitle" Text="Test library" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="Outline" Content="Refresh" Command="{Binding RefreshCommand}" />
                 </Grid>
-            </Grid>
-        </Border>
+            </Border>
 
-        <!-- The selected entry: rename, Add To Suite…, Delete, and the test editor. -->
-        <Border Grid.Column="1" Classes="Panel Padded">
-            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
-                <StackPanel Grid.Row="0" Spacing="4">
-                    <TextBlock Classes="FieldLabel" Text="Name in library" />
-                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <TextBox x:Name="RenameBox" Grid.Column="0" Text="{Binding RenameText}" IsEnabled="{Binding HasSelection}" />
-                        <Button Grid.Column="1" Content="Rename" Command="{Binding RenameSelectedCommand}" />
-                        <Button Grid.Column="2" Content="Add To Suite…" Command="{Binding AddToSuiteCommand}" />
-                        <Button Grid.Column="3" Classes="Destructive" Content="Delete" Command="{Binding DeleteSelectedCommand}" />
-                    </Grid>
-                    <TextBlock Classes="Hint" Text="Open a suite draft in the Suites tab to enable Add To Suite…"
-                               IsVisible="{Binding !HasDraft}" TextWrapping="Wrap" />
-                </StackPanel>
-                <Border Grid.Row="1" Classes="Panel Padded" IsVisible="{Binding HasConfirmation}">
-                    <StackPanel Spacing="8">
+            <!-- Filter boxes. -->
+            <StackPanel Grid.Row="1" Classes="StackSm" Margin="{DynamicResource PanelPadding}">
+                <TextBox x:Name="FilterBox" Text="{Binding FilterText}" PlaceholderText="Filter by name or id" />
+                <ComboBox x:Name="ModalityBox" HorizontalAlignment="Stretch" ItemsSource="{Binding ModalityOptions}"
+                          SelectedItem="{Binding ModalityFilter}" />
+            </StackPanel>
+
+            <!-- The selected entry: rename, Edit Test, Add To Suite…, Delete (apart), the confirmation and the notice. -->
+            <StackPanel Grid.Row="2" Classes="StackSm" Margin="{DynamicResource PanelPadding}">
+                <TextBlock Classes="FieldLabel" Text="Name in library" IsVisible="{Binding HasSelection}" />
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                      IsVisible="{Binding HasSelection}">
+                    <TextBox x:Name="RenameBox" Grid.Column="0" Text="{Binding RenameText}" IsEnabled="{Binding HasSelection}" />
+                    <Button Grid.Column="1" Content="Rename" Command="{Binding RenameSelectedCommand}" />
+                    <Button Grid.Column="2" Classes="Primary" Content="Edit Test"
+                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).EditLibraryTestCommand}"
+                            CommandParameter="{Binding Selected}" IsEnabled="{Binding HasSelection}" />
+                    <Button Grid.Column="3" Classes="Outline" Content="Add To Suite…" Command="{Binding AddToSuiteCommand}" />
+                </Grid>
+                <Button HorizontalAlignment="Left" Classes="Destructive" Content="Delete" Command="{Binding DeleteSelectedCommand}"
+                        IsVisible="{Binding HasSelection}" />
+                <TextBlock Classes="Hint" Text="Open a suite draft in the Suites tab to enable Add To Suite…"
+                           IsVisible="{Binding !HasDraft}" TextWrapping="Wrap" />
+                <Border Classes="Panel Padded" IsVisible="{Binding HasConfirmation}">
+                    <StackPanel Classes="StackSm">
                         <TextBlock Text="{Binding ConfirmationText}" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Classes="StackSm">
                             <Button Classes="Destructive" Content="Yes" Command="{Binding ConfirmCommand}" />
                             <Button Classes="Outline" Content="No" Command="{Binding CancelConfirmationCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding Notice}" TextWrapping="Wrap"
+                <TextBlock Classes="Hint" Text="{Binding Notice}" TextWrapping="Wrap"
                            IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Grid Grid.Row="3">
-                    <Grid IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <views:TestEditorPane DataContext="{Binding Editor}" />
-                    </Grid>
-                    <TextBlock Classes="Hint" Text="Select a test in the list to edit it." VerticalAlignment="Top"
-                               IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" />
-                </Grid>
+                <StackPanel x:Name="SelectionEmptyState" Classes="EmptyState" IsVisible="{Binding !HasSelection}">
+                    <TextBlock Text="Select a test in the list to edit it." />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- The list: the entries, and the empty-state messages. -->
+            <Grid Grid.Row="3">
+                <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="suites:LibraryEntry">
+                            <StackPanel Classes="StackXxs">
+                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Hint" Text="{Binding Test.Id}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Modality, TargetNullValue='Any modality'}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel x:Name="EmptyState" Classes="EmptyState" IsVisible="{Binding IsLibraryEmpty}">
+                    <TextBlock Text="No tests in the library yet. Use Save To Library on a test in the designer." />
+                </StackPanel>
+                <StackPanel x:Name="NoMatchState" Classes="EmptyState" IsVisible="{Binding HasNoMatches}">
+                    <TextBlock Text="No tests match the filter." />
+                </StackPanel>
             </Grid>
-        </Border>
-    </Grid>
+        </Grid>
+    </Border>
 </UserControl>

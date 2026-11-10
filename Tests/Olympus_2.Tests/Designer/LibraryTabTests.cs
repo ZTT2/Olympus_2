@@ -326,7 +326,7 @@ public sealed class LibraryTabTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_pane_draws_both_rows_and_the_editor_gets_a_usable_height_when_a_row_is_selected()
+    public void The_pane_draws_both_rows_and_offers_Edit_Test_when_a_row_is_selected()
     {
         TestLibrary.Save("Alpha uniformity", "CT", CoefficientTest("uni"));
         TestLibrary.Save("Bravo noise", null, CoefficientTest("noise"));
@@ -349,12 +349,38 @@ public sealed class LibraryTabTests : IDisposable
         vm.Selected = vm.Entries.First();
         Dispatcher.UIThread.RunJobs();
 
-        var editor = pane.GetVisualDescendants().OfType<TestEditorPane>().Single(e => e.IsEffectivelyVisible);
-        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
-        Assert.True(editor.Bounds.Width > 0, $"test editor width {editor.Bounds.Width}");
+        // The pane no longer embeds the test editor: Edit Test opens the test on the Edit Test screen (see the page test below).
+        Assert.Contains(pane.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Edit Test" && b.IsEffectivelyVisible);
+        Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TestEditorPane>(), e => e.IsEffectivelyVisible);
         var rename = pane.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "RenameBox");
         Assert.Equal("Alpha uniformity", rename.Text);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Edit_Test_on_a_library_entry_opens_the_Edit_Test_screen_with_a_usable_editor_height()
+    {
+        TestLibrary.Save("Alpha uniformity", "CT", CoefficientTest("uni"));
+        var page = new TestSuitesViewModel();
+        var window = new Window { Width = 1456, Height = 819, Content = page };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        await page.EditLibraryTestCommand.ExecuteAsync(page.Library.Entries.First());
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(page.IsEditTestScreen);
+        Assert.True(page.IsLibraryEdit);
+        Assert.False(page.ShowSuiteLinks);
+        Assert.Contains(page.Breadcrumbs, c => c.PageTab == 2);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Preview This Test" && b.IsEffectivelyVisible);
+
+        var editor = window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
+        Assert.True(editor.Bounds.Width > 0, $"test editor width {editor.Bounds.Width}");
+        window.Close();
+        page.Dispose();
     }
 
     [AvaloniaFact]

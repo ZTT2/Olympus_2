@@ -6,7 +6,7 @@
              xmlns:formulas="clr-namespace:Olympus_2.Models.Testing.Suites.Formulas"
              x:Class="Olympus_2.Views.FormulaDialogView"
              x:DataType="vm:FormulaDialogViewModel"
-             MinWidth="{DynamicResource DialogWidthXl}" MinHeight="600"
+             MinWidth="{DynamicResource DialogWidthXl}" MinHeight="{DynamicResource DialogMinHeight}"
              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
     <Grid RowDefinitions="*,Auto" ColumnDefinitions="2*,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
         <Grid Grid.Row="0" Grid.Column="0" RowDefinitions="Auto,*,Auto,Auto" Classes="GridSm">

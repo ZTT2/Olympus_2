@@ -7,21 +7,18 @@
         <!-- A field whose value in this scope differs from the base is highlighted. -->
         <Style Selector="Border.cmp-row">
             <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Padding" Value="6,3" />
+            <Setter Property="Padding" Value="{DynamicResource CellPadding}" />
         </Style>
         <Style Selector="Border.cmp-row.changed">
             <Setter Property="Background" Value="{DynamicResource WarningColor20}" />
         </Style>
-        <Style Selector="Border.cmp-row.changed TextBlock.cmp-scope">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
     </UserControl.Styles>
     <StackPanel Classes="StackXs">
-        <TextBlock x:Name="NoticeText" Classes="ItemTitle" Margin="6,0,0,0" Text="{Binding Notice}" TextWrapping="Wrap"
+        <TextBlock x:Name="NoticeText" Classes="ItemTitle" Margin="{DynamicResource InsetLeftSm}" Text="{Binding Notice}" TextWrapping="Wrap"
                    IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Classes="Hint" Margin="6,0,0,0" Text="{Binding Summary}" TextWrapping="Wrap"
+        <TextBlock Classes="Hint" Margin="{DynamicResource InsetLeftSm}" Text="{Binding Summary}" TextWrapping="Wrap"
                    IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="6,4,6,0">
+        <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetHeaderSm}">
             <TextBlock Grid.Column="0" Classes="FieldLabel" Width="{DynamicResource LabelColumnWidth}" Text="Field" />
             <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Base" />
             <TextBlock Grid.Column="2" Classes="FieldLabel" Text="This scope" />
@@ -33,19 +30,19 @@
                         <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="Hint" Width="{DynamicResource LabelColumnWidth}" Text="{Binding Field}" VerticalAlignment="Top" />
                             <TextBlock Grid.Column="1" Classes="Body" Text="{Binding BaseText}" TextWrapping="Wrap" />
-                            <TextBlock Grid.Column="2" Classes="Body cmp-scope" Text="{Binding ScopeText}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Classes="Body cmp-scope" Classes.RowTitle="{Binding IsChanged}" Text="{Binding ScopeText}" TextWrapping="Wrap" />
                         </Grid>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <!-- Which walkthrough steps differ; each line is highlighted like a changed field. -->
-        <TextBlock Classes="FieldLabel" Margin="6,6,0,0" Text="Changed steps" IsVisible="{Binding HasStepChanges}" />
+        <TextBlock Classes="FieldLabel" Margin="{DynamicResource InsetTopLeftSm}" Text="Changed steps" IsVisible="{Binding HasStepChanges}" />
         <ItemsControl x:Name="StepChangeList" ItemsSource="{Binding StepChanges}" IsVisible="{Binding HasStepChanges}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TestComparisonStepLine">
                     <Border Classes="cmp-row changed">
-                        <TextBlock Classes="Body cmp-scope" Text="{Binding Text}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Body cmp-scope RowTitle" Text="{Binding Text}" TextWrapping="Wrap" />
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

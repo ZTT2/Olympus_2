@@ -3,16 +3,16 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.NewTestPatternView"
              x:DataType="vm:NewTestPatternViewModel">
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MinWidth="760" MaxHeight="640">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MinWidth="{DynamicResource DialogWidthLg}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
         <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
 
-        <Grid Grid.Row="1" ColumnDefinitions="260,*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
             <!-- The eight patterns. -->
-            <ListBox x:Name="PatternList" Grid.Column="0" ItemsSource="{Binding Patterns}" SelectedItem="{Binding SelectedPatternItem}">
+            <ListBox x:Name="PatternList" Grid.Column="0" Width="{DynamicResource SideColumnWidth}" ItemsSource="{Binding Patterns}" SelectedItem="{Binding SelectedPatternItem}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:PatternChoice">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <StackPanel Classes="StackXxs">
+                            <TextBlock Classes="RowTitle" Text="{Binding Name}" TextWrapping="Wrap" />
                             <TextBlock Classes="Hint" Text="{Binding Description}" TextWrapping="Wrap" />
                         </StackPanel>
                     </DataTemplate>
@@ -21,70 +21,70 @@
 
             <!-- The fields the chosen pattern uses. -->
             <ScrollViewer Grid.Column="1">
-                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,0,12,0">
-                    <StackPanel Spacing="4">
+                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <StackPanel Classes="StackXs">
                         <TextBlock Classes="FieldLabel" Text="Name" />
                         <TextBox x:Name="NameBox" Text="{Binding Name}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="4">
+                        <StackPanel Grid.Column="0" Classes="StackXs">
                             <TextBlock Classes="FieldLabel" Text="Test id" />
                             <TextBox x:Name="TestIdBox" Text="{Binding TestId}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
+                        <StackPanel Grid.Column="1" Classes="StackXs">
                             <TextBlock Classes="FieldLabel" Text="Section" />
                             <AutoCompleteBox x:Name="SectionBox" ItemsSource="{Binding Sections}" Text="{Binding Section}"
                                              FilterMode="None" MinimumPrefixLength="0" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowInputId}">
-                        <StackPanel Grid.Column="0" Spacing="4">
+                        <StackPanel Grid.Column="0" Classes="StackXs">
                             <TextBlock Classes="FieldLabel" Text="{Binding InputIdLabel}" />
                             <TextBox x:Name="InputIdBox" Text="{Binding InputId}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding ShowInputLabel}">
+                        <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding ShowInputLabel}">
                             <TextBlock Classes="FieldLabel" Text="Input label" />
                             <TextBox x:Name="InputLabelBox" Text="{Binding InputLabel}" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Spacing="4" IsVisible="{Binding ShowSecondInput}">
+                    <StackPanel Classes="StackXs" IsVisible="{Binding ShowSecondInput}">
                         <TextBlock Classes="FieldLabel" Text="{Binding SecondInputLabel}" />
                         <TextBox x:Name="SecondInputBox" Text="{Binding SecondInputId}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="4" IsVisible="{Binding ShowUnit}">
+                        <StackPanel Grid.Column="0" Classes="StackXs" IsVisible="{Binding ShowUnit}">
                             <TextBlock Classes="FieldLabel" Text="Unit" />
                             <TextBox x:Name="UnitBox" Text="{Binding Unit}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding ShowTarget}">
+                        <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding ShowTarget}">
                             <TextBlock Classes="FieldLabel" Text="Target" />
                             <TextBox x:Name="TargetBox" Text="{Binding Target}" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Spacing="4" IsVisible="{Binding ShowPercent}">
+                    <StackPanel Classes="StackXs" IsVisible="{Binding ShowPercent}">
                         <TextBlock Classes="FieldLabel" Text="{Binding PercentLabel}" />
                         <TextBox x:Name="PercentBox" Text="{Binding Percent}" />
                     </StackPanel>
-                    <StackPanel Spacing="4" IsVisible="{Binding ShowLimit}">
+                    <StackPanel Classes="StackXs" IsVisible="{Binding ShowLimit}">
                         <TextBlock Classes="FieldLabel" Text="{Binding LimitLabel}" />
                         <TextBox x:Name="LimitBox" Text="{Binding Limit}" PlaceholderText="{Binding LimitHint}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="4" IsVisible="{Binding ShowResultUnit}">
+                        <StackPanel Grid.Column="0" Classes="StackXs" IsVisible="{Binding ShowResultUnit}">
                             <TextBlock Classes="FieldLabel" Text="Result unit" />
                             <TextBox x:Name="ResultUnitBox" Text="{Binding ResultUnit}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding ShowDecimals}">
+                        <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding ShowDecimals}">
                             <TextBlock Classes="FieldLabel" Text="Decimals" />
                             <TextBox x:Name="DecimalsBox" Text="{Binding Decimals}" />
                         </StackPanel>
                     </Grid>
 
                     <!-- What the pattern will write. -->
-                    <StackPanel Spacing="4">
+                    <StackPanel Classes="StackXs">
                         <TextBlock Classes="FieldLabel" Text="Preview" />
                         <Border Classes="Panel Padded">
-                            <SelectableTextBlock x:Name="PreviewText" Classes="Body" Text="{Binding Preview}" TextWrapping="Wrap" MinHeight="40" />
+                            <SelectableTextBlock x:Name="PreviewText" Classes="Body" Text="{Binding Preview}" TextWrapping="Wrap" MinHeight="{DynamicResource TextAreaMinHeightXs}" />
                         </Border>
                         <TextBlock x:Name="ValidationText" Classes="ErrorText" Text="{Binding ValidationMessage}" TextWrapping="Wrap"
                                    IsVisible="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -3,7 +3,10 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
@@ -180,16 +183,57 @@ public sealed class TestEditorCalculationTests
             Assert.NotEmpty(pane.GetVisualDescendants().OfType<MathBlock>());
             Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
 
-            var groups = pane.GetVisualDescendants().OfType<Expander>()
+            // The Definition tab's groups are plain stacks (Identity, Input, Calculation, Limits); the live preview, Walkthrough and
+            // Problems left this pane, so the live preview is checked on PreviewScreen below.
+            var groups = pane.GetVisualDescendants().OfType<Control>()
                 .Where(e => e.Name != null && e.Name.EndsWith("Group", StringComparison.Ordinal)).ToList();
-            Assert.Equal(7, groups.Count);
+            Assert.Equal(4, groups.Count);
             foreach (var group in groups) Assert.True(group.Bounds.Height > 0, $"{group.Name} height {group.Bounds.Height}");
-            Assert.False(groups.Single(g => g.Name == "LivePreviewGroup").IsExpanded);
-            Assert.All(groups.Where(g => g.Name != "LivePreviewGroup"), g => Assert.True(g.IsExpanded));
+            Assert.All(groups, g => Assert.True(g.IsEffectivelyVisible));
         }
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_live_preview_is_drawn_by_the_preview_screen()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var manager = new SuiteManager();
+            var suite = manager.GetSuiteByModality("CT")!;
+            var draft = manager.CreateDraft(suite.Id, null);
+            var test = NumericTest();
+            var page = new TestSuitesViewModel();
+            page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
+            page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == draft.Id);
+            page.AddSuggestedTest(page.Draft!, test);
+            await page.OpenSuiteCommand.ExecuteAsync(null);
+            await page.OpenTestCommand.ExecuteAsync(page.Draft!.Definition.Find(test.Id));
+            Assert.NotNull(page.ActiveEditor?.Preview);
+
+            var pane = new PreviewScreen { DataContext = page };
+            var window = new Window { Width = 1200, Height = 800, Content = pane };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            try
+            {
+                var live = pane.GetVisualDescendants().OfType<LivePreviewPane>().Single();
+                Assert.True(live.IsEffectivelyVisible && live.Bounds.Height > 0, $"live preview bounds {live.Bounds}");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
         }
     }
 

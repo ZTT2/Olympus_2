@@ -68,7 +68,7 @@
                             <StackPanel x:DataType="vm:TestEditorViewModel" Spacing="{DynamicResource SpaceMd}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                                     <ComboBox x:Name="PreviewUnitBox" ItemsSource="{Binding PreviewUnits}" SelectedItem="{Binding SelectedPreviewUnit}"
-                                              MinWidth="220" VerticalAlignment="Center" />
+                                              MinWidth="{DynamicResource ComboMinWidth}" VerticalAlignment="Center" />
                                     <CheckBox x:Name="FitToTabletWidthBox" Content="Fit To Tablet Width" IsChecked="{Binding FitToTabletWidth}"
                                               VerticalAlignment="Center" />
                                 </StackPanel>

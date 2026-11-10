@@ -5,8 +5,8 @@
 on a release: the **practice default** release, unless the user has a **release pin**. Words
 follow the [glossary](../../glossary.md).
 
-Open **Test Suites** from the button at the foot of the sidebar. The page has two tabs: **Suites**
-and **Releases**.
+Open **Test Suites** from the button at the foot of the sidebar. The page has three tabs: **Suites**,
+**Releases** and **Test Library**.
 
 ## Seed banner and Try Again
 
@@ -20,21 +20,32 @@ has changed nothing yet. Fix the cause in the message, then click **Try Again**.
 
 ## Suites tab
 
-Choose a suite on the left. Its versions list shows each version as Draft, Published or Retired.
+The Suites tab shows one full-page screen at a time. The breadcrumb trail at the top shows where you
+are, and each crumb returns to that screen.
 
-1. **New draft.** Select a version and click **New Draft**. A suite has at most one draft. If one
-   exists, the message says so; delete it with **Delete Draft** first (this cannot be undone).
-2. **Edit tests.** Open the draft in the [test designer](#test-designer) below. Set the equipment
-   and general notes in the suite header. The **Problems** strip shows what stops publishing
-   (errors) and what to check (warnings).
+- **Suite list.** Choose a suite on the left. Click **Open**: a suite with a draft opens its **suite
+  home**; any other suite opens its **Versions** screen.
+- **Versions.** Each version is listed as Draft, Published or Retired.
+- **Suite home.** One card for each part of the draft: **Tests and Outline**, **Input Pages**,
+  **Scope**, **Preview and Try**, **Problems** and **Publish**. The Input Pages card is greyed out
+  with "Coming with input pages" until input pages are available.
+
+1. **New draft.** On the Versions screen, select a version and click **New Draft**. A suite has at
+   most one draft. If one exists, the message says so; delete it with **Delete Draft** first (this
+   cannot be undone).
+2. **Edit tests.** Open the **Tests and Outline** card (see [Tests and Outline](#tests-and-outline)
+   below). Set the equipment and general notes in the suite header. The **Problems** card shows how
+   many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
+   full list is on the **Publish** screen.
 3. **Override layers.** A layer changes the tests for one make, or one make and model, without
    copying the suite. It can add, replace, remove or patch a test. The base tests stay as they are.
-4. **Publish.** Click **Publish** to open **Publish Suite Version**.
+4. **Publish.** Click the **Publish** card to open the **Publish** screen. It lists the draft's
+   problems.
    - **Errors** (under "fix these before publishing") block publishing. Fix them in the draft.
    - **Warnings** must each be acknowledged before publishing.
    - Enter a **Change note**. The dialog lists the changes since the last published version.
    - A published version can no longer be changed. Publishing gives it the next version number.
-   - After publishing, the dialog stays open. Click **Add To Release…** to add the new version to a release, or **Close** to finish.
+   - After publishing, the screen stays open. Click **Add To Release…** to add the new version to a release, or **Close** to finish.
 5. **Retire.** Select a published version and click **Retire**, then confirm. The version stays
    readable for test sessions already on it, is never offered for new releases, and cannot be
    un-retired. It is refused while a published release includes it.
@@ -46,22 +57,36 @@ Choose a suite on the left. Its versions list shows each version as Draft, Publi
 8. **Compare.** Select a version, choose another in **Compare with**, and the differences between
    the two are shown.
 
-## Test designer
+## Tests and Outline
 
-When a draft is open, the Suites tab shows three panes: the **suite list** on the left, the
-**Outline** in the middle and the **test editor** on the right. When no test is selected, the right
-pane shows the suite header: equipment, general notes and suite constants.
+The **Tests and Outline** screen lists the groups of the draft and the tests in each group. Click a
+test, or select it and click **Edit Test**, to open it on the Edit Test screen.
+
+### Groups
+
+- Each group has a heading with its name and the number of its tests. Click the heading to
+  **collapse** the group, and click it again to expand it. The tests of a collapsed group are hidden
+  in the list.
+- Click **Rename** on a group heading to change its name in place. Type the new name and confirm it,
+  or cancel to keep the old name.
 
 ### Outline
 
-- Click a test to open it in the test editor. Sections and their tests are listed in order.
-- **Add Test** adds a test to the section you are in. **Duplicate** copies the selected test.
+- Click a test to open it on the Edit Test screen. Groups and their tests are listed in order.
+- **Add Test** adds a test to the group you are in. **Duplicate** copies the selected test.
   **Remove** deletes it.
 - To move a test, drag it onto a new place, inside its section or into another one; a line shows
   where it will land. Or select it and press **Alt+Up** or **Alt+Down** to move it one place.
 - The filter box at the top narrows the list to the tests that match what you type.
 
-### Test editor
+## Edit Test
+
+Edit Test has two tabs: **Definition**, which holds the test editor, and **Walkthrough**. The arrows
+at the top move to the **Previous Test** or **Next Test** of the suite, in order. **Preview This
+Test** opens the Preview screen for this test. **Back To Suite** returns to the suite home, and a
+library test has **Back To Test Library** instead. **Save Test** saves the test.
+
+### Definition
 
 Each group can be collapsed by clicking its heading.
 
@@ -81,12 +106,12 @@ Each group can be collapsed by clicking its heading.
 
 Each formula box (Condition, Formula, and the minimum, maximum and pass limits) has an **Edit in a
 Larger Window** button beside it. It opens the **Edit Formula** window with the formula in a large
-editor, the problems list, and the formula guide on the right. **Apply** writes your changes back to
+editor, the problems list, and the formula guide on the right, formatted in sections. **Apply** writes your changes back to
 the box; **Cancel** (or Esc) discards them.
 
-### Walkthrough editor
+### Walkthrough
 
-The **Walkthrough** group of the test editor holds the instructions the physicist reads while doing
+The **Walkthrough** tab of Edit Test holds the instructions the physicist reads while doing
 the test. Each group can be collapsed by clicking its heading.
 
 - **Purpose** and **Equipment**: a short text, and a list of the equipment the test needs. Add, remove
@@ -116,18 +141,20 @@ stops with an error that names the step and the file, so fix or replace the pict
 
 ### Saving
 
-You do not need to click anything to keep your work. The draft is saved:
+You do not need to click anything to keep your work. Autosaved changes are not "unsaved" (see the
+leave check below). The draft is saved:
 
 - when you leave the Test Suites page;
 - when you select another suite or version;
 - every 2 minutes while there are unsaved changes;
 - when you exit Olympus.
 
-Olympus does not ask "save changes?" when you leave. **Ctrl+S** saves at once if you want to be
-sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
+If you leave an editing screen (Edit Test, or a library test) with unsaved edits, Olympus asks what to
+do. **Save** saves the edits and leaves. **Discard** throws the edits away and leaves. **Stay** keeps
+you on the screen. **Ctrl+S** saves at once if you want to be sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
 a message and keeps a copy of the draft in the `Recovery` folder of its data folder; leaving is not blocked.
-A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens
-**Publish Suite Version**).
+A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens the
+**Publish** screen).
 
 ### Shortcuts
 
@@ -138,7 +165,7 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 | Ctrl+Shift+I | Add a new input |
 | F2 | Rename the selected test |
 | Ctrl+D | Duplicate the selected test |
-| Ctrl+P | Publish (opens Publish Suite Version) |
+| Ctrl+P | Publish (opens the Publish screen) |
 | Ctrl+Z | Undo |
 | Ctrl+Y | Redo |
 | Ctrl+Space | Complete a word in a formula box |
@@ -146,7 +173,7 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 
 ## Editing in a make or model layer
 
-A layer changes the tests for one make, or one make and model. Open it from the Scope sub-tab and
+A layer changes the tests for one make, or one make and model. Open it from the **Scope** card and
 the test designer shows the layer: the tests the layer adds or changes are tinted in the Scope tab's list by where they come from (base, make layer or model layer).
 
 - The **layer test** is shown side by side with the **base test** it changes, so you can see
@@ -180,6 +207,8 @@ is the **Test Library** tab of the Test Suites page.
 
 - **Save To Library** saves a copy of a test from your draft into the library.
 - **Add To Suite…** copies a library test into the draft you have open, with its own id.
+- **Edit Test** opens a library test on the Edit Test screen, with **Back To Test Library** to return.
+  **Save Test** saves the change to the library entry, not to any suite that holds a copy.
 - Copies are independent. Changing a copy does not change the library entry or the copies in other
   suites, and deleting a library entry does not remove copies already in suites.
 - Changes to the library are not recorded in the audit trail.

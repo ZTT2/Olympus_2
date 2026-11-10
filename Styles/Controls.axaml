@@ -918,6 +918,9 @@
     </Style>
 
     <!-- Stack spacing: XS, SM and MD steps of the spacing tokens -->
+    <Style Selector="StackPanel.StackXxs">
+        <Setter Property="Spacing" Value="2" />
+    </Style>
     <Style Selector="StackPanel.StackXs">
         <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
     </Style>

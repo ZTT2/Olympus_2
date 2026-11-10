@@ -44,6 +44,13 @@ public sealed class TestSuitesAssemblyTests
 
         public SuiteDraftViewModel Draft => Page.Draft!;
 
+        /// <summary>Opens the Tests &amp; Outline screen, the one that hosts the draft toolbar and the outline.</summary>
+        public async Task ShowOutlineAsync()
+        {
+            await Page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
+            Dispatcher.UIThread.RunJobs();
+        }
+
         /// <summary>The page's own tab control (the first in the visual tree).</summary>
         public TabControl PageTabs => View.GetVisualDescendants().OfType<TabControl>().First();
 
@@ -75,9 +82,10 @@ public sealed class TestSuitesAssemblyTests
     }
 
     [AvaloniaFact]
-    public void The_draft_toolbar_shows_the_new_buttons_and_enables_them_by_the_selection()
+    public async Task The_draft_toolbar_shows_the_new_buttons_and_enables_them_by_the_selection()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
 
         var suggest = f.ButtonNamed("Suggest From Pattern…");
         var save = f.ButtonNamed("Save To Library");
@@ -112,9 +120,10 @@ public sealed class TestSuitesAssemblyTests
     }
 
     [AvaloniaFact]
-    public void Suggest_From_Pattern_opens_the_dialog_and_adds_the_created_test_after_the_selected_one()
+    public async Task Suggest_From_Pattern_opens_the_dialog_and_adds_the_created_test_after_the_selected_one()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
         var draft = f.Draft;
         var selected = draft.Tests.First();
         draft.SelectedTest = selected;
@@ -156,9 +165,10 @@ public sealed class TestSuitesAssemblyTests
     }
 
     [AvaloniaFact]
-    public void Save_To_Library_puts_the_selected_test_in_the_library_and_tells_the_suite_list()
+    public async Task Save_To_Library_puts_the_selected_test_in_the_library_and_tells_the_suite_list()
     {
         using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
         var test = f.Draft.Tests.First();
         f.Draft.SelectedTest = test;
         Dispatcher.UIThread.RunJobs();
@@ -201,16 +211,22 @@ public sealed class TestSuitesAssemblyTests
     }
 
     [AvaloniaFact]
-    public void The_draft_keeps_a_usable_height_with_the_extra_toolbar_buttons()
+    public async Task The_draft_keeps_a_usable_height_with_the_extra_toolbar_buttons()
     {
         using var f = new Fixture(openDraft: true);
-        f.Draft.SelectedTest = f.Draft.Tests.First();
+        await f.ShowOutlineAsync();
+        var test = f.Draft.Tests.First();
+        f.Draft.SelectedTest = test;
         Dispatcher.UIThread.RunJobs();
 
-        var editor = f.Window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
-        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
         var draftPane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
         Assert.True(draftPane.Bounds.Height >= 400, $"draft pane height {draftPane.Bounds.Height}");
+
+        // The test editor is on the Edit Test screen now, opened from the outline.
+        await f.Page.OpenTestCommand.ExecuteAsync(test);
+        Dispatcher.UIThread.RunJobs();
+        var editor = f.Window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
     }
 
     [AvaloniaFact]

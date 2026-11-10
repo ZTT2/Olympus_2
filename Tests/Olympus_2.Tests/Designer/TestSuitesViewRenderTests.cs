@@ -38,7 +38,7 @@ public class TestSuitesViewRenderTests
 public class TestSuitesDraftLayoutTests
 {
     [AvaloniaFact]
-    public void The_draft_editor_gets_a_usable_height_at_a_laptop_window_size()
+    public async Task The_draft_editor_gets_a_usable_height_at_a_laptop_window_size()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -52,13 +52,21 @@ public class TestSuitesDraftLayoutTests
         vm.List.SelectedVersion = vm.List.Versions.First(v => v.State == Olympus_2.Models.Testing.Suites.SuiteStates.Draft);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Assert.NotNull(vm.Draft);
-        vm.Draft!.SelectedTest = vm.Draft.Tests.First();
+        await vm.ShowScreenCommand.ExecuteAsync(Olympus_2.ViewModels.SuiteScreen.Outline);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var test = vm.Draft!.Tests.First();
+        vm.Draft!.SelectedTest = test;
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
-        var editor = window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
-        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
+        // The Outline screen fills the window: its pane follows the window height, with no fixed height.
         var draftPane = window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
         Assert.True(draftPane.Bounds.Height >= 400, $"draft pane height {draftPane.Bounds.Height}");
+
+        // The test editor is on the Edit Test screen, opened from the outline.
+        await vm.OpenTestCommand.ExecuteAsync(test);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var editor = window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
         window.Close();
     }
 }
