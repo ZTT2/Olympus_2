@@ -60,6 +60,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _dialog = new DialogManager();
         _dialog.Register<PublishSuiteView, PublishSuiteViewModel>();
         _dialog.Register<NewTestPatternView, NewTestPatternViewModel>();
+        _dialog.Register<FormulaDialogView, FormulaDialogViewModel>();
         _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel(releases, suites);
         _list.PropertyChanged += OnListChanged;

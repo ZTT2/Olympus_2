@@ -337,7 +337,8 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             Modality = _modality,
             IsPublished = IsPublished,
             CountResults = Count,
-            ProblemsTimer = TimerFactory?.Invoke()
+            ProblemsTimer = TimerFactory?.Invoke(),
+            DialogProvider = () => DialogProvider?.Invoke()
         });
         RemoveTestCommand.NotifyCanExecuteChanged();
         MoveTestUpCommand.NotifyCanExecuteChanged();

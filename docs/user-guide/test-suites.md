@@ -79,6 +79,11 @@ Each group can be collapsed by clicking its heading.
 - **Problems**: the errors and warnings for the test. They are checked again about 300 ms after you
   stop typing.
 
+Each formula box (Condition, Formula, and the minimum, maximum and pass limits) has an **Edit in a
+Larger Window** button beside it. It opens the **Edit Formula** window with the formula in a large
+editor, the problems list, and the formula guide on the right. **Apply** writes your changes back to
+the box; **Cancel** (or Esc) discards them.
+
 ### Walkthrough editor
 
 The **Walkthrough** group of the test editor holds the instructions the physicist reads while doing
