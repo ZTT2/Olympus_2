@@ -96,11 +96,11 @@ public static class DatabaseSchema
     /// <summary>
     /// Creates missing tables, applies upgrades and seeds the default administrator. With
     /// <paramref name="includeSuites"/> it also creates the test-suite tables and columns and runs
-    /// <see cref="SuiteSeeder.Run"/> as the last step. It defaults to <c>false</c> until Step 5 of the
-    /// test-suites work, so existing callers (start-up, restore, <c>createTables</c>) create no suite table and
-    /// no <c>SuiteSeedCompleted</c> marker.
+    /// <see cref="SuiteSeeder.Run"/> as the last step. Start-up passes <c>false</c> only when the backup before the
+    /// test-suite upgrade failed (<see cref="SuiteSeeder.PrepareStartup"/>): no suite table, column or
+    /// <c>SuiteSeedCompleted</c> marker is created then, and the next start tries again.
     /// </summary>
-    public static void EnsureCreated(bool includeSuites = false)
+    public static void EnsureCreated(bool includeSuites = true)
     {
         using (var connection = Db.Open())
         {

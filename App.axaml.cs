@@ -88,9 +88,13 @@ public partial class App : Application
             // (it does not exist yet on a fresh macOS/Linux install).
             GlobalConfig.EnsureFolders();
 
+            // A database with test sessions is backed up before the test-suite upgrade changes its schema; when
+            // that backup fails the upgrade is postponed and the next start tries again.
+            var includeSuites = Models.Testing.Suites.SuiteSeeder.PrepareStartup(desktopLifetime is not null, DateTime.Now);
+
             // Creates missing tables and upgrades older databases; safe to run every time, and also
-            // repairs an empty/zero-byte file.
-            DatabaseSchema.EnsureCreated();
+            // repairs an empty/zero-byte file. Its last step creates the test suites.
+            DatabaseSchema.EnsureCreated(includeSuites);
         }
         catch (Exception e)
         {
