@@ -58,6 +58,7 @@ width, and click a header to sort by it.
 | Resources | [resources.md](resources.md) — reference models and resources | Administrator, Physicist |
 | Client Report Viewer | [client-report-viewer.md](client-report-viewer.md) — read-only view of sites and units | Everyone (clients: assigned sites only) |
 | Test Suites | [test-suites.md](test-suites.md) — suites, drafts, the test designer, releases and pinning users to a release | Administrator |
+| Report Templates | [report-templates.md](report-templates.md) — the report designer: building, previewing and publishing test report templates, page markers | Administrator |
 | Settings | [settings.md](settings.md) — theme, display, own profile and password | Everyone |
 | Admin | [admin.md](admin.md) — accounts, backups, test intervals, audit trail, demonstration data | Administrator |
 

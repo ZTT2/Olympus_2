@@ -1,11 +1,261 @@
+using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.Reporting;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
+using Olympus_2.Views;
+using ShadUI;
+
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The Report Templates page (administrators only): the report designer for test report templates. This is the empty
-/// page; its panes (Templates, Canvas, Palette, Properties, Preview) are added in later tasks.
+/// The Report Templates page (administrators only): the report designer for test report templates. The Templates pane lists the
+/// templates and their template versions; selecting a version opens the designer on it (palette, canvas, properties and preview all
+/// working on one <see cref="TemplateDraftViewModel"/>), editable for a draft and read-only for a published or retired version.
+/// The open draft is saved when another version is selected, when the page is left (<see cref="Dispose"/>) and when the app exits
+/// (<see cref="FlushOpenDraft"/>), so there is no unsaved-changes prompt.
 /// </summary>
-public partial class ReportTemplatesViewModel : PageViewModel
+public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
 {
+    private static WeakReference<ReportTemplatesViewModel>? _openPage;
+
+    private readonly ReportTemplateManager _manager;
+    private readonly SuiteManager _suites;
+    private readonly ReportPreviewSeams? _previewSeams;
+
+    /// <summary>Hosts the confirmation and Publish dialogs.</summary>
+    [ObservableProperty] private DialogManager _dialog;
+
+    /// <summary>The template list and template version list.</summary>
+    [ObservableProperty] private TemplateListViewModel _list;
+
+    /// <summary>The designer of the selected template version, or null when no version is selected.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDesigner), nameof(IsReadOnly), nameof(EmptyText))] private ReportDesignerViewModel? _designer;
+
+    /// <summary>Creates the page on the real managers.</summary>
+    public ReportTemplatesViewModel() : this(new ReportTemplateManager(), new ReleaseManager())
+    {
+    }
+
+    /// <summary>Creates the page on the given managers.</summary>
+    /// <param name="templates">The template manager the list and the drafts work through.</param>
+    /// <param name="releases">The release manager, for the "used by N releases" counts.</param>
+    /// <param name="suites">The suite manager, for the suite of a template's scope; null makes a new one.</param>
+    /// <param name="previewSeams">Replacement steps for the preview, for tests; null means the real ones.</param>
+    public ReportTemplatesViewModel(ReportTemplateManager templates, ReleaseManager releases, SuiteManager? suites = null, ReportPreviewSeams? previewSeams = null)
+    {
+        _manager = templates;
+        _suites = suites ?? new SuiteManager();
+        _previewSeams = previewSeams;
+        _dialog = new DialogManager();
+        _dialog.Register<PublishTemplateView, PublishTemplateViewModel>();
+        _list = new TemplateListViewModel(templates, releases) { Confirm = ConfirmAsync };
+        _list.PropertyChanged += OnListChanged;
+        _openPage = new WeakReference<ReportTemplatesViewModel>(this);
+        LoadDesigner();
+    }
+
     /// <summary>The page title.</summary>
     public string Title => "Report Templates";
+
+    /// <summary>True when a template version is open in the designer.</summary>
+    public bool HasDesigner => Designer is not null;
+
+    /// <summary>True when the open template version cannot be edited (published or retired): the designer shows it read-only.</summary>
+    public bool IsReadOnly => Designer is { CanEdit: false };
+
+    /// <summary>What the empty area says when no template version is open.</summary>
+    public string EmptyText => "Select a template version to open it in the designer, or start a draft with New Draft.";
+
+    /// <summary>The note above a read-only template version.</summary>
+    public string ReadOnlyNote => "Published versions can't be edited. Use New Draft From... to start a draft of this one.";
+
+    /// <summary>What the user was told when the draft could not be saved on leaving the page or on exit; null when nothing was lost.</summary>
+    public string? LeaveNotice { get; private set; }
+
+    /// <summary>Saves the open draft, stops its autosave and lets go of the page; called when the user leaves the page.</summary>
+    public void Dispose()
+    {
+        List.PropertyChanged -= OnListChanged;
+        if (Designer is { } designer)
+        {
+            // There is no unsaved-changes prompt, so a refused save must not be silent.
+            if (!designer.Flush()) ReportUnsavedEdits(designer, notify: true);
+            designer.Stop();
+        }
+        if (_openPage is { } open && open.TryGetTarget(out var page) && ReferenceEquals(page, this)) _openPage = null;
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Saves the draft that the Report Templates page has open, if any (the app calls it on exit, before the exit backup). Never
+    /// throws; returns true when nothing was left unsaved.
+    /// </summary>
+    public static bool FlushOpenDraft()
+    {
+        if (_openPage is not { } open || !open.TryGetTarget(out var page)) return true;
+        if (page.Designer is not { } designer) return true;
+        if (designer.Flush()) return true;
+        page.ReportUnsavedEdits(designer, notify: false);
+        return false;
+    }
+
+    private void ReportUnsavedEdits(ReportDesignerViewModel designer, bool notify)
+    {
+        var why = string.IsNullOrWhiteSpace(designer.Draft.SaveError) ? "the save was refused" : designer.Draft.SaveError.TrimEnd('.');
+        LeaveNotice = $"Your edits to the draft of {designer.Draft.TemplateName} could not be saved ({why}).";
+        LogService.Warn(LeaveNotice);
+        if (notify) UserNotices.Warn("Report Templates", LeaveNotice);
+    }
+
+    private void OnListChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TemplateListViewModel.SelectedVersion)) LoadDesigner();
+    }
+
+    private void LoadDesigner()
+    {
+        var selected = List.SelectedVersion;
+        if (Designer is { } open)
+        {
+            if (selected?.Version.Id == open.Draft.VersionId) return;
+            // Save on leave. A draft that was deleted (or published) meanwhile has nowhere to be saved.
+            if (IsOpenDraft(open.Draft.VersionId) && !open.Flush())
+            {
+                // The save was refused: keep the open draft (its save status says why) and put the selection back.
+                var back = List.Versions.FirstOrDefault(v => v.Version.Id == open.Draft.VersionId);
+                if (back is not null)
+                {
+                    List.PropertyChanged -= OnListChanged;
+                    List.SelectedVersion = back;
+                    List.PropertyChanged += OnListChanged;
+                }
+                return;
+            }
+            CloseDesigner();
+        }
+        if (selected is null) return;
+        ReportDesignerViewModel? created = null;
+        var failure = Attempt(() => created = new ReportDesignerViewModel(new TemplateDraftViewModel(_manager, selected.Version.Id, _suites), _previewSeams),
+            "The template version could not be opened.");
+        if (failure is not null)
+        {
+            List.Message = failure;
+            return;
+        }
+        Designer = created;
+    }
+
+    /// <summary>True when the template version still exists and is a draft (a database error counts as still open, so the save is attempted and reports it).</summary>
+    private bool IsOpenDraft(int versionId)
+    {
+        try
+        {
+            return _manager.GetVersion(versionId) is { State: SuiteStates.Draft };
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            LogService.Warn("Could not check whether the open template draft still exists.", e);
+            return true;
+        }
+    }
+
+    /// <summary>Stops the open designer's autosave and preview work and clears it.</summary>
+    private void CloseDesigner()
+    {
+        var gone = Designer;
+        Designer = null;
+        gone?.Stop();
+    }
+
+    partial void OnDesignerChanged(ReportDesignerViewModel? value) => PublishCommand.NotifyCanExecuteChanged();
+
+    /// <summary>Asks a yes/no question in a dialog; true when the user chose Yes.</summary>
+    private Task<bool> ConfirmAsync(string text)
+    {
+        var done = new TaskCompletionSource<bool>();
+        Dialog.CreateDialog("Report Templates", text)
+            .WithPrimaryButton("Yes", () =>
+            {
+                Dialog.Close(true);
+                done.TrySetResult(true);
+            })
+            .WithCancelButton("No", () =>
+            {
+                Dialog.Close(false);
+                done.TrySetResult(false);
+            })
+            .Show();
+        return done.Task;
+    }
+
+    private bool CanPublish() => Designer is { CanEdit: true };
+
+    /// <summary>
+    /// Publish: refused with a message while the draft has errors; otherwise saves the draft and opens the Publish dialog, and after
+    /// a publish reloads the list and shows the new template version (read-only).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanPublish))]
+    private void Publish()
+    {
+        if (Designer is not { } designer || !designer.Draft.CanEdit) return;
+        var draft = designer.Draft;
+        if (draft.HasErrors)
+        {
+            var errors = draft.Problems.Count(p => p.Severity == ProblemSeverity.Error);
+            List.Message = errors == 1
+                ? "The draft has 1 error. Fix it before publishing."
+                : $"The draft has {errors} errors. Fix them before publishing.";
+            return;
+        }
+        if (!designer.Flush())
+        {
+            List.Message = draft.SaveError;
+            return;
+        }
+        PublishTemplateViewModel dialog;
+        try
+        {
+            dialog = new PublishTemplateViewModel(Dialog, draft.VersionId, _manager, _suites);
+        }
+        catch (ArgumentException e)
+        {
+            ReportDialogOpenFailed(e);
+            return;
+        }
+        catch (TemplateLifecycleException e)
+        {
+            ReportDialogOpenFailed(e);
+            return;
+        }
+        catch (System.Data.Common.DbException e)
+        {
+            ReportDialogOpenFailed(e);
+            return;
+        }
+        var finished = false;
+        void ReportDialogOpenFailed(Exception e)
+        {
+            LogService.Warn("The Publish dialog for a template draft could not be opened.", e);
+            List.Message = e.Message;
+        }
+        void Finish()
+        {
+            // The dialog stays open after a publish, so this runs whenever it ends: Close, Cancel, outside click or Escape.
+            if (finished || dialog.PublishedVersionNumber is null) return;
+            finished = true;
+            List.Message = $"Published as version {dialog.PublishedVersionNumber}.";
+            CloseDesigner();
+            List.Reload();
+        }
+        Dialog.CreateDialog(dialog)
+            .Dismissible()
+            .WithSuccessCallback(_ => Finish())
+            .WithCancelCallback(Finish)
+            .Show();
+    }
 }

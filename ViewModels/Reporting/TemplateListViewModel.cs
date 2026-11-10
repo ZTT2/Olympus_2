@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
@@ -235,7 +234,7 @@ public partial class TemplateListViewModel : VersionListViewModel
                 foreach (var id in ids) counts[id] = counts.GetValueOrDefault(id) + 1;
             }
         }
-        catch (SqliteException)
+        catch (System.Data.Common.DbException)
         {
             // The release tables are not there yet: nothing is used by a release.
             counts.Clear();

@@ -196,15 +196,12 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     /// <summary>Lists the test sessions again, keeping the chosen one when it is still listed, otherwise choosing the newest.</summary>
     public void ReloadSessions()
     {
-        IReadOnlyList<PreviewSessionChoice> found;
-        try
+        IReadOnlyList<PreviewSessionChoice> found = Array.Empty<PreviewSessionChoice>();
+        var problem = Attempt(() => found = _listSessions(_scope), "The test sessions could not be listed.");
+        if (problem is not null)
         {
-            found = _listSessions(_scope);
-        }
-        catch (Exception ex)
-        {
-            LogService.Error("The test sessions for the report preview could not be listed.", ex);
             found = Array.Empty<PreviewSessionChoice>();
+            Error = problem;
         }
 
         var keep = SelectedSession?.SessionId;
@@ -228,24 +225,24 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
 
         var (isCurrent, outcome) = await _latest.Run(async ct =>
         {
-            try
+            PreviewOutcome? made = null;
+            var problem = await AttemptAsync(async () =>
             {
-                var context = await _buildContext(choice, layout, ct);
-                ct.ThrowIfCancellationRequested();
-                var bytes = await _render(layout, context, options, ct);
-                ct.ThrowIfCancellationRequested();
-                var (map, file) = await Task.Run(() => (ReadPageMap(bytes, layout), WritePreviewFile(bytes)), ct);
-                return new PreviewOutcome(file, map, FactsFrom(context), layout, null);
-            }
-            catch (OperationCanceledException)
-            {
-                return new PreviewOutcome(null, null, null, layout, null);
-            }
-            catch (Exception ex)
-            {
-                LogService.Error("The report preview could not be made.", ex);
-                return new PreviewOutcome(null, null, null, layout, $"The preview could not be made: {ex.Message}");
-            }
+                try
+                {
+                    var context = await _buildContext(choice, layout, ct);
+                    ct.ThrowIfCancellationRequested();
+                    var bytes = await _render(layout, context, options, ct);
+                    ct.ThrowIfCancellationRequested();
+                    var (map, file) = await Task.Run(() => (ReadPageMap(bytes, layout), WritePreviewFile(bytes)), ct);
+                    made = new PreviewOutcome(file, map, FactsFrom(context), layout, null);
+                }
+                catch (OperationCanceledException)
+                {
+                    // A newer refresh (or closing) took over: nothing to show and nothing to report.
+                }
+            }, "The preview could not be made.");
+            return made ?? new PreviewOutcome(null, null, null, layout, problem);
         });
 
         if (_disposed || !isCurrent)
@@ -308,31 +305,24 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        try
+        var (isCurrent, facts) = await _factsLatest.Run(async ct =>
         {
-            var (isCurrent, facts) = await _factsLatest.Run(async ct =>
+            SampleFacts? read = null;
+            await AttemptAsync(async () =>
             {
                 try
                 {
                     var context = await _buildContext(choice, FactsLayout(), ct);
-                    return FactsFrom(context);
+                    read = FactsFrom(context);
                 }
                 catch (OperationCanceledException)
                 {
-                    return null;
+                    // A newer choice took over.
                 }
-                catch (Exception ex)
-                {
-                    LogService.Warn("The facts of the test session for the report designer could not be read.", ex);
-                    return null;
-                }
-            });
-            if (isCurrent && !_disposed) Facts = facts;
-        }
-        catch (Exception ex)
-        {
-            LogService.Warn("The facts of the test session for the report designer could not be read.", ex);
-        }
+            }, "The facts of the test session could not be read.");
+            return read;
+        });
+        if (isCurrent && !_disposed) Facts = facts;
     }
 
     /// <summary>A layout holding just the blocks whose counts the summaries quote, so reading the facts builds only those parts of the context.</summary>
@@ -376,15 +366,10 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     /// <summary>The page map of a rendered PDF; null (no markers, the preview still shows) when the page texts cannot be read.</summary>
     private PageMap? ReadPageMap(byte[] pdf, ReportLayout layout)
     {
-        try
-        {
-            return Services.Reporting.PageMap.From(_pageTexts(pdf), layout);
-        }
-        catch (Exception ex)
-        {
-            LogService.Warn("The page texts of the report preview could not be read; the page-break markers are left out.", ex);
-            return null;
-        }
+        PageMap? map = null;
+        Attempt(() => map = Services.Reporting.PageMap.From(_pageTexts(pdf), layout),
+            "The page texts of the report preview could not be read; the page-break markers are left out.");
+        return map;
     }
 
     private static string WritePreviewFile(byte[] bytes)
@@ -403,7 +388,11 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         {
             if (File.Exists(path)) File.Delete(path);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (IOException e)
+        {
+            LogService.Warn($"Could not remove the temporary report preview {path}", e);
+        }
+        catch (UnauthorizedAccessException e)
         {
             LogService.Warn($"Could not remove the temporary report preview {path}", e);
         }
@@ -411,16 +400,10 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
 
     private DocumentViewerViewModel? CreateViewerSafely(string path)
     {
-        try
-        {
-            return _createViewer(path);
-        }
-        catch (Exception ex)
-        {
-            LogService.Error("The report preview could not be opened in the viewer.", ex);
-            Error = $"The preview could not be shown: {ex.Message}";
-            return null;
-        }
+        DocumentViewerViewModel? viewer = null;
+        var problem = Attempt(() => viewer = _createViewer(path), "The preview could not be shown in the viewer.");
+        if (problem is not null) Error = problem;
+        return viewer;
     }
 
     // ---- the real steps ----

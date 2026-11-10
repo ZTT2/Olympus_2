@@ -138,7 +138,22 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
             var version = suite is null ? null : suites.GetLatestPublished(suite.Id);
             return version is null ? null : SuiteResolver.Resolve(SuiteDefinition.FromJson(version.Definition), null, null);
         }
-        catch (Exception e) when (e is not OutOfMemoryException)
+        catch (System.Data.Common.DbException e)
+        {
+            LogService.Warn("The suite of a report template's scope could not be resolved", e);
+            return null;
+        }
+        catch (System.Text.Json.JsonException e)
+        {
+            LogService.Warn("The suite of a report template's scope could not be resolved", e);
+            return null;
+        }
+        catch (InvalidOperationException e)
+        {
+            LogService.Warn("The suite of a report template's scope could not be resolved", e);
+            return null;
+        }
+        catch (ArgumentException e)
         {
             LogService.Warn("The suite of a report template's scope could not be resolved", e);
             return null;
@@ -233,16 +248,8 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
 
     private void Revalidate()
     {
-        IReadOnlyList<TemplateProblem> problems;
-        try
-        {
-            problems = TemplateValidator.Validate(_layout, Scope, _suite, new TemplateChecks(ImageExists: _images.Exists));
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            LogService.Error("The template could not be checked", e);
-            problems = new[] { new TemplateProblem("R600", ProblemSeverity.Error, null, "The template could not be checked: " + e.Message) };
-        }
+        // The validator returns its findings as values and does not throw.
+        var problems = TemplateValidator.Validate(_layout, Scope, _suite, new TemplateChecks(ImageExists: _images.Exists));
         Problems.Clear();
         foreach (var p in problems.Where(p => p.Severity == ProblemSeverity.Error)) Problems.Add(p);
         foreach (var p in problems.Where(p => p.Severity != ProblemSeverity.Error)) Problems.Add(p);
