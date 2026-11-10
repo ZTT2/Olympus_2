@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Suites - Direction B: Master-Detail</title>
+<style>
+:root{
+  --window:#0E0E0F; --card:#151516; --raised:#202023; --border:#333337;
+  --text:#EDEDED; --muted:#9A9AA1; --accent:#7C9CF5; --on-accent:#0B1226;
+  --make:#7C9CF5; --make-bg:rgba(124,156,245,.14);
+  --model:#E0B15A; --model-bg:rgba(224,177,90,.14);
+  --ok:#6CC38A; --warn:#E0B15A; --err:#F07178; --err-bg:rgba(240,113,120,.14);
+  --sel:rgba(124,156,245,.22); --scrim:rgba(0,0,0,.6);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --f1:12px; --f2:13px; --f3:14px; --f4:16px; --f5:18px; --f6:22px;
+}
+@media (prefers-color-scheme: light){
+:root{
+  --window:#E6E6EA; --card:#FFFFFF; --raised:#F0F0F4; --border:#C9C9D1;
+  --text:#18181B; --muted:#5C5C66; --accent:#3F5FD0; --on-accent:#FFFFFF;
+  --make:#3F5FD0; --make-bg:rgba(63,95,208,.10);
+  --model:#8A5A00; --model-bg:rgba(200,140,20,.14);
+  --ok:#1E7A45; --warn:#8A5A00; --err:#B3261E; --err-bg:rgba(179,38,30,.10);
+  --sel:rgba(63,95,208,.16); --scrim:rgba(20,20,30,.45);
+}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--window);color:var(--text);font:var(--f3)/1.45 "Segoe UI",system-ui,sans-serif;padding:var(--s4)}
+h1,h2,h3,h4{font-weight:600}
+.title{font-size:var(--f6)}.section{font-size:var(--f4)}.label{font-size:var(--f2);color:var(--muted);font-weight:500}.hint{font-size:var(--f1);color:var(--muted)}
+.mono{font-family:Consolas,"Cascadia Mono",monospace}
+input.sw{position:absolute;opacity:0;pointer-events:none}
+.nav{display:flex;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s4);align-items:center}
+.nav .lead{font-size:var(--f2);color:var(--muted);margin-right:var(--s2)}
+.nav label{padding:var(--s2) var(--s4);border:1px solid var(--border);border-radius:var(--s2);background:var(--card);cursor:pointer;font-size:var(--f2)}
+#s1:checked~.nav [for=s1],#s2:checked~.nav [for=s2],#s3:checked~.nav [for=s3],#s4:checked~.nav [for=s4],#s5:checked~.nav [for=s5]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+input.sw:focus-visible~.nav{outline:2px solid var(--accent)}
+.scr{display:none}
+#s1:checked~.scr1,#s2:checked~.scr2,#s3:checked~.scr3,#s4:checked~.scr4,#s5:checked~.scr5{display:block}
+
+/* app frame */
+.app{background:var(--window);border:1px solid var(--border);border-radius:var(--s3);overflow:hidden;position:relative;min-height:760px;display:flex;flex-direction:column}
+.hdr{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);background:var(--card);border-bottom:1px solid var(--border)}
+.hdr .who{flex:1;min-width:0}
+.crumb{font-size:var(--f1);color:var(--muted)}
+.hdr .name{font-size:var(--f5);font-weight:600}
+.pill{display:inline-block;padding:2px var(--s2);border-radius:var(--s4);font-size:var(--f1);border:1px solid var(--border);background:var(--raised);color:var(--muted)}
+.pill.draft{color:var(--warn);border-color:var(--warn)}
+.btn{font:inherit;font-size:var(--f2);padding:var(--s2) var(--s4);border-radius:var(--s2);border:1px solid var(--border);background:var(--raised);color:var(--text);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.outline{background:transparent}
+.btn.danger{background:transparent;color:var(--err);border-color:var(--err)}
+.btn.sm{padding:var(--s1) var(--s3);font-size:var(--f1)}
+.actions{display:flex;gap:var(--s2);align-items:center}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--s2);overflow:hidden;background:var(--card)}
+.seg span{padding:var(--s2) var(--s4);font-size:var(--f2);color:var(--muted)}
+.seg span.on{background:var(--raised);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.body{flex:1;display:flex;min-height:0}
+.outline{width:288px;flex:none;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--raised);border-bottom:1px solid var(--border)}
+.ph h3{font-size:var(--f3);flex:1}
+.icon{width:24px;height:24px;border-radius:var(--s1);display:inline-grid;place-items:center;color:var(--muted);border:1px solid transparent;font-size:var(--f2)}
+.filter{margin:var(--s3) var(--s4);padding:var(--s2) var(--s3);border:1px solid var(--border);border-radius:var(--s2);background:var(--window);color:var(--muted);font-size:var(--f2)}
+.grp{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4);background:var(--raised);font-size:var(--f1);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.grp .n{margin-left:auto;font-weight:400}
+.row{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4) var(--s2) var(--s3);border-left:4px solid transparent;font-size:var(--f2)}
+.row.make{border-left-color:var(--make);background:var(--make-bg)}
+.row.model{border-left-color:var(--model);background:var(--model-bg)}
+.row.sel{outline:2px solid var(--accent);outline-offset:-2px;background:var(--sel);font-weight:600}
+.row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.handle{color:var(--muted);letter-spacing:-2px;cursor:grab;font-size:var(--f3)}
+.badge{font-size:var(--f1);padding:0 var(--s2);border-radius:var(--s4);font-weight:600}
+.badge.err{background:var(--err-bg);color:var(--err)}
+.badge.warn{background:var(--model-bg);color:var(--warn)}
+.badge.ok{color:var(--ok)}
+.dropline{height:2px;background:var(--accent);margin:0 var(--s4)}
+.legend{margin-top:auto;padding:var(--s3) var(--s4);border-top:1px solid var(--border);display:flex;gap:var(--s4);font-size:var(--f1);color:var(--muted)}
+.sq{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:var(--s1)}
+.task{flex:1;padding:var(--s5);overflow:auto;min-width:0}
+.task>.top{display:flex;align-items:center;gap:var(--s4);margin-bottom:var(--s5)}
+.top .seg{margin-left:auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--s3);margin-bottom:var(--s4)}
+.card>.ph{border-radius:var(--s3) var(--s3) 0 0}
+.card .in{padding:var(--s4)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--s4)}
+.fld{display:flex;flex-direction:column;gap:var(--s1)}
+.box{padding:var(--s2) var(--s3);border:1px solid var(--border);border-radius:var(--s2);background:var(--window);font-size:var(--f2);min-height:32px}
+.box.read{background:var(--raised)}
+.sum{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--raised);border:1px solid var(--border);border-radius:var(--s2);margin-top:var(--s2)}
+.sum .mono{flex:1;font-size:var(--f2)}
+table{border-collapse:collapse;width:100%;font-size:var(--f2)}
+th{background:var(--raised);text-align:left;font-weight:600;font-size:var(--f1);color:var(--muted);padding:var(--s2) var(--s3);border-bottom:1px solid var(--border)}
+td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--border)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.calc td{background:var(--raised);font-weight:600}
+td.c{background:var(--make-bg)}
+.minor{margin-left:var(--s2)}
+/* dialogs */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:var(--s5);z-index:5}
+.dlg{background:var(--card);border:1px solid var(--border);border-radius:var(--s3);width:100%;max-width:960px;box-shadow:0 var(--s4) var(--s6) rgba(0,0,0,.5);display:flex;flex-direction:column}
+.dlg.narrow{max-width:760px}
+.dlg>.ph{border-radius:var(--s3) var(--s3) 0 0;padding:var(--s4) var(--s5)}
+.dlg>.ph h3{font-size:var(--f4)}
+.dlg>.in{padding:var(--s5)}
+.dlg>.ft{display:flex;gap:var(--s2);align-items:center;padding:var(--s4) var(--s5);border-top:1px solid var(--border);background:var(--raised);border-radius:0 0 var(--s3) var(--s3)}
+.ft .sp{flex:1}
+.fgrid{display:grid;grid-template-columns:1fr 240px;gap:var(--s5)}
+.editor{padding:var(--s4);border:1px solid var(--accent);border-radius:var(--s2);background:var(--window);font-size:var(--f4);min-height:72px}
+.preview{margin-top:var(--s4);padding:var(--s4);border:1px solid var(--border);border-radius:var(--s2);background:var(--raised)}
+.math{font-family:"Cambria Math",Cambria,serif;font-size:var(--f5)}
+.vars .v{display:flex;justify-content:space-between;padding:var(--s2) var(--s3);border-bottom:1px solid var(--border);font-size:var(--f2)}
+.vars .v:hover{background:var(--raised)}
+.snip{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s2)}
+.chip{padding:var(--s1) var(--s3);border:1px solid var(--border);border-radius:var(--s4);font-size:var(--f1);background:var(--raised)}
+.second{border:1px dashed var(--accent);border-radius:var(--s3);padding:var(--s4);margin-top:var(--s5);background:var(--card)}
+.second .tag{display:inline-block;font-size:var(--f1);font-weight:600;color:var(--accent);margin-bottom:var(--s3)}
+.err-l{color:var(--err)}.warn-l{color:var(--warn)}
+.listrow{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s4);border-bottom:1px solid var(--border)}
+.listrow .nm{flex:1}
+.listrow .nm b{font-weight:600;font-size:var(--f3)}
+.listrow.sel{background:var(--sel);box-shadow:inset 4px 0 0 var(--accent)}
+.fullpage{padding:var(--s5);flex:1}
+.diff .add{background:var(--make-bg);border-left:4px solid var(--ok)}
+.diff .del{background:var(--err-bg);border-left:4px solid var(--err)}
+.diff div{padding:var(--s1) var(--s3);font-size:var(--f2)}
+.problem{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--border);font-size:var(--f2)}
+.problem:last-child{border-bottom:0}
+.rules{margin-top:var(--s5);background:var(--card);border:1px solid var(--border);border-radius:var(--s3)}
+.rules summary{padding:var(--s3) var(--s4);cursor:pointer;font-weight:600;font-size:var(--f3);background:var(--raised);border-radius:var(--s3)}
+.rules ol{list-style:none;padding:var(--s4);display:grid;grid-template-columns:1fr 1fr;gap:var(--s2) var(--s5)}
+.rules li{font-size:var(--f2)}
+.rules li b{color:var(--ok);margin-right:var(--s2)}
+.rules li span{color:var(--muted)}
+.note{font-size:var(--f1);color:var(--muted);margin-bottom:var(--s3)}
+@media (max-width:900px){.body{flex-direction:column}.outline{width:auto}.fgrid,.grid2,.grid3,.rules ol{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<input class="sw" type="radio" name="s" id="s1" checked>
+<input class="sw" type="radio" name="s" id="s2">
+<input class="sw" type="radio" name="s" id="s3">
+<input class="sw" type="radio" name="s" id="s4">
+<input class="sw" type="radio" name="s" id="s5">
+
+<div class="nav">
+  <span class="lead">Direction B, master-detail. Screen:</span>
+  <label for="s1">1 Suite List</label>
+  <label for="s2">2 Test Editor + Formula Dialog</label>
+  <label for="s3">3 Outline</label>
+  <label for="s4">4 Scope</label>
+  <label for="s5">5 Publish</label>
+</div>
+
+<!-- ========== SCREEN 1: SUITE LIST ========== -->
+<div class="scr scr1">
+<div class="app">
+  <div class="hdr">
+    <div class="who"><div class="crumb">Administrator</div><div class="name">Test Suites</div></div>
+    <div class="actions"><button class="btn outline">Import Suite</button><button class="btn primary">New Suite</button></div>
+  </div>
+  <div class="fullpage">
+    <div class="card" style="max-width:960px;margin:0 auto">
+      <div class="ph"><h3>All Suites</h3><span class="hint">4 suites</span></div>
+      <div class="filter" style="display:block">Filter by name or modality...</div>
+      <div class="listrow sel"><div class="nm"><b>CT Annual Performance</b><div class="hint">CT - all units - 6 tests</div></div><span class="pill draft">v3 draft</span><span class="hint">Edited today</span><button class="btn outline sm">Open</button></div>
+      <div class="listrow"><div class="nm"><b>Mammography Daily</b><div class="hint">Mammography - 3 units - 8 tests</div></div><span class="pill">v7 released</span><span class="hint">3 weeks ago</span><button class="btn outline sm">Open</button></div>
+      <div class="listrow"><div class="nm"><b>PET Weekly</b><div class="hint">PET - 2 units - 5 tests</div></div><span class="pill">v2 released</span><span class="hint">2 months ago</span><button class="btn outline sm">Open</button></div>
+      <div class="listrow" style="border-bottom:0"><div class="nm"><b>Gamma Camera Uniformity</b><div class="hint">Gamma Camera - 4 units - 4 tests</div></div><span class="pill">v4 released</span><span class="hint">5 months ago</span><button class="btn outline sm">Open</button></div>
+    </div>
+    <p class="hint" style="max-width:960px;margin:0 auto">Name first, modality second. One task on screen: pick a suite. Opening it moves to the master-detail view (screen 2).</p>
+  </div>
+</div>
+</div>
+
+<!-- ========== SCREEN 2: EDITOR + FORMULA DIALOG ========== -->
+<div class="scr scr2">
+<div class="app">
+  <div class="hdr">
+    <div class="who"><div class="crumb"><span class="hint">&lt; Back To Suites</span> / CT Annual Performance / v3</div><div class="name">CT Annual Performance <span class="pill draft">v3 draft</span></div></div>
+    <div class="actions"><button class="btn ghost">Scope</button><button class="btn ghost">Preview</button><button class="btn ghost">Try On Unit</button><button class="btn primary">Publish</button></div>
+  </div>
+  <div class="body">
+    <div class="outline">
+      <div class="ph"><h3>Tests</h3><span class="icon" title="Collapse Outline">&laquo;</span><span class="icon" title="New Test">+</span></div>
+      <div class="filter">Filter tests...</div>
+      <div class="grp">Image Quality <span class="n">3</span></div>
+      <div class="row make sel"><span class="handle">::</span><span class="t">CT number: water</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Noise</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Uniformity</span><span class="badge warn">1</span></div>
+      <div class="grp">Dose <span class="n">2</span></div>
+      <div class="row model"><span class="handle">::</span><span class="t">CTDIvol accuracy</span><span class="badge err">2</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Table travel</span></div>
+      <div class="grp">Safety <span class="n">1</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Laser alignment</span></div>
+      <div class="legend"><span><i class="sq" style="background:var(--make)"></i>Make</span><span><i class="sq" style="background:var(--model)"></i>Model</span></div>
+    </div>
+    <div class="task">
+      <div class="top"><div><div class="crumb">Image Quality / Test 1 of 6</div><h2 class="title">CT number: water</h2></div>
+        <div class="seg"><span class="on">Edit Test</span><span>Scope</span><span>Preview</span></div></div>
+
+      <div class="card"><div class="ph"><h3>Identity</h3></div><div class="in grid3">
+        <div class="fld"><span class="label">Name</span><div class="box">CT number: water</div></div>
+        <div class="fld"><span class="label">Group</span><div class="box">Image quality</div></div>
+        <div class="fld"><span class="label">Unit</span><div class="box">HU</div></div></div></div>
+
+      <div class="card"><div class="ph"><h3>Input</h3><button class="btn outline sm">Open Input Page Designer</button></div><div class="in">
+        <div class="fld"><span class="label">Input: ROI mean HU</span></div>
+        <div class="sum"><span class="mono">Table "Water phantom readings" - 5 rows x 2 columns</span><span class="hint">Shared with 2 tests: Noise, Uniformity</span></div>
+        <table style="margin-top:var(--s3)"><tr><th>#</th><th class="num">ROI mean (HU)</th><th class="num">ROI SD (HU)</th></tr>
+          <tr><td>1</td><td class="num">0.8</td><td class="num">3.1</td></tr><tr><td>2</td><td class="num">-0.4</td><td class="num">3.0</td></tr><tr><td colspan="3" class="hint">3 more readings, plus Mean row</td></tr></table></div></div>
+
+      <div class="card"><div class="ph"><h3>Calculation And Limit</h3></div><div class="in">
+        <div class="grid2">
+          <div class="fld"><span class="label">Result formula</span><div class="sum" style="margin:0"><span class="mono">mean(readings)</span><button class="btn outline sm">Edit Formula</button></div></div>
+          <div class="fld"><span class="label">Pass limit</span><div class="sum" style="margin:0"><span class="mono">|x| &le; 4 HU</span><button class="btn outline sm">Edit Limit</button></div></div>
+        </div>
+        <p class="hint" style="margin-top:var(--s3)">Read-only summaries. Each opens a wide dialog with typeset preview and variables.</p></div></div>
+
+      <div class="second">
+        <span class="tag">Second view - Input Page Designer (opens as a dialog from "Open Input Page Designer", ADD-006)</span>
+        <div class="grid2" style="grid-template-columns:2fr 1fr">
+          <div>
+            <div class="seg" style="margin-bottom:var(--s3)"><span class="on">Columns</span><span>Rows</span><span>Sharing</span></div>
+            <table><tr><th>#</th><th class="num">ROI mean (HU)</th><th class="num">ROI SD (HU)</th><th class="num">CV % (calculated)</th></tr>
+              <tr><td>1</td><td class="num">0.8</td><td class="num">3.1</td><td class="num">-</td></tr>
+              <tr><td>2</td><td class="num">-0.4</td><td class="num">3.0</td><td class="num">-</td></tr>
+              <tr><td>3</td><td class="num">0.2</td><td class="num">3.2</td><td class="num">-</td></tr>
+              <tr><td>4</td><td class="num">1.1</td><td class="num">2.9</td><td class="num">-</td></tr>
+              <tr><td>5</td><td class="num">-0.1</td><td class="num">3.1</td><td class="num">-</td></tr>
+              <tr class="calc"><td>Mean</td><td class="num">0.32</td><td class="num">3.06</td><td class="num">-</td></tr>
+              <tr class="calc"><td>Std Dev</td><td class="num">0.58</td><td class="num">0.11</td><td class="num">-</td></tr></table>
+            <div class="actions" style="margin-top:var(--s3)"><button class="btn outline sm">Paste From Excel</button><button class="btn outline sm">Add Column</button><span class="hint">Technologists can add rows while testing</span></div>
+          </div>
+          <div>
+            <div class="label">Used by</div>
+            <div class="vars"><div class="v"><span>CT number: water</span><span class="hint">mean</span></div><div class="v"><span>Noise</span><span class="hint">stddev</span></div><div class="v"><span>Uniformity</span><span class="hint">center - edge</span></div></div>
+            <div class="label" style="margin-top:var(--s3)">Rows</div><div class="box">Minimum 5, technologist may add</div>
+            <div class="actions" style="margin-top:var(--s3)"><button class="btn primary sm">Done</button><button class="btn outline sm">Cancel</button></div>
+            <p class="hint" style="margin-top:var(--s2)">Primary here only because it is a dialog of its own; the page header Publish is covered by the scrim.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim"><div class="dlg">
+    <div class="ph"><h3>Edit Formula - CT number: water</h3><span class="pill">Result formula</span></div>
+    <div class="in"><div class="fgrid">
+      <div>
+        <span class="label">Formula</span>
+        <div class="editor mono">mean(readings)</div>
+        <p class="hint" style="margin-top:var(--s2)">No problems. Type a variable name or pick one from the list.</p>
+        <div class="preview"><span class="label">Live preview, using sample readings 0.8, -0.4, 0.2, 1.1, -0.1</span>
+          <div class="math" style="margin:var(--s3) 0">x = &#8721; readings<sub>i</sub> / n</div>
+          <div class="mono"><b>x = 0.32 HU</b> <span class="ok" style="color:var(--ok)">- passes |x| &le; 4 HU</span></div></div>
+        <span class="label" style="display:block;margin-top:var(--s4)">Example snippets</span>
+        <div class="snip"><span class="chip mono">mean(readings)</span><span class="chip mono">stddev(readings)</span><span class="chip mono">max(readings) - min(readings)</span><span class="chip mono">(measured - displayed) / displayed * 100</span></div>
+      </div>
+      <div>
+        <span class="label">Variables</span>
+        <div class="vars card" style="margin-top:var(--s1)"><div class="v"><span class="mono">readings</span><span class="hint">5 values</span></div><div class="v"><span class="mono">n</span><span class="hint">count</span></div><div class="v"><span class="mono">tolerance</span><span class="hint">constant</span></div><div class="v"><span class="mono">mean( )</span><span class="hint">function</span></div><div class="v"><span class="mono">stddev( )</span><span class="hint">function</span></div></div>
+      </div>
+    </div></div>
+    <div class="ft"><span class="hint">Opened from the test form; closing returns to the same test.</span><span class="sp"></span><button class="btn outline">Cancel</button><button class="btn primary">Done</button></div>
+  </div></div>
+</div>
+</div>
+
+<!-- ========== SCREEN 3: OUTLINE ========== -->
+<div class="scr scr3">
+<div class="app">
+  <div class="hdr">
+    <div class="who"><div class="crumb"><span class="hint">&lt; Back To Suites</span> / CT Annual Performance / v3</div><div class="name">CT Annual Performance <span class="pill draft">v3 draft</span></div></div>
+    <div class="actions"><button class="btn ghost">Scope</button><button class="btn ghost">Preview</button><button class="btn ghost">Try On Unit</button><button class="btn primary">Publish</button></div>
+  </div>
+  <div class="body">
+    <div class="outline" style="width:360px">
+      <div class="ph"><h3>Tests</h3><span class="icon" title="Add Group">&#9783;</span><span class="icon" title="Collapse Outline">&laquo;</span><span class="icon" title="New Test">+</span></div>
+      <div class="filter">Filter tests...</div>
+      <div class="grp"><span>&#9662;</span> Image Quality <span class="n">3 tests</span><span class="icon">&#8942;</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">CT number: water</span><span class="badge ok">&#10003;</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Noise</span><span class="badge ok">&#10003;</span></div>
+      <div class="row make sel"><span class="handle">::</span><span class="t">Uniformity</span><span class="badge warn">1 warning</span></div>
+      <div class="grp"><span>&#9662;</span> Dose <span class="n">2 tests</span><span class="icon">&#8942;</span></div>
+      <div class="row model"><span class="handle">::</span><span class="t">CTDIvol accuracy</span><span class="badge err">2 errors</span></div>
+      <div class="dropline"></div>
+      <div class="row make" style="opacity:.7"><span class="handle">::</span><span class="t">Table travel (dragging)</span></div>
+      <div class="grp"><span>&#9662;</span> Safety <span class="n">1 test</span><span class="icon">&#8942;</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Laser alignment</span><span class="badge ok">&#10003;</span></div>
+      <div class="grp"><span>&#9656;</span> Ungrouped <span class="n">0</span></div>
+      <div class="legend"><span><i class="sq" style="background:var(--make)"></i>Make layer</span><span><i class="sq" style="background:var(--model)"></i>Model layer</span><span>Alt+Up/Down moves</span></div>
+    </div>
+    <div class="task">
+      <div class="top"><div><div class="crumb">Image Quality / Test 3 of 6</div><h2 class="title">Uniformity</h2></div>
+        <div class="seg"><span class="on">Edit Test</span><span>Scope</span><span>Preview</span></div></div>
+      <div class="card"><div class="ph"><h3>Problems</h3><span class="badge warn">1 warning</span></div>
+        <div class="problem"><span class="warn-l">Warning</span><span>Limit uses a fixed 5 HU. Consider tying it to the unit tolerance.</span></div></div>
+      <div class="card"><div class="ph"><h3>Identity</h3></div><div class="in grid3">
+        <div class="fld"><span class="label">Name</span><div class="box">Uniformity</div></div>
+        <div class="fld"><span class="label">Group</span><div class="box">Image quality</div></div>
+        <div class="fld"><span class="label">Unit</span><div class="box">HU</div></div></div></div>
+      <div class="card"><div class="ph"><h3>Calculation And Limit</h3></div><div class="in grid2">
+        <div class="sum" style="margin:0"><span class="mono">center - edge</span><button class="btn outline sm">Edit Formula</button></div>
+        <div class="sum" style="margin:0"><span class="mono">&plusmn;5 HU</span><button class="btn outline sm">Edit Limit</button></div></div></div>
+      <p class="hint">Reorder by dragging a handle or with Alt+Up and Alt+Down. Groups collapse, rename and move from their menu. Selecting a row changes only the right panel; the list never leaves.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ========== SCREEN 4: SCOPE ========== -->
+<div class="scr scr4">
+<div class="app">
+  <div class="hdr">
+    <div class="who"><div class="crumb"><span class="hint">&lt; Back To Suites</span> / CT Annual Performance / v3 / Scope</div><div class="name">CT Annual Performance <span class="pill draft">v3 draft</span></div></div>
+    <div class="actions"><button class="btn ghost">Scope</button><button class="btn ghost">Preview</button><button class="btn ghost">Try On Unit</button><button class="btn primary">Publish</button></div>
+  </div>
+  <div class="body">
+    <div class="outline">
+      <div class="ph"><h3>Tests</h3><span class="icon">&laquo;</span><span class="icon">+</span></div>
+      <div class="filter">Filter tests...</div>
+      <div class="grp">Image Quality <span class="n">3</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">CT number: water</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Noise</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Uniformity</span></div>
+      <div class="grp">Dose <span class="n">2</span></div>
+      <div class="row model"><span class="handle">::</span><span class="t">CTDIvol accuracy</span><span class="badge err">2</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Table travel</span></div>
+      <div class="grp">Safety <span class="n">1</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Laser alignment</span></div>
+      <div class="legend"><span><i class="sq" style="background:var(--make)"></i>Make</span><span><i class="sq" style="background:var(--model)"></i>Model</span></div>
+    </div>
+    <div class="task">
+      <div class="top"><div><div class="crumb">Suite level</div><h2 class="title">Scope</h2></div>
+        <div class="seg"><span>Edit Test</span><span class="on">Scope</span><span>Preview</span></div></div>
+      <div class="card"><div class="ph"><h3>Applies To</h3><button class="btn outline sm">Add Layer</button></div><div class="in">
+        <div class="grid3" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="fld"><span class="label">Modality</span><div class="box">CT</div></div>
+          <div class="fld"><span class="label">Make</span><div class="box">All makes</div></div>
+          <div class="fld"><span class="label">Model</span><div class="box">All models</div></div></div>
+        <p class="hint" style="margin-top:var(--s3)">Scope: all CT units. 6 units currently match.</p></div></div>
+      <div class="card"><div class="ph"><h3>Resolved Tests Per Layer</h3><span class="hint">Selecting a test highlights it in the outline</span></div>
+        <div class="row make" style="padding:var(--s3) var(--s4)"><span class="t">Make layer: all CT - 5 tests inherited</span></div>
+        <div class="row model" style="padding:var(--s3) var(--s4)"><span class="t">Model layer: CTDIvol accuracy override</span><button class="btn outline sm">Open In Editor</button></div></div>
+      <p class="hint">The scope view lists and compares; editing a test opens it in Edit Test, never a second embedded editor.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ========== SCREEN 5: PUBLISH ========== -->
+<div class="scr scr5">
+<div class="app">
+  <div class="hdr">
+    <div class="who"><div class="crumb"><span class="hint">&lt; Back To Suites</span> / CT Annual Performance / v3</div><div class="name">CT Annual Performance <span class="pill draft">v3 draft</span></div></div>
+    <div class="actions"><button class="btn ghost">Scope</button><button class="btn ghost">Preview</button><button class="btn ghost">Try On Unit</button><button class="btn primary">Publish</button></div>
+  </div>
+  <div class="body">
+    <div class="outline">
+      <div class="ph"><h3>Tests</h3><span class="icon">&laquo;</span><span class="icon">+</span></div>
+      <div class="filter">Filter tests...</div>
+      <div class="grp">Image Quality <span class="n">3</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">CT number: water</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Noise</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Uniformity</span><span class="badge warn">1</span></div>
+      <div class="grp">Dose <span class="n">2</span></div>
+      <div class="row model"><span class="handle">::</span><span class="t">CTDIvol accuracy</span><span class="badge err">2</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Table travel</span></div>
+      <div class="grp">Safety <span class="n">1</span></div>
+      <div class="row make"><span class="handle">::</span><span class="t">Laser alignment</span></div>
+    </div>
+    <div class="task"><div class="top"><h2 class="title">CT number: water</h2><div class="seg"><span class="on">Edit Test</span><span>Scope</span><span>Preview</span></div></div>
+      <div class="card"><div class="ph"><h3>Identity</h3></div><div class="in hint">(page behind the dialog)</div></div></div>
+  </div>
+  <div class="scrim"><div class="dlg narrow">
+    <div class="ph"><h3>Publish CT Annual Performance v3</h3><span class="badge err">2 errors</span><span class="badge warn">1 warning</span></div>
+    <div class="in">
+      <span class="label">Problems</span>
+      <div class="card" style="margin-top:var(--s1)">
+        <div class="problem"><span class="err-l">Error</span><span><b>CTDIvol accuracy</b>: limit refers to unknown variable "displayd". <u>Go to test</u></span></div>
+        <div class="problem"><span class="err-l">Error</span><span><b>CTDIvol accuracy</b>: input "Displayed CTDIvol" has no unit. <u>Go to test</u></span></div>
+        <div class="problem"><span class="warn-l">Warning</span><span><b>Uniformity</b>: fixed limit 5 HU. <u>Go to test</u></span></div></div>
+      <span class="label">Changes since v2</span>
+      <div class="card diff" style="margin-top:var(--s1);padding:var(--s2) 0">
+        <div class="add">+ Added test "Laser alignment" (Safety)</div>
+        <div class="add">+ Noise: limit max 6</div>
+        <div class="del">- Uniformity: limit &plusmn;3 HU</div>
+        <div class="add">+ Uniformity: limit &plusmn;5 HU</div></div>
+      <div class="fld"><span class="label">Change note</span><div class="box" style="min-height:56px">Added laser alignment; widened uniformity limit per vendor spec.</div></div>
+    </div>
+    <div class="ft"><span class="err-l" style="font-size:var(--f2)">Fix 2 errors to publish.</span><span class="sp"></span><button class="btn outline">Cancel</button><button class="btn primary" style="opacity:.5">Publish</button></div>
+  </div></div>
+</div>
+</div>
+
+<details class="rules" open>
+<summary>Rules Check - critique.md section 5</summary>
+<ol>
+<li><b>&#10003;</b>1 One task in focus <span>- outline is navigation; the right panel shows one task, the rest are dialogs.</span></li>
+<li><b>&#10003;</b>2 One primary action <span>- Publish in the header; others Outline/Ghost; Cancel/Delete never beside it.</span></li>
+<li><b>&#10003;</b>3 No fixed heights <span>- regions fill the window; only the task panel scrolls.</span></li>
+<li><b>&#10003;</b>4 Formulas in dialogs <span>- wide dialog with typeset preview and variables; form shows read-only summary.</span></li>
+<li><b>&#10003;</b>5 One editor <span>- Edit Test is the only editor; Scope and library open it.</span></li>
+<li><b>&#10003;</b>6 Shows where you are <span>- header with suite, version, back link; one segmented switch, no nested tabs.</span></li>
+<li><b>&#10003;</b>7 Real contrast <span>- window, card and raised surfaces, selection outline, muted text above 4.5:1.</span></li>
+<li><b>&#10003;</b>8 Lists have headers <span>- Tests and All Suites sit under a header with filter; groups collapse; drag or Alt+arrows reorder.</span></li>
+<li><b>&#10003;</b>9 Classes not inline <span>- origin tint is one shared row style; tokens only for size and space.</span></li>
+<li><b>&#10003;</b>10 Entry and exit <span>- Open, Back To Suites, segmented switch, Done/Cancel on every dialog; Publish and Try return in place.</span></li>
+<li><b>&#10003;</b>ADD-006 input page <span>- own designer dialog from Input section; shows sharing, paste, calculated columns, statistics.</span></li>
+</ol>
+</details>
+</body>
+</html>

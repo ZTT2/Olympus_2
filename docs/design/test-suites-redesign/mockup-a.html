@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Suites - Direction A (step rail)</title>
+<style>
+:root{
+  --window:#0E0E0F; --card:#151516; --raised:#202023; --border:#333337;
+  --text:#EDEDED; --muted:#8A8A90; --muted-raised:#9C9CA2; --accent:#7C9CF5; --on-accent:#0E1220;
+  --accent-soft:rgba(124,156,245,.16); --ok:#6FCF97; --warn:#F2C25B; --err:#F28B82; --make:#7C9CF5; --model:#F2C25B;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --f12:12px; --f13:13px; --f14:14px; --f16:16px; --f18:18px; --f22:22px;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --window:#E6E6E9; --card:#FFFFFF; --raised:#F0F0F3; --border:#C9C9CF;
+    --text:#1B1B1E; --muted:#5C5C63; --muted-raised:#585860; --accent:#3556C8; --on-accent:#FFFFFF;
+    --accent-soft:rgba(53,86,200,.12); --ok:#1E7A46; --warn:#8A5A00; --err:#B3261E; --make:#3556C8; --model:#8A5A00;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--window);color:var(--text);font:var(--f14)/1.45 "Segoe UI",system-ui,sans-serif}
+.page{max-width:1120px;margin:0 auto;padding:var(--s5) var(--s4) var(--s6)}
+h1,h2,h3,p{margin:0}
+.title{font-size:var(--f22);font-weight:600}
+.section-title{font-size:var(--f16);font-weight:600}
+.label{font-size:var(--f12);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.hint{font-size:var(--f12);color:var(--muted)}
+.raised .hint,.raised .label,.hint.on-raised{color:var(--muted-raised)}
+.mono{font-family:Consolas,"Cascadia Mono",monospace}
+
+/* header / context */
+.ctx{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)}
+.crumb{font-size:var(--f13);color:var(--muted)}
+.crumb b{color:var(--text);font-weight:600}
+.badge{font-size:var(--f12);padding:var(--s1) var(--s2);border-radius:var(--s1);background:var(--raised);border:1px solid var(--border);color:var(--muted-raised)}
+.badge.draft{color:var(--warn);border-color:var(--warn)}
+.badge.make{color:var(--make);border-color:var(--make)}
+.badge.model{color:var(--model);border-color:var(--model)}
+.spacer{flex:1}
+
+/* step rail */
+.rail{display:flex;gap:var(--s2);margin-bottom:var(--s5);background:var(--card);border:1px solid var(--border);border-radius:var(--s2);padding:var(--s2)}
+.step{flex:1;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--s2);color:var(--muted);cursor:pointer;border:0;background:transparent;font:inherit;text-align:left}
+.step .n{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;font-size:var(--f12);font-weight:600;flex:none}
+.step.done{color:var(--text)}
+.step.done .n{background:var(--ok);border-color:var(--ok);color:var(--on-accent)}
+.step.current{background:var(--accent-soft);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent)}
+.step.current .n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* panels */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--s2);overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--raised);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.panel-head .section-title{flex:1}
+.panel-body{padding:var(--s4)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.grid-side{display:grid;grid-template-columns:2fr 1fr;gap:var(--s4)}
+.stack>*+*{margin-top:var(--s4)}
+.field{display:flex;flex-direction:column;gap:var(--s1)}
+input.t,select.t,textarea.t{background:var(--window);color:var(--text);border:1px solid var(--border);border-radius:var(--s1);padding:var(--s2) var(--s3);font:inherit;font-size:var(--f14);width:100%}
+textarea.t{resize:vertical;min-height:72px}
+
+/* buttons */
+.btn{font:inherit;font-size:var(--f14);padding:var(--s2) var(--s4);border-radius:var(--s1);border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+.btn:hover{background:var(--raised)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn.ghost{border-color:transparent;color:var(--muted-raised)}
+.btn.destructive{color:var(--err);border-color:var(--err)}
+.btn.small{font-size:var(--f13);padding:var(--s1) var(--s3)}
+
+/* list rows */
+.row{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.row.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.row .name{font-weight:600;flex:1}
+.row .sub{font-size:var(--f12);color:var(--muted)}
+.row.sel .sub{color:var(--muted-raised)}
+.group-row{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s4);background:var(--raised);border-bottom:1px solid var(--border);font-size:var(--f13);font-weight:600}
+.grip{color:var(--muted);letter-spacing:-2px;cursor:grab}
+.chev{color:var(--muted-raised)}
+.dropline{height:2px;background:var(--accent);margin:0 var(--s4)}
+
+/* table */
+table{border-collapse:collapse;width:100%;font-size:var(--f13)}
+th,td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--border);text-align:left}
+th{background:var(--raised);font-size:var(--f12);color:var(--muted-raised);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.calc{background:var(--accent-soft)}
+.summary{background:var(--raised);border-radius:var(--s2);padding:var(--s4);border:1px solid var(--border)}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:var(--s2) var(--s4);font-size:var(--f14)}
+.kv dt{color:var(--muted-raised);font-size:var(--f13)}
+.kv dd{margin:0}
+
+/* tabs (one level only) */
+.tabs{display:flex;gap:var(--s1);border-bottom:1px solid var(--border);margin-bottom:var(--s4)}
+.tab{padding:var(--s2) var(--s4);color:var(--muted);border-bottom:2px solid transparent;font-size:var(--f14);cursor:pointer;background:none;border-top:0;border-left:0;border-right:0;font-family:inherit}
+.tab.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+
+/* footer nav */
+.footer{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--border)}
+
+/* screens */
+.screen{display:none}
+body[data-screen="1"] .s1,body[data-screen="2"] .s2,body[data-screen="3"] .s3,body[data-screen="4"] .s4,body[data-screen="5"] .s5,body[data-screen="6"] .s6{display:block}
+body[data-screen="1"] .rail{display:none}
+
+/* modal */
+.modal-scrim{background:rgba(0,0,0,.55);border-radius:var(--s2);padding:var(--s5);margin-top:var(--s4)}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:var(--s2);box-shadow:0 8px 32px rgba(0,0,0,.5);max-width:1000px;margin:0 auto}
+.modal-grid{display:grid;grid-template-columns:2fr 1fr;gap:var(--s4);padding:var(--s4)}
+.formula-box{background:var(--window);border:1px solid var(--accent);border-radius:var(--s1);padding:var(--s3) var(--s4);font-size:var(--f16);min-height:72px}
+.preview{background:var(--raised);border:1px solid var(--border);border-radius:var(--s1);padding:var(--s3) var(--s4)}
+.pre-val{font-size:var(--f22);font-weight:600;color:var(--ok)}
+.chip{display:inline-block;padding:var(--s1) var(--s3);border-radius:var(--s1);background:var(--raised);border:1px solid var(--border);font-size:var(--f13);margin:0 var(--s1) var(--s1) 0;cursor:pointer;font-family:Consolas,monospace;color:var(--text)}
+.vars .row{padding:var(--s2) var(--s3)}
+.modal-foot{display:flex;gap:var(--s3);justify-content:flex-end;padding:var(--s3) var(--s4);border-top:1px solid var(--border);background:var(--raised)}
+
+/* designer sixth panel */
+.annot{border:1px dashed var(--accent);border-radius:var(--s2);padding:var(--s4);margin-top:var(--s5)}
+.annot > .label{color:var(--accent);margin-bottom:var(--s3);display:block}
+
+/* issues */
+.issue{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--border);align-items:flex-start}
+.issue:last-child{border-bottom:0}
+.sev{font-size:var(--f12);font-weight:700;padding:var(--s1) var(--s2);border-radius:var(--s1);flex:none}
+.sev.err{color:var(--err);border:1px solid var(--err)}
+.sev.warn{color:var(--warn);border:1px solid var(--warn)}
+.diff-add{background:rgba(111,207,151,.14);color:var(--text);padding:var(--s1) var(--s3);font-size:var(--f13)}
+.diff-del{background:rgba(242,139,130,.14);color:var(--text);padding:var(--s1) var(--s3);font-size:var(--f13);text-decoration:line-through;text-decoration-color:var(--err)}
+.diff-ctx{padding:var(--s1) var(--s3);font-size:var(--f13);color:var(--muted)}
+
+details.rules{margin-top:var(--s6);background:var(--card);border:1px solid var(--border);border-radius:var(--s2)}
+details.rules summary{padding:var(--s3) var(--s4);cursor:pointer;font-weight:600;font-size:var(--f14)}
+details.rules ol{margin:0;padding:var(--s2) var(--s4) var(--s4) var(--s6);display:grid;grid-template-columns:1fr 1fr;gap:var(--s2) var(--s5);font-size:var(--f13);color:var(--muted)}
+details.rules li b{color:var(--text)}
+details.rules li::marker{color:var(--ok)}
+@media (max-width:760px){.grid2,.grid-side,.modal-grid,details.rules ol{grid-template-columns:1fr}.rail{flex-wrap:wrap}}
+</style>
+</head>
+<body data-screen="1">
+<div class="page">
+
+  <!-- Prototype nav: five screens + preview note -->
+  <div class="hint" style="margin-bottom:var(--s3)">Mock-up A: step rail. Jump to screen:
+    <button class="btn small ghost" data-go="1">1 Suite List</button>
+    <button class="btn small ghost" data-go="3">2 Outline</button>
+    <button class="btn small ghost" data-go="2">3 Edit Test</button>
+    <button class="btn small ghost" data-go="4">4 Scope</button>
+    <button class="btn small ghost" data-go="5">5 Publish</button>
+  </div>
+
+  <!-- ============ SCREEN 1: SUITE LIST ============ -->
+  <section class="screen s1">
+    <div class="ctx"><h1 class="title">Test Suites</h1><span class="spacer"></span></div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="section-title">All Suites</h2>
+        <input class="t" style="width:240px" placeholder="Filter suites" aria-label="Filter suites">
+        <button class="btn">Import</button>
+        <button class="btn primary" data-go="3">New Suite</button>
+      </div>
+      <div class="row sel" data-go="3" style="cursor:pointer">
+        <div style="flex:1"><div class="name">CT Annual Performance</div><div class="sub">Scope: all CT units &middot; 6 tests &middot; edited today</div></div>
+        <span class="badge draft">v3 draft</span><span class="badge">Released v2</span>
+        <button class="btn small" data-go="3">Open Draft</button>
+      </div>
+      <div class="row"><div style="flex:1"><div class="name">Mammography Daily</div><div class="sub">Scope: all mammography units &middot; 5 tests</div></div><span class="badge">Released v7</span><button class="btn small">Open Draft</button></div>
+      <div class="row"><div style="flex:1"><div class="name">PET Weekly</div><div class="sub">Scope: all PET units &middot; 8 tests</div></div><span class="badge">Released v4</span><button class="btn small">Open Draft</button></div>
+      <div class="row"><div style="flex:1"><div class="name">Gamma Camera Uniformity</div><div class="sub">Scope: all gamma cameras &middot; 4 tests</div></div><span class="badge">Released v2</span><button class="btn small">Open Draft</button></div>
+    </div>
+    <p class="hint" style="margin-top:var(--s3)">Choosing a suite takes you straight into the editing steps. Releases and the Test Library are separate entries in the Administration menu.</p>
+  </section>
+
+  <!-- RAIL (screens 2-6) -->
+  <div class="rail" role="navigation" aria-label="Suite editing steps">
+    <button class="step" data-go="3"><span class="n">1</span>Outline</button>
+    <button class="step" data-go="2"><span class="n">2</span>Edit Test</button>
+    <button class="step" data-go="4"><span class="n">3</span>Scope</button>
+    <button class="step" data-go="6"><span class="n">4</span>Preview</button>
+    <button class="step" data-go="5"><span class="n">5</span>Publish</button>
+  </div>
+
+  <!-- shared context header (screens 2-6) -->
+  <div class="ctx ctxbar" id="ctxbar">
+    <button class="btn small ghost" data-go="1">&larr; All Suites</button>
+    <span class="crumb"><b>CT Annual Performance</b> &middot; version 3 &middot; <span id="stepname"></span></span>
+    <span class="badge draft">Draft</span>
+    <span class="spacer"></span>
+    <button class="btn small">Save Draft</button>
+  </div>
+
+  <!-- ============ SCREEN 3: OUTLINE (step 1) ============ -->
+  <section class="screen s3">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="section-title">Outline</h2>
+        <input class="t" style="width:200px" placeholder="Filter tests" aria-label="Filter tests">
+        <button class="btn small">Add Group</button>
+        <button class="btn small">Add Test</button>
+        <button class="btn small ghost">Collapse All</button>
+      </div>
+      <div class="group-row"><span class="chev">&#9662;</span><span class="grip">&#8942;&#8942;</span>Image quality<span class="hint on-raised" style="font-weight:400">3 tests</span><span class="spacer"></span><button class="btn small ghost">Rename</button></div>
+      <div class="row"><span class="grip">&#8942;&#8942;</span><div style="flex:1"><div class="name">CT number: water</div><div class="sub">Input: ROI mean HU &middot; limit |x| &le; 4 HU</div></div><button class="btn small" data-go="2">Edit Test</button></div>
+      <div class="dropline"></div>
+      <div class="row"><span class="grip">&#8942;&#8942;</span><div style="flex:1"><div class="name">Noise</div><div class="sub">stddev &middot; max 6</div></div><button class="btn small" data-go="2">Edit Test</button></div>
+      <div class="row"><span class="grip">&#8942;&#8942;</span><div style="flex:1"><div class="name">Uniformity</div><div class="sub">center minus edge &middot; &plusmn;5 HU</div></div><button class="btn small" data-go="2">Edit Test</button></div>
+      <div class="group-row"><span class="chev">&#9662;</span><span class="grip">&#8942;&#8942;</span>Dose<span class="hint on-raised" style="font-weight:400">2 tests</span><span class="spacer"></span><button class="btn small ghost">Rename</button></div>
+      <div class="row"><span class="grip">&#8942;&#8942;</span><div style="flex:1"><div class="name">CTDIvol accuracy</div><div class="sub">(measured-displayed)/displayed*100 &middot; &plusmn;20 %</div></div><button class="btn small" data-go="2">Edit Test</button></div>
+      <div class="row"><span class="grip">&#8942;&#8942;</span><div style="flex:1"><div class="name">Table travel</div><div class="sub">Measured value</div></div><button class="btn small" data-go="2">Edit Test</button></div>
+      <div class="group-row"><span class="chev">&#9662;</span><span class="grip">&#8942;&#8942;</span>Safety<span class="hint on-raised" style="font-weight:400">1 test</span><span class="spacer"></span><button class="btn small ghost">Rename</button></div>
+      <div class="row"><span class="grip">&#8942;&#8942;</span><div style="flex:1"><div class="name">Laser alignment</div><div class="sub">Pass / fail</div></div><button class="btn small" data-go="2">Edit Test</button></div>
+    </div>
+    <p class="hint" style="margin-top:var(--s3)">Drag the grip to reorder or move a test between groups; or select a row and press Alt+Up / Alt+Down. Groups collapse with the arrow.</p>
+  </section>
+
+  <!-- ============ SCREEN 2: EDIT TEST (step 2) ============ -->
+  <section class="screen s2">
+    <div class="panel">
+      <div class="panel-head">
+        <button class="btn small ghost" data-go="3">&larr; Outline</button>
+        <h2 class="section-title">CT number: water</h2>
+        <span class="badge">Image quality</span>
+      </div>
+      <div class="panel-body">
+        <div class="tabs" role="tablist">
+          <button class="tab">Identity</button>
+          <button class="tab on">Input</button>
+          <button class="tab">Calculation</button>
+          <button class="tab">Limits</button>
+        </div>
+
+        <div class="grid-side">
+          <div class="stack">
+            <div class="summary">
+              <div class="label" style="margin-bottom:var(--s3)">Input page: ROI Readings</div>
+              <table>
+                <tr><th>Reading</th><th class="num">ROI mean (HU)</th><th class="num">Row mean</th></tr>
+                <tr><td>1</td><td class="num">0.8</td><td class="num calc">0.8</td></tr>
+                <tr><td>2</td><td class="num">1.1</td><td class="num calc">1.1</td></tr>
+                <tr><td>3</td><td class="num">0.6</td><td class="num calc">0.6</td></tr>
+                <tr><td colspan="3" class="hint on-raised">5 readings by default; 2 more rows can be added while testing</td></tr>
+              </table>
+              <div style="margin-top:var(--s3)"><button class="btn small" data-scroll="designer">Design Input Page</button></div>
+            </div>
+            <div class="summary">
+              <div class="label" style="margin-bottom:var(--s3)">Calculation (read-only summary)</div>
+              <dl class="kv">
+                <dt>Result formula</dt><dd class="mono">mean(readings)</dd>
+                <dt>Limit</dt><dd>Pass when |x| &le; 4 HU</dd>
+              </dl>
+              <div style="margin-top:var(--s3);display:flex;gap:var(--s2);flex-wrap:wrap">
+                <button class="btn small" data-open="modal">Edit Result Formula</button>
+                <button class="btn small">Edit Pass Condition</button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="summary">
+              <div class="label" style="margin-bottom:var(--s2)">Shared with</div>
+              <p>Only this test uses ROI Readings.</p>
+              <p class="hint on-raised" style="margin-top:var(--s2)">Uniformity could reuse it: link under Design Input Page.</p>
+            </div>
+            <div class="summary"><div class="label" style="margin-bottom:var(--s2)">Problems</div><p style="color:var(--ok)">No problems in this test.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- modal formula dialog shown open -->
+    <div class="modal-scrim" id="modal">
+      <div class="modal" role="dialog" aria-label="Edit Result Formula">
+        <div class="panel-head"><h3 class="section-title">Edit Result Formula: CT number: water</h3><span class="badge">Result</span></div>
+        <div class="modal-grid">
+          <div class="stack">
+            <div class="field"><span class="label">Formula</span><div class="formula-box mono">mean(readings)</div></div>
+            <div class="preview">
+              <div class="label" style="margin-bottom:var(--s2)">Live preview with sample readings</div>
+              <div class="hint on-raised mono">mean(0.8, 1.1, 0.6, 0.9, 1.0)</div>
+              <div class="pre-val">0.88 HU <span class="hint on-raised" style="font-weight:400">&rarr; Pass (|x| &le; 4 HU)</span></div>
+            </div>
+            <div>
+              <div class="label" style="margin-bottom:var(--s2)">Example Snippets</div>
+              <span class="chip">mean(readings)</span><span class="chip">stddev(readings)</span><span class="chip">max(readings) - min(readings)</span><span class="chip">(measured-displayed)/displayed*100</span>
+            </div>
+          </div>
+          <div class="panel vars">
+            <div class="panel-head"><h3 class="section-title" style="font-size:var(--f14)">Formula Variables</h3></div>
+            <div class="row"><span class="mono">readings</span><span class="spacer"></span><span class="hint">list, 5</span></div>
+            <div class="row"><span class="mono">roi_mean</span><span class="spacer"></span><span class="hint">HU</span></div>
+            <div class="row"><span class="mono">row_mean</span><span class="spacer"></span><span class="hint">calculated</span></div>
+            <div class="row"><span class="mono">nominal</span><span class="spacer"></span><span class="hint">constant, 0</span></div>
+          </div>
+        </div>
+        <div class="modal-foot"><button class="btn">Cancel</button><button class="btn primary">Done</button></div>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:var(--s2)">The dialog opens over this step and returns here. Condition, limit minimum, limit maximum and pass condition use the same dialog.</p>
+
+    <!-- sixth panel: input page designer -->
+    <div class="annot" id="designer">
+      <span class="label">Sixth panel: Input Page Designer (focused full page, reached from Design Input Page; Back returns to Edit Test)</span>
+      <div class="panel">
+        <div class="panel-head">
+          <button class="btn small ghost">&larr; Back to Edit Test</button>
+          <h3 class="section-title">Input Page: ROI Readings</h3>
+          <button class="btn small">Paste From Excel</button>
+          <button class="btn small">Add Column</button>
+          <button class="btn small primary">Done</button>
+        </div>
+        <div class="panel-body grid-side">
+          <div>
+            <table>
+              <tr><th>#</th><th class="num">ROI mean (HU)</th><th class="num">ROI sd (HU)</th><th class="num">Row mean (calc)</th></tr>
+              <tr><td>1</td><td class="num">0.8</td><td class="num">3.1</td><td class="num calc">=roi_mean</td></tr>
+              <tr><td>2</td><td class="num">1.1</td><td class="num">3.0</td><td class="num calc">=roi_mean</td></tr>
+              <tr><td>3</td><td class="num">0.6</td><td class="num">3.4</td><td class="num calc">=roi_mean</td></tr>
+              <tr><td colspan="4" class="hint">Row statistics: mean, stddev, min, max per column (footer). Rows added while testing: allowed up to 10.</td></tr>
+            </table>
+          </div>
+          <div class="stack">
+            <div class="summary"><div class="label" style="margin-bottom:var(--s2)">Used by</div><p>CT number: water</p><p class="hint on-raised">Add: Uniformity, Noise</p></div>
+            <div class="summary"><div class="label" style="margin-bottom:var(--s2)">Rows</div><p>Default 5, testers may add rows</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4: SCOPE (step 3) ============ -->
+  <section class="screen s4">
+    <div class="panel">
+      <div class="panel-head"><h2 class="section-title">Scope</h2><button class="btn small">Add Layer</button></div>
+      <div class="panel-body stack">
+        <p>This suite applies to <b>all CT units</b> (make layer). Add a make or model layer to override tests for specific equipment.</p>
+        <div class="panel">
+          <div class="row"><span class="badge make">Make</span><div style="flex:1"><div class="name">All CT units</div><div class="sub">6 tests inherited</div></div><span class="hint">Base layer</span></div>
+          <div class="row"><span class="badge model">Model</span><div style="flex:1"><div class="name">No model layers yet</div><div class="sub">Add a layer to override a test for one model</div></div><button class="btn small">Add Layer</button></div>
+        </div>
+        <div class="hint">Legend: <span class="badge make">Make</span> layer for a manufacturer, <span class="badge model">Model</span> layer for one model. Selecting a layer opens its tests in Edit Test; nothing is edited here.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ preview note (step 4) ============ -->
+  <section class="screen s6">
+    <div class="panel">
+      <div class="panel-head"><h2 class="section-title">Preview</h2><button class="btn small">Try On A Unit</button></div>
+      <div class="panel-body"><p>See what the technologist sees for CT number: water: input page with five readings, the result and the pass/fail line. Preview only; nothing here is edited.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 5: PUBLISH (step 5) ============ -->
+  <section class="screen s5">
+    <div class="grid-side">
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head"><h2 class="section-title">Problems</h2><span class="badge">1 error &middot; 2 warnings</span></div>
+          <div class="issue"><span class="sev err">ERROR</span><div style="flex:1"><div class="name" style="font-weight:600">Table travel has no limit</div><div class="hint">Add a limit or mark the test as informational.</div></div><button class="btn small" data-go="2">Fix In Edit Test</button></div>
+          <div class="issue"><span class="sev warn">WARN</span><div style="flex:1"><div style="font-weight:600">Uniformity unit is missing</div><div class="hint">Result shows no unit; HU is expected.</div></div><button class="btn small" data-go="2">Fix In Edit Test</button></div>
+          <div class="issue"><span class="sev warn">WARN</span><div style="flex:1"><div style="font-weight:600">Laser alignment has no notes</div><div class="hint">Technologists see no guidance text.</div></div><button class="btn small" data-go="2">Fix In Edit Test</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2 class="section-title">Changes Since v2</h2></div>
+          <div class="diff-ctx">Noise</div>
+          <div class="diff-del">limit max 8</div>
+          <div class="diff-add">limit max 6</div>
+          <div class="diff-ctx">CTDIvol accuracy</div>
+          <div class="diff-add">added: limit &plusmn;20 %</div>
+          <div class="diff-add">added test: Laser alignment</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2 class="section-title">Change Note</h2></div>
+        <div class="panel-body stack">
+          <div class="field"><span class="label">What changed and why</span><textarea class="t">Tightened noise limit to 6; added laser alignment and CTDIvol limits.</textarea></div>
+          <p class="hint">Publishing is blocked while errors remain. Warnings may be published.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- footer nav (screens 2-6) -->
+  <div class="footer" id="footer">
+    <button class="btn" id="back">Back</button>
+    <span class="spacer"></span>
+    <button class="btn primary" id="next">Next</button>
+  </div>
+
+  <details class="rules" open>
+    <summary>Rules Check (critique.md section 5)</summary>
+    <ol>
+      <li><b>One task in focus:</b> one rail step on screen; list is its own entry screen.</li>
+      <li><b>One primary action:</b> Next on every step, Publish on the last, Done in the dialog; rest are outline or ghost.</li>
+      <li><b>No fixed heights:</b> regions size to content; one page scroll.</li>
+      <li><b>Formulas in a dialog:</b> wide modal with preview and variables; form shows a summary.</li>
+      <li><b>One editor, no copies:</b> Edit Test is the only test editor; Scope and library open it.</li>
+      <li><b>Where you are:</b> header names suite, version, step, and layer; All Suites link; one tab level.</li>
+      <li><b>Real contrast:</b> window, card and raised surfaces; accent selection bar; muted text 4.5:1 or better.</li>
+      <li><b>Lists with headers:</b> every list has a head, filter and name first; groups collapse; drag and Alt+Arrow reorder.</li>
+      <li><b>Classes, not inline:</b> one shared badge, button and row style; tokens only.</li>
+      <li><b>Entry and exit:</b> Open Draft in, Back / Next / All Suites out; the input page returns to Edit Test. ADD-006 input page is a full page on screen 2 (sixth panel), shows its sharing, reachable from tests and the outline.</li>
+    </ol>
+  </details>
+</div>
+
+<script>
+(function(){
+  var order={3:1,2:2,4:3,6:4,5:5}, rev={1:3,2:2,3:4,4:6,5:5};
+  var names={3:"Outline",2:"Edit Test",4:"Scope",6:"Preview",5:"Publish"};
+  var cur=1;
+  function go(s){
+    cur=+s; document.body.setAttribute("data-screen",cur);
+    var idx=order[cur]||0;
+    document.querySelectorAll(".step").forEach(function(b,i){
+      b.classList.toggle("current",i+1===idx);
+      b.classList.toggle("done",i+1<idx);
+      b.querySelector(".n").textContent=(i+1<idx)?"✓":(i+1);
+    });
+    var one=cur===1;
+    document.getElementById("ctxbar").style.display=one?"none":"";
+    document.getElementById("footer").style.display=one?"none":"";
+    document.getElementById("stepname").textContent=names[cur]||"";
+    document.getElementById("modal").style.display=(cur===2)?"":"none";
+    var last=idx===5;
+    document.getElementById("next").textContent=last?"Publish v3":"Next";
+    document.getElementById("back").textContent=idx<=1?"Back To Suites":"Back";
+    window.scrollTo(0,0);
+  }
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("[data-go]"); if(t){go(t.getAttribute("data-go"));return;}
+    var d=e.target.closest("[data-scroll]"); if(d){document.getElementById("designer").scrollIntoView({behavior:"smooth"});return;}
+    if(e.target.id==="next"){var i=order[cur]; if(i<5)go(rev[i+1]);}
+    if(e.target.id==="back"){var j=order[cur]; go(j<=1?1:rev[j-1]);}
+  });
+  go(1);
+})();
+</script>
+</body>
+</html>
