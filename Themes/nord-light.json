@@ -98,6 +98,15 @@
     "ResultWarningColor": "#FFD08770",
     "ResultWarningForegroundColor": "#FF111112",
     "ResultPendingColor": "#FF616E88",
-    "ResultPendingForegroundColor": "#FFFFFFFF"
+    "ResultPendingForegroundColor": "#FFFFFFFF",
+    "FormulaInputColor": "#FF43658F",
+    "FormulaTestColor": "#FF7D5A78",
+    "FormulaUnitColor": "#FF366E6A",
+    "FormulaConstantColor": "#FF9A4E2E",
+    "FormulaFunctionColor": "#FF4C566A",
+    "FormulaNumberColor": "#FF47703A",
+    "FormulaStringColor": "#FF7F611A",
+    "FormulaCommentColor": "#FF5A6780",
+    "FormulaErrorColor": "#FFA63F49"
   }
 }

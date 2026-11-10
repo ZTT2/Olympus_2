@@ -101,9 +101,8 @@ public class ThemeServiceTests
             var variant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
             var resources = ThemeService.Build(app, theme, variant);
 
-            // Same 96 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
-            // Nord Dark also sets the nine formula colours; the other themes still use the built-in ones.
-            Assert.Equal(name == "Nord Dark" ? 105 : 96, resources.Count);
+            // Same 105 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
+            Assert.Equal(105, resources.Count);
             Assert.IsType<Color>(resources["SystemAccentColor"]);
             Assert.IsAssignableFrom<ISolidColorBrush>(resources["PrimaryColor"]);
         }
