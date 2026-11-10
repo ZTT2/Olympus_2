@@ -114,7 +114,7 @@ public static class ReportImages
             Letters = ImageGeometry.EdgeLettersOf(header.Image?.Orientation, header.Image?.PatientOrientation),
             MmPerPixel = header.Image?.ColumnSpacingMm,
         };
-        var png = ImageRenderer.RenderPng(frame, window, false, shapes, content, scale: 1);
+        var png = ImageRenderer.RenderPng(frame, window, false, shapes, content, scale: 1, lut: ColourLuts.ByName(key.Lut));
         return new ReportImage(CapWidth(png, MaxWidth), caption);
     }
 
