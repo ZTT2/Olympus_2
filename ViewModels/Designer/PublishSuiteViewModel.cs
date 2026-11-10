@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models.Testing.Suites;
 using ShadUI;
 
@@ -27,21 +29,59 @@ public sealed partial class PublishWarningRow : ObservableObject
     [ObservableProperty] private bool _isAcknowledged;
 }
 
+/// <summary>One entry of the Add To Release list in the publish dialog: a draft release, or "Create next release".</summary>
+public sealed class ReleaseChoice
+{
+    /// <summary>Creates an entry for a draft release.</summary>
+    public ReleaseChoice(Release release)
+    {
+        Release = release;
+        Display = release.Name;
+    }
+
+    private ReleaseChoice(string display)
+    {
+        Display = display;
+    }
+
+    /// <summary>The entry that makes the next draft release (the release itself is made when Add To Release is clicked).</summary>
+    public static ReleaseChoice CreateNext(string name) => new($"Create next release ({name})");
+
+    /// <summary>The draft release; null for the "Create next release" entry.</summary>
+    public Release? Release { get; }
+
+    /// <summary>The text shown in the list.</summary>
+    public string Display { get; }
+
+    /// <summary>True for the "Create next release" entry.</summary>
+    public bool IsCreateNext => Release is null;
+
+    /// <inheritdoc />
+    public override string ToString() => Display;
+}
+
 /// <summary>
 /// The Publish dialog of a draft suite version (spec section 5): lists the errors (which block publishing), the
-/// warnings (each one acknowledged), the diff against the latest published version, and takes the change note.
+/// warnings (each one acknowledged), the diff against the latest published version, and takes the change note. After a
+/// successful publish the dialog stays open and offers Add To Release: put the new suite version into a draft release (or
+/// a new one). Nothing is added to a release unless the administrator clicks Add To Release.
 /// </summary>
 public sealed partial class PublishSuiteViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly SuiteManager _suites;
+    private readonly ReleaseManager _releases;
     private readonly int _draftId;
+    private readonly string _modality;
+    private readonly string _suiteName;
+    private ReleaseChoice? _createNextChoice;
 
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them.</summary>
-    public PublishSuiteViewModel(DialogManager dialog, int draftVersionId, SuiteManager? suites = null)
+    public PublishSuiteViewModel(DialogManager dialog, int draftVersionId, SuiteManager? suites = null, ReleaseManager? releases = null)
     {
         _dialog = dialog;
         _suites = suites ?? new SuiteManager();
+        _releases = releases ?? new ReleaseManager();
         _draftId = draftVersionId;
         var draft = _suites.GetVersion(draftVersionId) ?? throw new ArgumentException("There is no such suite version.", nameof(draftVersionId));
         var definition = SuiteDefinition.FromJson(draft.Definition);
@@ -50,7 +90,10 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             .Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
         var previous = _suites.GetLatestPublished(draft.SuiteId);
         var previousDefinition = previous is null ? null : SuiteDefinition.FromJson(previous.Definition);
-        var modality = _suites.GetSuites().FirstOrDefault(s => s.Id == draft.SuiteId)?.Modality;
+        var suite = _suites.GetSuites().FirstOrDefault(s => s.Id == draft.SuiteId);
+        var modality = suite?.Modality;
+        _modality = Modalities.Normalize(modality) ?? modality ?? string.Empty;
+        _suiteName = string.IsNullOrWhiteSpace(suite?.Name) ? "Test suite" : suite.Name;
         var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previousDefinition);
         Errors = problems.Where(p => p.IsError).Select(p => $"{p.Code} {p.Scope}: {p.Message}").ToList();
         Warnings = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => new PublishWarningRow(p)).ToList();
@@ -85,11 +128,18 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     /// <summary>The refusal text when publishing failed.</summary>
     [ObservableProperty] private string? _errorMessage;
 
-    /// <summary>True when there are no errors, every warning is acknowledged and a change note is typed.</summary>
-    public bool CanPublish => !HasErrors && Warnings.All(w => w.IsAcknowledged) && !string.IsNullOrWhiteSpace(ChangeNote);
+    /// <summary>True when there are no errors, every warning is acknowledged, a change note is typed and the draft is not published yet.</summary>
+    public bool CanPublish => !HasPublished && !HasErrors && Warnings.All(w => w.IsAcknowledged) && !string.IsNullOrWhiteSpace(ChangeNote);
 
     /// <summary>The version number the publish produced, or null while it hasn't happened.</summary>
     public int? PublishedVersionNumber { get; private set; }
+
+    /// <summary>True once the draft is published; the dialog then shows Add To Release.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPublish))]
+    [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToReleaseCommand))]
+    private bool _hasPublished;
 
     private void Refresh()
     {
@@ -110,7 +160,9 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
                 return;
             }
             PublishedVersionNumber = result.VersionNumber;
-            _dialog.Close(this, new CloseDialogOptions { Success = true });
+            ErrorMessage = null;
+            LoadReleaseChoices();
+            HasPublished = true;
         }
         catch (SuiteLifecycleException ex)
         {
@@ -122,6 +174,118 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Cancel before publishing, or Close after it: closes the dialog; after a publish it closes with success so the page reloads.</summary>
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this, new CloseDialogOptions { Success = false });
+    private void Cancel() => _dialog.Close(this, new CloseDialogOptions { Success = HasPublished });
+
+    // ------------------------------------------------------------------ Add To Release
+
+    /// <summary>The draft releases, then the "Create next release" entry; shown after a publish.</summary>
+    public ObservableCollection<ReleaseChoice> AvailableDraftReleases { get; } = new();
+
+    /// <summary>The entry chosen in the list; Add To Release needs one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CreateNextRelease))]
+    [NotifyCanExecuteChangedFor(nameof(AddToReleaseCommand))]
+    private ReleaseChoice? _selectedRelease;
+
+    /// <summary>True when the "Create next release" entry is chosen; setting it true chooses that entry.</summary>
+    public bool CreateNextRelease
+    {
+        get => SelectedRelease is { IsCreateNext: true };
+        set
+        {
+            if (value) SelectedRelease = _createNextChoice;
+            else if (CreateNextRelease) SelectedRelease = AvailableDraftReleases.FirstOrDefault(c => !c.IsCreateNext);
+        }
+    }
+
+    /// <summary>What Add To Release did: the release the version went into, or why it could not; empty before the click.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasReleaseNotice))] private string _releaseNotice = string.Empty;
+
+    /// <summary>True when <see cref="ReleaseNotice"/> has text.</summary>
+    public bool HasReleaseNotice => ReleaseNotice.Length > 0;
+
+    /// <summary>True once the version was added to a release; Add To Release is then done.</summary>
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddToReleaseCommand))] private bool _isAddedToRelease;
+
+    private void LoadReleaseChoices()
+    {
+        var keep = SelectedRelease?.Release?.Id;
+        AvailableDraftReleases.Clear();
+        List<Release> drafts;
+        try { drafts = _releases.GetReleases().Where(r => r.State == SuiteStates.Draft).ToList(); }
+        catch (Microsoft.Data.Sqlite.SqliteException) { drafts = new List<Release>(); }
+        foreach (var release in drafts) AvailableDraftReleases.Add(new ReleaseChoice(release));
+        _createNextChoice = ReleaseChoice.CreateNext(NextReleaseName());
+        AvailableDraftReleases.Add(_createNextChoice);
+        SelectedRelease = (keep is { } kept ? AvailableDraftReleases.FirstOrDefault(c => c.Release?.Id == kept) : null) ?? AvailableDraftReleases[0];
+    }
+
+    /// <summary>The name of the next release: "Release 3" when there are two releases, counting up until the name is free.</summary>
+    private string NextReleaseName()
+    {
+        List<Release> all;
+        try { all = _releases.GetReleases(); }
+        catch (Microsoft.Data.Sqlite.SqliteException) { all = new List<Release>(); }
+        var n = all.Count + 1;
+        while (all.Any(r => string.Equals(r.Name, $"Release {n}", StringComparison.OrdinalIgnoreCase))) n++;
+        return $"Release {n}";
+    }
+
+    private bool CanAddToRelease() => HasPublished && !IsAddedToRelease && SelectedRelease is not null;
+
+    /// <summary>
+    /// Add To Release: puts the version just published into the chosen draft release (replacing its item of the same modality, keeping its other
+    /// items, notes and report template), or into a new draft release named like the next number (a copy of the practice default release when
+    /// there is one). Nothing is added unless this is clicked.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAddToRelease))]
+    private void AddToRelease()
+    {
+        if (SelectedRelease is not { } choice) return;
+        if (string.IsNullOrEmpty(_modality))
+        {
+            ReleaseNotice = "The suite could not be found, so its version cannot be added to a release.";
+            return;
+        }
+        Release? created = null;
+        try
+        {
+            var target = choice.IsCreateNext
+                ? created = _releases.CreateDraftRelease(NextReleaseName(), null, _releases.DefaultRelease()?.Id)
+                : choice.Release!;
+            var items = _releases.GetItems(target.Id).Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
+            items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId });
+            _releases.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
+            IsAddedToRelease = true;
+            ReleaseNotice = $"Added {_suiteName} version {PublishedVersionNumber} to the draft release '{target.Name}'.";
+            LoadReleaseChoices();
+            SelectedRelease = AvailableDraftReleases.FirstOrDefault(c => c.Release?.Id == target.Id) ?? SelectedRelease;
+        }
+        catch (SuiteLifecycleException ex)
+        {
+            ReleaseNotice = ex.Message;
+            DiscardCreated(created);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            ReleaseNotice = ex.Message;
+            DiscardCreated(created);
+        }
+        catch (ArgumentException ex)
+        {
+            ReleaseNotice = ex.Message;
+            DiscardCreated(created);
+        }
+    }
+
+    /// <summary>Removes a draft release this click created when filling it failed, so a retry does not leave an empty one behind.</summary>
+    private void DiscardCreated(Release? created)
+    {
+        if (created is null) return;
+        try { _releases.DeleteDraftRelease(created.Id); }
+        catch (SuiteLifecycleException) { /* Leave it: the notice already says what went wrong. */ }
+        catch (UnauthorizedAccessException) { /* Same. */ }
+    }
 }

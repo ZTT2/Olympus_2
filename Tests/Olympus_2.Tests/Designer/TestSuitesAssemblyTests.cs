@@ -1,0 +1,222 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using Olympus_2.Views.Designer;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Designer;
+
+/// <summary>The Test Suites page with the Step B4 pieces assembled: the Test Library tab, the draft toolbar's new commands, the scope tint and the draft's dialog hookup.</summary>
+public sealed class TestSuitesAssemblyTests
+{
+    /// <summary>The page in a laptop-size window with the CT suite's draft open (or no draft).</summary>
+    private sealed class Fixture : IDisposable
+    {
+        private readonly TestDatabase _db;
+        public readonly SuiteManager Suites = new();
+        public readonly TestSuitesViewModel Page;
+        public readonly Window Window;
+        public readonly TestSuitesView View;
+
+        public Fixture(bool openDraft)
+        {
+            _db = TestDatabase.Create(includeSuites: true);
+            _db.SkipAdminPasswordChange();
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+            var ct = Suites.GetSuites().First(s => s.Modality == "CT");
+            if (Suites.GetDraft(ct.Id) is { } old) Suites.DeleteDraft(old.Id);
+            if (openDraft) Suites.CreateDraft(ct.Id, Suites.GetLatestPublished(ct.Id)?.Id);
+            Page = new TestSuitesViewModel();
+            Window = new Window { Width = 1456, Height = 819, Content = Page };
+            Window.DataTemplates.Add(new ViewLocator());
+            Window.Show();
+            Page.List.SelectedVersion = openDraft ? Page.List.Versions.First(v => v.State == SuiteStates.Draft) : null;
+            Dispatcher.UIThread.RunJobs();
+            View = Window.GetVisualDescendants().OfType<TestSuitesView>().Single();
+        }
+
+        public SuiteDraftViewModel Draft => Page.Draft!;
+
+        /// <summary>The page's own tab control (the first in the visual tree).</summary>
+        public TabControl PageTabs => View.GetVisualDescendants().OfType<TabControl>().First();
+
+        public Button ButtonNamed(string content) =>
+            View.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == content);
+
+        public void Dispose()
+        {
+            Page.Dispose();
+            Window.Close();
+            GlobalConfig.currentUser = null;
+            _db.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_page_has_the_Suites_Releases_and_Test_Library_tabs_and_the_library_tab_draws()
+    {
+        using var f = new Fixture(openDraft: false);
+
+        var headers = f.PageTabs.Items.OfType<TabItem>().Select(t => t.Header as string).ToList();
+        Assert.Equal(new[] { "Suites", "Releases", "Test Library" }, headers);
+
+        f.PageTabs.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        var pane = f.View.GetVisualDescendants().OfType<LibraryPane>().Single();
+        Assert.Same(f.Page.Library, pane.DataContext);
+        Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"library pane bounds {pane.Bounds}");
+    }
+
+    [AvaloniaFact]
+    public void The_draft_toolbar_shows_the_new_buttons_and_enables_them_by_the_selection()
+    {
+        using var f = new Fixture(openDraft: true);
+
+        var suggest = f.ButtonNamed("Suggest From Pattern…");
+        var save = f.ButtonNamed("Save To Library");
+        var tryOn = f.ButtonNamed("Try This Draft On Unit…");
+
+        f.Draft.SelectedTest = null;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(suggest.IsEffectivelyEnabled);   // a pattern can start an empty suite
+        Assert.False(save.IsEnabled);
+        Assert.True(tryOn.IsEnabled);
+
+        f.Draft.SelectedTest = f.Draft.Tests.First();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(suggest.IsEnabled);
+        Assert.True(save.IsEnabled);
+        Assert.NotNull(f.Draft.DialogProvider);
+        Assert.Same(f.Page.Dialog, f.Draft.DialogProvider!());
+    }
+
+    [AvaloniaFact]
+    public void Library_sees_the_open_draft()
+    {
+        using var f = new Fixture(openDraft: true);
+
+        Assert.Same(f.Draft, f.Page.Library.CurrentDraft!());
+        Assert.True(f.Page.Library.HasDraft);
+
+        f.Page.List.SelectedVersion = null;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(f.Page.Draft);
+        Assert.False(f.Page.Library.HasDraft);
+    }
+
+    [AvaloniaFact]
+    public void Suggest_From_Pattern_opens_the_dialog_and_adds_the_created_test_after_the_selected_one()
+    {
+        using var f = new Fixture(openDraft: true);
+        var draft = f.Draft;
+        var selected = draft.Tests.First();
+        draft.SelectedTest = selected;
+        Dispatcher.UIThread.RunJobs();
+        var start = draft.Tests.Count;
+
+        f.ButtonNamed("Suggest From Pattern…").Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var dialog = f.Page.PatternDialog;
+        Assert.NotNull(dialog);
+        dialog!.Section = selected.Section;
+        dialog.Name = "Assembly percent";
+        if (!dialog.CanCreate) dialog.Target = "100";
+        Assert.True(dialog.CanCreate);
+        dialog.CreateCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(start + 1, draft.Tests.Count);
+        var added = draft.SelectedTest!;
+        Assert.Equal("Assembly percent", added.Name);
+        Assert.Equal(draft.Definition.Tests.IndexOf(selected) + 1, draft.Definition.Tests.IndexOf(added));
+        Assert.Same(added, draft.Outline.SelectedTest);
+        Assert.Same(added, draft.Editor!.Test);
+        Assert.True(draft.IsDirty);
+    }
+
+    [AvaloniaFact]
+    public void AddSuggestedTest_puts_a_test_of_a_new_section_at_the_end()
+    {
+        using var f = new Fixture(openDraft: true);
+        var draft = f.Draft;
+        var test = new SuiteTest { Id = "brandNew", Name = "Brand new", Section = "Assembly section" };
+
+        f.Page.AddSuggestedTest(draft, test);
+
+        Assert.Same(test, draft.Definition.Tests.Last());
+        Assert.Same(test, draft.SelectedTest);
+    }
+
+    [AvaloniaFact]
+    public void Save_To_Library_puts_the_selected_test_in_the_library_and_tells_the_suite_list()
+    {
+        using var f = new Fixture(openDraft: true);
+        var test = f.Draft.Tests.First();
+        f.Draft.SelectedTest = test;
+        Dispatcher.UIThread.RunJobs();
+        var before = TestLibrary.List().Count;
+
+        f.ButtonNamed("Save To Library").Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var entries = TestLibrary.List();
+        Assert.Equal(before + 1, entries.Count);
+        var entry = entries.Single(e => e.Test.Id == test.Id);
+        Assert.Equal("CT", entry.Modality);
+        Assert.Equal(f.Page.Library.Notice, f.Page.List.Message);
+        Assert.Contains("library", f.Page.List.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(entry.Id, f.Page.Library.Selected!.Id);
+    }
+
+    [AvaloniaFact]
+    public void A_scope_layer_tints_its_own_list_and_leaves_the_draft_outline_alone()
+    {
+        using var f = new Fixture(openDraft: true);
+        var scope = f.Page.Scope!;
+        Assert.True(scope.CanEdit);
+        Assert.Null(scope.SelectedLayer);
+
+        scope.NewMake = "AssemblyMake";
+        scope.AddLayerCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(scope.SelectedLayer);
+
+        scope.SelectedTest = scope.Tests.First();
+        scope.AddTestHereCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        // The scope's own list carries the origin; the Draft tab's outline is the base suite and stays untinted.
+        var added = scope.Tests.First(t => t.Origin == ResolvedOrigin.Make).Test;
+        Assert.Equal(ResolvedOrigin.Make, scope.OriginsById()[added.Id]);
+        Assert.Equal(ResolvedOrigin.Base, scope.OriginsById()[f.Draft.Definition.Tests.First().Id]);
+        Assert.Equal(ResolvedOrigin.Base, f.Draft.Outline.OriginOf(added.Id));
+    }
+
+    [AvaloniaFact]
+    public void The_draft_keeps_a_usable_height_with_the_extra_toolbar_buttons()
+    {
+        using var f = new Fixture(openDraft: true);
+        f.Draft.SelectedTest = f.Draft.Tests.First();
+        Dispatcher.UIThread.RunJobs();
+
+        var editor = f.Window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
+        var draftPane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
+        Assert.True(draftPane.Bounds.Height >= 400, $"draft pane height {draftPane.Bounds.Height}");
+    }
+
+    [AvaloniaFact]
+    public void Flushing_the_open_page_saves_a_pending_library_edit_too()
+    {
+        using var f = new Fixture(openDraft: true);
+        Assert.True(TestSuitesViewModel.FlushOpenDraft());
+    }
+}

@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.PublishSuiteView"
              x:DataType="vm:PublishSuiteViewModel">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="8" MinWidth="560" MaxHeight="640">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" RowSpacing="8" MinWidth="560" MaxHeight="640">
         <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Publish Suite Version" />
         <StackPanel Grid.Row="1" Spacing="4" IsVisible="{Binding HasErrors}">
             <TextBlock Classes="GroupLabel" Text="ERRORS (FIX THESE BEFORE PUBLISHING)" />
@@ -41,14 +41,30 @@
                 </ItemsControl>
             </ScrollViewer>
         </StackPanel>
-        <StackPanel Grid.Row="4" Spacing="4">
+        <StackPanel Grid.Row="4" Spacing="4" IsEnabled="{Binding !HasPublished}">
             <TextBlock Classes="Hint" Text="Change note" />
             <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" MinHeight="60" />
         </StackPanel>
         <TextBlock Grid.Row="5" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Content="Publish" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}" />
+        <StackPanel Grid.Row="6" x:Name="AddToReleaseSection" Spacing="4" IsVisible="{Binding HasPublished}">
+            <TextBlock Classes="GroupLabel" Text="ADD TO A RELEASE (OPTIONAL)" />
+            <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                       Text="The suite version is published. Add it to a draft release, or skip this and do it later on the Releases tab." />
+            <ComboBox x:Name="ReleaseCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableDraftReleases}"
+                      SelectedItem="{Binding SelectedRelease}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReleaseChoice">
+                        <TextBlock Text="{Binding Display}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock x:Name="ReleaseNoticeText" Text="{Binding ReleaseNotice}" TextWrapping="Wrap" IsVisible="{Binding HasReleaseNotice}" />
+            <Button x:Name="AddToReleaseButton" HorizontalAlignment="Left" Content="Add To Release" Command="{Binding AddToReleaseCommand}" />
+        </StackPanel>
+        <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding !HasPublished}" />
+            <Button Classes="Outline" x:Name="CloseButton" Content="Close" Command="{Binding CancelCommand}" IsVisible="{Binding HasPublished}" />
+            <Button x:Name="PublishButton" Content="Publish" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}" IsVisible="{Binding !HasPublished}" />
         </StackPanel>
     </Grid>
 </UserControl>

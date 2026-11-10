@@ -528,7 +528,7 @@
                          shadUi:ControlAssist.Label="Reason for amendment *"
                          PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
                          Text="{Binding AmendmentReason}" />
-                <Button Grid.Row="1" Grid.Column="0" Classes="Outline" ToolTip.Tip="Save the report as a PDF file"
+                <Button Grid.Row="1" Grid.Column="0" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowSessionActions}"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
@@ -543,14 +543,14 @@
                         <TextBlock Text="Close" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Row="1" Grid.Column="3" Classes="Outline" IsVisible="{Binding CanSaveDraft}"
+                <Button Grid.Row="1" Grid.Column="3" Classes="Outline" IsVisible="{Binding ShowSaveDraft}"
                         ToolTip.Tip="Save and come back to it later (Ctrl+S)" Command="{Binding SaveDraftCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Save" />
                         <TextBlock Text="Save Draft" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Row="1" Grid.Column="4" Classes="Primary" IsVisible="{Binding CanEdit}"
+                <Button Grid.Row="1" Grid.Column="4" Classes="Primary" IsVisible="{Binding ShowComplete}"
                         ToolTip.Tip="Save as complete: the results count towards averages and comparisons (Ctrl+Enter)"
                         Command="{Binding CompleteCommand}">
                     <StackPanel Classes="ButtonContent">

@@ -119,9 +119,14 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <param name="resolved">The resolved suite of the session's suite version and override layers.</param>
     /// <param name="session">The test session to enter or view.</param>
     /// <param name="readOnly">True to view it without editing.</param>
+    /// <param name="mode">
+    /// <see cref="SessionMode.Trial"/> for a trial run of a draft suite version: nothing is ever saved (no session, results,
+    /// draft, report, audit entry or image link) and closing discards everything.
+    /// </param>
     public TestSessionEditorViewModel(DialogManager dialog, Sites site, Units unit, ResolvedSuite resolved, TestSession session,
-        bool readOnly = false)
+        bool readOnly = false, SessionMode mode = SessionMode.Normal)
     {
+        Mode = mode;
         _dialog = dialog;
         _existing = session.Id is null ? null : session;
         _stamp = session;
@@ -192,13 +197,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
 
         _archived.AddRange(stored.Values);
-        _sessionId = session.Id;
+        // A trial run has no stored session: with no id, nothing can be linked to it or saved over it.
+        _sessionId = IsTrial ? null : session.Id;
         LoadInstruments(_existing);
         UpdateSummary();
         InitImages();
 
         _savedState = CurrentState();
-        if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
+        // A trial run never saves a draft after an error, so it does not register.
+        if (!IsReadOnly && !IsTrial) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
     }
 
     // ------------------------------------------------------------------ the resolved suite
@@ -349,7 +356,23 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public bool CanEdit => !IsReadOnly;
     public bool IsNew => _existing is null;
 
-    public string Title => IsReadOnly ? "Test Results"
+    /// <summary>How this dialog runs: a normal test session, or a trial run of a draft suite version where nothing is saved.</summary>
+    public SessionMode Mode { get; }
+
+    /// <summary>True in a trial run (spec §8.4): Save Draft, Complete and Export PDF are hidden and nothing is ever written.</summary>
+    public bool IsTrial => Mode == SessionMode.Trial;
+
+    /// <summary>True when Export PDF may be shown at all: never in a trial run.</summary>
+    public bool ShowSessionActions => !IsTrial;
+
+    /// <summary>True when the Save Draft button is shown.</summary>
+    public bool ShowSaveDraft => ShowSessionActions && CanSaveDraft;
+
+    /// <summary>True when the Complete (or Save Amendment) button is shown.</summary>
+    public bool ShowComplete => ShowSessionActions && CanEdit;
+
+    public string Title => IsTrial ? "Trial run: nothing is saved"
+        : IsReadOnly ? "Test Results"
         : IsRetest ? (IsNew ? "Retest of Failed Items" : "Edit Retest")
         : IsSigned ? "Amend Signed Test"
         : IsNew ? "New Test" : "Edit Test";
@@ -742,6 +765,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     private bool Save(string status)
     {
+        if (IsTrial) return false;
         if (!Persist(status)) return false;
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
@@ -752,7 +776,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>Validates and stores the session without closing the dialog; false (with a message) when it can't be saved.</summary>
     private bool Persist(string status)
     {
-        if (IsReadOnly) return false;
+        if (IsReadOnly || IsTrial) return false;
         ValidationMessage = null;   // a message from an earlier attempt must not outlive the problem it described
         if (Unit.id is null)
         {
@@ -796,7 +820,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// </summary>
     internal string? SaveDraftAfterError()
     {
-        if (IsReadOnly || Unit.id is null || _existing is { IsComplete: true } || IsSigned) return null;
+        if (IsReadOnly || IsTrial || Unit.id is null || _existing is { IsComplete: true } || IsSigned) return null;
         var session = BuildSession(TestSession.Draft);
         TestManager.SaveSession(session);
         _sessionId = session.Id;
@@ -806,6 +830,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportPdf(Control? anchor)
     {
+        if (IsTrial) return;
         try
         {
             var session = BuildSession(_existing?.Status ?? TestSession.Draft);
@@ -829,7 +854,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private void Cancel() => RequestClose();
 
     /// <summary>True when something entered differs from what was last saved (or, if never saved, from what the dialog opened with) and can still be saved.</summary>
-    public bool HasUnsavedChanges => !IsReadOnly && !IsClosed && _savedState != CurrentState();
+    public bool HasUnsavedChanges => !IsReadOnly && !IsTrial && !IsClosed && _savedState != CurrentState();
 
     /// <summary>True once the dialog has been closed.</summary>
     internal bool IsClosed { get; private set; }

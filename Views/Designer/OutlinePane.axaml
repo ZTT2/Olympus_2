@@ -4,6 +4,21 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:OutlineViewModel"
              x:Class="Olympus_2.Views.OutlinePane">
+    <UserControl.Styles>
+        <!-- A test row in an override layer's scope is tinted by the layer that set it: make layer blue, model layer amber; base stays plain. -->
+        <Style Selector="Border.origin-row">
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BackgroundColor}" />
+        </Style>
+        <Style Selector="Border.origin-row.origin-make">
+            <Setter Property="Background" Value="{DynamicResource InfoColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
+        </Style>
+        <Style Selector="Border.origin-row.origin-model">
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+        </Style>
+    </UserControl.Styles>
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
         <TextBox Grid.Row="0" x:Name="FilterBox" PlaceholderText="Filter tests" Text="{Binding Filter}" />
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
@@ -28,10 +43,13 @@
                     <DataTemplate x:DataType="views:OutlineRow">
                         <Grid>
                             <TextBlock Classes="GroupLabel" Text="{Binding HeaderText}" IsVisible="{Binding IsHeader}" Margin="0,8,0,0" />
-                            <StackPanel IsVisible="{Binding !IsHeader}">
-                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                            <Border Classes="origin-row" Classes.origin-make="{Binding IsMake}" Classes.origin-model="{Binding IsModel}"
+                                    IsVisible="{Binding !IsHeader}">
+                                <StackPanel>
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
