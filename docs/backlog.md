@@ -197,7 +197,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### BUG-001 · Tests: a demonstration image series is sometimes not saved
 - Kind: BUG
-- Status: open
+- Status: in-progress
 - Priority: P2
 - Area: DICOM and images
 - Where: `DemoImagesTests.Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them`; `DemoDataService.SaveSeries`
@@ -208,7 +208,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance: The cause is known and fixed, or shown to be outside the app; 30 full runs without the failure.
 - Size: small
 - Depends:
-- Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails.
+- Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails. UPDATE after 20c83eb: not reproduced in 15 more full runs and 40 runs of the test alone. Confirmed by test that Windows refuses to rename a folder while a file in it is open (as a virus scanner opens new files), which is what `SeriesSaver` does straight after writing; the move is now retried for about a second. This is the likely cause, not a proven one: leave open until the failure has stayed away, or the test's message names something else.
 
 ## Parked / won't do
 
