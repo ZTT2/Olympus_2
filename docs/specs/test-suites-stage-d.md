@@ -323,7 +323,7 @@ A new administrator page **Report Templates** (`ApplicationPageNames.ReportTempl
 ### 7.4 Page-break markers
 
 Refresh Preview renders with `RenderOptions.Anchors`: each top-level body block is drawn in a
-`Layers` container whose extra layer holds its id as 1 pt white text (`⟦b12⟧`), which does not
+`Layers` container whose extra layer holds its id as 1 pt white text (`@@b12@@`; the bracket glyphs `⟦ ⟧` do not survive PDF text extraction, see AnchorSpikeTests), which does not
 change the layout. `PdfText.PageTexts` then gives the pages each anchor appears on. The canvas
 shows "Page 2" above the first block of each page and "continues on page 3" on a block that spans
 pages. Markers go stale (greyed) as soon as the draft changes.

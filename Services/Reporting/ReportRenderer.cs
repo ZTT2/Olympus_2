@@ -242,8 +242,30 @@ public static class ReportRenderer
             if (LeftOut(block, context)) continue;
             if (_inProbeChrome && _failedChrome?.Contains(block) == true) continue;
             var current = block;
+            if (context.Options.Anchors && _region == PageRegion.Body && AnchorFor(current) is { } marker)
+            {
+                // The block's normal drawing is the primary layer (it alone decides the size); the marker is one extra 1 pt white layer.
+                col.Item().Layers(layers =>
+                {
+                    layers.PrimaryLayer().Element(c => DrawBlock(c, current, context));
+                    layers.Layer().Text(marker).FontSize(1).FontColor(Colors.White);
+                });
+                continue;
+            }
+
             col.Item().Element(c => DrawBlock(c, current, context));
         }
+    }
+
+    /// <summary>
+    /// The page-break marker text of a top-level body block, <c>@@id@@</c>, or null when the block gets none: a block without an id,
+    /// and a page break (it has no height to hang a marker on and is not shown on the designer canvas as a page).
+    /// </summary>
+    internal static string? AnchorFor(ReportBlock block)
+    {
+        if (string.IsNullOrWhiteSpace(block.Id)) return null;
+        if (string.Equals(block.Type, "pageBreak", StringComparison.Ordinal)) return null;
+        return PageMap.MarkerFor(block.Id);
     }
 
     private static bool LeftOut(ReportBlock block, ReportContext context)

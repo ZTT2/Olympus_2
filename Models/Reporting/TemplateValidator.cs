@@ -292,8 +292,16 @@ public static class TemplateValidator
             return Array.Empty<string>();
         }
 
-        private static double? Number(JsonNode? n) =>
-            n is JsonValue v && v.GetValueKind() == JsonValueKind.Number ? v.GetValue<double>() : null;
+        // An in-memory number (the designer sets one as an int) can't be read as a double with GetValue, so try the number types in turn.
+        private static double? Number(JsonNode? n)
+        {
+            if (n is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return null;
+            if (v.TryGetValue<double>(out var d)) return d;
+            if (v.TryGetValue<int>(out var i)) return i;
+            if (v.TryGetValue<long>(out var l)) return l;
+            if (v.TryGetValue<decimal>(out var m)) return (double)m;
+            return null;
+        }
 
         private static string Range(PropertyDescription p) =>
             p.Min is { } min && p.Max is { } max ? $"{Fmt(min)} to {Fmt(max)}"

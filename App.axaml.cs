@@ -35,6 +35,7 @@ public partial class App : Application
         collection.AddTransient<ShieldingViewModel>();
         collection.AddTransient<AdminViewModel>();
         collection.AddTransient<TestSuitesViewModel>();
+        collection.AddTransient<ReportTemplatesViewModel>();
         collection.AddTransient<SettingsViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
@@ -60,6 +61,7 @@ public partial class App : Application
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
             ApplicationPageNames.DicomViewer => x.GetRequiredService<DicomViewerViewModel>(),
+            ApplicationPageNames.ReportTemplates => x.GetRequiredService<ReportTemplatesViewModel>(),
            
             _ => throw new InvalidOperationException()
             
@@ -79,6 +81,7 @@ public partial class App : Application
             Services.CrashHandler.Install();
             // Drafts in the test designer autosave on the UI thread's dispatcher (tests leave this null: no autosave).
             SuiteDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
+            TemplateDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 
         Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
@@ -129,7 +132,7 @@ public partial class App : Application
             desktopLifetime.Exit += (_, _) =>
             {
                 // The open test designer saves first, so the exit backup holds the latest draft.
-                try { TestSuitesViewModel.FlushOpenDraft(); }
+                try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }
                 catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }
                 if (Services.BackupService.RunExitBackup(DateTime.Now) is null) return;
                 // Closing waits at most ExitBudget; an unfinished run isn't marked complete and the next run copies the rest.

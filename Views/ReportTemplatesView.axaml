@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:ReportTemplatesViewModel"
+             x:Class="Olympus_2.Views.ReportTemplatesView">
+
+    <!-- The Report Templates page: the Templates pane on the left; on the right the report designer for the selected template version
+         (toolbar, then Palette | Canvas | Properties over Preview), or a note when no version is selected. -->
+    <Grid>
+        <Grid ColumnDefinitions="340,*" Margin="{DynamicResource CardPadding}" ColumnSpacing="{DynamicResource SpaceLg}">
+
+            <!-- Templates and their template versions -->
+            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <views:TemplateListPane DataContext="{Binding List}" />
+            </ScrollViewer>
+
+            <Panel Grid.Column="1">
+
+                <!-- Nothing open -->
+                <Border x:Name="EmptyState" Classes="Panel Padded" IsVisible="{Binding !HasDesigner}">
+                    <TextBlock Classes="Hint" Text="{Binding EmptyText}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <Grid x:Name="DesignerArea" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasDesigner}">
+
+                    <!-- Toolbar, status and messages -->
+                    <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock x:Name="DesignerTitle" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Designer.Title}" />
+                            <Button x:Name="UndoButton" Content="Undo" Command="{Binding Designer.UndoCommand}" IsVisible="{Binding !IsReadOnly}" />
+                            <Button x:Name="RedoButton" Content="Redo" Command="{Binding Designer.RedoCommand}" IsVisible="{Binding !IsReadOnly}" />
+                            <Button x:Name="PublishButton" Classes="Primary" Content="Publish" Command="{Binding PublishCommand}" IsVisible="{Binding !IsReadOnly}" />
+                            <TextBlock x:Name="ProblemsText" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Designer.Problems}"
+                                       Classes.ErrorText="{Binding Designer.HasErrors}" ToolTip.Tip="{Binding Designer.ProblemDetails}"
+                                       IsVisible="{Binding !IsReadOnly}" />
+                            <TextBlock x:Name="SaveStatusText" Classes="Hint" VerticalAlignment="Center" Text="{Binding Designer.SaveStatus}"
+                                       IsVisible="{Binding !IsReadOnly}" />
+                        </WrapPanel>
+                        <TextBlock x:Name="ReadOnlyText" Classes="Hint" Text="{Binding ReadOnlyNote}" TextWrapping="Wrap" IsVisible="{Binding IsReadOnly}" />
+                        <TextBlock x:Name="DesignerMessage" Classes="ErrorText" Text="{Binding Designer.Message}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Designer.HasMessage}" />
+                        <TextBlock Classes="Hint" IsVisible="{Binding !IsReadOnly}"
+                                   Text="Ctrl+S Save &#183; Ctrl+Z Undo &#183; Ctrl+Y Redo &#183; Ctrl+P Publish &#183; Ctrl+D Duplicate &#183; Delete Remove &#183; Alt+Up/Down Move" />
+                    </StackPanel>
+
+                    <!-- Palette | Canvas | Properties over Preview, all on the one open template version -->
+                    <Grid Grid.Row="1" DataContext="{Binding Designer}" x:DataType="vm:ReportDesignerViewModel"
+                          ColumnDefinitions="220,*,340" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Border Grid.Column="0" Classes="Panel Padded">
+                            <views:BlockPalettePane x:Name="PalettePane" DataContext="{Binding Palette}" />
+                        </Border>
+
+                        <controls:BlockCanvas x:Name="DesignCanvas" Grid.Column="1" Host="{Binding Draft}" Facts="{Binding Facts}"
+                                              PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}" />
+
+                        <Grid Grid.Column="2" RowDefinitions="*,*" RowSpacing="{DynamicResource SpaceMd}">
+                            <Border Grid.Row="0" Classes="Panel Padded">
+                                <views:BlockPropertiesPane x:Name="PropertiesPane" DataContext="{Binding Properties}" />
+                            </Border>
+                            <Border Grid.Row="1" Classes="Panel Padded">
+                                <views:ReportPreviewPane x:Name="PreviewPane" DataContext="{Binding Preview}" />
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Panel>
+        </Grid>
+        <shadUi:DialogHost x:Name="DialogLayer" Manager="{Binding Dialog}" />
+    </Grid>
+</UserControl>

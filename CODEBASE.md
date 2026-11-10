@@ -839,6 +839,29 @@ Designer extras (step B4):
 * **Walkthrough editor** (Stage C, `WalkthroughEditorPane`): step pictures are added by Add Picture… (`ImageService.PickImageAsync`), by dropping an image file on a card, or by Ctrl+V; the bytes go through `ContentImageStore.AddAsync` on the pool, so a saved draft never names a file that was not written. Pictures are shown as bytes and stored paths in the view model; the view makes the bitmaps. Reorder is by drag or Alt+Up / Alt+Down. Preview is the testing dialog's own `WalkthroughEntryView`, with Fit To Tablet Width (768 px). A missing picture shows "Image missing" and publish reports it as S410 (spec `docs/specs/test-suites-stage-c.md` §3, §5).
 * **Add To Release**: at the end of `PublishSuiteViewModel`. The dialog stays open after publish; Close uses `CancelCommand`, and its result is Success = `HasPublished`.
 
+### 8.22 Report designer (`ViewModels/Reporting/`, `Views/Reporting/`, `Models/Reporting/LayoutEditor.cs`, `Controls/BlockCanvas.cs`)
+
+The report designer is the editor on the Report Templates page (`ApplicationPageNames.ReportTemplates`, sidebar "Report Templates", administrators only; glossary: report designer). It edits one open draft at a time, reusing the draft machinery of §8.21 (`DraftEditorViewModel<T>`) and the version list of §8.20 (`VersionListPane`, generic over `IVersionRow`, base class in `ViewModels/Designer/VersionListViewModel.cs`).
+
+| View model | View | Role |
+|---|---|---|
+| `ReportTemplatesViewModel` | the page (registered in `App.axaml.cs`) | Owns the children below. |
+| `TemplateListViewModel` | `Views/Reporting/TemplateListPane` | Templates and their versions: New, New Draft From…, Delete Draft, Retire, Compare, Publish. Import and export come in step D4. |
+| `ReportDesignerViewModel` | — | The one open draft: palette, canvas, properties and preview. |
+| `TemplateDraftViewModel` | — | Implements `ILayoutHost` (`ViewModels/Reporting/ILayoutHost.cs`) and wraps `DraftEditorViewModel<ReportLayout>`: undo, autosave, save on leave. |
+| `PublishTemplateViewModel` | `Views/Reporting/PublishTemplateView` | Problems (errors block publishing), the diff against the previous published version, the change note. |
+| `BlockPaletteViewModel` | `Views/Reporting/BlockPalettePane` | Block types from `BlockCatalogue` and the presets. |
+| `BlockPropertiesViewModel`, `PropertyFieldViewModel` | `Views/Reporting/BlockPropertiesPane` | One generic form built from `BlockCatalogue`; no form per block type. Page and style settings when nothing is selected; the `when` box; the Internal tick. |
+| `ReportPreviewViewModel` | `Views/Reporting/ReportPreviewPane` | Test session picker (Complete test sessions of the template's scope), Refresh Preview, Client Copy. The newest render wins (`LatestOnly<T>`, `Models/Imaging/FrameCache.cs`). |
+
+**Edits are pure.** `Models/Reporting/LayoutEditor.cs` (`Insert`, `Move`, `Remove`, `Duplicate`, `SetProp`, `SetWhen`, `SetInternal`, `SetPage`, `SetStyle`) returns a `LayoutEdit`: the new layout, a `Problem` when the catalogue's placement rules forbid the change, and the block id. The input is never mutated. Positions are `BlockTarget` (region, columns block id, column, position); `BlockTargets` finds them (`Locate`, `After`, `EndOf`, `Step`). `BlockPresets` (`Models/Reporting/BlockPresets.cs`) holds the ready-made blocks (key, label, block type, settings); a palette drag carries `preset:<key>`. `BlockSummaries.Summarize` with `SampleFacts` writes the one-line canvas card. `TemplateDiff.Compare` (`Models/Reporting/TemplateDiff.cs`) gives added, removed, moved and changed blocks and page and style changes; `Summary()` gives the one-line form, such as "2 added, 1 removed, 3 changed; page: margins".
+
+**Canvas.** `Controls/BlockCanvas.cs` draws a page-shaped surface with header, body and footer regions and a card per block, nested column cards included. `BlockCanvas.Input.cs` handles pointer and keys (Delete, Alt+Up, Alt+Down, Ctrl+D, Up, Down); `BlockDrag.cs` holds the drag payload (a palette type or preset, or an existing block) and the drop indicator. Ctrl+Z, Ctrl+Y, Ctrl+S and Ctrl+P are page shortcuts.
+
+**Page-break markers.** `ReportRenderer` with `RenderOptions.Anchors` draws each top-level body block inside a QuestPDF `Layers` container; the extra layer holds `@@<blockId>@@` as 1 pt white text (`PageMap.MarkerFor`). Not ⟦⟧: those glyphs do not survive text extraction (`AnchorSpikeTests`). `PageMap` (`Services/Reporting/PageMap.cs`), built with `PageMap.From(PdfText.PageTexts(pdf), layout)`, gives each block's first and last page (`FirstPage`, `LastPage`, `Pages`, `BlocksStartingOn`, `IsFirstOnPage`). The canvas draws "Page N" above the first top-level body block of each page and "continues on page M" below a block that runs on; the labels come from the last preview and grey out once the layout changes.
+
+Tests: `LayoutEditorTests`, `BlockTargetsTests`, `BlockPresetsTests`, `BlockSummariesTests`, `TemplateDiffTests`, `PageMapTests`, `BlockCanvasTests`, and `ReportDesigner/` (`TemplateDraftTests`, `BlockPropertiesTests`, `PreviewTests`).
+
 ## 9. Shielding design
 
 ### 9.1 Models
@@ -974,6 +997,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | DICOM Viewer | `DicomViewerViewModel` | §8.17. Disposed when the page is left. |
 | Test Equipment | `TestEquipmentViewModel` (+ `InstrumentEditorViewModel`) | §8.10. |
 | Test Suites | `TestSuitesViewModel` (+ `Designer/*`) | §8.20. |
+| Report Templates | `ReportTemplatesViewModel` (+ `Reporting/*`) | §8.22. |
 
 Sidebar order and visibility (`Views/HomeView.axaml`): PHYSICIST APPLICATIONS (Administrator, Physicist) — Dashboard, Equipment Manager, Shielding, Daily QC, Follow-ups, Dosimetry, DICOM Viewer, Test Equipment, Resources; CLIENT APPLICATIONS (everyone) — Client Report Viewer; then Settings (everyone) and Admin (Administrator). End-user guides per page: [docs/user-guide/](docs/user-guide/README.md).
 
@@ -1392,6 +1416,7 @@ Test kinds:
 | Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, add a `GoTo…` command to `HomeViewModel`, and add its guide to `docs/user-guide/` (and the index). |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
 | Add a formula function | Add it to `FormulaFunctions` (name, signature, arity), implement it in `FormulaEvaluator`, add a row to `docs/formula-language.md` §3 or §3.1 (`FormulaGuideTests` fail if either side is missing), and add tests. |
+| Add a block type | One entry in `Models/Reporting/BlockCatalogue.Entries.cs` (placement, typed properties with defaults and choices, tags). One `IBlockRenderer` in a file of `Services/Reporting/Blocks/`, added to that file's `All` (`Services/Reporting/BlockRenderers.cs` joins the lists; a new file needs an entry there). One summary line in `Models/Reporting/BlockSummaries.cs`. Tests in `Tests/Olympus_2.Tests/Reporting/`. Nothing else: the validator, palette, properties form and diff read the catalogue. |
 
 ### 14.3 Known pitfalls
 

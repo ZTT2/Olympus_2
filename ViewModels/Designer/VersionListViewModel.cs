@@ -1,0 +1,259 @@
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.Testing.Suites;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One version in a version list (a suite version or a template version): its label, state and note.</summary>
+public interface IVersionRow
+{
+    /// <summary>The stored version's id, used to tell two versions apart.</summary>
+    int VersionId { get; }
+
+    /// <summary>"Version 3" or "Draft".</summary>
+    string Label { get; }
+
+    /// <summary>Draft, Published or Retired.</summary>
+    string State { get; }
+
+    /// <summary>The change note, or the source for a draft.</summary>
+    string Note { get; }
+}
+
+/// <summary>What an export hands back: the file's bytes, a suggested file name and a notice to show after saving (may be empty).</summary>
+/// <param name="Bytes">The file's content.</param>
+/// <param name="FileName">The suggested file name for the save dialog.</param>
+/// <param name="Notice">A sentence appended to the "Exported to ..." message, or empty.</param>
+public sealed record VersionExport(byte[] Bytes, string FileName, string Notice);
+
+/// <summary>
+/// The version list shared by the Test Suites page and the Report Templates page: the versions of the selected
+/// suite or template with New Draft From..., Delete Draft, Retire, Export and Compare. What differs (loading the
+/// versions, creating, deleting and retiring a draft, exporting, the diff content, the texts) is supplied by the
+/// derived class through the abstract and virtual members. File and confirmation dialogs are delegates set by the
+/// view, so this class holds no control. Not generic, so the pane can use it as its compiled-binding data type.
+/// </summary>
+public abstract partial class VersionListViewModel : ViewModelBase
+{
+    private IVersionRow? _selectedRow;
+    private IVersionRow? _compareWithRow;
+    private object? _diffContent;
+
+    /// <summary>The selected suite's or template's versions, newest first. Filled by the derived class.</summary>
+    public ObservableCollection<IVersionRow> Rows { get; } = new();
+
+    /// <summary>The selected version.</summary>
+    public IVersionRow? SelectedRow
+    {
+        get => _selectedRow;
+        set
+        {
+            if (!SetProperty(ref _selectedRow, value)) return;
+            RaiseFlags();
+            OnSelectedRowReplaced(value);
+        }
+    }
+
+    /// <summary>The version picked as the other side of a comparison.</summary>
+    public IVersionRow? CompareWithRow
+    {
+        get => _compareWithRow;
+        set
+        {
+            if (!SetProperty(ref _compareWithRow, value)) return;
+            RaiseFlags();
+            OnCompareWithRowReplaced(value);
+        }
+    }
+
+    /// <summary>The open diff's content (a view model the pane has a template for), or null.</summary>
+    public object? DiffContent
+    {
+        get => _diffContent;
+        set
+        {
+            if (!SetProperty(ref _diffContent, value)) return;
+            OnPropertyChanged(nameof(HasDiff));
+            OnDiffContentReplaced(value);
+        }
+    }
+
+    /// <summary>The last message from an action, or empty.</summary>
+    [ObservableProperty] private string _message = "";
+
+    /// <summary>The pane's title: "Suite Versions" on the Test Suites page.</summary>
+    public abstract string VersionsTitle { get; }
+
+    /// <summary>The title of the export file dialog.</summary>
+    public abstract string ExportDialogTitle { get; }
+
+    /// <summary>The title of the toasts shown when an action fails ("Test Suites").</summary>
+    protected abstract string ActionTitle { get; }
+
+    /// <summary>True when a test suite (or template) is selected, so its versions are shown and can be acted on.</summary>
+    protected abstract bool HasOwner { get; }
+
+    /// <summary>Asks for a path to save an export to, given a suggested file name; null when cancelled. Set by the view.</summary>
+    public Func<string, Task<string?>>? PickSavePath { get; set; }
+
+    /// <summary>Asks for a file to import; null when cancelled. Set by the view.</summary>
+    public Func<Task<string?>>? PickOpenPath { get; set; }
+
+    /// <summary>Asks a yes/no question (the text is the argument); false when declined or not set. Set by the view.</summary>
+    public Func<string, Task<bool>>? Confirm { get; set; }
+
+    /// <summary>True when the selected version is a draft.</summary>
+    public bool CanDeleteDraft => SelectedRow?.State == SuiteStates.Draft;
+
+    /// <summary>True when the selected version is published.</summary>
+    public bool CanRetire => SelectedRow?.State == SuiteStates.Published;
+
+    /// <summary>True when the selected version can be the source of a new draft (published or retired).</summary>
+    public bool CanNewDraftFrom => SelectedRow is not null && SelectedRow.State != SuiteStates.Draft;
+
+    /// <summary>True when a version is selected, so it can be exported.</summary>
+    public virtual bool CanExport => SelectedRow is not null;
+
+    /// <summary>True when two different versions are picked.</summary>
+    public bool CanCompare => SelectedRow is not null && CompareWithRow is not null && SelectedRow.VersionId != CompareWithRow.VersionId;
+
+    /// <summary>True when a diff is open.</summary>
+    public bool HasDiff => DiffContent is not null;
+
+    /// <summary>Reloads the lists, keeping the selection where it still exists.</summary>
+    public abstract void Reload();
+
+    /// <summary>True when the selected suite or template already has a draft.</summary>
+    protected abstract bool OwnerHasDraft();
+
+    /// <summary>Deletes the selected suite's or template's existing draft (before a new draft replaces it).</summary>
+    protected abstract void DeleteOwnerDraft();
+
+    /// <summary>Creates the draft from the given published or retired version.</summary>
+    protected abstract void CreateDraftFrom(IVersionRow row);
+
+    /// <summary>Deletes the given draft version.</summary>
+    protected abstract void DeleteDraftVersion(IVersionRow row);
+
+    /// <summary>Retires the given published version.</summary>
+    protected abstract void RetireVersion(IVersionRow row);
+
+    /// <summary>Builds the export file of the given version; runs on a thread-pool thread.</summary>
+    protected abstract VersionExport BuildExport(IVersionRow row);
+
+    /// <summary>Builds the diff content of two versions (the view model shown in the diff area).</summary>
+    protected abstract object BuildDiff(IVersionRow older, IVersionRow newer);
+
+    /// <summary>The question asked before an existing draft is replaced by a new one made from <paramref name="row"/>.</summary>
+    protected virtual string ReplaceDraftQuestion(IVersionRow row) =>
+        "There is already a draft. Delete it and start a new draft from " + row.Label + "?";
+
+    /// <summary>The question asked before <paramref name="row"/> is retired.</summary>
+    protected virtual string RetireQuestion(IVersionRow row) =>
+        $"Retire {row.Label}? It stays readable but is never offered for new releases, and cannot be un-retired.";
+
+    /// <summary>Called after the selected version changed and the Can... flags were raised; derived classes mirror it into their typed property.</summary>
+    protected virtual void OnSelectedRowReplaced(IVersionRow? value) { }
+
+    /// <summary>Called after the compare-with version changed and the Can... flags were raised.</summary>
+    protected virtual void OnCompareWithRowReplaced(IVersionRow? value) { }
+
+    /// <summary>Called after the diff content changed.</summary>
+    protected virtual void OnDiffContentReplaced(object? value) { }
+
+    /// <summary>Raises the change notice of every Can... flag.</summary>
+    protected void RaiseFlags()
+    {
+        OnPropertyChanged(nameof(CanDeleteDraft));
+        OnPropertyChanged(nameof(CanRetire));
+        OnPropertyChanged(nameof(CanNewDraftFrom));
+        OnPropertyChanged(nameof(CanExport));
+        OnPropertyChanged(nameof(CanCompare));
+    }
+
+    /// <summary>Asks <see cref="Confirm"/>; false when declined or not set.</summary>
+    protected async Task<bool> AskAsync(string text) => Confirm is not null && await Confirm(text);
+
+    /// <summary>New Draft From...: copies the selected published or retired version into the draft (asks before replacing an existing draft).</summary>
+    [RelayCommand]
+    public async Task NewDraftFromAsync()
+    {
+        if (!HasOwner || SelectedRow is not { } row || row.State == SuiteStates.Draft) return;
+        if (OwnerHasDraft())
+        {
+            if (!await AskAsync(ReplaceDraftQuestion(row))) return;
+            if (!Try(ActionTitle, DeleteOwnerDraft)) return;
+        }
+        if (Try(ActionTitle, () => CreateDraftFrom(row)))
+        {
+            Message = $"Draft started from {row.Label}.";
+            Reload();
+        }
+    }
+
+    /// <summary>Delete Draft: deletes the selected draft version after confirmation.</summary>
+    [RelayCommand]
+    public async Task DeleteDraftAsync()
+    {
+        if (SelectedRow is not { } row || row.State != SuiteStates.Draft) return;
+        if (!await AskAsync("Delete this draft? It cannot be recovered.")) return;
+        if (Try(ActionTitle, () => DeleteDraftVersion(row)))
+        {
+            Message = "Draft deleted.";
+            Reload();
+        }
+    }
+
+    /// <summary>Retire: retires the selected published version after confirmation.</summary>
+    [RelayCommand]
+    public async Task RetireAsync()
+    {
+        if (SelectedRow is not { } row || row.State != SuiteStates.Published) return;
+        if (!await AskAsync(RetireQuestion(row))) return;
+        if (Try(ActionTitle, () => RetireVersion(row)))
+        {
+            Message = $"{row.Label} retired.";
+            Reload();
+        }
+    }
+
+    /// <summary>Export: writes the selected version to a file chosen by the user.</summary>
+    [RelayCommand]
+    public async Task ExportAsync()
+    {
+        if (!HasOwner || !CanExport || SelectedRow is not { } row || PickSavePath is null) return;
+        VersionExport? export = null;
+        var error = await AttemptAsync(() => Task.Run(() => { export = BuildExport(row); }));
+        if (error is not null || export is null)
+        {
+            if (error is not null) NotifyUser(ActionTitle, error, success: false);
+            return;
+        }
+        var path = await PickSavePath(export.FileName);
+        if (string.IsNullOrWhiteSpace(path)) return;
+        var bytes = export.Bytes;
+        error = await AttemptAsync(async () => await File.WriteAllBytesAsync(path, bytes));
+        if (error is not null) NotifyUser(ActionTitle, error, success: false);
+        else Message = "Exported to " + Path.GetFileName(path) + "." + export.Notice;
+    }
+
+    /// <summary>Compare: opens the diff for the picked version against the selected one.</summary>
+    [RelayCommand]
+    public void Compare()
+    {
+        if (!CanCompare) return;
+        var a = CompareWithRow!;
+        var b = SelectedRow!;
+        object? created = null;
+        if (Try(ActionTitle, () => created = BuildDiff(a, b)))
+            DiffContent = created;
+    }
+
+    /// <summary>Closes the diff.</summary>
+    [RelayCommand]
+    public void CloseDiff() => DiffContent = null;
+}
