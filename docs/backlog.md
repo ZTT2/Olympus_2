@@ -92,7 +92,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-002 · Tables: flat tree grids become hierarchical (grouped)
 - Kind: CHG
-- Status: planned
+- Status: fixed (cc7fa54)
 - Priority: P2
 - Area: App structure
 - Where: Equipment Manager (sites, units), follow-ups, test equipment, shielding designs, dosimetry, and the same lists in the Client Report Viewer
@@ -194,6 +194,21 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Size: medium
 - Depends: CHG-004
 - Notes: ASK: can you supply NCRP 147 Tables A.1, 4.5 and 4.7 (PDF or typed values)? An agent must not fill them from memory. ASK: is the `round()` difference between the formula editor (half away from zero) and the suite engine (half to even) intended?
+
+### BUG-001 · Tests: a demonstration image series is sometimes not saved
+- Kind: BUG
+- Status: open
+- Priority: P2
+- Area: DICOM and images
+- Where: `DemoImagesTests.Demo_add_creates_anonymised_series_and_baselines_and_remove_deletes_them`; `DemoDataService.SaveSeries`
+- Observed: Once in about 18 full test runs on 2026-11-09 the test found 2 saved series for a unit and scan setting where 3 were expected. It passes when run alone and in the 5 full runs that followed.
+- Expected: Every demonstration image series is saved on every run.
+- Repro: intermittent; full suite only so far
+- Evidence: `DemoDataService.SaveSeries` logs "was not saved" and carries on, so the reason was lost. The test now prints those log lines when it fails.
+- Acceptance: The cause is known and fixed, or shown to be outside the app; 30 full runs without the failure.
+- Size: small
+- Depends:
+- Notes: First seen after the import work (CHG-001: headers read on all cores, own header and pixel readers), which touches the scan this save uses, so that is the first suspect; a file-sharing clash with a just-written file is the leading guess, unconfirmed. Next step: wait for the test's own message, or loop the full suite until it fails.
 
 ## Parked / won't do
 
