@@ -1,9 +1,97 @@
 {
   "page": { "size": "Letter", "orientation": "portrait", "margins": 43.2, "font": "Lato", "baseSize": 9 },
   "styles": { "accent": "#1F4E79", "tableStripe": true },
-  "header": [],
-  "body": [
-    { "type": "text", "id": "b1", "props": { "text": "Placeholder" }, "when": null, "tags": [], "children": null }
+  "header": [
+    { "type": "letterhead", "id": "b1", "props": {}, "when": null, "tags": [], "children": null },
+    {
+      "type": "columns", "id": "b2", "props": { "widths": [1, 1] }, "when": null, "tags": [],
+      "children": [
+        [
+          { "type": "text", "id": "b3", "props": { "text": "MEDICAL PHYSICS TEST REPORT", "style": "small" }, "when": null, "tags": [], "children": null },
+          { "type": "heading", "id": "b4", "props": { "text": "{session.testType}", "level": 3 }, "when": null, "tags": [], "children": null }
+        ],
+        [
+          { "type": "text", "id": "b5", "props": { "text": "{site.name} · {unit.label}", "style": "body", "align": "right" }, "when": null, "tags": [], "children": null },
+          { "type": "text", "id": "b6", "props": { "text": "{session.testDate} · {session.status}", "style": "caption", "align": "right" }, "when": null, "tags": [], "children": null }
+        ]
+      ]
+    },
+    { "type": "spacer", "id": "b7", "props": { "height": 5.25 }, "when": null, "tags": [], "children": null },
+    { "type": "rule", "id": "b8", "props": { "thickness": 0.75, "color": "muted" }, "when": null, "tags": [], "children": null }
   ],
-  "footer": []
+  "body": [
+    {
+      "type": "columns", "id": "b9", "props": { "widths": [3, 1] }, "when": null, "tags": [],
+      "children": [
+        [
+          { "type": "text", "id": "b10", "props": { "text": "{unit.label}", "style": "title" }, "when": null, "tags": [], "children": null },
+          { "type": "text", "id": "b11", "props": { "text": "{site.name} · {unit.modality}[[ · Room {unit.room}]]", "style": "subtitle" }, "when": null, "tags": [], "children": null }
+        ],
+        [
+          { "type": "resultBadge", "id": "b12", "props": { "showCounts": false }, "when": null, "tags": [], "children": null }
+        ]
+      ]
+    },
+    {
+      "type": "columns", "id": "b13", "props": { "widths": [1, 1] }, "when": null, "tags": [],
+      "children": [
+        [
+          {
+            "type": "infoPanel", "id": "b14",
+            "props": {
+              "title": "Equipment",
+              "rows": [
+                { "label": "Site", "value": "{site.name}" },
+                { "label": "Facility", "value": "{site.facility}" },
+                { "label": "Modality", "value": "{unit.modality}" },
+                { "label": "Make / model", "value": "{unit.label}" },
+                { "label": "Serial number", "value": "{unit.serial}" },
+                { "label": "Local ID", "value": "{unit.localId}" },
+                { "label": "Room", "value": "{unit.room}" }
+              ]
+            },
+            "when": null, "tags": [], "children": null
+          }
+        ],
+        [
+          {
+            "type": "infoPanel", "id": "b15",
+            "props": {
+              "title": "Test",
+              "rows": [
+                { "label": "Date", "value": "{session.testDateLong}" },
+                { "label": "Type", "value": "{session.testType}" },
+                { "label": "Physicist", "value": "{session.physicist}" },
+                { "label": "Status", "value": "{session.status}" },
+                { "label": "Protocol", "value": "{suite.name} (v{suite.version})" },
+                { "label": "Results", "value": "{session.passCount} pass · {session.failCount} fail · {session.notDoneCount} not done[[ · {session.recordedCount} recorded]]" }
+              ]
+            },
+            "when": null, "tags": [], "children": null
+          }
+        ]
+      ]
+    },
+    { "type": "instruments", "id": "b16", "props": { "title": "Test equipment", "hideWhenEmpty": true }, "when": null, "tags": [], "children": null },
+    { "type": "summaryTable", "id": "b17", "props": { "title": "Summary of results" }, "when": null, "tags": [], "children": null },
+    { "type": "readings", "id": "b18", "props": { "title": "Readings" }, "when": null, "tags": [], "children": null },
+    { "type": "keyImages", "id": "b19", "props": { "title": "Images", "perRow": 2, "showCaptions": true, "hideWhenEmpty": true }, "when": null, "tags": [], "children": null },
+    { "type": "notes", "id": "b20", "props": { "title": "Notes", "source": "session", "hideWhenEmpty": true }, "when": null, "tags": [], "children": null },
+    { "type": "signature", "id": "b21", "props": { "lines": ["Medical physicist[[: {session.physicist}]]", "Date"], "showSigned": true }, "when": null, "tags": [], "children": null }
+  ],
+  "footer": [
+    { "type": "rule", "id": "b22", "props": { "thickness": 0.75, "color": "muted" }, "when": null, "tags": [], "children": null },
+    { "type": "spacer", "id": "b23", "props": { "height": 4.25 }, "when": null, "tags": [], "children": null },
+    {
+      "type": "columns", "id": "b24", "props": { "widths": [7, 1] }, "when": null, "tags": [],
+      "children": [
+        [
+          { "type": "text", "id": "b25", "props": { "text": "Generated {now} by Olympus · {suite.name} v{suite.version}", "style": "small" }, "when": null, "tags": [], "children": null }
+        ],
+        [
+          { "type": "text", "id": "b26", "props": { "text": "Page {page.number} of {page.count}", "style": "small", "align": "right" }, "when": null, "tags": [], "children": null }
+        ]
+      ]
+    }
+  ]
 }

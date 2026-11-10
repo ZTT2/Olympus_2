@@ -64,7 +64,21 @@ public static class ReportRenderer
 
     /// <summary>Draws a list of blocks one under the other (used by the columns block).</summary>
     internal static void ComposeBlocks(IContainer container, IReadOnlyList<ReportBlock> blocks, ReportContext context)
-        => container.Column(col => DrawBlocks(col, blocks, context));
+    {
+        var kept = blocks.Where(b => !LeftOut(b, context)).ToList();
+
+        // A sole block gets the whole cell, so a panel fills the row's height and a badge can centre in it.
+        if (kept.Count == 1)
+        {
+            DrawBlock(container, kept[0], context);
+            return;
+        }
+
+        container.Column(col =>
+        {
+            foreach (var block in kept) col.Item().Element(c => DrawBlock(c, block, context));
+        });
+    }
 
     // The one place the registry of block renderers is read.
     private static IReadOnlyDictionary<string, IBlockRenderer> Registry => _renderers ?? BlockRenderers.ByType;
