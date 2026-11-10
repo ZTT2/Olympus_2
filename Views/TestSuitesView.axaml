@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:TestSuitesViewModel"
+             x:Class="Olympus_2.Views.TestSuitesView">
+    <TabControl>
+        <TabItem Header="Suites">
+            <ContentControl Content="{Binding Suites}" />
+        </TabItem>
+        <TabItem Header="Releases">
+            <ContentControl Content="{Binding Releases}" />
+        </TabItem>
+    </TabControl>
+</UserControl>

@@ -249,6 +249,12 @@
                             Command="{Binding GoToAdminCommand}">
                         <LucideIcon Kind="UserCog" />
                     </Button>
+                    <Button Classes="Ghost IconButton SidebarFooterButton"
+                            ToolTip.Tip="Test Suites"
+                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                            Command="{Binding GoToTestSuitesCommand}">
+                        <LucideIcon Kind="ListChecks" />
+                    </Button>
                 </WrapPanel>
             </shadUi:Sidebar.Footer>
         </shadUi:Sidebar>

@@ -234,6 +234,14 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.Admin, "Administration");
     }
 
+    /// <summary>Opens the Test Suites page (administrators only, like <see cref="CanOpenAdmin"/>).</summary>
+    [RelayCommand]
+    private void GoToTestSuites()
+    {
+        if (!CanOpenAdmin) return;
+        Open(ApplicationPageNames.TestSuites, "Test Suites");
+    }
+
     [RelayCommand]
     private void GoToSettings()
     {
