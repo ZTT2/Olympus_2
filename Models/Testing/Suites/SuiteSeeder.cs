@@ -252,6 +252,7 @@ public static class SuiteSeeder
         Db.Execute(connection, AppSettings.TableSql);
         SuiteManager.CreateTables(connection);
         ReleaseManager.CreateTables(connection);
+        TestLibrary.CreateTable(connection);
         foreach (var (column, type) in new[]
                  {
                      ("SuiteVersionID", "INTEGER"), ("ReleaseID", "INTEGER"), ("OverrideMake", "TEXT"),

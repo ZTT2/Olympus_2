@@ -284,6 +284,9 @@ public static class SyncSchema
                 "ChangeNote Source CreatedDate CreatedBy ModifiedDate PublishedDate PublishedBy RetiredDate RetiredBy",
                 note: "Published versions are append-only (group C); a draft version follows group B."),
 
+            Root("TestLibrary", B, "ID# Name Modality Definition ModifiedDate ModifiedBy",
+                note: "Group B (editable records), not C like TestSuites: a library test is edited, renamed and deleted. Definition is the JSON of one suite test."),
+
             // ---- group D
             Root("Users", D,
                 "ID# FirstName LastName Username$admin Password PasswordResetFlag AccessLevel$admin Title Role Photopath@Users/{file} " +
