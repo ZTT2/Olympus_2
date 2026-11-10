@@ -722,7 +722,7 @@ Suites are versioned JSON snapshots (architecture.md D31, D34). Lifecycle rules:
 | `SuiteManager`, `SuiteLifecycleException`, `PublishResult` | `SuiteManager.cs` | Create suite, create/save/delete draft, publish, retire, verify hash, import and export a version. |
 | `VersionedStore` | `Data/VersionedStore.cs` | Table-agnostic draft/publish/retire SQL, reused by Stage D templates. |
 | `SuiteResolver`, `ResolvedSuite`, `ResolvedTest` | `SuiteResolver.cs`, `ResolvedSuite.cs` | Base, then make, then make + model layers; `ApplyMergePatch`; each test records its origin (base, make, model). Never stored. |
-| `SuiteValidator` | `SuiteValidator.cs` | `Validate(definition, basedOn)`: codes S401–S405, S407, W502, W504, W505, I506. W503 needs version history and is not computed here. S406 is a malformed op. |
+| `SuiteValidator` | `SuiteValidator.cs` | `Validate(definition, basedOn, history)`: codes S401–S405, S407, W502–W505, I506. W503 is computed only when the earlier versions are passed as `history` (`Publish` does). S406 is a malformed op. |
 | `SuiteProblem` | `SuiteProblem.cs` | One finding: code, severity, scope, test id, message. |
 | `SuiteDiff`, `SuiteDiffResult`, `ReleaseDiff` | `SuiteDiff.cs`, `ReleaseDiff.cs` | `Compare` between versions (`Summary()`); `ReleaseDiff.Compare` between releases. |
 | `SuiteJson` | `SuiteJson.cs` | Canonical form and hash, strict reader with JSON-path errors, export, legacy protocol import. Schema: `docs/specs/olympus-suite.schema.json`. |

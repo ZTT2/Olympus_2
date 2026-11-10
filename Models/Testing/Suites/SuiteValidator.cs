@@ -12,7 +12,7 @@ namespace Olympus_2.Models.Testing.Suites;
 /// <summary>
 /// Checks a suite definition before publishing: S401 to S407 (errors), W502 to W505 (warnings), I506 (info).
 /// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
-/// W503 (a removed test id returns in a later suite version) needs the version history and is not computed here.
+/// W503 (a test id removed in an earlier suite version returns) is computed when the version history is passed in.
 /// </summary>
 public static class SuiteValidator
 {
@@ -39,9 +39,17 @@ public static class SuiteValidator
     /// </summary>
     /// <param name="definition">The definition to check.</param>
     /// <param name="basedOn">The version it was copied from, for the warnings that compare the two; or null.</param>
-    public static IReadOnlyList<SuiteProblem> Validate(SuiteDefinition definition, SuiteDefinition? basedOn = null)
+    /// <param name="history">The definitions of the suite's earlier published and retired versions, for W503; or null.</param>
+    public static IReadOnlyList<SuiteProblem> Validate(SuiteDefinition definition, SuiteDefinition? basedOn = null,
+        IReadOnlyCollection<SuiteDefinition>? history = null)
     {
         var problems = new List<SuiteProblem>();
+
+        if (basedOn != null && history != null)
+            foreach (var test in definition.Tests)
+                if (basedOn.Find(test.Id) == null && history.Any(h => h.Find(test.Id) != null))
+                    problems.Add(new SuiteProblem("W503", ProblemSeverity.Warning, "base", test.Id,
+                        $"'{test.Id}' was removed in an earlier version and returns; it is treated as the same test."));
 
         // Base.
         foreach (var dup in definition.Tests.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))

@@ -14,6 +14,21 @@ public class SuiteValidatorTests
         Limits = new SuiteLimits { Min = "1", Max = max }
     };
 
+    [Fact]
+    public void A_removed_test_id_that_returns_warns_W503()
+    {
+        var older = new SuiteDefinition { Tests = { T("a"), T("b"), T("c") } };
+        var basedOn = new SuiteDefinition { Tests = { T("a"), T("b") } };
+        var draft = new SuiteDefinition { Tests = { T("a"), T("b"), T("c") } };
+        var problem = Assert.Single(SuiteValidator.Validate(draft, basedOn, new[] { older, basedOn }));
+        Assert.Equal("W503", problem.Code);
+        Assert.Equal(ProblemSeverity.Warning, problem.Severity);
+        Assert.Equal("base", problem.Scope);
+        Assert.Equal("c", problem.TestId);
+        Assert.Empty(SuiteValidator.Validate(draft, basedOn, new[] { basedOn }));
+        Assert.Empty(SuiteValidator.Validate(draft, basedOn));
+    }
+
     private static SuiteDefinition Def(params OverrideLayer[] layers)
     {
         var d = new SuiteDefinition { Tests = { T("a"), T("b") } };
