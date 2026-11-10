@@ -21,12 +21,15 @@ public sealed record TemplateProblem(string Code, string Severity, string? Block
 /// <param name="ImageExists">Whether a template image path names a stored picture; null skips the check (R606).</param>
 /// <param name="FontInstalled">Whether a font family is installed here; null skips the check (W651).</param>
 /// <param name="SuiteReferencesAreErrors">True to make R603 for a test or section the suite lacks an error (a release publish) instead of a warning.</param>
-public sealed record TemplateChecks(Func<string, bool>? ImageExists = null, Func<string, bool>? FontInstalled = null, bool SuiteReferencesAreErrors = false);
+/// <param name="SuiteName">The name of the suite (with its version) for the R603 message; null names the suite's scope.</param>
+public sealed record TemplateChecks(Func<string, bool>? ImageExists = null, Func<string, bool>? FontInstalled = null, bool SuiteReferencesAreErrors = false, string? SuiteName = null);
 
 /// <summary>Validates a test report template before it is published (spec section 6).</summary>
 public static class TemplateValidator
 {
     private static readonly Regex IdPattern = new("^b[0-9]+$", RegexOptions.Compiled);
+
+    private static readonly Regex AccentPattern = new("^#[0-9A-Fa-f]{6}$", RegexOptions.Compiled);
 
     private static readonly string[] KnownTags = { "internal" };
 
@@ -35,6 +38,7 @@ public static class TemplateValidator
     {
         var run = new Run(scope, suite, checks);
         run.CheckPage(layout.Page);
+        run.CheckStyles(layout.Styles);
         run.Walk(layout.Header, Region.Header, 0);
         run.Walk(layout.Body, Region.Body, 0);
         run.Walk(layout.Footer, Region.Footer, 0);
@@ -61,6 +65,12 @@ public static class TemplateValidator
 
         private void Error(string code, string? blockId, string message) =>
             Problems.Add(new TemplateProblem(code, ProblemSeverity.Error, blockId, message));
+
+        public void CheckStyles(StyleSettings styles)
+        {
+            if (!AccentPattern.IsMatch(styles.Accent ?? string.Empty))
+                Error("R607", null, $"styles.accent: '{styles.Accent}' is not a colour");
+        }
 
         public void CheckPage(PageSettings page)
         {
@@ -180,7 +190,7 @@ public static class TemplateValidator
             switch (p.Kind)
             {
                 case PropertyKind.TokenText:
-                    if (Text(value) is { } tt) Tokens(id, tt);
+                    if (Text(value) is { } tt) Tokens(id, tt, d.Type is "text" or "heading" && p.Name == "text");
                     break;
                 case PropertyKind.TokenTextList:
                     foreach (var line in Texts(value)) Tokens(id, line);
@@ -233,8 +243,11 @@ public static class TemplateValidator
             }
         }
 
-        private void Tokens(string id, string text)
+        private void Tokens(string id, string text, bool allowPage = false)
         {
+            if (!allowPage && (text.Contains("{page.number}", StringComparison.Ordinal) || text.Contains("{page.count}", StringComparison.Ordinal)))
+                Error("R602", id, "Page tokens are only allowed in text and heading blocks");
+
             foreach (var unknown in ReportTokenNames.UnknownTokens(text))
             {
                 var tail = unknown.Suggestion is null ? string.Empty : $" — did you mean {{{unknown.Suggestion}}}?";
@@ -266,7 +279,7 @@ public static class TemplateValidator
         private void SuiteReference(string id, string what)
         {
             var severity = _checks?.SuiteReferencesAreErrors == true ? ProblemSeverity.Error : ProblemSeverity.Warning;
-            Problems.Add(new TemplateProblem("R603", severity, id, $"Block {id} names {what}, which {_suite!.Scope} doesn't have"));
+            Problems.Add(new TemplateProblem("R603", severity, id, $"Block {id} names {what}, which {_checks?.SuiteName ?? _suite!.Scope} doesn't have"));
         }
 
         private static string? Text(JsonNode? n) =>

@@ -325,8 +325,13 @@ public sealed class ReportTemplateManager
         using var transaction = connection.BeginTransaction();
         if (StateOf(transaction, versionId) != SuiteStates.Published)
             throw new TemplateLifecycleException("Only a published template version can be retired.");
-        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ReleaseItems i JOIN Releases r ON r.ID = i.ReleaseID WHERE i.TemplateVersionID = $v AND r.State = 'Published'",
-                ("$v", versionId)) > 0)
+        // A null TemplateVersionID means Standard version 1.
+        var isStandardVersion1 = Db.ScalarLong(transaction,
+            "SELECT COUNT(*) FROM ReportTemplateVersions v JOIN ReportTemplates t ON t.ID = v.TemplateID WHERE v.ID = $v AND t.Name = $n AND v.VersionNumber = 1",
+            ("$v", versionId), ("$n", StandardName)) > 0;
+        if (Db.ScalarLong(transaction,
+                "SELECT COUNT(*) FROM ReleaseItems i JOIN Releases r ON r.ID = i.ReleaseID WHERE (i.TemplateVersionID = $v OR ($std = 1 AND i.TemplateVersionID IS NULL)) AND r.State = 'Published'",
+                ("$v", versionId), ("$std", isStandardVersion1 ? 1 : 0)) > 0)
             throw new TemplateLifecycleException("A published release includes this template version, so it cannot be retired.");
         var now = DateTime.UtcNow;
         Store.MarkRetired(transaction, versionId, AuditTrail.CurrentUserName, now);
@@ -351,7 +356,8 @@ public sealed class ReportTemplateManager
         var read = LayoutJson.Read(draft.Layout);
         if (read.Layout is null)
         {
-            var unreadable = read.Errors.Select(e => new TemplateProblem("R600", ProblemSeverity.Error, null, $"{e.Path}: {e.Message}")).ToList();
+            // Each problem keeps its own code (R601, R607, J001 ...); R600 only when the reader gave no reason.
+            var unreadable = read.Errors.Select(e => new TemplateProblem(e.Code, ProblemSeverity.Error, null, $"{e.Path}: {e.Message}")).ToList();
             if (unreadable.Count == 0) unreadable.Add(new TemplateProblem("R600", ProblemSeverity.Error, null, "The layout could not be read."));
             return new TemplatePublishResult(false, unreadable);
         }
@@ -370,22 +376,35 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>The embedded Standard layout that reproduces today's PDF; an empty layout if it cannot be read, so a layout is always returned.</summary>
-    public static ReportLayout StandardLayout()
+    public static ReportLayout StandardLayout() => TryReadStandardLayout() ?? new ReportLayout();
+
+    /// <summary>The embedded Standard layout, or null (logged) when it cannot be read; the seed uses this so it never publishes an empty Standard.</summary>
+    internal static ReportLayout? TryReadStandardLayout()
     {
         try
         {
+            if (StandardJsonForTests is { } source) return ReadStandard(source());
             using var stream = typeof(ReportTemplateManager).Assembly.GetManifestResourceStream(ResourceName)
                                ?? throw new FileNotFoundException("The embedded Standard template is missing.", ResourceName);
             using var reader = new StreamReader(stream);
-            var read = LayoutJson.Read(reader.ReadToEnd());
-            if (read.Layout is not null) return read.Layout;
-            LogService.Warn("The embedded Standard template could not be read: " + string.Join("; ", read.Errors.Select(e => $"{e.Path} {e.Message}")));
+            return ReadStandard(reader.ReadToEnd());
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             LogService.Warn("The embedded Standard template could not be read", e);
         }
-        return new ReportLayout();
+        return null;
+    }
+
+    /// <summary>Replaces the embedded Standard JSON on the calling thread; set only by tests, to check the seed when the layout cannot be read.</summary>
+    [ThreadStatic] internal static Func<string>? StandardJsonForTests;
+
+    private static ReportLayout? ReadStandard(string json)
+    {
+        var read = LayoutJson.Read(json);
+        if (read.Layout is not null) return read.Layout;
+        LogService.Warn("The embedded Standard template could not be read: " + string.Join("; ", read.Errors.Select(e => $"{e.Path} {e.Message}")));
+        return null;
     }
 
     /// <summary>The layout of a template version; null means Standard version 1. Never throws: falls back to <see cref="StandardLayout"/>.</summary>
@@ -421,7 +440,12 @@ public sealed class ReportTemplateManager
         try
         {
             if (AppSettings.Get(connection, SeedCompletedKey) is not null) return;
-            var layout = StandardLayout();
+            var layout = TryReadStandardLayout();
+            if (layout is null)
+            {
+                LogService.Error("The Standard test report template could not be set up: the embedded layout cannot be read; the next start retries.");
+                return;
+            }
             var json = LayoutJson.Write(layout);
             var hash = LayoutJson.ComputeHash(LayoutJson.Canonical(layout));
             var seedDate = SuiteSeeder.SeedDate;

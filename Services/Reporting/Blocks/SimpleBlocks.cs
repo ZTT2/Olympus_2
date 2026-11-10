@@ -122,6 +122,7 @@ internal sealed class HeadingBlock : IBlockRenderer
         {
             col.Item().Text(t =>
             {
+                t.DefaultTextStyle(s => s.FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
                 SimpleBlocks.Write(t, expanded, (target, value) =>
                     target.Span(value).FontSize(size).SemiBold().FontColor(ReportStyle.Ink));
             });
@@ -201,8 +202,10 @@ internal sealed class ImageBlock : IBlockRenderer
         {
             col.Item().Element(picture =>
             {
-                var box = width is double w && w > 0 ? picture.Width((float)w) : picture;
-                SimpleBlocks.Aligned(box, align).Image(bytes).FitArea();
+                if (width is double w && w > 0)
+                    ReportStyle.PictureBox(SimpleBlocks.Aligned(picture, align), bytes, context, 100, ReportStyle.PageCapHeight(context), w);
+                else
+                    ReportStyle.PictureBox(picture, bytes, context, 100, ReportStyle.PageCapHeight(context));
             });
 
             if (!string.IsNullOrWhiteSpace(caption))

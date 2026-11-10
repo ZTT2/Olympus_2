@@ -228,4 +228,24 @@ public class SessionBlocksTests
         Assert.DoesNotContain("ACTIONS", text);
         Assert.DoesNotContain("Closed cable fault", text);
     }
+
+    [Fact]
+    public void FollowUps_PrintTheDueDateOnlyWhenThereIsOne()
+    {
+        var context = ReportTestContext.Sample() with
+        {
+            FollowUps = new List<ReportFollowUp>
+            {
+                new("Replace the collimator lamp", "High", true, new DateTime(2026, 4, 1)),
+                new("Check the cable", null, true, null)
+            }
+        };
+
+        var text = Render(ReportTestContext.Block("followUps"), context);
+
+        Assert.Contains("High · Due", text);
+        Assert.Contains("No severity", text);
+        Assert.DoesNotContain("no due date", text);
+        Assert.DoesNotContain("No severity · Due", text);
+    }
 }

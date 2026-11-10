@@ -107,8 +107,8 @@ public static partial class BlockCatalogue
             Prop("title", "Title", PropertyKind.Text, Str("")),
             Prop("kind", "Kind", PropertyKind.Choice, Str("history"), choices: ["history", "passRate"]),
             Prop("testId", "Test", PropertyKind.TestId, null),
-            Prop("sessions", "Sessions", PropertyKind.Integer, Int(10), min: 2, max: 30),
-            Prop("height", "Height", PropertyKind.Number, Num(160)),
+            Prop("sessions", "Test sessions", PropertyKind.Integer, Int(10), min: 2, max: 30),
+            Prop("height", "Height", PropertyKind.Number, Num(160), min: 40),
         ]));
 
         entries.Add(new BlockDescription("keyImages", "Key Images", "images", BodyColumn,
@@ -142,12 +142,12 @@ public static partial class BlockCatalogue
 
         entries.Add(new BlockDescription("spacer", "Spacer", "move-vertical", Everywhere,
         [
-            Prop("height", "Height", PropertyKind.Number, Num(12)),
+            Prop("height", "Height", PropertyKind.Number, Num(12), min: 0),
         ]));
 
         entries.Add(new BlockDescription("rule", "Rule", "minus", Everywhere,
         [
-            Prop("thickness", "Thickness", PropertyKind.Number, Num(0.75)),
+            Prop("thickness", "Thickness", PropertyKind.Number, Num(0.75), min: 0.25),
             Prop("color", "Color", PropertyKind.Choice, Str("muted"), choices: ["muted", "accent"]),
         ]));
 

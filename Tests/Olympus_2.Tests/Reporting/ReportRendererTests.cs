@@ -302,6 +302,76 @@ public class ReportRendererTests
             ReportRenderer.RenderCombined(Array.Empty<(ReportLayout, ReportContext)>(), "Empty", new RenderOptions()));
     }
 
+    private static byte[] RenderWithRegisteredBlocks(ReportLayout layout, ReportContext? context = null) =>
+        ReportRenderer.Render(layout, context ?? ReportTestContext.Sample(), new RenderOptions(), BlockRenderers.ByType);
+
+    private static ReportBlock Real(string type, string props, string id) => ReportTestContext.Block(type, props, id);
+
+    private static void AssertIsPdf(byte[] pdf) =>
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+
+    [Fact]
+    public void A_block_that_passes_alone_but_not_beside_a_tall_header_is_drawn_as_a_box()
+    {
+        var layout = Layout(
+            header: new() { Real("spacer", "{\"height\":600}", "h1") },
+            body: new() { Real("spacer", "{\"height\":200}", "b1"), Real("text", "{\"text\":\"AFTER-TEXT\"}", "b2") });
+
+        var pdf = RenderWithRegisteredBlocks(layout);
+
+        AssertIsPdf(pdf);
+        Assert.Contains("AFTER-TEXT", AllText(pdf));
+        Assert.Contains("could not be drawn", AllText(pdf));
+    }
+
+    [Fact]
+    public void A_margin_too_large_for_the_page_still_gives_a_report_with_a_notice()
+    {
+        var layout = Layout(margins: 400, body: new() { Real("text", "{\"text\":\"MARGIN-BODY\"}", "b1") });
+
+        var pdf = RenderWithRegisteredBlocks(layout);
+
+        AssertIsPdf(pdf);
+        var text = AllText(pdf);
+        Assert.Contains("MARGIN-BODY", text);
+        Assert.Contains("could not be laid out as designed", text);
+    }
+
+    [Fact]
+    public void A_header_block_that_cannot_fit_the_page_is_boxed_and_the_body_still_prints()
+    {
+        var layout = Layout(
+            header: new() { Real("spacer", "{\"height\":5000}", "h1") },
+            body: new() { Real("text", "{\"text\":\"BODY-SURVIVES\"}", "b1") });
+
+        var pdf = RenderWithRegisteredBlocks(layout);
+
+        AssertIsPdf(pdf);
+        Assert.Contains("BODY-SURVIVES", AllText(pdf));
+    }
+
+    [Fact]
+    public void A_portrait_key_image_that_fits_a_bare_page_but_not_the_real_one_is_drawn_as_a_box()
+    {
+        byte[] png;
+        using (var bitmap = new SkiaSharp.SKBitmap(14, 17))
+        {
+            bitmap.Erase(SkiaSharp.SKColors.SteelBlue);
+            using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+            png = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100).ToArray();
+        }
+
+        var context = ReportTestContext.Sample() with { KeyImages = new List<Olympus_2.Services.Imaging.ReportImage> { new(png, "Portrait view") } };
+        var layout = Layout(
+            header: new() { Real("spacer", "{\"height\":40}", "h1") },
+            body: new() { Real("keyImages", "{\"perRow\":1}", "b1"), Real("text", "{\"text\":\"AFTER-IMAGE\"}", "b2") });
+
+        var pdf = RenderWithRegisteredBlocks(layout, context);
+
+        AssertIsPdf(pdf);
+        Assert.Contains("AFTER-IMAGE", AllText(pdf));
+    }
+
     [Fact]
     public void Missing_font_falls_back_to_Lato_without_failing()
     {

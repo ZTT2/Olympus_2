@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Docnet.Core;
+using Docnet.Core.Models;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Services;
 using Olympus_2.Services.Reporting;
@@ -156,6 +159,75 @@ public class SimpleBlocksTests
         Assert.Contains("Figure one", text);
         Assert.DoesNotContain("Picture missing", text);
         Assert.DoesNotContain("could not be drawn", text);
+    }
+
+    /// <summary>The ink (not near white) of the first page at the given scale: left, top, right and bottom in pixels; null when blank.</summary>
+    private static (int Left, int Top, int Right, int Bottom)? Ink(byte[] pdf, double scale = 1.0)
+    {
+        using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(scale));
+        using var page = reader.GetPageReader(0);
+        var width = page.GetPageWidth();
+        var height = page.GetPageHeight();
+        var raw = page.GetImage();
+        int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var i = (y * width + x) * 4;
+                if (raw[i] > 160 && raw[i + 1] > 160 && raw[i + 2] > 160) continue;
+                left = Math.Min(left, x);
+                right = Math.Max(right, x);
+                top = Math.Min(top, y);
+                bottom = Math.Max(bottom, y);
+            }
+        return right < 0 ? null : (left, top, right, bottom);
+    }
+
+    [Fact]
+    public void ImageWithAFixedWidthIsAlignedAsAWholeNotInsideItsWidth()
+    {
+        var context = ReportTestContext.Sample() with
+        {
+            Bitmaps = new Dictionary<string, byte[]> { ["image:p.png"] = TinyPng() }
+        };
+
+        var left = Ink(Render(context, ReportTestContext.Block("image", @"{""image"":""p.png"",""width"":100}", "i1")))!.Value;
+        var centre = Ink(Render(context, ReportTestContext.Block("image", @"{""image"":""p.png"",""width"":100,""align"":""center""}", "i1")))!.Value;
+        var right = Ink(Render(context, ReportTestContext.Block("image", @"{""image"":""p.png"",""width"":100,""align"":""right""}", "i1")))!.Value;
+
+        Assert.InRange(left.Left, 40, 46);       // the 43.2 pt margin
+        Assert.InRange(centre.Left, 250, 262);   // (612 - 100) / 2
+        Assert.InRange(right.Left, 465, 472);    // 612 - 43.2 - 100
+    }
+
+    [Fact]
+    public void ImageThatDoesNotFitTheRestOfThePageMovesToTheNextPageInsteadOfShrinking()
+    {
+        var context = ReportTestContext.Sample() with
+        {
+            Bitmaps = new Dictionary<string, byte[]> { ["image:p.png"] = TinyPng() }
+        };
+
+        var pdf = Render(context,
+            ReportTestContext.Block("spacer", @"{""height"":650}", "s1"),
+            ReportTestContext.Block("image", @"{""image"":""p.png"",""caption"":""Moved figure""}", "i1"));
+
+        var pages = PdfText.PageTexts(pdf);
+        Assert.Equal(2, pages.Count);
+        Assert.Contains("Moved figure", pages[1]);
+    }
+
+    [Fact]
+    public void HeadingPageTokensTakeTheHeadingStyle()
+    {
+        var heading = Render(ReportTestContext.Sample(), ReportTestContext.Block("heading", @"{""text"":""{page.number}"",""level"":3}", "h1"));
+        var text = Render(ReportTestContext.Sample(), ReportTestContext.Block("text", @"{""text"":""{page.number}""}", "t1"));
+
+        var h = Ink(heading, 2.0)!.Value;
+        var t = Ink(text, 2.0)!.Value;
+
+        // An 11 pt semi-bold digit is taller than the 9 pt page default the text block uses.
+        Assert.True(h.Bottom - h.Top > t.Bottom - t.Top + 2, $"heading {h.Bottom - h.Top} px, text {t.Bottom - t.Top} px");
     }
 
     [Fact]

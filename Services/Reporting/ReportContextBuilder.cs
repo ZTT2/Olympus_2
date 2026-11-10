@@ -45,7 +45,11 @@ public static class ReportContextBuilder
         if (session.SuiteVersionId is not null)
         {
             try { suite = new ReleaseManager().AssignmentFor(session)?.Resolved; }
-            catch (SqliteException) { suite = null; }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogService.Warn("The suite version of the test session could not be read; making the report from the stored results.", ex);
+                suite = null;
+            }
         }
 
         var bitmaps = new Dictionary<string, byte[]>();
@@ -57,7 +61,7 @@ public static class ReportContextBuilder
                 ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate) : null);
 
         IReadOnlyList<ReportImage> keyImages = Array.Empty<ReportImage>();
-        if (blocks.Any(b => b.Type == "keyImages") && session.Id is { } sessionId)
+        if (NeedsKeyImages(blocks) && session.Id is { } sessionId)
         {
             try { keyImages = await ReportImages.ForSessionAsync(sessionId, ct); }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -122,6 +126,14 @@ public static class ReportContextBuilder
         Walk(layout.Footer);
         return all;
     }
+
+    /// <summary>True when a key images block needs the session's images, or a block's <c>when</c> reads <c>{session.imageCount}</c>.</summary>
+    internal static bool NeedsKeyImages(IEnumerable<ReportBlock> blocks) =>
+        blocks.Any(b => b.Type == "keyImages"
+                        || (b.When?.Contains("session.imageCount", StringComparison.OrdinalIgnoreCase) ?? false));
+
+    /// <summary>True when the layout needs the session's key images (see <see cref="NeedsKeyImages(IEnumerable{ReportBlock})"/>).</summary>
+    internal static bool NeedsKeyImages(ReportLayout layout) => NeedsKeyImages(AllBlocks(layout));
 
     private static T? Optional<T>(string what, Func<T?> read)
     {
@@ -279,6 +291,11 @@ public static class ReportContextBuilder
             if (block.Str("testId") is not { Length: > 0 } id || suite.Find(id) is not { } test) continue;
             AddFormula(bitmaps, suite, session, test.Test, work: false);
             if (block.Flag("showWork")) AddFormula(bitmaps, suite, session, test.Test, work: true);
+
+            // The renderer looks the picture up by the testId as the block wrote it, so a difference in case still finds it.
+            foreach (var prefix in new[] { "formula:", "work:" })
+                if (bitmaps.TryGetValue(prefix + test.Test.Id, out var png) && !bitmaps.ContainsKey(prefix + id))
+                    bitmaps[prefix + id] = png;
         }
 
         foreach (var block in blocks.Where(b => b.Type == "readings"))
@@ -330,7 +347,7 @@ public static class ReportContextBuilder
     }
 
     /// <summary>Symbols from the test's inputs and the suite constants; values from the test session's readings (shown work).</summary>
-    private sealed class ReportSymbols : IFormulaSymbols
+    internal sealed class ReportSymbols : IFormulaSymbols
     {
         private readonly SuiteTest _test;
         private readonly ResolvedSuite _suite;
@@ -354,6 +371,52 @@ public static class ReportContextBuilder
             return string.IsNullOrWhiteSpace(symbol) ? null : symbol;
         }
 
+        /// <summary>
+        /// The number a reference to an input stands for, as the formula evaluator reads it: a reading by position
+        /// (<c>.2</c>, <c>.first</c>, <c>.last</c>) or a figure of all its readings (<c>.mean</c>, <c>.sd</c>, <c>.min</c>, ...).
+        /// Null when it is not one number (no property on a multi-reading input, an unknown property, a reading not entered),
+        /// so the report shows the symbol, never a wrong number.
+        /// </summary>
+        private static string? ReadingText(SuiteInput input, TestResult result, string? property)
+        {
+            var slots = ReadingKeys.ReadList(input, result.Inputs);
+            var readings = slots.Select(ReadingKeys.ParseNumber).ToList();
+
+            if (property is null)
+                return input.IsMultiReading ? null : Text(readings.FirstOrDefault());
+
+            if (property.Length > 0 && char.IsAsciiDigit(property[0]))
+                return int.TryParse(property, NumberStyles.None, CultureInfo.InvariantCulture, out var position)
+                       && position >= 1 && position <= readings.Count ? Text(readings[position - 1]) : null;
+
+            switch (property.ToLowerInvariant())
+            {
+                case "first": return readings.Count > 0 ? Text(readings[0]) : null;
+                case "last": return readings.Count > 0 ? Text(readings[^1]) : null;
+                case "count": return readings.Count.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (readings.Count == 0 || readings.Any(r => r is null)) return null;
+            var all = readings.Select(r => r!.Value).ToList();
+            switch (property.ToLowerInvariant())
+            {
+                case "mean":
+                case "average":
+                    return input.IsMultiReading ? Text(FormulaMath.Mean(all)) : Text(all[0]);
+                case "sd": return Text(FormulaMath.Sd(all));
+                case "median": return Text(FormulaMath.Median(all));
+                case "min": return Text(all.Min());
+                case "max": return Text(all.Max());
+                case "range": return Text(all.Max() - all.Min());
+                case "sum": return Text(all.Sum());
+                default: return null;
+            }
+        }
+
+        private static string? Text(double? value) => value?.ToString("R", CultureInfo.InvariantCulture);
+
+        private static string? Text(MathResult<double> result) => result.Ok ? Text(result.Value) : null;
+
         public string? ValueTextFor(ReferencePath path)
         {
             switch (path.Kind)
@@ -365,9 +428,10 @@ public static class ReportContextBuilder
                     var input = _test.Inputs.FirstOrDefault(i => i.Id == path.Id);
                     var result = _session.Results.FirstOrDefault(r => string.Equals(r.TestId, _test.Id, StringComparison.OrdinalIgnoreCase));
                     if (input is null || result is null) return null;
-                    if (string.Equals(path.Property, "target", StringComparison.OrdinalIgnoreCase))
+                    var property = path.Property;
+                    if (string.Equals(property, "target", StringComparison.OrdinalIgnoreCase))
                         return result.Inputs.TryGetValue(ReadingKeys.TargetKey(input.Id), out var target) ? target : input.Nominal?.ToString("R", CultureInfo.InvariantCulture);
-                    return result.Inputs.TryGetValue(ReadingKeys.Key(input, 1), out var value) ? value : null;
+                    return ReadingText(input, result, property);
                 }
                 case VariableKind.Test:
                 {

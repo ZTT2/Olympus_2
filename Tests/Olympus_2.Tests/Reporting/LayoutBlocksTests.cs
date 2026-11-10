@@ -174,6 +174,30 @@ public class LayoutBlocksTests
         Assert.DoesNotContain("No chart data", text);
     }
 
+    private static byte[] WidePng(int width, int height)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        bitmap.Erase(SKColors.SteelBlue);
+        using var image = SKImage.FromBitmap(bitmap);
+        return image.Encode(SKEncodedImageFormat.Png, 100).ToArray();
+    }
+
+    [Fact]
+    public void Chart_wider_than_its_cell_is_scaled_to_fit_and_the_other_cells_still_print()
+    {
+        var context = ReportTestContext.Sample() with
+        {
+            Bitmaps = new Dictionary<string, byte[]> { ["chart:ch1"] = WidePng(480, 160) }
+        };
+        var chart = ReportTestContext.Block("chart", "{\"title\":\"Output history\",\"height\":160}", "ch1");
+
+        var text = Render(Columns("[1,1]", "c1", new[] { chart }, new[] { T("a", "a1") }), null, context);
+
+        Assert.Contains("ALPHA-TEXT", text);
+        Assert.Contains("OUTPUT HISTORY", text.ToUpperInvariant());
+        Assert.DoesNotContain("could not be drawn", text);
+    }
+
     [Fact]
     public void Chart_without_a_bitmap_prints_no_chart_data()
     {

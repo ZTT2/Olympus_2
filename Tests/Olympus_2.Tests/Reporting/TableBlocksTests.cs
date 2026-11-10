@@ -330,4 +330,42 @@ public sealed class TableBlocksTests : IDisposable
         Assert.Contains("80,5 kV", text);
         Assert.DoesNotContain("80.5", text);
     }
+
+    [Fact]
+    public void Summary_previous_and_change_come_from_the_previous_test_session()
+    {
+        var context = ReportTestContext.Sample();
+        var earlier = new TestSession { Id = 0 };
+        earlier.Results.Add(new TestResult { TestId = "KVP", TestName = "kVp accuracy", ResultValue = 79.5, Decimals = 1 });
+        context = context with { Previous = earlier };
+
+        var text = Text(ReportTestContext.Block("summaryTable", """{"columns":["test","previous","change"]}"""), context);
+
+        Assert.Contains("79.5", text);
+        Assert.Contains("+1.0", text);
+    }
+
+    [Fact]
+    public void Summary_section_takes_a_text_or_a_list()
+    {
+        var asText = Text(ReportTestContext.Block("summaryTable", """{"filter":"section","section":"Beam"}"""), ReportTestContext.Sample());
+        var asList = Text(ReportTestContext.Block("summaryTable", """{"filter":"section","section":["Beam"]}"""), ReportTestContext.Sample());
+        foreach (var text in new[] { asText, asList })
+        {
+            Assert.Contains("Half-value layer", text);
+            Assert.DoesNotContain("kVp accuracy", text);
+        }
+    }
+
+    [Fact]
+    public void Readings_sections_takes_a_text_or_a_list()
+    {
+        var context = ReportTestContext.Sample();
+        foreach (var json in new[] { """{"sections":"Beam"}""", """{"sections":["Beam"]}""" })
+        {
+            var text = Text(ReportTestContext.Block("readings", json), context);
+            Assert.Contains("Half-value layer", text);
+            Assert.DoesNotContain("kVp accuracy", text);
+        }
+    }
 }

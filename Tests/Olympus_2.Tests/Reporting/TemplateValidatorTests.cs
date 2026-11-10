@@ -587,6 +587,50 @@ public class TemplateValidatorTests
     }
 
     [Fact]
+    public void R607_AccentThatIsNotAColour()
+    {
+        var layout = Layout(B("heading", "b1", "{\"text\":\"Results\"}"));
+        layout.Styles.Accent = "banana";
+        var p = Single(Validate(layout), "R607");
+        Assert.Equal("styles.accent: 'banana' is not a colour", p.Message);
+
+        layout.Styles.Accent = "#1f4E79";
+        Assert.Empty(Validate(layout));
+    }
+
+    [Fact]
+    public void R602_PageTokensOnlyInTextAndHeadingBlocks()
+    {
+        var layout = Layout(
+            B("text", "b1", "{\"text\":\"Page {page.number} of {page.count}\"}"),
+            B("heading", "b2", "{\"text\":\"Page {page.number}\"}"),
+            B("signature", "b3", "{\"lines\":[\"Page {page.number}\"]}"),
+            B("image", "b4", "{\"caption\":\"{page.count}\"}"));
+        var problems = Validate(layout).Where(p => p.Code == "R602").ToList();
+        Assert.Equal(new[] { "b3", "b4" }, problems.Select(p => p.BlockId));
+        Assert.All(problems, p => Assert.Equal("Page tokens are only allowed in text and heading blocks", p.Message));
+    }
+
+    [Fact]
+    public void R607_SizesBelowTheirMinimum()
+    {
+        var problems = Validate(Layout(
+            B("spacer", "b1", "{\"height\":-5}"),
+            B("chart", "b2", "{\"height\":10}"),
+            B("rule", "b3", "{\"thickness\":0}"))).Where(p => p.Code == "R607").ToList();
+        Assert.Equal(3, problems.Count);
+        Assert.Empty(Validate(Layout(B("spacer", "b1", "{\"height\":0}"), B("rule", "b2", "{\"thickness\":0.25}"))));
+    }
+
+    [Fact]
+    public void R603_NamesTheSuiteWhenTheCheckGivesItsName()
+    {
+        var p = Single(Validate(Layout(B("formula", "b14", "{\"testId\":\"hvl\"}")), "base", SuiteWith("kvp", "Tube"),
+            new TemplateChecks(SuiteName: "CT annual survey v3 (draft)")), "R603");
+        Assert.Equal("Block b14 names test 'hvl', which CT annual survey v3 (draft) doesn't have", p.Message);
+    }
+
+    [Fact]
     public void Write_Read_RoundTripsTheValidLayout()
     {
         var layout = ValidLayout();

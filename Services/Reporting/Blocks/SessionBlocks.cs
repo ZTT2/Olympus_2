@@ -152,12 +152,12 @@ internal sealed class FollowUpsBlock : IBlockRenderer
             col.Spacing(6);
             foreach (var item in items)
             {
-                var severity = item.Severity ?? "No severity";
-                var due = item.DueDate is { } date ? date.ToString("d", CultureInfo.CurrentCulture) : "no due date";
+                var severity = string.IsNullOrWhiteSpace(item.Severity) ? "No severity" : item.Severity;
+                var due = item.DueDate is { } date ? " · Due " + date.ToString("d", CultureInfo.CurrentCulture) : string.Empty;
                 col.Item().Column(line =>
                 {
                     line.Item().Text(item.Title).SemiBold();
-                    line.Item().Text($"{severity} · Due {due}").FontSize(8).FontColor(ReportStyle.Muted);
+                    line.Item().Text(severity + due).FontSize(8).FontColor(ReportStyle.Muted);
                 });
             }
         }));

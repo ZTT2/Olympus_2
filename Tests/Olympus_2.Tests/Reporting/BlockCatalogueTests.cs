@@ -189,4 +189,13 @@ public class BlockCatalogueTests
             }
         }
     }
+
+    [Fact]
+    public void Sizes_have_minimums_and_the_chart_session_count_is_labelled_Test_sessions()
+    {
+        Assert.Equal(0, Prop("spacer", "height").Min);
+        Assert.Equal(40, Prop("chart", "height").Min);
+        Assert.Equal(0.25, Prop("rule", "thickness").Min);
+        Assert.Equal("Test sessions", Prop("chart", "sessions").Label);
+    }
 }

@@ -626,7 +626,7 @@ Block renderers: `Services/Reporting/Blocks/` (`SimpleBlocks`, `PanelBlocks`, `S
 
 `ReportTokens` expands `{name}` tokens (names from `ReportTokenNames`) and `[[ ... ]]` optional segments: inside a segment, an empty or unknown token, or a zero count, drops the segment; outside one, a zero count prints `0`. `{page.number}` and `{page.count}` are left for the page layout.
 
-Standard seed: `ReportTemplateManager.SeedStandard` creates the template `standard` with published version 1 from `ReportTemplates/standard.json`, once, under the marker `ReportTemplateSeedCompleted` in `AppSettings`; the suite seed calls it. A null `TemplateVersionID` means Standard version 1 (architecture.md D63).
+Standard seed: `ReportTemplateManager.SeedStandard` creates the template `Standard` with published version 1 from `ReportTemplates/standard.json`, once, under the marker `ReportTemplateSeedCompleted` in `AppSettings`; the suite seed calls it. A null `TemplateVersionID` means Standard version 1 (architecture.md D63).
 
 Golden fixtures: `Tests/Olympus_2.Tests/Fixtures/reports/` holds one text file per case (for example `ct-base.txt`, `mri-base.txt`, `key-images.txt`, `retest.txt`, `signed-amended.txt`, `legacy.txt`), which the golden test compares with the renderer's output. `ReportFixtureWriter` (`Tests/Olympus_2.Tests/Reporting/`) writes them, and only when `OLYMPUS_WRITE_REPORT_FIXTURES=1`; a normal run does nothing.
 

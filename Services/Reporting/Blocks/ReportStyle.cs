@@ -1,8 +1,11 @@
 using System;
+using System.IO;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using SkiaSharp;
 
 namespace Olympus_2.Services.Reporting.Blocks;
 
@@ -32,6 +35,46 @@ internal static class ReportStyle
         {
             col.Item().PaddingBottom(4).Text(title.ToUpperInvariant()).FontSize(8).SemiBold().FontColor(Muted).LetterSpacing(0.06f);
             col.Item().Element(body);
+        });
+    }
+
+    /// <summary>The height a picture of this shape is capped at on the page: the page's content height less 60 points.</summary>
+    public static double PageCapHeight(ReportContext context) => Math.Max(ContentSize(context.Layout.Page).Height - 60, 60);
+
+    private static (double Width, double Height) ContentSize(PageSettings page)
+    {
+        var size = string.Equals(page.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
+        if (string.Equals(page.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
+        var margin = double.IsNaN(page.Margins) ? 36 : Math.Clamp(page.Margins, 0, 200);
+        return (Math.Max(size.Width - 2 * margin, 50), Math.Max(size.Height - 2 * margin, 50));
+    }
+
+    /// <summary>
+    /// Draws a picture <paramref name="percent"/> percent of the page's content width (or <paramref name="fixedWidth"/> points wide), at most
+    /// <paramref name="maxHeight"/> points high. The picture's height is estimated first and the block moves to the next page
+    /// when it does not fit, so a picture is never shrunk to the little room left on a page. Unreadable bytes throw.
+    /// </summary>
+    public static void PictureBox(IContainer container, byte[] png, ReportContext context, double percent, double maxHeight, double? fixedWidth = null)
+    {
+        using var stream = new MemoryStream(png);
+        using var codec = SKCodec.Create(stream) ?? throw new InvalidOperationException("The picture could not be read.");
+        var ratio = codec.Info.Height > 0 ? (double)codec.Info.Width / codec.Info.Height : 1;
+        var content = ContentSize(context.Layout.Page);
+
+        if (fixedWidth is { } fixedPoints && fixedPoints > 0)
+        {
+            var width = Math.Min(fixedPoints, content.Width);
+            var estimate = Math.Min(width / ratio, maxHeight);
+            container.EnsureSpace((float)estimate).Width((float)width).Image(png).FitWidth();
+            return;
+        }
+
+        var share = Math.Clamp(percent, 1, 100);
+        var height = Math.Min(content.Width * share / 100 / ratio, maxHeight);
+        container.EnsureSpace((float)height).Row(row =>
+        {
+            row.RelativeItem((float)share).MaxHeight((float)maxHeight).Image(png).FitArea();
+            if (share < 100) row.RelativeItem((float)(100 - share));
         });
     }
 

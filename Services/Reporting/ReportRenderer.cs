@@ -24,6 +24,19 @@ public static class ReportRenderer
     [ThreadStatic] private static IReadOnlyDictionary<string, IBlockRenderer>? _renderers;
     [ThreadStatic] private static bool _probing;
 
+    // The last-resort pass: no header and no footer, margins clamped, a notice at the top of the body.
+    [ThreadStatic] private static bool _fallback;
+    [ThreadStatic] private static string? _notice;
+
+    // Which part of the page the blocks being composed belong to (a probe of a body block adds the real header and footer).
+    [ThreadStatic] private static PageRegion _region;
+
+    private enum PageRegion { Body, Header, Footer }
+
+    // Header and footer blocks that failed their own probe: the real page boxes them, so a body probe leaves them out.
+    [ThreadStatic] private static HashSet<ReportBlock>? _failedChrome;
+    [ThreadStatic] private static bool _inProbeChrome;
+
     private static readonly ConcurrentDictionary<string, bool> FontInstalled = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Makes the PDF of one test report. A failing block is drawn as a visible box; the report is still made.</summary>
@@ -89,9 +102,16 @@ public static class ReportRenderer
         TestReportService.Configure();
         var previousRenderers = _renderers;
         var previousProbing = _probing;
+        var previousFallback = _fallback;
+        var previousNotice = _notice;
+        var previousRegion = _region;
         _renderers = renderers;
         try
         {
+            _fallback = false;
+            _region = PageRegion.Body;
+            _failedChrome = new HashSet<ReportBlock>();
+            _inProbeChrome = false;
             try
             {
                 _probing = false;
@@ -102,14 +122,44 @@ public static class ReportRenderer
                 LogService.Warn("The test report could not be made in one pass; checking each block on its own.", ex);
             }
 
+            Exception failure;
+            try
+            {
+                _probing = true;
+                return Build(pages, metadata);
+            }
+            catch (Exception ex)
+            {
+                LogService.Warn("The test report could not be laid out with its header and footer; making it without them.", ex);
+                failure = ex;
+            }
+
+            // Last resort: only this pass may throw to the caller.
             _probing = true;
+            _fallback = true;
+            _notice = NoticeText(failure);
             return Build(pages, metadata);
         }
         finally
         {
             _renderers = previousRenderers;
             _probing = previousProbing;
+            _fallback = previousFallback;
+            _notice = previousNotice;
+            _region = previousRegion;
+            _failedChrome = null;
+            _inProbeChrome = false;
         }
+    }
+
+    private static string NoticeText(Exception failure) =>
+        $"This test report could not be laid out as designed: {ShortMessage(failure)}";
+
+    // Layout exceptions carry long, multi-line dumps; the printed box shows the first line only.
+    private static string ShortMessage(Exception failure)
+    {
+        var message = failure.Message.Split('\n', '\r')[0].Trim();
+        return message.Length > 200 ? message[..200] + "..." : message;
     }
 
     private static byte[] Build(IReadOnlyList<(ReportLayout Layout, ReportContext Context)> pages, DocumentMetadata metadata)
@@ -128,25 +178,44 @@ public static class ReportRenderer
     {
         doc.Page(page =>
         {
-            ConfigurePage(page, layout.Page);
-            page.Header().Column(col => DrawBlocks(col, layout.Header, context));
+            ConfigurePage(page, layout.Page, _fallback);
+            // The header and footer are composed before the body, so a body probe knows which of their blocks failed.
+            if (!_fallback)
+            {
+                page.Header().Column(col => InRegion(PageRegion.Header, () => DrawBlocks(col, layout.Header, context)));
+                page.Footer().Column(col => InRegion(PageRegion.Footer, () => DrawBlocks(col, layout.Footer, context)));
+            }
+
             page.Content().PaddingVertical(10).Column(col =>
             {
                 col.Spacing(14);
-                DrawBlocks(col, layout.Body, context);
+                if (_fallback && _notice is { } notice)
+                    col.Item().Border(0.75f).BorderColor(Colors.Red.Medium).Padding(6).Text(notice);
+                InRegion(PageRegion.Body, () => DrawBlocks(col, layout.Body, context));
             });
-            page.Footer().Column(col => DrawBlocks(col, layout.Footer, context));
         });
     }
 
-    private static void ConfigurePage(PageDescriptor page, PageSettings settings)
+    /// <summary>Runs <paramref name="compose"/> with the given page region current, then puts the old region back.</summary>
+    private static void InRegion(PageRegion region, Action compose)
+    {
+        var previous = _region;
+        _region = region;
+        try { compose(); }
+        finally { _region = previous; }
+    }
+
+    private static void ConfigurePage(PageDescriptor page, PageSettings settings, bool clampMargins)
     {
         var size = string.Equals(settings.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
         if (string.Equals(settings.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
         var font = ResolveFont(settings.Font);
         var baseSize = (float)settings.BaseSize;
         page.Size(size);
-        page.Margin((float)settings.Margins);
+        var margin = clampMargins
+            ? (double.IsNaN(settings.Margins) ? 36 : Math.Clamp(settings.Margins, 18, 72))
+            : settings.Margins;
+        page.Margin((float)margin);
         page.PageColor(Colors.White);
         page.DefaultTextStyle(s => s.FontSize(baseSize).FontColor(Ink).FontFamily(font));
     }
@@ -171,6 +240,7 @@ public static class ReportRenderer
         foreach (var block in blocks)
         {
             if (LeftOut(block, context)) continue;
+            if (_inProbeChrome && _failedChrome?.Contains(block) == true) continue;
             var current = block;
             col.Item().Element(c => DrawBlock(c, current, context));
         }
@@ -255,22 +325,42 @@ public static class ReportRenderer
             return;
         }
 
+        if (_region != PageRegion.Body) _failedChrome?.Add(block);
         LogService.Error($"The {block.Type} block ({block.Id}) of a test report could not be drawn.", failure);
         container.Border(0.75f).BorderColor(Colors.Red.Medium).Padding(6)
-            .Text($"This block could not be drawn: {block.Type} ({failure.Message})");
+            .Text($"This block could not be drawn: {block.Type} ({ShortMessage(failure)})");
     }
 
-    /// <summary>Draws the block alone into a throwaway document; returns what went wrong, or null.</summary>
+    /// <summary>
+    /// Draws the block into a throwaway document laid out as the real page is: a body block with the real header and
+    /// footer (composed without probing, so a bad header does not recurse) and the body's padding; a header or footer
+    /// block alone. Returns what went wrong, or null.
+    /// </summary>
     private static Exception? Probe(IBlockRenderer? renderer, ReportBlock block, ReportContext context)
     {
         if (renderer is null) return new InvalidOperationException($"Unknown block type \"{block.Type}\".");
+        var region = _region;
+        var fallback = _fallback;
+        var layout = context.Layout;
         try
         {
             using var ms = new MemoryStream();
             Document.Create(doc => doc.Page(page =>
                 {
-                    ConfigurePage(page, context.Layout.Page);
-                    page.Content().Element(c => renderer.Compose(c, block, context));
+                    ConfigurePage(page, layout.Page, fallback);
+                    if (region != PageRegion.Body)
+                    {
+                        page.Content().Element(c => renderer.Compose(c, block, context));
+                        return;
+                    }
+
+                    if (!fallback)
+                    {
+                        page.Header().Column(col => Unprobed(PageRegion.Header, () => DrawBlocks(col, layout.Header, context)));
+                        page.Footer().Column(col => Unprobed(PageRegion.Footer, () => DrawBlocks(col, layout.Footer, context)));
+                    }
+
+                    page.Content().PaddingVertical(10).Column(col => col.Item().Element(c => renderer.Compose(c, block, context)));
                 }))
                 .GeneratePdf(ms);
             return null;
@@ -278,6 +368,21 @@ public static class ReportRenderer
         catch (Exception ex)
         {
             return ex;
+        }
+    }
+
+    // Composes the real header or footer inside a probe: not probing, so a failing block there throws instead of recursing.
+    private static void Unprobed(PageRegion region, Action compose)
+    {
+        var probing = _probing;
+        var inChrome = _inProbeChrome;
+        _probing = false;
+        _inProbeChrome = true;
+        try { InRegion(region, compose); }
+        finally
+        {
+            _probing = probing;
+            _inProbeChrome = inChrome;
         }
     }
 }

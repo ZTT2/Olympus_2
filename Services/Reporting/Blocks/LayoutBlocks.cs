@@ -46,8 +46,8 @@ internal sealed class ColumnsBlockRenderer : IBlockRenderer
 /// <summary>Draws the typeset formula of one test, and its shown work when the block asks for it.</summary>
 internal sealed class FormulaBlockRenderer : IBlockRenderer
 {
-    private const float FormulaShare = 6f;
-    private const float RestShare = 4f;
+    private const double FormulaPercent = 60;
+    private const double PictureMaxHeight = 200;
 
     /// <inheritdoc />
     public string Type => "formula";
@@ -56,23 +56,16 @@ internal sealed class FormulaBlockRenderer : IBlockRenderer
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
         var testId = block.Str("testId") ?? string.Empty;
-        if (!context.Bitmaps.TryGetValue($"formula:{testId}", out var formula)) return;
+        var formulaKey = $"formula:{testId}";
+        if (!context.Bitmaps.TryGetValue(formulaKey, out var formula)) return;
         context.Bitmaps.TryGetValue($"work:{testId}", out var work);
         var showWork = block.Flag("showWork") && work is not null;
         container.Column(col =>
         {
             col.Spacing(4);
-            col.Item().Row(row =>
-            {
-                row.RelativeItem(FormulaShare).MaxHeight(200).Image(formula).FitArea();
-                row.RelativeItem(RestShare);
-            });
+            col.Item().Element(c => ReportStyle.PictureBox(c, formula, context, FormulaPercent, PictureMaxHeight));
             if (showWork)
-                col.Item().Row(row =>
-                {
-                    row.RelativeItem(FormulaShare).MaxHeight(200).Image(work!).FitArea();
-                    row.RelativeItem(RestShare);
-                });
+                col.Item().Element(c => ReportStyle.PictureBox(c, work!, context, FormulaPercent, PictureMaxHeight));
         });
     }
 }
@@ -96,7 +89,7 @@ internal sealed class ChartBlockRenderer : IBlockRenderer
         if (context.Bitmaps.TryGetValue($"chart:{block.Id}", out var bitmap))
         {
             var height = (float)Math.Max(block.Num("height") ?? 160, 20);
-            container.Height(height).Image(bitmap).FitHeight();
+            container.Height(height).Image(bitmap).FitArea();
         }
         else
         {

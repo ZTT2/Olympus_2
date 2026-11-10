@@ -9,6 +9,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services.Reporting;
 using Olympus_2.Tests.Infrastructure;
 using TestResult = Olympus_2.Models.Testing.TestResult;
@@ -58,7 +59,7 @@ public sealed class ReportContextBuilderTests : IDisposable
     }
 
     /// <summary>A published suite version with one test, "t1", with a formula, on the unit's modality; returns the version id.</summary>
-    private int InsertSuiteVersion()
+    private int InsertSuiteVersion(string? rawDefinition = null)
     {
         var suiteId = new SuiteManager().GetSuiteByModality(_unit.Modality!)!.Id;
         var definition = new SuiteDefinition
@@ -74,7 +75,7 @@ public sealed class ReportContextBuilderTests : IDisposable
         };
         var version = new SuiteVersion
         {
-            SuiteId = suiteId, State = SuiteStates.Published, VersionNumber = 99, Definition = definition.ToJson(),
+            SuiteId = suiteId, State = SuiteStates.Published, VersionNumber = 99, Definition = rawDefinition ?? definition.ToJson(),
             SchemaVersion = SuiteDefinition.CurrentSchemaVersion, CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
         };
         using var c = _db.Open();
@@ -204,6 +205,66 @@ public sealed class ReportContextBuilderTests : IDisposable
 
         Assert.NotNull(context.Previous);
         Assert.Equal(earlier.Id, context.Previous!.Id);
+    }
+
+    [Fact]
+    public void A_when_that_reads_the_image_count_needs_the_key_images_without_a_key_images_block()
+    {
+        var counted = Block("text", """{"text":"x"}""");
+        counted.When = "{session.imageCount} > 0";
+        Assert.True(ReportContextBuilder.NeedsKeyImages(Layout(counted)));
+        Assert.True(ReportContextBuilder.NeedsKeyImages(Layout(Block("keyImages", null))));
+        Assert.False(ReportContextBuilder.NeedsKeyImages(Layout(Block("text", """{"text":"x"}"""))));
+    }
+
+    [Fact]
+    public async Task A_suite_version_that_cannot_be_read_still_gives_a_context_from_the_stored_rows()
+    {
+        var session = Session(new DateTime(2026, 3, 1), InsertSuiteVersion("{ this is not a suite definition"));
+
+        var context = await Build(session, Layout(Block("summaryTable", null)));
+
+        Assert.Null(context.Suite);
+        Assert.Single(context.Session.Results);
+    }
+
+    [AvaloniaFact]
+    public async Task A_formula_block_picture_is_found_by_the_test_id_as_the_block_wrote_it()
+    {
+        var session = Session(new DateTime(2026, 3, 1), InsertSuiteVersion());
+
+        var context = await Build(session, Layout(Block("formula", """{"testId":"T1"}""")));
+
+        Assert.True(context.Bitmaps.ContainsKey("formula:T1"));
+    }
+
+    [Fact]
+    public void Shown_work_reads_the_property_of_a_formula_variable_as_the_evaluator_does()
+    {
+        var input = new SuiteInput { Id = "kvp", Label = "kVp", Readings = "3" };
+        var test = new SuiteTest { Id = "t1", Name = "T", Inputs = { input } };
+        var suite = new ResolvedSuite { Tests = new[] { new ResolvedTest(test, ResolvedOrigin.Base) } };
+        var result = new TestResult { TestId = "t1", TestName = "T" };
+        result.Inputs[ReadingKeys.Key("kvp", 1)] = "10";
+        result.Inputs[ReadingKeys.Key("kvp", 2)] = "20";
+        result.Inputs[ReadingKeys.Key("kvp", 3)] = "30";
+        var session = new TestSession { Results = { result } };
+        var symbols = new ReportContextBuilder.ReportSymbols(test, suite, session);
+
+        string? Value(string? property) => symbols.ValueTextFor(new ReferencePath(VariableKind.Input, "kvp", property));
+
+        Assert.Equal("20", Value("mean"));
+        Assert.Equal("20", Value("2"));
+        Assert.Equal("30", Value("last"));
+        Assert.Equal("10", Value("first"));
+        Assert.Equal("10", Value("min"));
+        Assert.Equal("20", Value("range"));
+        Assert.Equal("60", Value("sum"));
+        Assert.Equal("3", Value("count"));
+        Assert.Equal("10", Value("sd"));
+        Assert.Null(Value(null));           // a list of readings is not one number
+        Assert.Null(Value("9"));            // no such reading
+        Assert.Null(Value("nonsense"));
     }
 
     [Fact]

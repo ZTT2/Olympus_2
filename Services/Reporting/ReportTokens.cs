@@ -43,7 +43,8 @@ public static class ReportTokens
     /// <summary>Expands the tokens and optional segments; {page.number} and {page.count} stay in the output.</summary>
     public static string Expand(string text, ReportContext context)
     {
-        if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text ?? string.Empty;
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        if (text.IndexOf('{') < 0 && text.IndexOf("[[", StringComparison.Ordinal) < 0) return text;
 
         var result = new StringBuilder();
         var last = 0;

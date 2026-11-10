@@ -99,13 +99,17 @@ public static class TableBlocks
         return rows;
     }
 
-    /// <summary>Draws a bitmap at most <paramref name="percent"/> percent of the width, left aligned.</summary>
-    internal static void LimitedImage(IContainer container, byte[] png, int percent) =>
-        container.Row(row =>
-        {
-            row.RelativeItem(percent).MaxHeight(200).Image(png).FitArea();
-            row.RelativeItem(100 - percent);
-        });
+    /// <summary>Draws a bitmap at most <paramref name="percent"/> percent of the width, left aligned; it moves to the next page rather than shrink.</summary>
+    internal static void LimitedImage(IContainer container, byte[] png, int percent, ReportContext context) =>
+        ReportStyle.PictureBox(container, png, context, percent, 200);
+
+    /// <summary>The sections a property names: a text is a one-section list; null when the property is not set.</summary>
+    internal static IReadOnlyList<string>? SectionNames(ReportBlock block, string name)
+    {
+        if (!block.Props.TryGetPropertyValue(name, out var node) || node is null) return null;
+        if (node is JsonArray) return block.Strings(name);
+        return block.Str(name) is { } single ? new[] { single } : null;
+    }
 }
 
 /// <summary>The summaryTable block: one row per result with the chosen columns.</summary>
@@ -125,7 +129,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
     private static List<TestResult> Rows(ReportBlock block, ReportContext context)
     {
         var filter = block.Str("filter") ?? "all";
-        var section = block.Str("section");
+        var section = TableBlocks.SectionNames(block, "section")?.FirstOrDefault();
         IEnumerable<TestResult> results = context.Session.Results;
         if (string.Equals(filter, "failed", StringComparison.OrdinalIgnoreCase))
             results = results.Where(r => r.Status == TestStatus.Fail);
@@ -163,17 +167,28 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         }
     }
 
-    private static string Previous(TestResult r) =>
-        r.PreviousValue is { } p ? TestFormat.Number(p, r.Decimals) : "—";
-
-    private static string Change(TestResult r)
+    /// <summary>The value the test was last measured at: the result's own, else the previous test session's result of the same test.</summary>
+    private static double? PreviousOf(TestResult r, ReportContext context)
     {
-        if (r.PreviousValue is not { } p || r.ResultValue is not { } v) return "—";
+        if (r.PreviousValue is { } own) return own;
+        var results = context.Previous?.Results;
+        if (results is null) return null;
+        var ids = context.Suite?.IdsOf(r.TestId) ?? new[] { r.TestId };
+        return results.Where(x => ids.Contains(x.TestId, StringComparer.OrdinalIgnoreCase) && x.ResultValue is not null)
+            .Select(x => x.ResultValue).FirstOrDefault();
+    }
+
+    private static string Previous(TestResult r, ReportContext context) =>
+        PreviousOf(r, context) is { } p ? TestFormat.Number(p, r.Decimals) : "—";
+
+    private static string Change(TestResult r, ReportContext context)
+    {
+        if (PreviousOf(r, context) is not { } p || r.ResultValue is not { } v) return "—";
         var diff = Math.Round(v - p, Math.Clamp(r.Decimals, 0, 6));
         return (diff < 0 ? "-" : "+") + TestFormat.Number(Math.Abs(diff), r.Decimals);
     }
 
-    private static string CellText(string column, TestResult r, int number) => column switch
+    private static string CellText(string column, TestResult r, int number, ReportContext context) => column switch
     {
         "number" => number.ToString(C),
         "test" => r.TestName,
@@ -181,8 +196,8 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         "result" => r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim(),
         "limits" => TableBlocks.LimitText(r),
         "status" => TableBlocks.StatusText(r),
-        "previous" => Previous(r),
-        "change" => Change(r),
+        "previous" => Previous(r, context),
+        "change" => Change(r, context),
         _ => string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
     };
 
@@ -220,7 +235,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                     var shade = number % 2 == 0;
                     foreach (var c in columns)
                     {
-                        var text = Cell(t, shade, context).Text(CellText(c, r, number));
+                        var text = Cell(t, shade, context).Text(CellText(c, r, number, context));
                         if (c == "number") text.FontColor(Muted);
                         else if (c == "test") text.SemiBold();
                         else if (c == "status") text.SemiBold().FontColor(StatusColor(r.Status));
@@ -244,9 +259,8 @@ internal sealed class ReadingsBlock : IBlockRenderer
     {
         IEnumerable<TestResult> results = context.Session.Results
             .Where(r => r.Inputs.Count > 0 || !string.IsNullOrWhiteSpace(r.Notes));
-        if (block.Props.TryGetPropertyValue("sections", out var node) && node is JsonArray)
+        if (TableBlocks.SectionNames(block, "sections") is { } sections)
         {
-            var sections = block.Strings("sections");
             results = results.Where(r => sections.Any(s => string.Equals(s, r.Section, StringComparison.OrdinalIgnoreCase)));
         }
 
@@ -329,16 +343,16 @@ internal sealed class ReadingsBlock : IBlockRenderer
         // Typeset formulas, shown work and step images need the resolved suite; an unlinked legacy session has none.
         if (context.Suite is null) return;
         if (showFormula && context.Bitmaps.TryGetValue($"formula:{r.TestId}", out var formula))
-            test.Item().Element(c => TableBlocks.LimitedImage(c, formula, 60));
+            test.Item().Element(c => TableBlocks.LimitedImage(c, formula, 60, context));
         if (showWork && context.Bitmaps.TryGetValue($"work:{r.TestId}", out var work))
-            test.Item().Element(c => TableBlocks.LimitedImage(c, work, 60));
+            test.Item().Element(c => TableBlocks.LimitedImage(c, work, 60, context));
         if (showSteps && context.Suite.Find(r.TestId)?.Test.Walkthrough?.Steps is { } steps)
             foreach (var step in steps)
             {
                 if (step is null || string.IsNullOrWhiteSpace(step.Image)) continue;
                 var path = step.Image;
                 if (context.Bitmaps.TryGetValue($"step:{path}", out var picture))
-                    test.Item().Element(c => TableBlocks.LimitedImage(c, picture, 50));
+                    test.Item().Element(c => TableBlocks.LimitedImage(c, picture, 50, context));
                 else
                     test.Item().Text($"Picture missing: {path}").FontSize(8).FontColor(FailColor);
             }

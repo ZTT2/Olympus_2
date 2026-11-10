@@ -154,6 +154,75 @@ public sealed class ReportTemplateStoreTests : IDisposable
     }
 
     [Fact]
+    public void Standard_version_1_is_not_retired_while_a_published_release_has_a_null_template_version()
+    {
+        var standard = _manager.GetStandardVersion1()!;
+        int releaseId;
+        using (var c = _db.Open())
+        {
+            using var t = c.BeginTransaction();
+            releaseId = ReleaseManager.InsertRelease(t, new Release { Name = "Null template " + Guid.NewGuid().ToString("N"), State = SuiteStates.Published });
+            Db.Execute(t, "INSERT INTO ReleaseItems (ReleaseID, Modality, SuiteVersionID, TemplateVersionID) VALUES ($r, 'CT', 0, NULL)", ("$r", releaseId));
+            t.Commit();
+        }
+
+        Assert.Throws<TemplateLifecycleException>(() => _manager.Retire(standard.Id));
+        Assert.Equal(SuiteStates.Published, _manager.GetVersion(standard.Id)!.State);
+
+        // The seed's own published release (null template version) counts too: retire every release.
+        using (var c = _db.Open()) Db.Execute(c, "UPDATE Releases SET State = 'Retired'");
+        _manager.Retire(standard.Id);
+        Assert.Equal(SuiteStates.Retired, _manager.GetVersion(standard.Id)!.State);
+    }
+
+    [Fact]
+    public void Publishing_a_layout_that_cannot_be_read_keeps_the_reader_code()
+    {
+        var template = _manager.CreateTemplate("Unknown block", "Any", null);
+        var draft = _manager.CreateDraft(template.Id, null);
+        using (var c = _db.Open())
+            Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id",
+                ("$l", """{"schemaVersion":1,"body":[{"type":"summryTable","id":"b1","props":{}}]}"""), ("$id", draft.Id));
+
+        var result = _manager.Publish(draft.Id, "Try");
+
+        Assert.False(result.Published);
+        Assert.Contains(result.Problems, p => p.Code == "R601");
+        Assert.DoesNotContain(result.Problems, p => p.Code == "R600");
+    }
+
+    [Fact]
+    public void The_seed_leaves_the_marker_unset_when_the_embedded_layout_cannot_be_read()
+    {
+        using (var c = _db.Open())
+        {
+            Db.Execute(c, "DELETE FROM ReportTemplateVersions");
+            Db.Execute(c, "DELETE FROM ReportTemplates");
+            AppSettings.Remove(c, ReportTemplateManager.SeedCompletedKey);
+        }
+
+        ReportTemplateManager.StandardJsonForTests = () => "not json {";
+        try
+        {
+            using var c = _db.Open();
+            ReportTemplateManager.SeedStandard(c);
+            Assert.Null(AppSettings.Get(c, ReportTemplateManager.SeedCompletedKey));
+            Assert.Equal(0, Db.ScalarLong(c, "SELECT COUNT(*) FROM ReportTemplateVersions"));
+        }
+        finally
+        {
+            ReportTemplateManager.StandardJsonForTests = null;
+        }
+
+        using (var c = _db.Open())
+        {
+            ReportTemplateManager.SeedStandard(c);
+            Assert.NotNull(AppSettings.Get(c, ReportTemplateManager.SeedCompletedKey));
+            Assert.Equal(1, Db.ScalarLong(c, "SELECT COUNT(*) FROM ReportTemplateVersions"));
+        }
+    }
+
+    [Fact]
     public void A_template_with_a_published_version_is_not_deleted_but_one_with_only_a_draft_is()
     {
         var id = NewPublished("Kept");

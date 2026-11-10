@@ -174,7 +174,14 @@ public sealed class ReportTokensTests
     public void Text_without_braces_comes_back_unchanged()
     {
         var context = ReportTestContext.Sample();
-        Assert.Equal("Plain [[ text ]]", ReportTokens.Expand("Plain [[ text ]]", context));
+        Assert.Equal("Plain text", ReportTokens.Expand("Plain text", context));
+    }
+
+    [Fact]
+    public void Optional_segment_markers_are_removed_when_the_text_has_no_token()
+    {
+        var context = ReportTestContext.Sample();
+        Assert.Equal("Draft copy", ReportTokens.Expand("Draft[[ copy]]", context));
     }
 
     [Fact]
