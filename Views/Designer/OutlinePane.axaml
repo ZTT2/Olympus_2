@@ -51,8 +51,7 @@
                                     </Button>
                                     <TextBlock Grid.Column="1" Classes="GroupLabel" Text="{Binding HeaderText}" VerticalAlignment="Center"
                                                IsVisible="{Binding !Group.IsRenaming}" />
-                                    <TextBox Grid.Column="1" Text="{Binding Group.EditName}"
-                                             IsVisible="{Binding Group.IsRenaming}" />
+                                    <ContentControl Grid.Column="1" Classes="RenameHost" />
                                     <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Group.TestCount}" VerticalAlignment="Center" />
                                     <Button Grid.Column="3" Content="Rename"
                                             Command="{Binding $parent[views:OutlinePane].((vm:OutlineViewModel)DataContext).BeginRenameCommand}"

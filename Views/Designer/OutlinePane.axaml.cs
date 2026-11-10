@@ -180,7 +180,36 @@ public partial class OutlinePane : UserControl
         }
         else if (e.PropertyName == nameof(OutlineSectionViewModel.IsRenaming) && group.IsRenaming)
         {
-            Dispatcher.UIThread.Post(() => FocusRenameBox(group), DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(() =>
+            {
+                SyncRenameBoxes();
+                FocusRenameBox(group);
+            }, DispatcherPriority.Loaded);
+        }
+        else if (e.PropertyName == nameof(OutlineSectionViewModel.IsRenaming))
+        {
+            SyncRenameBoxes();
+        }
+    }
+
+    /// <summary>The rename box exists only while its group is renaming: creates it in the header's host, or empties the host.</summary>
+    private void SyncRenameBoxes()
+    {
+        foreach (var row in _rows.Where(r => r.Group != null))
+        {
+            if (RowList.ContainerFromItem(row) is not Control container) continue;
+            var host = container.GetVisualDescendants().OfType<ContentControl>().FirstOrDefault(c => c.Classes.Contains("RenameHost"));
+            if (host == null) continue;
+            var group = row.Group!;
+            if (!group.IsRenaming)
+            {
+                host.Content = null;
+                continue;
+            }
+            if (host.Content is TextBox) continue;
+            var box = new TextBox { Text = group.EditName, DataContext = row };
+            box.TextChanged += (_, _) => group.EditName = box.Text ?? string.Empty;
+            host.Content = box;
         }
     }
 
@@ -229,6 +258,7 @@ public partial class OutlinePane : UserControl
             _syncing = false;
         }
         SelectCurrentRow();
+        Dispatcher.UIThread.Post(SyncRenameBoxes, DispatcherPriority.Loaded);
         if (hadFocus) _restoreFocus = true;
         if (_restoreFocus && !_focusPosted)
         {
