@@ -50,7 +50,22 @@ A pane can write text over its image: the four corners (what the image is, where
 1. Turn the text on or off with **Image text** under **Layout › Panes** on the ribbon, or with the T key.
 2. Exported PNGs follow the switch. The black-out editor shows no image text.
 
-Images in test reports are always drawn with the same text.
+Images in test reports are always drawn with the same text. Key images in test reports are drawn in the colour table they were marked with.
+
+## Choose a colour table
+
+Each pane can show its grey values in a colour table (a colour LUT). Choose one from the **Colour** drop-down in the ribbon's **Window** group, or under **Colour** in the pane's right-click menu.
+
+- **Grey** (the default), **Inverted Grey**, **Rainbow**, **Jet**, **Cool** and **Bone**.
+- The DICOM standard palettes **Hot Iron**, **PET**, **Hot Metal Blue** and **PET 20 Step**.
+
+The colour table applies after the window and level and after **Invert**. Colour images (such as RGB pictures) are shown in their own colours and ignore it. A pane goes back to Grey when you show a new series.
+
+When a colour table other than Grey is chosen and image text is on, a colour bar runs down the pane's right edge with the window's top and bottom values. The colour bar is hidden for Grey, for colour images and when image text is off.
+
+Thumbnails in the series list follow the colour table of the pane that shows their series.
+
+**Export PNG** saves the pane's image in its colour table, with the colour bar when it is shown.
 
 ## Save a series to a unit
 
@@ -72,7 +87,7 @@ Pixels are blacked out in the saved copy only.
 
 ## Open a saved series
 
-Saved image series open in a viewer window titled "<unit> · <scan setting>" from the unit's **Images** tab and from test and follow-up pages. For Physicists and Administrators it also offers **Mark as key image** (the slice and window/level go into the test report), **Mark as baseline** and **Compare with baseline**, which opens the unit's baseline beside this series. For Clients the window is read-only: no import, **Save to unit…**, key image or baseline buttons.
+Saved image series open in a viewer window titled "<unit> · <scan setting>" from the unit's **Images** tab and from test and follow-up pages. For Physicists and Administrators it also offers **Mark as key image** (the slice, its window/level and its colour table go into the test report, and a key image keeps the colour table it was marked with), **Mark as baseline** and **Compare with baseline**, which opens the unit's baseline beside this series. For Clients the window is read-only: no import, **Save to unit…**, key image or baseline buttons.
 
 ## Messages and problems
 

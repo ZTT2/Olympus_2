@@ -75,6 +75,65 @@ public class ImageSeriesManagerTests
         Assert.True(Db.HasColumn(check, "ImageAnnotations", "ShowInReport"));
     }
 
+    private static SavedAnnotation KeyRow(int seriesId, string? lut) =>
+        SavedAnnotationMapper.KeyImage(seriesId, 0, new WindowLevel(40, 400), true,
+            lut is null ? null : ColourLuts.ByName(lut));
+
+    [Fact]
+    public void A_key_image_keeps_its_colour_lut_by_name()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var id = Register(unit.id!.Value);
+        var lut = ColourLuts.All.First(l => l.Name != ColourLuts.Grey.Name);
+        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, lut.Name) });
+        var key = Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage);
+        Assert.Equal(lut.Name, key.Lut);
+        Assert.Equal(lut.Name, ColourLuts.ByName(key.Lut).Name);
+    }
+
+    [Fact]
+    public void A_grey_key_image_stores_no_colour_lut()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var id = Register(unit.id!.Value);
+        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, ColourLuts.Grey.Name) });
+        Assert.Null(Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage).Lut);
+        using var c = db.Open();
+        Assert.Equal(0, Db.ScalarLong(c, "SELECT COUNT(*) FROM ImageAnnotations WHERE Lut IS NOT NULL"));
+    }
+
+    [Fact]
+    public void An_unknown_stored_colour_lut_name_reads_as_grey()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var id = Register(unit.id!.Value);
+        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, null) with { Lut = "No such palette" } });
+        var key = Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage);
+        Assert.Same(ColourLuts.Grey, ColourLuts.ByName(key.Lut));
+    }
+
+    [Fact]
+    public void Migration_adds_the_colour_lut_column_and_existing_key_images_read_as_grey()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var id = Register(unit.id!.Value);
+        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, null) });
+        using (var c = db.Open())
+            Db.Execute(c, "ALTER TABLE ImageAnnotations DROP COLUMN Lut");
+        using (var c = db.Open())
+            Assert.False(Db.HasColumn(c, "ImageAnnotations", "Lut"));
+        DatabaseSchema.EnsureCreated();
+        using (var c = db.Open())
+            Assert.True(Db.HasColumn(c, "ImageAnnotations", "Lut"));
+        var key = Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage);
+        Assert.Null(key.Lut);
+        Assert.Same(ColourLuts.Grey, ColourLuts.ByName(key.Lut));
+    }
+
     [Fact]
     public void Register_inserts_rows_files_tests_and_audit()
     {

@@ -28,6 +28,8 @@ public static class ImageTextLayout
     private const double TechniqueFraction = 0.45;
     private const double ColumnGap = 6;
     private const double LetterGap = 4;
+    private const double ColourBarWidth = 12;
+    private const double ColourBarHeightFraction = 0.5;
     private const string Ellipsis = "…";
 
     private static readonly double[] ScaleSteps = { 1, 2, 5, 10, 20, 50, 100, 200, 500 };
@@ -98,6 +100,7 @@ public static class ImageTextLayout
         private ScaleBarPlan? _bar;
         private TextBlockPlan? _barLabel;
         private TextRect _scaleRect;
+        private ColourBarPlan? _colourBar;
 
         public Pass(ImageTextContent content, double width, double height, double ppip, double unit, MeasureText measure)
         {
@@ -141,6 +144,9 @@ public static class ImageTextLayout
             AddBox(obstacles, corners.TL); AddBox(obstacles, corners.TR);
             AddBox(obstacles, corners.BL); AddBox(obstacles, corners.BR);
 
+            _colourBar = BuildColourBar(corners);
+            if (_colourBar != null) obstacles.Add(BarArea(_colourBar));
+
             var letters = BuildLetters(corners);
             foreach (var l in letters) obstacles.Add(l.Box);
 
@@ -163,7 +169,7 @@ public static class ImageTextLayout
             return new ImageTextPlan
             {
                 TopLeft = corners.TL, TopRight = corners.TR, BottomLeft = corners.BL, BottomRight = corners.BR,
-                Letters = letters, ScaleBar = bar, ScaleBarLabel = barLabel,
+                Letters = letters, ScaleBar = bar, ScaleBarLabel = barLabel, ColourBar = _colourBar,
                 Labels = labelPlans, Leaders = leaders,
             };
         }
@@ -416,6 +422,40 @@ public static class ImageTextLayout
             _scaleRect = new TextRect(left, box.Y, right - left, y + tick - box.Y);
         }
 
+        /// <summary>
+        /// The colour bar: a strip on the right edge, half the pane height and centred, with the window's top and bottom
+        /// values just above and below it. It is left out in a tiny pane or where it would cover a corner block or the scale bar.
+        /// </summary>
+        private ColourBarPlan? BuildColourBar(Corners c)
+        {
+            if (_st.Tiny || _c.ColourBarLut is not { } lut ||
+                string.Equals(lut.Name, ColourLuts.Grey.Name, StringComparison.Ordinal)) return null;
+            double sw = ColourBarWidth * _u, sh = _h * ColourBarHeightFraction;
+            var strip = new TextRect(_w - _inset - sw, (_h - sh) / 2, sw, sh);
+            double gap = 2 * _u;
+            TextBlockPlan Label(string text, bool top)
+            {
+                var (tw, th) = _m(text, _s12, false);
+                double bw = tw + 2 * _padX, bh = th + 2 * _padY;
+                double x = strip.Right - bw, y = top ? strip.Y - gap - bh : strip.Bottom + gap;
+                return new TextBlockPlan(new TextRect(x, y, bw, bh), new[] { new TextRun(text, x + _padX, y + _padY, _s12) });
+            }
+            var plan = new ColourBarPlan(strip, lut, Label(_c.ColourBarTop, true), Label(_c.ColourBarBottom, false));
+            var area = BarArea(plan);
+            if (area.X < 0 || area.Y < _inset || area.Bottom > _h - _inset) return null;
+            if (Overlaps(area, c.TL) || Overlaps(area, c.TR) || Overlaps(area, c.BL) || Overlaps(area, c.BR)) return null;
+            if (_st.ShowScale && _scaleRect.Intersects(area)) return null;
+            return plan;
+        }
+
+        /// <summary>The rectangle covering the strip and both labels.</summary>
+        private static TextRect BarArea(ColourBarPlan p)
+        {
+            double left = Math.Min(p.Strip.X, Math.Min(p.TopLabel.Box.X, p.BottomLabel.Box.X));
+            double top = p.TopLabel.Box.Y, bottom = p.BottomLabel.Box.Bottom;
+            return new TextRect(left, top, p.Strip.Right - left, bottom - top);
+        }
+
         private TextBlockPlan? LetterBlock(string? s, int edge, Corners c)
         {
             if (string.IsNullOrEmpty(s)) return null;
@@ -425,7 +465,11 @@ public static class ImageTextLayout
             switch (edge)
             {
                 case 0: x = _inset; y = (_h - bh) / 2; break;
-                case 1: x = _w - _inset - bw; y = (_h - bh) / 2; break;
+                case 1:
+                    // Beside the colour bar the right letter sits to the left of it.
+                    x = _colourBar != null ? _colourBar.Strip.X - LetterGap * _u - bw : _w - _inset - bw;
+                    y = (_h - bh) / 2;
+                    break;
                 case 2: x = (_w - bw) / 2; y = _inset; break;
                 default:
                     x = (_w - bw) / 2;

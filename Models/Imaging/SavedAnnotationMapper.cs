@@ -40,7 +40,11 @@ public static class SavedAnnotationMapper
         return a;
     }
 
-    /// <summary>A key image row for one slice, keeping the window/level it was marked with.</summary>
-    public static SavedAnnotation KeyImage(int seriesId, int sliceIndex, WindowLevel window, bool showInReport = false) =>
-        new(0, string.Empty, seriesId, sliceIndex, KeyImageKind, "{}", "Key image", window.Centre, window.Width, true, showInReport);
+    /// <summary>
+    /// A key image row for one slice, keeping the window/level and colour LUT it was marked with
+    /// (the LUT's name; null for Grey).
+    /// </summary>
+    public static SavedAnnotation KeyImage(int seriesId, int sliceIndex, WindowLevel window, bool showInReport = false, ColourLut? lut = null) =>
+        new(0, string.Empty, seriesId, sliceIndex, KeyImageKind, "{}", "Key image", window.Centre, window.Width, true, showInReport,
+            lut is null || lut.Name == ColourLuts.Grey.Name ? null : lut.Name);
 }

@@ -255,7 +255,7 @@ public static class SyncSchema
             Child("ImageSeriesTests", "ImageSeries", "ImageSeriesID",
                 "ID# Uid ImageSeriesID>ImageSeries TestSessionID>TestSessions TestID", sortKey: "TestID"),
             Root("ImageAnnotations", B,
-                "ID# Uid ImageSeriesID>ImageSeries SliceIndex Kind GeometryJson Label WindowCentre WindowWidth IsKeyImage ShowInReport " +
+                "ID# Uid ImageSeriesID>ImageSeries SliceIndex Kind GeometryJson Label WindowCentre WindowWidth IsKeyImage ShowInReport Lut " +
                 "CreatedBy CreatedAt", site: "ImageSeriesID>ImageSeries.UnitID>Units.SiteID", localOnlyRows: "ImageSeriesID IN (SELECT ID FROM ImageSeries WHERE Kind = 'Artifact')"),
             Root("CalendarTasks", B,
                 "ID# Name Description StartAt EndAt Notes AssignedUserID>?Users CreatedByUserID>?Users CreatedAt IsCompleted CompletedAt " +

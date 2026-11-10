@@ -203,7 +203,7 @@ public sealed partial class DicomViewerViewModel
     {
         var pane = ActivePane;
         if (pane.Frame is not { } frame) return null;
-        return ImageRenderer.RenderPng(frame, pane.Window, pane.Invert, pane.Annotations.ToList(), ExportImageText(), scale: 2);
+        return ImageRenderer.RenderPng(frame, pane.Window, pane.Invert, pane.Annotations.ToList(), ExportImageText(), scale: 2, lut: pane.Lut);
     }
 
     /// <summary>The image text an exported PNG gets: the active pane's, without the zoom line; hidden when image text is switched off.</summary>

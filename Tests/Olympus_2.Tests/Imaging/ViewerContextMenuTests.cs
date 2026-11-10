@@ -116,7 +116,7 @@ public class ViewerContextMenuTests
             Assert.Equal(0, pane.PanX);
             Assert.Equal(0, pane.PanY);
             var entries = Assert.IsAssignableFrom<IReadOnlyList<ViewerMenuEntry>>(canvas.OpenMenuEntries);
-            Assert.Equal(vm.ToolOptions.Select(o => o.Label).Append(ViewerContextMenu.ResetLabel), entries.Select(e => e.Label));
+            Assert.Equal(vm.ToolOptions.Select(o => o.Label).Concat(vm.LutOptions.Select(l => l.Name)).Append(ViewerContextMenu.ResetLabel), entries.Select(e => e.Label));
         }
         finally { window.Close(); }
     }
@@ -185,7 +185,7 @@ public class ViewerContextMenuTests
 
         var tools = entries.Take(vm.ToolOptions.Count).ToList();
         Assert.Equal(vm.ToolOptions.Select(o => (o.Label, o.Icon, o.StartsGroup)), tools.Select(e => (e.Label, e.Icon, e.StartsGroup)));
-        Assert.Equal("Ellipse", Assert.Single(entries, e => e.IsChecked).Label);
+        Assert.Equal("Ellipse", Assert.Single(tools, e => e.IsChecked).Label);
         var reset = entries[^1];
         Assert.Equal(ViewerContextMenu.ResetLabel, reset.Label);
         Assert.True(reset.StartsGroup);

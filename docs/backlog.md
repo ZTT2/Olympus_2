@@ -212,7 +212,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-005 · DICOM Viewer: colour lookup tables (LUTs)
 - Kind: ADD
-- Status: open
+- Status: fixed (4a7cc67)
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer › image pane (how a frame's values become colours)

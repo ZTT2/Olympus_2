@@ -90,4 +90,5 @@ public sealed record ImageSeriesFile(int Id, string Uid, int SeriesId, int Index
 /// <see cref="IsKeyImage"/>). Geometry is JSON so the shapes can change without a schema change.
 /// </summary>
 public sealed record SavedAnnotation(int Id, string Uid, int SeriesId, int SliceIndex, string Kind, string GeometryJson, string Label,
-    double? WindowCentre, double? WindowWidth, bool IsKeyImage, bool ShowInReport = false);
+    double? WindowCentre, double? WindowWidth, bool IsKeyImage, bool ShowInReport = false,
+    string? Lut = null);

@@ -106,7 +106,7 @@ public partial class DicomImageCanvas : Control
     {
         switch (e.PropertyName)
         {
-            case nameof(ViewerPaneViewModel.Frame) or nameof(ViewerPaneViewModel.Window) or nameof(ViewerPaneViewModel.Invert):
+            case nameof(ViewerPaneViewModel.Frame) or nameof(ViewerPaneViewModel.Window) or nameof(ViewerPaneViewModel.Invert) or nameof(ViewerPaneViewModel.Lut):
                 _bitmapStale = true;
                 InvalidateVisual();
                 break;
@@ -209,7 +209,7 @@ public partial class DicomImageCanvas : Control
     private void EnsureBitmap(ViewerPaneViewModel pane, ImageFrame frame)
     {
         if (!_bitmapStale && ReferenceEquals(_bitmapFrame, frame) && _bitmap is not null) return;
-        var bgra = ImageRenderer.ToBgra(frame, pane.Window, pane.Invert);
+        var bgra = ImageRenderer.ToBgra(frame, pane.Window, pane.Invert, pane.Lut);
         if (_bitmap is null || _bitmap.PixelSize.Width != frame.Width || _bitmap.PixelSize.Height != frame.Height)
         {
             _bitmap?.Dispose();
@@ -268,7 +268,9 @@ public partial class DicomImageCanvas : Control
     {
         if (pane.Series is null) return;
         var requests = BuildLabelRequests(pane);
-        var plan = ImageTextLayout.Arrange(pane.ImageText with { ShowText = ShowImageText }, requests,
+        var content = (pane.ImageText with { ShowText = ShowImageText })
+            .WithColourBar(pane.Lut, pane.Window, pane.Frame?.Rgb is not null);
+        var plan = ImageTextLayout.Arrange(content, requests,
             Bounds.Width, Bounds.Height, Scale, 1, Measure);
 
         // Corner text, orientation letters and the scale bar first; then the leaders and labels of unselected
@@ -290,6 +292,18 @@ public partial class DicomImageCanvas : Control
             }
         }
         DrawBlock(context, plan.ScaleBarLabel);
+        if (plan.ColourBar is { } colourBar)
+        {
+            var x = Math.Round(colourBar.Strip.X);
+            var w = Math.Round(colourBar.Strip.Width);
+            for (var r = 0; r < colourBar.RowCount; r++)
+            {
+                var brush = new SolidColorBrush(Color.FromUInt32(colourBar.ColourAtRow(r) | 0xFF000000u));
+                context.FillRectangle(brush, new Rect(x, colourBar.FirstRow + r, w, 1));
+            }
+            DrawBlock(context, colourBar.TopLabel);
+            DrawBlock(context, colourBar.BottomLabel);
+        }
 
         foreach (var selected in new[] { false, true })
         {

@@ -40,6 +40,18 @@ public static class ViewerContextMenu
             first = false;
         }
 
+        // The colour LUTs (grey first) in their own group; the pane's current one is ticked. Choosing one sets it on
+        // the active pane, which is the clicked pane (any click on a pane makes it active).
+        var firstLut = true;
+        foreach (var lut in viewer.LutOptions)
+        {
+            var choice = lut;
+            entries.Add(new ViewerMenuEntry(choice.Name, LucideIconKind.Palette, () => viewer.SetLutCommand.Execute(choice),
+                IsChecked: pane.Lut.Name == choice.Name,
+                StartsGroup: firstLut));
+            firstLut = false;
+        }
+
         entries.Add(new ViewerMenuEntry(ResetLabel, LucideIconKind.RotateCcw, pane.ResetView, StartsGroup: true));
         return entries;
     }

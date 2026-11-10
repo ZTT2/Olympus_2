@@ -49,6 +49,12 @@ public sealed partial class ImportedSeriesItem : ObservableObject
 
     [ObservableProperty] private Bitmap? _thumbnail;
 
+    /// <summary>The downsampled middle frame the thumbnail is drawn from, kept so a LUT change redraws it without reading the file again.</summary>
+    internal ImageFrame? ThumbnailFrame { get; set; }
+
+    /// <summary>The window the thumbnail is drawn with (the default window of <see cref="ThumbnailFrame"/>).</summary>
+    internal WindowLevel ThumbnailWindow { get; set; }
+
     /// <summary>True while the series picker lists this series' slice rows under it.</summary>
     [ObservableProperty] private bool _isExpanded;
 }
@@ -73,6 +79,9 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         var first = new ViewerPaneViewModel { IsActive = true };
         Panes.Add(first);
         Attach(first);
+        first.PropertyChanged += OnActivePaneLutChanged;
+        Panes.CollectionChanged += OnPanesCollectionChanged;
+        WatchPane(first);
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
@@ -116,11 +125,20 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
 
     private readonly CancellationTokenSource _preloadCts = new();
 
+    /// <summary>The series each pane showed last, so the thumbnail of a series a pane stops showing can be redrawn.</summary>
+    private readonly Dictionary<ViewerPaneViewModel, ImportedSeries?> _paneSeries = new();
+
     partial void OnActivePaneChanged(ViewerPaneViewModel? oldValue, ViewerPaneViewModel newValue)
     {
-        if (oldValue is not null) oldValue.IsActive = false;
+        if (oldValue is not null)
+        {
+            oldValue.IsActive = false;
+            oldValue.PropertyChanged -= OnActivePaneLutChanged;
+        }
         newValue.IsActive = true;
+        newValue.PropertyChanged += OnActivePaneLutChanged;
         OnActivePaneSwitched();
+        OnPropertyChanged(nameof(SelectedLut));
     }
 
     /// <summary>Imports files, folders, DICOMDIRs or ZIPs. A running import is cancelled first.</summary>
@@ -197,28 +215,89 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         return list.Count == 0 || IsReadOnly ? Task.CompletedTask : ImportPathsAsync(list);
     }
 
-    private static async Task RenderThumbnailsAsync(IReadOnlyList<ImportedSeriesItem> items)
+    private async Task RenderThumbnailsAsync(IReadOnlyList<ImportedSeriesItem> items)
     {
         foreach (var item in items)
         {
             var s = item.Series;
-            var bgra = await Task.Run(() =>
+            var thumb = await Task.Run<(ImageFrame Frame, WindowLevel Window)?>(() =>
             {
                 try
                 {
                     var (header, frame) = s.FrameAt(s.FrameCount / 2);
                     var middle = s.FrameCount / 2;
                     var f = (SeriesPreloader.FramesOf(s).Get(middle) ?? DicomPixelLoader.Load(header, frame)).Downsample(ThumbnailSize);
-                    return (Width: f.Width, Height: f.Height, Pixels: ImageRenderer.ToBgra(f, WindowLevel.Default(f), false));
+                    return (f, WindowLevel.Default(f));
                 }
                 catch (Exception e) when (e is DicomPixelException or IOException or InvalidOperationException or ArgumentException)
                 {
-                    return (Width: 0, Height: 0, Pixels: Array.Empty<byte>());
+                    return null;
                 }
             });
-            if (bgra.Pixels.Length == 0) continue;
-            item.Thumbnail = ToBitmap(bgra.Width, bgra.Height, bgra.Pixels);
+            if (thumb is not { } t) continue;
+            item.ThumbnailFrame = t.Frame;
+            item.ThumbnailWindow = t.Window;
+            RefreshThumbnail(item);
         }
+    }
+
+    /// <summary>
+    /// Redraws one series' thumbnail from its kept frame, with the LUT of the first pane showing it (Grey when none
+    /// does). Call on the UI thread. Does nothing until the thumbnail has been decoded.
+    /// </summary>
+    public void RefreshThumbnail(ImportedSeriesItem item)
+    {
+        if (item.ThumbnailFrame is not { } frame) return;
+        var lut = PickThumbnailLut(item.Series, Panes);
+        var bgra = ImageRenderer.ToBgra(frame, item.ThumbnailWindow, false, lut);
+        item.Thumbnail = ToBitmap(frame.Width, frame.Height, bgra);
+    }
+
+    /// <summary>The LUT a series' thumbnail is drawn with: the LUT of the first pane showing the series, else Grey.</summary>
+    internal static ColourLut PickThumbnailLut(ImportedSeries series, IEnumerable<ViewerPaneViewModel> panes) =>
+        panes.FirstOrDefault(p => ReferenceEquals(p.Series, series))?.Lut ?? ColourLuts.Grey;
+
+    private void OnPanesCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+            foreach (ViewerPaneViewModel pane in e.OldItems) UnwatchPane(pane);
+        if (e.NewItems is not null)
+            foreach (ViewerPaneViewModel pane in e.NewItems) WatchPane(pane);
+    }
+
+    private void WatchPane(ViewerPaneViewModel pane)
+    {
+        pane.PropertyChanged += OnThumbnailPanePropertyChanged;
+        _paneSeries[pane] = pane.Series;
+    }
+
+    /// <summary>A pane that leaves the page stops showing its series: that series' thumbnail goes back to Grey.</summary>
+    private void UnwatchPane(ViewerPaneViewModel pane)
+    {
+        pane.PropertyChanged -= OnThumbnailPanePropertyChanged;
+        if (_paneSeries.Remove(pane, out var shown) && shown is not null) RefreshThumbnailsOf(shown);
+    }
+
+    /// <summary>A pane's LUT or shown series changed: redraw the thumbnails it affects (the old and the new series).</summary>
+    private void OnThumbnailPanePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not ViewerPaneViewModel pane) return;
+        if (e.PropertyName == nameof(ViewerPaneViewModel.Series))
+        {
+            _paneSeries.TryGetValue(pane, out var before);
+            _paneSeries[pane] = pane.Series;
+            if (before is not null) RefreshThumbnailsOf(before);
+            if (pane.Series is not null) RefreshThumbnailsOf(pane.Series);
+        }
+        else if (e.PropertyName == nameof(ViewerPaneViewModel.Lut) && pane.Series is not null)
+        {
+            RefreshThumbnailsOf(pane.Series);
+        }
+    }
+
+    private void RefreshThumbnailsOf(ImportedSeries series)
+    {
+        foreach (var item in Series.Where(i => ReferenceEquals(i.Series, series)).ToList()) RefreshThumbnail(item);
     }
 
     /// <summary>A bitmap from premultiplied BGRA bytes.</summary>
@@ -412,6 +491,28 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     [RelayCommand]
     private void ToggleCine() => ActivePane.ToggleCine();
 
+    /// <summary>The colour LUTs the viewer offers, grey first.</summary>
+    public IReadOnlyList<ColourLut> LutOptions { get; } = ColourLuts.All;
+
+    /// <summary>The active pane's colour LUT. Setting it changes the active pane only.</summary>
+    public ColourLut SelectedLut
+    {
+        get => ActivePane.Lut;
+        set { if (value is not null) ActivePane.Lut = value; }
+    }
+
+    [RelayCommand]
+    private void SetLut(ColourLut? lut)
+    {
+        if (lut is not null) SelectedLut = lut;
+    }
+
+    /// <summary>The active pane's LUT changes: the ribbon and the context menu show the new one.</summary>
+    private void OnActivePaneLutChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewerPaneViewModel.Lut)) OnPropertyChanged(nameof(SelectedLut));
+    }
+
     private static TopLevel? TopLevelOrNull() =>
         Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } w } ? TopLevel.GetTopLevel(w) : null;
 
@@ -429,11 +530,14 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         _preloadCts.Cancel();
         foreach (var item in Series) SeriesPreloader.FramesOf(item.Series).Clear();   // the decoded frames are large
         FlushAnnotations();
+        Panes.CollectionChanged -= OnPanesCollectionChanged;
         foreach (var p in Panes)
         {
             Detach(p);
+            p.PropertyChanged -= OnThumbnailPanePropertyChanged;
             p.Dispose();
         }
+        _paneSeries.Clear();
         DeleteFolders(_tempFolders);
         _tempFolders.Clear();
     }

@@ -349,6 +349,8 @@ use the **canonical term**.
 | Measurement label | The block of image text beside an annotation: its name, if it has one, then its values on short lines. Not `Annotation.Label` (see Known drift). | | `Annotation.LabelLines`, `ImageTextLayout` |
 | Orientation letters | R, L, A, P, H, F at the middle of a pane's edges, from Image Orientation (Patient) or Patient Orientation. | | `ImageGeometry.EdgeLetters` |
 | Scale bar | A ruler with a round length in mm at the bottom centre of a pane; follows the zoom. | | `ScaleBar`, `ImageTextLayout.ScaleBarLengthMm` |
+| Colour LUT | The colour table a pane applies to its grey values, after window/level and inversion: Grey (default), Inverted Grey, Rainbow, Jet, Cool, Bone, and the DICOM standard palettes Hot Iron, PET, Hot Metal Blue and PET 20 Step. Chosen per pane, reset on a new series; colour frames ignore it. Key images, report images and PNG export use it. *Avoid:* palette, colour map, colormap (except the DICOM standard's own "color palette" wording). | Colour (Window group; pane context menu, Colour group) | `ColourLut`, `ColourLuts`, `LutFiles` (`Services/Imaging/`), `ViewerPaneViewModel.Lut`; `ImageAnnotations.Lut` (LUT name, NULL = Grey) |
+| Colour bar | The strip at a pane's right edge with the window's top and bottom values in the colour LUT's colours; hidden for Grey, colour frames and when image text is off. Laid out once by the image text plan, drawn by the canvas and by the PNG export. | | `ColourBarPlan`, `ImageTextLayout.BuildColourBar`, `ImageTextContent.WithColourBar` |
 
 ## Accounts and access
 
@@ -463,6 +465,7 @@ Words that mean several things. Always qualify them.
 | template | test report template; template version; template file (an exported template version); XAML data template (code only) |
 | release | release (a named set of suite versions and template versions) · release bundle (the `*.olympus-release.zip` file) · release notes panel (the dialog); never "release" for the file |
 | page | sidebar page (Test Suites page, Report Templates page) · PDF page (a page of a report: the "Page N" marker, `{page.number}`) · page-break block (a block that starts a new page; see Page-break marker) |
+| palette | Colour LUT (DICOM Viewer; the DICOM standard's own "color palette" wording only) · report designer palette (the block list on the Report Designer) |
 
 ---
 

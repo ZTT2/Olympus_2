@@ -101,9 +101,13 @@ public static class ImageSeriesManager
                           WindowWidth  REAL,
                           IsKeyImage  INTEGER NOT NULL DEFAULT 0,
                           ShowInReport  INTEGER NOT NULL DEFAULT 0,
+                          Lut  TEXT,
                           CreatedBy  TEXT NOT NULL,
                           CreatedAt  TEXT NOT NULL);
                       """);
+        // Additive: a key image's colour LUT (NULL = Grey).
+        if (!Db.HasColumn(c, "ImageAnnotations", "Lut"))
+            Db.Execute(c, "ALTER TABLE ImageAnnotations ADD COLUMN Lut TEXT");
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageAnnotations_Series ON ImageAnnotations(ImageSeriesID, SliceIndex)");
     }
 
@@ -220,11 +224,11 @@ public static class ImageSeriesManager
     {
         if (Get(seriesId) is null) return new List<SavedAnnotation>();
         return Db.Query("""
-                        SELECT ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport
+                        SELECT ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, Lut
                         FROM ImageAnnotations WHERE ImageSeriesID = $id ORDER BY SliceIndex, ID
                         """,
             r => new SavedAnnotation(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "{}",
-                r.Str(6) ?? "", r.Real(7), r.Real(8), r.Bool(9) ?? false, r.Bool(10) ?? false),
+                r.Str(6) ?? "", r.Real(7), r.Real(8), r.Bool(9) ?? false, r.Bool(10) ?? false, r.Str(11)),
             ("$id", seriesId));
     }
 
@@ -533,12 +537,13 @@ public static class ImageSeriesManager
         foreach (var a in annotations)
             Db.Execute(tx, """
                            INSERT INTO ImageAnnotations (Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth,
-                               IsKeyImage, ShowInReport, CreatedBy, CreatedAt)
-                           VALUES ($uid, $s, $i, $k, $g, $l, $wc, $ww, $key, $show, $by, $now)
+                               IsKeyImage, ShowInReport, Lut, CreatedBy, CreatedAt)
+                           VALUES ($uid, $s, $i, $k, $g, $l, $wc, $ww, $key, $show, $lut, $by, $now)
                            """,
                 ("$uid", string.IsNullOrEmpty(a.Uid) ? Guid.NewGuid().ToString("N") : a.Uid), ("$s", seriesId), ("$i", sliceIndex),
                 ("$k", a.Kind), ("$g", a.GeometryJson), ("$l", a.Label ?? string.Empty), ("$wc", a.WindowCentre), ("$ww", a.WindowWidth),
-                ("$key", a.IsKeyImage), ("$show", a.ShowInReport), ("$by", AuditTrail.CurrentUserName), ("$now", now));
+                ("$key", a.IsKeyImage), ("$show", a.ShowInReport),
+                ("$lut", string.IsNullOrEmpty(a.Lut) || a.Lut == ColourLuts.Grey.Name ? null : a.Lut), ("$by", AuditTrail.CurrentUserName), ("$now", now));
         if (hadKey != hasKey)
             AuditTrail.Record(tx, Entity, IdText(seriesId), AuditTrail.Changed, "KeyImage",
                 hadKey ? $"Slice {sliceIndex + 1}" : null, hasKey ? $"Slice {sliceIndex + 1}" : null, now);
