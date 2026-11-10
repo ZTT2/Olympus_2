@@ -30,7 +30,8 @@ public class TestPatternsTests
                 Unit = "mm",
                 ResultUnit = "mm"
             });
-            var problems = SuiteValidator.Validate(new SuiteDefinition { Tests = { test } });
+            // S411 (a test needs a walkthrough step) is expected: a new test has none until its author writes one.
+            var problems = SuiteValidator.Validate(new SuiteDefinition { Tests = { test } }).Where(p => p.Code != "S411").ToList();
 
             Assert.Empty(problems);
         }

@@ -120,7 +120,7 @@ public class SuiteJsonPropertyTests
     [Fact]
     public void Schema_version_newer_than_the_reader_is_refused_at_its_path()
     {
-        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':3")));
+        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':4")));
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);
@@ -623,7 +623,7 @@ public class SuiteJsonPropertyTests
         var walkthrough = OnlyTest(result).Walkthrough;
         Assert.Equal("Check", walkthrough.Purpose);
         Assert.Equal(new[] { "Phantom" }, walkthrough.Equipment);
-        Assert.Equal(new[] { "One", "Two" }, walkthrough.Steps);
+        Assert.Equal(new[] { "One", "Two" }, walkthrough.Steps.Select(s => s.Text));
         Assert.Equal(new[] { "Note" }, walkthrough.Notes);
         var manufacturer = Assert.Single(walkthrough.ManufacturerNotes);
         Assert.Equal("Siemens", manufacturer.Make);

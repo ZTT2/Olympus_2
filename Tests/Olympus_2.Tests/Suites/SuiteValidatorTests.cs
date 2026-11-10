@@ -11,7 +11,8 @@ public class SuiteValidatorTests
     {
         Id = id, Name = id.ToUpperInvariant(), Section = section, Formula = formula,
         Inputs = new() { new SuiteInput { Id = "x", Label = "X" } },
-        Limits = new SuiteLimits { Min = "1", Max = max }
+        Limits = new SuiteLimits { Min = "1", Max = max },
+        Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }
     };
 
     [Fact]
@@ -262,7 +263,7 @@ public class SuiteValidatorTests
         var def = Def();
         def.Tests[0].Inputs.Add(new SuiteInput { Id = "y", Label = "Y" });
         def.Tests[0].Limits!.Max = "{y}";
-        def.Tests.Add(new SuiteTest { Id = "c", Name = "C", Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "I1" } } });
+        def.Tests.Add(new SuiteTest { Id = "c", Name = "C", Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }, Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "I1" } } });
         Assert.Empty(SuiteValidator.Validate(def));
     }
 

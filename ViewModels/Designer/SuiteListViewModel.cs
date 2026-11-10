@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -191,12 +192,18 @@ public partial class SuiteListViewModel : ViewModelBase
     {
         if (SelectedSuite is null || SelectedVersion is null || PickSavePath is null) return;
         var row = SelectedVersion;
-        var name = $"{SelectedSuite.Modality} {SelectedSuite.Name} {row.Label}.olympus-suite.json".Replace(' ', '-');
+        byte[] bytes = Array.Empty<byte>();
+        var isZip = false;
+        IReadOnlyList<string> missing = Array.Empty<string>();
+        var error = await AttemptAsync(() => Task.Run(() => { bytes = _manager.ExportVersionFile(row.Version.Id, out isZip, out missing); }));
+        if (error is not null) { NotifyUser("Test Suites", error, success: false); return; }
+        var name = $"{SelectedSuite.Modality} {SelectedSuite.Name} {row.Label}{(isZip ? ".olympus-suite.zip" : ".olympus-suite.json")}".Replace(' ', '-');
         var path = await PickSavePath(name);
         if (string.IsNullOrWhiteSpace(path)) return;
-        var error = await AttemptAsync(async () => await File.WriteAllTextAsync(path, _manager.ExportVersion(row.Version.Id)));
+        error = await AttemptAsync(async () => await File.WriteAllBytesAsync(path, bytes));
         if (error is not null) NotifyUser("Test Suites", error, success: false);
-        else Message = "Exported to " + Path.GetFileName(path) + ".";
+        else Message = "Exported to " + Path.GetFileName(path) + "." +
+            (missing.Count > 0 ? $" {missing.Count} step picture(s) are missing from the Assets folder and are not in the file." : string.Empty);
     }
 
     /// <summary>Import: reads a file and makes it the suite's draft (asks before replacing an existing draft; an unreadable file lists its problems and nothing is imported).</summary>
@@ -206,17 +213,18 @@ public partial class SuiteListViewModel : ViewModelBase
         if (PickOpenPath is null) return;
         var path = await PickOpenPath();
         if (string.IsNullOrWhiteSpace(path)) return;
-        string text;
+        byte[] fileBytes;
         try
         {
-            text = await File.ReadAllTextAsync(path);
+            fileBytes = await File.ReadAllBytesAsync(path);
         }
         catch (IOException e)
         {
             Message = "The file could not be opened: " + e.Message;
             return;
         }
-        var read = SuiteJson.Read(text);
+        var file = SuiteJson.ReadFile(fileBytes);
+        var read = file.Result;
         if (!read.Ok)
         {
             Message = "Nothing was imported. " + string.Join(" ", read.Errors.Take(3).Select(e => $"{e.Path}: {e.Message}"));
@@ -229,9 +237,22 @@ public partial class SuiteListViewModel : ViewModelBase
             if (!await AskAsync("This test suite already has a draft. Replace it with the imported file?")) return;
             replace = true;
         }
+        // Pictures are stored before the draft that names them is saved, so a saved draft never names a file that was not written.
+        var pictureWarnings = new List<string>();
+        if (SuiteJson.ImagesOf(read.Definition!).Count > 0)
+        {
+            var stored = new ImageImportResult(Array.Empty<string>(), Array.Empty<string>());
+            if (!Try("Test Suites", () => stored = _manager.StoreImportedImages(read.Definition!, file.Images))) return;
+            if (!stored.Ok)
+            {
+                Message = "Nothing was imported. " + string.Join(" ", stored.Errors.Take(3));
+                return;
+            }
+            pictureWarnings.AddRange(stored.Warnings);
+        }
         if (Try("Test Suites", () => _manager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace)))
         {
-            Message = "Imported as a draft.";
+            Message = "Imported as a draft." + (pictureWarnings.Count > 0 ? " " + string.Join(" ", pictureWarnings.Take(3)) : string.Empty);
             Reload();
         }
     }

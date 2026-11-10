@@ -43,7 +43,7 @@ public sealed class SuiteJsonReadResult
 }
 
 /// <summary>Canonical form, hashing, strict reading and export of suite files (spec §8).</summary>
-public static class SuiteJson
+public static partial class SuiteJson
 {
     /// <summary>The definition format written by this build.</summary>
     public const int SchemaVersion = SuiteDefinition.CurrentSchemaVersion;
@@ -71,12 +71,16 @@ public static class SuiteJson
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    /// <summary>Schema property order, no whitespace, invariant numbers; absent and empty optionals are left out.</summary>
-    public static string Canonical(SuiteDefinition definition) => CanonicalNode(definition).ToJsonString(Compact);
+    /// <summary>
+    /// Schema property order, no whitespace, invariant numbers; absent and empty optionals are left out.
+    /// A walkthrough step that has only text is written as a plain string (as in schema 1 and 2), so the content
+    /// hash of a definition made before step images is unchanged; a step with an image or caption is an object.
+    /// </summary>
+    public static string Canonical(SuiteDefinition definition) => CanonicalNode(definition, false).ToJsonString(Compact);
 
     /// <summary>
     /// Canonicalises stored definition text at its own schema version, without upgrading it, so a hash made today
-    /// still verifies after a later schema change (spec §5).
+    /// still verifies after a later schema change (spec §5). String steps of a schema 1 or 2 row stay strings.
     /// </summary>
     public static string CanonicalOfStored(string storedJson) => Canonical(SuiteDefinition.FromJson(storedJson));
 
@@ -106,7 +110,8 @@ public static class SuiteJson
             ["app"] = "Olympus " + (typeof(SuiteJson).Assembly.GetName().Version?.ToString(3) ?? "2"),
             ["suite"] = suiteNode,
             ["version"] = versionNode,
-            ["definition"] = JsonNode.Parse(CanonicalOfStored(version.Definition))
+            // The file writes every step as an object; the content hash (of Canonical) still covers the text-only string form.
+            ["definition"] = CanonicalNode(SuiteDefinition.FromJson(version.Definition), true)
         };
         return root.ToJsonString(Indented);
     }
@@ -127,7 +132,9 @@ public static class SuiteJson
         if (list is { Count: > 0 }) o[key] = new JsonArray(list.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
     }
 
-    private static JsonObject CanonicalNode(SuiteDefinition d)
+    /// <param name="d">The definition to write.</param>
+    /// <param name="stepObjects">True for a file: every walkthrough step is an object. False for the canonical (hash) form.</param>
+    private static JsonObject CanonicalNode(SuiteDefinition d, bool stepObjects)
     {
         var o = new JsonObject();
         PutList(o, "equipment", d.Equipment);
@@ -141,13 +148,25 @@ public static class SuiteJson
                 Put(n, "symbol", c.Symbol);
                 return (JsonNode?)n;
             }).ToArray());
-        o["tests"] = new JsonArray(d.Tests.Select(t => (JsonNode?)TestNode(t)).ToArray());
+        o["tests"] = new JsonArray(d.Tests.Select(t => (JsonNode?)TestNode(t, stepObjects)).ToArray());
         if (d.Overrides.Count > 0)
-            o["overrides"] = new JsonArray(d.Overrides.Select(l => (JsonNode?)LayerNode(l)).ToArray());
+            o["overrides"] = new JsonArray(d.Overrides.Select(l => (JsonNode?)LayerNode(l, stepObjects)).ToArray());
         return o;
     }
 
-    private static JsonObject TestNode(SuiteTest t)
+    /// <summary>One walkthrough step: a plain string when it has only text and the canonical form is wanted, else an object without null members.</summary>
+    private static JsonNode StepNode(WalkthroughStep step, bool stepObjects)
+    {
+        if (!stepObjects && step.Image is null && step.Caption is null) return JsonValue.Create(step.Text ?? string.Empty)!;
+        var n = new JsonObject();
+        // Empty strings are left out, as the reader treats them as absent: a hash must survive export and import.
+        if (!string.IsNullOrEmpty(step.Text)) n["text"] = step.Text;
+        if (!string.IsNullOrEmpty(step.Image)) n["image"] = step.Image;
+        if (!string.IsNullOrEmpty(step.Caption)) n["caption"] = step.Caption;
+        return n;
+    }
+
+    private static JsonObject TestNode(SuiteTest t, bool stepObjects)
     {
         var o = new JsonObject { ["id"] = t.Id, ["name"] = t.Name };
         Put(o, "section", t.Section);
@@ -181,7 +200,8 @@ public static class SuiteJson
         var w = new JsonObject();
         Put(w, "purpose", t.Walkthrough.Purpose);
         PutList(w, "equipment", t.Walkthrough.Equipment);
-        PutList(w, "steps", t.Walkthrough.Steps);
+        if (t.Walkthrough.Steps.Count > 0)
+            w["steps"] = new JsonArray(t.Walkthrough.Steps.Select(s => (JsonNode?)StepNode(s, stepObjects)).ToArray());
         PutList(w, "notes", t.Walkthrough.Notes);
         if (t.Walkthrough.ManufacturerNotes.Count > 0)
             w["manufacturerNotes"] = new JsonArray(t.Walkthrough.ManufacturerNotes.Select(m =>
@@ -203,7 +223,7 @@ public static class SuiteJson
         return o;
     }
 
-    private static JsonObject LayerNode(OverrideLayer l)
+    private static JsonObject LayerNode(OverrideLayer l, bool stepObjects)
     {
         var o = new JsonObject { ["make"] = l.Make };
         Put(o, "model", l.Model);
@@ -213,7 +233,7 @@ public static class SuiteJson
             var n = new JsonObject { ["op"] = op.Op };
             Put(n, "id", op.Id);
             Put(n, "after", op.After);
-            if (op.Test is { } test) n["test"] = TestNode(test);
+            if (op.Test is { } test) n["test"] = TestNode(test, stepObjects);
             if (op.Set is { } set) n["set"] = SortedClone(set);
             return (JsonNode?)n;
         }).ToArray());
@@ -643,7 +663,7 @@ public static class SuiteJson
             {
                 Purpose = Str(w, path, "purpose", false),
                 Equipment = StrList(w, path, "equipment"),
-                Steps = StrList(w, path, "steps"),
+                Steps = Steps(w, path),
                 Notes = StrList(w, path, "notes")
             };
             if (Arr(w, path, "manufacturerNotes", false) is { } notes)
@@ -659,6 +679,40 @@ public static class SuiteJson
                         Note = Str(n, p, "note", true) ?? string.Empty
                     });
                 }
+
+            return result;
+        }
+
+        /// <summary>
+        /// The <c>steps</c> of a walkthrough: each is a string (text only; schema 1 and 2) or an object
+        /// <c>{text, image, caption}</c> (schema 3). Blank text is dropped; a step with no text, image or caption is dropped.
+        /// A caption without an image is kept as data.
+        /// </summary>
+        private List<WalkthroughStep> Steps(JsonObject w, string path)
+        {
+            var result = new List<WalkthroughStep>();
+            if (Arr(w, path, "steps", false) is not { } arr) return result;
+            for (var i = 0; i < arr.Count; i++)
+            {
+                var p = $"{Join(path, "steps")}[{i.ToString(CultureInfo.InvariantCulture)}]";
+                if (arr[i] is JsonValue v && v.GetValueKind() == JsonValueKind.String)
+                {
+                    var text = v.GetValue<string>().Trim();
+                    if (text.Length > 0) result.Add(WalkthroughStep.From(text));
+                }
+                else if (arr[i] is JsonObject o)
+                {
+                    Known(o, p, "text", "image", "caption");
+                    var step = new WalkthroughStep
+                    {
+                        Text = Str(o, p, "text", false),
+                        Image = Str(o, p, "image", false),
+                        Caption = Str(o, p, "caption", false)
+                    };
+                    if (step.Text is not null || step.Image is not null || step.Caption is not null) result.Add(step);
+                }
+                else Error(p, "Must be a string or an object.");
+            }
 
             return result;
         }

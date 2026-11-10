@@ -181,7 +181,7 @@ public class SuiteDiffTests
         var a = D(T("a"));
         var b = D(T("a"));
         b.Tests[0].Walkthrough.Purpose = "Check kVp";
-        b.Tests[0].Walkthrough.Steps.Add("Expose");
+        b.Tests[0].Walkthrough.Steps.Add(new WalkthroughStep { Text = "Expose" });
         b.Tests[0].Walkthrough.ManufacturerNotes.Add(new ManufacturerNote { Make = "Siemens", Model = "Ysio", Note = "Use service mode" });
         b.Tests[0].Sample = new SuiteSample { Spread = 0.1 };
         var paths = Only(Diff(a, b)).FieldChanges.ToDictionary(f => f.Path);

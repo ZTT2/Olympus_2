@@ -37,7 +37,8 @@ public sealed class SuitePublishTests : IDisposable
     {
         Id = id, Name = id.ToUpperInvariant(), Section = "Alpha", Formula = "{x}",
         Inputs = new() { new SuiteInput { Id = "x", Label = "X" } },
-        Limits = new SuiteLimits { Min = "1", Max = max }
+        Limits = new SuiteLimits { Min = "1", Max = max },
+        Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }
     };
 
     private static SuiteDefinition Def(string maxOfA = "5") => new() { Tests = { T("a", maxOfA), T("b") } };
@@ -139,6 +140,34 @@ public sealed class SuitePublishTests : IDisposable
         var result = _manager.Publish(second.Id, "Two", Array.Empty<string>());
         Assert.Equal("1 changed (limits 1)", result.DiffSummary);
         Assert.Equal("1 changed (limits 1)", AuditValue(second.Id, "Published"));
+    }
+
+    [Fact]
+    public void A_step_that_names_a_missing_picture_blocks_publishing_with_S410_until_the_file_exists()
+    {
+        var name = "publishtest" + Guid.NewGuid().ToString("N") + ".png";
+        var stored = "TestSuites/images/" + name;
+        var definition = Def();
+        definition.Tests[0].Walkthrough.Steps.Add(new Olympus_2.Models.Testing.WalkthroughStep { Text = "Look", Image = stored });
+        var draft = SavedDraft(definition);
+
+        var blocked = _manager.Publish(draft.Id, "With picture", Array.Empty<string>());
+
+        Assert.False(blocked.Published);
+        Assert.Contains(blocked.Problems, p => p.Code == "S410" && p.Message.Contains(name));
+
+        var folder = Path.Combine(GlobalConfig.assetsRoot, "TestSuites", "images");
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, name);
+        try
+        {
+            File.WriteAllBytes(file, new byte[] { 1, 2, 3 });
+            Assert.True(_manager.Publish(draft.Id, "With picture", Array.Empty<string>()).Published);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]

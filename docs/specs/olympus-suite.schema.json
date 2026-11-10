@@ -10,8 +10,8 @@
     "schemaVersion": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 2,
-      "description": "The file format version. This build reads versions 1 and 2 and writes 2; a newer version is refused. Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change."
+      "maximum": 3,
+      "description": "The file format version. This build reads versions 1, 2 and 3 and writes 3; a newer version is refused. Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change. Version 3 lets a walkthrough step be an object with text, image and caption; a step written as a plain string is still read as text only."
     },
     "exportedAt": { "type": "string", "description": "Informational, ignored on import. ISO-8601 UTC." },
     "exportedBy": { "type": "string", "description": "Informational, ignored on import." },
@@ -130,7 +130,24 @@
       "properties": {
         "purpose": { "type": "string" },
         "equipment": { "type": "array", "items": { "type": "string" }, "default": [] },
-        "steps": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "steps": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "type": "string", "description": "Schema 1 and 2 form: a step with only text." },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string", "description": "What to do. May be absent when image is set." },
+                  "image": { "type": "string", "description": "A stored asset path under the Assets folder, for example TestSuites/images/<name>.png." },
+                  "caption": { "type": "string", "description": "The caption shown with the image; only meaningful with image." }
+                }
+              }
+            ]
+          },
+          "default": []
+        },
         "notes": { "type": "array", "items": { "type": "string" }, "default": [] },
         "manufacturerNotes": { "type": "array", "items": { "$ref": "#/$defs/manufacturerNote" }, "default": [] }
       }

@@ -1445,7 +1445,7 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
         _owner = owner;
         Test = test;
         var w = test.Definition.Walkthrough;
-        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s}").ToList();
+        Steps = w.Steps.Select((s, i) => $"{i + 1}. {s.Text}").ToList();
         UnitNotes = w.ManufacturerNotes.Where(n => n.AppliesTo(unit.Make, unit.Model))
             .Select(n => $"{n.Heading}: {n.Note}").ToList();
         OtherNotes = w.ManufacturerNotes.Where(n => !n.AppliesTo(unit.Make, unit.Model))

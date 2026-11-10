@@ -36,7 +36,9 @@ public sealed class SuiteListTests : IDisposable
     {
         var draft = _manager.CreateDraft(suiteId, null);
         _manager.SaveDraft(draft.Id, def ?? new SuiteDefinition());
-        _manager.Publish(draft.Id, "First", Array.Empty<string>());
+        var result = _manager.Publish(draft.Id, "First", Array.Empty<string>());
+        // A definition passed in must really publish; without one the seeded version is the latest, as before.
+        if (def is not null) Assert.True(result.Published, string.Join("; ", result.Problems.Select(p => p.Code + " " + p.Message)));
         return _manager.GetLatestPublished(suiteId)!;
     }
 
@@ -93,7 +95,9 @@ public sealed class SuiteListTests : IDisposable
     {
         var vm = Create();
         var suiteId = vm.SelectedSuite!.Id;
-        var published = Published(suiteId, new SuiteDefinition { Tests = { new SuiteTest { Id = "t", Name = "T", Formula = "a", Inputs = { new SuiteInput { Id = "a", Label = "A" } } } } });
+        var plain = new SuiteTest { Id = "t", Name = "T", Formula = "{a}", Inputs = { new SuiteInput { Id = "a", Label = "A" } }, Limits = new SuiteLimits { Min = "1", Max = "5" } };
+        plain.Walkthrough.Steps.Add(Olympus_2.Models.Testing.WalkthroughStep.From("Do it."));
+        var published = Published(suiteId, new SuiteDefinition { Tests = { plain } });
         vm.Reload();
         vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".olympus-suite.json");
@@ -116,6 +120,47 @@ public sealed class SuiteListTests : IDisposable
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Export_embeds_the_step_pictures_and_import_stores_them_again()
+    {
+        var vm = Create();
+        var suiteId = vm.SelectedSuite!.Id;
+        var store = new Olympus_2.Services.ContentImageStore("TestSuites/images");
+        using var bitmap = new SkiaSharp.SKBitmap(30, 20);
+        bitmap.Erase(SkiaSharp.SKColors.Teal);
+        using var data = SkiaSharp.SKImage.FromBitmap(bitmap).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var stored = (await store.AddStoredAsync(data.ToArray(), TestContext.Current.CancellationToken))!;
+        var test = new SuiteTest { Id = "t", Name = "T", Formula = "{a}", Inputs = { new SuiteInput { Id = "a", Label = "A" } }, Limits = new SuiteLimits { Min = "1", Max = "5" } };
+        test.Walkthrough.Steps.Add(new Olympus_2.Models.Testing.WalkthroughStep { Text = "Look", Image = stored, Caption = "The panel" });
+        var published = Published(suiteId, new SuiteDefinition { Tests = { test } });
+        vm.Reload();
+        vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".olympus-suite.json");
+        try
+        {
+            vm.PickSavePath = _ => Task.FromResult<string?>(path);
+            await vm.ExportCommand.ExecuteAsync(null);
+            Assert.Contains("\"images\"", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+
+            File.Delete(store.Resolve(stored)!);
+            Assert.False(store.Exists(stored));
+            vm.PickOpenPath = () => Task.FromResult<string?>(path);
+            await vm.ImportCommand.ExecuteAsync(null);
+
+            var draft = _manager.GetDraft(suiteId);
+            Assert.True(draft != null, vm.Message);
+            Assert.True(store.Exists(stored));
+            var step = SuiteDefinition.FromJson(draft!.Definition).Tests[0].Walkthrough.Steps[0];
+            Assert.Equal(stored, step.Image);
+            Assert.Equal("The panel", step.Caption);
+        }
+        finally
+        {
+            File.Delete(path);
+            if (store.Resolve(stored) is { } file) File.Delete(file);
         }
     }
 

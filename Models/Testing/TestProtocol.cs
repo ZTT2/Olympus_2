@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Olympus_2.Models.Testing;
@@ -157,9 +158,86 @@ public sealed class TestWalkthrough
 {
     public string? Purpose { get; set; }
     public List<string> Equipment { get; set; } = new();
-    public List<string> Steps { get; set; } = new();
+    public List<WalkthroughStep> Steps { get; set; } = new();
     public List<string> Notes { get; set; } = new();
     public List<ManufacturerNote> ManufacturerNotes { get; set; } = new();
+}
+
+/// <summary>
+/// One step of a test's walkthrough: its text, an optional step image (a stored path under the Assets folder,
+/// e.g. <c>TestSuites/images/&lt;name&gt;.png</c>) and an optional caption for the image. A null member is absent.
+/// In JSON a plain string is read as a step with only text; a step is written as an object.
+/// </summary>
+[JsonConverter(typeof(WalkthroughStepConverter))]
+public sealed class WalkthroughStep
+{
+    /// <summary>What to do, in plain words.</summary>
+    public string? Text { get; set; }
+
+    /// <summary>The step image: a stored path under the Assets folder, or null when the step has none.</summary>
+    public string? Image { get; set; }
+
+    /// <summary>The caption shown with the step image, or null.</summary>
+    public string? Caption { get; set; }
+
+    /// <summary>A step that has only text.</summary>
+    public static WalkthroughStep From(string? text) => new() { Text = text };
+
+    /// <summary>The step text, or an empty string when the step has none (as shown in the testing dialog).</summary>
+    public override string ToString() => Text ?? string.Empty;
+}
+
+/// <summary>
+/// Reads a walkthrough step from a JSON string (text only, for protocol files written before step images) or an
+/// object <c>{text, image, caption}</c> (member names are case-insensitive), and writes an object without its null members.
+/// </summary>
+public sealed class WalkthroughStepConverter : JsonConverter<WalkthroughStep>
+{
+    /// <inheritdoc />
+    public override WalkthroughStep? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.Null:
+                return null;
+            case JsonTokenType.String:
+                return new WalkthroughStep { Text = reader.GetString() };
+            case JsonTokenType.StartObject:
+                var step = new WalkthroughStep();
+                while (reader.Read())
+                {
+                    if (reader.TokenType == JsonTokenType.EndObject) return step;
+                    if (reader.TokenType != JsonTokenType.PropertyName) throw new JsonException("Unexpected token in a walkthrough step.");
+                    var name = reader.GetString() ?? string.Empty;
+                    reader.Read();
+                    if (string.Equals(name, "text", StringComparison.OrdinalIgnoreCase)) step.Text = ReadText(ref reader);
+                    else if (string.Equals(name, "image", StringComparison.OrdinalIgnoreCase)) step.Image = ReadText(ref reader);
+                    else if (string.Equals(name, "caption", StringComparison.OrdinalIgnoreCase)) step.Caption = ReadText(ref reader);
+                    else reader.Skip();
+                }
+
+                throw new JsonException("Unterminated walkthrough step.");
+            default:
+                throw new JsonException("A walkthrough step must be a string or an object.");
+        }
+    }
+
+    private static string? ReadText(ref Utf8JsonReader reader) => reader.TokenType switch
+    {
+        JsonTokenType.Null => null,
+        JsonTokenType.String => reader.GetString(),
+        _ => throw new JsonException("Must be a string.")
+    };
+
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, WalkthroughStep value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        if (value.Text is not null) writer.WriteString("text", value.Text);
+        if (value.Image is not null) writer.WriteString("image", value.Image);
+        if (value.Caption is not null) writer.WriteString("caption", value.Caption);
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>A note that only applies to one manufacturer (and optionally one model).</summary>

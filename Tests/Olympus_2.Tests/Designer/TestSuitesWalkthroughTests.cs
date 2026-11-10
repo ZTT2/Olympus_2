@@ -61,6 +61,8 @@ public sealed class TestSuitesWalkthroughTests : IDisposable
         second.Name = "Beta";
         second.Inputs.Add(new SuiteInput { Id = "b", Label = "B reading" });
         second.Formula = "{test.alpha.result} + {b.average}";
+        first.Walkthrough.Steps.Add(Olympus_2.Models.Testing.WalkthroughStep.From("Take the reading."));
+        second.Walkthrough.Steps.Add(Olympus_2.Models.Testing.WalkthroughStep.From("Take the second reading."));
         draft.MarkChanged();
         Assert.Equal(0, draft.ErrorCount);
 

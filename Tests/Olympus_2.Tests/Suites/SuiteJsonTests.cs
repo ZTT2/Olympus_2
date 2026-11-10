@@ -21,7 +21,7 @@ public class SuiteJsonTests
                 Inputs = { new SuiteInput { Id = "x", Label = "X", Unit = "kVp", Nominal = 80 } },
                 Formula = "{x}", ResultUnit = "%", Decimals = 1,
                 Limits = new SuiteLimits { Min = "-5", Max = "5" },
-                Walkthrough = { Purpose = "Check", Steps = { "One", "Two" }, ManufacturerNotes = { new ManufacturerNote { Make = "Siemens", Note = "Note" } } },
+                Walkthrough = { Purpose = "Check", Steps = { new WalkthroughStep { Text = "One" }, new WalkthroughStep { Text = "Two" } }, ManufacturerNotes = { new ManufacturerNote { Make = "Siemens", Note = "Note" } } },
                 Sample = new SuiteSample { Spread = 0.012, Bias = 0.004, Style = SuiteSample.RepeatStyle }
             }
         }

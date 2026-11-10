@@ -31,7 +31,8 @@ public class SchemaTwoTests
     {
         Id = id, Name = id.ToUpperInvariant(), Formula = formula, Kind = kind,
         Inputs = { new SuiteInput { Id = "x", Label = "X" } },
-        Limits = max is null ? null : new SuiteLimits { Max = max }
+        Limits = max is null ? null : new SuiteLimits { Max = max },
+        Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }
     };
 
     private static SuiteDefinition Def(params SuiteTest[] tests) => new() { Tests = tests.ToList() };
@@ -45,14 +46,14 @@ public class SchemaTwoTests
     // ---------------------------------------------------------------- version
 
     [Fact]
-    public void The_written_schema_version_is_2()
+    public void The_written_schema_version_is_3()
     {
-        Assert.Equal(2, SuiteDefinition.CurrentSchemaVersion);
-        Assert.Equal(2, SuiteJson.SchemaVersion);
+        Assert.Equal(3, SuiteDefinition.CurrentSchemaVersion);
+        Assert.Equal(3, SuiteJson.SchemaVersion);
         var definition = Def(T("a")).ToJson();
         var version = new SuiteVersion { VersionNumber = 1, State = SuiteStates.Draft, Definition = definition };
         var exported = JsonNode.Parse(SuiteJson.Export(new TestSuite { Modality = Modalities.CT, Name = "S" }, version, "Admin"))!;
-        Assert.Equal(2, exported["schemaVersion"]!.GetValue<int>());
+        Assert.Equal(3, exported["schemaVersion"]!.GetValue<int>());
     }
 
     [Theory]
@@ -66,9 +67,9 @@ public class SchemaTwoTests
     }
 
     [Fact]
-    public void Schema_3_is_refused_as_newer()
+    public void Schema_4_is_refused_as_newer()
     {
-        var result = ReadTest(schema: 3);
+        var result = ReadTest(schema: 4);
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);
@@ -343,7 +344,7 @@ public class SchemaTwoTests
     [Fact]
     public void W508_does_not_fire_with_limits_or_for_checklists()
     {
-        var checklist = new SuiteTest { Id = "c", Name = "C", Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "I1" } } };
+        var checklist = new SuiteTest { Id = "c", Name = "C", Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }, Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "I1" } } };
         Assert.Empty(SuiteValidator.Validate(Def(T("a"), checklist), null, null, "CT"));
     }
 
@@ -443,7 +444,7 @@ public class SchemaTwoTests
     [Fact]
     public void A_condition_is_checked_on_checklist_tests_too()
     {
-        var checklist = new SuiteTest { Id = "c", Name = "C", Kind = SuiteTest.Checklist, When = "{x} > 1", Inputs = { new SuiteInput { Id = "x", Label = "X" } } };
+        var checklist = new SuiteTest { Id = "c", Name = "C", Walkthrough = new Olympus_2.Models.Testing.TestWalkthrough { Steps = { Olympus_2.Models.Testing.WalkthroughStep.From("Do it.") } }, Kind = SuiteTest.Checklist, When = "{x} > 1", Inputs = { new SuiteInput { Id = "x", Label = "X" } } };
         Assert.Contains(FormulaValidator.ValidateTests(new[] { checklist }, Array.Empty<SuiteConstant>(), Attributes()), p => p.Error.Code == "F216");
     }
 

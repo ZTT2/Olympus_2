@@ -10,8 +10,10 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Checks a suite definition before publishing: S401 to S409 and S413 (errors; S413 is an invalid readings rule), W502 to W505 (warnings), I506 (info).
+/// Checks a suite definition before publishing: S401 to S413 (errors; S413 is an invalid readings rule), W502 to W505 (warnings), I506 (info).
 /// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
+/// S410 is a walkthrough step whose step image is missing (only checked when the caller passes an image check), S411 is a suite test
+/// with no walkthrough steps, and S412 is a walkthrough step with neither text nor a step image.
 /// W503 (a test id removed in an earlier suite version returns) is computed when the version history is passed in.
 /// </summary>
 public static class SuiteValidator
@@ -42,8 +44,10 @@ public static class SuiteValidator
     /// <param name="history">The definitions of the suite's earlier published and retired versions, for W503; or null.</param>
     /// <param name="modality">The suite's modality, for the unit attribute keys a formula or condition may use (F215); null allows only make, model and serial.</param>
     /// <param name="lastPublished">The suite's last published version, which S408 compares dropped previous ids with; null falls back to <paramref name="basedOn"/>.</param>
+    /// <param name="imageExists">Says whether a stored step image path (as kept in a walkthrough step) has its picture file; S410 is only checked when this is not null, so the model stays free of file access.</param>
     public static IReadOnlyList<SuiteProblem> Validate(SuiteDefinition definition, SuiteDefinition? basedOn = null,
-        IReadOnlyCollection<SuiteDefinition>? history = null, string? modality = null, SuiteDefinition? lastPublished = null)
+        IReadOnlyCollection<SuiteDefinition>? history = null, string? modality = null, SuiteDefinition? lastPublished = null,
+        Func<string, bool>? imageExists = null)
     {
         var problems = new List<SuiteProblem>();
         var unitKeys = UnitAttributeReader.KeysFor(modality);
@@ -68,7 +72,7 @@ public static class SuiteValidator
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
         var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
         var baseKeys = new HashSet<string>();
-        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys);
+        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists);
 
         // Layers.
         var makeKeys = new Dictionary<string, HashSet<string>>();
@@ -102,7 +106,7 @@ public static class SuiteValidator
 
             var ownKeys = new HashSet<string>();
             var start = problems.Count;
-            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys);
+            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists);
             if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
             {
                 ownKeys.UnionWith(parentKeys);
@@ -167,7 +171,8 @@ public static class SuiteValidator
     }
 
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
-        HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys)
+        HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys,
+        Func<string, bool>? imageExists = null)
     {
         foreach (var p in resolved.Problems.Where(p => p.Scope == scope))
             problems.Add(p);
@@ -186,7 +191,7 @@ public static class SuiteValidator
 
         AddConditionReadWarnings(problems, resolved, scope, prefix, checkAll, ownKeys, parentKeys);
 
-        // S409, S413, W508: in a layer only for tests the layer itself touched.
+        // S409, S413, W508, S410 to S412: in a layer only for tests the layer itself touched.
         foreach (var rt in resolved.Tests)
         {
             var test = rt.Test;
@@ -201,6 +206,7 @@ public static class SuiteValidator
             foreach (var input in test.Inputs.Where(i => !ReadingsPattern.IsMatch(i.ReadingRule)))
                 problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, scope, test.Id,
                     prefix + $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
+            AddWalkthroughProblems(problems, test, scope, prefix, imageExists);
         }
 
         // W502: unused inputs of numeric tests; in a layer only for tests the layer itself touched.
@@ -231,6 +237,37 @@ public static class SuiteValidator
             foreach (var input in test.Inputs.Where(i => !used.Contains(i.Id)))
                 problems.Add(new SuiteProblem("W502", ProblemSeverity.Warning, scope, test.Id, prefix + $"Input '{input.Id}' isn't used by the formula or limits."));
         }
+    }
+
+    /// <summary>
+    /// S411 (a test with no walkthrough steps), then for each step in order S412 (no text and no step image) or, when it has an image
+    /// and <paramref name="imageExists"/> is not null, S410 (the picture is missing). Step numbers in messages start at 1.
+    /// </summary>
+    private static void AddWalkthroughProblems(List<SuiteProblem> problems, SuiteTest test, string scope, string prefix, Func<string, bool>? imageExists)
+    {
+        var steps = test.Walkthrough?.Steps ?? new List<WalkthroughStep>();
+        if (steps.Count == 0)
+        {
+            problems.Add(new SuiteProblem("S411", ProblemSeverity.Error, scope, test.Id, prefix + $"'{test.Id}' needs at least one walkthrough step"));
+            return;
+        }
+
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var step = steps[i];
+            var hasImage = !string.IsNullOrWhiteSpace(step.Image);
+            if (string.IsNullOrWhiteSpace(step.Text) && !hasImage)
+                problems.Add(new SuiteProblem("S412", ProblemSeverity.Error, scope, test.Id, prefix + $"Step {i + 1} of '{test.Id}' has no text and no picture"));
+            else if (hasImage && imageExists != null && !imageExists(step.Image!))
+                problems.Add(new SuiteProblem("S410", ProblemSeverity.Error, scope, test.Id,
+                    prefix + $"Step {i + 1} of '{test.Id}' names a picture that is missing: {FileNameOf(step.Image!)}"));
+        }
+    }
+
+    private static string FileNameOf(string storedPath)
+    {
+        var cut = storedPath.LastIndexOfAny(new[] { '/', '\\' });
+        return cut < 0 ? storedPath : storedPath[(cut + 1)..];
     }
 
     /// <summary>S408 in an override layer: a previous id of a test the layer added, replaced or patched that equals a current id or another test's previous id of the layer's resolved suite.</summary>

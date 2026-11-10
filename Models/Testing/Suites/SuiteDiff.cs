@@ -32,8 +32,8 @@ public sealed record SuiteDiffResult(
     IReadOnlyList<OverrideChange> OverrideChanges,
     int FormattingOnlyCount)
 {
-    /// <summary>The summary categories, in the order they are listed: formula, limits, inputs, references, other.</summary>
-    public static readonly IReadOnlyList<string> Categories = new[] { "formula", "limits", "inputs", "references", "other" };
+    /// <summary>The summary categories, in the order they are listed: formula, limits, inputs, references, walkthrough, other.</summary>
+    public static readonly IReadOnlyList<string> Categories = new[] { "formula", "limits", "inputs", "references", "walkthrough", "other" };
 
     /// <summary>True when nothing differs (formatting-only differences do not count).</summary>
     public bool IsEmpty =>
@@ -41,7 +41,8 @@ public sealed record SuiteDiffResult(
 
     /// <summary>
     /// The summary category of a changed field path: <c>formula</c>; <c>limits.*</c> is <c>limits</c>; <c>inputs...</c>
-    /// is <c>inputs</c>; <c>reference</c> and <c>dependsOn</c> are <c>references</c>; everything else is <c>other</c>.
+    /// is <c>inputs</c>; <c>reference</c> and <c>dependsOn</c> are <c>references</c>; <c>walkthrough.steps...</c> is <c>walkthrough</c>;
+    /// everything else is <c>other</c>.
     /// </summary>
     public static string CategoryOf(string path)
     {
@@ -49,7 +50,22 @@ public sealed record SuiteDiffResult(
         if (path.StartsWith("limits", StringComparison.Ordinal)) return "limits";
         if (path.StartsWith("inputs", StringComparison.Ordinal)) return "inputs";
         if (path == "reference" || path == "dependsOn") return "references";
+        if (path.StartsWith("walkthrough.steps", StringComparison.Ordinal)) return "walkthrough";
         return "other";
+    }
+
+    /// <summary>
+    /// The plain-English wording of a change to one walkthrough step: "step 3: image changed", "step 3: text changed",
+    /// "step 3: caption changed", "step 3 added" or "step 3 removed" (step numbers start at 1); null when the change is not
+    /// about one step (for example the list of step texts, <c>walkthrough.steps</c>).
+    /// </summary>
+    public static string? DescribeStepChange(FieldChange change)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(change.Path, @"(?:^|\.)walkthrough\.steps\[(\d+)\](?:\.(text|image|caption))?$");
+        if (!m.Success) return null;
+        var n = m.Groups[1].Value;
+        if (m.Groups[2].Success) return $"step {n}: {m.Groups[2].Value} changed";
+        return change.Old is null ? $"step {n} added" : $"step {n} removed";
     }
 
     /// <summary>
@@ -263,7 +279,7 @@ public static class SuiteDiff
         var wb = b.Walkthrough ?? new TestWalkthrough();
         Plain(prefix + "walkthrough.purpose", Blank(wa.Purpose), Blank(wb.Purpose), into);
         CompareLists(prefix + "walkthrough.equipment", wa.Equipment, wb.Equipment, into);
-        CompareLists(prefix + "walkthrough.steps", wa.Steps, wb.Steps, into);
+        CompareSteps(prefix + "walkthrough.steps", wa.Steps, wb.Steps, into);
         CompareLists(prefix + "walkthrough.notes", wa.Notes, wb.Notes, into);
         CompareLists(prefix + "manufacturerNotes",
             wa.ManufacturerNotes.Select(NoteText).ToList(), wb.ManufacturerNotes.Select(NoteText).ToList(), into);
@@ -274,6 +290,39 @@ public static class SuiteDiff
         Plain(prefix + "sample.absolute", sa?.Absolute.ToString(), sb?.Absolute.ToString(), into);
         Plain(prefix + "sample.scale", sa is null ? null : Num(sa.Scale), sb is null ? null : Num(sb.Scale), into);
         Plain(prefix + "sample.style", Blank(sa?.Style), Blank(sb?.Style), into);
+    }
+
+    /// <summary>
+    /// Walkthrough steps compared by position (numbers start at 1). A step in both versions reports its text, step image and caption
+    /// separately as <c>walkthrough.steps[3].text</c>, <c>.image</c> and <c>.caption</c>. A step that exists in only one version is
+    /// reported as <c>walkthrough.steps[3]</c> (added: old is null; removed: new is null), and when the number of steps differs the
+    /// list of step texts is also reported as <c>walkthrough.steps</c>, as it always was.
+    /// </summary>
+    private static void CompareSteps(string path, List<WalkthroughStep> a, List<WalkthroughStep> b, List<FieldChange> into)
+    {
+        if (a.Count != b.Count)
+            CompareLists(path, a.Select(s => s.Text ?? string.Empty).ToList(), b.Select(s => s.Text ?? string.Empty).ToList(), into);
+
+        var common = Math.Min(a.Count, b.Count);
+        for (var i = 0; i < common; i++)
+        {
+            var p = $"{path}[{i + 1}]";
+            Plain(p + ".text", Blank(a[i].Text), Blank(b[i].Text), into);
+            Plain(p + ".image", Blank(a[i].Image), Blank(b[i].Image), into);
+            Plain(p + ".caption", Blank(a[i].Caption), Blank(b[i].Caption), into);
+        }
+
+        for (var i = common; i < b.Count; i++) into.Add(new FieldChange($"{path}[{i + 1}]", null, StepText(b[i])));
+        for (var i = common; i < a.Count; i++) into.Add(new FieldChange($"{path}[{i + 1}]", StepText(a[i]), null));
+    }
+
+    /// <summary>A step as one line: its text, or the picture's file name when it has no text.</summary>
+    private static string StepText(WalkthroughStep s)
+    {
+        if (!string.IsNullOrWhiteSpace(s.Text)) return s.Text;
+        var image = s.Image ?? string.Empty;
+        var cut = image.LastIndexOfAny(new[] { '/', '\\' });
+        return cut < 0 ? image : image[(cut + 1)..];
     }
 
     private static string NoteText(ManufacturerNote n) =>

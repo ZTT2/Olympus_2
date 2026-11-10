@@ -81,7 +81,7 @@ public sealed class ScopeComparisonTests
         var b = T("a", "Alpha");
         var s = T("a", "Alpha");
         s.Inputs[0].Nominal = 11;
-        s.Walkthrough.Steps.Add("Do it");
+        s.Walkthrough.Steps.Add(new Olympus_2.Models.Testing.WalkthroughStep { Text = "Do it" });
         var changed = TestComparisonViewModel.Compare(b, s).Where(r => r.IsChanged).Select(r => r.Field).ToList();
         Assert.Equal(new[] { "Inputs", "Walkthrough" }, changed);
     }

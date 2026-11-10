@@ -94,7 +94,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         var modality = suite?.Modality;
         _modality = Modalities.Normalize(modality) ?? modality ?? string.Empty;
         _suiteName = string.IsNullOrWhiteSpace(suite?.Name) ? "Test suite" : suite.Name;
-        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previousDefinition);
+        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previousDefinition, SuiteManager.StepImageExists);
         Errors = problems.Where(p => p.IsError).Select(p => $"{p.Code} {p.Scope}: {p.Message}").ToList();
         Warnings = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => new PublishWarningRow(p)).ToList();
         foreach (var w in Warnings) w.PropertyChanged += (_, _) => Refresh();
