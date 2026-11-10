@@ -2,254 +2,185 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
-             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
-             xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:TestEditorViewModel"
              x:Class="Olympus_2.Views.TestEditorPane">
-    <UserControl.Styles>
-        <!-- The preview scrolls sideways only when Fit To Tablet Width makes it wider than the form. -->
-        <Style Selector="ScrollViewer.WalkthroughPreviewScroll">
-            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
-        </Style>
-        <Style Selector="ScrollViewer.WalkthroughPreviewScroll.Fit">
-            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
-        </Style>
-    </UserControl.Styles>
-    <ScrollViewer>
-        <StackPanel Spacing="{DynamicResource SpaceMd}">
+    <!-- The Definition tab of the Edit Test screen. The host owns the one scroll area. -->
+    <StackPanel Classes="StackMd">
 
-            <!-- Identity: id, name, section, kind, condition, reference and criteria. -->
-            <Expander x:Name="IdentityGroup" Header="Identity" IsExpanded="True"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="{DynamicResource SpaceMd}">
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Test id" />
-                            <TextBox Text="{Binding Id}" IsEnabled="{Binding IsIdEditable}" />
-                            <Button Content="Rename…" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}" HorizontalAlignment="Left" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Name" />
-                            <TextBox Text="{Binding Name}" />
-                            <TextBlock Classes="Hint" Text="{Binding BaseName, StringFormat='Base: {0}'}" IsVisible="{Binding IsNameChanged}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Section" />
-                            <TextBox Text="{Binding Section}" />
-                        </StackPanel>
-                    </Grid>
-                    <Border Classes="Panel Padded" IsVisible="{Binding IsRenaming}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="New test id" />
-                            <TextBox Text="{Binding NewId}" />
-                            <TextBlock Classes="Hint" Text="{Binding RenameCountText}" TextWrapping="Wrap" />
-                            <TextBlock Classes="ErrorText" Text="{Binding RenameError}" TextWrapping="Wrap"
-                                       IsVisible="{Binding RenameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <Button Content="Rename" Command="{Binding ApplyRenameCommand}" />
-                                <Button Content="Cancel" Command="{Binding CancelRenameCommand}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <StackPanel Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Kind" />
-                        <ComboBox ItemsSource="{x:Static vm:TestEditorViewModel.KindChoices}" SelectedItem="{Binding Kind}" />
-                    </StackPanel>
-                    <StackPanel Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Condition (include this test only when true)" />
-                        <Grid ColumnDefinitions="*,Auto">
-                            <controls:FormulaEditor x:Name="ConditionEditor" Text="{Binding Condition}" Context="{Binding ConditionContext}" />
-                            <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Condition" ToolTip.Tip="Edit in a Larger Window">
-                                <LucideIcon Kind="Maximize2" />
-                            </Button>
-                        </Grid>
-                        <TextBlock Classes="ErrorText" Text="{Binding ConditionProblem}" TextWrapping="Wrap"
-                                   IsVisible="{Binding ConditionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <StackPanel Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Reference" />
-                        <TextBox Text="{Binding Reference}" />
-                    </StackPanel>
-                    <StackPanel Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Criteria" />
-                        <TextBox Text="{Binding Criteria}" />
+        <!-- Identity: id, name, group, kind, condition, reference and criteria. -->
+        <StackPanel x:Name="IdentityGroup" Classes="StackMd">
+            <TextBlock Classes="SectionTitle" Text="Identity" />
+            <Grid ColumnDefinitions="*,*,*" Classes="GridSm">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Test id" />
+                    <TextBox Text="{Binding Id}" IsEnabled="{Binding IsIdEditable}" />
+                    <Button Content="Rename…" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}" HorizontalAlignment="Left" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Name" />
+                    <TextBox Text="{Binding Name}" />
+                    <TextBlock Classes="Hint" Text="{Binding BaseName, StringFormat='Base: {0}'}" IsVisible="{Binding IsNameChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Group" />
+                    <TextBox Text="{Binding Section}" />
+                </StackPanel>
+            </Grid>
+            <Border Classes="Panel Padded" IsVisible="{Binding IsRenaming}">
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="New test id" />
+                    <TextBox Text="{Binding NewId}" />
+                    <TextBlock Classes="Hint" Text="{Binding RenameCountText}" TextWrapping="Wrap" />
+                    <TextBlock Classes="ErrorText" Text="{Binding RenameError}" TextWrapping="Wrap"
+                               IsVisible="{Binding RenameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                        <Button Content="Rename" Command="{Binding ApplyRenameCommand}" />
+                        <Button Content="Cancel" Command="{Binding CancelRenameCommand}" />
                     </StackPanel>
                 </StackPanel>
-            </Expander>
-
-            <!-- Inputs: the grid of inputs (a checklist test has no formula, so this is its only group of fields). -->
-            <Expander x:Name="InputsGroup" Header="Inputs" IsExpanded="True"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="4">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
-                        <Button Content="Add Input" Command="{Binding AddInputCommand}" />
-                        <Button Content="Remove Input" Command="{Binding RemoveInputCommand}" IsEnabled="{Binding SelectedInput, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,2*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Id" />
-                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Label" />
-                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Unit" />
-                        <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Target" />
-                        <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Readings" />
-                        <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Symbol" />
-                    </Grid>
-                    <ListBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:InputRowViewModel">
-                                <Grid ColumnDefinitions="*,2*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                    <TextBox Grid.Column="0" Text="{Binding Id}" />
-                                    <TextBox Grid.Column="1" Text="{Binding Label}" />
-                                    <TextBox Grid.Column="2" Text="{Binding Unit}" />
-                                    <TextBox Grid.Column="3" Text="{Binding Nominal}" />
-                                    <TextBox Grid.Column="4" Text="{Binding Readings}" ToolTip.Tip="{Binding ReadingsProblem}" />
-                                    <TextBox Grid.Column="5" Text="{Binding Symbol}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </StackPanel>
-            </Expander>
-
-            <!-- Calculation: the result formula with its typeset preview, the result unit and the decimals. -->
-            <Expander x:Name="CalculationGroup" Header="Calculation" IsExpanded="True" IsVisible="{Binding IsNumeric}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="{DynamicResource SpaceMd}">
-                    <StackPanel Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="FieldLabel" Text="Formula" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Content="Formula Reference">
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedRight">
-                                        <ScrollViewer MaxHeight="420" MaxWidth="640">
-                                            <SelectableTextBlock Classes="Body" Text="{Binding FormulaReferenceText}" TextWrapping="Wrap" />
-                                        </ScrollViewer>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <controls:FormulaEditor x:Name="FormulaTextEditor" Text="{Binding Formula}" Context="{Binding FormulaContext}" MinHeight="64" />
-                            <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Formula" ToolTip.Tip="Edit in a Larger Window">
-                                <LucideIcon Kind="Maximize2" />
-                            </Button>
-                        </Grid>
-                        <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding IsFormulaChanged}" />
-                        <Border Classes="Panel Padded">
-                            <controls:MathBlock x:Name="FormulaPreview" Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
-                        </Border>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Result unit" />
-                            <TextBox Text="{Binding ResultUnit}" />
-                            <TextBlock Classes="Hint" Text="{Binding BaseResultUnit, StringFormat='Base: {0}'}" IsVisible="{Binding IsResultUnitChanged}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Decimals" />
-                            <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
-                            <TextBlock Classes="Hint" Text="{Binding BaseDecimals, StringFormat='Base: {0}'}" IsVisible="{Binding IsDecimalsChanged}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </Expander>
-
-            <!-- Limits: minimum, maximum and pass condition, with the quick-fill. -->
-            <Expander x:Name="LimitsGroup" Header="Limits" IsExpanded="True" IsVisible="{Binding HasLimits}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="{DynamicResource SpaceMd}">
-                    <StackPanel Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Within ± % Of Target" />
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                            <TextBox x:Name="QuickFillPercentBox" Text="{Binding QuickFillPercent}" Width="80" />
-                            <ComboBox x:Name="QuickFillInputBox" ItemsSource="{Binding Inputs}" SelectedItem="{Binding QuickFillInput}" MinWidth="140">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:InputRowViewModel">
-                                        <TextBlock Text="{Binding Id}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Content="Apply" Command="{Binding QuickFillCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Limit: minimum" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <controls:FormulaEditor x:Name="LimitMinEditor" Text="{Binding LimitMin}" Context="{Binding LimitContext}" />
-                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMin" ToolTip.Tip="Edit in a Larger Window">
-                                    <LucideIcon Kind="Maximize2" />
-                                </Button>
-                            </Grid>
-                            <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Limit: maximum" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <controls:FormulaEditor x:Name="LimitMaxEditor" Text="{Binding LimitMax}" Context="{Binding LimitContext}" />
-                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMax" ToolTip.Tip="Edit in a Larger Window">
-                                    <LucideIcon Kind="Maximize2" />
-                                </Button>
-                            </Grid>
-                            <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Classes="FieldLabel" Text="Limit: pass condition" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <controls:FormulaEditor x:Name="LimitPassEditor" Text="{Binding LimitPass}" Context="{Binding LimitPassContext}" />
-                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitPass" ToolTip.Tip="Edit in a Larger Window">
-                                    <LucideIcon Kind="Maximize2" />
-                                </Button>
-                            </Grid>
-                            <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </Expander>
-
-            <!-- Walkthrough: purpose, equipment, steps with pictures, notes and manufacturer notes, and the testing dialog's own entry as a preview. -->
-            <Expander x:Name="WalkthroughGroup" Header="Walkthrough" IsExpanded="True"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="{DynamicResource SpaceMd}">
-                    <views:WalkthroughEditorPane x:Name="WalkthroughEditor" DataContext="{Binding Walkthrough}" />
-                    <Rectangle Classes="HDivider" />
-                    <TextBlock Classes="FieldLabel" Text="Preview" />
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                        <ComboBox x:Name="PreviewUnitBox" ItemsSource="{Binding PreviewUnits}" SelectedItem="{Binding SelectedPreviewUnit}"
-                                  MinWidth="220" VerticalAlignment="Center" />
-                        <CheckBox x:Name="FitToTabletWidthBox" Content="Fit To Tablet Width" IsChecked="{Binding FitToTabletWidth}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
-                    <ScrollViewer Classes="WalkthroughPreviewScroll" Classes.Fit="{Binding FitToTabletWidth}" VerticalScrollBarVisibility="Disabled">
-                        <Border x:Name="WalkthroughPreviewFrame" Width="{Binding PreviewWidth}" HorizontalAlignment="Stretch">
-                            <views:WalkthroughEntryView x:Name="WalkthroughPreviewEntry" DataContext="{Binding WalkthroughPreview}" />
-                        </Border>
-                    </ScrollViewer>
-                </StackPanel>
-            </Expander>
-
-            <!-- Live preview: the entry form with sample values and the result they give (collapsed until asked for). -->
-            <Expander x:Name="LivePreviewGroup" Header="Live preview" IsExpanded="False"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <views:LivePreviewPane DataContext="{Binding Preview}" />
-            </Expander>
-
-            <!-- Problems: what the validator finds wrong with this test, refreshed 300 ms after the last change. -->
-            <Expander x:Name="ProblemsGroup" Header="Problems" IsExpanded="True"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="Hint" Text="No problems." IsVisible="{Binding !HasProblems}" />
-                    <ItemsControl ItemsSource="{Binding Problems}" IsVisible="{Binding HasProblems}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="suites:SuiteProblem">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="FieldLabel" Text="{Binding Code}" />
-                                    <TextBlock Classes="Body" Text="{Binding Message}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Expander>
+            </Border>
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Kind" />
+                <ComboBox ItemsSource="{x:Static vm:TestEditorViewModel.KindChoices}" SelectedItem="{Binding Kind}" />
+            </StackPanel>
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Condition (include this test only when true)" />
+                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                    <controls:FormulaEditor x:Name="ConditionEditor" Text="{Binding Condition}" Context="{Binding ConditionContext}" />
+                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Condition" ToolTip.Tip="Edit in a Larger Window">
+                        <LucideIcon Kind="Maximize2" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="ErrorText" Text="{Binding ConditionProblem}" TextWrapping="Wrap"
+                           IsVisible="{Binding ConditionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Reference" />
+                <TextBox Text="{Binding Reference}" />
+            </StackPanel>
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Criteria" />
+                <TextBox Text="{Binding Criteria}" />
+            </StackPanel>
         </StackPanel>
-    </ScrollViewer>
+
+        <!-- Input: read-only summary of the inputs and their readings (editing returns with the input rebuild). -->
+        <StackPanel x:Name="InputsGroup" Classes="StackSm">
+            <TextBlock Classes="SectionTitle" Text="Input" />
+            <Grid ColumnDefinitions="*,2*,*,*,*,*" Classes="GridSm">
+                <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Id" />
+                <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Label" />
+                <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Unit" />
+                <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Target" />
+                <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Readings" />
+                <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Symbol" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Inputs}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:InputRowViewModel">
+                        <Grid ColumnDefinitions="*,2*,*,*,*,*" Classes="GridSm">
+                            <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Id}" />
+                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Unit}" />
+                            <TextBlock Grid.Column="3" Classes="Body" Text="{Binding Nominal}" />
+                            <TextBlock Grid.Column="4" Classes="Body" Text="{Binding Readings}" TextWrapping="Wrap" ToolTip.Tip="{Binding ReadingsProblem}" />
+                            <TextBlock Grid.Column="5" Classes="Body" Text="{Binding Symbol}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Calculation: the result formula with its typeset preview, the result unit and the decimals. -->
+        <StackPanel x:Name="CalculationGroup" Classes="StackMd" IsVisible="{Binding IsNumeric}">
+            <TextBlock Classes="SectionTitle" Text="Calculation" />
+            <StackPanel Classes="StackXs">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="FieldLabel" Text="Formula" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="Formula Reference">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" MaxWidth="{DynamicResource DialogWidthLg}">
+                                    <SelectableTextBlock Classes="Body" Text="{Binding FormulaReferenceText}" TextWrapping="Wrap" />
+                                </ScrollViewer>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                    <controls:FormulaEditor x:Name="FormulaTextEditor" Text="{Binding Formula}" Context="{Binding FormulaContext}" />
+                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Formula" ToolTip.Tip="Edit in a Larger Window">
+                        <LucideIcon Kind="Maximize2" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding IsFormulaChanged}" />
+                <Border Classes="Panel Padded">
+                    <controls:MathBlock x:Name="FormulaPreview" Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
+                </Border>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" Classes="GridSm">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Result unit" />
+                    <TextBox Text="{Binding ResultUnit}" />
+                    <TextBlock Classes="Hint" Text="{Binding BaseResultUnit, StringFormat='Base: {0}'}" IsVisible="{Binding IsResultUnitChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Decimals" />
+                    <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                    <TextBlock Classes="Hint" Text="{Binding BaseDecimals, StringFormat='Base: {0}'}" IsVisible="{Binding IsDecimalsChanged}" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
+        <!-- Limits: minimum, maximum and pass condition, with the quick-fill. -->
+        <StackPanel x:Name="LimitsGroup" Classes="StackMd" IsVisible="{Binding HasLimits}">
+            <TextBlock Classes="SectionTitle" Text="Limits" />
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Within ± % Of Target" />
+                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                    <TextBox x:Name="QuickFillPercentBox" Text="{Binding QuickFillPercent}" MinWidth="{DynamicResource FieldMinWidth}" />
+                    <ComboBox x:Name="QuickFillInputBox" ItemsSource="{Binding Inputs}" SelectedItem="{Binding QuickFillInput}" MinWidth="{DynamicResource FieldMinWidth}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InputRowViewModel">
+                                <TextBlock Text="{Binding Id}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Apply" Command="{Binding QuickFillCommand}" />
+                </StackPanel>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*,*" Classes="GridSm">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Limit: minimum" />
+                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                        <controls:FormulaEditor x:Name="LimitMinEditor" Text="{Binding LimitMin}" Context="{Binding LimitContext}" />
+                        <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMin" ToolTip.Tip="Edit in a Larger Window">
+                            <LucideIcon Kind="Maximize2" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Limit: maximum" />
+                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                        <controls:FormulaEditor x:Name="LimitMaxEditor" Text="{Binding LimitMax}" Context="{Binding LimitContext}" />
+                        <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMax" ToolTip.Tip="Edit in a Larger Window">
+                            <LucideIcon Kind="Maximize2" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Limit: pass condition" />
+                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                        <controls:FormulaEditor x:Name="LimitPassEditor" Text="{Binding LimitPass}" Context="{Binding LimitPassContext}" />
+                        <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitPass" ToolTip.Tip="Edit in a Larger Window">
+                            <LucideIcon Kind="Maximize2" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
 </UserControl>

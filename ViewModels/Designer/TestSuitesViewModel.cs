@@ -181,6 +181,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel(releases, suites);
         _list.PropertyChanged += OnListChanged;
+        _list.BackCommand = BackToListCommand;
+        _list.SubjectName = _list.SelectedSuite?.Name;
         Library = new LibraryViewModel { CurrentDraft = () => Draft };
         Library.PropertyChanged += OnLibraryPropertyChanged;
         _home = new SuiteHomeViewModel { Navigate = ShowScreenAsync };
@@ -274,6 +276,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedVersion)) LoadDraft();
+        if (e.PropertyName == nameof(SuiteListViewModel.SelectedSuite)) List.SubjectName = List.SelectedSuite?.Name;
         if (e.PropertyName is nameof(SuiteListViewModel.SelectedVersion) or nameof(SuiteListViewModel.SelectedSuite)) RefreshBreadcrumbs();
     }
 

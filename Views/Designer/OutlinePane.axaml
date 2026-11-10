@@ -4,29 +4,26 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:OutlineViewModel"
              x:Class="Olympus_2.Views.OutlinePane">
-    <UserControl.Styles>
-        <!-- A test row in an override layer's scope is tinted by the layer that set it: make layer blue, model layer amber; base stays plain. -->
-        <Style Selector="Border.origin-row">
-            <Setter Property="BorderThickness" Value="3,0,0,0" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BackgroundColor}" />
-        </Style>
-        <Style Selector="Border.origin-row.origin-make">
-            <Setter Property="Background" Value="{DynamicResource InfoColor10}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
-        </Style>
-        <Style Selector="Border.origin-row.origin-model">
-            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
-        </Style>
-    </UserControl.Styles>
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
-        <TextBox Grid.Row="0" x:Name="FilterBox" PlaceholderText="Filter tests" Text="{Binding Filter}" />
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <Border Grid.Row="0" Classes="PanelHeader">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Tests" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="FilterBox" PlaceholderText="Filter tests" Text="{Binding Filter}" />
+            </Grid>
+        </Border>
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
             <Button Content="Add Test" Command="{Binding AddTestCommand}" />
             <Button Content="Duplicate" Command="{Binding DuplicateCommand}" />
             <Button Content="Remove" Command="{Binding RemoveCommand}" />
         </StackPanel>
-        <Grid Grid.Row="2" x:Name="Host">
+        <!-- Legend: a test row in an override layer's scope is tinted by the layer that set it. -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Border Classes="OriginKey"><TextBlock Text="Make" /></Border>
+            <Border Classes="OriginKey"><TextBlock Text="Model" /></Border>
+        </StackPanel>
+        <TextBlock Grid.Row="3" Classes="ErrorText" Text="{Binding RenameMessage}"
+                   IsVisible="{Binding RenameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Grid Grid.Row="4" x:Name="Host">
             <ListBox x:Name="RowList">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -35,28 +32,52 @@
                 </ListBox.ItemsPanel>
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem" x:DataType="views:OutlineRow">
-                        <Setter Property="IsHitTestVisible" Value="{Binding !IsHeader}" />
                         <Setter Property="Focusable" Value="{Binding !IsHeader}" />
                     </Style>
                 </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="views:OutlineRow">
                         <Grid>
-                            <TextBlock Classes="GroupLabel" Text="{Binding HeaderText}" IsVisible="{Binding IsHeader}" Margin="0,8,0,0" />
-                            <Border Classes="origin-row" Classes.origin-make="{Binding IsMake}" Classes.origin-model="{Binding IsModel}"
-                                    IsVisible="{Binding !IsHeader}">
-                                <StackPanel>
-                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
+                            <!-- Group header: chevron, name (or the rename box), count, Rename. -->
+                            <Border Classes="GroupRow" IsVisible="{Binding IsHeader}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <Button Grid.Column="0" Classes="Chevron"
+                                            Command="{Binding $parent[views:OutlinePane].((vm:OutlineViewModel)DataContext).ToggleGroupCommand}"
+                                            CommandParameter="{Binding Group}">
+                                        <Panel>
+                                            <LucideIcon Kind="ChevronDown" IsVisible="{Binding Group.IsExpanded}" />
+                                            <LucideIcon Kind="ChevronRight" IsVisible="{Binding !Group.IsExpanded}" />
+                                        </Panel>
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Classes="GroupLabel" Text="{Binding HeaderText}" VerticalAlignment="Center"
+                                               IsVisible="{Binding !Group.IsRenaming}" />
+                                    <TextBox Grid.Column="1" Text="{Binding Group.EditName}"
+                                             IsVisible="{Binding Group.IsRenaming}" />
+                                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Group.TestCount}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="3" Content="Rename"
+                                            Command="{Binding $parent[views:OutlinePane].((vm:OutlineViewModel)DataContext).BeginRenameCommand}"
+                                            CommandParameter="{Binding Group}" />
+                                </Grid>
                             </Border>
+                            <!-- Suite test row, tinted by the layer that set it. -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding !IsHeader}">
+                                <Border Grid.Column="0" Classes="OriginRow" Classes.Make="{Binding IsMake}" Classes.Model="{Binding IsModel}" Classes.origin-make="{Binding IsMake}" Classes.origin-model="{Binding IsModel}">
+                                    <StackPanel>
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Button Grid.Column="1" Content="Edit Test" VerticalAlignment="Center"
+                                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
+                                        CommandParameter="{Binding Test}" />
+                            </Grid>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
             <!-- The drop indicator line of a drag in progress; it never takes the pointer. -->
-            <Border x:Name="DropLine" Height="2" VerticalAlignment="Top" HorizontalAlignment="Stretch"
-                    Background="{DynamicResource PrimaryColor}" IsHitTestVisible="False" IsVisible="False" />
+            <Rectangle x:Name="DropLine" Classes="DropLine" VerticalAlignment="Top" HorizontalAlignment="Stretch"
+                       IsHitTestVisible="False" IsVisible="False" />
         </Grid>
     </Grid>
 </UserControl>

@@ -3,4 +3,14 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.LeaveScreenView"
              x:DataType="vm:LeaveScreenViewModel">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}"
+          MinWidth="{DynamicResource DialogWidthMd}">
+        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Save changes?" />
+        <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding Prompt}" TextWrapping="Wrap" />
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Button Grid.Column="0" Classes="Destructive" Content="Discard" Command="{Binding DiscardCommand}" />
+            <Button Grid.Column="2" Classes="Outline" Content="Stay" Command="{Binding StayCommand}" />
+            <Button Grid.Column="3" Content="Save" Command="{Binding SaveCommand}" />
+        </Grid>
+    </Grid>
 </UserControl>

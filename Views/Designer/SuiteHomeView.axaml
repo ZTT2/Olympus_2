@@ -1,6 +1,49 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.SuiteHomeView"
              x:DataType="vm:SuiteHomeViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <!-- Header: the suite name, the Versions button and Back To Suite List (both on the page) -->
+        <Border Grid.Row="0" Classes="ScreenHeader">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Column="0" Classes="PageTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).List.SelectedSuite.Name}" />
+                <Button Grid.Column="1" Classes="Outline" Content="Versions"
+                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).ShowScreenCommand}"
+                        CommandParameter="{x:Static vm:SuiteScreen.Versions}" />
+                <Button Grid.Column="2" Classes="Outline" Content="Back To Suite List"
+                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToListCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- The cards, wrapped in order; whatever Cards holds is laid out -->
+        <ScrollViewer Grid.Row="1" Padding="{DynamicResource PanelPadding}">
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SuiteHomeCardViewModel">
+                        <Border Classes="HomeCard"
+                                Classes.Attention="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Attention}}"
+                                Classes.Blocked="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Blocked}}"
+                                Classes.Unavailable="{Binding !IsAvailable}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Hint" Text="{Binding Summary}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Hint" Text="{Binding UnavailableText}" TextWrapping="Wrap"
+                                           IsVisible="{Binding !IsAvailable}" />
+                                <Button Classes.Outline="{Binding Screen, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static vm:SuiteScreen.Publish}}"
+                                        Content="Open" Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

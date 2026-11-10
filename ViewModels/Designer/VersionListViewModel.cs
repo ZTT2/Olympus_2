@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
@@ -84,6 +85,12 @@ public abstract partial class VersionListViewModel : ViewModelBase
 
     /// <summary>The last message from an action, or empty.</summary>
     [ObservableProperty] private string _message = "";
+
+    /// <summary>The name of the suite the versions belong to, shown in the screen header; empty when there is none (report templates).</summary>
+    [ObservableProperty] private string? _subjectName;
+
+    /// <summary>Back To Suite List: set only where the pane sits on a page with a back step; null hides the button.</summary>
+    [ObservableProperty] private ICommand? _backCommand;
 
     /// <summary>The pane's title: "Suite Versions" on the Test Suites page.</summary>
     public abstract string VersionsTitle { get; }

@@ -229,6 +229,8 @@ public sealed class SuiteNavigationTests : IDisposable
         page.AddSuggestedTest(page.Draft!, Test("navL", "Nav L", "Group L"));
         await page.OpenSuiteCommand.ExecuteAsync(null);
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Scope);
+        // Adding a layer is an edit on the Scope screen, so leaving it asks; answer Save without a dialog.
+        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Save);
         page.Scope!.NewMake = "Siemens";
         page.Scope.AddLayerCommand.Execute(null);
         page.Scope.SelectedTest = page.Scope.Tests.First(t => t.Test.Id == "navL");

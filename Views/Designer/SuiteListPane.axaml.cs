@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Olympus_2.ViewModels;
 
@@ -16,6 +17,12 @@ public partial class SuiteListPane : UserControl
         {
             if (DataContext is SuiteListViewModel vm) vm.PickOpenPath = PickAsync;
         };
+    }
+
+    /// <summary>Selects the row's suite when its Open button is pressed, so the page opens that suite (it opens the selected one).</summary>
+    private void OnOpenRowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Control { DataContext: SuiteListRow row } && DataContext is SuiteListViewModel vm) vm.SelectedSuiteRow = row;
     }
 
     private async Task<string?> PickAsync()
