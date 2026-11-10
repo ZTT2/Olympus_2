@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Models.Testing;
 
@@ -13,6 +15,9 @@ public static class TestSessionFactory
 {
     /// <summary>A change this large, relative to the last value, is flagged for a second look. Ten percent is a common starting point.</summary>
     public const double DefaultDriftThreshold = 0.10;
+
+    /// <summary>The stored <see cref="TestResult.Method"/> of a numeric test made from a suite test.</summary>
+    private const string FormulaMethod = "formula";
 
     /// <summary>
     /// A new session pre-filled from the unit's last completed test: each result starts at its last value, and
@@ -79,7 +84,13 @@ public static class TestSessionFactory
     /// resolved suite's tests (checklists and numeric tests) with no readings. Nothing is saved.
     /// </summary>
     public static TestSession NewFromSuite(int unitId, string unitType, string testType, DateTime testDate, string? physicist,
-        SuiteAssignment assignment) => throw new NotImplementedException();
+        SuiteAssignment assignment)
+    {
+        var session = NewDraft(unitId, unitType, testType, testDate, physicist);
+        Stamp(session, assignment);
+        session.Results = ResolvedOf(assignment).TestList.Select((test, i) => EmptyResult(test, i)).ToList();
+        return session;
+    }
 
     /// <summary>
     /// Start from last (spec §6.1): a new draft from the unit's last completed test, with the suite resolved fresh
@@ -88,8 +99,29 @@ public static class TestSessionFactory
     /// is the last stored result when the unit of the result is unchanged; <see cref="TestSession.StartNotice"/> is set when
     /// the version or layers differ. Null when the unit has no completed test.
     /// </summary>
-    public static TestSession? StartFromLast(int unitId, DateTime testDate, string? physicist, SuiteAssignment assignment) =>
-        throw new NotImplementedException();
+    public static TestSession? StartFromLast(int unitId, DateTime testDate, string? physicist, SuiteAssignment assignment)
+    {
+        var last = TestManager.GetLatestCompleted(unitId);
+        if (last is null) return null;
+
+        var resolved = ResolvedOf(assignment);
+        var session = NewDraft(unitId, last.UnitType, last.TestType, testDate, physicist);
+        Stamp(session, assignment);
+        var lastResults = ById(last.Results);
+        session.Results = resolved.TestList.Select((test, i) =>
+        {
+            var result = EmptyResult(test, i);
+            if (lastResults.TryGetValue(test.Id, out var previous) && TestMethods.Is(previous.Method, TestMethods.Checklist) == test.IsChecklist)
+            {
+                CopyReadings(previous, test, result);
+                if (SameText(previous.ResultUnit, test.ResultUnit, StringComparison.Ordinal)) result.PreviousValue = previous.ResultValue;
+            }
+
+            return result;
+        }).ToList();
+        session.StartNotice = BuildNotice(last, assignment, resolved);
+        return session;
+    }
 
     /// <summary>
     /// Retest Failed (spec §6): a new draft on the original test's stamped suite version and layers
@@ -97,15 +129,79 @@ public static class TestSessionFactory
     /// dependants, pre-filled with the original readings. Tests they refer to that are not in the retest go to
     /// <see cref="TestSession.CarriedResults"/>. Null when nothing failed.
     /// </summary>
-    public static TestSession? CreateRetest(TestSession original, DateTime testDate, string? physicist, SuiteAssignment originalAssignment) =>
-        throw new NotImplementedException();
+    public static TestSession? CreateRetest(TestSession original, DateTime testDate, string? physicist, SuiteAssignment originalAssignment)
+    {
+        var failed = original.Results.Where(r => r.Status == TestStatus.Fail).ToList();
+        if (failed.Count == 0) return null;
+
+        var resolved = ResolvedOf(originalAssignment);
+        var graph = SuiteDependencyGraph.Build(resolved.TestList);
+        var originals = ById(original.Results);
+        var failedIds = new HashSet<string>(failed.Select(r => r.TestId), StringComparer.OrdinalIgnoreCase);
+        var retestIds = new HashSet<string>(failedIds, StringComparer.OrdinalIgnoreCase);
+        foreach (var result in failed)
+            if (resolved.Find(result.TestId) is { } found)
+                retestIds.UnionWith(graph.AffectedBy(found.Test.Id));
+
+        var session = NewDraft(original.UnitId, original.UnitType, original.TestType, testDate, physicist);
+        session.ProtocolName = original.ProtocolName;
+        session.ProtocolVersion = original.ProtocolVersion;
+        Stamp(session, originalAssignment);
+        session.AssignmentSource = AssignmentSources.Retest;
+        session.ReleaseId = originalAssignment.Release?.Id ?? original.ReleaseId;
+        session.ReportTemplate = original.ReportTemplate ?? session.ReportTemplate;
+        session.RetestOfSessionId = original.Id;
+        session.CarriedFromDate = original.TestDate;
+
+        var retested = resolved.TestList.Where(t => retestIds.Contains(t.Id)).ToList();
+        foreach (var test in retested)
+        {
+            var result = EmptyResult(test, session.Results.Count);
+            if (originals.TryGetValue(test.Id, out var source))
+            {
+                result.LimitMin = source.LimitMin;
+                result.LimitMax = source.LimitMax;
+                if (!failedIds.Contains(test.Id))
+                    result.Inputs = new Dictionary<string, string?>(source.Inputs, StringComparer.OrdinalIgnoreCase);
+            }
+
+            session.Results.Add(result);
+        }
+
+        // A failed result whose test is not in the suite is still retested, as it was before suites.
+        foreach (var result in failed.Where(r => resolved.Find(r.TestId) is null))
+            session.Results.Add(new TestResult
+            {
+                TestId = result.TestId, TestName = result.TestName, Section = result.Section, Method = result.Method, ResultUnit = result.ResultUnit,
+                Decimals = result.Decimals, LimitMin = result.LimitMin, LimitMax = result.LimitMax, Status = TestStatus.Incomplete,
+                Inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase), SortOrder = session.Results.Count
+            });
+
+        var referenced = new HashSet<string>(retested.SelectMany(t => graph.DependsOn(t.Id)), StringComparer.OrdinalIgnoreCase);
+        session.CarriedResults = resolved.TestList
+            .Where(t => referenced.Contains(t.Id) && !retestIds.Contains(t.Id) && originals.ContainsKey(t.Id))
+            .Select(t => Carried(originals[t.Id]))
+            .ToList();
+        return session;
+    }
 
     /// <summary>
     /// Writes the assignment onto the session: <see cref="TestSession.SuiteVersionId"/>, <see cref="TestSession.ReleaseId"/>,
     /// the override layer keys, <see cref="TestSession.AssignmentSource"/>, <see cref="TestSession.ReportTemplate"/> and the
     /// legacy <see cref="TestSession.ProtocolName"/> / <see cref="TestSession.ProtocolVersion"/> (suite name, version number).
     /// </summary>
-    public static void Stamp(TestSession session, SuiteAssignment assignment) => throw new NotImplementedException();
+    public static void Stamp(TestSession session, SuiteAssignment assignment)
+    {
+        session.SuiteVersionId = assignment.SuiteVersion.Id;
+        session.ReleaseId = assignment.Release?.Id;
+        session.OverrideMake = assignment.OverrideMake;
+        session.OverrideModel = assignment.OverrideModel;
+        session.AssignmentSource = assignment.Source;
+        session.ReportTemplate = assignment.ReportTemplate;
+        if (assignment.Suite is not null) session.ProtocolName = assignment.SuiteName;
+        if (assignment.SuiteVersion.VersionNumber is { } number) session.ProtocolVersion = number;
+    }
+
     /// <summary>True when the new value moved from the previous one by more than the threshold (as a fraction of the previous value).</summary>
     public static bool IsSharpChange(double? previous, double? current, double threshold = DefaultDriftThreshold)
     {
@@ -113,4 +209,92 @@ public static class TestSessionFactory
         if (Math.Abs(p) < double.Epsilon) return false;   // no relative change against zero
         return Math.Abs(c - p) / Math.Abs(p) > threshold;
     }
+
+    private static TestSession NewDraft(int unitId, string unitType, string testType, DateTime testDate, string? physicist) => new()
+    {
+        UnitId = unitId,
+        UnitType = unitType,
+        TestDate = testDate,
+        TestType = testType,
+        Physicist = physicist,
+        Status = TestSession.Draft,
+        Instruments = new List<SessionInstrument>()
+    };
+
+    /// <summary>The resolved suite of the assignment, resolved from its stamped layers when it wasn't supplied.</summary>
+    private static ResolvedSuite ResolvedOf(SuiteAssignment assignment) =>
+        assignment.Resolved ?? SuiteResolver.Resolve(assignment.SuiteVersion.ParseDefinition(), assignment.OverrideMake, assignment.OverrideModel);
+
+    private static TestResult EmptyResult(SuiteTest test, int sortOrder) => new()
+    {
+        TestId = test.Id,
+        TestName = test.Name,
+        Section = test.Section,
+        Method = test.IsChecklist ? TestMethods.Checklist : FormulaMethod,
+        ResultUnit = test.ResultUnit,
+        Decimals = test.Decimals,
+        Status = TestStatus.Incomplete,
+        Inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase),
+        SortOrder = sortOrder
+    };
+
+    private static Dictionary<string, TestResult> ById(IEnumerable<TestResult> results)
+    {
+        var map = new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
+        foreach (var result in results) map.TryAdd(result.TestId, result);
+        return map;
+    }
+
+    /// <summary>Copies each reading (or checklist answer) whose input still exists, and its changed target.</summary>
+    private static void CopyReadings(TestResult from, SuiteTest test, TestResult to)
+    {
+        foreach (var input in test.Inputs)
+        {
+            if (from.Inputs.TryGetValue(input.Id, out var value)) to.Inputs[input.Id] = value;
+            var targetKey = TestEvaluator.TargetKey(input.Id);
+            if (from.Inputs.TryGetValue(targetKey, out var target)) to.Inputs[targetKey] = target;
+        }
+    }
+
+    /// <summary>Compares trimmed text, with blank and null counting as the same.</summary>
+    private static bool SameText(string? a, string? b, StringComparison comparison) =>
+        string.Equals(string.IsNullOrWhiteSpace(a) ? null : a.Trim(), string.IsNullOrWhiteSpace(b) ? null : b.Trim(), comparison);
+
+    private static TestResult Carried(TestResult r) => new()
+    {
+        TestId = r.TestId, TestName = r.TestName, Section = r.Section, Method = r.Method, ResultValue = r.ResultValue, ResultUnit = r.ResultUnit,
+        Decimals = r.Decimals, Status = r.Status, LimitMin = r.LimitMin, LimitMax = r.LimitMax, Notes = r.Notes,
+        Inputs = new Dictionary<string, string?>(r.Inputs, StringComparer.OrdinalIgnoreCase), SortOrder = r.SortOrder
+    };
+
+    /// <summary>The Start from last notice, or null when the suite version and matched layers are those of the last test.</summary>
+    private static string? BuildNotice(TestSession last, SuiteAssignment assignment, ResolvedSuite resolved)
+    {
+        if (last.SuiteVersionId == assignment.SuiteVersion.Id
+            && SameText(last.OverrideMake, assignment.OverrideMake, StringComparison.OrdinalIgnoreCase)
+            && SameText(last.OverrideModel, assignment.OverrideModel, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var date = last.TestDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+        var version = assignment.SuiteVersion.VersionNumber is { } number ? "v" + number.ToString(CultureInfo.InvariantCulture) : "a new version";
+        var changes = string.Empty;
+        if (new SuiteManager().GetVersion(last.SuiteVersionId) is { } lastVersion)
+        {
+            var diff = SuiteDiff.Compare(
+                AsDefinition(SuiteResolver.Resolve(lastVersion.ParseDefinition(), last.OverrideMake, last.OverrideModel)),
+                AsDefinition(resolved));
+            changes = ": " + (diff.IsEmpty ? "no changes to the tests" : diff.Summary());
+        }
+
+        return $"Started from the {date} test ({last.ProtocolName} v{last.ProtocolVersion.ToString(CultureInfo.InvariantCulture)}). " +
+               $"This test uses {version}{changes}. Readings were copied where the test and reading still exist.";
+    }
+
+    private static SuiteDefinition AsDefinition(ResolvedSuite resolved) => new()
+    {
+        Equipment = resolved.Equipment.ToList(),
+        GeneralNotes = resolved.GeneralNotes.ToList(),
+        Constants = resolved.Constants.ToList(),
+        Tests = resolved.TestList.ToList()
+    };
 }
