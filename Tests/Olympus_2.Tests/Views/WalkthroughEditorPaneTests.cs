@@ -37,12 +37,14 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     {
         var folder = Path.Combine(GlobalConfig.assetsRoot, _subfolder.Replace('/', Path.DirectorySeparatorChar));
         // A background picture write may still hold a file for a moment; the folder is under the throw-away test Assets root anyway.
-        for (var attempt = 0; attempt < 5 && Directory.Exists(folder); attempt++)
+        // The forms read their picture files on the thread pool; a read still in flight holds the file, so let go of the forms and wait for the
+        // reads (pure pool work, no UI hop) before the folder is deleted. (This was the cause of an intermittent "file in use" failure here.)
+        foreach (var editor in _editors)
         {
-            try { Directory.Delete(folder, recursive: true); }
-            catch (IOException) { Thread.Sleep(50); }
-            catch (UnauthorizedAccessException) { Thread.Sleep(50); }
+            editor.Dispose();
+            editor.PoolReads.Wait(TimeSpan.FromSeconds(10));
         }
+        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
     }
 
     private static byte[] Png(int width, int height)
@@ -77,13 +79,19 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         return test;
     }
 
-    private TestEditorViewModel EditorFor(SuiteTest test, TestEditorContext? context = null) =>
-        new(test, () => _edits++, null, context ?? new TestEditorContext
+    private readonly List<TestEditorViewModel> _editors = new();
+
+    private TestEditorViewModel EditorFor(SuiteTest test, TestEditorContext? context = null)
+    {
+        var editor = new TestEditorViewModel(test, () => _edits++, null, context ?? new TestEditorContext
         {
             ImageStore = _store,
             Modality = Modalities.CT,
             UnitSource = SomeUnits
         });
+        _editors.Add(editor);
+        return editor;
+    }
 
     private static Window ShowIn(Control pane, double width = 1400)
     {

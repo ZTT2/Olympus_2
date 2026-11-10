@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
@@ -150,13 +153,15 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
     public void AddStep() => AddStepAt(Steps.Count);
 
     /// <summary>
-    /// Adds an empty step at a position (for a file dropped between cards) and selects it; the position is limited to the
-    /// list. Returns the new step so the caller can give it a picture.
+    /// Adds a step at a position (for a file dropped between cards) and selects it; the position is limited to the list. The step
+    /// can name a picture that is already stored, so it is added with its picture in one edit. Returns the new step.
     /// </summary>
-    public WalkthroughStepViewModel AddStepAt(int index)
+    /// <param name="index">The position the new step takes, counting from 0.</param>
+    /// <param name="imagePath">The stored path of a step image already written to the store, or null for an empty step.</param>
+    public WalkthroughStepViewModel AddStepAt(int index, string? imagePath = null)
     {
         index = Math.Clamp(index, 0, Steps.Count);
-        var step = new WalkthroughStep();
+        var step = new WalkthroughStep { Image = imagePath };
         var vm = CreateStep(step);
         _walkthrough.Steps.Insert(index, step);
         Steps.Insert(index, vm);
@@ -164,6 +169,41 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
         SelectedStep = vm;
         OnEdited();
         return vm;
+    }
+
+    /// <summary>
+    /// Stores a picture and then adds a step at a position that shows it. The picture is written first, so a picture that is
+    /// refused (not a readable image, or over 20 MB) adds no step, changes nothing and raises <see cref="ImageRejected"/>.
+    /// Returns the new step, or null when none was added.
+    /// </summary>
+    /// <param name="index">The position the new step takes, counting from 0.</param>
+    /// <param name="sourceBytes">The bytes of the picture file.</param>
+    /// <param name="ct">Cancels the work.</param>
+    public async Task<WalkthroughStepViewModel?> AddStepWithPictureAsync(int index, byte[] sourceBytes, CancellationToken ct = default)
+    {
+        try
+        {
+            var stored = await ImageStore.AddAsync(sourceBytes, ct);
+            if (stored is null)
+            {
+                ImageRejected?.Invoke(WalkthroughStepViewModel.ImageRejectedMessage);
+                return null;
+            }
+            return AddStepAt(index, stored);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Every picture file read the steps have started on the thread pool, as one task (finished when none is running); pure pool work, so tests may wait on it.</summary>
+    internal Task PoolReads => Task.WhenAll(Steps.Select(s => s.PoolRead.ContinueWith(_ => { }, TaskScheduler.Default)));
+
+    /// <summary>Lets go of the loaded picture bytes of every step (the editor was replaced or closed).</summary>
+    public void ReleaseImages()
+    {
+        foreach (var step in Steps) step.ReleaseImage();
     }
 
     /// <summary>Inserts a copy of a step (text, picture and caption) after it and selects the copy; with no step given, copies the selected one.</summary>

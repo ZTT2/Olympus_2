@@ -95,7 +95,7 @@
                                                     <Image.Source>
                                                         <MultiBinding Converter="{x:Static views:WalkthroughEditorPane.StepBitmap}">
                                                             <Binding Path="." />
-                                                            <Binding Path="ImagePath" />
+                                                            <Binding Path="ImageBytes" />
                                                         </MultiBinding>
                                                     </Image.Source>
                                                 </Image>

@@ -142,6 +142,9 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>The form for <see cref="SelectedTest"/>; null when none is selected.</summary>
     [ObservableProperty] private TestEditorViewModel? _editor;
 
+    /// <summary>The form being replaced is disposed, so its timers stop and its picture bitmaps and reads are let go.</summary>
+    partial void OnEditorChanging(TestEditorViewModel? oldValue, TestEditorViewModel? newValue) => oldValue?.Dispose();
+
     /// <summary>True when the draft has edits not yet saved.</summary>
     public bool IsDirty => Core.IsDirty;
 

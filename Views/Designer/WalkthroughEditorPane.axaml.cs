@@ -84,20 +84,13 @@ public partial class WalkthroughEditorPane : UserControl
         !string.IsNullOrWhiteSpace(name) && ImageExtensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Adds a step at a position and gives it a picture (a picture file dropped between cards). When the picture is refused the new
-    /// step is taken away again, so nothing changes; returns the step, or null in that case.
+    /// Adds a step at a position and gives it a picture (a picture file dropped between cards). The picture is stored first, so a
+    /// refused picture changes nothing and no step flashes up; returns the new step, or null in that case.
     /// </summary>
     /// <param name="index">The position the new step takes, counting from 0.</param>
     /// <param name="sourceBytes">The bytes of the picture file.</param>
-    public async Task<WalkthroughStepViewModel?> AddStepWithPictureAsync(int index, byte[] sourceBytes)
-    {
-        if (_editor is not { } editor) return null;
-        var step = editor.AddStepAt(index);
-        await step.SetImageFromBytesAsync(sourceBytes);
-        if (step.HasImage) return step;
-        editor.RemoveStep(step);
-        return null;
-    }
+    public Task<WalkthroughStepViewModel?> AddStepWithPictureAsync(int index, byte[] sourceBytes) =>
+        _editor is { } editor ? editor.AddStepWithPictureAsync(index, sourceBytes) : Task.FromResult<WalkthroughStepViewModel?>(null);
 
     private async void OnPickPictureClick(object? sender, RoutedEventArgs e)
     {
@@ -372,22 +365,39 @@ public partial class WalkthroughEditorPane : UserControl
 
     // ------------------------------------------------------------------ pictures on the cards
 
-    /// <summary>Builds the bitmap of a step card from the bytes the view model reads, and keeps it while the stored path stays the same.</summary>
+    /// <summary>
+    /// Builds the bitmap of a step card on the UI thread from the picture bytes the step view model read on the pool, keeps it while
+    /// those bytes stay the same, and disposes a replaced bitmap once the card has switched to the new one.
+    /// </summary>
     private sealed class StepBitmapConverter : IMultiValueConverter
     {
-        private sealed record Shown(string Path, Bitmap Picture);
+        private sealed record Shown(byte[] Bytes, Bitmap Picture);
 
         private readonly ConditionalWeakTable<WalkthroughStepViewModel, Shown> _shown = new();
 
         public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
         {
-            if (values.Count == 0 || values[0] is not WalkthroughStepViewModel step || string.IsNullOrWhiteSpace(step.ImagePath)) return null;
-            if (_shown.TryGetValue(step, out var shown) && shown.Path == step.ImagePath) return shown.Picture;
+            if (values.Count == 0 || values[0] is not WalkthroughStepViewModel step) return null;
+            var bytes = step.ImageBytes;
+            if (bytes is null)
+            {
+                Retire(step);
+                return null;
+            }
+            if (_shown.TryGetValue(step, out var shown) && ReferenceEquals(shown.Bytes, bytes)) return shown.Picture;
 
-            var picture = PictureOf(step.ReadImageBytes());
-            _shown.Remove(step);
-            if (picture != null) _shown.Add(step, new Shown(step.ImagePath, picture));
+            var picture = PictureOf(bytes);
+            Retire(step);
+            if (picture != null) _shown.Add(step, new Shown(bytes, picture));
             return picture;
+        }
+
+        /// <summary>Forgets a card's bitmap and disposes it after the card has stopped drawing it.</summary>
+        private void Retire(WalkthroughStepViewModel step)
+        {
+            if (!_shown.TryGetValue(step, out var old)) return;
+            _shown.Remove(step);
+            Dispatcher.UIThread.Post(old.Picture.Dispose, DispatcherPriority.Background);
         }
 
         private static Bitmap? PictureOf(byte[]? bytes)

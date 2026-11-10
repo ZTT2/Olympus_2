@@ -19,9 +19,13 @@ public sealed class WalkthroughEditorTests : IDisposable
 
     public void Dispose()
     {
+        // Each step reads its picture file on the thread pool; wait for those reads (pure pool work) so none still holds a file.
+        foreach (var editor in _editors) editor.PoolReads.Wait(TimeSpan.FromSeconds(10));
         var folder = FolderPath();
         if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
     }
+
+    private readonly List<WalkthroughEditorViewModel> _editors = new();
 
     private string FolderPath() => Path.Combine(GlobalConfig.assetsRoot, _subfolder.Replace('/', Path.DirectorySeparatorChar));
 
@@ -39,10 +43,12 @@ public sealed class WalkthroughEditorTests : IDisposable
     private WalkthroughEditorViewModel Editor(TestWalkthrough? walkthrough = null, WalkthroughEditorContext? context = null)
     {
         _changedCalls = 0;
-        return new WalkthroughEditorViewModel(
+        var editor = new WalkthroughEditorViewModel(
             walkthrough ?? new TestWalkthrough(),
             () => _changedCalls++,
             context ?? new WalkthroughEditorContext { ImageStore = _store });
+        _editors.Add(editor);
+        return editor;
     }
 
     private static TestWalkthrough WithSteps(params string[] texts)
@@ -303,6 +309,7 @@ public sealed class WalkthroughEditorTests : IDisposable
         }
         finally
         {
+            await editor.PoolReads;   // the step reads its new picture file on the pool; let that finish before deleting it
             var file = editor.ImageStore.Resolve(step.ImagePath);
             if (file is not null) File.Delete(file);
         }

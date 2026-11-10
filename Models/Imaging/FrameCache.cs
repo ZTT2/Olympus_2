@@ -186,6 +186,13 @@ public sealed class LatestOnly<T>
     private CancellationTokenSource? _cts;
     private int _version;
 
+    /// <summary>Cancels the run in progress and makes it report <c>IsCurrent = false</c>, without starting a new one (the owner has closed).</summary>
+    public void Cancel()
+    {
+        Interlocked.Exchange(ref _cts, null)?.Cancel();
+        Interlocked.Increment(ref _version);
+    }
+
     public async Task<(bool IsCurrent, T Value)> Run(Func<CancellationToken, Task<T>> work)
     {
         var cts = new CancellationTokenSource();

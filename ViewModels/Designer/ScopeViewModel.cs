@@ -52,6 +52,9 @@ public sealed partial class ScopeViewModel : ObservableObject
     /// <summary>The form for <see cref="SelectedTest"/> with the base values; null when none.</summary>
     [ObservableProperty] private TestEditorViewModel? _editor;
 
+    /// <summary>The form being replaced is disposed, so its timers stop and its picture bitmaps and reads are let go.</summary>
+    partial void OnEditorChanging(TestEditorViewModel? oldValue, TestEditorViewModel? newValue) => oldValue?.Dispose();
+
     /// <summary>Shown when an override op could not be applied; empty otherwise.</summary>
     [ObservableProperty] private string _problemText = string.Empty;
 
@@ -153,7 +156,7 @@ public sealed partial class ScopeViewModel : ObservableObject
         var index = Tests.IndexOf(value);
         _afterId = index > 0 ? Tests[index - 1].Test.Id : null;
         _editedKey = value.Test.Id;
-        Editor = new TestEditorViewModel(value.Test, OnTestEdited, _below.Find(value.Test.Id)?.Test);
+        Editor = new TestEditorViewModel(value.Test, OnTestEdited, _below.Find(value.Test.Id)?.Test, null, SuiteDraftViewModel.TimerFactory?.Invoke());
     }
 
     /// <summary>Rebuilds the list from the definition, keeping <paramref name="keepId"/> selected when it still exists.</summary>
@@ -277,7 +280,7 @@ public sealed partial class ScopeViewModel : ObservableObject
     {
         if (SelectedTest is not { } t || SelectedLayer is not { } layer) return;
         var id = _editedKey ?? t.Test.Id;
-        if (Editor == null) Editor = new TestEditorViewModel(t.Test, OnTestEdited, _below.Find(id)?.Test);
+        if (Editor == null) Editor = new TestEditorViewModel(t.Test, OnTestEdited, _below.Find(id)?.Test, null, SuiteDraftViewModel.TimerFactory?.Invoke());
         OverrideHint = layer.Ops.Any(o => Same(KeyOf(o), id))
             ? "This test is already changed in this scope. Edit a field to change it further."
             : _below.Find(id) == null

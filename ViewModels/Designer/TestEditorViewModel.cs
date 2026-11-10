@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
@@ -73,8 +74,14 @@ public sealed class TestEditorContext
 /// resolved suite edited in an override layer: pass the base values as <see cref="BaseTest"/> and the form shows
 /// them beside each field (<see cref="ShowBase"/>, <see cref="IsChanged"/>).
 /// </summary>
-public sealed partial class TestEditorViewModel : ObservableObject
+public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
 {
+    private IDraftTimer? _previewTimer;
+    private bool _disposed;
+
+    /// <summary>True once the page has replaced this form and called <see cref="Dispose"/> (for tests).</summary>
+    internal bool IsDisposed => _disposed;
+    private readonly List<Task> _previewReads = new();
     private static readonly Regex IdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
     private readonly Action _changed;
     private readonly TestEditorContext? _context;
@@ -94,8 +101,11 @@ public sealed partial class TestEditorViewModel : ObservableObject
     /// <summary>The input selected in the grid, for Remove Input.</summary>
     [ObservableProperty] private InputRowViewModel? _selectedInput;
 
-    /// <summary>Creates the form; <paramref name="changed"/> runs after every edit.</summary>
-    public TestEditorViewModel(SuiteTest test, Action changed, SuiteTest? baseTest = null, TestEditorContext? context = null)
+    /// <summary>
+    /// Creates the form; <paramref name="changed"/> runs after every edit. <paramref name="previewTimer"/> debounces the walkthrough
+    /// preview by 300 ms for a form that has no page Problems timer (a layer scope or library form); null rebuilds it after every edit.
+    /// </summary>
+    public TestEditorViewModel(SuiteTest test, Action changed, SuiteTest? baseTest = null, TestEditorContext? context = null, IDraftTimer? previewTimer = null)
     {
         Test = test;
         BaseTest = baseTest;
@@ -114,7 +124,46 @@ public sealed partial class TestEditorViewModel : ObservableObject
         _previewUnits = new LazyList<WalkthroughPreviewUnit>(BuildPreviewUnits);
         RebuildWalkthroughPreview();
         if (context?.ProblemsTimer is { } timer) timer.Tick += OnProblemsTick;
+        else if (previewTimer != null)
+        {
+            // No page timer (a layer scope or library editor): the preview gets its own 300 ms debounce, as the Problems strip has.
+            _previewTimer = previewTimer;
+            previewTimer.Tick += OnPreviewTick;
+        }
         RefreshProblems();
+    }
+
+    /// <summary>
+    /// Stops the form's timers and lets go of the preview's pictures. The page that owns the form calls this when it replaces the form
+    /// (another test selected, an Undo, a new scope), so a pending tick or picture read never touches a form that is gone.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_context?.ProblemsTimer is { } timer)
+        {
+            timer.Stop();
+            timer.Tick -= OnProblemsTick;
+        }
+        if (_previewTimer is { } own)
+        {
+            own.Stop();
+            own.Tick -= OnPreviewTick;
+        }
+        _walkthroughPreview?.ReleaseImages();
+        Walkthrough.ReleaseImages();
+    }
+
+    /// <summary>Every picture file read the form has started on the thread pool, as one task (finished when none is running); pure pool work, so tests may wait on it.</summary>
+    internal Task PoolReads
+    {
+        get
+        {
+            var reads = _previewReads.ToList();
+            reads.AddRange(Walkthrough.Steps.Select(s => s.PoolRead));
+            return Task.WhenAll(reads.Select(r => r.ContinueWith(_ => { }, TaskScheduler.Default)));
+        }
     }
 
     // ------------------------------------------------------------------ walkthrough
@@ -157,6 +206,7 @@ public sealed partial class TestEditorViewModel : ObservableObject
     /// <summary>Rebuilds the preview entry from the test, the chosen unit and the draft's suite constants, and starts loading its step images.</summary>
     private void RebuildWalkthroughPreview()
     {
+        if (_disposed) return;
         var chosen = SelectedPreviewUnit ?? WalkthroughPreviewUnit.NoUnit;
         var unit = new Units { Make = Blank(chosen.Make), Model = Blank(chosen.Model), Modality = _context?.Modality };
         var entry = WalkthroughEntryViewModel.ForPreview(Test, unit, _context?.Definition?.Constants ?? new List<SuiteConstant>(), Walkthrough.ImageStore);
@@ -165,6 +215,8 @@ public sealed partial class TestEditorViewModel : ObservableObject
         old?.ReleaseImages();
         OnPropertyChanged(nameof(WalkthroughPreview));
         _ = entry.LoadImagesAsync();
+        _previewReads.RemoveAll(r => r.IsCompleted);
+        _previewReads.Add(entry.PoolRead);
     }
 
     /// <summary>The existing units of the suite's modality (listed once, only when asked for; none when they cannot be listed).</summary>
@@ -253,7 +305,14 @@ public sealed partial class TestEditorViewModel : ObservableObject
     private void OnProblemsTick()
     {
         _context?.ProblemsTimer?.Stop();
+        if (_disposed) return;
         RefreshProblems();
+        RebuildWalkthroughPreview();
+    }
+
+    private void OnPreviewTick()
+    {
+        _previewTimer?.Stop();
         RebuildWalkthroughPreview();
     }
 
@@ -275,7 +334,8 @@ public sealed partial class TestEditorViewModel : ObservableObject
         else
         {
             RefreshProblems();
-            RebuildWalkthroughPreview();
+            if (_previewTimer is { } own) own.Start(ProblemsDelay);   // debounced like the Problems strip
+            else RebuildWalkthroughPreview();
         }
         Preview?.Refresh();
     }
