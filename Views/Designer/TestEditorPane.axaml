@@ -57,7 +57,12 @@
                     </StackPanel>
                     <StackPanel Spacing="4">
                         <TextBlock Classes="FieldLabel" Text="Condition (include this test only when true)" />
-                        <controls:FormulaEditor x:Name="ConditionEditor" Text="{Binding Condition}" Context="{Binding ConditionContext}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <controls:FormulaEditor x:Name="ConditionEditor" Text="{Binding Condition}" Context="{Binding ConditionContext}" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Condition" ToolTip.Tip="Edit in a Larger Window">
+                                <LucideIcon Kind="Maximize2" />
+                            </Button>
+                        </Grid>
                         <TextBlock Classes="ErrorText" Text="{Binding ConditionProblem}" TextWrapping="Wrap"
                                    IsVisible="{Binding ConditionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
@@ -122,7 +127,12 @@
                                 </Button.Flyout>
                             </Button>
                         </Grid>
-                        <controls:FormulaEditor x:Name="FormulaTextEditor" Text="{Binding Formula}" Context="{Binding FormulaContext}" MinHeight="64" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <controls:FormulaEditor x:Name="FormulaTextEditor" Text="{Binding Formula}" Context="{Binding FormulaContext}" MinHeight="64" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Formula" ToolTip.Tip="Edit in a Larger Window">
+                                <LucideIcon Kind="Maximize2" />
+                            </Button>
+                        </Grid>
                         <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding IsFormulaChanged}" />
                         <Border Classes="Panel Padded">
                             <controls:MathBlock x:Name="FormulaPreview" Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
@@ -164,17 +174,32 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                         <StackPanel Grid.Column="0" Spacing="4">
                             <TextBlock Classes="FieldLabel" Text="Limit: minimum" />
-                            <controls:FormulaEditor x:Name="LimitMinEditor" Text="{Binding LimitMin}" Context="{Binding LimitContext}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <controls:FormulaEditor x:Name="LimitMinEditor" Text="{Binding LimitMin}" Context="{Binding LimitContext}" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMin" ToolTip.Tip="Edit in a Larger Window">
+                                    <LucideIcon Kind="Maximize2" />
+                                </Button>
+                            </Grid>
                             <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4">
                             <TextBlock Classes="FieldLabel" Text="Limit: maximum" />
-                            <controls:FormulaEditor x:Name="LimitMaxEditor" Text="{Binding LimitMax}" Context="{Binding LimitContext}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <controls:FormulaEditor x:Name="LimitMaxEditor" Text="{Binding LimitMax}" Context="{Binding LimitContext}" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMax" ToolTip.Tip="Edit in a Larger Window">
+                                    <LucideIcon Kind="Maximize2" />
+                                </Button>
+                            </Grid>
                             <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Classes="FieldLabel" Text="Limit: pass condition" />
-                            <controls:FormulaEditor x:Name="LimitPassEditor" Text="{Binding LimitPass}" Context="{Binding LimitPassContext}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <controls:FormulaEditor x:Name="LimitPassEditor" Text="{Binding LimitPass}" Context="{Binding LimitPassContext}" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitPass" ToolTip.Tip="Edit in a Larger Window">
+                                    <LucideIcon Kind="Maximize2" />
+                                </Button>
+                            </Grid>
                             <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                         </StackPanel>
                     </Grid>

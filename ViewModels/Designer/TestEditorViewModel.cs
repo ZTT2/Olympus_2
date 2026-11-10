@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using ShadUI;
 using ContentImageStore = Olympus_2.Services.ContentImageStore;
 using Units = Olympus_2.Models.Units;
 
@@ -67,6 +68,9 @@ public sealed class TestEditorContext
 
     /// <summary>The existing units of the suite's modality (their makes and models feed the walkthrough editor's suggestions and its preview's unit picker); null lists them from the database.</summary>
     public Func<IReadOnlyList<Units>>? UnitSource { get; init; }
+
+    /// <summary>the page's dialog manager; null disables the expand command.</summary>
+    public Func<ShadUI.DialogManager?>? DialogProvider { get; init; }
 }
 
 /// <summary>
@@ -532,6 +536,40 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
 
     /// <summary>The pass condition (a yes or no formula).</summary>
     public string LimitPass { get => Test.Limits?.Pass ?? string.Empty; set => Set(LimitPass, value, v => Limits().Pass = Blank(v)); }
+
+    /// <summary>Opens the Edit Formula dialog on one of the five formula fields: "Condition", "Formula", "LimitMin", "LimitMax" or "LimitPass".</summary>
+    [RelayCommand]
+    private void ExpandFormula(string? which)
+    {
+        if (_context?.DialogProvider?.Invoke() is not { } dialog) return;
+        OpenFormulaDialog(dialog, which);
+    }
+
+    /// <summary>Shows the Edit Formula dialog for one formula field; Apply writes the text back through that field's setter. Unknown names do nothing.</summary>
+    internal void OpenFormulaDialog(ShadUI.DialogManager dialog, string? which)
+    {
+        var name = string.IsNullOrWhiteSpace(Test.Name) ? Test.Id : Test.Name;
+        string label;
+        string text;
+        ValidationContext context;
+        Action<string> apply;
+        switch (which)
+        {
+            case "Condition":
+                label = "Condition"; text = Condition; context = ConditionContext; apply = v => Condition = v; break;
+            case "Formula":
+                label = "Formula"; text = Formula; context = FormulaContext; apply = v => Formula = v; break;
+            case "LimitMin":
+                label = "Minimum limit"; text = LimitMin; context = LimitContext; apply = v => LimitMin = v; break;
+            case "LimitMax":
+                label = "Maximum limit"; text = LimitMax; context = LimitContext; apply = v => LimitMax = v; break;
+            case "LimitPass":
+                label = "Pass condition"; text = LimitPass; context = LimitPassContext; apply = v => LimitPass = v; break;
+            default:
+                return;
+        }
+        dialog.CreateDialog(new FormulaDialogViewModel(dialog, $"{label} of {name}", text, context, apply)).Dismissible().Show();
+    }
 
     /// <summary>The base test's formula, for display beside the field; empty without a base.</summary>
     public string BaseFormula => BaseTest?.Formula ?? string.Empty;
