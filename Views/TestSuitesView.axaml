@@ -12,11 +12,12 @@
     <Grid>
         <TabControl>
             <TabItem Header="Suites">
-                <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,2*" Margin="{DynamicResource CardPadding}"
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <Grid RowDefinitions="240,Auto" ColumnDefinitions="*,2*" Margin="{DynamicResource CardPadding}"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}">
                     <views:SuiteListPane Grid.Row="0" Grid.Column="0" DataContext="{Binding List}" />
                     <views:VersionListPane Grid.Row="0" Grid.Column="1" DataContext="{Binding List}" />
-                    <Grid Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,*" IsVisible="{Binding HasDraft}">
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,*" Height="760" IsVisible="{Binding HasDraft}">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
                             <Button Content="Publish" Command="{Binding PublishCommand}" />
                         </StackPanel>
@@ -30,6 +31,7 @@
                         </TabControl>
                     </Grid>
                 </Grid>
+                    </ScrollViewer>
             </TabItem>
             <TabItem Header="Releases">
                 <designer:ReleasesPane DataContext="{Binding Releases}" />

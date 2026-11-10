@@ -34,3 +34,31 @@ public class TestSuitesViewRenderTests
         window.Close();
     }
 }
+
+public class TestSuitesDraftLayoutTests
+{
+    [AvaloniaFact]
+    public void The_draft_editor_gets_a_usable_height_at_a_laptop_window_size()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        var suites = new Olympus_2.Models.Testing.Suites.SuiteManager();
+        var ct = suites.GetSuites().First(s => s.Modality == "CT");
+        suites.CreateDraft(ct.Id, suites.GetLatestPublished(ct.Id)?.Id);
+        var vm = new TestSuitesViewModel();
+        var window = new Window { Width = 1456, Height = 819, Content = vm };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        vm.List.SelectedVersion = vm.List.Versions.First(v => v.State == Olympus_2.Models.Testing.Suites.SuiteStates.Draft);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(vm.Draft);
+        vm.Draft!.SelectedTest = vm.Draft.Tests.First();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var editor = window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
+        Assert.True(editor.Bounds.Height >= 300, $"test editor height {editor.Bounds.Height}");
+        var draftPane = window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
+        Assert.True(draftPane.Bounds.Height >= 400, $"draft pane height {draftPane.Bounds.Height}");
+        window.Close();
+    }
+}
