@@ -148,16 +148,21 @@ public static class SuiteValidator
             if (test.IsChecklist || (!checkAll && rt.Origin == ResolvedOrigin.Base)) continue;
             var inputIds = test.Inputs.Select(i => i.Id).ToList();
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var unparsed = false;
             void Use(FormulaPart part, string? text)
             {
                 if (string.IsNullOrWhiteSpace(text)) return;
-                foreach (var id in FormulaValidator.Validate(text, new ValidationContext(part, test.Id, inputIds, constantIds, byId)).UsedInputs)
-                    used.Add(id);
+                var check = FormulaValidator.Validate(text, new ValidationContext(part, test.Id, inputIds, constantIds, byId));
+                unparsed |= check.Errors.Any(e => e.Code.StartsWith("F1", StringComparison.Ordinal));
+                foreach (var id in check.UsedInputs) used.Add(id);
             }
             Use(FormulaPart.Formula, test.Formula);
             Use(FormulaPart.Min, test.Limits?.Min);
             Use(FormulaPart.Max, test.Limits?.Max);
             Use(FormulaPart.Pass, test.Limits?.Pass);
+
+            // A formula that doesn't parse says nothing about which inputs it reads; the parse error is reported already.
+            if (unparsed) continue;
             foreach (var input in test.Inputs.Where(i => !used.Contains(i.Id)))
                 problems.Add(new SuiteProblem("W502", ProblemSeverity.Warning, scope, test.Id, prefix + $"Input '{input.Id}' isn't used by the formula or limits."));
         }
