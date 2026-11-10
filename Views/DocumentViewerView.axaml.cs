@@ -30,8 +30,9 @@ public partial class DocumentViewerView : UserControl
     {
         InitializeComponent();
         // Tunnel: the scroll viewer would otherwise take the wheel event first, and it is the position before the
-        // event that says whether the reader was already at the edge of the page.
-        DocumentScroll.AddHandler(PointerWheelChangedEvent, OnDocumentWheel, RoutingStrategies.Tunnel);
+        // event that says whether the reader was already at the edge of the page. Handled events too: the dialog host
+        // can claim wheel events before they get here.
+        DocumentScroll.AddHandler(PointerWheelChangedEvent, OnDocumentWheel, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     private async void OnDocumentWheel(object? sender, PointerWheelEventArgs e)

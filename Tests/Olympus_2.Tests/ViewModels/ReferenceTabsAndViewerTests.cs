@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -549,6 +550,38 @@ public class DocumentViewerTests
 
         await pdf.GoToPage(3);
         Assert.Equal(0, pdf.PageStepForWheel(down, bottom, extent, viewport));
+    }
+
+    [AvaloniaFact]
+    public async Task The_mouse_wheel_turns_the_page_inside_the_dialog()
+    {
+        // In the app the viewer is shown by a DialogHost, which can claim wheel events before they reach it.
+        var dialogs = new DialogManager();
+        dialogs.Register<DocumentViewerView, DocumentViewerViewModel>();
+        var viewer = new DocumentViewerViewModel(dialogs, "Three pages", TempFile(".pdf", Pdf(3)));
+        var window = new Window { Width = 2000, Height = 1400, Content = new Grid { Children = { new DialogHost { Manager = dialogs } } } };
+        window.Show();
+        try
+        {
+            dialogs.CreateDialog(viewer).Show();
+            Dispatcher.UIThread.RunJobs();
+            await viewer.LoadAsync();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var document = window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "DocumentScroll");
+            var centre = document.TranslatePoint(new Point(document.Bounds.Width / 2, document.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(centre);
+            document.Offset = new Vector(0, Math.Max(0, document.Extent.Height - document.Viewport.Height));
+            window.UpdateLayout();
+
+            window.MouseWheel(centre, new Vector(0, -1));
+            Assert.Equal(2, viewer.PageNumber);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
