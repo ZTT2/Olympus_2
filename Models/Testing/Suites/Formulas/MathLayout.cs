@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Olympus_2.Models.Testing.Formulas;
+namespace Olympus_2.Models.Testing.Suites.Formulas;
 
 /// <summary>How a piece of math text is drawn.</summary>
 public enum MathStyle { Normal, Italic, Upright, Operator }

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Olympus_2.Models.Testing.Formulas;
+namespace Olympus_2.Models.Testing.Suites.Formulas;
 
 /// <summary>
 /// The formula-language guide (docs/formula-language.md) embedded in the assembly: its text for the reference

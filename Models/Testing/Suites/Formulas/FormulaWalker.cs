@@ -12,6 +12,9 @@ public static class FormulaWalker
         visit(root);
         switch (root)
         {
+            case GroupExpr g:
+                Walk(g.Inner, visit);
+                break;
             case UnaryExpr u:
                 Walk(u.Operand, visit);
                 break;
@@ -21,6 +24,23 @@ public static class FormulaWalker
                 break;
             case CallExpr c:
                 foreach (var arg in c.Args) Walk(arg, visit);
+                break;
+            case BigOperatorExpr op:
+                Walk(op.Lower, visit);
+                Walk(op.Upper, visit);
+                Walk(op.Body, visit);
+                break;
+            case CasesExpr cases:
+                foreach (var branch in cases.Branches)
+                {
+                    Walk(branch.Value, visit);
+                    if (branch.Condition is { } condition) Walk(condition, visit);
+                }
+
+                break;
+            case SubscriptExpr sub:
+                Walk(sub.Base, visit);
+                Walk(sub.Subscript, visit);
                 break;
         }
     }

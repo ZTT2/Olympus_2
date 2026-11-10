@@ -1,25 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace Olympus_2.Models.Testing.Suites.Formulas;
-
-/// <summary>A number or a true/false value.</summary>
-public readonly struct FormulaValue
-{
-    private FormulaValue(double number, bool boolean, bool isBoolean)
-    {
-        Number = number;
-        Boolean = boolean;
-        IsBoolean = isBoolean;
-    }
-
-    public double Number { get; }
-    public bool Boolean { get; }
-    public bool IsBoolean { get; }
-
-    public static FormulaValue Of(double number) => new(number, false, false);
-    public static FormulaValue Of(bool value) => new(0, value, true);
-}
 
 /// <summary>The outcome of evaluating a formula: a value, or the error that stopped it.</summary>
 public sealed class EvalResult
@@ -39,18 +24,25 @@ public sealed class EvalResult
 
     public bool Ok => Error is null && Value is not null;
 
-    /// <summary>The numeric value, or null when there is none or the value is true/false.</summary>
-    public double? Number => Value is { IsBoolean: false } v ? v.Number : null;
+    /// <summary>The numeric value, or null when there is none or the value is not a single number.</summary>
+    public double? Number => Value is { IsNumber: true } v ? v.Number : null;
 }
 
 /// <summary>
-/// Evaluates a syntax tree against a <see cref="FormulaScope"/> (spec §4.4, §4.5). Total: failures become
-/// <see cref="EvalResult.Error"/> (E3xx), never an exception, and a result is never silently 0.
+/// Evaluates a syntax tree against a <see cref="FormulaScope"/> (spec §4.4, §4.5; Stage B spec §2.2, §2.3). Total: failures
+/// become <see cref="EvalResult.Error"/> (E3xx), never an exception, a result is never silently 0, and big operators are
+/// capped so an evaluation always ends.
 /// </summary>
 public static class FormulaEvaluator
 {
     /// <summary>Comparison tolerance, as for limits (spec §4.1, §4.4).</summary>
     public const double Tolerance = 1e-9;
+
+    /// <summary>The most terms all the big operators of one evaluation may run, together.</summary>
+    private const int MaxBigOperatorTerms = 100_000;
+
+    /// <summary>The largest magnitude of a big operator's start or end.</summary>
+    private const int MaxBigOperatorLimit = 1_000_000_000;
 
     public static EvalResult Evaluate(string? formula, FormulaScope scope)
     {
@@ -70,6 +62,10 @@ public static class FormulaEvaluator
         {
             return new EvalResult(null, abort.Error);
         }
+        catch (InsufficientExecutionStackException)
+        {
+            return new EvalResult(null, new FormulaError("E300", "The formula is too complex to evaluate", root.Start, root.Length));
+        }
     }
 
     private sealed class EvalAbort : Exception
@@ -79,15 +75,20 @@ public static class FormulaEvaluator
         public FormulaError Error { get; }
     }
 
+    /// <summary>The value of the index of an enclosing big operator; the innermost comes first.</summary>
+    private sealed record Binding(string Name, int Value, Binding? Outer);
+
     private sealed class Run
     {
         private readonly FormulaScope _scope;
-        private readonly Expr _root;
+        private readonly CallExpr? _rootCall;
+        private Binding? _bindings;
+        private long _terms;
 
         public Run(FormulaScope scope, Expr root)
         {
             _scope = scope;
-            _root = root;
+            _rootCall = Unwrapped(root) as CallExpr;
         }
 
         public int? RootWorst { get; private set; }
@@ -95,56 +96,158 @@ public static class FormulaEvaluator
         private static EvalAbort Fail(string code, string message, Expr at, string? suggestion = null) =>
             new(new FormulaError(code, message, at.Start, at.Length, suggestion));
 
+        private static Expr Unwrapped(Expr e)
+        {
+            while (e is GroupExpr g) e = g.Inner;
+            return e;
+        }
+
         public FormulaValue Eval(Expr e)
         {
+            RuntimeHelpers.EnsureSufficientExecutionStack();
             switch (e)
             {
                 case NumberExpr n:
                     return FormulaValue.Of(n.Value);
+                case StringExpr s:
+                    return FormulaValue.Of(s.Value);
+                case GroupExpr g:
+                    return Eval(g.Inner);
                 case VariableExpr v:
-                    return FormulaValue.Of(Variable(v));
+                    return Variable(v);
                 case UnaryExpr u:
                     return Unary(u);
                 case BinaryExpr b:
                     return Binary(b);
                 case CallExpr c:
                     return Call(c);
+                case BigOperatorExpr big:
+                    return BigOperator(big);
+                case BoundIndexExpr index:
+                    return BoundIndexValue(index);
+                case ReadingCountExpr count:
+                    return ReadingCount(count);
+                case CasesExpr cases:
+                    return Cases(cases);
+                case SubscriptExpr subscript:
+                    return Subscript(subscript);
+                case SymbolExpr symbol:
+                    throw SymbolHasNoValue(symbol);
                 default:
                     throw Fail("E300", "This part of the formula can't be evaluated", e);
             }
         }
 
-        private double Variable(VariableExpr v)
+        // ------------------------------------------------------------------ variables
+
+        private static EvalAbort SymbolHasNoValue(SymbolExpr symbol) =>
+            Fail("E300", $"\"{symbol.Name}\" has no value here — use {{const.{symbol.Name}}}", symbol, symbol.Name is "pi" or "e" ? $"{{const.{symbol.Name}}}" : null);
+
+        private FormulaValue Variable(VariableExpr v)
         {
             switch (v.Kind)
             {
                 case VariableKind.Input:
-                {
-                    if (!_scope.Inputs.TryGetValue(v.Name, out var slot))
-                        throw Fail("E300", $"Unknown variable {{{v.Raw}}}", v);
-                    switch (v.Property)
-                    {
-                        case null:
-                        case "average":
-                        case "mean":
-                            return slot.Reading ?? throw Fail("E301", $"Reading \"{slot.Label}\" is empty", v);
-                        case "target":
-                            return slot.Target ?? throw Fail("E303", $"No target for \"{slot.Label}\"", v);
-                        default:
-                            throw Fail("E300", $"Unknown property .{v.Property}", v);
-                    }
-                }
+                    return Input(v);
                 case VariableKind.Const:
-                    return _scope.Constants.TryGetValue(v.Name, out var constant)
-                        ? constant
-                        : throw Fail("E300", $"Unknown constant {{{v.Raw}}}", v);
+                    return FormulaValue.Of(Constant(v));
                 case VariableKind.Result:
-                    return _scope.Result ?? throw Fail("E300", "{result} is only available in limits", v);
+                    return FormulaValue.Of(_scope.Result ?? throw Fail("E300", "{result} is only available in limits", v));
                 case VariableKind.Test:
-                    return TestResult(v);
+                    return FormulaValue.Of(TestResult(v));
+                case VariableKind.Unit:
+                    return UnitAttribute(v);
                 default:
                     throw Fail("E300", $"Unknown variable {{{v.Raw}}}", v);
             }
+        }
+
+        private FormulaValue Input(VariableExpr v)
+        {
+            if (!_scope.Inputs.TryGetValue(v.Name, out var slot))
+                throw Fail("E300", $"Unknown variable {{{v.Raw}}}", v);
+
+            var property = v.Property;
+            if (property is null)
+                return slot.IsMultiReading ? FormulaValue.Of(AllReadings(slot, v)) : FormulaValue.Of(slot.Reading ?? throw EmptyReading(slot, 1, v));
+            if (BoundIndex(property) is { } index) return FormulaValue.Of(ReadingAt(slot, index, v));
+            if (property.Length > 0 && char.IsAsciiDigit(property[0]))
+            {
+                var number = int.TryParse(property, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ? parsed : int.MaxValue;
+                return FormulaValue.Of(ReadingAt(slot, number, v));
+            }
+
+            switch (property)
+            {
+                case "average":
+                case "mean":
+                    return FormulaValue.Of(slot.IsMultiReading ? Result(FormulaMath.Mean(AllReadings(slot, v)), v) : slot.Reading ?? throw EmptyReading(slot, 1, v));
+                case "target":
+                    return FormulaValue.Of(slot.Target ?? throw Fail("E303", $"No target for \"{slot.Label}\"", v));
+                case "count":
+                    return FormulaValue.Of((double)slot.Readings.Count);
+                case "sd":
+                    return FormulaValue.Of(Result(FormulaMath.Sd(AllReadings(slot, v)), v));
+                case "cov":
+                    return FormulaValue.Of(Result(FormulaMath.Cov(AllReadings(slot, v)), v, divides: true));
+                case "min":
+                    return FormulaValue.Of(Min(AllReadings(slot, v)));
+                case "max":
+                    return FormulaValue.Of(Max(AllReadings(slot, v)));
+                case "range":
+                {
+                    var readings = AllReadings(slot, v);
+                    return FormulaValue.Of(Finite(Max(readings) - Min(readings), v));
+                }
+                case "sum":
+                    return FormulaValue.Of(Finite(AllReadings(slot, v).Sum(), v));
+                case "median":
+                    return FormulaValue.Of(Result(FormulaMath.Median(AllReadings(slot, v)), v));
+                case "worst":
+                    return FormulaValue.Of(Result(FormulaMath.Worst(AllReadings(slot, v)), v));
+                case "first":
+                case "last":
+                    if (slot.Readings.Count == 0) throw EmptyReading(slot, 1, v);
+                    return FormulaValue.Of(ReadingAt(slot, property == "first" ? 1 : slot.Readings.Count, v));
+                case "i":
+                    throw Fail("E300", $"{{{v.Raw}}} is only allowed inside sum or product", v);
+                default:
+                    throw Fail("E300", $"Unknown property .{property}", v);
+            }
+        }
+
+        /// <summary>Every reading of an input, in order: E301 at the first empty one.</summary>
+        private static double[] AllReadings(InputSlot slot, Expr at)
+        {
+            if (slot.Readings.Count == 0) throw EmptyReading(slot, 1, at);
+            var values = new double[slot.Readings.Count];
+            for (var k = 0; k < values.Length; k++)
+                values[k] = Finite(slot.Readings[k] ?? throw EmptyReading(slot, k + 1, at), at);
+            return values;
+        }
+
+        /// <summary>Reading <paramref name="number"/> of an input, counted from 1: E308 outside its readings, E301 when it is empty.</summary>
+        private static double ReadingAt(InputSlot slot, int number, Expr at)
+        {
+            if (number < 1 || number > slot.Readings.Count)
+                throw new EvalAbort(FormulaError.TooFewReadings(slot.Label, slot.Readings.Count, number, at.Start, at.Length));
+            return Finite(slot.Readings[number - 1] ?? throw EmptyReading(slot, number, at), at);
+        }
+
+        private static EvalAbort EmptyReading(InputSlot slot, int number, Expr at) =>
+            Fail("E301", slot.IsMultiReading ? $"Reading {FormulaError.Number(number)} of \"{slot.Label}\" is empty" : $"Reading \"{slot.Label}\" is empty", at);
+
+        private double Constant(VariableExpr v)
+        {
+            switch (v.Name)
+            {
+                case "pi": return Math.PI;
+                case "e": return Math.E;
+            }
+
+            return _scope.Constants.TryGetValue(v.Name, out var constant)
+                ? constant
+                : throw Fail("E300", $"Unknown constant {{{v.Raw}}}", v);
         }
 
         private double TestResult(VariableExpr v)
@@ -158,23 +261,63 @@ public static class FormulaEvaluator
                     return stored;
                 case OutcomeState.NotPerformed:
                     throw new EvalAbort(FormulaError.NotPerformed(outcome, v.Start, v.Length));
+                case OutcomeState.LeftOut:
+                    throw new EvalAbort(FormulaError.LeftOut(outcome, v.Start, v.Length));
                 default:
                     throw Fail("E306", $"Needs the result of \"{outcome.Name}\" first", v);
             }
         }
 
-        private double Number(Expr e)
+        private FormulaValue UnitAttribute(VariableExpr v)
         {
-            var value = Eval(e);
-            if (value.IsBoolean) throw Fail("E300", "Expected a number here, found a true/false value", e);
+            if (!_scope.Unit.TryGetValue(v.Name, out var attribute))
+                throw new EvalAbort(FormulaError.NoUnitValue(v.Name, v.Start, v.Length));
+            return attribute.Value ?? throw new EvalAbort(FormulaError.NoUnitValue(attribute.Label, v.Start, v.Length));
+        }
+
+        private int? BoundIndex(string name)
+        {
+            for (var binding = _bindings; binding is not null; binding = binding.Outer)
+                if (binding.Name == name) return binding.Value;
+            return null;
+        }
+
+        private FormulaValue BoundIndexValue(BoundIndexExpr index) =>
+            FormulaValue.Of(BoundIndex(index.Name) ?? throw Fail("E300", $"\"{index.Name}\" is only available inside its sum or product", index));
+
+        /// <summary>Bare <c>n</c>: the reading count of the test's first multi-reading input.</summary>
+        private FormulaValue ReadingCount(ReadingCountExpr at)
+        {
+            foreach (var slot in _scope.Inputs.Values)
+                if (slot.IsMultiReading) return FormulaValue.Of((double)slot.Readings.Count);
+            throw Fail("E308", "\"n\" needs an input with several readings, and this test has none", at);
+        }
+
+        // ------------------------------------------------------------------ kinds of value
+
+        private double Number(Expr e) => AsNumber(Eval(e), e);
+
+        private static double AsNumber(FormulaValue value, Expr at)
+        {
+            if (value.IsBoolean) throw Fail("E300", "Expected a number here, found a true/false value", at);
+            if (value.IsList) throw Fail("E300", "Expected a number here, found a list of readings; use a property such as .average or a function such as mean(…)", at);
+            if (value.IsText) throw Fail("E300", "Expected a number here, found text", at);
             return value.Number;
         }
 
-        private bool Boolean(Expr e)
+        private bool Boolean(Expr e) => AsBoolean(Eval(e), e);
+
+        private static bool AsBoolean(FormulaValue value, Expr at)
+        {
+            if (!value.IsBoolean) throw Fail("E300", $"Expected a true/false value here, found {(value.IsList ? "a list of readings" : value.IsText ? "text" : "a number")}", at);
+            return value.Boolean;
+        }
+
+        /// <summary>An argument that takes a list: a single number counts as a list of one.</summary>
+        private IReadOnlyList<double> ListArgument(Expr e)
         {
             var value = Eval(e);
-            if (!value.IsBoolean) throw Fail("E300", "Expected a true/false value here, found a number", e);
-            return value.Boolean;
+            return value.IsList ? value.List : new[] { AsNumber(value, e) };
         }
 
         private static double Finite(double value, Expr at)
@@ -182,6 +325,37 @@ public static class FormulaEvaluator
             if (!double.IsFinite(value)) throw Fail("E305", "Result is not a finite number", at);
             return value;
         }
+
+        /// <summary>
+        /// The value of a <see cref="FormulaMath"/> helper, or its problem as an error at <paramref name="at"/>. Set
+        /// <paramref name="divides"/> when "not a number" can only mean a zero divisor (E302, Stage A spec on <c>cov</c> and
+        /// <c>linearity</c>). <paramref name="firstList"/> and <paramref name="secondList"/> name the two inputs of an E312.
+        /// </summary>
+        private T Result<T>(MathResult<T> result, Expr at, bool divides = false, Expr? firstList = null, Expr? secondList = null)
+        {
+            switch (result.Problem)
+            {
+                case MathProblem.None:
+                    return result.Value!;
+                case MathProblem.TooFewValues:
+                    throw Fail("E304", result.Message, at);
+                case MathProblem.OutOfRange:
+                    throw Fail("E309", result.Message, at);
+                case MathProblem.LengthMismatch:
+                    if (InputLabel(firstList) is { } first && InputLabel(secondList) is { } second)
+                        throw new EvalAbort(FormulaError.ReadingCountsDiffer(first, result.CountA, second, result.CountB, at.Start, at.Length));
+                    throw Fail("E312", result.Message, at);
+                case MathProblem.NotANumber:
+                    throw divides ? Fail("E302", result.Message, at) : Fail("E305", "Result is not a finite number", at);
+                default:
+                    throw Fail("E305", result.Message, at);
+            }
+        }
+
+        private string? InputLabel(Expr? e) =>
+            e is not null && Unwrapped(e) is VariableExpr { Kind: VariableKind.Input } v && _scope.Inputs.TryGetValue(v.Name, out var slot) ? slot.Label : null;
+
+        // ------------------------------------------------------------------ operators
 
         private FormulaValue Unary(UnaryExpr u)
         {
@@ -194,26 +368,50 @@ public static class FormulaEvaluator
             }
         }
 
-        private FormulaValue Binary(BinaryExpr b)
+        /// <summary>
+        /// Walks the left-leaning spine of a chain such as <c>1 + 1 + … + 1</c> in a loop, so its length costs no stack:
+        /// the leftmost operand first, then each operator with its right operand, in order.
+        /// </summary>
+        private FormulaValue Binary(BinaryExpr top)
+        {
+            var spine = new List<BinaryExpr>();
+            Expr leftmost = top;
+            while (leftmost is BinaryExpr chain)
+            {
+                spine.Add(chain);
+                leftmost = chain.Left;
+            }
+
+            var value = Eval(leftmost);
+            for (var k = spine.Count - 1; k >= 0; k--) value = Apply(spine[k], value);
+            return value;
+        }
+
+        /// <summary>One operator of a chain, given the value of its left operand.</summary>
+        private FormulaValue Apply(BinaryExpr b, FormulaValue leftValue)
         {
             switch (b.Op)
             {
                 case "and":
                 {
-                    var left = Boolean(b.Left);
+                    var left = AsBoolean(leftValue, b.Left);
                     var right = Boolean(b.Right);
                     return FormulaValue.Of(left && right);
                 }
                 case "or":
                 {
-                    var left = Boolean(b.Left);
+                    var left = AsBoolean(leftValue, b.Left);
                     var right = Boolean(b.Right);
                     return FormulaValue.Of(left || right);
                 }
             }
 
-            var l = Number(b.Left);
-            var r = Number(b.Right);
+            var isEquality = b.Op is "=" or "!=";
+            if (isEquality && leftValue.IsText) return CompareText(b, leftValue, Eval(b.Right));
+            var l = AsNumber(leftValue, b.Left);
+            var rightValue = Eval(b.Right);
+            if (isEquality && rightValue.IsText) return CompareText(b, leftValue, rightValue);
+            var r = AsNumber(rightValue, b.Right);
             switch (b.Op)
             {
                 case "+": return FormulaValue.Of(Finite(l + r, b));
@@ -231,6 +429,20 @@ public static class FormulaEvaluator
             }
         }
 
+        /// <summary><c>=</c> or <c>!=</c> between a text unit attribute and a <c>"text"</c> literal, ignoring case (Stage B spec §5).</summary>
+        private static FormulaValue CompareText(BinaryExpr b, FormulaValue left, FormulaValue right)
+        {
+            var first = Unwrapped(b.Left);
+            var second = Unwrapped(b.Right);
+            var attributeAndLiteral = (IsUnitAttribute(first) && second is StringExpr) || (first is StringExpr && IsUnitAttribute(second));
+            if (!left.IsText || !right.IsText || !attributeAndLiteral)
+                throw Fail("E300", "Text can only be compared between a text unit attribute and \"text\"", b);
+            var same = string.Equals(left.Text, right.Text, StringComparison.OrdinalIgnoreCase);
+            return FormulaValue.Of(b.Op == "=" ? same : !same);
+        }
+
+        private static bool IsUnitAttribute(Expr e) => e is VariableExpr { Kind: VariableKind.Unit };
+
         private static bool AlmostEqual(double a, double b) =>
             Math.Abs(a - b) <= Tolerance * Math.Max(1, Math.Max(Math.Abs(a), Math.Abs(b)));
 
@@ -246,10 +458,102 @@ public static class FormulaEvaluator
             return Finite(Math.Pow(a, b), at);
         }
 
+        // ------------------------------------------------------------------ big operators, cases and subscripts
+
+        private FormulaValue BigOperator(BigOperatorExpr big)
+        {
+            var isSum = big.Kind == BigOperatorKind.Sum;
+            var name = isSum ? "sum" : "product";
+            var first = BigOperatorLimit(big.Lower, "start", name);
+            var last = BigOperatorLimit(big.Upper, "end", name);
+            CheckReadingCountsAgree(big);
+            var accumulated = isSum ? 0.0 : 1.0;
+            if (last < first) return FormulaValue.Of(accumulated);
+
+            var terms = (long)last - first + 1;
+            if (terms > MaxBigOperatorTerms - _terms)
+                throw Fail("E305", $"The {name} has too many terms (a formula can run {FormulaError.Number(MaxBigOperatorTerms)} at most)", big);
+            _terms += terms;
+
+            var outer = _bindings;
+            for (var i = first; i <= last; i++)
+            {
+                _bindings = new Binding(big.IndexName, i, outer);
+                var term = Number(big.Body);
+                accumulated = Finite(isSum ? accumulated + term : accumulated * term, big);
+            }
+
+            _bindings = outer;
+            return FormulaValue.Of(accumulated);
+        }
+
+        /// <summary>
+        /// For a sum or product up to bare <c>n</c> whose body reads <c>{x.i}</c> of an input with a different number of
+        /// readings than <c>n</c>: E312, naming both inputs (a shorter-counted input would otherwise be summed in part).
+        /// </summary>
+        private void CheckReadingCountsAgree(BigOperatorExpr big)
+        {
+            if (Unwrapped(big.Upper) is not ReadingCountExpr) return;
+            var source = FirstMultiReadingInput();
+            if (source is null) return;
+            VariableExpr? mismatch = null;
+            InputSlot? other = null;
+            FormulaWalker.Walk(big.Body, node =>
+            {
+                if (mismatch is not null || node is not VariableExpr { Kind: VariableKind.Input } v || v.Property != big.IndexName) return;
+                if (_scope.Inputs.TryGetValue(v.Name, out var slot) && slot.Readings.Count != source.Readings.Count)
+                {
+                    mismatch = v;
+                    other = slot;
+                }
+            });
+            if (mismatch is not null && other is not null)
+                throw new EvalAbort(FormulaError.ReadingCountsDiffer(source.Label, source.Readings.Count, other.Label, other.Readings.Count, mismatch.Start, mismatch.Length));
+        }
+
+        private InputSlot? FirstMultiReadingInput()
+        {
+            foreach (var slot in _scope.Inputs.Values)
+                if (slot.IsMultiReading) return slot;
+            return null;
+        }
+
+        private int BigOperatorLimit(Expr limit, string which, string name)
+        {
+            var value = Number(limit);
+            if (!double.IsFinite(value) || Math.Abs(value - Math.Round(value)) > Tolerance)
+                throw Fail("E305", $"The {which} of the {name} must be a whole number", limit);
+            if (Math.Abs(value) > MaxBigOperatorLimit)
+                throw Fail("E305", $"The {which} of the {name} is too large", limit);
+            return (int)Math.Round(value);
+        }
+
+        private FormulaValue Cases(CasesExpr cases)
+        {
+            foreach (var branch in cases.Branches)
+                if (branch.Condition is null || Boolean(branch.Condition)) return Eval(branch.Value);
+            throw new EvalAbort(FormulaError.NoCaseApplies(cases.Start, cases.Length));
+        }
+
+        /// <summary><c>linfit(…)_1</c>, or one item of a list. A subscript on anything else has no value (the validator reports it first).</summary>
+        private FormulaValue Subscript(SubscriptExpr s)
+        {
+            var isLinfit = Unwrapped(s.Base) is CallExpr { Name: "linfit" };
+            var value = Eval(s.Base);
+            if (!value.IsList) throw Fail("E300", "A subscript is only supported on linfit(…)", s);
+
+            var index = Number(s.Subscript);
+            if (index == Math.Floor(index) && index >= 1 && index <= value.List.Count) return FormulaValue.Of(value.List[(int)index - 1]);
+            if (isLinfit) throw new EvalAbort(FormulaError.LinfitNeedsSubscript(s.Start, s.Length) with { Code = "E300" });
+            throw Fail("E300", $"The subscript must be a whole number from 1 to {FormulaError.Number(value.List.Count)}", s.Subscript);
+        }
+
+        // ------------------------------------------------------------------ functions
+
         private FormulaValue Call(CallExpr c)
         {
             var problem = FormulaFunctions.ArityProblem(c.Name, c.Args.Count);
-            if (problem is not null && !(c.Name == "sd" && c.Args.Count == 1)) throw Fail("E300", problem, c);
+            if (problem is not null) throw Fail("E300", problem, c);
             switch (c.Name)
             {
                 case "frac": return FormulaValue.Of(Divide(Number(c.Args[0]), Number(c.Args[1]), c));
@@ -259,22 +563,53 @@ public static class FormulaEvaluator
                 case "exp": return FormulaValue.Of(Finite(Math.Exp(Number(c.Args[0])), c));
                 case "ln": return FormulaValue.Of(Finite(Math.Log(Number(c.Args[0])), c));
                 case "log": return FormulaValue.Of(Finite(Math.Log10(Number(c.Args[0])), c));
+                case "floor": return FormulaValue.Of(Result(FormulaMath.Floor(Number(c.Args[0])), c));
+                case "ceil": return FormulaValue.Of(Result(FormulaMath.Ceil(Number(c.Args[0])), c));
+                case "round": return FormulaValue.Of(Result(FormulaMath.Round(Number(c.Args[0]), Number(c.Args[1])), c));
+                case "cov": return FormulaValue.Of(Result(FormulaMath.Cov(ListArgument(c.Args[0])), c, divides: true));
+                case "percenterror": return AgainstTarget(c, FormulaMath.PercentError, FormulaMath.PercentError, divides: true);
+                case "deviation": return AgainstTarget(c, FormulaMath.Deviation, FormulaMath.Deviation, divides: false);
+                case "linearity": return AgainstTarget(c, FormulaMath.Linearity, FormulaMath.Linearity, divides: true);
+                case "interpolate":
+                    return FormulaValue.Of(Result(FormulaMath.Interpolate(ListArgument(c.Args[0]), ListArgument(c.Args[1]), Number(c.Args[2])), c,
+                        firstList: c.Args[0], secondList: c.Args[1]));
+                case "halfvalue":
+                    return FormulaValue.Of(Result(FormulaMath.HalfValue(ListArgument(c.Args[0]), ListArgument(c.Args[1])), c,
+                        firstList: c.Args[0], secondList: c.Args[1]));
+                case "linfit":
+                {
+                    var fit = Result(FormulaMath.LinFit(ListArgument(c.Args[0]), ListArgument(c.Args[1])), c, divides: true, c.Args[0], c.Args[1]);
+                    return FormulaValue.Of(new[] { fit.Slope, fit.Intercept, fit.RSquared });
+                }
             }
 
+            // A list argument counts as its readings, so max({x}) and max({a}, {b}) are the same function.
             var values = new List<double>(c.Args.Count);
-            foreach (var arg in c.Args) values.Add(Number(arg));
+            var owners = new List<int>(c.Args.Count);
+            for (var a = 0; a < c.Args.Count; a++)
+            {
+                foreach (var v in ListArgument(c.Args[a]))
+                {
+                    values.Add(v);
+                    owners.Add(a);
+                }
+            }
+
             switch (c.Name)
             {
                 case "min": return FormulaValue.Of(Min(values));
                 case "max": return FormulaValue.Of(Max(values));
-                case "mean": return FormulaValue.Of(Finite(Mean(values), c));
-                case "sd": return FormulaValue.Of(StandardDeviation(values, c));
+                case "mean":
+                case "avg": return FormulaValue.Of(Result(FormulaMath.Mean(values), c));
+                case "median": return FormulaValue.Of(Result(FormulaMath.Median(values), c));
+                case "count": return FormulaValue.Of(FormulaMath.Count(values));
+                case "sd": return FormulaValue.Of(Result(FormulaMath.Sd(values), c));
                 case "worst":
                 {
                     var winner = 0;
                     for (var i = 1; i < values.Count; i++)
                         if (Math.Abs(values[i]) > Math.Abs(values[winner])) winner = i;
-                    if (ReferenceEquals(c, _root)) RootWorst = winner;
+                    if (ReferenceEquals(c, _rootCall)) RootWorst = owners[winner];
                     return FormulaValue.Of(values[winner]);
                 }
                 default:
@@ -282,34 +617,31 @@ public static class FormulaEvaluator
             }
         }
 
-        private static double Min(List<double> values)
+        /// <summary>A helper of the form <c>f(x, t)</c>, whose target is a number or a list of the same length as the readings.</summary>
+        private FormulaValue AgainstTarget(
+            CallExpr c,
+            Func<IReadOnlyList<double>, double, MathResult<double>> withNumber,
+            Func<IReadOnlyList<double>, IReadOnlyList<double>, MathResult<double>> withList,
+            bool divides)
+        {
+            var readings = ListArgument(c.Args[0]);
+            var target = Eval(c.Args[1]);
+            var result = target.IsList ? withList(readings, target.List) : withNumber(readings, AsNumber(target, c.Args[1]));
+            return FormulaValue.Of(Result(result, c, divides, c.Args[0], c.Args[1]));
+        }
+
+        private static double Min(IReadOnlyList<double> values)
         {
             var best = values[0];
             foreach (var v in values) if (v < best) best = v;
             return best;
         }
 
-        private static double Max(List<double> values)
+        private static double Max(IReadOnlyList<double> values)
         {
             var best = values[0];
             foreach (var v in values) if (v > best) best = v;
             return best;
-        }
-
-        private static double Mean(List<double> values)
-        {
-            var sum = 0.0;
-            foreach (var v in values) sum += v;
-            return sum / values.Count;
-        }
-
-        private static double StandardDeviation(List<double> values, Expr at)
-        {
-            if (values.Count < 2) throw Fail("E304", "sd needs at least 2 values", at);
-            var mean = Mean(values);
-            var sum = 0.0;
-            foreach (var v in values) sum += (v - mean) * (v - mean);
-            return Finite(Math.Sqrt(sum / (values.Count - 1)), at);
         }
 
         private static double Root(double n, double a, Expr at)

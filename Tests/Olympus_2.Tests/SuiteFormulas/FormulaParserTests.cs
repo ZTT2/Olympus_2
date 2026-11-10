@@ -212,9 +212,8 @@ public class FormulaParserTests
     }
 
     [Fact]
-    public void Scientific_numbers_and_trailing_dots_are_errors()
+    public void Trailing_dots_are_errors()
     {
-        Assert.Equal("F101", ParseError("1e-3").Code);
         Assert.Equal("F101", ParseError("2.").Code);
         Assert.Equal("F101", ParseError(".5").Code);
         Assert.Equal("(1 * (10 ^ (- 3)))", Parsed("1 times 10^(-3)"));

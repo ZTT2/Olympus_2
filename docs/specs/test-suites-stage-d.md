@@ -1,6 +1,6 @@
 # Test suites — Stage D design spec: test report templates, renderer and report designer
 
-Date: 2026-11-09 · Status: **Draft 1, awaiting board approval** · Follows Stage C (`docs/specs/test-suites-stage-c.md`)
+Date: 2026-11-09 · Status: **Draft 1, approved by the board** · Follows Stage C (`docs/specs/test-suites-stage-c.md`)
 
 Stage D makes the test report's layout the practice's own. The fixed PDF of
 `Services/TestReportService.cs` becomes a **test report template**: a versioned, block-based layout
@@ -22,10 +22,10 @@ It is the Stage D cut of `docs/superpowers/specs/2026-11-07-test-suite-designer-
 Stages A to C as built, and in particular: `ResolvedSuite`, `SuiteAssignment`, releases with
 `ReleaseItems`, session stamping, the one formula engine with `FormulaTypesetter` and
 `MathRenderer.RenderPng`, `DraftEditorViewModel<T>` (Stage B §8.5), `ContentImageStore` and
-`ExportEnvelope` (Stage C §2, §6), and the lifecycle helper `Data/VersionedStore.cs` that the
-implementation plan has Stage A Step 4 write for `SuiteManager`. If Step 4 landed without that
-helper, the first task of D1 extracts it under `SuiteManager`'s existing tests. The reconciliation
-rule of Stage B §1 applies here too.
+`ExportEnvelope` (Stage C §2, §6), and the lifecycle helper `Data/VersionedStore.cs` that
+`SuiteManager` already uses (Stage A Step 4). `ReleaseManager.ResolveFor` answers with an
+`AssignmentResult`, which holds the `SuiteAssignment`. The reconciliation rule of Stage B §1
+applies here too.
 
 ## 2. Storage
 

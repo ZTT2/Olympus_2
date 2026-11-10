@@ -3,7 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Olympus_2.Models.Testing.Formulas;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Controls;
 

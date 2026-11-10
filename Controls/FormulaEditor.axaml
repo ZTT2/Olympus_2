@@ -5,7 +5,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="using:Olympus_2.Controls"
-                    xmlns:formulas="using:Olympus_2.Models.Testing.Formulas">
+                    xmlns:formulas="using:Olympus_2.Models.Testing.Suites.Formulas">
 
     <!-- The input layer: a bare TextPresenter with no border or inner margins of its own, so its text
          starts exactly at the editor's Padding, like PART_Highlight's. -->

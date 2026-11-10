@@ -8,7 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
-using Olympus_2.Models.Testing.Formulas;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Controls;
 

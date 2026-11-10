@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.Models.Testing.Suites.Formulas;
@@ -11,7 +12,33 @@ public enum FormulaPart
     Formula,
     Min,
     Max,
-    Pass
+    Pass,
+
+    /// <summary>A test's condition (<c>when</c>, Stage B spec §5): a true/false formula over unit attributes and suite constants.</summary>
+    When
+}
+
+/// <summary>What kind of value a unit attribute holds (Stage B spec §5).</summary>
+public enum UnitAttributeKind
+{
+    Number,
+    Boolean,
+    Text
+}
+
+/// <summary>A unit attribute a formula may read: its field label and its kind (Stage B spec §5).</summary>
+public sealed class UnitAttributeInfo
+{
+    public UnitAttributeInfo(string label, UnitAttributeKind kind)
+    {
+        Label = label;
+        Kind = kind;
+    }
+
+    /// <summary>The field label, as shown to the user.</summary>
+    public string Label { get; }
+
+    public UnitAttributeKind Kind { get; }
 }
 
 /// <summary>What a formula is checked against: the owning test, its inputs, the suite constants and the suite's tests.</summary>
@@ -35,7 +62,16 @@ public sealed class ValidationContext
     /// <summary>Every test of the resolved suite: id → whether it is a checklist.</summary>
     public IReadOnlyDictionary<string, bool> Tests { get; }
 
-    public bool IsLimit => Part != FormulaPart.Formula;
+    /// <summary>Each input's readings rule by input id (Stage B spec §3): "1", "2" to "20", or "n". Use <see cref="ReadingsRule"/> to read it.</summary>
+    public IReadOnlyDictionary<string, string> InputReadings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The unit attributes of the suite's modality, by key (<c>{unit.key}</c>).</summary>
+    public IReadOnlyDictionary<string, UnitAttributeInfo> UnitAttributes { get; init; } = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
+
+    public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When);
+
+    /// <summary>The readings rule of an input; "1" (the default) when <see cref="InputReadings"/> doesn't list it.</summary>
+    public string ReadingsRule(string inputId) => InputReadings.TryGetValue(inputId, out var rule) ? rule : "1";
 }
 
 /// <summary>The result of checking one formula: its problems and what it reads.</summary>
@@ -83,13 +119,43 @@ public sealed class FormulaProblem
 /// </summary>
 public static class FormulaValidator
 {
-    private static readonly string[] Properties = { "average", "mean", "target" };
+    private static readonly string[] Properties =
+    {
+        "average", "mean", "target", "sd", "cov", "min", "max", "range", "sum", "count", "median", "first", "last", "worst"
+    };
+
+    /// <summary>The built-in constants of the language (spec §2.2): <c>{const.pi}</c> and <c>{const.e}</c>.</summary>
+    private static readonly string[] BuiltInConstants = { "pi", "e" };
+
+    /// <summary>Functions whose arguments may be numbers or lists of readings.</summary>
+    private static readonly HashSet<string> ListFunctions = new(StringComparer.Ordinal)
+    {
+        "min", "max", "mean", "avg", "sd", "median", "worst", "count", "cov",
+        "percenterror", "deviation", "linearity", "interpolate", "halfvalue", "linfit"
+    };
 
     private enum Kind
     {
         Number,
         Boolean,
+        List,
+        Text,
         Unknown
+    }
+
+    /// <summary>What one check walks with: the context, the findings so far and the big-operator indexes in scope.</summary>
+    private sealed class State
+    {
+        public State(ValidationContext context)
+        {
+            Context = context;
+        }
+
+        public ValidationContext Context { get; }
+        public List<FormulaError> Errors { get; } = new();
+        public List<string> Inputs { get; } = new();
+        public List<string> Tests { get; } = new();
+        public List<string> Indexes { get; } = new();
     }
 
     /// <summary>Parses and checks one formula text.</summary>
@@ -102,36 +168,125 @@ public static class FormulaValidator
 
     public static FormulaCheck Validate(Expr root, ValidationContext context)
     {
-        var errors = new List<FormulaError>();
-        var inputs = new List<string>();
-        var tests = new List<string>();
-        var kind = Check(root, context, errors, inputs, tests);
-        if (context.Part == FormulaPart.Pass)
+        var state = new State(context);
+        var errors = state.Errors;
+        Kind kind;
+        try
         {
-            if (kind == Kind.Number)
-                errors.Add(new FormulaError("F212", "pass must be a true/false formula, for example a comparison", root.Start, root.Length));
+            kind = Check(root, state);
+        }
+        catch (InsufficientExecutionStackException)
+        {
+            errors.Add(new FormulaError("F101", "The formula is too complex to check", root.Start, root.Length));
+            return new FormulaCheck(errors, state.Inputs, state.Tests);
+        }
+
+        if (context.Part is FormulaPart.Pass or FormulaPart.When)
+        {
+            if (kind is Kind.Number or Kind.List or Kind.Text)
+            {
+                errors.Add(new FormulaError("F212", context.Part == FormulaPart.Pass
+                    ? "pass must be a true/false formula, for example a comparison"
+                    : "A condition must be a true/false formula, for example a comparison", root.Start, root.Length));
+            }
         }
         else if (kind == Kind.Boolean)
         {
             var what = context.Part == FormulaPart.Formula ? "The result" : "A limit";
             errors.Add(new FormulaError("F205", $"{what} must be a number, this is a comparison", root.Start, root.Length));
         }
+        else if (kind is Kind.List or Kind.Text)
+        {
+            var what = context.Part == FormulaPart.Formula ? "The result" : "A limit";
+            errors.Add(new FormulaError("F212", $"{what} must be a number, this is {(kind == Kind.List ? "a list of readings" : "text")}", root.Start, root.Length));
+        }
 
-        return new FormulaCheck(errors, inputs, tests);
+        return new FormulaCheck(errors, state.Inputs, state.Tests);
     }
 
-    private static Kind Check(Expr e, ValidationContext ctx, List<FormulaError> errors, List<string> inputs, List<string> tests)
+    private static Expr Unwrap(Expr e)
     {
+        while (e is GroupExpr g) e = g.Inner;
+        return e;
+    }
+
+    /// <summary>A left-leaning chain (<c>1+1+1…</c>) is walked in a loop, so its length can't overflow the stack.</summary>
+    private static Kind CheckBinaryChain(BinaryExpr chain, State s)
+    {
+        var spine = new Stack<BinaryExpr>();
+        Expr leftmost = chain;
+        while (leftmost is BinaryExpr node)
+        {
+            spine.Push(node);
+            leftmost = node.Left;
+        }
+
+        var left = Check(leftmost, s);
+        while (spine.Count > 0)
+        {
+            var b = spine.Pop();
+            left = CheckBinary(b, left, Check(b.Right, s), s.Errors);
+        }
+
+        return left;
+    }
+
+    private static Kind CheckBinary(BinaryExpr b, Kind left, Kind right, List<FormulaError> errors)
+    {
+        if (b.Op is "and" or "or")
+        {
+            Expect(left, Kind.Boolean, b.Left, $"{b.Op} needs true/false values", errors);
+            Expect(right, Kind.Boolean, b.Right, $"{b.Op} needs true/false values", errors);
+            return Kind.Boolean;
+        }
+
+        if (b.Op is "=" or "!=" && (left == Kind.Text || right == Kind.Text))
+        {
+            var message = $"Text can only be compared (\"{b.Op}\") with a text unit attribute";
+            var before = errors.Count;
+            Expect(left, Kind.Text, b.Left, message, errors);
+            Expect(right, Kind.Text, b.Right, message, errors);
+            if (errors.Count == before && (Unwrap(b.Left) is StringExpr) == (Unwrap(b.Right) is StringExpr))
+                errors.Add(new FormulaError("F212", message, b.Start, b.Length));
+            return errors.Count == before ? Kind.Boolean : Kind.Unknown;
+        }
+
+        var needs = $"\"{b.Op}\" needs numbers";
+        var countBefore = errors.Count;
+        Expect(left, Kind.Number, b.Left, needs, errors);
+        Expect(right, Kind.Number, b.Right, needs, errors);
+        if (errors.Count > countBefore) return Kind.Unknown;
+        return b.Op is "+" or "-" or "*" or "/" or "^" ? Kind.Number : Kind.Boolean;
+    }
+
+    private static Kind Check(Expr e, State s)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        var errors = s.Errors;
         switch (e)
         {
             case NumberExpr:
+            case BoundIndexExpr:
                 return Kind.Number;
+            case ReadingCountExpr count:
+                return CheckReadingCount(count, s);
+            case GroupExpr g:
+                return Check(g.Inner, s);
+            case StringExpr:
+                return Kind.Text;
+            case SymbolExpr sym:
+            {
+                var known = sym.Name is "pi" or "e" || s.Context.ConstantIds.Contains(sym.Name, StringComparer.Ordinal);
+                errors.Add(known
+                    ? new FormulaError("F103", $"\"{sym.Name}\" has no value here — use {{const.{sym.Name}}}", sym.Start, sym.Length, $"{{const.{sym.Name}}}")
+                    : new FormulaError("F103", $"\"{sym.Name}\" has no value here — it is only a symbol for typesetting", sym.Start, sym.Length));
+            }
+                return Kind.Unknown;
             case VariableExpr v:
-                CheckVariable(v, ctx, errors, inputs, tests);
-                return Kind.Number;
+                return CheckVariable(v, s);
             case UnaryExpr u:
             {
-                var operand = Check(u.Operand, ctx, errors, inputs, tests);
+                var operand = Check(u.Operand, s);
                 if (u.Op == "not")
                 {
                     Expect(operand, Kind.Boolean, u.Operand, "not needs a true/false value", errors);
@@ -142,32 +297,96 @@ public static class FormulaValidator
                 return Kind.Number;
             }
             case BinaryExpr b:
+                return CheckBinaryChain(b, s);
+            case CallExpr c:
+                return CheckCall(c, s, subscripted: false);
+            case BigOperatorExpr op:
             {
-                var left = Check(b.Left, ctx, errors, inputs, tests);
-                var right = Check(b.Right, ctx, errors, inputs, tests);
-                if (b.Op is "and" or "or")
+                Expect(Check(op.Lower, s), Kind.Number, op.Lower, $"The start of {BigName(op)} must be a number", errors);
+                Expect(Check(op.Upper, s), Kind.Number, op.Upper, $"The end of {BigName(op)} must be a number", errors);
+                s.Indexes.Add(op.IndexName);
+                var body = Check(op.Body, s);
+                s.Indexes.RemoveAt(s.Indexes.Count - 1);
+                Expect(body, Kind.Number, op.Body, $"The body of {BigName(op)} must be a number", errors);
+                return Kind.Number;
+            }
+            case CasesExpr cases:
+            {
+                foreach (var branch in cases.Branches)
                 {
-                    Expect(left, Kind.Boolean, b.Left, $"{b.Op} needs true/false values", errors);
-                    Expect(right, Kind.Boolean, b.Right, $"{b.Op} needs true/false values", errors);
-                    return Kind.Boolean;
+                    Expect(Check(branch.Value, s), Kind.Number, branch.Value, "A case value must be a number", errors);
+                    if (branch.Condition is { } condition)
+                        Expect(Check(condition, s), Kind.Boolean, condition, "A case condition must be true/false", errors);
                 }
 
-                var message = $"\"{b.Op}\" needs numbers";
-                Expect(left, Kind.Number, b.Left, message, errors);
-                Expect(right, Kind.Number, b.Right, message, errors);
-                return b.Op is "+" or "-" or "*" or "/" or "^" ? Kind.Number : Kind.Boolean;
-            }
-            case CallExpr c:
-            {
-                var problem = FormulaFunctions.ArityProblem(c.Name, c.Args.Count);
-                if (problem is not null) errors.Add(new FormulaError("F204", problem, c.Start, c.Length));
-                foreach (var arg in c.Args)
-                    Expect(Check(arg, ctx, errors, inputs, tests), Kind.Number, arg, $"{c.Name} needs numbers", errors);
                 return Kind.Number;
+            }
+            case SubscriptExpr sub:
+            {
+                var inner = Unwrap(sub.Base);
+                if (inner is CallExpr { Name: "linfit" } call)
+                {
+                    CheckCall(call, s, subscripted: true);
+                    if (Unwrap(sub.Subscript) is not NumberExpr { Value: 1 or 2 or 3 })
+                        errors.Add(FormulaError.LinfitNeedsSubscript(sub.Start, sub.Length));
+                    return Kind.Number;
+                }
+
+                var before = errors.Count;
+                Check(sub.Base, s);
+                if (errors.Count == before)
+                    errors.Add(new FormulaError("F103", "A subscript is only supported on linfit(…)", sub.Start, sub.Length));
+                return Kind.Unknown;
             }
             default:
                 return Kind.Unknown;
         }
+    }
+
+    /// <summary>Bare <c>n</c>: a number, but only where the test has an input with several readings (F213) and never in a condition (F216).</summary>
+    private static Kind CheckReadingCount(ReadingCountExpr n, State s)
+    {
+        var ctx = s.Context;
+        if (ctx.Part == FormulaPart.When)
+            s.Errors.Add(FormulaError.ConditionVariableNotAllowed(n.Start, n.Length));
+        else if (!ctx.InputIds.Any(id => ctx.ReadingsRule(id) != "1"))
+            s.Errors.Add(new FormulaError("F213", "\"n\" needs an input with several readings, and this test has none", n.Start, n.Length));
+        return Kind.Number;
+    }
+
+    private static string BigName(BigOperatorExpr op) => op.Kind == BigOperatorKind.Sum ? "sum" : "product";
+
+    private static Kind CheckCall(CallExpr c, State s, bool subscripted)
+    {
+        var errors = s.Errors;
+        var problem = FormulaFunctions.ArityProblem(c.Name, c.Args.Count);
+        var kinds = new List<Kind>();
+        foreach (var arg in c.Args) kinds.Add(Check(arg, s));
+        if (problem is not null) errors.Add(new FormulaError("F204", problem, c.Start, c.Length));
+        else if (c.Name == "sd" && c.Args.Count == 1 && kinds[0] != Kind.List && kinds[0] != Kind.Unknown)
+            errors.Add(new FormulaError("F204", "sd needs at least 2 values", c.Start, c.Length));
+
+        if (c.Name == "linfit" && !subscripted)
+            errors.Add(FormulaError.LinfitNeedsSubscript(c.Start, c.Length));
+
+        for (var i = 0; i < c.Args.Count; i++)
+        {
+            var arg = c.Args[i];
+            var kind = kinds[i];
+            if (ListFunctions.Contains(c.Name))
+            {
+                // The last value of interpolate is a plain number; every other argument is a number or a list of readings.
+                var numberOnly = c.Name == "interpolate" && i == 2;
+                if (kind == Kind.List && !numberOnly) continue;
+                Expect(kind, Kind.Number, arg, $"{c.Name} needs numbers or a list of readings", errors);
+            }
+            else
+            {
+                Expect(kind, Kind.Number, arg, $"{c.Name} needs numbers", errors);
+            }
+        }
+
+        return c.Name == "linfit" ? (subscripted ? Kind.List : Kind.Unknown) : Kind.Number;
     }
 
     private static void Expect(Kind actual, Kind wanted, Expr at, string message, List<FormulaError> errors)
@@ -176,29 +395,22 @@ public static class FormulaValidator
             errors.Add(new FormulaError("F212", message, at.Start, at.Length));
     }
 
-    private static void CheckVariable(VariableExpr v, ValidationContext ctx, List<FormulaError> errors, List<string> inputs, List<string> tests)
+    private static Kind CheckVariable(VariableExpr v, State s)
     {
+        var ctx = s.Context;
+        var errors = s.Errors;
+        if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test)
+        {
+            errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
+            return Kind.Unknown;
+        }
+
         switch (v.Kind)
         {
             case VariableKind.Input:
-                if (!ctx.InputIds.Contains(v.Name, StringComparer.Ordinal))
-                {
-                    var hint = FormulaError.Suggest(v.Name, ctx.InputIds);
-                    errors.Add(new FormulaError("F201", $"Unknown variable {{{v.Raw}}}" + (hint is null ? string.Empty : $" — did you mean {{{hint}}}?"),
-                        v.Start, v.Length, hint));
-                    return;
-                }
-
-                if (!inputs.Contains(v.Name)) inputs.Add(v.Name);
-                if (v.Property is not null && !Properties.Contains(v.Property, StringComparer.Ordinal))
-                {
-                    var hint = FormulaError.Suggest(v.Property, Properties);
-                    errors.Add(new FormulaError("F202", $"Unknown property .{v.Property}" + (hint is null ? string.Empty : $" — did you mean .{hint}?"),
-                        v.Start, v.Length, hint));
-                }
-
-                return;
+                return CheckInput(v, s);
             case VariableKind.Const:
+                if (BuiltInConstants.Contains(v.Name, StringComparer.Ordinal)) return Kind.Number;
                 if (!ctx.ConstantIds.Contains(v.Name, StringComparer.Ordinal))
                 {
                     var hint = FormulaError.Suggest(v.Name, ctx.ConstantIds);
@@ -206,17 +418,79 @@ public static class FormulaValidator
                         v.Start, v.Length, hint));
                 }
 
-                return;
+                return Kind.Number;
             case VariableKind.Result:
                 if (!ctx.IsLimit) errors.Add(new FormulaError("F203", "{result} is only allowed in limits", v.Start, v.Length));
-                return;
+                return Kind.Number;
             case VariableKind.Test:
-                CheckTestReference(v, ctx, errors, tests);
-                return;
+                CheckTestReference(v, ctx, errors, s.Tests);
+                return Kind.Number;
+            case VariableKind.Unit:
+                if (!ctx.UnitAttributes.TryGetValue(v.Name, out var attribute))
+                {
+                    errors.Add(FormulaError.UnknownUnitAttribute(v.Name, ctx.UnitAttributes.Keys, v.Start, v.Length));
+                    return Kind.Unknown;
+                }
+
+                return attribute.Kind switch
+                {
+                    UnitAttributeKind.Boolean => Kind.Boolean,
+                    UnitAttributeKind.Text => Kind.Text,
+                    _ => Kind.Number
+                };
             default:
                 errors.Add(new FormulaError("F201", $"Unknown variable {{{v.Raw}}}", v.Start, v.Length));
-                return;
+                return Kind.Unknown;
         }
+    }
+
+    private static Kind CheckInput(VariableExpr v, State s)
+    {
+        var ctx = s.Context;
+        var errors = s.Errors;
+        if (!ctx.InputIds.Contains(v.Name, StringComparer.Ordinal))
+        {
+            var hint = FormulaError.Suggest(v.Name, ctx.InputIds);
+            errors.Add(new FormulaError("F201", $"Unknown variable {{{v.Raw}}}" + (hint is null ? string.Empty : $" — did you mean {{{hint}}}?"),
+                v.Start, v.Length, hint));
+            return Kind.Unknown;
+        }
+
+        if (!s.Inputs.Contains(v.Name)) s.Inputs.Add(v.Name);
+        var rule = ctx.ReadingsRule(v.Name);
+        if (v.Property is null) return rule == "1" ? Kind.Number : Kind.List;
+        var property = v.Property;
+        if (Properties.Contains(property, StringComparer.Ordinal)) return Kind.Number;
+
+        if (property.Length > 0 && property.All(char.IsAsciiDigit))
+        {
+            if (rule == "n")
+            {
+                if (!int.TryParse(property, out var readingNumber) || readingNumber < 1)
+                    errors.Add(new FormulaError("F213", $"{{{v.Raw}}}: readings are counted from 1", v.Start, v.Length));
+            }
+            else
+            {
+                var count = rule == "1" ? 1 : int.TryParse(rule, out var parsed) ? parsed : 1;
+                if (!int.TryParse(property, out var number) || number < 1 || number > count)
+                    errors.Add(FormulaError.ReadingNumberOutOfRange(v.Raw, v.Name, count, v.Start, v.Length));
+            }
+
+            return Kind.Number;
+        }
+
+        if (s.Indexes.Contains(property, StringComparer.Ordinal)) return Kind.Number;
+        if (property.Length == 1 && char.IsAsciiLetterLower(property[0]))
+        {
+            if (s.Indexes.Count == 0) errors.Add(FormulaError.IndexOutsideBigOperator(v.Raw, v.Start, v.Length));
+            else errors.Add(new FormulaError("F214", $"{{{v.Raw}}}: no enclosing sum or product binds \"{property}\"", v.Start, v.Length));
+            return Kind.Number;
+        }
+
+        var suggestion = FormulaError.Suggest(property, Properties);
+        errors.Add(new FormulaError("F202", $"Unknown property .{property}" + (suggestion is null ? string.Empty : $" — did you mean .{suggestion}?"),
+            v.Start, v.Length, suggestion));
+        return Kind.Number;
     }
 
     private static void CheckTestReference(VariableExpr v, ValidationContext ctx, List<FormulaError> errors, List<string> tests)
@@ -283,6 +557,9 @@ public static class FormulaValidator
                 foreach (var error in check.Errors) problems.Add(new FormulaProblem(owner.Id, name, error));
             }
         }
+
+        foreach (var id in constantIds.Where(c => c is "pi" or "e").Distinct())
+            problems.Add(new FormulaProblem(string.Empty, null, new FormulaError("F201", $"The constant id '{id}' is built in ({{const.{id}}}); a suite constant can't use it", 0, 0)));
 
         foreach (var cycle in SuiteDependencyGraph.Build(tests).Cycles.Where(c => c.Count > 2))
             problems.Add(new FormulaProblem(cycle[0], "formula", new FormulaError("F209", "Circular reference: " + string.Join(" → ", cycle), 0, 0)));

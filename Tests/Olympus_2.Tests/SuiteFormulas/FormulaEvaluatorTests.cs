@@ -126,7 +126,7 @@ public class FormulaEvaluatorTests
     [InlineData("min", 1, int.MaxValue)]
     [InlineData("max", 1, int.MaxValue)]
     [InlineData("mean", 1, int.MaxValue)]
-    [InlineData("sd", 2, int.MaxValue)]
+    [InlineData("sd", 1, int.MaxValue)]
     [InlineData("worst", 1, int.MaxValue)]
     public void Every_function_accepts_exactly_its_argument_counts(string name, int min, int max)
     {

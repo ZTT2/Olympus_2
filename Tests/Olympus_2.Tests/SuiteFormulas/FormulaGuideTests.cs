@@ -1,7 +1,8 @@
-using Olympus_2.Models.Testing.Formulas;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
-namespace Olympus_2.Tests.Formulas;
+namespace Olympus_2.Tests.SuiteFormulas;
 
+/// <summary>The formula-language guide against the suite engine: every example parses, and the guide's function tables match <see cref="FormulaFunctions"/> both ways.</summary>
 public class FormulaGuideTests
 {
     public static IEnumerable<object[]> ExampleData() => FormulaGuide.Examples.Select(e => new object[] { e });
@@ -27,12 +28,12 @@ public class FormulaGuideTests
     }
 
     [Fact]
-    public void Every_function_in_FormulaFunctions_All_has_a_guide_description()
+    public void Every_function_in_FormulaFunctions_has_a_guide_description()
     {
-        foreach (var function in FormulaFunctions.All)
+        foreach (var name in FormulaFunctions.Names)
         {
-            var description = FormulaGuide.DescriptionFor(function.Name);
-            Assert.False(string.IsNullOrWhiteSpace(description), $"The guide has no row for {function.Name}");
+            var description = FormulaGuide.DescriptionFor(name);
+            Assert.False(string.IsNullOrWhiteSpace(description), $"The guide has no row for {name}");
         }
     }
 
@@ -42,6 +43,6 @@ public class FormulaGuideTests
         var names = FormulaGuide.FunctionNames;
         Assert.NotEmpty(names);
         foreach (var name in names)
-            Assert.True(FormulaFunctions.TryGet(name, out _), $"The guide describes {name}, which is not in FormulaFunctions");
+            Assert.True(FormulaFunctions.IsKnown(name), $"The guide describes {name}, which is not in FormulaFunctions");
     }
 }

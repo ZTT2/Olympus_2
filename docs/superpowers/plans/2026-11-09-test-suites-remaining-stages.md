@@ -8,7 +8,7 @@
 
 **Tech stack:** .NET 10, Avalonia 12 with compiled bindings, ShadUI, CommunityToolkit.Mvvm, SQLite (`Microsoft.Data.Sqlite`), QuestPDF, SkiaSharp, LiveCharts, Docnet, xunit with Avalonia.Headless.
 
-**Specs:** `docs/specs/test-suites-stage-a.md` (approved, revision 4) · `docs/specs/test-suites-stage-b.md` · `docs/specs/test-suites-stage-c.md` · `docs/specs/test-suites-stage-d.md` (drafts: **no Stage B, C or D step starts before the board approves its spec**) · `docs/formula-language.md`.
+**Specs:** `docs/specs/test-suites-stage-a.md` (approved, revision 4) · `docs/specs/test-suites-stage-b.md` · `docs/specs/test-suites-stage-c.md` · `docs/specs/test-suites-stage-d.md` (approved by the board) · `docs/formula-language.md`.
 
 ## Global Constraints
 

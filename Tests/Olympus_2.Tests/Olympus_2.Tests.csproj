@@ -33,6 +33,7 @@
     <ItemGroup>
         <!-- Frozen schema dumps and hand-written rows for the sync migration tests (design OLY-19 §16.6). -->
         <Content Include="Fixtures\*.sql" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

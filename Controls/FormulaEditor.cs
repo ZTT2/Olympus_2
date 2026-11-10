@@ -12,7 +12,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
-using Olympus_2.Models.Testing.Formulas;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Controls;
 
@@ -20,15 +20,13 @@ namespace Olympus_2.Controls;
 /// A colour-coded formula text editor (formula guide; theme in <c>Controls/FormulaEditor.axaml</c>).
 /// A TextBox with transparent text (<c>PART_Input</c>) lies exactly over a TextBlock
 /// (<c>PART_Highlight</c>) that draws the same text in Runs coloured from
-/// <see cref="FormulaEditorModel.Highlight(string, FormulaSchema?, FormulaKind)"/>: reference braces
+/// <see cref="FormulaEditorModel.Highlight(string, ValidationContext?)"/>: reference braces
 /// in the reference hue at 60 % opacity, the bracket pair at the caret underlined, errors underlined
 /// in the error colour. Tokens are recoloured on every keystroke; validation against
-/// <see cref="Schema"/> runs 150 ms after typing stops and fills <see cref="Errors"/>.
+/// <see cref="Context"/> runs 150 ms after typing stops and fills <see cref="Errors"/>.
 /// <para>
-/// The editor always holds normalized text (<see cref="FormulaLexer.Normalize"/>): when the text
-/// contains characters the lexer rewrites (e.g. <c>×</c>, <c>≤</c>, curly quotes), <see cref="Text"/>
-/// is replaced by the normalized string and the caret moved to the same place in it, so token and
-/// error positions always match the text on screen.
+/// The text is kept exactly as typed: the suite lexer reads characters such as <c>×</c>, <c>≤</c> and
+/// curly quotes in place, so token and error positions always match the text on screen.
 /// </para>
 /// <para>
 /// Keys: Ctrl+Space opens completions (<c>{</c> and <c>.</c> open them automatically), Up/Down choose,
@@ -49,13 +47,12 @@ public sealed class FormulaEditor : TemplatedControl
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<FormulaEditor, string?>(nameof(Text), defaultBindingMode: BindingMode.TwoWay);
 
-    /// <summary>The names the formula may use, for validation and completions; null = none.</summary>
-    public static readonly StyledProperty<FormulaSchema?> SchemaProperty =
-        AvaloniaProperty.Register<FormulaEditor, FormulaSchema?>(nameof(Schema));
-
-    /// <summary>Whether the formula must give a number or true/false.</summary>
-    public static readonly StyledProperty<FormulaKind> KindProperty =
-        AvaloniaProperty.Register<FormulaEditor, FormulaKind>(nameof(Kind), FormulaKind.Number);
+    /// <summary>
+    /// What the formula is checked against (its part, the test's inputs, the suite's constants and tests,
+    /// unit attributes), also used for completions; null = only parse errors are shown and no names are offered.
+    /// </summary>
+    public static readonly StyledProperty<ValidationContext?> ContextProperty =
+        AvaloniaProperty.Register<FormulaEditor, ValidationContext?>(nameof(Context));
 
     /// <summary>
     /// Output: the validator's problems for the current text (empty for blank text), for a Problems
@@ -106,16 +103,10 @@ public sealed class FormulaEditor : TemplatedControl
         set => SetValue(TextProperty, value);
     }
 
-    public FormulaSchema? Schema
+    public ValidationContext? Context
     {
-        get => GetValue(SchemaProperty);
-        set => SetValue(SchemaProperty, value);
-    }
-
-    public FormulaKind Kind
-    {
-        get => GetValue(KindProperty);
-        set => SetValue(KindProperty, value);
+        get => GetValue(ContextProperty);
+        set => SetValue(ContextProperty, value);
     }
 
     public IReadOnlyList<FormulaError> Errors
@@ -191,7 +182,7 @@ public sealed class FormulaEditor : TemplatedControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == TextProperty) OnTextChanged();
-        else if (change.Property == SchemaProperty || change.Property == KindProperty) ScheduleValidation();
+        else if (change.Property == ContextProperty) ScheduleValidation();
     }
 
     private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -231,35 +222,13 @@ public sealed class FormulaEditor : TemplatedControl
         _lastText = text;
         SyncInputText();
 
-        if (!string.Equals(FormulaLexer.Normalize(text), text, StringComparison.Ordinal))
-        {
-            // Posted so the TextBox has moved its caret for the keystroke before it is mapped.
-            Dispatcher.UIThread.Post(NormalizeText);
-            return;
-        }
-
         _insertedOneChar = text.Length == previous.Length + 1;
-        _runs = FormulaEditorModel.Highlight(text, Array.Empty<FormulaError>());
+        _runs = FormulaEditorModel.HighlightWithErrors(text, Array.Empty<FormulaError>());
         _runsText = text;
         RebuildHighlight();
         CloseTip();
         ScheduleValidation();
         Dispatcher.UIThread.Post(AfterEdit);
-    }
-
-    private void NormalizeText()
-    {
-        var text = Text ?? string.Empty;
-        var normalized = FormulaLexer.Normalize(text);
-        if (string.Equals(normalized, text, StringComparison.Ordinal)) return;
-
-        var caret = _input is null ? -1 : Math.Clamp(_input.CaretIndex, 0, text.Length);
-        SetCurrentValue(TextProperty, normalized);
-        if (_input is not null && caret >= 0)
-        {
-            var mapped = FormulaLexer.Normalize(text.Substring(0, caret)).Length;
-            _input.CaretIndex = Math.Min(mapped, normalized.Length);
-        }
     }
 
     // Runs after the keystroke has been handled, when the caret is where the user sees it.
@@ -294,20 +263,10 @@ public sealed class FormulaEditor : TemplatedControl
     internal void ValidateNow()
     {
         _validationTimer?.Stop();
-        var text = FormulaLexer.Normalize(Text ?? string.Empty);
-        IReadOnlyList<FormulaError> errors;
-        try
-        {
-            errors = string.IsNullOrWhiteSpace(text)
-                ? Array.Empty<FormulaError>()
-                : FormulaValidator.Validate(text, Schema ?? FormulaSchema.Empty, Kind);
-        }
-        catch (Exception)
-        {
-            errors = Array.Empty<FormulaError>();
-        }
+        var text = Text ?? string.Empty;
+        var errors = FormulaEditorModel.ErrorsOf(text, Context);
         Errors = errors;
-        _runs = FormulaEditorModel.Highlight(text, errors);
+        _runs = FormulaEditorModel.HighlightWithErrors(text, errors);
         _runsText = text;
         RebuildHighlight();
     }
@@ -317,10 +276,10 @@ public sealed class FormulaEditor : TemplatedControl
     private void RebuildHighlight()
     {
         if (_highlight is null) return;
-        var text = FormulaLexer.Normalize(Text ?? string.Empty);
+        var text = Text ?? string.Empty;
         if (!string.Equals(text, _runsText, StringComparison.Ordinal))
         {
-            _runs = FormulaEditorModel.Highlight(text, Array.Empty<FormulaError>());
+            _runs = FormulaEditorModel.HighlightWithErrors(text, Array.Empty<FormulaError>());
             _runsText = text;
         }
 
@@ -485,7 +444,7 @@ public sealed class FormulaEditor : TemplatedControl
         if (_input is null || _completionPopup is null || _completionList is null) return;
         var text = Text ?? string.Empty;
         var caret = Math.Clamp(_input.CaretIndex, 0, text.Length);
-        var items = FormulaEditorModel.Completions(text, caret, Schema);
+        var items = FormulaEditorModel.Completions(text, caret, Context);
         if (items.Count == 0)
         {
             CloseCompletions();
@@ -581,11 +540,11 @@ public sealed class FormulaEditor : TemplatedControl
         _errorText.Text = run.Message;
         if (_errorFix is not null)
         {
-            var replacement = _tipError?.Replacement;
+            var replacement = _tipError is null ? null : FormulaEditorModel.FixFor(Text ?? string.Empty, _tipError);
             _errorFix.Text = replacement is null ? string.Empty : $"Click to replace with {replacement} (Ctrl+.)";
             _errorFix.IsVisible = replacement is not null;
         }
-        if (_errorTip is not null) _errorTip.Cursor = _tipError?.Replacement is null ? null : new Cursor(StandardCursorType.Hand);
+        if (_errorTip is not null) _errorTip.Cursor = _tipError is null || FormulaEditorModel.FixFor(Text ?? string.Empty, _tipError) is null ? null : new Cursor(StandardCursorType.Hand);
         _errorPopup.IsOpen = true;
     }
 
@@ -626,7 +585,7 @@ public sealed class FormulaEditor : TemplatedControl
 
     private void OnErrorTipPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_tipError is { Replacement: not null } error)
+        if (_tipError is { } error && FormulaEditorModel.FixFor(Text ?? string.Empty, error) is not null)
         {
             ApplyFix(error);
             e.Handled = true;
@@ -638,7 +597,8 @@ public sealed class FormulaEditor : TemplatedControl
         if (_input is null) return;
         if (_validationTimer?.IsEnabled == true) ValidateNow(); // errors must match the current text
         var caret = _input.CaretIndex;
-        var error = Errors.FirstOrDefault(err => err.Replacement is not null
+        var current = Text ?? string.Empty;
+        var error = Errors.FirstOrDefault(err => FormulaEditorModel.FixFor(current, err) is not null
                                                  && caret >= err.Start && caret <= err.Start + err.Length);
         if (error is not null) ApplyFix(error);
     }
@@ -646,12 +606,13 @@ public sealed class FormulaEditor : TemplatedControl
     private void ApplyFix(FormulaError error)
     {
         var fixedText = FormulaEditorModel.ApplyFix(Text ?? string.Empty, error);
-        if (fixedText is null || error.Replacement is null) return;
+        var replacement = FormulaEditorModel.FixFor(Text ?? string.Empty, error);
+        if (fixedText is null || replacement is null) return;
         CloseTip();
         SetCurrentValue(TextProperty, fixedText);
         if (_input is not null)
         {
-            _input.CaretIndex = Math.Min(fixedText.Length, error.Start + error.Replacement.Length);
+            _input.CaretIndex = Math.Min(fixedText.Length, error.Start + replacement.Length);
             _input.Focus();
         }
         ValidateNow();
