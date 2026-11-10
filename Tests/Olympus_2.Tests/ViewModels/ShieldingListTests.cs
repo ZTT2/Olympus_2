@@ -42,6 +42,20 @@ public class ShieldingListTests
     }
 
     [AvaloniaFact]
+    public void Shielding_groups_a_legacy_modality_spelling_under_the_canonical_name()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit("Site", "SN-1");   // an x-ray room
+        foreach (var (modality, serial) in new[] { ("PET", "SN-PET1"), (Modalities.NMPET, "SN-PET2") })
+            EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = modality, Make = "GE", Model = "M", SerialNumber = serial, Room = "1" });
+        var vm = new ShieldingViewModel();
+        GroupedRows.Select(vm.Source, vm.SiteGroups, _ => true);
+
+        Assert.Contains($"{Modalities.NMPET} (2)", vm.UnitGroups.Select(g => g.Label));
+        Assert.DoesNotContain(vm.UnitGroups, g => g.Label.StartsWith("PET", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
     public void Shielding_selection_survives_a_reload_and_a_site_filter()
     {
         using var db = TestDatabase.Create();
