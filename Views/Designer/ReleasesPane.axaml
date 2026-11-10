@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.Designer.ReleasesPane"
+             x:DataType="vm:ReleasesViewModel">
+    <Grid ColumnDefinitions="300,*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Border Grid.Column="0" Classes="Panel">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="PanelTitle" Text="Releases" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="Outline" Content="New Draft" Command="{Binding NewDraftCommand}" />
+                    </Grid>
+                </Border>
+                <ListBox Grid.Row="1" ItemsSource="{Binding Releases}" SelectedItem="{Binding SelectedRelease}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReleaseListRow">
+                            <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+        <Border Grid.Column="1" Classes="Panel">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Row="0" Spacing="4">
+                    <TextBlock Classes="Hint" Text="Name" />
+                    <TextBox Text="{Binding Name}" IsEnabled="{Binding IsDraftSelected}" />
+                    <TextBlock Classes="Hint" Text="Notes" />
+                    <TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="60" IsEnabled="{Binding IsDraftSelected}" />
+                </StackPanel>
+                <TextBlock Grid.Row="1" Classes="GroupLabel" Text="SUITE VERSION PER MODALITY" />
+                <ScrollViewer Grid.Row="2">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReleaseItemRow">
+                                <Grid ColumnDefinitions="180,*" Margin="0,2">
+                                    <TextBlock Text="{Binding Modality}" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}"
+                                              SelectedItem="{Binding SelectedOption}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Border Grid.Row="3" Classes="Panel" IsVisible="{Binding HasConfirmation}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding ConfirmationText}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="Destructive" Content="Yes" Command="{Binding ConfirmCommand}" />
+                            <Button Classes="Outline" Content="No" Command="{Binding CancelConfirmationCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Row="4" Spacing="8">
+                    <TextBlock Classes="Hint" Text="{Binding StatusMessage}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Save Draft" Command="{Binding SaveDraftCommand}" IsVisible="{Binding IsDraftSelected}" />
+                        <Button Content="Publish Release" Command="{Binding PublishCommand}" IsVisible="{Binding IsDraftSelected}" />
+                        <Button Classes="Destructive" Content="Delete Draft" Command="{Binding DeleteDraftCommand}" IsVisible="{Binding IsDraftSelected}" />
+                        <Button Content="Set As Practice Default" Command="{Binding SetDefaultCommand}" IsVisible="{Binding CanSetDefault}" />
+                        <Button Classes="Destructive" Content="Retire Release" Command="{Binding RetireCommand}" IsVisible="{Binding IsPublishedSelected}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

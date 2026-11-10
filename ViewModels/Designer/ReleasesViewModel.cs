@@ -1,0 +1,321 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One choice in a release item's suite version list (or "None" when <see cref="VersionId"/> is null).</summary>
+/// <param name="VersionId">The suite version id, or null for no suite in this release.</param>
+/// <param name="Label">The text shown, for example "Version 3: tightened limits".</param>
+public sealed record ReleaseVersionOption(int? VersionId, string Label)
+{
+    /// <inheritdoc />
+    public override string ToString() => Label;
+}
+
+/// <summary>One modality row of the selected release: the suite version chosen for it.</summary>
+public sealed partial class ReleaseItemRow : ObservableObject
+{
+    /// <summary>Creates a row.</summary>
+    public ReleaseItemRow(string modality, IReadOnlyList<ReleaseVersionOption> options, ReleaseVersionOption selected)
+    {
+        Modality = modality;
+        Options = options;
+        _selectedOption = selected;
+    }
+
+    /// <summary>The canonical modality name.</summary>
+    public string Modality { get; }
+
+    /// <summary>The published suite versions of this modality's suite, preceded by "None".</summary>
+    public IReadOnlyList<ReleaseVersionOption> Options { get; }
+
+    /// <summary>The chosen suite version (the "None" option leaves the modality out of the release).</summary>
+    [ObservableProperty] private ReleaseVersionOption _selectedOption;
+}
+
+/// <summary>One line of the release list.</summary>
+public sealed class ReleaseListRow
+{
+    /// <summary>Creates a row.</summary>
+    public ReleaseListRow(Release release, bool isPracticeDefault)
+    {
+        Release = release;
+        IsPracticeDefault = isPracticeDefault;
+    }
+
+    /// <summary>The release.</summary>
+    public Release Release { get; }
+
+    /// <summary>True for the practice default release.</summary>
+    public bool IsPracticeDefault { get; }
+
+    /// <summary>The name with its state, for example "Spring 2026 (Published, practice default)".</summary>
+    public string Display => IsPracticeDefault ? $"{Release.Name} ({Release.State}, practice default)" : $"{Release.Name} ({Release.State})";
+}
+
+/// <summary>
+/// The Releases tab of the Test Suites page: the releases, the suite version each modality uses, and the publish,
+/// retire and set-as-practice-default actions. Retiring a release that users are pinned to, and setting a default
+/// that leaves units uncovered, first ask for confirmation (spec stage A section 5).
+/// </summary>
+public sealed partial class ReleasesViewModel : ObservableObject
+{
+    private readonly ReleaseManager _releases;
+    private readonly SuiteManager _suites;
+    private Action? _confirmAction;
+
+    /// <summary>Creates the tab on the real managers.</summary>
+    public ReleasesViewModel() : this(new ReleaseManager(), new SuiteManager())
+    {
+    }
+
+    /// <summary>Creates the tab on the given managers.</summary>
+    public ReleasesViewModel(ReleaseManager releases, SuiteManager suites)
+    {
+        _releases = releases;
+        _suites = suites;
+        Refresh();
+    }
+
+    /// <summary>The releases, oldest first.</summary>
+    public ObservableCollection<ReleaseListRow> Releases { get; } = new();
+
+    /// <summary>The modality rows of the selected release.</summary>
+    public ObservableCollection<ReleaseItemRow> Items { get; } = new();
+
+    /// <summary>The selected release.</summary>
+    [ObservableProperty] private ReleaseListRow? _selectedRelease;
+
+    /// <summary>The name being edited (a draft only).</summary>
+    [ObservableProperty] private string _name = string.Empty;
+
+    /// <summary>The notes being edited (a draft only).</summary>
+    [ObservableProperty] private string _notes = string.Empty;
+
+    /// <summary>The result of the last action, or the reason it was refused.</summary>
+    [ObservableProperty] private string _statusMessage = string.Empty;
+
+    /// <summary>The question waiting for a Yes or No (empty when none).</summary>
+    [ObservableProperty] private string _confirmationText = string.Empty;
+
+    /// <summary>True when a question is waiting.</summary>
+    public bool HasConfirmation => ConfirmationText.Length > 0;
+
+    /// <summary>True when the selected release is a draft.</summary>
+    public bool IsDraftSelected => SelectedRelease?.Release.State == SuiteStates.Draft;
+
+    /// <summary>True when the selected release is published.</summary>
+    public bool IsPublishedSelected => SelectedRelease?.Release.State == SuiteStates.Published;
+
+    /// <summary>True when the selected release is published and not already the practice default.</summary>
+    public bool CanSetDefault => IsPublishedSelected && SelectedRelease is { IsPracticeDefault: false };
+
+    partial void OnConfirmationTextChanged(string value) => OnPropertyChanged(nameof(HasConfirmation));
+
+    partial void OnSelectedReleaseChanged(ReleaseListRow? value)
+    {
+        ClearConfirmation();
+        LoadItems();
+        OnPropertyChanged(nameof(IsDraftSelected));
+        OnPropertyChanged(nameof(IsPublishedSelected));
+        OnPropertyChanged(nameof(CanSetDefault));
+    }
+
+    /// <summary>Reloads the release list, keeping the selection where it still exists.</summary>
+    public void Refresh()
+    {
+        var keep = SelectedRelease?.Release.Id;
+        var defaultId = _releases.DefaultRelease()?.Id;
+        Releases.Clear();
+        foreach (var r in _releases.GetReleases()) Releases.Add(new ReleaseListRow(r, r.Id == defaultId));
+        SelectedRelease = Releases.FirstOrDefault(r => r.Release.Id == keep) ?? Releases.FirstOrDefault();
+        LoadItems();
+        OnPropertyChanged(nameof(IsDraftSelected));
+        OnPropertyChanged(nameof(IsPublishedSelected));
+        OnPropertyChanged(nameof(CanSetDefault));
+    }
+
+    private void LoadItems()
+    {
+        Items.Clear();
+        if (SelectedRelease is not { } row)
+        {
+            Name = string.Empty;
+            Notes = string.Empty;
+            return;
+        }
+        Name = row.Release.Name;
+        Notes = row.Release.Notes ?? string.Empty;
+        var chosen = _releases.GetItems(row.Release.Id).ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
+        var draft = row.Release.State == SuiteStates.Draft;
+        foreach (var modality in Modalities.All)
+        {
+            var options = new List<ReleaseVersionOption> { new(null, "None") };
+            if (_suites.GetSuiteByModality(modality) is { } suite)
+            {
+                foreach (var v in _suites.GetVersions(suite.Id).Where(v => v.State == SuiteStates.Published || chosen.GetValueOrDefault(modality) == v.Id))
+                    options.Add(new ReleaseVersionOption(v.Id, $"Version {v.VersionNumber}" + (string.IsNullOrWhiteSpace(v.ChangeNote) ? string.Empty : ": " + v.ChangeNote)));
+            }
+            var selected = chosen.TryGetValue(modality, out var id) ? options.FirstOrDefault(o => o.VersionId == id) ?? options[0] : options[0];
+            if (draft || selected.VersionId is not null) Items.Add(new ReleaseItemRow(modality, options, selected));
+        }
+    }
+
+    private bool Run(Action action)
+    {
+        try
+        {
+            action();
+            return true;
+        }
+        catch (Exception e) when (e is SuiteLifecycleException or UnauthorizedAccessException or ArgumentException)
+        {
+            StatusMessage = e.Message;
+            return false;
+        }
+    }
+
+    private void ClearConfirmation()
+    {
+        _confirmAction = null;
+        ConfirmationText = string.Empty;
+    }
+
+    private void Reselect(int id)
+    {
+        Refresh();
+        SelectedRelease = Releases.FirstOrDefault(r => r.Release.Id == id) ?? SelectedRelease;
+    }
+
+    /// <summary>Creates a draft release, a copy of the selected release when there is one.</summary>
+    [RelayCommand]
+    private void NewDraft()
+    {
+        Release? created = null;
+        var copy = SelectedRelease?.Release.Id;
+        var name = "New release";
+        for (var n = 2; Releases.Any(r => string.Equals(r.Release.Name, name, StringComparison.OrdinalIgnoreCase)); n++) name = $"New release {n}";
+        if (!Run(() => created = _releases.CreateDraftRelease(name, null, copy))) return;
+        StatusMessage = $"Created the draft '{created!.Name}'.";
+        Reselect(created.Id);
+    }
+
+    /// <summary>Saves the name, notes and chosen suite versions of the selected draft.</summary>
+    [RelayCommand]
+    private void SaveDraft()
+    {
+        if (SelectedRelease is not { } row || !IsDraftSelected) return;
+        var items = Items.Where(i => i.SelectedOption.VersionId is not null)
+            .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value }).ToList();
+        if (!Run(() => _releases.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items))) return;
+        StatusMessage = "Saved the draft.";
+        Reselect(row.Release.Id);
+    }
+
+    /// <summary>Deletes the selected draft.</summary>
+    [RelayCommand]
+    private void DeleteDraft()
+    {
+        if (SelectedRelease is not { } row || !IsDraftSelected) return;
+        if (!Run(() => _releases.DeleteDraftRelease(row.Release.Id))) return;
+        StatusMessage = $"Deleted the draft '{row.Release.Name}'.";
+        Refresh();
+    }
+
+    /// <summary>Saves, then publishes the selected draft; the problems are listed in the status line.</summary>
+    [RelayCommand]
+    private void Publish()
+    {
+        if (SelectedRelease is not { } row || !IsDraftSelected) return;
+        var id = row.Release.Id;
+        SaveDraft();
+        if (StatusMessage != "Saved the draft.") return;
+        var name = Name;
+        ReleasePublishResult? result = null;
+        if (!Run(() => result = _releases.PublishRelease(id))) return;
+        StatusMessage = result!.Published ? $"Published '{name}'. It can no longer be changed." : "Not published: " + string.Join(" ", result.Problems);
+        Reselect(id);
+    }
+
+    /// <summary>Retires the selected published release; asks first when users are pinned to it.</summary>
+    [RelayCommand]
+    private void Retire()
+    {
+        if (SelectedRelease is not { } row || !IsPublishedSelected) return;
+        var id = row.Release.Id;
+        ReleaseRetireResult? result = null;
+        if (!Run(() => result = _releases.RetireRelease(id, false))) return;
+        if (result!.Retired)
+        {
+            StatusMessage = $"Retired '{row.Release.Name}'.";
+            Reselect(id);
+            return;
+        }
+        if (result.IsPracticeDefault)
+        {
+            StatusMessage = "This release is the practice default. Set another release as the default before retiring it.";
+            return;
+        }
+        ConfirmationText = $"{result.PinnedUserIds.Count} user(s) are pinned to '{row.Release.Name}': {string.Join(", ", PinnedUserNames(result.PinnedUserIds))}. They will use the practice default release instead. Retire it anyway?";
+        _confirmAction = () =>
+        {
+            if (!Run(() => result = _releases.RetireRelease(id, true))) return;
+            StatusMessage = result!.Retired ? $"Retired '{row.Release.Name}'." : "The release was not retired.";
+            Reselect(id);
+        };
+    }
+
+    private static List<string> PinnedUserNames(IEnumerable<int> ids)
+    {
+        var users = UserManager.GetUsers();
+        return ids.Select(i => users.FirstOrDefault(u => u.UserId == i)?.Username ?? $"user {i}").ToList();
+    }
+
+    /// <summary>Sets the selected published release as the practice default; asks first when units would be left uncovered.</summary>
+    [RelayCommand]
+    private void SetDefault()
+    {
+        if (SelectedRelease is not { } row || !CanSetDefault) return;
+        var id = row.Release.Id;
+        PracticeDefaultResult? result = null;
+        if (!Run(() => result = _releases.SetPracticeDefault(id, false))) return;
+        if (result!.Changed)
+        {
+            StatusMessage = $"'{row.Release.Name}' is now the practice default.";
+            Reselect(id);
+            return;
+        }
+        var gaps = string.Join(" and ", result.Gaps.Select(g => $"{g.Modality} ({g.ActiveUnitCount} {(g.ActiveUnitCount == 1 ? "unit" : "units")})"));
+        ConfirmationText = $"This release has no suite for {gaps}. New tests for those units will be disabled. Set it as the practice default anyway?";
+        _confirmAction = () =>
+        {
+            if (!Run(() => result = _releases.SetPracticeDefault(id, true))) return;
+            StatusMessage = $"'{row.Release.Name}' is now the practice default.";
+            Reselect(id);
+        };
+    }
+
+    /// <summary>Answers the waiting question with Yes.</summary>
+    [RelayCommand]
+    private void Confirm()
+    {
+        var action = _confirmAction;
+        ClearConfirmation();
+        action?.Invoke();
+    }
+
+    /// <summary>Answers the waiting question with No.</summary>
+    [RelayCommand]
+    private void CancelConfirmation()
+    {
+        ClearConfirmation();
+        StatusMessage = "Nothing was changed.";
+    }
+}

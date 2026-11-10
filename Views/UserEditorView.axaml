@@ -73,6 +73,16 @@
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SitesHint}" />
             </StackPanel>
 
+            <!-- Release pin (administrators only) -->
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanPinRelease}">
+                <TextBlock Classes="GroupLabel" Text="TEST SUITE RELEASE" />
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Pinned release"
+                          ItemsSource="{Binding ReleasePinOptions}"
+                          SelectedItem="{Binding ReleasePinName}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="A pinned user tests with that release's suites. None follows the practice default release." />
+            </StackPanel>
+
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="PERSON" />
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"

@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:TestEditorViewModel"
+             x:Class="Olympus_2.Views.TestEditorPane">
+    <ScrollViewer>
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Classes="FieldLabel" Text="Test id" />
+                    <TextBox Text="{Binding Id}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="FieldLabel" Text="Name" />
+                    <TextBox Text="{Binding Name}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock Classes="FieldLabel" Text="Section" />
+                    <TextBox Text="{Binding Section}" />
+                </StackPanel>
+            </Grid>
+            <CheckBox Content="Checklist (no numeric result)" IsChecked="{Binding IsChecklist}" />
+            <StackPanel Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="Reference" />
+                <TextBox Text="{Binding Reference}" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="Criteria" />
+                <TextBox Text="{Binding Criteria}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="SectionTitle" Text="Inputs" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Content="Add Input" Command="{Binding AddInputCommand}" />
+                        <Button Content="Remove Input" Command="{Binding RemoveInputCommand}" IsEnabled="{Binding SelectedInput, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,2*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Id" />
+                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Label" />
+                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Unit" />
+                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Target" />
+                </Grid>
+                <ListBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InputRowViewModel">
+                            <Grid ColumnDefinitions="*,2*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox Grid.Column="0" Text="{Binding Id}" />
+                                <TextBox Grid.Column="1" Text="{Binding Label}" />
+                                <TextBox Grid.Column="2" Text="{Binding Unit}" />
+                                <TextBox Grid.Column="3" Text="{Binding Nominal}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNumeric}">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="FieldLabel" Text="Formula" />
+                    <TextBox Text="{Binding Formula}" AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" />
+                    <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="FieldLabel" Text="Result unit" />
+                        <TextBox Text="{Binding ResultUnit}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="FieldLabel" Text="Decimals" />
+                        <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="FieldLabel" Text="Limit: minimum" />
+                        <TextBox Text="{Binding LimitMin}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="FieldLabel" Text="Limit: maximum" />
+                        <TextBox Text="{Binding LimitMax}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                        <TextBlock Classes="FieldLabel" Text="Limit: pass condition" />
+                        <TextBox Text="{Binding LimitPass}" />
+                        <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding ShowBase}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

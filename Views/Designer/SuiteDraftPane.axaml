@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:SuiteDraftViewModel"
+             x:Class="Olympus_2.Views.SuiteDraftPane">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="Equipment (one per line)" />
+                <TextBox Text="{Binding EquipmentText}" AcceptsReturn="True" MinHeight="64" MaxHeight="96" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Classes="FieldLabel" Text="General notes (one per line)" />
+                <TextBox Text="{Binding GeneralNotesText}" AcceptsReturn="True" MinHeight="64" MaxHeight="96" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="4">
+                <TextBlock Classes="ErrorText" Text="{Binding SaveError}" IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Button Content="Save Draft" Command="{Binding SaveCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <Border Grid.Column="0" Classes="Panel">
+                <Grid RowDefinitions="Auto,*">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,8">
+                        <Button Content="Add Test" Command="{Binding AddTestCommand}" />
+                        <Button Content="Remove" Command="{Binding RemoveTestCommand}" />
+                        <Button Content="Move Up" Command="{Binding MoveTestUpCommand}" />
+                        <Button Content="Move Down" Command="{Binding MoveTestDownCommand}" />
+                    </StackPanel>
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="suites:SuiteTest">
+                                <StackPanel>
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Section}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel Padded">
+                <Grid>
+                    <Grid IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}"><views:TestEditorPane DataContext="{Binding Editor}" /></Grid>
+                    <TextBlock Classes="Hint" Text="Select a test, or add one." HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Classes="Panel Padded" MaxHeight="180">
+            <Grid RowDefinitions="Auto,*">
+                <TextBlock Grid.Row="0" Classes="SectionTitle" Text="Problems" />
+                <TextBlock Grid.Row="1" Classes="Hint" Text="No problems." IsVisible="{Binding HasNoProblems}" />
+                <ListBox Grid.Row="1" ItemsSource="{Binding Problems}" IsVisible="{Binding !HasNoProblems}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="suites:SuiteProblem">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="FieldLabel" Text="{Binding Code}" />
+                                <TextBlock Classes="Body" Text="{Binding Scope}" />
+                                <TextBlock Classes="Body" Text="{Binding Message}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

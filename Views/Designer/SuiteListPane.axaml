@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SuiteListPane"
+             x:DataType="vm:SuiteListViewModel">
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Border Grid.Row="0" Classes="PanelHeader">
+                <TextBlock Classes="PanelTitle" Text="Test Suites" />
+            </Border>
+            <ListBox Grid.Row="1" ItemsSource="{Binding Suites}" SelectedItem="{Binding SelectedSuite}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:TestSuite">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Modality}" FontWeight="SemiBold" />
+                            <TextBlock Classes="Secondary" Text="{Binding Name}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="2" Classes="Outline" Content="Import" Command="{Binding ImportCommand}" />
+        </Grid>
+    </Border>
+</UserControl>
