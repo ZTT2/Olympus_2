@@ -11,6 +11,7 @@ If two rules seem to conflict, the more specific wins; say which you followed.
 |---|---|---|
 | your own shell and file tools (Claude Code, Codex) | **Local CLI** | your own tools, in your working directory (often a worktree under `.claude\worktrees\`) |
 | `device_bash` | **Cowork** | `device_bash` reads; Desktop Commander `start_process` builds, tests, commits |
+| a Mac (either of the above) | add **macOS** (§0c) | as §0c says |
 
 **Read further only when needed:** naming anything → §7 · where code goes, schema, access,
 audit → §8 · writing tests → §4 · sub-agents → §2 · running the app or changing UI → §5 ·
@@ -86,6 +87,55 @@ logs, user data → §6.
     error states).
   - **Chat style** (`i-have-adhd`): shapes chat replies only, not commits, code
     comments or docs.
+
+### 0c. macOS
+
+The user's computer is a Mac. On a Mac this section wins over the Windows paths and
+PowerShell commands in §0a, §5 and §6 (the more specific rule).
+
+- **Paths:** main checkout `/Users/zack/Developer/SoftwareDev/Olympus_2` (`device_bash`:
+  `~/mnt/Olympus_2`); data folder `~/Library/Application Support/Olympus/Olympus2`
+  (logs in its `Logs/`; not connected to Cowork unless the user adds it). Worktrees go
+  under `.claude/worktrees/`. Main checkout from a worktree:
+  `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`.
+- **Local CLI on the Mac (Claude Code, Codex in Terminal): the preferred profile.** Your
+  shell is zsh on macOS with the user's own `dotnet`, `git` and `gh`. Run the §0a build,
+  test and commit commands as written, from the checkout root. Only the process check
+  changes: `pgrep -fl Olympus`. If the user started the app, ask them to quit it; if you
+  did, use Rider's Stop or the app's Exit, never `kill` or `pkill`.
+- **macOS tools you may use without asking:** `pgrep`, `ps`, `sw_vers`, `uname -m`,
+  `mdfind`, `plutil` (e.g. `plutil -lint Packaging/macOS/Info.plist`), `defaults read`,
+  `xattr` (read), `ditto`, `open` for files, folders and URLs (never to launch Olympus,
+  §5), `pbcopy` / `pbpaste` when the user asks. Ask first for `brew install`, `xattr -d`
+  and `codesign`, `notarytool` or `spctl`. Never `sudo`, `defaults write`, changes to
+  system settings or the keychain.
+- **Cowork (`device_bash`) on the Mac:** `device_bash` is an Ubuntu (arm64) VM, not
+  macOS. It has none of the tools above, no Rider, and no access to the Mac's `dotnet`,
+  `~/.nuget` or keychain. Its `$HOME` outside `~/mnt` is wiped when the session ends,
+  and its network follows the account's allowlist (today: GitHub yes; Microsoft and
+  NuGet hosts no).
+  - **GitHub:** allowed in `device_bash`. Once per session, install `gh` into
+    `~/.local/bin` from the `github.com/cli/cli` releases (`linux_arm64` tarball), then
+    run `gh auth login --web --git-protocol https` and `gh auth setup-git`. The user
+    enters the one-time code at github.com/login/device. Never ask for, paste or store a
+    token.
+  - **git in `~/mnt/Olympus_2`:** git deletes its own lock files, so call
+    `device_request_delete_permission` for the checkout once per session before any git
+    command that writes (fetch, pull, commit). Declined: ask the user to run it. A
+    leftover `.git/*.lock` after a failed command: tell the user, don't retry.
+  - **dotnet:** only when the allowlist reaches `dot.net`, `builds.dotnet.microsoft.com`
+    and `api.nuget.org` (check each with `curl -sS -o /dev/null -w '%{http_code}'`).
+    Then, each session, install the SDK with `dotnet-install.sh --channel 10.0
+    --install-dir ~/.dotnet` and build and test in a copy outside the share:
+    `rsync -a --delete --exclude bin --exclude obj --exclude .git ~/mnt/Olympus_2/ ~/build/`.
+    Never restore or build in `~/mnt/Olympus_2`: restore writes Linux paths into `obj/`
+    and breaks the Mac build. This is a Linux pre-check; the final check still runs on
+    the Mac (Local CLI, Desktop Commander or the user) or in CI. Not reachable: say so,
+    and the user builds and tests.
+  - **Desktop Commander**, when installed, runs on the Mac itself: use it for build,
+    test and git as §0a says, with the Local CLI commands above.
+- **Line endings:** `.gitattributes` checks text files out with CRLF on the Mac too;
+  files you write keep CRLF (`.sh` files keep LF).
 
 ## 1. Inspect, then plan, then code
 
