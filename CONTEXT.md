@@ -20,7 +20,7 @@ data and documents, a read-only client report viewer, and a dashboard.
 | Stack | .NET 10, C#, Avalonia 12 + ShadUI, CommunityToolkit.Mvvm, SQLite (hand-written SQL), QuestPDF, xUnit v3 + Avalonia.Headless |
 | Solution | `Olympus_2.sln`: app `Olympus_2.csproj`, `Olympus.SyncService`, `Olympus.Sync.Contracts`, tests in `Tests/Olympus_2.Tests` |
 | Version | `<Version>` in `Olympus_2.csproj` (rules: AGENTS.md §0b) |
-| CI | `.github/workflows/ci.yml` (`windows-latest`, `-warnaserror`, full test suite) |
+| CI | None: the local final check (AGENTS.md §0a) is the gate. `ci.yml` is manual-only |
 | Code layout | `Models/` domain + SQLite managers · `Data/` schema and config · `Services/` cross-cutting · `ViewModels/` + `Views/` one per page or dialog · `Controls/` custom controls |
 | Status | Test protocols are samples with placeholder limits; the user will supply the real tests. Accreditation layouts (roadmap item 11) wait on the ACR/MQSA forms. |
 

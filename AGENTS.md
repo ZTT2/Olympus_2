@@ -133,7 +133,7 @@ PowerShell commands in §0a, §5 and §6 (the more specific rule).
     `rsync -a --delete --exclude bin --exclude obj --exclude .git ~/mnt/Olympus_2/ ~/build/`.
     Never restore or build in `~/mnt/Olympus_2`: restore writes Linux paths into `obj/`
     and breaks the Mac build. This is a Linux pre-check; the final check still runs on
-    the Mac (Local CLI, Desktop Commander or the user) or in CI. Not reachable: say so,
+    the Mac (Local CLI, Desktop Commander or the user). Not reachable: say so,
     and the user builds and tests.
   - **Desktop Commander**, when installed, runs on the Mac itself: use it for build,
     test and git as §0a says, with the Local CLI commands above.
@@ -201,9 +201,9 @@ only; a small task reports at build/test and commit.
   stay small. Never hand back unbuilt code.
 - **Never build or test through Rider or screen control**, and don't copy test binaries
   to the cloud. Rider is only for launching the app (§5).
-- **CI** (`.github/workflows/ci.yml`, `windows-latest`, `-warnaserror`, full suite) runs on
-  every push to `master`. You push after every commit (§0a); report the CI result for
-  your commit (counts, or the failing test's message).
+- **No CI.** It costs money, so the local final check (§0a) is the only gate.
+  `.github/workflows/ci.yml` runs only when started by hand; don't start it or report
+  on it unless the user asks.
 - **Failures:** `dotnet test` prints each failing test's message and stack trace; quote
   only what's needed to diagnose. Report a failure caused by existing code; don't hide it.
 - **Temporary files:** leave none in the repo or the data folder.

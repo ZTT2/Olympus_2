@@ -1,9 +1,9 @@
 name: CI
 
+# Manual only: CI costs money, so the local final check (AGENTS.md §0a) is the gate.
+# Run it by hand from the Actions tab if ever needed.
 on:
-  pull_request:
-  push:
-    branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
