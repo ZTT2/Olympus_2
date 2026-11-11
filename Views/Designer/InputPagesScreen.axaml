@@ -33,7 +33,7 @@
                 <ListBox x:Name="PageList" ItemsSource="{Binding Rows}" SelectionChanged="OnPageSelected">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PageCardRow">
-                            <Border Classes="OriginRow" Padding="{DynamicResource SpaceSm}">
+                            <Border Classes="OriginRow" Padding="{DynamicResource InsetRowPadding}">
                                 <StackPanel Classes="StackXs">
                                     <TextBlock Classes="RowTitle" Classes.Struck="{Binding IsRemoved}" Text="{Binding Name}" />
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">

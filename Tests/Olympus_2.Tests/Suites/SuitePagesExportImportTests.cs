@@ -21,7 +21,7 @@ public class SuitePagesExportImportTests : IDisposable
     {
         var text = SuiteJson.Canonical(definition);
         var version = new SuiteVersion { SuiteId = Suite.Id, VersionNumber = _manager.GetVersions(Suite.Id).Max(v => v.VersionNumber ?? 0)+1, State = SuiteStates.Published, SchemaVersion = schema, Definition = text, ContentHash = SuiteJson.ComputeHash(text) };
-        // Published fixture: production publication of pages is blocked by S425 until P5.
+        // Published fixture: written straight to the store, as an old build would have.
         using var c = _db.Open(); using var tx = c.BeginTransaction(); version.Id = SuiteManager.InsertVersion(tx,version); tx.Commit(); return version;
     }
     [Fact] public void Export_of_a_published_schema_3_version_keeps_schema_3()
@@ -40,7 +40,7 @@ public class SuitePagesExportImportTests : IDisposable
         var d = _manager.ImportDraft(SuiteJson.Read(PageFixtures.D2Example),"Test",false); Assert.Equal(SuiteStates.Draft,d.State); Assert.Equal(4,d.SchemaVersion); Assert.Null(d.ContentHash);
         var definition = SuiteDefinition.FromJson(_manager.GetVersion(d.Id)!.Definition); Assert.Equal("kvpRun",Assert.Single(definition.Pages).Id); Assert.Equal(2,definition.Overrides.Count);
         _manager.SaveDraft(d.Id,definition); Assert.Single(SuiteDefinition.FromJson(_manager.GetVersion(d.Id)!.Definition).Pages);
-        Assert.Contains(_manager.Publish(d.Id,"Blocked",Array.Empty<string>()).Problems,p => p.Code == "S425");
+        Assert.DoesNotContain(_manager.Publish(d.Id,"Pages",Array.Empty<string>()).Problems,p => p.Code == "S425");
     }
     [Fact] public void Import_of_a_published_schema_3_file_saves_as_schema_4_without_a_published_hash()
     {

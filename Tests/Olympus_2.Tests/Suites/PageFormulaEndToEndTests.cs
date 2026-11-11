@@ -25,11 +25,15 @@ public class PageFormulaEndToEndTests
         var d = SuiteJson.Read(PageFixtures.D2Example).Definition!; var problems = SuiteValidator.Validate(d);
         Assert.Contains(problems,p => p.Code == "W509" && p.Message.Contains("extra")); Assert.Contains(problems,p => p.Code == "W510" && p.Message.Contains("Room temperature")); Assert.Contains(problems,p => p.Code == "W510" && p.Message.Contains("Reference reading")); Assert.DoesNotContain(problems,p => p.Code.StartsWith("F"));
     }
-    [Fact] public void The_D2_example_with_applies_is_refused_at_publish_by_S425_and_can_be_serialized_as_a_draft()
+    [Fact] public void The_D2_example_has_no_error_at_publish()
+    {
+        var d = SuiteJson.Read(PageFixtures.D2Example).Definition!; Assert.DoesNotContain(SuiteValidator.Validate(d,forPublish:true),p => p.Code == "S425" || p.Code is "S414" or "S415" or "S416" or "S422" or "S423");
+    }
+    [Fact] public void The_D2_example_with_applies_publishes_and_can_be_serialized_as_a_draft()
     {
         var n = JsonNode.Parse(PageFixtures.D2Example)!; n["definition"]!["tests"]![0]!["applies"] = "{data.kvpRun.exposures.filter.1} = \"None\"";
         var read = SuiteJson.Read(n.ToJsonString()); Assert.True(read.Ok); var d = read.Definition!;
-        Assert.Contains(SuiteValidator.Validate(d,forPublish:true),p => p.Code == "S425"); Assert.DoesNotContain(SuiteValidator.Validate(d),p => p.Code == "S425"); Assert.Equal(d.Tests[0].Applies,SuiteDefinition.FromJson(d.ToJson()).Tests[0].Applies);
+        Assert.DoesNotContain(SuiteValidator.Validate(d,forPublish:true),p => p.Code == "S425"); Assert.DoesNotContain(SuiteValidator.Validate(d),p => p.Code == "S425"); Assert.Equal(d.Tests[0].Applies,SuiteDefinition.FromJson(d.ToJson()).Tests[0].Applies);
     }
     [Fact] public void A_filled_kvp_run_evaluates_its_tests()
     {

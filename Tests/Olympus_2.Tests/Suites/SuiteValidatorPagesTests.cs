@@ -77,14 +77,14 @@ public class SuiteValidatorPagesTests
         var a = D(); var b = SuiteDefinition.FromJson(a.ToJson()); T(b).Columns[1].Items!.Remove("Al"); Assert.Contains(SuiteValidator.Validate(b,lastPublished:a), p => p.Code == "W512");
         T(b).Columns[1].Items!.Add("Al"); T(b).Columns[1].Items!.Add("Cu"); Assert.DoesNotContain(SuiteValidator.Validate(b,lastPublished:a), p => p.Code == "W512");
     }
-    [Fact] public void S425_is_an_error_at_publish_and_absent_on_a_draft_check()
+    [Fact] public void S425_is_not_raised_for_pages_at_publish_or_save()
     {
-        var d = D(); Assert.DoesNotContain(SuiteValidator.Validate(d), p => p.Code == "S425"); Assert.Equal(ProblemSeverity.Error, Assert.Single(SuiteValidator.Validate(d,forPublish:true), p => p.Code == "S425").Severity);
+        var d = D(); Assert.DoesNotContain(SuiteValidator.Validate(d), p => p.Code == "S425"); Assert.DoesNotContain(SuiteValidator.Validate(d,forPublish:true), p => p.Code == "S425");
         Assert.DoesNotContain(SuiteValidator.Validate(new(),forPublish:true), p => p.Code == "S425");
     }
-    [Fact] public void S425_for_a_layer_page_op()
+    [Fact] public void S425_is_not_raised_for_a_layer_page_op()
     {
-        var d = new SuiteDefinition { Overrides = { new() { Make = "Acme", Ops = { new() { Op = OverrideOp.RemovePage, Id = "p" } } } } }; Assert.Contains(SuiteValidator.Validate(d,forPublish:true), p => p.Code == "S425");
+        var d = new SuiteDefinition { Overrides = { new() { Make = "Acme", Ops = { new() { Op = OverrideOp.RemovePage, Id = "p" } } } } }; Assert.DoesNotContain(SuiteValidator.Validate(d,forPublish:true), p => p.Code == "S425");
     }
     [Theory] [InlineData("Kvp_Run",true)] [InlineData("1bad",false)] [InlineData("_bad",false)]
     public void Page_ids_follow_the_page_rule(string id, bool ok)

@@ -105,7 +105,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
-                                        <TextBox Watermark="New row label" />
+                                        <TextBox PlaceholderText="New row label" />
                                         <Button Grid.Column="1" Classes="Ghost" Content="Add Row" Click="OnAddRowLabel" />
                                     </Grid>
                                 </StackPanel>
@@ -168,7 +168,7 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
                                                         <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
-                                                            <TextBox Watermark="New item" />
+                                                            <TextBox PlaceholderText="New item" />
                                                             <Button Grid.Column="1" Classes="Ghost" Content="Add Item" Click="OnAddItem" />
                                                         </Grid>
                                                         <ItemsControl ItemsSource="{Binding Problems}">

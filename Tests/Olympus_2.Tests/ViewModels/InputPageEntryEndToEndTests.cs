@@ -83,7 +83,7 @@ public sealed class InputPageEntryEndToEndTests : IDisposable
         trial.SaveDraftCommand.Execute(null); trial.CompleteCommand.Execute(null);
         Assert.Null(trial.Result); Assert.Equal(before, CountSessions());
         Assert.DoesNotContain("@p#rev", trial.BuildSession(TestSession.Draft).Results[0].Inputs.Keys);
-        Assert.Contains(SuiteValidator.Validate(_definition, forPublish: true), p => p.Code == "S425");
+        Assert.DoesNotContain(SuiteValidator.Validate(_definition, forPublish: true), p => p.Code == "S425");
     }
     private static long CountSessions() { using var c = Db.Open(); return Db.ScalarLong(c, "SELECT COUNT(*) FROM TestSessions"); }
 

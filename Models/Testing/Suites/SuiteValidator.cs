@@ -51,8 +51,6 @@ public static class SuiteValidator
     {
         var problems = new List<SuiteProblem>();
         var unitKeys = UnitAttributeReader.KeysFor(modality);
-        if (forPublish && (definition.Pages.Count > 0 || definition.Tests.Any(t => !string.IsNullOrWhiteSpace(t.Applies)) || definition.Overrides.Any(l => l.Ops.Any(o => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage || !string.IsNullOrWhiteSpace(o.Test?.Applies) || o.Set?.ContainsKey("applies") == true))))
-            problems.Add(new SuiteProblem("S425", ProblemSeverity.Error, "base", null, "Input pages and applies conditions cannot be published until a later version."));
 
         AddPreviousIdProblems(problems, definition, lastPublished ?? basedOn);
 
