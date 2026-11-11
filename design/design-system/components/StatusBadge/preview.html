@@ -1,0 +1,19 @@
+<!-- @dsCard group="Status" height=140 subtitle="Border.StatusBadge" -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>html,body{margin:0;background:var(--WindowBackgroundColor);} .stage{padding:24px;display:flex;flex-direction:column;gap:16px;} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}</style></head>
+<body class="oly-root"><div class="stage">
+<div class="row">
+  <span class="oly-StatusBadge oly-Pass"><i data-lucide="circle-check"></i>Pass</span>
+  <span class="oly-StatusBadge oly-Warning"><i data-lucide="triangle-alert"></i>Warning</span>
+  <span class="oly-StatusBadge oly-Fail"><i data-lucide="circle-x"></i>Fail</span>
+  <span class="oly-StatusBadge oly-Pending"><i data-lucide="clock"></i>Pending</span>
+  <span class="oly-StatusBadge oly-Neutral">Retired</span>
+  <span class="oly-StatusBadge oly-Accent">Current</span>
+</div>
+<div class="row"><span class="oly-StatusBadge oly-Lg oly-Pass"><i data-lucide="circle-check"></i>All tests passed</span></div>
+</div>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body></html>

@@ -1,0 +1,16 @@
+<!-- @dsCard group="Navigation" height=260 subtitle="TabControl, .SubTabs, .Strip" -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>html,body{margin:0;background:var(--WindowBackgroundColor);} .stage{padding:24px;display:flex;flex-direction:column;gap:16px;} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}</style></head>
+<body class="oly-root"><div class="stage">
+<div class="oly-Tabs" role="tablist"><button aria-selected="true">Overview</button><button>Tests</button><button>Documents</button><button>History</button></div>
+<div class="oly-SubTabs" role="tablist" style="max-width:560px"><button aria-selected="true">Results</button><button>Images</button><button>Notes</button></div>
+<div style="max-width:560px;border:1px solid var(--BorderColor);border-radius:var(--PanelCornerRadius);overflow:hidden">
+  <div class="oly-Strip" role="tablist"><button>Layout</button><button aria-selected="true">Window / level</button><button>Measure</button><button>Annotate</button><button>Export</button></div>
+  <div style="background:var(--CardBackgroundColor);padding:var(--SectionPadding);color:var(--ForegroundLeadColor)">Ribbon tools for the selected tab.</div>
+</div>
+</div>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body></html>

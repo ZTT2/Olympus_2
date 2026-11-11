@@ -1,0 +1,21 @@
+<!-- @dsCard group="Data" height=300 subtitle="TreeDataGrid and ListBox rows" -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>html,body{margin:0;background:var(--WindowBackgroundColor);} .stage{padding:24px;display:flex;flex-direction:column;gap:16px;} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}</style></head>
+<body class="oly-root"><div class="stage">
+<div class="oly-Panel" style="max-width:640px">
+<table class="oly-DataGrid">
+  <thead><tr><th>Unit</th><th>Modality</th><th>Last tested</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr class="oly-GroupHeader"><td colspan="4">Northside Imaging</td></tr>
+    <tr><td>Room 1</td><td>Mammography</td><td>3 Mar 2026</td><td><span class="oly-StatusBadge oly-Pass"><i data-lucide="circle-check"></i>Pass</span></td></tr>
+    <tr aria-selected="true"><td>Room 2</td><td>CT</td><td>12 Jan 2026</td><td><span class="oly-StatusBadge oly-Warning"><i data-lucide="triangle-alert"></i>Warning</span></td></tr>
+    <tr><td>Room 3</td><td>Fluoroscopy</td><td class="oly-Muted">—</td><td><span class="oly-StatusBadge oly-Pending"><i data-lucide="clock"></i>Pending</span></td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body></html>
