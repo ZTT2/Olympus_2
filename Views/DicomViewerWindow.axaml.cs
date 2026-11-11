@@ -134,7 +134,8 @@ public partial class DicomViewerWindow : ShadUI.Window
         var vm = new DicomViewerViewModel(OptionsForCurrentUser());
         Show(owner, vm);
         await vm.OpenSavedAsync(series);
-        if (sliceIndex is { } i) vm.ActivePane.ShowSlice(i, notify: false);
+        // A saved slice index: a missing file of the series may move the image (D115).
+        if (sliceIndex is { } i && vm.ActivePane.ScannedSliceOf(i) is { } shown) vm.ActivePane.ShowSlice(shown, notify: false);
         if (compareWithBaseline) await vm.CompareWithBaselineCommand.ExecuteAsync(null);
     }
 

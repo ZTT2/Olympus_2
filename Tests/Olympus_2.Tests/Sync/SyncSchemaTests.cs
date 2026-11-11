@@ -66,7 +66,7 @@ public class SyncSchemaTests
         Assert.Equal(38, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries
         Assert.Equal(34, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations" or "SimulatedStudies" or "SimulationReconstructions");
-        Assert.Equal(4, SyncSchema.Version);                                         // 4: the simulation tables
+        Assert.Equal(5, SyncSchema.Version);                                         // 5: ImageSeriesFiles.FrameCount (D115)
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 

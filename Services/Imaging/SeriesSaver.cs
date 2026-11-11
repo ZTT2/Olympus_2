@@ -43,7 +43,7 @@ public static class SeriesSaver
 {
     public const string BlackoutMissing = "Black out burned-in text before saving.";
 
-    private sealed record WrittenFile(int Index, string Name, string Sha256, long Size);
+    private sealed record WrittenFile(int Index, string Name, string Sha256, long Size, int FrameCount);
 
     private sealed record Staged(List<WrittenFile> Files, string? SeriesDescription, IReadOnlyList<string> LeftoverHits);
 
@@ -83,7 +83,7 @@ public static class SeriesSaver
                 Description = r.Description, Notes = r.Notes,
             };
             var files = staged.Files
-                .Select(f => new ImageSeriesFile(0, Guid.NewGuid().ToString("N"), 0, f.Index, $"{folder}/{f.Name}", f.Sha256, f.Size))
+                .Select(f => new ImageSeriesFile(0, Guid.NewGuid().ToString("N"), 0, f.Index, $"{folder}/{f.Name}", f.Sha256, f.Size, f.FrameCount))
                 .ToList();
             var id = ImageSeriesManager.Register(series, files, r.TestSessionId is null ? Array.Empty<string>() : r.TestIds, r.AmendmentReason);
             try
@@ -153,7 +153,8 @@ public static class SeriesSaver
             var path = Path.Combine(staging, name);
             new DicomFile(anonymised).Save(path);
             using (var stream = File.OpenRead(path))
-                written.Add(new WrittenFile(i + 1, name, Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant(), stream.Length));
+                written.Add(new WrittenFile(i + 1, name, Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant(), stream.Length,
+                    Math.Max(1, header.FrameCount)));
             frame += Math.Max(1, header.FrameCount);
             filesDone?.Report(i + 1);
         }

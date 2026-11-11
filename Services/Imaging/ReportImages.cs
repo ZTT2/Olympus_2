@@ -28,7 +28,8 @@ public static class ReportImages
     /// <summary>Report images are never wider than this (pixels).</summary>
     public const int MaxWidth = 1024;
 
-    private sealed record Wanted(ImageSeries Series, string Folder, IReadOnlyList<(SavedAnnotation Key, IReadOnlyList<Annotation> Shapes)> Keys);
+    private sealed record Wanted(ImageSeries Series, string Folder, IReadOnlyList<ImageSeriesFile> Files,
+        IReadOnlyList<(SavedAnnotation Key, IReadOnlyList<Annotation> Shapes)> Keys);
 
     public static async Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct)
     {
@@ -41,7 +42,7 @@ public static class ReportImages
                 .Select(k => (k, (IReadOnlyList<Annotation>)saved.Where(a => !a.IsKeyImage && a.SliceIndex == k.SliceIndex)
                     .Select(SavedAnnotationMapper.FromSaved).OfType<Annotation>().ToList()))
                 .ToList();
-            if (keys.Count > 0) wanted.Add(new Wanted(s, ImageSeriesManager.FullFolder(s), keys));
+            if (keys.Count > 0) wanted.Add(new Wanted(s, ImageSeriesManager.FullFolder(s), ImageSeriesManager.Files(s.Id), keys));
         }
         if (wanted.Count == 0) return Array.Empty<ReportImage>();
 
@@ -54,16 +55,18 @@ public static class ReportImages
                 var scan = await DicomSeriesLoader.ScanAsync(new[] { w.Folder }, null, ct).ConfigureAwait(false);
                 series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
             }
+            // A missing file must not shift later key images onto other images (D115).
+            var map = SavedSliceMap.Build(w.Files, series);
             foreach (var (key, shapes) in w.Keys)
             {
                 ct.ThrowIfCancellationRequested();
-                if (series is null || key.SliceIndex >= series.FrameCount)
+                if (series is null || map.ToScanned(key.SliceIndex) is not { } index)
                 {
                     images.Add(Missing(w.Series, key.SliceIndex));
                     continue;
                 }
                 var slice = series;
-                var image = await Task.Run(() => Render(w.Series, slice, key, shapes), ct).ConfigureAwait(false);
+                var image = await Task.Run(() => Render(w.Series, slice, index, key, shapes), ct).ConfigureAwait(false);
                 images.Add(image ?? Missing(w.Series, key.SliceIndex));
             }
         }
@@ -73,15 +76,18 @@ public static class ReportImages
     private static ReportImage Missing(ImageSeries s, int slice) =>
         new(Array.Empty<byte>(), $"Image file missing: {s.ScanSetting} slice {(slice + 1).ToString(CultureInfo.CurrentCulture)}");
 
-    /// <summary>Decodes and renders one key image (thread pool); null when its file can't be read.</summary>
-    private static ReportImage? Render(ImageSeries s, ImportedSeries series, SavedAnnotation key, IReadOnlyList<Annotation> shapes)
+    /// <summary>
+    /// Decodes and renders one key image (thread pool), found at <paramref name="scannedIndex"/> in the files on disk;
+    /// null when its file can't be read.
+    /// </summary>
+    private static ReportImage? Render(ImageSeries s, ImportedSeries series, int scannedIndex, SavedAnnotation key, IReadOnlyList<Annotation> shapes)
     {
         ImageFrame frame;
         DicomHeader header;
         try
         {
             int index;
-            (header, index) = series.FrameAt(key.SliceIndex);
+            (header, index) = series.FrameAt(scannedIndex);
             frame = DicomPixelLoader.Load(header, index);
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or ArgumentException or NotSupportedException

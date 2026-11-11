@@ -116,7 +116,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 4;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90)
+    public const int Version = 5;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115)
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -255,7 +255,7 @@ public static class SyncSchema
                 note: "Board decision D-7: an artifact record (Kind = 'Artifact') may come from a patient scan, so the row, its children, " +
                       "annotations and files are local only until hosting is chosen (design §4.2). Its study dates never leave."),
             Child("ImageSeriesFiles", "ImageSeries", "ImageSeriesID",
-                "ID# Uid ImageSeriesID>ImageSeries FileIndex RelativePath@Images/{UnitID}/{Uid} Sha256 SizeBytes", sortKey: "FileIndex"),
+                "ID# Uid ImageSeriesID>ImageSeries FileIndex RelativePath@Images/{UnitID}/{Uid} Sha256 SizeBytes FrameCount", sortKey: "FileIndex"),
             Child("ImageSeriesTests", "ImageSeries", "ImageSeriesID",
                 "ID# Uid ImageSeriesID>ImageSeries TestSessionID>TestSessions TestID", sortKey: "TestID"),
             Root("ImageAnnotations", B,

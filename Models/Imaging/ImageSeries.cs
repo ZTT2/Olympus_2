@@ -82,8 +82,12 @@ public sealed record ImageSeries
     }
 }
 
-/// <summary>One file of an image series, registered with its SHA-256 and size (the Attachments shape).</summary>
-public sealed record ImageSeriesFile(int Id, string Uid, int SeriesId, int Index, string RelativePath, string Sha256, long SizeBytes);
+/// <summary>
+/// One file of an image series, registered with its SHA-256 and size (the Attachments shape). <paramref name="FrameCount"/>
+/// is how many frames (slices) the file holds; null for series saved before it was recorded.
+/// </summary>
+public sealed record ImageSeriesFile(int Id, string Uid, int SeriesId, int Index, string RelativePath, string Sha256, long SizeBytes,
+    int? FrameCount = null);
 
 /// <summary>
 /// A saved annotation on one slice of an image series (glossary: annotation; key image when

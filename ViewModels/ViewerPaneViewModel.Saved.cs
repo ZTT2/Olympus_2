@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Services.Imaging;
 
 namespace Olympus_2.ViewModels;
 
@@ -25,13 +26,32 @@ public sealed partial class ViewerPaneViewModel
 
     partial void OnSliceIndexChanged(int value) => OnPropertyChanged(nameof(IsKeyImage));
 
-    /// <summary>Marks the series loaded last as the saved series <paramref name="s"/> and puts its saved annotations back on their slices.</summary>
-    public void RestoreSaved(ImageSeries s, IEnumerable<SavedAnnotation> saved)
+    /// <summary>
+    /// How saved slice indexes find the images on disk (null: unchanged). When it isn't the identity (a file of the
+    /// series is missing), saved annotations are shown on their own images but the pane's slice indexes differ from
+    /// the saved ones, so the viewer doesn't save changes (D115).
+    /// </summary>
+    public SavedSliceMap? SliceMap { get; private set; }
+
+    /// <summary>True when changes on this pane can't be saved because a file of its series is missing.</summary>
+    public bool HasShiftedSlices => SliceMap is { IsIdentity: false };
+
+    /// <summary>The pane's slice index of saved slice <paramref name="savedSlice"/>, or null when its image is missing.</summary>
+    public int? ScannedSliceOf(int savedSlice) => SliceMap is { } map ? map.ToScanned(savedSlice) : savedSlice;
+
+    /// <summary>
+    /// Marks the series loaded last as the saved series <paramref name="s"/> and puts its saved annotations back on
+    /// their slices, found through <paramref name="map"/> when given.
+    /// </summary>
+    public void RestoreSaved(ImageSeries s, IEnumerable<SavedAnnotation> saved, SavedSliceMap? map = null)
     {
         SavedSeries = s;
+        SliceMap = map;
         _keyImages.Clear();
-        foreach (var row in saved)
+        foreach (var stored in saved)
         {
+            if (ScannedSliceOf(stored.SliceIndex) is not { } slice) continue;
+            var row = slice == stored.SliceIndex ? stored : stored with { SliceIndex = slice };
             if (row.SliceIndex < 0 || row.SliceIndex >= SliceCount) continue;
             if (row.IsKeyImage)
             {
@@ -69,6 +89,7 @@ public sealed partial class ViewerPaneViewModel
     private void ForgetSaved()
     {
         SavedSeries = null;
+        SliceMap = null;
         _keyImages.Clear();
     }
 }

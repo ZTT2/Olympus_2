@@ -12,6 +12,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Services.Imaging;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 
@@ -53,6 +54,12 @@ public enum ViewerChrome
 public sealed partial class DicomViewerViewModel
 {
     public const string MissingFilesMessage = "Some files of this series are missing.";
+
+    /// <summary>
+    /// Shown when a file of a saved series is missing: the pane's slice numbers then differ from the saved ones, so
+    /// measurements and key images are shown but changes aren't saved (D115).
+    /// </summary>
+    public const string ShiftedSlicesMessage = "Some files of this series are missing, so changes to measurements and key images aren't saved.";
 
     /// <summary>How long after the last change measurements on a saved series are written.</summary>
     public static TimeSpan AnnotationSaveDelay { get; set; } = TimeSpan.FromMilliseconds(500);
@@ -141,9 +148,9 @@ public sealed partial class DicomViewerViewModel
             return;
         }
         pane.Load(series);
-        pane.RestoreSaved(s, ImageSeriesManager.Annotations(s.Id));
+        pane.RestoreSaved(s, ImageSeriesManager.Annotations(s.Id), SavedSliceMap.Build(files, series));
         foreach (var (_, a) in pane.AllAnnotations()) WatchLabel(a);
-        StatusText = missing > 0 ? MissingFilesMessage : null;
+        StatusText = pane.HasShiftedSlices && CanSaveAnnotations ? ShiftedSlicesMessage : missing > 0 ? MissingFilesMessage : null;
     }
 
 
@@ -225,6 +232,11 @@ public sealed partial class DicomViewerViewModel
     private void MarkDirty(ViewerPaneViewModel pane, int slice)
     {
         if (!CanSaveAnnotations || pane.SavedSeries is not { } s) return;
+        if (pane.HasShiftedSlices)
+        {
+            StatusText = ShiftedSlicesMessage;
+            return;
+        }
         _dirtySlices.Add((pane, s.Id, slice));
         _annotationDelay?.Cancel();
         var cts = new CancellationTokenSource();
@@ -253,6 +265,12 @@ public sealed partial class DicomViewerViewModel
     private void SaveSlice(ViewerPaneViewModel pane, int slice)
     {
         if (pane.SavedSeries is not { } s || !OpenedBySignedInAccount()) return;
+        // The pane's slice numbers differ from the saved ones: a save would put the rows on the wrong images.
+        if (pane.HasShiftedSlices)
+        {
+            StatusText = ShiftedSlicesMessage;
+            return;
+        }
         var rows = pane.AnnotationsOf(slice)
             .Where(a => a.MirrorOf is null && !(a.Kind == AnnotationKind.Angle && a.Points.Count < 3))
             .Select(a => SavedAnnotationMapper.ToSaved(s.Id, slice, a))
@@ -282,6 +300,11 @@ public sealed partial class DicomViewerViewModel
             return;
         }
         if (!OpenedBySignedInAccount()) return;
+        if (pane.HasShiftedSlices)
+        {
+            StatusText = ShiftedSlicesMessage;
+            return;
+        }
         if (ImageSeriesManager.IsLinkedToSignedSession(s.Id))
         {
             StatusText = ImageSeriesManager.SignedKeyImageMessage;

@@ -76,8 +76,13 @@ public static class ImageSeriesManager
                           FileIndex  INTEGER NOT NULL,
                           RelativePath  TEXT NOT NULL,
                           Sha256  TEXT NOT NULL,
-                          SizeBytes  INTEGER NOT NULL);
+                          SizeBytes  INTEGER NOT NULL,
+                          FrameCount  INTEGER);
                       """);
+        // Additive: how many frames each file holds (NULL = saved before it was recorded), so a saved slice index
+        // still finds its file when another file of the series is missing (D115).
+        if (!Db.HasColumn(c, "ImageSeriesFiles", "FrameCount"))
+            Db.Execute(c, "ALTER TABLE ImageSeriesFiles ADD COLUMN FrameCount INTEGER");
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeriesFiles_Series ON ImageSeriesFiles(ImageSeriesID)");
         Db.Execute(c, """
                       CREATE TABLE IF NOT EXISTS ImageSeriesTests (
@@ -208,8 +213,8 @@ public static class ImageSeriesManager
     public static List<ImageSeriesFile> Files(int seriesId)
     {
         if (Get(seriesId) is null) return new List<ImageSeriesFile>();
-        return Db.Query("SELECT ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes FROM ImageSeriesFiles WHERE ImageSeriesID = $id ORDER BY FileIndex",
-            r => new ImageSeriesFile(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "", r.GetInt64(6)),
+        return Db.Query("SELECT ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount FROM ImageSeriesFiles WHERE ImageSeriesID = $id ORDER BY FileIndex",
+            r => new ImageSeriesFile(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "", r.GetInt64(6), r.Int(7)),
             ("$id", seriesId));
     }
 
@@ -292,9 +297,9 @@ public static class ImageSeriesManager
             ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now));
         var id = (int)Db.ScalarLong(tx, "SELECT last_insert_rowid()");
         foreach (var f in files)
-            Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes) VALUES ($uid, $s, $i, $p, $h, $n)",
+            Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount) VALUES ($uid, $s, $i, $p, $h, $n, $f)",
                 ("$uid", string.IsNullOrEmpty(f.Uid) ? Guid.NewGuid().ToString("N") : f.Uid), ("$s", id), ("$i", f.Index),
-                ("$p", f.RelativePath), ("$h", f.Sha256), ("$n", f.SizeBytes));
+                ("$p", f.RelativePath), ("$h", f.Sha256), ("$n", f.SizeBytes), ("$f", f.FrameCount));
         if (s.TestSessionId is { } session) InsertTests(tx, id, session, testIds);
 
         var key = IdText(id);

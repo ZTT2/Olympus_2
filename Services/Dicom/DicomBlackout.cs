@@ -108,11 +108,21 @@ public static class DicomBlackout
         if (bytesPerSample is not (1 or 2 or 4)) throw new DicomPixelException($"Black-out isn't supported for {bitsAllocated}-bit pixels.");
         long minimum = signed && samples == 1 ? -(1L << (bitsStored - 1)) : 0;
 
+        // Uncompressed YBR samples are converted to RGB first, so the RGB label set below is true for every pixel
+        // (decoded compressed input already holds RGB values). Black is then (0, 0, 0).
+        var photometric = result.GetSingleValueOrDefault(DicomTag.PhotometricInterpretation, "RGB").Trim();
+        var convertYbr = !syntax.IsEncapsulated && samples == 3 && photometric.StartsWith("YBR", StringComparison.Ordinal);
+        if (convertYbr && bytesPerSample != 1)
+            throw new DicomPixelException($"Black-out isn't supported for {bitsAllocated}-bit {photometric} images.");
+        var planarSamples = planar && !convertYbr;   // converted samples are interleaved
+
         var pixels = DicomPixelData.Create(result);
         var frames = new List<byte[]>();
         for (var f = 0; f < pixels.NumberOfFrames; f++)
         {
-            var bytes = pixels.GetFrame(f).Data.ToArray();
+            var data = pixels.GetFrame(f);
+            if (convertYbr) data = ToRgb(data, photometric, planar, cols);
+            var bytes = data.Data.ToArray();
             foreach (var rect in plan.For(firstFrameIndex + f))
             {
                 int x0 = Math.Max(0, rect.X), y0 = Math.Max(0, rect.Y);
@@ -121,13 +131,18 @@ public static class DicomBlackout
                 for (var x = x0; x < x1; x++)
                 for (var s = 0; s < samples; s++)
                 {
-                    var sampleIndex = planar ? s * rows * cols + y * cols + x : (y * cols + x) * samples + s;
+                    var sampleIndex = planarSamples ? s * rows * cols + y * cols + x : (y * cols + x) * samples + s;
                     Write(bytes, sampleIndex * bytesPerSample, bytesPerSample, minimum);
                 }
             }
             frames.Add(bytes);
         }
 
+        if (convertYbr)
+        {
+            result.AddOrUpdate(DicomTag.PhotometricInterpretation, "RGB");
+            result.AddOrUpdate(DicomTag.PlanarConfiguration, (ushort)0);
+        }
         result.Remove(DicomTag.PixelData);
         var rebuilt = DicomPixelData.Create(result, true);
         foreach (var frame in frames) rebuilt.AddFrame(new MemoryByteBuffer(frame));
@@ -138,6 +153,15 @@ public static class DicomBlackout
         result.AddOrUpdate(DicomTag.BurnedInAnnotation, "NO");
         return result;
     }
+
+    /// <summary>One uncompressed 8-bit YBR frame as interleaved RGB.</summary>
+    private static IByteBuffer ToRgb(IByteBuffer data, string photometric, bool planar, int cols) => photometric switch
+    {
+        "YBR_FULL" => PixelDataConverter.YbrFullToRgb(planar ? PixelDataConverter.PlanarToInterleaved24(data) : data),
+        "YBR_FULL_422" => PixelDataConverter.YbrFull422ToRgb(data, cols),
+        "YBR_PARTIAL_422" => PixelDataConverter.YbrPartial422ToRgb(data, cols),
+        _ => throw new DicomPixelException($"Black-out isn't supported for uncompressed {photometric} images.")
+    };
 
     private static void Write(byte[] bytes, int offset, int size, long value)
     {

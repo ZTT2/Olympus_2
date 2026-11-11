@@ -208,7 +208,7 @@ public class UnitImagesTests
 
         using var vm = await Opened(s);
 
-        Assert.Equal(DicomViewerViewModel.MissingFilesMessage, vm.StatusText);
+        Assert.Equal(DicomViewerViewModel.ShiftedSlicesMessage, vm.StatusText);   // a writable viewer also says changes aren't saved (D115)
         Assert.Equal(2, vm.ActivePane.SliceCount);
     }
 
