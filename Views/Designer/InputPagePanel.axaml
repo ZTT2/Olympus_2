@@ -1,0 +1,1 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:Olympus_2.ViewModels" x:Class="Olympus_2.Views.InputPagePanel" x:DataType="vm:TestEditorViewModel" />

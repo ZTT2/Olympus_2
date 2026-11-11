@@ -111,6 +111,65 @@ public static class OverrideOpBuilder
         return result;
     }
 
+    public static OverrideOp? DerivePage(SuitePage? basePage, SuitePage? edited)
+    {
+        if (basePage is null && edited is null) return null;
+        if (basePage is null) return new() { Op = OverrideOp.AddPage, Page = TestPageCopier.Clone(edited!) };
+        if (edited is null) return new() { Op = OverrideOp.RemovePage, Id = basePage.Id };
+        var patch = PageDiff(SuiteJson.PageNode(basePage), SuiteJson.PageNode(edited), "page");
+        return patch.Count == 0 ? null : new() { Op = OverrideOp.PatchPage, Id = basePage.Id, Set = patch };
+    }
+
+    private static JsonObject PageDiff(JsonObject a, JsonObject b, string type)
+    {
+        var patch = new JsonObject();
+        foreach (var key in a.Select(p => p.Key).Union(b.Select(p => p.Key)))
+        {
+            var old = a[key]; var value = b[key];
+            if (JsonNode.DeepEquals(old, value)) continue;
+            if (key == "id" || type == "page" && key == "test" || type is "column" or "cell" && key == "kind" || type == "rows" && key == "mode")
+                throw new InvalidOperationException("Identity fields cannot change in a page layer: " + key);
+            if ((type == "page" && key is "tables" or "cells") || (type == "table" && key == "columns"))
+            {
+                var before = old as JsonArray ?? new(); var after = value as JsonArray ?? new();
+                var children = new JsonObject();
+                foreach (var child in after.OfType<JsonObject>())
+                {
+                    var id = child["id"]!.GetValue<string>();
+                    var previous = before.OfType<JsonObject>().FirstOrDefault(n => n["id"]!.GetValue<string>() == id);
+                    var next = previous is null ? NewPageChild(child, key) : PageDiff(previous, child, key == "tables" ? "table" : key == "cells" ? "cell" : "column");
+                    if (next.Count > 0) children[id] = next;
+                }
+                foreach (var child in before.OfType<JsonObject>())
+                {
+                    var id = child["id"]!.GetValue<string>();
+                    if (!after.OfType<JsonObject>().Any(n => n["id"]!.GetValue<string>() == id)) children[id] = null;
+                }
+                if (children.Count > 0) patch[key] = children;
+                var previousIds = before.OfType<JsonObject>().Select(n => n["id"]!.GetValue<string>()).ToList();
+                var wanted = after.OfType<JsonObject>().Select(n => n["id"]!.GetValue<string>()).ToList();
+                var natural = previousIds.Where(wanted.Contains).Concat(wanted.Where(id => !previousIds.Contains(id)));
+                if (!natural.SequenceEqual(wanted)) patch[key == "tables" ? "tableOrder" : key == "cells" ? "cellOrder" : "columnOrder"] = new JsonArray(wanted.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray());
+            }
+            else if (old is JsonObject oldObject && value is JsonObject newObject)
+                patch[key] = PageDiff(oldObject, newObject, key);
+            else patch[key] = value?.DeepClone();
+        }
+        return patch;
+    }
+    private static JsonObject NewPageChild(JsonObject source, string collection)
+    {
+        var child = (JsonObject)source.DeepClone(); child.Remove("id");
+        if (collection == "tables" && child["columns"] is JsonArray columns)
+        {
+            var keyed = new JsonObject();
+            foreach (var column in columns.OfType<JsonObject>())
+            { var copy = (JsonObject)column.DeepClone(); var id = copy["id"]!.GetValue<string>(); copy.Remove("id"); keyed[id] = copy; }
+            child["columns"] = keyed;
+        }
+        return child;
+    }
+
     private static SuiteTest Copy(SuiteTest test) =>
         JsonSerializer.Deserialize<SuiteTest>(JsonSerializer.Serialize(test, Json), Json) ?? new SuiteTest();
 }
