@@ -1,0 +1,99 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Tests.ViewModels;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using Xunit;
+
+namespace Olympus_2.Tests.Views;
+
+public class InputPageEntryViewTests
+{
+    [AvaloniaFact]
+    public void A_removed_choice_stays_stored_when_the_picker_is_drawn()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page(), new Dictionary<string, string?> { ["@p.t.pick#1"] = "removed" });
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Assert.Equal("removed", vm.ToKeys()["@p.t.pick#1"]);
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "removed" && t.IsEffectivelyVisible);
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "not in list" && t.IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void The_view_draws_fixed_and_open_tables_with_resolved_cell_styles()
+    {
+        var page = InputPageViewModelTests.Page();
+        page.Tables.Add(new() { Id = "fixed", Rows = new() { Labels = new() { "First", "Second" } }, Columns = new() { new() { Id = "x" } } });
+        var vm = new InputPageViewModel(page);
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1200, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var borders = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("PageTable")).ToList();
+            Assert.Equal(2, borders.Count);
+            Assert.All(borders, b => { Assert.NotNull(b.Background); Assert.True(b.Padding.Left > 0); });
+            var reading = view.GetVisualDescendants().OfType<TextBox>().First(b => b.Classes.Contains("PageCell"));
+            Assert.Equal(140, reading.MinWidth);
+            var calculated = view.GetVisualDescendants().OfType<TextBlock>().First(b => b.Classes.Contains("PageCalculated"));
+            Assert.False(calculated.Focusable);
+            vm.Tables[0].PasteText("12\tB\tSample\n13\tA\tOther", 1, 1);
+            Assert.Equal("13", vm.ToKeys()["@p.t.r#2"]);
+        }
+        finally { window.Close(); }
+    }
+    [AvaloniaFact]
+    public void Keyboard_focus_skips_calculated_cells_and_moves_down_and_to_the_new_row()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page());
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var first = vm.Tables[0].Rows[0].Cells[0];
+            view.FocusCell(first);
+            Key(view, first, Avalonia.Input.Key.Tab);
+            Assert.Same(vm.Tables[0].Rows[0].Cells[2], ((Control)window.FocusManager!.GetFocusedElement()!).DataContext);
+            Key(view, vm.Tables[0].Rows[0].Cells[2], Avalonia.Input.Key.Enter);
+            Assert.Same(vm.Tables[0].Rows[1].Cells[2], ((Control)window.FocusManager!.GetFocusedElement()!).DataContext);
+            Key(view, vm.Tables[0].Rows[1].Cells[2], Avalonia.Input.Key.Enter, KeyModifiers.Control);
+            Assert.Same(vm.Tables[0].Rows[0].Cells[2], ((Control)window.FocusManager!.GetFocusedElement()!).DataContext);
+            var picker = view.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.DataContext, vm.Tables[0].Rows[0].Cells[2]));
+            picker.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "b" });
+            Assert.Equal("B", vm.ToKeys()["@p.t.pick#1"]);
+        }
+        finally { window.Close(); }
+    }
+    private static void Key(InputPageEntryView view, PageCellViewModel cell, Key key, KeyModifiers modifiers = KeyModifiers.None)
+    {
+        var field = view.GetVisualDescendants().OfType<Control>().First(c => c is TextBox or ComboBox && ReferenceEquals(c.DataContext, cell) && c.IsEffectivelyVisible);
+        field.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
+        Dispatcher.UIThread.RunJobs();
+    }
+    [AvaloniaFact]
+    public void Read_only_cells_take_no_focus_or_input()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page(), isReadOnly: true);
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Assert.All(view.GetVisualDescendants().OfType<TextBox>(), b => { Assert.True(b.IsReadOnly); Assert.False(b.Focusable); });
+            Assert.All(view.GetVisualDescendants().OfType<ComboBox>(), b => Assert.False(b.IsEnabled));
+            vm.Cells[0].Text = "9"; Assert.Empty(vm.ToKeys());
+        }
+        finally { window.Close(); }
+    }
+}

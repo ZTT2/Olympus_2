@@ -67,6 +67,7 @@ public partial class TestSessionEditorView : UserControl
     {
         if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || _viewModel is null) return;
         if (e.Source is not Control source) return;
+        if (source.GetSelfAndVisualAncestors().OfType<InputPageEntryView>().Any()) return;
         var field = FindReading(source);
         if (field is null) return;
         if (field is ComboBox { IsDropDownOpen: true }) return;

@@ -180,7 +180,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
             // A stored Not performed row whose test reads a Not performed test was propagated, not marked: it must clear when that test gets a result.
             // A test that reads a test left out by a condition was propagated too (E311); left-out ids are not in the graph.
-            var marked = IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed) && !ReadsLeftOut(test, resolved.LeftOutIds);
+            var marked = result?.Inputs.GetValueOrDefault(":markedNotPerformed") == "true" ||
+                IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed) && !ReadsLeftOut(test, resolved.LeftOutIds);
             var entry = new TestEntryViewModel(this, definition, number++, result,
                 isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase),
                 previous: previous, suiteTest: test, notPerformed: marked);
@@ -199,7 +200,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 CarriedResults.Add(new CarriedResultViewModel(row, row.CarriedFromDate ?? carriedFrom));
             }
 
+        InitPages(session);
         foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
+        UpdatePageDisplay();
 
         _archived.AddRange(stored.Values);
         // A trial run has no stored session: with no id, nothing can be linked to it or saved over it.
@@ -243,7 +246,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public bool HasStartNotice => !string.IsNullOrWhiteSpace(StartNotice);
 
     /// <summary>The resolved suite's notices (for example a test kept because the unit has no value for a condition field) that the start notice does not already say; empty when there are none.</summary>
-    public string SuiteNotices { get; } = string.Empty;
+    public string SuiteNotices { get; private set; } = string.Empty;
 
     public bool HasSuiteNotices => !string.IsNullOrWhiteSpace(SuiteNotices);
 
@@ -265,14 +268,18 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         if (_graph is null || _loadingSuite || changed.SuiteTest is null) return;
         foreach (var id in _graph.AffectedBy(changed.SuiteTest.Id)) EvaluateSuiteEntry(id);
+        UpdatePageDisplay();
         UpdateSummary();
     }
 
     private void EvaluateSuiteEntry(string id)
     {
         if (_suite is null || !_suiteEntries.TryGetValue(id, out var entry) || entry.SuiteTest is null) return;
-        var result = SuiteTestEvaluator.Evaluate(entry.SuiteTest, entry.Values(), _suite.Constants, _suiteResults, entry.NotPerformed,
-            _unitAttributes, _suite.LeftOutIds);
+        var conflicted = _pageRevisions.Any(p => p.Value.Conflict && _pageReaders[p.Key].Contains(id));
+        var result = conflicted ? new SuiteTestResult(id, entry.Name,
+            new TestEvaluation(null, TestStatus.Incomplete, "Resolve the page conflict"), null, null, null, null, null) :
+            SuiteTestEvaluator.Evaluate(entry.SuiteTest, entry.Values(), _suite.Constants, _suiteResults, entry.NotPerformed,
+                _unitAttributes, _suite.LeftOutIds, _pageSlots, evaluatePages: false);
         _suiteResults[id] = result;
         entry.ApplySuiteResult(result);
     }
@@ -461,9 +468,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         foreach (var instrument in Instruments.Where(i => !i.IsSelected && !i.IsExpired && used.Contains(i.InstrumentId)))
             instrument.IsSelected = true;
 
+        var pageCopy = FillPreviousPages(_previous);
+        filled += pageCopy.Count;
         InfoMessage = filled == 0
             ? "Every field already has a value: nothing was copied."
             : $"Copied {filled} reading{(filled == 1 ? "" : "s")} from the {_previous.TestDateDisplay} test. Check each one before completing.";
+        if (pageCopy.Notice.Length > 0) InfoMessage += "\n" + pageCopy.Notice;
     }
 
     /// <summary>A neutral message (not an error): what an import or copy did.</summary>
@@ -744,6 +754,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>Lets go of every loaded step image (the dialog has closed).</summary>
     private void ReleaseWalkthroughImages()
     {
+        StopPageTimer();
         foreach (var entry in Walkthrough) entry.ReleaseImages();
     }
 
@@ -816,7 +827,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     [RelayCommand]
     private void SaveDraft() => Save(TestSession.Draft);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCompletePages))]
     private void Complete() => Save(TestSession.Complete);
 
     private bool Save(string status)
@@ -834,6 +845,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     private bool Persist(string status)
     {
         if (IsReadOnly || IsTrial) return false;
+        if ((status == TestSession.Complete || IsSigned) && HasPageConflicts) return false;
+        PageTimerTick();
         ValidationMessage = null;   // a message from an earlier attempt must not outlive the problem it described
         if (Unit.id is null)
         {
@@ -856,7 +869,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         try
         {
             var session = BuildSession(IsSigned ? TestSession.Complete : status);
+            PreparePageSave(session);
             TestManager.SaveSession(session);
+            RecordPageSave(session);
             _sessionId = session.Id;
             if (session.RetestOfSessionId is { } original && session.IsComplete)
                 TestIssues.LinkRetest(original, session.Id!.Value);
@@ -988,6 +1003,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     private void CloseWithoutSaving()
     {
+        StopPageTimer();
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
         ReleaseWalkthroughImages();
@@ -1164,7 +1180,7 @@ public partial class TestEntryViewModel : ObservableObject
     public SuiteTestResult? SuiteResult { get; private set; }
 
     /// <summary>True when the test is Not performed only because a test it needs was not performed. It clears when that test gets a result.</summary>
-    public bool IsPropagatedNotPerformed => SuiteResult?.PropagatedFrom is not null;
+    public bool IsPropagatedNotPerformed => SuiteResult?.PropagatedFrom is not null || SuiteResult?.NotApplicable == true;
 
     /// <summary>Why the test is Not performed when it was propagated (the E307 message), or empty.</summary>
     public string NotPerformedReason => IsPropagatedNotPerformed ? Evaluation.Detail : string.Empty;
@@ -1177,6 +1193,7 @@ public partial class TestEntryViewModel : ObservableObject
         OnPropertyChanged(nameof(LimitText));
         OnPropertyChanged(nameof(IsPropagatedNotPerformed));
         OnPropertyChanged(nameof(NotPerformedReason));
+        OnPropertyChanged(nameof(AppliesNotice));
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(HasDetail));
     }
@@ -1191,7 +1208,7 @@ public partial class TestEntryViewModel : ObservableObject
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private bool _notPerformed;
 
-    partial void OnNotPerformedChanged(bool value) => Evaluate();
+    partial void OnNotPerformedChanged(bool value) { RefreshPageVisibility(); Evaluate(); }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
@@ -1230,6 +1247,7 @@ public partial class TestEntryViewModel : ObservableObject
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var input in Inputs) input.WriteTo(values);
+        _owner.AppendPageValues(this, values);
         return values;
     }
 

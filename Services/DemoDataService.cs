@@ -377,15 +377,32 @@ public static partial class DemoDataService
     /// <paramref name="unitAttributes"/> is the test session's unit attribute snapshot, read back for the unit's modality, so
     /// tests with a unit attribute and the tests a condition left out evaluate as they do in the testing dialog.
     /// </summary>
-    private static void FillResults(IEnumerable<TestResult> results, ResolvedSuite resolved,
+    internal static void FillResults(IEnumerable<TestResult> results, ResolvedSuite resolved,
         IReadOnlyDictionary<string, Dictionary<string, string?>> inputs, IReadOnlyDictionary<string, Dictionary<string, string?>>? otherInputs,
         string? unitAttributes = null, string? modality = null)
     {
         var values = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal);
         if (otherInputs is not null) foreach (var (id, v) in otherInputs) values[id] = v;
         foreach (var (id, v) in inputs) values[id] = v;
+        var pageSlots = new Dictionary<string, PageSlots>(StringComparer.Ordinal);
+        var pageReaders = PageReadAnalysis.Analyze(resolved.Pages, resolved.TestList);
+        foreach (var page in resolved.Pages)
+        {
+            var demo = PageDemoData.Fill(page);
+            var entries = new PageEntries();
+            foreach (var (key, value) in demo)
+            {
+                PageKeys.TryParse(key, out var k);
+                if (k.Table is null) entries.Cell(k.Cell!, value);
+                else entries.TableCell(k.Table, k.Column!, k.Row!.Value, value);
+            }
+            pageSlots[page.Id] = PageSlots.From(page, entries);
+            foreach (var (id, readings) in inputs)
+                if (page.Test == id || page.Test is null && pageReaders.Readers[page.Id].Contains(id))
+                    foreach (var (key, value) in demo) readings[key] = value;
+        }
         var evaluated = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, resolved.Constants, values,
-            unit: UnitAttributeReader.FromSnapshot(unitAttributes, modality), leftOut: resolved.LeftOutIds.ToList())
+            unit: UnitAttributeReader.FromSnapshot(unitAttributes, modality), leftOut: resolved.LeftOutIds.ToList(), pages: pageSlots)
             .ToDictionary(e => e.TestId, StringComparer.Ordinal);
         foreach (var result in results)
         {

@@ -184,6 +184,7 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
         {
             Scope = ResolvedOrigin.Base,
             Constants = _definition?.Constants ?? new List<SuiteConstant>(),
+            Pages = _definition?.Pages ?? new List<SuitePage>(),
             Tests = tests
         };
 
@@ -207,7 +208,10 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
             });
         }
 
-        var owner = new TestSessionEditorViewModel(new DialogManager(), new Sites(), new Units { Modality = _modality }, resolved, session);
+        foreach (var page in resolved.Pages)
+            foreach (var (key, value) in PageDemoData.Fill(page)) samples[key] = value;
+        var owner = new TestSessionEditorViewModel(new DialogManager(), new Sites(), new Units { Modality = _modality }, resolved, session, mode: SessionMode.Trial);
+        owner.MakePreviewPagesReadOnly();
         // The throwaway dialog is never saved: it must not be what the crash handler saves as a draft.
         CrashHandler.UnregisterDraftSaver(owner);
 

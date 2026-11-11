@@ -146,6 +146,12 @@
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
                     <ScrollViewer Name="TestsScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                        <StackPanel Classes="StackMd">
+                        <ItemsControl ItemsSource="{Binding PageConflicts}" IsVisible="{Binding HasPageConflicts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PageConflictViewModel"><views:PageConflictView /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <ItemsControl Name="TestsList" ItemsSource="{Binding Tests}" Margin="{DynamicResource ScrollGutterMargin}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TestEntryViewModel">
@@ -153,6 +159,20 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding ArchivedPageData}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RecordedPageData">
+                                    <Border Classes="Callout">
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="{Binding Name}" />
+                                            <TextBlock Classes="Hint" Text="Recorded data not in this version's pages" />
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 

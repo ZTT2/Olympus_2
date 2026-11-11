@@ -944,4 +944,30 @@
     <Style Selector=":is(Control).GapRightSm">
         <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
+    <Style Selector="Border.PageTable">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+    </Style>
+    <Style Selector="TextBox.PageCell">
+        <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
+        <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBox.PageCell.Error, TextBox.PageCell.Draft">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="TextBox.PageCell.Ambiguous">
+        <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+    </Style>
+    <Style Selector="TextBlock.PageCalculated, TextBlock.PageRowLabel">
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
+    </Style>
+    <Style Selector="Border.PageNote">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="Padding" Value="{DynamicResource FieldCellPadding}" />
+    </Style>
 </Styles>

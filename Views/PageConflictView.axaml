@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.PageConflictView"
+             x:DataType="vm:PageConflictViewModel">
+    <Border Classes="Callout Warning">
+        <StackPanel Classes="StackMd">
+            <TextBlock Classes="PanelTitle" Text="Resolve the page conflict" />
+            <TextBlock Classes="FieldLabel" Text="{Binding Name}" />
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Versions}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PageConflictVersion">
+                            <StackPanel Classes="StackSm">
+                                <TextBlock Classes="Hint" Text="{Binding Source}" />
+                                <TextBlock Classes="Body" Text="{Binding Content}" />
+                                <Button Content="{Binding Label}" Command="{Binding KeepCommand}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</UserControl>

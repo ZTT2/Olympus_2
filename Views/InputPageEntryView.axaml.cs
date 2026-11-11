@@ -1,0 +1,113 @@
+using System;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Views;
+
+public partial class InputPageEntryView : UserControl
+{
+    private PageCellViewModel? _typedChoice;
+    private string _choicePrefix = string.Empty;
+    private long _choiceInputTime;
+    public InputPageEntryView()
+    {
+        InitializeComponent();
+        AddHandler(KeyDownEvent, OnCellKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(TextInputEvent, OnCellTextInput, RoutingStrategies.Tunnel);
+        AddHandler(LostFocusEvent, OnCellLostFocus, RoutingStrategies.Bubble);
+    }
+    private static Control? Field(object? source) => source is Visual visual
+        ? visual.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(c => c is TextBox or ComboBox && c.DataContext is PageCellViewModel) : null;
+    private void OnCellLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (Field(e.Source)?.DataContext is PageCellViewModel cell) cell.Leave();
+    }
+    private void OnCellTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (Field(e.Source)?.DataContext is PageCellViewModel { IsChoice: true, CanEdit: true } cell && e.Text is { } prefix)
+        {
+            var now = Environment.TickCount64;
+            _choicePrefix = ReferenceEquals(cell, _typedChoice) && now - _choiceInputTime < 1000 ? _choicePrefix + prefix : prefix;
+            if (!cell.Items.Any(i => i.StartsWith(_choicePrefix, StringComparison.OrdinalIgnoreCase))) _choicePrefix = prefix;
+            _typedChoice = cell; _choiceInputTime = now;
+            cell.Pick(_choicePrefix); e.Handled = true;
+        }
+    }
+    private async void OnCellKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not InputPageViewModel { IsReadOnly: false } page || Field(e.Source) is not { } field ||
+            field.DataContext is not PageCellViewModel cell) return;
+        var control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        PageKeys.TryParse(cell.Key, out var key);
+        var tableIndex = page.Definition.Tables.FindIndex(t => t.Id == key.Table);
+        var table = tableIndex < 0 ? null : page.Tables[tableIndex];
+        var column = table is null ? page.Cells.ToList().IndexOf(cell) + 1 : table.Definition.Columns.FindIndex(c => c.Id == key.Column) + 1;
+        if (control && e.Key == Key.V)
+        {
+            e.Handled = true;
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (clipboard is null) return;
+            var text = await clipboard.TryGetTextAsync();
+            if (text is null) return;
+            if (table is not null) table.PasteText(text, key.Row!.Value, column); else page.PasteCellText(text, column);
+            return;
+        }
+        if (control && e.Key == Key.Z) { page.Undo(); e.Handled = true; return; }
+        if (e.Key == Key.Delete)
+        {
+            if (control && table is not null) table.ClearRow(key.Row!.Value); else cell.Clear();
+            e.Handled = true; return;
+        }
+        if (cell.IsChoice && e.Key is Key.Up or Key.Down) return;
+        if (e.Key is Key.Up or Key.Down && field is TextBox box &&
+            (e.Key == Key.Up ? box.CaretIndex > 0 : box.CaretIndex < (box.Text?.Length ?? 0))) return;
+        PageMove? move = e.Key switch
+        {
+            Key.Tab => shift ? PageMove.BackTab : PageMove.Tab,
+            Key.Enter => control ? PageMove.NewRow : shift ? PageMove.BackEnter : PageMove.Enter,
+            Key.Up => PageMove.Up,
+            Key.Down => PageMove.Down,
+            _ => null
+        };
+        if (move is null) return;
+        var values = page.ToKeys();
+        var shape = new PageNavigationShape(page.Tables.Select(t => new PageNavigationTable(t.Definition.Rows.Mode == PageRows.Open,
+            t.Rows.Count, t.Definition.Rows.MaxRows ?? t.Rows.Count,
+            PageRowRule.HighestStoredPosition(values, page.Definition.Id, t.Definition),
+            t.Definition.Columns.Select((c, i) => (c, i)).Where(p => p.c.Kind != PageColumn.Calculated).Select(p => p.i + 1).ToArray())).ToArray(),
+            page.Cells.Select((c, i) => (c, i)).Where(p => !p.c.IsCalculated).Select(p => p.i + 1).ToArray());
+        var next = PageNavigation.Move(shape, new(tableIndex, key.Row ?? 1, column), move.Value);
+        e.Handled = true;
+        if (next.RowLimit) page.Toast = "row limit";
+        if (next.Target is { } target)
+        {
+            var destination = target.Table < 0 ? page.Cells[target.Column - 1] : page.Tables[target.Table].Rows[target.Row - 1].Cells[target.Column - 1];
+            Dispatcher.UIThread.Post(() => FocusCell(destination));
+        }
+        else if (next.NextInput || next.PreviousInput)
+        {
+            // Continue through following pages and then the following card's inputs.
+            var root = TopLevel.GetTopLevel(this);
+            var fields = root?.GetVisualDescendants().OfType<Control>().Where(c => c is TextBox or ComboBox && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable).ToList();
+            var index = fields?.IndexOf(field) ?? -1;
+            var nextIndex = index + (next.PreviousInput ? -1 : 1);
+            if (index >= 0 && nextIndex >= 0 && nextIndex < fields!.Count) fields[nextIndex].Focus();
+        }
+    }
+    public void FocusCell(PageCellViewModel cell)
+    {
+        var target = this.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c is TextBox or ComboBox &&
+            ReferenceEquals(c.DataContext, cell) && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.Focusable);
+        target?.BringIntoView(); target?.Focus();
+        if (target is TextBox box) box.SelectAll();
+    }
+}

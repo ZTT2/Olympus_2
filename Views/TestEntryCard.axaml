@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.TestEntryCard"
              x:DataType="vm:TestEntryViewModel">
 
@@ -138,6 +139,28 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <ItemsControl ItemsSource="{Binding VisiblePages}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InputPageViewModel">
+                            <views:InputPageEntryView />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Expander Header="Shared Input Pages" IsVisible="{Binding ShowMarkedSharedPages}">
+                    <ItemsControl ItemsSource="{Binding MarkedSharedPages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InputPageViewModel"><views:InputPageEntryView /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Expander>
+                <Border Classes="Callout" IsVisible="{Binding HasRecordedPageData}">
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Recorded data not in this version's pages" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding RecordedPageText}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AppliesNotice}" />
 
                 <Border Classes="Callout Warning" IsVisible="{Binding IsSharpChange}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">

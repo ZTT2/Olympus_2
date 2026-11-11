@@ -63,7 +63,7 @@ public sealed class SuiteViewerTest
     /// <param name="model">The model that selects the manufacturer notes shown, or null.</param>
     /// <param name="store">Where the step images are read from when they are opened full size; null for the walkthrough step image folder.</param>
     public SuiteViewerTest(int number, ResolvedTest resolved, IReadOnlyList<SuiteConstant> constants, string? make, string? model,
-        Func<ContentImageStore>? store = null)
+        Func<ContentImageStore>? store = null, ResolvedSuite? suite = null)
     {
         var test = resolved.Test;
         Test = test;
@@ -80,6 +80,15 @@ public sealed class SuiteViewerTest
         };
         Reference = test.Reference ?? string.Empty;
         Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
+        if (suite is not null)
+        {
+            var readers = PageReadAnalysis.Analyze(suite.Pages, suite.TestList);
+            var pages = suite.Pages.Select(p => new InputPageViewModel(p, PageDemoData.Fill(p), true)).ToList();
+            var slots = pages.ToDictionary(p => p.Definition.Id, p => PageSlots.From(p.Definition, p.Entries()));
+            PageEvaluator.Evaluate(slots, suite.TestList, suite.Constants);
+            foreach (var page in pages) page.Show(slots[page.Definition.Id]);
+            Pages = pages.Where(p => p.Definition.Test == test.Id || p.IsShared && readers.Readers[p.Definition.Id].Contains(test.Id)).ToList();
+        }
         Formula = test.Formula ?? string.Empty;
         FormulaSymbols = new ViewerSymbols(test.Inputs.ToList(), constants.ToList());
         ResultUnit = test.ResultUnit ?? string.Empty;
@@ -103,6 +112,7 @@ public sealed class SuiteViewerTest
 
     /// <summary>The suite test.</summary>
     public SuiteTest Test { get; }
+    public IReadOnlyList<InputPageViewModel> Pages { get; } = Array.Empty<InputPageViewModel>();
 
     /// <summary>The test's number in the resolved suite, as text.</summary>
     public string Number { get; }
@@ -341,7 +351,7 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
             var number = 0;
             foreach (var group in resolved.Tests.GroupBy(t => t.Test.Section,StringComparer.OrdinalIgnoreCase))
                 sections.Add(new SuiteViewerSection(group.Key,
-                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore)).ToList()));
+                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore, resolved)).ToList()));
         }
 
         Sections = sections;

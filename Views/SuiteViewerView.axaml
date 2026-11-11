@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:sys="using:System"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="720"
              x:Class="Olympus_2.Views.SuiteViewerView"
@@ -82,6 +83,12 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
                                                     </StackPanel>
+
+                                                    <ItemsControl ItemsSource="{Binding Pages}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:InputPageViewModel"><views:InputPageEntryView /></DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
 
                                                     <!-- Calculation: only a test with a formula has this block. -->
                                                     <StackPanel Spacing="4" IsVisible="{Binding HasFormula}">

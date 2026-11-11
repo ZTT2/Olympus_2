@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:suite="clr-namespace:Olympus_2.Models.Testing.Suites"
+             x:Class="Olympus_2.Views.InputPageEntryView"
+             x:DataType="vm:InputPageViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="PageCellTemplate" x:DataType="vm:PageCellViewModel">
+            <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                <TextBox Classes="PageCell" Classes.Error="{Binding HasError}" Classes.Draft="{Binding HasDraft}"
+                         Classes.Ambiguous="{Binding Ambiguous}" IsVisible="{Binding IsReading}"
+                         Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
+                <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                          IsEnabled="{Binding CanEdit}" Focusable="{Binding CanEdit}" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="ErrorText" IsVisible="{Binding HasDraft}" Text="{Binding Draft}" />
+                <TextBlock Classes="Hint" IsVisible="{Binding NotInList}" Text="{Binding Text}" />
+                <TextBlock Classes="Hint" Text="{Binding ChoiceNotice}" />
+                <TextBlock Classes="Hint" IsVisible="{Binding IsReadOnly}" Text="{Binding ChoiceItems}" TextWrapping="Wrap" />
+                <TextBox IsVisible="{Binding IsText}" Text="{Binding Text, Mode=TwoWay}" TextWrapping="Wrap"
+                         AcceptsReturn="False" MaxLines="4" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
+                <TextBlock Classes="PageCalculated" IsVisible="{Binding IsCalculated}" Text="{Binding Text}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel Classes="StackSm">
+        <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
+        <ItemsControl ItemsSource="{Binding Tables}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PageTableViewModel">
+                    <Border Classes="PageTable GapBottomSm">
+                        <StackPanel Classes="StackSm">
+                            <TextBlock Classes="PanelTitle" Text="{Binding Label}" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel Classes="StackXs">
+                                    <Grid ColumnDefinitions="Auto,*" Classes="GridSm">
+                                    <TextBlock Classes="PageRowLabel" Text="{Binding RowLabel}" />
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Columns}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="suite:PageColumn">
+                                                <StackPanel Width="{DynamicResource PageCellMinWidth}" Classes="GapRightSm">
+                                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                                    <TextBlock Classes="Hint" Text="{Binding Unit}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PageRowViewModel">
+                                                <Grid ColumnDefinitions="Auto,*" Classes="GridSm GapBottomXs">
+                                                    <TextBlock Classes="PageRowLabel" Text="{Binding Label}" ToolTip.Tip="{Binding Error}" />
+                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource PageCellTemplate}">
+                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Border Classes="PageNote"><TextBlock Classes="Hint" Text="{Binding Note}" /></Border>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Cells}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PageCellViewModel">
+                    <StackPanel Classes="StackXs GapBottomSm">
+                        <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageCellTemplate}" />
+                        <TextBlock Classes="Hint" Text="{Binding Unit}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Toast}" />
+    </StackPanel>
+</UserControl>

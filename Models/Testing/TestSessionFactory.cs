@@ -123,6 +123,7 @@ public static class TestSessionFactory
             return result;
         }).ToList();
         session.StartNotice = BuildNotice(last, assignment, resolved);
+        CopyPages(last, session, resolved);
         return session;
     }
 
@@ -185,6 +186,7 @@ public static class TestSessionFactory
         var referenced = new HashSet<string>(retested.SelectMany(t => graph.DependsOn(t.Id)), StringComparer.OrdinalIgnoreCase);
         referenced.ExceptWith(retestIds);
         session.CarriedResults = NewestStored(original, referenced, resolved);
+        CopyPages(original, session, resolved, failedIds);
         return session;
     }
 
@@ -316,6 +318,32 @@ public static class TestSessionFactory
             var targetKey = TestEvaluator.TargetKey(input.Id);
             if (from.Inputs.TryGetValue(targetKey, out var target)) to.Inputs[targetKey] = target;
         }
+    }
+
+    /// <summary>Copies pages once per session. Failed retest owners remain empty.</summary>
+    internal static void CopyPages(TestSession source, TestSession target, ResolvedSuite resolved,
+        IReadOnlySet<string>? failedIds = null, ResolvedSuite? sourceResolved = null)
+    {
+        if (resolved.Pages.Count == 0) return;
+        sourceResolved ??= new ReleaseManager().AssignmentFor(source)?.Resolved;
+        var analysis = PageReadAnalysis.Analyze(resolved.Pages, resolved.TestList);
+        var report = new PageCopyReport();
+        foreach (var page in resolved.Pages)
+        {
+            var readers = page.Test is { } owner ? new HashSet<string>(new[] { owner }, StringComparer.OrdinalIgnoreCase) : analysis.Readers[page.Id];
+            var destinations = target.Results.Where(r => readers.Contains(r.TestId) && failedIds?.Contains(r.TestId) != true).ToList();
+            if (destinations.Count == 0) continue;
+            var oldPage = sourceResolved?.Pages.FirstOrDefault(p => p.Id == page.Id);
+            // An owned source joins through the test's id history. Once joined, former reader copies also take part.
+            var sourceOwner = oldPage?.Test ?? page.Test;
+            if (sourceOwner is not null && !source.Results.Any(r => resolved.IdsOf(sourceOwner).Contains(r.TestId, StringComparer.OrdinalIgnoreCase))) continue;
+            var loaded = PageRevisions.Load(source.Results, page.Id);
+            var copy = PageCopier.Copy(loaded.Keys, page, new PageCopyTarget(oldPage, loaded.Conflict));
+            report += copy.Report;
+            foreach (var result in destinations) foreach (var pair in copy.Keys) result.Inputs[pair.Key] = pair.Value;
+        }
+        var notice = PageCopier.ToastText(report);
+        if (notice.Length > 0) target.StartNotice = string.Join("\n", new[] { target.StartNotice, notice }.Where(s => !string.IsNullOrEmpty(s)));
     }
 
     /// <summary>Compares trimmed text, with blank and null counting as the same.</summary>

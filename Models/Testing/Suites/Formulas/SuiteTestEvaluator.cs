@@ -79,9 +79,10 @@ public static class SuiteTestEvaluator
     /// </summary>
     public static SuiteTestResult Evaluate(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others = null, bool notPerformed = false,
-        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null)
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null,
+        bool evaluatePages = true)
     {
-        if (pages is not null && !notPerformed) PageEvaluator.Evaluate(pages,new[] { test },constants,unit);
+        if (pages is not null && !notPerformed && evaluatePages) PageEvaluator.Evaluate(pages,new[] { test },constants,unit);
         return EvaluateCore(test,values,constants,others,notPerformed,unit,leftOut,pages);
     }
     private static SuiteTestResult EvaluateCore(SuiteTest test,IReadOnlyDictionary<string,string?> values,IReadOnlyList<SuiteConstant> constants,

@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
+
+namespace Olympus_2.ViewModels;
+
+public partial class TestSessionEditorViewModel
+{
+    public static Func<IDraftTimer?>? TimerFactory { get; set; }
+    private readonly Dictionary<string, LoadedPage> _pageRevisions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PageSlots> _pageSlots = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _pageReaders = new(StringComparer.Ordinal);
+    private IDraftTimer? _pageTimer;
+    private bool _pagePending;
+    private bool _previewPagesReadOnly;
+    private Action? _pageUndo;
+    private string _staticSuiteNotices = string.Empty;
+    public ObservableCollection<InputPageViewModel> InputPages { get; } = new();
+    public ObservableCollection<PageConflictViewModel> PageConflicts { get; } = new();
+    public bool HasPageConflicts => PageConflicts.Count > 0;
+    public IEnumerable<RecordedPageData> ArchivedPageData => _archived.Where(r => r.Inputs.Keys.Any(k => k.StartsWith('@')))
+        .Select(r => new RecordedPageData(r.TestName, string.Join("\n", r.Inputs.Where(p => p.Key.StartsWith('@')).Select(p => p.Key + ": " + p.Value))));
+    private bool CanCompletePages() => !HasPageConflicts;
+
+    private void InitPages(TestSession session)
+    {
+        if (_suite is null || _suite.Pages.Count == 0 && _suite.TestList.All(t => string.IsNullOrWhiteSpace(t.Applies))) return;
+        _staticSuiteNotices = SuiteNotices;
+        var analysis = PageReadAnalysis.Analyze(_suite.Pages, _suite.TestList);
+        foreach (var entry in Tests)
+            if (session.Results.FirstOrDefault(r => r.TestId == entry.Definition.Id) is { } stored)
+                foreach (var (key, value) in stored.Inputs.Where(p => p.Key.StartsWith('@'))) entry.StoredPageKeys[key] = value;
+        foreach (var definition in _suite.Pages)
+        {
+            var loaded = PageRevisions.Load(session.Results, definition.Id);
+            var page = new InputPageViewModel(definition, loaded.Keys, IsReadOnly || loaded.Conflict);
+            _pageRevisions[definition.Id] = loaded;
+            InputPages.Add(page);
+            var readers = definition.Test is { } owner ? new HashSet<string>(new[] { owner }, StringComparer.Ordinal) : analysis.Readers[definition.Id];
+            _pageReaders[definition.Id] = new HashSet<string>(analysis.Readers[definition.Id], StringComparer.Ordinal);
+            _pageReaders[definition.Id].UnionWith(readers);
+            foreach (var entry in Tests.Where(t => readers.Contains(t.Definition.Id))) entry.Pages.Add(page);
+            page.Changed += PageChanged;
+            page.UndoRecorded += undo => _pageUndo = undo;
+            page.SessionUndo = () => { var undo = _pageUndo; _pageUndo = null; undo?.Invoke(); };
+            if (loaded.Conflict)
+            {
+                var conflict = new PageConflictViewModel(page, loaded, index => ResolvePageConflict(page, index));
+                PageConflicts.Add(conflict);
+            }
+        }
+        foreach (var entry in Tests) entry.RefreshPageVisibility();
+        _pageTimer = (TimerFactory ?? SuiteDraftViewModel.TimerFactory)?.Invoke();
+        if (_pageTimer is not null) _pageTimer.Tick += PageTimerTick;
+        RebuildPageSlots();
+        foreach (var entry in Tests.Where(t => t.NotPerformed && t.SuiteTest is not null &&
+                     session.Results.FirstOrDefault(r => r.TestId == t.Definition.Id)?.Inputs.GetValueOrDefault(":markedNotPerformed") != "true"))
+        {
+            var computed = SuiteTestEvaluator.Evaluate(entry.SuiteTest!, entry.Values(), _suite.Constants,
+                unit: _unitAttributes, leftOut: _suite.LeftOutIds, pages: _pageSlots, evaluatePages: false);
+            if (computed.NotApplicable) entry.NotPerformed = false;
+        }
+        RefreshPageLocks();
+    }
+    private void PageChanged()
+    {
+        _pagePending = true;
+        if (_pageTimer is null) PageTimerTick();
+        else _pageTimer.Start(TimeSpan.FromMilliseconds(100));
+    }
+    private void PageTimerTick()
+    {
+        _pageTimer?.Stop();
+        if (!_pagePending) return;
+        _pagePending = false;
+        RebuildPageSlots();
+        if (_graph is not null) foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
+        UpdatePageDisplay(); UpdateSummary();
+    }
+    private void RebuildPageSlots()
+    {
+        _pageSlots.Clear();
+        foreach (var page in InputPages) if (!_pageRevisions[page.Definition.Id].Conflict)
+            _pageSlots[page.Definition.Id] = PageSlots.From(page.Definition, page.Entries());
+        if (_suite is not null) PageEvaluator.Evaluate(_pageSlots, _suite.TestList, _suite.Constants, _unitAttributes);
+    }
+    private void UpdatePageDisplay()
+    {
+        foreach (var page in InputPages)
+            if (_pageSlots.TryGetValue(page.Definition.Id, out var slots)) page.Show(slots);
+        foreach (var entry in Tests)
+            foreach (var page in entry.Pages) page.Mark(entry.SuiteResult?.Error);
+        if (InputPages.Count == 0 && Tests.All(t => string.IsNullOrWhiteSpace(t.SuiteTest?.Applies))) return;
+        SuiteNotices = string.Join("\n", new[] { _staticSuiteNotices }.Concat(Tests.Select(t => t.SuiteResult?.Notice ?? string.Empty)).Where(s => s.Length > 0).Distinct());
+        OnPropertyChanged(nameof(SuiteNotices)); OnPropertyChanged(nameof(HasSuiteNotices));
+    }
+    internal void ResolvePageConflict(InputPageViewModel page, int versionIndex)
+    {
+        if (IsReadOnly || !_pageRevisions[page.Definition.Id].Conflict) return;
+        var keys = _pageRevisions[page.Definition.Id].Resolve(versionIndex);
+        page.IsReadOnly = IsReadOnly;
+        page.SetContent(keys);
+        var conflict = PageConflicts.First(c => ReferenceEquals(c.Page, page));
+        PageConflicts.Remove(conflict);
+        OnPropertyChanged(nameof(HasPageConflicts)); CompleteCommand.NotifyCanExecuteChanged();
+        PageChanged();
+    }
+    internal void AppendPageValues(TestEntryViewModel entry, Dictionary<string, string?> values)
+    {
+        foreach (var pair in entry.StoredPageKeys) values[pair.Key] = pair.Value;
+        foreach (var page in entry.Pages)
+        {
+            if (_pageRevisions[page.Definition.Id].Conflict) continue;
+            foreach (var key in values.Keys.Where(page.KnownKey).ToArray()) values.Remove(key);
+            foreach (var pair in page.ToKeys()) values[pair.Key] = pair.Value;
+        }
+        if (entry.Pages.Count > 0 || entry.SuiteTest?.Applies is not null)
+            if (entry.NotPerformed) values[":markedNotPerformed"] = "true";
+    }
+    internal void RefreshPageLocks()
+    {
+        foreach (var page in InputPages)
+        {
+            var owner = Tests.FirstOrDefault(t => t.Definition.Id == page.Definition.Test);
+            page.IsReadOnly = IsReadOnly || _previewPagesReadOnly || _pageRevisions[page.Definition.Id].Conflict || owner?.NotPerformed == true;
+        }
+    }
+    internal void MakePreviewPagesReadOnly()
+    {
+        _previewPagesReadOnly = true;
+        RefreshPageLocks();
+    }
+    private void PreparePageSave(TestSession session)
+    {
+        if (IsTrial) return;
+        foreach (var page in InputPages)
+        {
+            var loaded = _pageRevisions[page.Definition.Id];
+            if (loaded.Conflict) continue;
+            var owner = Tests.FirstOrDefault(t => t.Definition.Id == page.Definition.Test);
+            var hidden = owner?.NotPerformed == true;
+            var content = page.ToKeys();
+            foreach (var entry in Tests.Where(t => t.Pages.Contains(page)))
+            {
+                var result = session.Results.First(r => r.TestId == entry.Definition.Id);
+                foreach (var key in result.Inputs.Keys.Where(page.KnownKey).ToArray()) result.Inputs.Remove(key);
+                foreach (var (key, value) in content) result.Inputs[key] = value;
+                if (!hidden) result.Inputs[PageKeys.Revision(page.Definition.Id)] = PageRevisions.NextRevision(loaded).ToString(CultureInfo.InvariantCulture);
+            }
+        }
+    }
+    private void RecordPageSave(TestSession session)
+    {
+        foreach (var page in InputPages)
+        {
+            var owner = Tests.FirstOrDefault(t => t.Definition.Id == page.Definition.Test);
+            if (Tests.Any(t => t.Pages.Contains(page))) _pageRevisions[page.Definition.Id].Written(
+                page.ToKeys(), owner?.NotPerformed == true);
+        }
+        foreach (var entry in Tests)
+        {
+            entry.StoredPageKeys.Clear();
+            foreach (var pair in session.Results.First(r => r.TestId == entry.Definition.Id).Inputs.Where(p => p.Key.StartsWith('@')))
+                entry.StoredPageKeys[pair.Key] = pair.Value;
+        }
+    }
+    private (int Count, string Notice) FillPreviousPages(TestSession previous)
+    {
+        if (_suite is null || InputPages.Count == 0) return (0, string.Empty);
+        var target = new TestSession { Results = Tests.Select(t => new TestResult { TestId = t.Definition.Id }).ToList() };
+        TestSessionFactory.CopyPages(previous, target, _suite);
+        var count = 0;
+        foreach (var page in InputPages)
+        {
+            var keys = target.Results.SelectMany(r => r.Inputs).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
+            var before = page.ToKeys();
+            page.Replace(keys, emptyOnly: true);
+            count += page.ToKeys().Count(p => !before.ContainsKey(p.Key));
+        }
+        return (count, target.StartNotice ?? string.Empty);
+    }
+    private void StopPageTimer()
+    {
+        _pageTimer?.Stop();
+        if (_pageTimer is not null) _pageTimer.Tick -= PageTimerTick;
+    }
+}
+
+public sealed record RecordedPageData(string Name, string Text);
+
+public sealed class PageConflictViewModel
+{
+    public PageConflictViewModel(InputPageViewModel page, LoadedPage loaded, Action<int> resolve)
+    {
+        Page = page;
+        ResolveConflictCommand = new RelayCommand<int>(resolve);
+        Versions = loaded.Versions.Select((v, i) => new PageConflictVersion(i, v,
+            loaded.Versions.Count == 2 ? (i == 0 ? "Keep This" : "Keep Other") : "Keep Version " + (i + 1), index => ResolveConflictCommand.Execute(index))).ToList();
+    }
+    public InputPageViewModel Page { get; }
+    public string Name => Page.Name;
+    public IReadOnlyList<PageConflictVersion> Versions { get; }
+    public IRelayCommand<int> ResolveConflictCommand { get; }
+}
+
+public sealed class PageConflictVersion
+{
+    public PageConflictVersion(int index, PageVersion version, string label, Action<int> resolve)
+    {
+        Label = label;
+        Source = string.Join(" · ", new[] { version.Time?.ToString("g", CultureInfo.CurrentCulture), version.Computer }.Where(s => !string.IsNullOrEmpty(s)));
+        Content = string.Join("\n", version.Keys.Where(p => PageKeys.TryParse(p.Key, out var k) && !k.IsRevision).Select(p => p.Key + ": " + p.Value));
+        KeepCommand = new RelayCommand(() => resolve(index));
+    }
+    public string Label { get; }
+    public string Source { get; }
+    public string Content { get; }
+    public IRelayCommand KeepCommand { get; }
+}
+
+public partial class TestEntryViewModel
+{
+    public ObservableCollection<InputPageViewModel> Pages { get; } = new();
+    internal Dictionary<string, string?> StoredPageKeys { get; } = new(StringComparer.Ordinal);
+    public IEnumerable<InputPageViewModel> VisiblePages => Pages.Where(p => !NotPerformed);
+    public IEnumerable<InputPageViewModel> MarkedSharedPages => Pages.Where(p => p.IsShared && NotPerformed);
+    public bool ShowMarkedSharedPages => MarkedSharedPages.Any();
+    public string RecordedPageText => string.Join("\n", RecordedPageData.Select(p => p.Key + ": " + p.Value));
+    public string AppliesNotice => SuiteResult?.NotApplicable != true ? SuiteResult?.Notice ?? string.Empty : string.Empty;
+    public IEnumerable<KeyValuePair<string, string?>> RecordedPageData => StoredPageKeys.Where(p =>
+        !Pages.Any(page => page.KnownKey(p.Key) || p.Key == PageKeys.Revision(page.Definition.Id)));
+    public bool HasRecordedPageData => RecordedPageData.Any();
+    internal void RefreshPageVisibility()
+    {
+        _owner.RefreshPageLocks();
+        OnPropertyChanged(nameof(VisiblePages)); OnPropertyChanged(nameof(RecordedPageData)); OnPropertyChanged(nameof(HasRecordedPageData));
+        OnPropertyChanged(nameof(MarkedSharedPages)); OnPropertyChanged(nameof(ShowMarkedSharedPages)); OnPropertyChanged(nameof(RecordedPageText));
+    }
+}
