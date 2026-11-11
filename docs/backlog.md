@@ -227,15 +227,21 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-006 · Test suites: a designable input page (spreadsheet-like) for combined data sets
 - Kind: ADD
-- Status: open
+- Status: fixed (2ba6280)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page › suite editor (defining a suite test's inputs), and the testing dialog (entering readings)
 - Observed: A suite test's inputs are single readings; a data collection that yields several measurements at once cannot be laid out or entered as one set.
 - Expected: A designable input page, like a spreadsheet, for more complex combined data sets and data input (e.g. each data collection for X-ray at a given technique gives at least 7 different measurements).
 - Repro: n/a
-- Evidence:
+- Evidence: Build branch `claude/input-pages-build-takeover-11b18a`. Commits: P1 3b80468, P2 1b563e5, P3 5e0e027, P4 932799c, P5 460f905, P5b 2ba6280. Docs commit: added by the lead. App version 2.0.26; MinimumAppVersion 2.0.25.
 - Acceptance:
+  - P1 Format and layers: tests cover schema 4 and the guard; Duplicate, Save To Library and Remove show the page messages.
+  - P2 Formulas: tests cover `data`, `row` and `applies`; no visible change in the app.
+  - P3 Entry: an input page opens in a session; typing, paste, rows and live calculation work (Rider check).
+  - P4 Meter-file import: Import Meter File… fills a table with a preview and one undo.
+  - P5 Designer: the Input Pages card is on; pages can be designed and appear in reports (Rider check).
+  - P6 Docs: glossary, architecture, CODEBASE and user guide are updated; no app check.
 - Size: large
 - Depends:
 - Notes: DECIDED 2026-11-10: both shapes are wanted: tables (one row per technique or exposure, columns are the measurements) and free-form cells around them. A page can belong to one suite test or be shared by several tests that read their inputs from it. Entry features wanted: paste from Excel, rows added while testing, calculated columns, row statistics (mean, SD, CV) usable in formulas. Needs a design spec before a plan (new concept; touches suite definitions, formula variables, the testing dialog and reports). The suite designer code is on `master` (`ViewModels/Designer/`, `Views/Designer/`). Design it together with CHG-006. Overlap with the Stage B, C and D specs to be checked when the spec is written.
@@ -314,7 +320,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends: ADD-006
-- Notes: Waits for phase P6 (input pages, ADD-006).
+- Notes: Phase P6 is done: input pages are built (see ADD-006).
 
 ### ADD-009 · Test Suites page: outline group drag and group rename by keyboard
 - Kind: ADD

@@ -27,8 +27,9 @@ are, and each crumb returns to that screen.
   home**; any other suite opens its **Versions** screen.
 - **Versions.** Each version is listed as Draft, Published or Retired.
 - **Suite home.** One card for each part of the draft: **Tests and Outline**, **Input Pages**,
-  **Scope**, **Preview and Try**, **Problems** and **Publish**. The Input Pages card is greyed out
-  with "Coming with input pages" until input pages are available.
+  **Scope**, **Preview and Try**, **Problems** and **Publish**. Each card opens its screen. The
+  **Input Pages** card is always on and shows how many input pages the draft has. See
+  [Input Pages](#input-pages).
 
 1. **New draft.** On the Versions screen, select a version and click **New Draft**. A suite has at
    most one draft. If one exists, the message says so; delete it with **Delete Draft** first (this
@@ -200,6 +201,81 @@ formula and limits. You can then change them as for any test.
 - **Checklist**: a checklist test with three placeholder items to rename.
 - **Informational**: the average is recorded with no limits; its result is Recorded.
 
+## Input Pages
+
+An input page holds the tables and page cells that a test reads. The physicist types the values
+on the input page during a test. Open the **Input Pages** card on the suite home. The card lists
+each page, its owner or **Shared**, the tests that read it, and a count of its tables and page cells.
+
+### Add a page
+
+1. Open the **Input Pages** card.
+2. Click **Add Input Page**. The new page is shared.
+3. Click **Open** to edit the page. Type the page name in **Page name**.
+
+### Tables and page cells
+
+- **Add Table** adds a fixed table. Give it a **Table label**, then add its columns. Its rows are
+  the **Row labels** you name.
+- **Add Open Table** adds an open table. It has **Start rows** and **Max rows**. The physicist adds
+  rows while testing.
+- **Add Reading Cell** and **Add Calculated Cell** add a single value outside a table.
+- Use the **Remove** buttons to delete a table, a column, a row, a cell or an item.
+
+### Column kinds
+
+- **Reading**: a number the physicist types. Use **Add Reading Column**. Set **Decimals** and the unit.
+- **Choice**: one item from a list. Use **Add Choice Column**, then **Add Item** for each item.
+  Set **Defaults (one per row)** if a row starts with an item.
+- **Text**: free text of up to 1,000 characters. Use **Add Text Column**.
+- **Calculated**: a formula over the cells of the same row. Use **Add Calculated Column**. Its value
+  updates as the physicist types.
+- **Yes / No**: a calculated column whose whole formula is a comparison. It shows **Yes** or **No**.
+  No other formula can read it.
+
+Choice and text columns are in tables only. Page cells are reading or calculated.
+
+### Row statistics
+
+On a reading column, tick **Statistics (mean, SD, min, max)**. A calculated column can then use
+row statistics such as `{row.mean}`. Row statistics are used in a calculated column only.
+
+### Rows and maxRows
+
+- A fixed table always has the same rows. Its rows do not change while testing.
+- An open table shows its **Start rows** at first. It adds one row each time the physicist enters
+  a value on a new row. **Max rows** is the most rows the table can hold.
+
+### Shared and owned pages
+
+- A **shared** page belongs to no test. Any test can read it.
+- An **owned** page belongs to one test. It is removed when that test is removed.
+- Click **Make Shared** to make an owned page shared.
+- Click **Make Owned By...** and choose a test. Olympus allows it only when that test is the one
+  test that reads the page. Otherwise it refuses.
+- A page that only one test reads gives warning W511. Make it that test's own page.
+- A change to shared or owned status applies to sessions made under later versions.
+  Sessions already made keep their form.
+
+### Applies when (live)
+
+In the test editor, the **Identity** group has **Applies when (live)**. Type a condition over
+choice cells, for example `{data.<page>.<table>.<column>.1} = "None"`. The physicist sees the
+test as **Not performed** when the condition is false. The static **when** is separate. It removes
+the test when a session starts.
+
+### Layers
+
+- In an override layer, **Make Shared** and **Make Owned By...** are disabled.
+- A layer can change a page's tables and columns, or add or remove a page.
+- Click **Revert To Base** to remove the layer's change. The base page applies again.
+  **Revert Table To Base** does the same for one table.
+
+### Problems strip
+
+The **Problems** strip lists the errors and warnings of the page. It refreshes about 300 ms after
+you stop typing. Publishing stops on an error. Fix each error, then publish again.
+
 ## Test Library
 
 The **Test Library** is a practice-wide collection of single tests, kept apart from any suite. It
@@ -268,9 +344,65 @@ in each modality you have units for, once.
 Walkthrough steps can show a picture. In the testing dialog's **Testing Walkthrough** tab, and in
 **View Suite**, each step shows its picture and caption. Click a picture to open it full size.
 
+### Entering results on input pages
+
+- **Type into a cell.** Click a reading cell and type the number. Tab moves to the next cell.
+  Shift+Tab moves back. Enter moves down one cell, and Shift+Enter moves up one cell.
+- **Keys.** Ctrl+Enter moves to the next new row of an open table. Delete clears a cell.
+  Ctrl+Delete clears the row. Ctrl+Z undoes the last paste or import.
+- **Paste from Excel.** Copy the block in Excel. Click the first target cell, then press Ctrl+V.
+  The block fills right and down. A header row is dropped. Cells that do not fit are dropped and
+  counted in a message.
+- **Choice picker.** Click a choice cell to open the picker. Or type the first letters of an item.
+- **Rows added while testing.** An open table adds a row when a value goes on a new row.
+  A cleared row in the middle stays empty.
+- **Calculated cells** update as you type. Do not type into them.
+- **Fill From Previous and retest** keep the page data. A fixed row is copied only when its
+  label is the same as before.
+- **Import Meter File…** fills one table from a meter file. Map each file column in the preview.
+  Cells that already hold a value stay unticked, so they do not change until you tick them.
+  **Select All** and **Select None** tick every cell. Click **Apply** to change the ticked cells,
+  or **Cancel** to change nothing. One Ctrl+Z undoes the whole import.
+- **Not performed.** A test whose **Applies when** condition is false shows **Not performed**, with
+  the reason. Its page stays visible and can be edited.
+- **Shared page conflict.** If two sessions changed the same shared page, the **Resolve the page
+  conflict** screen opens. Click **Keep This** to keep this session's values, or **Keep Other** to
+  use the other values.
+
+**Export CSV…** on a table writes that one table to one CSV file, as it is shown on screen. The
+export has the displayed rows and the page values only. **Export Input Pages…** on the session
+writes every table of every input page to one folder, with one file for each table. If files
+already exist in the folder, Olympus asks once: click **Replace All**, **Keep Both** or **Cancel**.
+Cancel writes no file.
+
 ## Messages you may see
 
 - "Published ... It can no longer be changed." The version or release is locked.
 - "Delete this draft? It cannot be recovered." Deleting a draft is permanent.
 - "Nothing was imported." The file had problems; see the list it shows.
 - "The draft could not be saved." Check the message on screen, then try again.
+
+Physicist messages on input pages:
+
+- "Room temperature" is empty. The test is Incomplete until the cell has a value.
+- Row 3 of "Exposures": "Exposure 2" is empty.
+- No rows entered in "Exposures".
+- Row 3 of "Exposures" has no readings entered.
+- "Error", row 2, couldn't be calculated: Division by zero.
+- "Filter", row 2, is not chosen.
+- Not applicable: "Filter" is "None". The test is Not performed.
+- "Text is limited to 1,000 characters."
+- "2 cells weren't in the list." A pasted choice value did not match an item.
+- "2 rows weren't copied: their labels changed."
+
+Admin messages on input pages (Problems strip and Publish):
+
+- Unknown page item {data.kvpRun.exposure.kv1} — did you mean exposures?
+- {row.mean} can only be used in a calculated column.
+- "Notes" is a text column and can't be used in a formula.
+- "Matches" is a yes/no column and can't be used in a formula.
+- 'kvpRun' belongs to 'kvpAccuracy'; 'hvl' can't read it.
+- Page 'kvpRun' belongs to 'hvl', which isn't in this suite. Publishing stops.
+- Page 'kvpRun' isn't read by any formula. This is a warning.
+- Page 'shared1' is read by only one test; make it that test's own page? This is a warning.
+- Choice column "Filter" lost the item "Al" that the published version has. This is a warning.
