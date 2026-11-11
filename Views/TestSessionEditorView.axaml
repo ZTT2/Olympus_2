@@ -84,7 +84,7 @@
             </Grid>
 
             <!-- Retest / signed notices and the time-savers: copy the previous readings, import a meter file -->
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasStartNotice}" Text="{Binding StartNotice}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasSuiteNotices}" Text="{Binding SuiteNotices}" />
@@ -122,6 +122,16 @@
                         <TextBlock Text="Import Meter File" />
                     </StackPanel>
                 </Button>
+                <Panel Grid.Column="3" IsVisible="{Binding HasInputPages}">
+                    <Button Classes="Outline"
+                            ToolTip.Tip="Save every input page of this session as CSV files in a folder you choose"
+                            Command="{Binding ExportInputPagesCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileDown" />
+                            <TextBlock Text="Export Input Pages…" />
+                        </StackPanel>
+                    </Button>
+                </Panel>
             </Grid>
 
             <Panel Grid.Row="2">

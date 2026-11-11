@@ -416,6 +416,8 @@
     <x:Double x:Key="ListHeightLg">420</x:Double>
     <x:Double x:Key="FieldMinWidth">140</x:Double>
     <x:Double x:Key="PageCellMinWidth">140</x:Double>
+    <x:Double x:Key="PageListWidth">280</x:Double>
+    <x:Double x:Key="CellMinWidth">96</x:Double>
     <!-- Test Suites screens: combo box minimum width, dialog minimum height, text area minimum heights (Xs, Sm, Md),
          handle minimum width, picture maximum width and drop zone height -->
     <x:Double x:Key="ComboMinWidth">220</x:Double>

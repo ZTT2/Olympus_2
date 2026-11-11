@@ -21,6 +21,12 @@ public partial class InputPageEntryView : UserControl
     private PageCellViewModel? _typedChoice;
     private string _choicePrefix = string.Empty;
     private long _choiceInputTime;
+
+    /// <summary>The Export CSV… buttons show only in a test session (testing dialog, trial run), not in View Suite or the designer preview.</summary>
+    public static readonly StyledProperty<bool> ExportAvailableProperty =
+        AvaloniaProperty.Register<InputPageEntryView, bool>(nameof(ExportAvailable));
+    public bool ExportAvailable { get => GetValue(ExportAvailableProperty); set => SetValue(ExportAvailableProperty, value); }
+
     public InputPageEntryView()
     {
         InitializeComponent();
@@ -36,7 +42,24 @@ public partial class InputPageEntryView : UserControl
         {
             table.PickImportFile = PickImportFile;
             table.ShowImportPreview = ShowImportPreview;
+            table.SavePathPicker = SavePath;
         }
+    }
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ExportAvailable = this.GetVisualAncestors().OfType<TestSessionEditorView>().Any();
+    }
+    /// <summary>Shows the save dialog for one table's CSV file and returns the local path, or null when cancelled.</summary>
+    private async Task<string?> SavePath(string suggestedName)
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top) return null;
+        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export CSV", SuggestedFileName = suggestedName, DefaultExtension = "csv",
+            FileTypeChoices = new[] { ExportService.CsvFile }
+        });
+        return file?.TryGetLocalPath();
     }
     private async Task<string?> PickImportFile()
     {

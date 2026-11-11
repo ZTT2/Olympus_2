@@ -61,6 +61,37 @@ block that is hidden by its condition, or left out of a client copy, has no mark
 If the preview cannot be made, the Preview pane shows the reason. A block that fails to draw
 appears as a visible box in the PDF; it never stops the report.
 
+## Input pages in a report
+
+A **readings** block prints input pages. The block property **Show input pages** controls this.
+It is on by default. Turn it off to hide the pages.
+
+With the property on, each input page prints under its test:
+
+- Each **page table** prints as one table. The row label comes first. Then each column prints,
+  with its unit in the header.
+- A **calculated column** prints at its decimals. A **yes/no column** prints as Yes or No.
+- A **choice column** or **text column** prints its text. Text wraps inside its column. Text is
+  never cut.
+- Only used rows print. A value in a row that is not used stays stored. It does not print.
+- **Page cells** print as a two-column list. The left column is the label. The right column is
+  the value.
+
+Wide tables:
+
+- Each reading, calculated, choice or yes/no column is at least 60 pt (points) wide, including
+  its padding. Each text column is at least 12 % of the table width.
+- When the columns do not fit the page width, the table splits into column groups. Each group
+  prints below the one before it. The columns split as evenly as possible.
+- Each column group repeats the row label.
+- Table headers repeat on each PDF page.
+
+Shared pages:
+
+- A **shared page** prints once. It prints under the first test, in suite order, that reads it.
+  That test must also pass the block's **Sections** filter.
+- A shared page that no test in the block reads does not print.
+
 ## Publishing
 
 Click **Publish** (or press **Ctrl+P**) to open **Publish Template Version**.

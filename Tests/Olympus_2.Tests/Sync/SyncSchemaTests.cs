@@ -131,6 +131,18 @@ public class SyncSchemaTests
     }
 
     [Fact]
+    public void Input_pages_add_no_sync_column_and_keep_the_columns_the_sync_needs()
+    {
+        // S§8.2, S§8.3: no new column or table for Input Pages; the stored InputData, Definition and SchemaVersion stay.
+        Assert.NotNull(SyncSchema.Find("TestResults")!.Column("InputData"));
+        Assert.NotNull(SyncSchema.Find("TestSuiteVersions")!.Column("Definition"));
+        Assert.NotNull(SyncSchema.Find("TestSuiteVersions")!.Column("SchemaVersion"));
+        foreach (var table in SyncSchema.Tables)
+            foreach (var column in table.Columns)
+                Assert.False(column.Name.StartsWith("Pages", StringComparison.OrdinalIgnoreCase), $"{table.Name}.{column.Name} is a Pages column");
+    }
+
+    [Fact]
     public void Entity_names_in_the_audit_log_point_at_record_tables()
     {
         Assert.Equal("Sites", SyncSchema.AuditEntityTable("Site"));

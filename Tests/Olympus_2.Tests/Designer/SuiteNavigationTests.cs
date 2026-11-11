@@ -299,7 +299,7 @@ public sealed class SuiteNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task The_Input_Pages_card_is_shown_disabled_until_input_pages_are_available()
+    public async Task The_Input_Pages_card_is_enabled_by_default()
     {
         var page = OpenDraftPage();
         await page.OpenSuiteCommand.ExecuteAsync(null);
@@ -307,16 +307,41 @@ public sealed class SuiteNavigationTests : IDisposable
 
         Assert.Equal(new[] { "Tests and Outline", "Input Pages", "Scope", "Preview and Try", "Problems", "Publish" }, cards.Select(c => c.Title).ToArray());
         var inputPages = cards[1];
-        Assert.False(page.Home.InputPagesAvailable);
+        Assert.True(page.Home.InputPagesAvailable);
+        Assert.True(inputPages.IsAvailable);
+        Assert.True(inputPages.OpenCommand.CanExecute(null));
+        Assert.All(cards, c => Assert.True(c.IsAvailable));
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task The_Input_Pages_card_is_disabled_when_input_pages_are_not_available()
+    {
+        var page = OpenDraftPage();
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        var inputPages = page.Home!.Cards[1];
+
+        page.Home.InputPagesAvailable = false;
+
         Assert.False(inputPages.IsAvailable);
         Assert.Equal("Coming with input pages", inputPages.UnavailableText);
         Assert.False(inputPages.OpenCommand.CanExecute(null));
+        Assert.All(page.Home.Cards.Where(c => c.Title != "Input Pages"), c => Assert.True(c.IsAvailable));
+        page.Dispose();
+    }
 
-        page.Home.InputPagesAvailable = true;
+    [AvaloniaFact]
+    public async Task The_Input_Pages_card_summary_shows_the_page_count()
+    {
+        var page = OpenDraftPage();
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        var inputPages = page.Home!.Cards[1];
 
-        Assert.True(inputPages.IsAvailable);
-        Assert.True(inputPages.OpenCommand.CanExecute(null));
-        Assert.All(cards.Where(c => c.Title != "Input Pages"), c => Assert.True(c.IsAvailable));
+        page.Home.Update(0, 0, 0, 0, 0, 3);
+        Assert.Equal("3 input pages", inputPages.Summary);
+
+        page.Home.Update(0, 0, 0, 0, 0, 1);
+        Assert.Equal("1 input page", inputPages.Summary);
         page.Dispose();
     }
 

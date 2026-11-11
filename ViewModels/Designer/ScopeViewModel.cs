@@ -15,7 +15,7 @@ namespace Olympus_2.ViewModels;
 /// test is derived with <see cref="OverrideOpBuilder.Derive"/> against the suite below the layer and written into the layer
 /// of the <see cref="SuiteDefinition"/> it was given; <c>changed</c> tells the draft it is dirty.
 /// </summary>
-public sealed partial class ScopeViewModel : ObservableObject
+public sealed partial class ScopeViewModel : ObservableObject, IPageScope
 {
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -184,12 +184,14 @@ public sealed partial class ScopeViewModel : ObservableObject
         NotifyCommands();
     }
 
-    private static string? KeyOf(OverrideOp op) => op.Op == OverrideOp.Add ? op.Test?.Id : op.Id;
+    private static string? KeyOf(OverrideOp op) => op.Op == OverrideOp.Add ? op.Test?.Id : op.Op == OverrideOp.AddPage ? op.Page?.Id : op.Id;
 
-    private void WriteOp(string id, OverrideOp? op)
+    private static bool IsPageOp(OverrideOp op) => op.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage;
+
+    private void WriteOp(string id, OverrideOp? op, bool page = false)
     {
         if (SelectedLayer is not { } layer) return;
-        var at = layer.Ops.FindIndex(o => Same(KeyOf(o), id));
+        var at = layer.Ops.FindIndex(o => IsPageOp(o) == page && Same(KeyOf(o), id));
         if (op == null) { if (at >= 0) layer.Ops.RemoveAt(at); }
         else if (at >= 0) layer.Ops[at] = op;
         else layer.Ops.Add(op);
@@ -198,6 +200,57 @@ public sealed partial class ScopeViewModel : ObservableObject
 
     private static SuiteTest Copy(SuiteTest t) =>
         JsonSerializer.Deserialize<SuiteTest>(JsonSerializer.Serialize(t, Json), Json) ?? new SuiteTest();
+
+    /// <inheritdoc />
+    public bool IsLayer => SelectedLayer != null;
+
+    /// <summary>
+    /// The pages of the selected layer's resolved suite tagged by origin (base pages first, then pages added in the layer in op
+    /// order), then the base pages this layer removed, tagged <see cref="PageOrigin.RemovedInLayer"/>. Empty when no layer is selected.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<ScopedPage> Pages
+    {
+        get
+        {
+            if (SelectedLayer is not { } layer) return Array.Empty<ScopedPage>();
+            var makeLayer = MakeLayerOf(layer);
+            var model = IsModelLayer(layer);
+            var resolved = model ? SuiteResolver.ResolveLayers(_definition, makeLayer, layer) : SuiteResolver.ResolveLayers(_definition, layer, null);
+            bool Touched(OverrideLayer? l, string id) => l != null && l.Ops.Any(o => IsPageOp(o) && Same(KeyOf(o), id));
+            var list = new System.Collections.Generic.List<ScopedPage>();
+            foreach (var page in resolved.Pages)
+            {
+                var origin = _below.Pages.All(b => !Same(b.Id, page.Id)) ? PageOrigin.AddedInLayer
+                    : Touched(layer, page.Id) ? (model ? PageOrigin.ModelLayer : PageOrigin.MakeLayer)
+                    : model && Touched(makeLayer, page.Id) ? PageOrigin.MakeLayer
+                    : PageOrigin.Base;
+                list.Add(new ScopedPage(page, origin));
+            }
+            foreach (var gone in _below.Pages.Where(b => resolved.Pages.All(p => !Same(p.Id, b.Id))))
+                list.Add(new ScopedPage(gone, PageOrigin.RemovedInLayer));
+            return list;
+        }
+    }
+
+    /// <inheritdoc />
+    public SuitePage? BasePage(string id) => _below.Pages.FirstOrDefault(p => Same(p.Id, id));
+
+    /// <summary>
+    /// Writes the layer's op for page <paramref name="pageId"/>: <see cref="OverrideOpBuilder.DerivePage"/> against the page
+    /// below the layer. A null <paramref name="edited"/> removes it (<c>removePage</c> for a base page; for a page added here the
+    /// <c>addPage</c> is deleted); an edit equal to the base drops the op, which restores a removed page.
+    /// </summary>
+    public void Write(string pageId, SuitePage? edited)
+    {
+        if (SelectedLayer == null) return;
+        WriteOp(pageId, OverrideOpBuilder.DerivePage(BasePage(pageId), edited), true);
+        OnPropertyChanged(nameof(Pages));
+    }
+
+    /// <inheritdoc />
+    public System.Collections.Generic.IReadOnlyList<string> TestIds => SelectedLayer != null
+        ? Tests.Select(t => t.Test.Id).ToList()
+        : _definition.Tests.Select(t => t.Id).ToList();
 
     private void OnTestEdited()
     {

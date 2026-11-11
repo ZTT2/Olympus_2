@@ -614,6 +614,20 @@ its children as `Blocked (parent duplicate)` (not retried), and shows a conflict
   This is a known residual risk for the other editors; Stage 3a adds a test that records today's
   behaviour as a baseline.
 
+### 8.7 Shared input pages
+
+Input pages are stored in the `TestResults.InputData` keys. No new sync table is needed.
+
+* The page with the highest `@page#rev` revision wins.
+* Two different versions with the same revision are a conflict. The conflict appears under *Sync conflicts* (§8.6).
+* There is no per-cell merge. A whole page is the conflict unit.
+
+Sources: S§6.2, S§8.3, P-Q1, P-Q21.
+
+**Stage 2b spec must carry**
+
+The Stage 2b sync spec, when written, must carry this rule as an acceptance test of the sync client. A client built without it loses a physicist's page data on a merge.
+
 ---
 
 ## 9. File sync

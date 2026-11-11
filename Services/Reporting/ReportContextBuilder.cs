@@ -81,6 +81,11 @@ public static class ReportContextBuilder
         if (suite is not null)
             PrepareFormulas(blocks, session, suite, bitmaps);
 
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>> pages =
+            new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>>();
+        if (suite is not null && blocks.Any(b => b.Type == "readings" && b.Flag("showPages", true)))
+            pages = Optional("the input pages", () => PagesOf(blocks, session, suite)) ?? pages;
+
         foreach (var block in blocks.Where(b => b.Type == "image"))
             if (block.Str("image") is { Length: > 0 } stored)
                 AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
@@ -97,6 +102,7 @@ public static class ReportContextBuilder
             Previous = previous,
             FollowUps = followUps,
             History = history,
+            Pages = pages,
             KeyImages = keyImages,
             Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
             UserName = user?.DisplayName,
@@ -280,6 +286,106 @@ public static class ReportContextBuilder
         using var image = chart.GetImage();
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
+    }
+
+    // ------------------------------------------------------------------ input pages
+
+    /// <summary>The input pages every readings block with <c>showPages</c> prints, by block id then suite test id.</summary>
+    internal static Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>> PagesOf(
+        IEnumerable<ReportBlock> blocks, TestSession session, ResolvedSuite suite)
+    {
+        var result = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>>();
+        var readings = blocks.Where(b => b.Type == "readings" && b.Flag("showPages", true)).ToList();
+        if (readings.Count == 0 || suite.Pages.Count == 0) return result;
+
+        var tests = suite.TestList;
+        var analysis = PageReadAnalysis.Analyze(suite.Pages, tests);
+        var slots = new Dictionary<string, PageSlots>(StringComparer.Ordinal);
+        foreach (var page in suite.Pages)
+        {
+            var entries = new PageEntries();
+            foreach (var (key, value) in PageRevisions.Load(session.Results, page.Id).Keys)
+            {
+                if (string.IsNullOrEmpty(value) || !PageKeys.TryParse(key, out var k) || k.IsRevision) continue;
+                if (k.Table is null) { if (k.Cell is not null) entries.Cell(k.Cell, value); }
+                else if (k.Column is not null && k.Row is { } row) entries.TableCell(k.Table, k.Column, row, value);
+            }
+            slots[page.Id] = PageSlots.From(page, entries);
+        }
+        // The evaluator only calculates items that a test reads; one probe test per calculated item makes every one print.
+        var withProbes = tests.ToList();
+        foreach (var page in suite.Pages)
+        {
+            foreach (var cell in page.Cells.Where(c => c.Kind == PageColumn.Calculated))
+                withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + cell.Id + "}" });
+            foreach (var table in page.Tables)
+                foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated))
+                    withProbes.Add(new SuiteTest { Id = "probe_" + withProbes.Count, Name = "Probe", Formula = "{data." + page.Id + "." + table.Id + "." + column.Id + "}" });
+        }
+        PageEvaluator.Evaluate(slots, withProbes, suite.Constants, UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType));
+
+        foreach (var block in readings)
+        {
+            var sections = block.Strings("sections");
+            var byTest = new Dictionary<string, IReadOnlyList<ReportPageTable>>(StringComparer.OrdinalIgnoreCase);
+            var placed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var test in tests)
+            {
+                if (sections.Count > 0 && !sections.Contains(test.Section, StringComparer.OrdinalIgnoreCase)) continue;
+                var list = new List<ReportPageTable>();
+                foreach (var page in suite.Pages)
+                {
+                    var owned = page.Test is not null;
+                    var mine = owned
+                        ? string.Equals(page.Test, test.Id, StringComparison.OrdinalIgnoreCase)
+                        : analysis.Readers.TryGetValue(page.Id, out var readers) && readers.Contains(test.Id);
+                    if (!mine || !placed.Add(page.Id)) continue;
+                    list.Add(PrintedPage(page, slots[page.Id]));
+                }
+                if (list.Count > 0) byTest[test.Id] = list;
+            }
+            result[block.Id] = byTest;
+        }
+        return result;
+    }
+
+    private static ReportPageTable PrintedPage(SuitePage page, PageSlots slots)
+    {
+        var grids = new List<ReportPageGrid>();
+        foreach (var table in page.Tables)
+        {
+            var tableSlots = slots.Tables[table.Id];
+            var columns = table.Columns.Select(c => new ReportPageColumn(c.Id, WithUnit(c.Label ?? c.Id, c.Unit), c.Kind)).ToList();
+            var rows = new List<ReportPageRow>();
+            foreach (var row in tableSlots.UsedRows)
+            {
+                var label = table.Rows.Mode == PageRows.Fixed
+                    ? table.Rows.Labels is { } labels && row <= labels.Count ? labels[row - 1] : string.Empty
+                    : row.ToString(CultureInfo.InvariantCulture);
+                var cells = table.Columns.Select(c => CellText(tableSlots.Cell(c.Id, row), c.Kind, c.Decimals,
+                    table.Rows.Mode == PageRows.Fixed ? PageDemoData.At(c.Defaults, row) : null)).ToList();
+                rows.Add(new ReportPageRow(label, cells));
+            }
+            grids.Add(new ReportPageGrid(table.Label ?? table.Id, table.RowLabel ?? string.Empty, columns, rows));
+        }
+
+        var values = page.Cells.Select(c => new ReportPageValue(WithUnit(c.Label ?? c.Id, c.Unit),
+            CellText(slots.Cells[c.Id], c.Kind, c.Decimals, null))).ToList();
+        return new ReportPageTable(page.Id, page.Name, grids, values);
+    }
+
+    private static string WithUnit(string label, string? unit) => string.IsNullOrWhiteSpace(unit) ? label : $"{label} ({unit})";
+
+    /// <summary>The printed text of a cell: calculated cells at their decimals (yes/no as Yes / No, an error as its code), others as stored.</summary>
+    private static string CellText(CellSlot slot, string kind, int? decimals, string? fallback)
+    {
+        if (kind == PageColumn.Calculated)
+        {
+            if (slot.Error is { } error) return error.Code;
+            if (slot.Value is not { } v) return string.Empty;
+            return v.IsBoolean ? (v.Boolean ? "Yes" : "No") : TestFormat.Number(v.Number, decimals ?? 2);
+        }
+        return string.IsNullOrEmpty(slot.Text) ? fallback ?? string.Empty : slot.Text;
     }
 
     // ------------------------------------------------------------------ formula and step pictures

@@ -333,6 +333,8 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(string.Empty);
         QuickFillCommand.NotifyCanExecuteChanged();
+        AddInputPageCommand.NotifyCanExecuteChanged();
+        RemoveOwnedPageCommand.NotifyCanExecuteChanged();
         _changed();
         if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
         else
@@ -569,6 +571,8 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         {
             case "Condition":
                 label = "Condition"; text = Condition; context = ConditionContext; apply = v => Condition = v; break;
+            case "Applies":
+                label = "Applies when"; text = AppliesWhen; context = AppliesContext; apply = v => AppliesWhen = v; break;
             case "Formula":
                 label = "Formula"; text = Formula; context = FormulaContext; apply = v => Formula = v; break;
             case "LimitMin":

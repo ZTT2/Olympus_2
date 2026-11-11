@@ -381,12 +381,9 @@ public sealed class SuiteManager
         foreach (var stored in Db.Query("SELECT Definition FROM TestSuiteVersions", r => r.GetString(0)))
             AddDefinitionImages(images, stored);
         foreach (var stored in Db.Query("SELECT Definition FROM TestLibrary", r => r.GetString(0)))
-            AddTestImages(images, JsonSerializer.Deserialize<SuiteTest>(stored, ImageReadOptions)
-                                  ?? throw new InvalidOperationException("A test library entry is empty."));
+            AddTestImages(images, TestLibrary.ParseDefinition(stored).Test);   // throws when unreadable: see ReferencedImages
         return images;
     }
-
-    private static readonly JsonSerializerOptions ImageReadOptions = new() { PropertyNameCaseInsensitive = true };
 
     private static void AddDefinitionImages(HashSet<string> images, string stored)
     {

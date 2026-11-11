@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Services;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
@@ -56,7 +58,9 @@ public partial class TestSessionEditorViewModel
             }
         }
         foreach (var entry in Tests) entry.RefreshPageVisibility();
-        _pageTimer = (TimerFactory ?? SuiteDraftViewModel.TimerFactory)?.Invoke();
+        foreach (var page in InputPages)
+            foreach (var table in page.Tables) { table.ExportTestId = ExportTestId(page); table.ExportPageId = page.Definition.Id; }
+        _pageTimer =(TimerFactory ?? SuiteDraftViewModel.TimerFactory)?.Invoke();
         if (_pageTimer is not null) _pageTimer.Tick += PageTimerTick;
         RebuildPageSlots();
         foreach (var entry in Tests.Where(t => t.NotPerformed && t.SuiteTest is not null &&
@@ -68,6 +72,66 @@ public partial class TestSessionEditorViewModel
         }
         RefreshPageLocks();
     }
+    public bool HasInputPages => InputPages.Count > 0;
+    /// <summary>Picks the export folder (full path, or null to cancel). Set by the view.</summary>
+    public Func<Task<string?>>? FolderPicker { get; set; }
+    /// <summary>Asks once what to do with CSV files that already exist (argument = their names). Set by the view; null counts as Cancel.</summary>
+    public Func<IReadOnlyList<string>, Task<ExistingFileChoice>>? ExistingFilesChooser { get; set; }
+
+    // A shared page is exported under the first test (suite order) that reads it (E§5.7).
+    private string ExportTestId(InputPageViewModel page) =>
+        page.Definition.Test ?? Tests.FirstOrDefault(t => t.Pages.Contains(page))?.Definition.Id ?? "page";
+
+    /// <summary>Writes every table of every input page into a folder, one file per table (E§5.7). Works when read-only; no audit row.</summary>
+    [RelayCommand]
+    private async Task ExportInputPages()
+    {
+        if (FolderPicker is null || InputPages.Count == 0) return;
+        var written = new List<string>();
+        var failure = await AttemptAsync(async () =>
+        {
+            var folder = await FolderPicker();
+            if (string.IsNullOrEmpty(folder)) return;
+            var names = new List<string>();
+            var contents = new List<byte[]>();
+            foreach (var page in InputPages)
+            {
+                var testId = ExportTestId(page);
+                foreach (var table in page.Tables)
+                {
+                    names.Add(PageCsvFiles.FileName(testId, page.Definition.Id, table.Definition.Id));
+                    contents.Add(PageCsvText.ToBytes(PageCsvText.Build(PageCsvRows.Table(table))));
+                }
+                if (page.Cells.Count > 0)
+                {
+                    names.Add(PageCsvFiles.CellsFileName(testId, page.Definition.Id));
+                    contents.Add(PageCsvText.ToBytes(PageCsvText.Build(PageCsvRows.PageCells(page))));
+                }
+            }
+            var unique = PageCsvFiles.MakeUnique(names);
+            var files = unique.Select((n, i) => (Name: n, Bytes: contents[i])).ToList();
+            var replace = false;
+            if (PageCsvFiles.Existing(folder, unique) is { Count: > 0 } existing)
+            {
+                var choice = ExistingFilesChooser is null ? ExistingFileChoice.Cancel : await ExistingFilesChooser(existing);
+                if (choice == ExistingFileChoice.Cancel) return;
+                replace = choice == ExistingFileChoice.ReplaceAll;
+            }
+            // One file per call, so a failure part-way still reports the files already written.
+            foreach (var file in files) written.AddRange(PageCsvFiles.WriteAll(folder, new[] { file }, replace));
+        }, "Could not save the CSV files.");
+        if (failure is not null)
+        {
+            InfoMessage = written.Count == 0 ? failure : failure + " Files saved before the error: " + string.Join(", ", written.Select(System.IO.Path.GetFileName));
+            NotifyUser("Export Input Pages", InfoMessage, success: false);
+        }
+        else if (written.Count > 0)
+        {
+            InfoMessage = written.Count + (written.Count == 1 ? " file saved" : " files saved");
+            NotifyUser("Export Input Pages", InfoMessage);
+        }
+    }
+
     private void PageChanged()
     {
         _pagePending = true;

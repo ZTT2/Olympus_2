@@ -97,6 +97,7 @@ public static partial class BlockCatalogue
             Prop("showWork", "Show work", PropertyKind.Boolean, Bool(false)),
             Prop("showStepImages", "Show step images", PropertyKind.Boolean, Bool(false)),
             Prop("skipNotPerformed", "Skip not performed", PropertyKind.Boolean, Bool(false)),
+            Prop("showPages", "Show input pages", PropertyKind.Boolean, Bool(true)),
         ]));
 
         entries.Add(new BlockDescription("formula", "Formula", "sigma", BodyColumn,

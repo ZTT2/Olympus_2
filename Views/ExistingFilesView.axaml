@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ExistingFilesView"
+             x:DataType="vm:ExistingFilesViewModel">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}"
+          MinWidth="{DynamicResource DialogWidthMd}">
+        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Files already exist" />
+        <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding Prompt}" TextWrapping="Wrap" />
+        <ScrollViewer Grid.Row="2" MaxHeight="{DynamicResource ListHeightSm}">
+            <ItemsControl ItemsSource="{Binding FileNames}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sys:String">
+                        <TextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Button Grid.Column="0" Classes="Destructive" Content="Replace All" Command="{Binding ReplaceAllCommand}" />
+            <Button Grid.Column="2" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Grid.Column="3" Content="Keep Both" Command="{Binding KeepBothCommand}" />
+        </Grid>
+    </Grid>
+</UserControl>

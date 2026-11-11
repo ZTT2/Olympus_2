@@ -65,6 +65,7 @@
                             <Panel IsVisible="{Binding IsScopeScreen}"><views:ScopePane DataContext="{Binding Scope}" /></Panel>
                             <Panel IsVisible="{Binding IsPreviewScreen}"><views:PreviewScreen DataContext="{Binding}" /></Panel>
                             <Panel IsVisible="{Binding IsPublishScreen}"><views:PublishSuiteView DataContext="{Binding Publishing}" /></Panel>
+                            <Panel IsVisible="{Binding IsInputPagesScreen}"><views:InputPagesScreen DataContext="{Binding InputPages}" /></Panel>
                         </Grid>
                     </TabItem>
                     <TabItem Header="Releases">

@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
@@ -53,6 +54,46 @@ public class PageOpeningTests
         try
         {
             Assert.NotNull(Open(page));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Test_Suites_opens_a_schema_4_draft_with_a_page_on_the_Input_Pages_screen()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var suites = new SuiteManager();
+            var suite = suites.GetSuiteByModality("CT")!;
+            var draft = suites.CreateDraft(suite.Id, null);
+            var definition = SuiteDefinition.FromJson(draft.Definition);
+            definition.Pages.Add(new SuitePage
+            {
+                Id = "kvpRun",
+                Name = "Tube potential by technique",
+                Test = definition.Tests.FirstOrDefault()?.Id ?? "kvpAccuracy",
+            });
+            suites.SaveDraft(draft.Id, definition);
+
+            var page = new TestSuitesViewModel();
+            page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
+            page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == draft.Id);
+            Assert.NotNull(page.Draft);
+            Assert.Single(page.Draft!.Definition.Pages);
+
+            page.Home!.InputPagesAvailable = true;
+            await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.InputPages);
+
+            Assert.Equal(SuiteScreen.InputPages, page.Screen);
+            Assert.True(page.IsInputPagesScreen);
+            Assert.NotNull(page.InputPages);
+            page.Dispose();
         }
         finally
         {

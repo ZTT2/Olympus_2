@@ -252,7 +252,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         _timer?.Stop();
         if (!_dirty || _editingEntry is not { } entry || Editor is not { } editor) return true;
         var edited = Clone(editor.Test);
-        if (Attempt(() => TestLibrary.Update(entry.Id, entry.Name, entry.Modality, edited), "The library test could not be saved.") is { } error)
+        if (Attempt(() => TestLibrary.Update(entry.Id, entry.Name, entry.Modality, edited, entry.Pages), "The library test could not be saved.") is { } error)
         {
             Notice = $"'{entry.Name}' could not be saved: {error}";
             return false;
@@ -324,11 +324,15 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     {
         ArgumentNullException.ThrowIfNull(test);
         Notice = string.Empty;
-        if (PageGuard.UsesPages(definition ?? new SuiteDefinition(), test)) { Notice = PageGuard.RefusalMessage; return null; }
         Flush();
         var name = string.IsNullOrWhiteSpace(test.Name) ? test.Id : test.Name;
         var id = 0;
-        if (Attempt(() => id = TestLibrary.Save(name, modality, test), "The test could not be saved to the library.") is { } error)
+        // The entry carries the test's owned pages and an independent owned copy of each shared page the test reads (E§4.3).
+        var def = definition ?? new SuiteDefinition();
+        var owned = PageGuard.OwnedBy(def, test.Id);
+        var shared = def.Pages.Where(p => string.IsNullOrWhiteSpace(p.Test)).ToList();
+        var pages = TestPageCopier.Copy(test, owned, new SuiteDefinition(), shared).Pages;
+        if (Attempt(() => id = TestLibrary.Save(name, modality, test, pages), "The test could not be saved to the library.") is { } error)
         {
             Notice = error;
             return null;
@@ -363,15 +367,17 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(draft);
         Flush();
-        SuiteTest? copy = null;
-        if (Attempt(() => copy = TestLibrary.CopyInto(entry.Id, draft.Definition), "The test could not be copied from the library.") is { } error)
+        LibraryCopy? made = null;
+        if (Attempt(() => made = TestLibrary.CopyIntoWithPages(entry.Id, draft.Definition), "The test could not be copied from the library.") is { } error)
         {
             Notice = error;
             return null;
         }
 
-        if (PageGuard.UsesPages(draft.Definition, copy!)) { Notice = PageGuard.RefusalMessage; return null; }
-        copy!.Section = string.IsNullOrWhiteSpace(copy.Section) ? "General" : copy.Section.Trim();
+        var copy = made!.Test;
+        var pages = made.Pages;
+        draft.Definition.Pages.AddRange(pages);
+        copy.Section = string.IsNullOrWhiteSpace(copy.Section) ? "General" : copy.Section.Trim();
         var tests = draft.Definition.Tests;
         var last = tests.FindLastIndex(t => string.Equals(t.Section, copy.Section, StringComparison.Ordinal));
         var at = last < 0 ? tests.Count : last + 1;
@@ -381,7 +387,9 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         draft.Outline.Rebuild();
         draft.Outline.SelectedTest = copy;
         draft.MarkChanged();
-        Notice = $"Added '{copy.Name}' to the suite as {copy.Id}.";
+        Notice = pages.Count == 0
+            ? $"Added '{copy.Name}' to the suite as {copy.Id}."
+            : $"Added '{copy.Name}' to the suite as {copy.Id}, with {(pages.Count == 1 ? "input page" : pages.Count + " input pages")} {string.Join(", ", pages.Select(p => p.Id))}.";
         return copy;
     }
 

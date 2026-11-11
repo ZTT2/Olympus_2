@@ -26,9 +26,9 @@ public class PageValidationTests
     {
         var d = D(); d.Overrides.Add(new() { Make = "Acme",Ops = { new() { Op = OverrideOp.RemovePage,Id = "p" } } }); var errors = SuiteValidator.Validate(d).Where(p => p.Code == "F218").ToList(); Assert.Single(errors); Assert.Equal("Acme",errors[0].Scope); Assert.Contains("removed by layer 'Acme'",errors[0].Message);
     }
-    [Fact] public void S425_is_raised_for_applies_and_not_on_save()
+    [Fact] public void S425_is_not_raised_for_applies_at_publish_or_save()
     {
-        var d = new SuiteDefinition { Tests = { new() { Id = "a",Formula = "1",Applies = "1=1" } } }; Assert.Contains(SuiteValidator.Validate(d,forPublish:true),p => p.Code == "S425"); Assert.DoesNotContain(SuiteValidator.Validate(d),p => p.Code == "S425");
+        var d = new SuiteDefinition { Tests = { new() { Id = "a",Formula = "1",Applies = "1=1" } } }; Assert.DoesNotContain(SuiteValidator.Validate(d,forPublish:true),p => p.Code == "S425"); Assert.DoesNotContain(SuiteValidator.Validate(d),p => p.Code == "S425");
     }
     [Fact] public void The_D2_example_has_only_the_expected_page_warnings()
     {

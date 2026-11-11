@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             x:Class="Olympus_2.Views.InputPagesScreen"
+             x:DataType="vm:InputPagesCardViewModel">
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+
+        <!-- Header: the title and the one accent button Add Input Page. -->
+        <Border Grid.Row="0" Classes="ScreenHeader">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Input Pages" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <ComboBox x:Name="ScopePicker" ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding SelectedScopeChoice}"
+                              MinWidth="{DynamicResource FieldMinWidth}" ToolTip.Tip="The scope whose pages are listed: the base suite or an override layer">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ScopeChoice">
+                                <TextBlock Classes="Body" Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Classes="Primary" Content="Add Input Page" Command="{Binding AddInputPageCommand}" />
+                    <Button Content="Back To Suite" Command="{Binding BackToSuiteCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+
+            <!-- The page list. Selecting a row sets SelectedPage (code-behind). -->
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource PageListWidth}">
+                <ListBox x:Name="PageList" ItemsSource="{Binding Rows}" SelectionChanged="OnPageSelected">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PageCardRow">
+                            <Border Classes="OriginRow" Padding="{DynamicResource InsetRowPadding}">
+                                <StackPanel Classes="StackXs">
+                                    <TextBlock Classes="RowTitle" Classes.Struck="{Binding IsRemoved}" Text="{Binding Name}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Hint" Text="{Binding Owner}" />
+                                        <Border Classes="StatusBadge Neutral"
+                                                IsVisible="{Binding OriginTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <TextBlock Text="{Binding OriginTag}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Hint" Text="{Binding TableCount, StringFormat='{}{0} tables'}" />
+                                        <TextBlock Classes="Hint" Text="{Binding CellCount, StringFormat='{}{0} cells'}" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Readers}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="sys:String">
+                                                <TextBlock Classes="Hint" Text="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+
+                <!-- The last refusal or hint. -->
+                <Border Grid.Row="0" Classes="Panel Padded"
+                        IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Classes="Body" Text="{Binding Notice}" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Actions on the selected page. -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Content="Open" Command="{Binding OpenCommand}" />
+                    <Button Content="Duplicate" Command="{Binding DuplicateCommand}" />
+                    <Button Content="Make Shared" Command="{Binding MakeSharedCommand}" />
+                    <ComboBox x:Name="OwnerChoice" ItemsSource="{Binding OwnerChoices}" MinWidth="{DynamicResource FieldMinWidth}" />
+                    <Button Content="Make Owned By..." Command="{Binding MakeOwnedByCommand}"
+                            CommandParameter="{Binding #OwnerChoice.SelectedItem}" />
+                    <Button Content="Revert To Base" Command="{Binding RevertToBaseCommand}" />
+                </StackPanel>
+
+                <!-- Remove is apart from the other actions and asks first. -->
+                <StackPanel Grid.Row="2" Classes="StackXs">
+                    <Button Classes="Destructive" HorizontalAlignment="Left" Content="Remove"
+                            Command="{Binding RemoveCommand}" ToolTip.Tip="Remove the selected input page" />
+                    <Border Classes="Panel Padded" IsVisible="{Binding IsConfirmingRemove}">
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Content="Yes" Command="{Binding ConfirmRemoveCommand}" />
+                                <Button Content="No" Command="{Binding CancelRemoveCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- The page editor of an opened shared page. The wrapper keeps the null check on this view model. -->
+                <Panel Grid.Row="3" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <views:PageEditorView DataContext="{Binding Editor}" />
+                </Panel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

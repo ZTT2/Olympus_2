@@ -22,7 +22,7 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     {
         _outline = Card("Tests and Outline", SuiteScreen.Outline, "list");
         _inputPages = Card("Input Pages", SuiteScreen.InputPages, "file-input");
-        _inputPages.IsAvailable = false;
+        _inputPages.IsAvailable = InputPagesAvailable;
         _inputPages.UnavailableText = "Coming with input pages";
         _scope = Card("Scope", SuiteScreen.Scope, "layers");
         var preview = Card("Preview and Try", SuiteScreen.Preview, "play");
@@ -48,10 +48,18 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         }
     }
 
-    /// <summary>False until input pages exist; P6 sets it true to enable the Input Pages card.</summary>
-    [ObservableProperty] private bool _inputPagesAvailable;
+    /// <summary>True by default, so the Input Pages card is enabled and shows its page count. Set false to show the card disabled.</summary>
+    [ObservableProperty] private bool _inputPagesAvailable = true;
 
-    partial void OnInputPagesAvailableChanged(bool value) => _inputPages.IsAvailable = value;
+    private int _pageCount;
+
+    private string PagesSummary(int count) => InputPagesAvailable ? $"{count} input {(count == 1 ? "page" : "pages")}" : string.Empty;
+
+    partial void OnInputPagesAvailableChanged(bool value)
+    {
+        _inputPages.IsAvailable = value;
+        _inputPages.Summary = PagesSummary(_pageCount);
+    }
 
     /// <summary>Refreshes the card summaries and tones from the open draft's numbers.</summary>
     /// <param name="testCount">Suite tests in the draft.</param>
@@ -59,10 +67,12 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     /// <param name="layerCount">Override layers.</param>
     /// <param name="errorCount">Problems that block publishing.</param>
     /// <param name="warningCount">Warning problems.</param>
-    public void Update(int testCount, int groupCount, int layerCount, int errorCount, int warningCount)
+    /// <param name="pageCount">Input pages in the draft.</param>
+    public void Update(int testCount, int groupCount, int layerCount, int errorCount, int warningCount, int pageCount = 0)
     {
         _outline.Summary = $"{testCount} {(testCount == 1 ? "test" : "tests")} in {groupCount} {(groupCount == 1 ? "group" : "groups")}";
-        _inputPages.Summary = InputPagesAvailable ? "Define the pages that collect input" : string.Empty;
+        _inputPages.Summary = PagesSummary(pageCount);
+        _pageCount = pageCount;
         _scope.Summary = $"{layerCount} override {(layerCount == 1 ? "layer" : "layers")}";
         _problems.Summary = errorCount + warningCount == 0
             ? "No problems"

@@ -1,12 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.ViewModels;
+using ShadUI;
+using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Views;
 
@@ -27,7 +32,46 @@ public partial class TestSessionEditorView : UserControl
         base.OnDataContextChanged(e);
         if (_viewModel is not null) _viewModel.ScrollRequested -= OnScrollRequested;
         _viewModel = DataContext as TestSessionEditorViewModel;
-        if (_viewModel is not null) _viewModel.ScrollRequested += OnScrollRequested;
+        if (_viewModel is not null)
+        {
+            _viewModel.ScrollRequested += OnScrollRequested;
+            _viewModel.FolderPicker = PickExportFolder;
+            _viewModel.ExistingFilesChooser = ChooseExistingFiles;
+        }
+    }
+
+    /// <summary>Shows the folder dialog for the CSV export of every input page; null when cancelled.</summary>
+    private async Task<string?> PickExportFolder()
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top) return null;
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Choose a folder for the CSV files", AllowMultiple = false
+        });
+        return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
+    }
+
+    /// <summary>
+    /// Asks once what to do with the files that already exist (Replace All, Keep Both or Cancel).
+    /// A dismissed dialog gives Cancel. The dialog is shown on the session's inner dialog host.
+    /// </summary>
+    private Task<ExistingFileChoice> ChooseExistingFiles(IReadOnlyList<string> existingNames)
+    {
+        if (_viewModel is not { } vm) return Task.FromResult(ExistingFileChoice.Cancel);
+        var dialog = vm.InnerDialog;
+        try { dialog.Register<ExistingFilesView, ExistingFilesViewModel>(); }
+        catch (ArgumentException) { /* Registered by an earlier export in this session. */ }
+        var done = new TaskCompletionSource<ExistingFileChoice>();
+        ExistingFilesViewModel? prompt = null;
+        prompt = new ExistingFilesViewModel(existingNames, choice =>
+        {
+            done.TrySetResult(choice);
+            try { dialog.Close(prompt!, new CloseDialogOptions { Success = choice != ExistingFileChoice.Cancel }); }
+            catch (InvalidOperationException) { /* The dialog was never shown: the choice is already given. */ }
+        });
+        dialog.CreateDialog(prompt).Dismissible()
+            .WithCancelCallback(() => done.TrySetResult(ExistingFileChoice.Cancel)).Show();
+        return done.Task;
     }
 
     /// <summary>The cursor starts in the first reading still to enter, so testing can begin without the mouse.</summary>

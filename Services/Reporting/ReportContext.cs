@@ -14,6 +14,21 @@ public sealed record ReportFollowUp(string Title, string? Severity, bool IsOpen,
 /// <summary>One point of a reading's history for a chart in a test report.</summary>
 public sealed record ReportHistoryPoint(DateTime Date, double? Value, string? Status);
 
+/// <summary>One column of a printed page table: the header text (label, then the unit in brackets) and the column kind.</summary>
+public sealed record ReportPageColumn(string Id, string Header, string Kind);
+
+/// <summary>One used row of a printed page table: the row label (fixed row label, or the row number of an open table) and one text per column.</summary>
+public sealed record ReportPageRow(string Label, IReadOnlyList<string> Cells);
+
+/// <summary>A page table as printed: the title, the row label column header, the columns and the used rows only.</summary>
+public sealed record ReportPageGrid(string Title, string RowHeader, IReadOnlyList<ReportPageColumn> Columns, IReadOnlyList<ReportPageRow> Rows);
+
+/// <summary>A page cell as printed: its label (with unit) and its value text.</summary>
+public sealed record ReportPageValue(string Label, string Value);
+
+/// <summary>An input page as printed under a test: its name, its tables and its page cells (label and value).</summary>
+public sealed record ReportPageTable(string PageId, string PageName, IReadOnlyList<ReportPageGrid> Tables, IReadOnlyList<ReportPageValue> Cells);
+
 /// <summary>
 /// Everything a test report needs, as plain data: no database access. Built by the report context builder,
 /// used by the renderer and the block renderers.
@@ -47,6 +62,14 @@ public sealed record ReportContext
     /// <summary>History points for each chart block, by block id.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<ReportHistoryPoint>> History { get; init; } =
         new Dictionary<string, IReadOnlyList<ReportHistoryPoint>>();
+
+    /// <summary>Input pages to print by readings block id, then by suite test id (case-insensitive); see <see cref="PagesFor"/>.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>> Pages { get; init; } =
+        new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>>();
+
+    /// <summary>The pages the readings block prints under the test; empty when there are none.</summary>
+    public IReadOnlyList<ReportPageTable> PagesFor(string blockId, string testId) =>
+        Pages.TryGetValue(blockId, out var byTest) && byTest.TryGetValue(testId, out var list) ? list : Array.Empty<ReportPageTable>();
 
     /// <summary>The key images to show.</summary>
     public IReadOnlyList<ReportImage> KeyImages { get; init; } = Array.Empty<ReportImage>();

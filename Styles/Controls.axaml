@@ -970,4 +970,19 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
         <Setter Property="Padding" Value="{DynamicResource FieldCellPadding}" />
     </Style>
+    <Style Selector="Border.ProblemStrip">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+    </Style>
+    <Style Selector=":is(TextBlock).Struck">
+        <Setter Property="TextDecorations" Value="Strikethrough" />
+    </Style>
+    <Style Selector="Border.PageTableHeader">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Padding" Value="{DynamicResource FieldCellPadding}" />
+    </Style>
+    <Style Selector="Grid.PageGrid">
+        <Setter Property="RowSpacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceSm}" />
+    </Style>
 </Styles>
