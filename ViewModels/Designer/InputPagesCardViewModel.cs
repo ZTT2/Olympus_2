@@ -10,7 +10,10 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.ViewModels;
 
 /// <summary>One row of the Input Pages card list.</summary>
-public sealed record PageCardRow(ScopedPage Item, string Name, string Owner, IReadOnlyList<string> Readers, int TableCount, int CellCount, string OriginTag);
+public sealed record PageCardRow(ScopedPage Item, string Name, string Owner, IReadOnlyList<string> Readers, int TableCount, int CellCount, string OriginTag, bool IsRemoved = false);
+
+/// <summary>One entry of the scope picker: the base suite (<see cref="Layer"/> null) or an override layer.</summary>
+public sealed record ScopeChoice(string Name, OverrideLayer? Layer);
 
 /// <summary>The Input Pages card for a scope: the pages, Add Input Page, Open, Duplicate, Remove, Make Shared and Make Owned By.</summary>
 public partial class InputPagesCardViewModel : ViewModelBase
@@ -22,15 +25,55 @@ public partial class InputPagesCardViewModel : ViewModelBase
     public InputPagesCardViewModel() { }
 
     /// <summary>Creates the card for a scope; <paramref name="definition"/> gives the tests that read the pages.</summary>
-    public InputPagesCardViewModel(IPageScope scope, SuiteDefinition definition)
+    public InputPagesCardViewModel(IPageScope scope, SuiteDefinition definition, ScopeViewModel? layers = null)
     {
         _definition = definition;
+        _baseScope = scope;
+        _layers = layers;
         Scope = scope;
+        ScopeChoices.Add(new ScopeChoice("Base suite", null));
+        if (layers is not null)
+            foreach (var layer in layers.Layers)
+                ScopeChoices.Add(new ScopeChoice(string.IsNullOrWhiteSpace(layer.Model) ? layer.Make : layer.Make + " / " + layer.Model, layer));
+        _selectedScopeChoice = ScopeChoices[0];
         Refresh();
     }
 
+    private readonly IPageScope? _baseScope;
+    private readonly ScopeViewModel? _layers;
+
     /// <summary>The scope the card lists and writes through.</summary>
     public IPageScope? Scope { get; set; }
+
+    /// <summary>The scopes the picker offers: the base suite, then each make and model layer.</summary>
+    public ObservableCollection<ScopeChoice> ScopeChoices { get; } = new();
+
+    /// <summary>The scope picked; changing it swaps <see cref="Scope"/> (the base scope or the layer's scope) and reloads the list.</summary>
+    [ObservableProperty] private ScopeChoice? _selectedScopeChoice;
+
+    /// <summary>Back To Suite; the page sets it (its leave check applies).</summary>
+    [ObservableProperty] private System.Windows.Input.ICommand? _backToSuiteCommand;
+
+    partial void OnSelectedScopeChoiceChanged(ScopeChoice? value)
+    {
+        if (value is null) return;
+        if (value.Layer is { } layer && _layers is not null)
+        {
+            if (!ReferenceEquals(_layers.SelectedLayer, layer)) _layers.SelectedLayer = layer;
+            Scope = _layers;
+        }
+        else Scope = _baseScope;
+        Editor = null; IsConfirmingRemove = false; _removeId = null; Notice = string.Empty;
+        SelectedPage = null;
+        Refresh();
+    }
+
+    /// <summary>Selects the page with the id in the list (the base scope is picked first when the page is not in the current scope).</summary>
+    public void SelectPage(string pageId)
+    {
+        if (Pages.All(p => p.Page.Id != pageId) && ScopeChoices.Count > 0) SelectedScopeChoice = ScopeChoices[0];
+        SelectedPage = Pages.FirstOrDefault(p => p.Page.Id == pageId);
+    }
 
     /// <summary>The pages of the scope.</summary>
     public ObservableCollection<ScopedPage> Pages { get; } = new();
@@ -79,7 +122,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
             Pages.Add(item);
             var page = item.Page;
             var who = page.Test is { } owner ? new List<string> { owner } : readers.GetValueOrDefault(page.Id)?.OrderBy(r => r, StringComparer.Ordinal).ToList() ?? new List<string>();
-            Rows.Add(new(item, page.Name, page.Test ?? "Shared", who, page.Tables.Count, page.Cells.Count, Tag(item.Origin)));
+            Rows.Add(new(item, page.Name, page.Test ?? "Shared", who, page.Tables.Count, page.Cells.Count, Tag(item.Origin), item.Origin == PageOrigin.RemovedInLayer));
         }
         SelectedPage = keep is null ? null : Pages.FirstOrDefault(p => p.Page.Id == keep);
         OnPropertyChanged(nameof(OwnerChoices));
@@ -137,7 +180,8 @@ public partial class InputPagesCardViewModel : ViewModelBase
         if (item.Page.Test is { } owner) { OpenTestRequested?.Invoke(owner); return; }
         var id = item.Page.Id;
         Editor = new PageEditorViewModel(item.Page, () => Write(id, item.Page), new PageEditorContext { Definition = _definition },
-            Scope?.IsLayer == true && item.Origin == PageOrigin.RemovedInLayer);
+            Scope?.IsLayer == true && item.Origin == PageOrigin.RemovedInLayer,
+            Scope?.IsLayer == true ? Scope.BasePage(id) : null, Scope?.IsLayer == true);
     }
 
     /// <summary>Copies the page under a new unique id; formulas that name the old id are rewritten.</summary>

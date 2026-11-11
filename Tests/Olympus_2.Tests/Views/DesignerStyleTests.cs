@@ -25,6 +25,7 @@ public class DesignerStyleTests
     [
         "SideColumnWidth", "SideColumnMinWidth", "LabelColumnWidth", "FormEditorMinHeight",
         "ListHeightSm", "ListHeightMd", "ListHeightLg", "FieldMinWidth",
+        "PageListWidth", "CellMinWidth",
     ];
 
     private static readonly string[] Classes =
@@ -35,7 +36,8 @@ public class DesignerStyleTests
         "Border.OriginKey", "Border.GroupRow", "Button.Chevron", "Rectangle.DropLine", "Border.StepCard",
         "Border.StepDropZone", "GridSplitter.Side", "StackPanel.StackXs", "StackPanel.StackSm", "StackPanel.StackMd",
         "Grid.GridSm", ":is(Control).GapBottomXs", ":is(Control).GapBottomSm", ":is(Control).GapTopSm",
-        ":is(Control).GapRightSm",
+        ":is(Control).GapRightSm", "Border.ProblemStrip", ":is(TextBlock).Struck", "Border.PageTableHeader",
+        "Grid.PageGrid",
     ];
 
     private static readonly Regex CommentPattern = new(@"<!--.*?-->", RegexOptions.Singleline | RegexOptions.Compiled);
@@ -189,5 +191,17 @@ public class DesignerStyleTests
 
         var editTestScreen = Uncommented(File.ReadAllText(Path.Combine(views, "Designer", "EditTestScreen.axaml")));
         Assert.True(TestEditorPaneHostPattern.IsMatch(editTestScreen), "EditTestScreen.axaml no longer hosts TestEditorPane");
+    }
+
+    [Fact]
+    public void Input_page_views_are_in_the_TestEditorPane_host_scan()
+    {
+        // The host scan above walks every file under Views, so these must exist there or the check could pass silently.
+        var views = Path.Combine(RepoRoot(), "Views");
+        string[] inputPageViews = ["InputPagePanel.axaml", "PageEditorView.axaml", "InputPagesScreen.axaml"];
+        var missing = inputPageViews
+            .Where(name => !File.Exists(Path.Combine(views, "Designer", name)))
+            .ToList();
+        Assert.True(missing.Count == 0, "Input page views not found in Views/Designer: " + string.Join(", ", missing));
     }
 }

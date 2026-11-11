@@ -1,1 +1,347 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:Olympus_2.ViewModels" x:Class="Olympus_2.Views.PageEditorView" x:DataType="vm:PageEditorViewModel" />
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:suite="clr-namespace:Olympus_2.Models.Testing.Suites"
+             x:Class="Olympus_2.Views.PageEditorView"
+             x:DataType="vm:PageEditorViewModel">
+    <!-- The page editor (E§4.3), shared by the Input Pages screen and the panel. The host owns the one scroll area. -->
+    <StackPanel Classes="StackMd">
+
+        <!-- Problems strip: F218 to F227, S414 to S424, W509 to W512 for this page. -->
+        <Border x:Name="ProblemsStrip" Classes="ProblemStrip" IsVisible="{Binding HasProblems}">
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="SectionTitle" Text="Problems" />
+                <ItemsControl ItemsSource="{Binding Problems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="suite:SuiteProblem">
+                            <TextBlock Classes="ErrorText" TextWrapping="Wrap">
+                                <Run Text="{Binding Code}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding Message}" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <StackPanel IsEnabled="{Binding !IsReadOnly}" Classes="StackMd">
+
+            <!-- Page identity: the id is read-only text; the name can change at any time. -->
+            <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Page name" />
+                <TextBox x:Name="PageNameBox" Text="{Binding Page.Name, Mode=OneWay}" LostFocus="OnPageNameLostFocus" />
+                <TextBlock Classes="Hint" Text="{Binding Page.Id, StringFormat='Id: {0}'}" />
+                <TextBlock Classes="Hint" Text="This id is in a published version, so it cannot change." IsVisible="{Binding IsIdLocked}" />
+                <StackPanel x:Name="PageLayerRow" Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsLayer}">
+                    <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PageOriginTag}" />
+                    </Border>
+                    <Button x:Name="RevertPageButton" Classes="Ghost" Content="Revert To Base" Click="OnRevertPage" />
+                </StackPanel>
+                <TextBlock Classes="Hint" Text="Used by:" />
+                <ItemsControl ItemsSource="{Binding UsedBy}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Classes="Hint" Text="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- One block per table. -->
+            <TextBlock Classes="SectionTitle" Text="Tables" />
+            <ItemsControl x:Name="TablesList" ItemsSource="{Binding Tables}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PageTableEditorViewModel">
+                        <Border Classes="Panel Padded GapBottomXs">
+                            <StackPanel Classes="StackMd">
+                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="FieldLabel" Text="Table label" />
+                                        <TextBox Text="{Binding Label}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Id, StringFormat='Id: {0}'}" />
+                                        <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsLayer}">
+                                            <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding OriginTag}" />
+                                            </Border>
+                                            <Button Classes="Ghost" Content="Revert Table To Base" Click="OnRevertTable" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove Table" Click="OnRemoveTable">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                </Grid>
+
+                                <!-- Rows: a fixed table lists its row labels; an open table has Start and MaxRows. -->
+                                <StackPanel Classes="StackXs" IsVisible="{Binding IsOpen}">
+                                    <Grid ColumnDefinitions="*,*" Classes="GridSm">
+                                        <StackPanel Grid.Column="0" Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Start rows" />
+                                            <NumericUpDown Value="{Binding Start}" Minimum="1" Maximum="20" FormatString="0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Max rows" />
+                                            <NumericUpDown Value="{Binding MaxRows}" Minimum="1" Maximum="100" FormatString="0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Classes="FieldLabel" Text="Row header" />
+                                    <TextBox Text="{Binding RowHeader}" />
+                                </StackPanel>
+                                <StackPanel Classes="StackXs" IsVisible="{Binding !IsOpen}">
+                                    <TextBlock Classes="FieldLabel" Text="Row labels" />
+                                    <ItemsControl ItemsSource="{Binding RowLabels}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm GapBottomXs">
+                                                    <TextBox Text="{Binding Mode=OneWay}" LostFocus="OnRowLabelLostFocus" />
+                                                    <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove Row" Click="OnRemoveRowLabel">
+                                                        <LucideIcon Kind="X" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                        <TextBox Watermark="New row label" />
+                                        <Button Grid.Column="1" Classes="Ghost" Content="Add Row" Click="OnAddRowLabel" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Columns. -->
+                                <TextBlock Classes="FieldLabel" Text="Columns" />
+                                <ItemsControl ItemsSource="{Binding Columns}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PageColumnEditorViewModel">
+                                            <Border Classes="Panel Padded GapBottomXs">
+                                                <StackPanel Classes="StackSm">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" Classes="GridSm">
+                                                        <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Kind}" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Id, StringFormat='Id: {0}'}" />
+                                                        <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove Column" Click="OnRemoveColumn">
+                                                            <LucideIcon Kind="Trash" />
+                                                        </Button>
+                                                    </Grid>
+                                                    <TextBlock Classes="Hint" Text="This id is in a published version, so it cannot change." IsVisible="{Binding IsIdLocked}" />
+                                                    <Grid ColumnDefinitions="*,*,*" Classes="GridSm">
+                                                        <StackPanel Grid.Column="0" Classes="StackXs">
+                                                            <TextBlock Classes="FieldLabel" Text="Label" />
+                                                            <TextBox Text="{Binding Label}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding CanEditUnit}">
+                                                            <TextBlock Classes="FieldLabel" Text="Unit" />
+                                                            <TextBox Text="{Binding Unit}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Classes="StackXs" IsVisible="{Binding CanEditDecimals}">
+                                                            <TextBlock Classes="FieldLabel" Text="Decimals" />
+                                                            <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <TextBlock Classes="Hint" Text="{Binding BaseValueText, StringFormat='Base: {0}'}"
+                                                               IsVisible="{Binding BaseValueText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                                    <!-- Calculated column: the formula. -->
+                                                    <StackPanel Classes="StackXs" IsVisible="{Binding IsCalculated}">
+                                                        <TextBlock Classes="FieldLabel" Text="Formula" />
+                                                        <controls:FormulaEditor Text="{Binding Formula}" Context="{Binding FormulaContext}" />
+                                                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormulaProblemText}"
+                                                                   IsVisible="{Binding FormulaProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </StackPanel>
+
+                                                    <!-- Choice column: the items. -->
+                                                    <StackPanel Classes="StackXs" IsVisible="{Binding IsChoice}">
+                                                        <TextBlock Classes="FieldLabel" Text="Choice items" />
+                                                        <ItemsControl ItemsSource="{Binding Items}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                                                        <TextBox Text="{Binding Mode=OneWay}" LostFocus="OnItemLostFocus" />
+                                                                        <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove Item" Click="OnRemoveItem">
+                                                                            <LucideIcon Kind="X" />
+                                                                        </Button>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                                            <TextBox Watermark="New item" />
+                                                            <Button Grid.Column="1" Classes="Ghost" Content="Add Item" Click="OnAddItem" />
+                                                        </Grid>
+                                                        <ItemsControl ItemsSource="{Binding Problems}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+
+                                                    <CheckBox Content="Statistics (mean, SD, min, max)" IsChecked="{Binding StatTick}" IsVisible="{Binding CanStatTick}" />
+
+                                                    <!-- Defaults: one text per fixed row. -->
+                                                    <StackPanel Classes="StackXs" IsVisible="{Binding CanHaveDefaults}">
+                                                        <TextBlock Classes="FieldLabel" Text="Defaults (one per row)" />
+                                                        <ItemsControl ItemsSource="{Binding Defaults}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <TextBox Text="{Binding Mode=OneWay}" LostFocus="OnDefaultLostFocus" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Notice}"
+                                                               IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                    <Button Classes="Ghost" Content="Add Reading Column" Tag="reading" Click="OnAddColumn" />
+                                    <Button Classes="Ghost" Content="Add Calculated Column" Tag="calculated" Click="OnAddColumn" />
+                                    <Button Classes="Ghost" Content="Add Choice Column" Tag="choice" Click="OnAddColumn" />
+                                    <Button Classes="Ghost" Content="Add Text Column" Tag="text" Click="OnAddColumn" />
+                                </StackPanel>
+
+                                <!-- Layer: the origin tag of each column, and Revert To Base for one column. -->
+                                <StackPanel Classes="StackXs" IsVisible="{Binding IsLayer}">
+                                    <TextBlock Classes="FieldLabel" Text="Columns against the base" />
+                                    <ItemsControl ItemsSource="{Binding LayerColumns}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LayerItemTag">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" Classes="GridSm">
+                                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Label}" />
+                                                    <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Tag}" />
+                                                    </Border>
+                                                    <Button Grid.Column="2" Classes="Ghost" Content="Revert To Base" Click="OnRevertColumn" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- Meter file mapping: header names per column, row header, skip rows and decimal mark. -->
+                                <TextBlock Classes="FieldLabel" Text="Meter file" />
+                                <Button Classes="Ghost" Content="Add Meter File Mapping" Click="OnAddImportMapping" IsVisible="{Binding !HasImport}" />
+                                <StackPanel Classes="StackXs" IsVisible="{Binding HasImport}">
+                                    <StackPanel Classes="StackXs" IsVisible="{Binding CanEditImportRowHeader}">
+                                        <TextBlock Classes="FieldLabel" Text="Row header" />
+                                        <TextBox Text="{Binding ImportRowHeader}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,*" Classes="GridSm">
+                                        <StackPanel Grid.Column="0" Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Skip rows" />
+                                            <NumericUpDown Value="{Binding ImportSkipRows}" Minimum="0" Maximum="20" FormatString="0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel" Text="Decimal" />
+                                            <ComboBox ItemsSource="{Binding ImportDecimals}" SelectedItem="{Binding ImportDecimal}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Classes="FieldLabel" Text="Header names per column (comma list)" />
+                                    <ItemsControl ItemsSource="{Binding ImportAliases}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ImportAlias">
+                                                <StackPanel Classes="StackXs">
+                                                    <TextBlock Classes="Hint" Text="{Binding Label}" />
+                                                    <TextBox Text="{Binding Names, Mode=OneWay}" LostFocus="OnImportAliasLostFocus" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Classes="Ghost" Content="Remove Meter File Mapping" Click="OnRemoveImportMapping" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Classes="StackSm">
+                <Button x:Name="AddFixedTableButton" Classes="Ghost" Content="Add Table" Click="OnAddTable" />
+                <Button x:Name="AddOpenTableButton" Classes="Ghost" Content="Add Open Table" Click="OnAddOpenTable" />
+            </StackPanel>
+
+            <!-- Page cells (reading or calculated, outside any table). -->
+            <TextBlock Classes="SectionTitle" Text="Page cells" />
+            <ItemsControl x:Name="CellsList" ItemsSource="{Binding Cells}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PageCellEditorViewModel">
+                        <Border Classes="Panel Padded GapBottomXs">
+                            <Grid ColumnDefinitions="Auto,*,Auto" Classes="GridSm">
+                                <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Kind}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Classes="StackXs">
+                                    <TextBlock Classes="FieldLabel" Text="Label" />
+                                    <TextBox Text="{Binding Label, Mode=OneWay}" LostFocus="OnCellLabelLostFocus" />
+                                    <TextBlock Classes="Hint" Text="{Binding Id, StringFormat='Id: {0}'}" />
+                                    <Grid ColumnDefinitions="*,*" Classes="GridSm">
+                                        <StackPanel Grid.Column="0" Classes="StackXs" IsVisible="{Binding CanEditUnit}">
+                                            <TextBlock Classes="FieldLabel" Text="Unit" />
+                                            <TextBox Text="{Binding Unit}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding CanEditDecimals}">
+                                            <TextBlock Classes="FieldLabel" Text="Decimals" />
+                                            <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Classes="StackXs" IsVisible="{Binding !IsCalculated}">
+                                        <TextBlock Classes="FieldLabel" Text="Demo value" />
+                                        <TextBox Text="{Binding DemoText}" />
+                                    </StackPanel>
+                                    <StackPanel Classes="StackXs" IsVisible="{Binding IsCalculated}">
+                                        <TextBlock Classes="FieldLabel" Text="Formula" />
+                                        <controls:FormulaEditor Text="{Binding Formula}" Context="{Binding FormulaContext}" />
+                                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormulaProblemText}"
+                                                   IsVisible="{Binding FormulaProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsLayer}">
+                                        <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding OriginTag}" />
+                                        </Border>
+                                        <Button Classes="Ghost" Content="Revert To Base" Click="OnRevertCell" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove Cell" Click="OnRemoveCell">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Classes="StackSm">
+                <Button x:Name="AddReadingCellButton" Classes="Ghost" Content="Add Reading Cell" Tag="reading" Click="OnAddCell" />
+                <Button x:Name="AddCalculatedCellButton" Classes="Ghost" Content="Add Calculated Cell" Tag="calculated" Click="OnAddCell" />
+            </StackPanel>
+
+            <!-- Layer: base tables and cells that this page removed. -->
+            <StackPanel x:Name="RemovedItemsPanel" Classes="StackXs" IsVisible="{Binding HasRemovedItems}">
+                <TextBlock Classes="SectionTitle" Text="Removed from the base" />
+                <ItemsControl ItemsSource="{Binding RemovedItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RemovedItem">
+                            <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Label}" />
+                                <Button Grid.Column="1" Classes="Ghost" Content="Revert To Base" Click="OnRevertRemoved" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+
+        <Rectangle Classes="HDivider" />
+
+        <!-- Live preview: the real entry view. This Panel sets the DataContext; the entry view declares its own type. -->
+        <TextBlock Classes="SectionTitle" Text="Live preview" />
+        <Panel x:Name="PreviewHost" DataContext="{Binding Preview}">
+            <views:InputPageEntryView x:Name="PagePreview" />
+        </Panel>
+    </StackPanel>
+</UserControl>

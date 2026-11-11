@@ -33,7 +33,15 @@ public partial class TestSuitesView : UserControl
             vm.List.PickOpenPath = PickOpenPathAsync;
             vm.Releases.PickSavePath = PickBundleSavePathAsync;
             vm.Releases.PickOpenPath = PickBundleOpenPathAsync;
+            vm.FocusInputPagePanelRequested += () => Avalonia.Threading.Dispatcher.UIThread.Post(FocusInputPagePanel);
         };
+    }
+
+    /// <summary>Moves the focus into the input page panel of the Edit Test screen (after Open on an owned page).</summary>
+    private void FocusInputPagePanel()
+    {
+        var panel = this.GetVisualDescendants().OfType<InputPagePanel>().FirstOrDefault(p => p.IsEffectivelyVisible);
+        panel?.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(i => i.Focusable && i.IsEffectivelyVisible && i.IsEffectivelyEnabled)?.Focus();
     }
 
     /// <summary>

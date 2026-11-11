@@ -16,7 +16,7 @@ public partial class TestSuitesViewModel
 {
     // ------------------------------------------------------------------ Screens, breadcrumbs and the leave check
 
-    private static bool IsEditingScreen(SuiteScreen screen) => screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope;
+    private static bool IsEditingScreen(SuiteScreen screen) => screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.InputPages;
 
     private static bool NeedsDraft(SuiteScreen screen) =>
         screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Publish;
@@ -54,7 +54,7 @@ public partial class TestSuitesViewModel
         }
         var tests = draft.Definition.Tests;
         var groups = tests.Select(t => string.IsNullOrWhiteSpace(t.Section) ? "General" : t.Section).Distinct(StringComparer.Ordinal).Count();
-        home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning));
+        home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning), draft.Definition.Pages.Count);
     }
 
     /// <summary>

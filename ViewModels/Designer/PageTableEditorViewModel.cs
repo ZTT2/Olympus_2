@@ -6,6 +6,12 @@ using System.Text.Json.Nodes;
 using Olympus_2.Models.Testing.Suites;
 namespace Olympus_2.ViewModels;
 
+/// <summary>The meter file header names of one column, as one comma list.</summary>
+public sealed record ImportAlias(string ColumnId, string Label, string Names);
+
+/// <summary>The layer origin tag (Base, Changed or Added) of one column.</summary>
+public sealed record LayerItemTag(string Id, string Label, string Tag);
+
 /// <summary>
 /// The editor of one table of an input page: columns (add, remove, move), fixed row labels, the start and maximum rows of an open table,
 /// the <c>statColumns</c> ticks and the meter file mapping. It edits the <see cref="PageTable"/> of its page directly and tells the page editor
@@ -20,6 +26,7 @@ public partial class PageTableEditorViewModel : ViewModelBase
         Model = model; _owner = owner;
         foreach (var column in model.Columns) Columns.Add(MakeColumn(column));
         foreach (var label in model.Rows.Labels ?? new List<string>()) RowLabels.Add(label);
+        RefreshImportAliases();
     }
 
     /// <summary>The table being edited (the object inside the page).</summary>
@@ -90,8 +97,150 @@ public partial class PageTableEditorViewModel : ViewModelBase
         set
         {
             if (IsReadOnly || ReferenceEquals(Model.Import, value)) return;
-            Model.Import = value; OnPropertyChanged(); _owner.Edited();
+            Model.Import = value; ImportChanged(); _owner.Edited();
         }
+    }
+
+    // ----- meter file mapping (E§4.3) -----
+
+    /// <summary>The values of <see cref="ImportDecimal"/>.</summary>
+    public IReadOnlyList<string> ImportDecimals { get; } = new[] { "auto", "comma", "point" };
+
+    public bool HasImport => Model.Import is not null;
+
+    /// <summary>True when the row header of the mapping applies: only a table with fixed rows has one (S423).</summary>
+    public bool CanEditImportRowHeader => !IsOpen;
+
+    /// <summary>One entry per column that a meter file can fill (not calculated): the id and the header names, one text with commas.</summary>
+    public ObservableCollection<ImportAlias> ImportAliases { get; } = new();
+
+    /// <summary>Turns the mapping on with its defaults (the first row is the header, decimal auto). False when it is on already.</summary>
+    public bool AddImportMapping()
+    {
+        if (IsReadOnly || Model.Import is not null) return false;
+        Model.Import = new PageImport { SkipRows = 0, Decimal = "auto" };
+        ImportChanged(); _owner.Edited();
+        return true;
+    }
+
+    /// <summary>Turns the mapping off and drops it.</summary>
+    public bool RemoveImportMapping()
+    {
+        if (IsReadOnly || Model.Import is null) return false;
+        Model.Import = null;
+        ImportChanged(); _owner.Edited();
+        return true;
+    }
+
+    /// <summary>The name of the column in a meter file that holds the row labels (a fixed table only); null for none.</summary>
+    public string? ImportRowHeader
+    {
+        get => Model.Import?.RowHeader;
+        set => SetImportRowHeader(value);
+    }
+
+    /// <summary>Sets the row header of the mapping. Refused (false) on an open table, with no mapping or when read-only.</summary>
+    public bool SetImportRowHeader(string? header)
+    {
+        if (IsReadOnly || IsOpen || Model.Import is not { } import) return false;
+        var next = string.IsNullOrWhiteSpace(header) ? null : header.Trim();
+        if (next == import.RowHeader) return false;
+        import.RowHeader = next; OnPropertyChanged(nameof(ImportRowHeader)); _owner.Edited();
+        return true;
+    }
+
+    /// <summary>The rows to skip before the header row of the file (0 to 20).</summary>
+    public int ImportSkipRows
+    {
+        get => Model.Import?.SkipRows ?? 0;
+        set => SetImportSkipRows(value);
+    }
+
+    /// <summary>Sets the skip rows, kept between 0 and 20. False when nothing changed.</summary>
+    public bool SetImportSkipRows(int rows)
+    {
+        if (IsReadOnly || Model.Import is not { } import) return false;
+        var next = Math.Clamp(rows, 0, 20);
+        if (next == (import.SkipRows ?? 0)) { OnPropertyChanged(nameof(ImportSkipRows)); return false; }
+        import.SkipRows = next; OnPropertyChanged(nameof(ImportSkipRows)); _owner.Edited();
+        return true;
+    }
+
+    /// <summary>The decimal mark of the file: auto, comma or point.</summary>
+    public string ImportDecimal
+    {
+        get => Model.Import?.Decimal ?? "auto";
+        set => SetImportDecimal(value);
+    }
+
+    /// <summary>Sets the decimal mark. Refused (false) for any value except auto, comma and point.</summary>
+    public bool SetImportDecimal(string? decimalMark)
+    {
+        if (IsReadOnly || Model.Import is not { } import || decimalMark is null || !ImportDecimals.Contains(decimalMark)) return false;
+        if (decimalMark == ImportDecimal) return false;
+        import.Decimal = decimalMark; OnPropertyChanged(nameof(ImportDecimal)); _owner.Edited();
+        return true;
+    }
+
+    /// <summary>
+    /// Sets the file header names of one column, as a comma list ("Dose, Air kerma"). A blank list removes the column from the mapping.
+    /// Refused (false) for a calculated column, an unknown column or with no mapping.
+    /// </summary>
+    public bool SetImportAliases(string columnId, string? names)
+    {
+        if (IsReadOnly || Model.Import is not { } import || Find(columnId) is not { } column || column.Kind == PageColumn.Calculated) return false;
+        var list = (names ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (list.Count == 0)
+        {
+            if (import.Columns is not { } map || !map.Remove(columnId)) return false;
+            if (map.Count == 0) import.Columns = null;
+        }
+        else
+        {
+            import.Columns ??= new Dictionary<string, List<string>>();
+            if (import.Columns.TryGetValue(columnId, out var old) && old.SequenceEqual(list)) return false;
+            import.Columns[columnId] = list;
+        }
+        RefreshImportAliases(); _owner.Edited();
+        return true;
+    }
+
+    private void ImportChanged()
+    {
+        OnPropertyChanged(nameof(ImportMapping)); OnPropertyChanged(nameof(HasImport));
+        OnPropertyChanged(nameof(ImportRowHeader)); OnPropertyChanged(nameof(ImportSkipRows)); OnPropertyChanged(nameof(ImportDecimal));
+        RefreshImportAliases();
+    }
+
+    private void RefreshImportAliases()
+    {
+        ImportAliases.Clear();
+        if (Model.Import is not { } import) return;
+        foreach (var column in Model.Columns.Where(c => c.Kind != PageColumn.Calculated))
+            ImportAliases.Add(new ImportAlias(column.Id, column.Label ?? column.Id,
+                import.Columns is { } map && map.TryGetValue(column.Id, out var names) ? string.Join(", ", names) : string.Empty));
+    }
+
+    // ----- layer origin tags -----
+
+    private string _originTag = string.Empty;
+
+    /// <summary>Base, Changed or Added when the page is a layer; empty otherwise.</summary>
+    public string OriginTag { get => _originTag; private set { if (SetProperty(ref _originTag, value)) OnPropertyChanged(nameof(IsLayer)); } }
+
+    /// <summary>True when the page is a layer, so the tags and "Revert To Base" show.</summary>
+    public bool IsLayer => _originTag.Length > 0;
+
+    /// <summary>The origin tag of each column in a layer (empty outside one).</summary>
+    public ObservableCollection<LayerItemTag> LayerColumns { get; } = new();
+
+    internal void RefreshTags()
+    {
+        OriginTag = _owner.OriginTag(Model.Id, null);
+        var next = _owner.IsLayer ? Model.Columns.Select(c => new LayerItemTag(c.Id, c.Label ?? c.Id, _owner.OriginTag(Model.Id, c.Id))).ToList() : new List<LayerItemTag>();
+        if (next.SequenceEqual(LayerColumns)) return;
+        LayerColumns.Clear();
+        foreach (var item in next) LayerColumns.Add(item);
     }
 
     /// <summary>The ids of the columns that statistics are computed for; null means every reading column.</summary>
@@ -235,6 +384,7 @@ public partial class PageTableEditorViewModel : ViewModelBase
             Columns[i].StatTick = Model.Columns[i].Kind == PageColumn.Reading && IsTicked(Model.Columns[i].Id);
         }
         OnPropertyChanged(nameof(Id)); OnPropertyChanged(nameof(Label)); OnPropertyChanged(nameof(StatColumns));
+        RefreshImportAliases();
     }
 
     private PageColumn? Find(string columnId) => Model.Columns.FirstOrDefault(c => c.Id == columnId);

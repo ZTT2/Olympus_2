@@ -2,10 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.ViewModels;
+
+/// <summary>A base table (<paramref name="TableId"/>) or page cell (<paramref name="CellId"/>) that a layer page has removed.</summary>
+public sealed record RemovedItem(string? TableId, string? CellId, string Label);
 
 /// <summary>What a <see cref="PageEditorViewModel"/> knows about the suite around its page.</summary>
 public sealed class PageEditorContext
@@ -39,16 +44,120 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     private InputPageViewModel? _preview;
     private IReadOnlyList<string> _usedBy = Array.Empty<string>();
 
-    public PageEditorViewModel(SuitePage page, Action? changed = null, PageEditorContext? context = null, bool isReadOnly = false)
+    /// <param name="basePage">In a layer: the page of the layer below (from <see cref="IPageScope.BasePage"/>), which the origin tags compare with and "Revert To Base" restores from.</param>
+    /// <param name="isLayer">True when the page is edited as a layer; the origin tags and "Revert To Base" show only then.</param>
+    public PageEditorViewModel(SuitePage page, Action? changed = null, PageEditorContext? context = null, bool isReadOnly = false,
+        SuitePage? basePage = null, bool isLayer = false)
     {
-        Page = page; _changed = changed; _context = context; _isReadOnly = isReadOnly;
+        Page = page; _changed = changed; _context = context; _isReadOnly = isReadOnly; _basePage = basePage; _isLayer = isLayer;
         foreach (var table in page.Tables) Tables.Add(new PageTableEditorViewModel(table, this));
-        foreach (var cell in page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, IsLocked(null, cell.Id)));
+        foreach (var cell in page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, IsLocked(null, cell.Id), this));
         if (context?.ProblemsTimer is { } timer) timer.Tick += OnTick;
         RefreshAll();
+        RefreshTags();
     }
 
     public SuitePage Page { get; }
+
+    // ----- layer mode -----
+
+    private SuitePage? _basePage;
+    private bool _isLayer;
+    private static readonly JsonSerializerOptions TagJson = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>True when the page is edited as a layer over <see cref="BasePage"/>.</summary>
+    public bool IsLayer
+    {
+        get => _isLayer;
+        set { if (SetProperty(ref _isLayer, value)) RefreshTags(); }
+    }
+
+    /// <summary>The page of the layer below, or null (then every item of a layer page counts as added).</summary>
+    public SuitePage? BasePage
+    {
+        get => _basePage;
+        set { if (SetProperty(ref _basePage, value)) RefreshTags(); }
+    }
+
+    public const string TagBase = "Base";
+    public const string TagChanged = "Changed";
+    public const string TagAdded = "Added";
+
+    /// <summary>Base, Changed or Added for the page of a layer; empty outside a layer.</summary>
+    public string PageOriginTag => OriginTag(null, null);
+
+    /// <summary>Base items that the layer page no longer has (tables and page cells), each one can be restored.</summary>
+    public ObservableCollection<RemovedItem> RemovedItems { get; } = new();
+    public bool HasRemovedItems => RemovedItems.Count > 0;
+
+    /// <summary>
+    /// The origin tag of one item: the page (both ids null), a table (<paramref name="tableId"/> only), a page cell (<paramref name="itemId"/> only)
+    /// or a column (both). Base when it equals the base item, Changed when it differs, Added when the base has no such item. Empty outside a layer.
+    /// </summary>
+    public string OriginTag(string? tableId, string? itemId)
+    {
+        if (!IsLayer) return string.Empty;
+        if (tableId is null && itemId is null) return BasePage is null ? TagAdded : Same(Page, BasePage) ? TagBase : TagChanged;
+        if (BasePage is null) return TagAdded;
+        if (tableId is null)
+        {
+            var cell = Page.Cells.FirstOrDefault(c => c.Id == itemId); var baseCell = BasePage.Cells.FirstOrDefault(c => c.Id == itemId);
+            return baseCell is null ? TagAdded : Same(cell, baseCell) ? TagBase : TagChanged;
+        }
+        var table = Page.Tables.FirstOrDefault(t => t.Id == tableId); var baseTable = BasePage.Tables.FirstOrDefault(t => t.Id == tableId);
+        if (baseTable is null) return TagAdded;
+        if (itemId is null) return Same(table, baseTable) ? TagBase : TagChanged;
+        var column = table?.Columns.FirstOrDefault(c => c.Id == itemId); var baseColumn = baseTable.Columns.FirstOrDefault(c => c.Id == itemId);
+        return baseColumn is null ? TagAdded : Same(column, baseColumn) ? TagBase : TagChanged;
+    }
+
+    private static bool Same<T>(T? a, T? b) => JsonSerializer.Serialize(a, TagJson) == JsonSerializer.Serialize(b, TagJson);
+
+    /// <summary>
+    /// Restores one item from the base page with <see cref="PageRevert.Drop"/>: the page (both ids null), a table, a page cell or a column.
+    /// The edited page object keeps its identity; the editors are rebuilt. False when there is no layer, no base page or the page is read-only.
+    /// </summary>
+    public bool RevertToBase(string? tableId, string? itemId)
+    {
+        if (IsReadOnly || !IsLayer || BasePage is not { } basePage) return false;
+        var result = PageRevert.Drop(Page, basePage, new PageItemPath(Page.Id, tableId, itemId));
+        Page.Name = result.Name; Page.Test = result.Test;
+        Page.Tables.Clear(); Page.Tables.AddRange(result.Tables);
+        Page.Cells.Clear(); Page.Cells.AddRange(result.Cells);
+        Tables.Clear(); Cells.Clear();
+        foreach (var table in Page.Tables) Tables.Add(new PageTableEditorViewModel(table, this));
+        foreach (var cell in Page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, IsLocked(null, cell.Id), this));
+        Edited();
+        return true;
+    }
+
+    /// <summary>Recomputes every origin tag and the removed-item list. Runs after each edit.</summary>
+    internal void RefreshTags()
+    {
+        OnPropertyChanged(nameof(PageOriginTag));
+        RemovedItems.Clear();
+        if (IsLayer && BasePage is { } basePage)
+        {
+            foreach (var table in basePage.Tables.Where(t => Page.Tables.All(p => p.Id != t.Id))) RemovedItems.Add(new RemovedItem(table.Id, null, table.Label ?? table.Id));
+            foreach (var cell in basePage.Cells.Where(c => Page.Cells.All(p => p.Id != c.Id))) RemovedItems.Add(new RemovedItem(null, cell.Id, cell.Label ?? cell.Id));
+        }
+        OnPropertyChanged(nameof(HasRemovedItems));
+        foreach (var table in Tables) table.RefreshTags();
+        foreach (var cell in Cells) cell.OriginTag = OriginTag(null, cell.Id);
+    }
+
+    /// <summary>What the formula editor checks a calculated page cell against.</summary>
+    internal ValidationContext CellFormulaContext()
+    {
+        var pages = (_context?.Definition?.Pages ?? new List<SuitePage>()).ToList();
+        if (pages.All(p => p.Id != Page.Id)) pages.Add(Page);
+        return new ValidationContext(FormulaPart.PageCell, Page.Test ?? string.Empty, Array.Empty<string>(),
+            (_context?.Definition?.Constants ?? new List<SuiteConstant>()).Select(c => c.Id), new Dictionary<string, bool>(StringComparer.Ordinal))
+        {
+            Pages = PageContext.From(pages)
+        };
+    }
+
     public ObservableCollection<PageTableEditorViewModel> Tables { get; } = new();
     public ObservableCollection<PageCellEditorViewModel> Cells { get; } = new();
 
@@ -108,7 +217,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         cell.Label = "Cell " + (Page.Cells.Count + 1);
         if (kind == PageColumn.Calculated) cell.Formula = string.Empty;
         Page.Cells.Add(cell);
-        var editor = PageCellEditorViewModel.From(cell, false);
+        var editor = PageCellEditorViewModel.From(cell, false, this);
         Cells.Add(editor);
         Edited();
         return editor;
@@ -202,6 +311,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         _changed?.Invoke();
         UsedBy = ComputeUsedBy();
         OnPropertyChanged(string.Empty);
+        RefreshTags();
         if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
         else RefreshAll();
     }
@@ -310,9 +420,8 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         for (var i = 0; i < Tables.Count && i < Page.Tables.Count; i++) Tables[i].Refresh();
         for (var i = 0; i < Cells.Count && i < Page.Cells.Count; i++)
         {
-            Cells[i].Id = Page.Cells[i].Id; Cells[i].Label = Page.Cells[i].Label ?? Page.Cells[i].Id;
             Cells[i].IsIdLocked = IsLocked(null, Page.Cells[i].Id);
-            Cells[i].Kind = Page.Cells[i].Kind;
+            Cells[i].Refresh();
         }
     }
 

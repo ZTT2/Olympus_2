@@ -1,1 +1,41 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:Olympus_2.ViewModels" x:Class="Olympus_2.Views.InputPagePanel" x:DataType="vm:TestEditorViewModel" />
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels" xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
+             x:Class="Olympus_2.Views.InputPagePanel" x:DataType="vm:TestEditorViewModel">
+    <StackPanel Classes="StackMd">
+
+        <!-- The test owns an input page: show its editor and the Remove action. -->
+        <StackPanel Classes="StackSm" IsVisible="{Binding OwnedPage, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="RowTitle" Text="Input page" />
+            <views:PageEditorView DataContext="{Binding OwnedPage}" />
+            <Button Classes="Destructive" Content="Remove Input Page" Command="{Binding RemoveOwnedPageCommand}" />
+        </StackPanel>
+
+        <!-- The test owns no input page: say so and offer to add one. -->
+        <StackPanel Classes="StackSm" IsVisible="{Binding OwnedPage, Converter={x:Static ObjectConverters.IsNull}}">
+            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasAnyPages}">
+                <LucideIcon Kind="ScrollText" />
+                <TextBlock Text="This test has no input page." />
+            </StackPanel>
+            <Button Classes="Primary" Content="Add Input Page" Command="{Binding AddInputPageCommand}" />
+        </StackPanel>
+
+        <!-- Shared pages the test reads: read-only here, edited in the Input Pages screen. -->
+        <StackPanel Classes="StackXs" IsVisible="{Binding SharedPagesRead, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="FieldLabel" Text="Shared input pages this test reads" />
+            <ItemsControl ItemsSource="{Binding SharedPagesRead}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="suites:SuitePage">
+                        <Grid Classes="GridSm" ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="Ghost" Content="Edit in Input Pages"
+                                    Command="{Binding $parent[ItemsControl].((vm:TestEditorViewModel)DataContext).EditSharedPageCommand}"
+                                    CommandParameter="{Binding Id}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+    </StackPanel>
+</UserControl>

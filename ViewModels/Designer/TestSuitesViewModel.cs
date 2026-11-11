@@ -84,8 +84,73 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     /// <summary>True while the Publish screen is shown.</summary>
     public bool IsPublishScreen => Screen == SuiteScreen.Publish;
+
+    /// <summary>True while the Input Pages screen is shown.</summary>
     public bool IsInputPagesScreen => Screen == SuiteScreen.InputPages;
-    public InputPagesCardViewModel? InputPages { get; private set; }
+
+    private InputPagesCardViewModel? _inputPages;
+    private TestEditorViewModel? _hookedDraftEditor;
+    private TestEditorViewModel? _hookedScopeEditor;
+
+    /// <summary>The Input Pages card on the open draft (base scope, then the override layers); null without a draft.</summary>
+    public InputPagesCardViewModel? InputPages
+    {
+        get => _inputPages;
+        private set
+        {
+            if (ReferenceEquals(_inputPages, value)) return;
+            if (_inputPages is not null) _inputPages.OpenTestRequested -= OnOwnedPageOpened;
+            _inputPages = value;
+            if (value is not null) value.OpenTestRequested += OnOwnedPageOpened;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Raised after Open on an owned page moved to its test: the view moves the focus into the input page panel.</summary>
+    public event Action? FocusInputPagePanelRequested;
+
+    /// <summary>Builds the Input Pages card on the draft's current definition (its writes mark the draft changed, which gives Undo, Save and the leave check).</summary>
+    private void RebuildInputPages(SuiteDraftViewModel? draft)
+    {
+        if (draft is null) { InputPages = null; return; }
+        var baseScope = new SuitePageScope(draft.Definition, () => draft.MarkEdited(null));
+        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope) { BackToSuiteCommand = BackToSuiteCommand };
+        RefreshHome();
+    }
+
+    private void RehookEditors()
+    {
+        Swap(ref _hookedDraftEditor, Draft?.Editor);
+        Swap(ref _hookedScopeEditor, Scope?.Editor);
+    }
+
+    private void Swap(ref TestEditorViewModel? hooked, TestEditorViewModel? next)
+    {
+        if (ReferenceEquals(hooked, next)) return;
+        if (hooked is not null) hooked.EditSharedPageRequested -= OnEditSharedPageRequested;
+        hooked = next;
+        if (next is not null) next.EditSharedPageRequested += OnEditSharedPageRequested;
+    }
+
+    /// <summary>The "Edit in Input Pages" link of a test: shows the Input Pages screen with that shared page selected.</summary>
+    private async void OnEditSharedPageRequested(string pageId)
+    {
+        await RequestScreenAsync(SuiteScreen.InputPages, () =>
+        {
+            if (InputPages is not { } card) return false;
+            if (Screen == SuiteScreen.EditTest) PreviousScreen = SuiteScreen.EditTest;
+            card.SelectPage(pageId);
+            return true;
+        });
+    }
+
+    /// <summary>Open on an owned page: opens the owning test on the Edit Test screen and focuses the panel.</summary>
+    private async void OnOwnedPageOpened(string testId)
+    {
+        if (Draft?.Definition.Find(testId) is not { } test) return;
+        await OpenTestAsync(test);
+        if (Screen == SuiteScreen.EditTest) FocusInputPagePanelRequested?.Invoke();
+    }
 
     /// <summary>The suite home for the open draft; null until task 5.4 builds it.</summary>
     [ObservableProperty] private SuiteHomeViewModel? _home;
@@ -136,12 +201,20 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     private void OnEditorSourceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == "Editor") OnPropertyChanged(nameof(ActiveEditor));
+        if (e.PropertyName == "Editor")
+        {
+            OnPropertyChanged(nameof(ActiveEditor));
+            RehookEditors();
+        }
     }
 
     private void OnDraftPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SuiteDraftViewModel.Editor)) OnPropertyChanged(nameof(ActiveEditor));
+        if (e.PropertyName == nameof(SuiteDraftViewModel.Editor))
+        {
+            OnPropertyChanged(nameof(ActiveEditor));
+            RehookEditors();
+        }
         else if (e.PropertyName == nameof(SuiteDraftViewModel.CanUndo)) RefreshPending();
     }
 
@@ -314,11 +387,16 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         var draft = new SuiteDraftViewModel(_suiteManager, row.Version.Id, definition, basedOn, history) { DialogProvider = () => Dialog };
         draft.DefinitionReplaced += (_, _) =>
         {
-            if (ReferenceEquals(Draft, draft)) Scope = NewScope(draft);
+            if (!ReferenceEquals(Draft, draft)) return;
+            Scope = NewScope(draft);
+            RebuildInputPages(draft);
+            RehookEditors();
         };
         Draft?.Stop();
         Draft = draft;
         Scope = NewScope(draft);
+        RebuildInputPages(draft);
+        RehookEditors();
     }
 
     /// <summary>True when the suite version still exists and is a draft (a database error counts as still open, so the save is attempted and reports it).</summary>
@@ -349,6 +427,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         Draft?.Stop();
         Draft = null;
         Scope = null;
+        RebuildInputPages(null);
+        RehookEditors();
     }
 
     /// <summary>Asks a yes/no question in a dialog; true when the user chose Yes.</summary>

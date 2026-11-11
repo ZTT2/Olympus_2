@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:TestEditorViewModel"
              x:Class="Olympus_2.Views.TestEditorPane">
     <!-- The Definition tab of the Edit Test screen. The host owns the one scroll area. -->
@@ -55,6 +56,17 @@
                            IsVisible="{Binding ConditionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
             <StackPanel Classes="StackXs">
+                <TextBlock Classes="FieldLabel" Text="Applies when (live)" />
+                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                    <controls:FormulaEditor x:Name="AppliesEditor" Text="{Binding AppliesWhen}" Context="{Binding AppliesContext}" />
+                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Applies" ToolTip.Tip="Edit in a Larger Window">
+                        <LucideIcon Kind="Maximize2" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="ErrorText" Text="{Binding AppliesProblem}" TextWrapping="Wrap"
+                           IsVisible="{Binding AppliesProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <StackPanel Classes="StackXs">
                 <TextBlock Classes="FieldLabel" Text="Reference" />
                 <TextBox Text="{Binding Reference}" />
             </StackPanel>
@@ -89,6 +101,12 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+        </StackPanel>
+
+        <!-- Input pages: the pages of this test and their tables (spec E 4.3). -->
+        <StackPanel x:Name="InputPagesGroup" Classes="StackSm">
+            <TextBlock Classes="SectionTitle" Text="Input pages" />
+            <views:InputPagePanel x:Name="InputPagePanelHost" />
         </StackPanel>
 
         <!-- Calculation: the result formula with its typeset preview, the result unit and the decimals. -->
