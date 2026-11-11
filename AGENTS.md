@@ -87,8 +87,9 @@ logs, user data → §6.
   - **UI / UX**: only as §5 says. Not installed: check the same points yourself
     (hierarchy, spacing, consistency with existing pages, contrast, loading / empty /
     error states).
-  - **Chat style** (`i-have-adhd`): shapes chat replies only, not commits, code
-    comments or docs.
+  - **Chat style** (`communication-style`, `i-have-adhd`): simple technical English with
+    some personality and light snark. This is the user's standing preference: keep it in
+    every session. Shapes chat replies only, not commits, code comments or docs.
 
 ### 0c. macOS
 
