@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:suite="clr-namespace:Olympus_2.Models.Testing.Suites"
              x:Class="Olympus_2.Views.InputPageEntryView"
+             x:Name="EntryRoot"
              x:DataType="vm:InputPageViewModel">
     <UserControl.Resources>
         <DataTemplate x:Key="PageCellTemplate" x:DataType="vm:PageCellViewModel">
@@ -30,8 +31,15 @@
                     <Border Classes="PageTable GapBottomSm">
                         <StackPanel Classes="StackSm">
                             <TextBlock Classes="PanelTitle" Text="{Binding Label}" />
-                            <Button Classes="Outline" Content="Import Meter File…" IsVisible="{Binding CanImport}" HorizontalAlignment="Left"
-                                    Command="{Binding ImportMeterFileCommand}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left">
+                                <Button Classes="Outline" Content="Import Meter File…" IsVisible="{Binding CanImport}" HorizontalAlignment="Left"
+                                        Command="{Binding ImportMeterFileCommand}" />
+                                <Panel IsVisible="{Binding #EntryRoot.ExportAvailable}">
+                                    <Button Classes="Outline" Content="Export CSV…" HorizontalAlignment="Left"
+                                            ToolTip.Tip="Save the rows of this table as a CSV file, as shown on screen"
+                                            Command="{Binding ExportCsvCommand}" />
+                                </Panel>
+                            </StackPanel>
                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ImportNotice}" />
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                                 <StackPanel Classes="StackXs">

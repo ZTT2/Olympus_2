@@ -29,9 +29,12 @@ public sealed class MinimumAppVersionTests
     }
 
     [Fact]
-    public void Minimum_app_version_equals_the_app_version()
+    public void Minimum_app_version_is_the_input_pages_release_and_not_above_the_app_version()
     {
-        Assert.Equal(AppVersion(), new SyncOptions().MinimumAppVersion);
+        // One rise, at the input pages release (S§8.3, P-Q22): 2.0.25. Later patch bumps leave it alone.
+        var minimum = Version.Parse(new SyncOptions().MinimumAppVersion);
+        Assert.Equal(new Version(2, 0, 25), minimum);
+        Assert.True(minimum <= Version.Parse(AppVersion()), "the app version must not be below MinimumAppVersion");
     }
 
     [Fact]

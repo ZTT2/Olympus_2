@@ -79,6 +79,32 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
         }, "Could not read the meter file.");
         if (failure is not null) ImportNotice = failure;
     }
+    /// <summary>The id of the test the export file name starts with; set by the session (owner test, or first reader of a shared page).</summary>
+    internal string? ExportTestId { get; set; }
+    /// <summary>The id of the page the export file name holds; set by the session.</summary>
+    internal string? ExportPageId { get; set; }
+    /// <summary>Picks the file to save to: argument = suggested file name, result = full path or null (cancel). Set by the view.</summary>
+    public Func<string, Task<string?>>? SavePathPicker { get; set; }
+    /// <summary>What the last CSV export did ("Saved &lt;path&gt;" or the failure); empty before.</summary>
+    [ObservableProperty] private string _exportNotice = string.Empty;
+    /// <summary>Writes this table to one CSV file (E§5.7). Works in a read-only session; changes no data and writes no audit row.</summary>
+    [RelayCommand]
+    private async Task ExportCsv()
+    {
+        if (SavePathPicker is null) return;
+        ExportNotice = string.Empty;
+        string? saved = null;
+        var failure = await AttemptAsync(async () =>
+        {
+            var name = PageCsvFiles.FileName(ExportTestId ?? "test", ExportPageId ?? "page", Definition.Id);
+            var path = await SavePathPicker(name);
+            if (string.IsNullOrEmpty(path)) return;
+            await File.WriteAllBytesAsync(path, PageCsvText.ToBytes(PageCsvText.Build(PageCsvRows.Table(this))));
+            saved = path;
+        }, "Could not save the CSV file.");
+        if (failure is not null) { ExportNotice = failure; NotifyUser("Export CSV", failure, success: false); }
+        else if (saved is not null) { ExportNotice = "Saved " + saved; NotifyUser("Export CSV", ExportNotice); }
+    }
     public void PasteText(string text, int row, int column) => _paste(text, row, column);
     public void ClearRow(int row) => _clear(row);
     internal void Refresh(int count)
