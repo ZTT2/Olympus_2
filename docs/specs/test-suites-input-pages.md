@@ -1,6 +1,6 @@
 # Test suites — Input pages design spec: tables and cells for several measurements at once (index)
 
-Date: 2026-11-10 · Status: **Draft 3, board decisions of 2026-11-10 incorporated (§11 is closed; only the Q5 code check and the report column width remain for the P6 plan)** · Follows Stages B, C and D (`docs/specs/test-suites-stage-b.md`, `-stage-c.md`, `-stage-d.md`)
+Date: 2026-11-10 · Status: **Draft 3, board decisions of 2026-11-10 incorporated (§11 is closed; only the board's approval of the report column width remains for the P6 plan)** · Follows Stages B, C and D (`docs/specs/test-suites-stage-b.md`, `-stage-c.md`, `-stage-d.md`)
 
 An **input page** is a designable, spreadsheet-like page of data collection in a suite definition:
 tables (one row per technique or exposure, one column per measurement) and page cells. Tests read
@@ -24,19 +24,18 @@ The P6 plan must answer each point below before any code is written.
 
 **(1) The plan proposes, the board approves it with the plan (marked "Open for P6 plan" in the text)**
 
-- E§7.1: the minimum width of a reading, calculated or choice column before the report table splits into two column groups. The plan proposes the value.
+- E§7.1: the minimum width of a reading, calculated, choice or yes/no column before the report table splits into column groups: **proposed 60 pt**, with the evidence and the splitting rule in E§7.1. This is the only point that waits for the board.
 
-**(2) Corrected in one pass and not re-checked afterwards (the board ended the check rounds)**
+**(2) Answered (checked against the code on 2026-11-10; the board ended the check rounds)**
 
-- D§1, D§3.1, D§3.3, D§3.5: E316 and E318 are "reference to rows" errors, while E302, E314, E315, E317 and E319 need a value read; W509 (any reference) versus W510 (value read).
-- E§5.4, E§5.2: the new-row display rule `max(start, highest stored position + 1)`, where "stored" is any stored value (reading, pick or text) and "used" matters only for E-codes.
-- S§6.0: `CopyReadings` (`TestSessionFactory.cs:311`) must copy `@` page keys outside `ReadingKeys.TryParse` (step P3), or Fill From Previous, Start from last and retest drop page values.
+- D§1: "value read" (E302, E314, E315, E317, E319) and "row reference" are two terms; E316 trigger stated once in D§1, E318 only for an unused position in a table with used rows; W509 counts any reference, W510 value reads only.
+- E§5.4: the new-row display rule `min(maxRows, max(start, highest stored position + 1))` is stated once there, with a worked table; every other place links to it. S§6.1 calls the highest used position "the value of `rows`".
+- S§6.0: `ReadingKeys.TryParse` accepts `@` keys today and P1 adds the rejection; `CopyReadings` (`Models/Testing/TestSessionFactory.cs:304-319`) drops page keys today; Fill From Previous is the separate `TestSessionEditorViewModel.FillFrom`; P3 adds the page-key copy on all three paths.
+- Q5 (§11): sync is not built; the draft rule is a requirement on the future sync client (Stage 2b), and `applies` ships in P2 (S§8.3).
 - Settled with wording only, also unchecked: E§5.5 (a retest and Fill From Previous take the loaded page of the source session); E§4.1 and E§4.3 (the Remove ask counts any stored value); E§4.3 (S420 and S416 cited with D§2.1 and D§3.5).
 - Settled with wording only, also unchecked: S§6.1 (Stage B §5 snapshots only unit attributes, layers come from the stamped version; impossible left-out examples replaced; a hidden owned page is written unchanged including its revision); S§6.0 (what `TryParse` really rejects); S§8.3 and S§9 (`MinimumAppVersion` equals the release's `<Version>`, one rise, P-Q22); S§9 (Make Shared and Make Owned By tests moved to a P5 row); D§2.1 (`rows.labels` patch "should" change `defaults` and `demo`).
 
-**(3) To be answered from code**
-
-- §11 question 5: the draft-sync assumption (a P1 computer keeps an unreadable draft with `applies` and does not overwrite it, S§8.3), to be answered from the `Olympus.SyncService` code in the P6 plan.
+No other point is open.
 
 ## Where things are
 
@@ -100,7 +99,7 @@ approximate new unit tests.
 ## 11. Closed
 
 Questions 1 to 4 are decided (P-Q19 to P-Q22 above); nothing else is open for the board.
-**Question 5 (pending a code check):** the sync copies a suite draft row as text, so a P1 computer that can't read a draft with `applies` keeps the row, shows it as unreadable and does not overwrite it (S§8.3); to be answered from the `Olympus.SyncService` code in the P6 plan. It is not a board question.
+**Question 5 (answered from the code):** sync is not built, so the draft rule is a requirement on the future sync client (Stage 2b), recorded in S§8.3. `applies` ships in P2. It is not a board question.
 
 
 ## Glossary additions
