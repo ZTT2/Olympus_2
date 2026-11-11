@@ -9,3 +9,6 @@ artifacts/
 .idea/
 *.DotSettings.user
 Data/*.db
+
+# Live agent claims (shared by all worktrees on one PC; see CONTEXT.md §2)
+/.agent-claims.md

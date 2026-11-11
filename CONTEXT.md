@@ -1,0 +1,89 @@
+# Olympus_2 — shared context for AI agents
+
+Every AI agent that works in this repository reads this file at the start of a task:
+Claude Code, Codex, Paperclip agents, Gemini, GitHub Copilot, Cursor and others.
+
+- **Rules** (how to build, test, commit, name things): [AGENTS.md](AGENTS.md) — the same
+  file as [CLAUDE.md](CLAUDE.md). The rules win over this file.
+- **This file:** what the project is, how agents avoid working on the same files at the
+  same time, and short handoff notes between agents.
+
+## 1. Project in one page
+
+Olympus is a desktop application for a medical physics practice. It tracks client sites
+and their imaging equipment (units), and supports the physicist's work on that
+equipment: performance testing against protocols, NCRP 147 shielding design, reference
+data and documents, a read-only client report viewer, and a dashboard.
+
+| | |
+|---|---|
+| Stack | .NET 10, C#, Avalonia 12 + ShadUI, CommunityToolkit.Mvvm, SQLite (hand-written SQL), QuestPDF, xUnit v3 + Avalonia.Headless |
+| Solution | `Olympus_2.sln`: app `Olympus_2.csproj`, `Olympus.SyncService`, `Olympus.Sync.Contracts`, tests in `Tests/Olympus_2.Tests` |
+| Version | `<Version>` in `Olympus_2.csproj` (rules: AGENTS.md §0c) |
+| CI | `.github/workflows/ci.yml` (`windows-latest`, `-warnaserror`, full test suite) |
+| Code layout | `Models/` domain + SQLite managers · `Data/` schema and config · `Services/` cross-cutting · `ViewModels/` + `Views/` one per page or dialog · `Controls/` custom controls |
+
+**Read more, by section only** (the files are large; `grep -n "^##"` first):
+
+| File | What it holds | Start with |
+|---|---|---|
+| [CODEBASE.md](CODEBASE.md) | Classes, data, pages, tests, pitfalls | §0 Quick reference, §14 Conventions |
+| [glossary.md](glossary.md) | One name per concept (code, database, on-screen label) | The feature-area section + "Overloaded words" |
+| [architecture.md](architecture.md) | Layers, access, audit, decision record, known debt | §13 "Where new code goes" |
+| [docs/backlog.md](docs/backlog.md) | The user's list of bugs and wanted changes | Its "How to use this file" block |
+| [docs/desktop-app-checks.md](docs/desktop-app-checks.md) | Running the app, test accounts, demo data | Only when you must run the app |
+
+## 2. Claim your work before you start
+
+Several agents can work at the same time, each in its own worktree or clone. A claim
+tells the other agents which files you are changing.
+
+### 2.1 Where claims live
+
+| Agent runs… | Claims go in |
+|---|---|
+| On the user's PC (Claude Code, Codex, Cowork, Gemini, Cursor …) | `.agent-claims.md` in the **root of the main checkout** — one file for all worktrees on this PC. Git ignores it. |
+| Under Paperclip | The Paperclip issue (assignee + status). Do not use `.agent-claims.md`. |
+
+Find the main checkout from any worktree:
+
+```powershell
+Split-Path (git rev-parse --path-format=absolute --git-common-dir)
+```
+
+On this PC that is `C:\Users\ztth2\Documents\Projects\Developer\Olympus_2`. Writing
+`.agent-claims.md` there is the one allowed exception to "never work in the main
+checkout" (AGENTS.md §0a). Create the file with the header below if it does not exist.
+
+### 2.2 Claim format
+
+```markdown
+| Agent | Branch | Task | Files / area | Started (UTC) |
+|---|---|---|---|---|
+| Claude Code (session name) | claude/foo-1a2b3c | BUG-012: grid scroll resets | ViewModels/EquipmentManager*, Views/EquipmentManager* | 2026-11-10 14:05 |
+```
+
+### 2.3 Steps
+
+1. **Start:** read `.agent-claims.md`. If a claim covers files you must change, stop and
+   tell the user. Else add one line for your task.
+2. **Scope grows:** update the "Files / area" cell of your line.
+3. **End** (committed, or task stopped): remove your line. Add a handoff note (§3) if the
+   next agent needs to know something.
+4. **Stale claims:** a line older than 24 hours whose branch has no new commits in that
+   time may be removed. Say so to the user when you remove one.
+
+## 3. Handoff notes
+
+Short notes that the next agent needs and that git history, the docs or the code do not
+already show: work left half done, a trap you found, a decision the user made in chat.
+
+- Add notes in the same commit as the change they describe. One line each, newest at
+  the top, format `YYYY-MM-DD · agent · branch — note`.
+- Keep the 15 newest; delete older lines (git history keeps them).
+- Architecture decisions go in the architecture.md decision record, not here. Bugs and
+  wanted changes go in docs/backlog.md.
+- On a merge conflict in this section, keep both sides' lines.
+
+<!-- Handoff notes: newest first -->
+- 2026-11-10 · Claude Code · claude/project-context-file-a180f5 — CONTEXT.md added: shared overview, local claims file and handoff notes for all AI tools; pointer files for Gemini, Copilot and Cursor.

@@ -24,7 +24,8 @@ data → §6 · Paperclip PRs and merging → §4.2, §9.
 - **Paths:** main checkout `C:\Users\ztth2\Documents\Projects\Developer\Olympus_2`
   (`device_bash`: `~/mnt/Olympus_2`); data folder
   `C:\Users\ztth2\AppData\Roaming\Olympus\Olympus2` (`~/mnt/Olympus2`). Don't rediscover
-  them. In a worktree, work in the worktree, never in the main checkout.
+  them. In a worktree, work in the worktree, never in the main checkout (one exception:
+  the claims file `.agent-claims.md`, §0c).
 - **Build, test and git run in a PowerShell on this PC, from the root of your checkout**
   (your own shell tool, or Desktop Commander `start_process`). Never `device_bash` (no
   dotnet) or the cloud workspace (no NuGet access). No local shell: stop and say so.
@@ -68,6 +69,10 @@ data → §6 · Paperclip PRs and merging → §4.2, §9.
   - `CODEBASE.md`: §0 + §14, then the sections the change touches.
   - `glossary.md`: the feature-area section(s) + "Overloaded words" (+ "Known drift").
   - `architecture.md`: §13 "Where new code goes" + the section a decision concerns.
+- **Shared context:** read `CONTEXT.md` at the start of every task, small ones too.
+  Desktop: before you edit, claim your files in `.agent-claims.md` in the main checkout;
+  remove the claim when you commit or stop (`CONTEXT.md` §2). Paperclip: the issue is the
+  claim. Add a handoff note (`CONTEXT.md` §3) only when the next agent needs it.
 - **Backlog:** `docs/backlog.md` is the user's living list of bugs, layout errors and
   wanted changes. Asked to triage, plan or fix from it: read its "How to use this file"
   block first; archive finished entries to `docs/backlog-archive.md`.
