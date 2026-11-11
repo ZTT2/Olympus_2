@@ -18,7 +18,6 @@ public class AppliesPropertyTests
     {
         var a = new SuiteDefinition { Tests = { new() { Id = "a",Applies = "1 = 1" } } }; var b = SuiteDefinition.FromJson(a.ToJson()); b.Tests[0].Applies = "1 = 2"; Assert.Contains(Assert.Single(SuiteDiff.Compare(a,b).Changed).FieldChanges,c => c.Path == "applies");
     }
-    [Fact] public void The_copy_guard_refuses_a_test_with_applies() => Assert.True(PageGuard.UsesPages(new(),new() { Applies = "1 = 1" }));
     [Fact] public void A_layer_patch_of_applies_reads_its_unit_attributes()
     {
         var d = new SuiteDefinition { Overrides = { new() { Make = "Acme",Ops = { new() { Op = OverrideOp.Patch,Id = "a",Set = new JsonObject { ["applies"] = "{unit.make} = \"Acme\"" } } } } } };

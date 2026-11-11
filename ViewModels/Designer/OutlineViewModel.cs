@@ -73,13 +73,6 @@ public sealed partial class OutlineViewModel : ObservableObject
     private const string DefaultSection = "General";
     private const int MaxIdLength = 40;
 
-    private static readonly JsonSerializerOptions Json = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
-
     private SuiteDefinition _definition;
     private readonly Action _changed;
     private string _shownKey = string.Empty;
@@ -118,9 +111,6 @@ public sealed partial class OutlineViewModel : ObservableObject
 
     /// <summary>The reason the last rename was refused; empty when none. Cleared by the next rename attempt or edit.</summary>
     [ObservableProperty] private string _renameMessage = string.Empty;
-
-    /// <summary>The reason the last test copy was refused.</summary>
-    [ObservableProperty] private string _guardMessage = string.Empty;
 
     private bool FilterActive => !string.IsNullOrWhiteSpace(Filter);
 
@@ -370,16 +360,19 @@ public sealed partial class OutlineViewModel : ObservableObject
     /// </summary>
     public SuiteTest? DuplicateSelected()
     {
-        GuardMessage = string.Empty;
         if (SelectedTest is not { } original) return null;
-        if (PageGuard.UsesPages(_definition, original)) { GuardMessage = PageGuard.RefusalMessage; return null; }
-        var copy = JsonSerializer.Deserialize<SuiteTest>(JsonSerializer.Serialize(original, Json), Json) ?? new SuiteTest();
+        var owned = PageGuard.OwnedBy(_definition, original.Id).ToList();
+        var shared = _definition.Pages.Where(p => !owned.Contains(p)).ToList();
+        var copied = TestPageCopier.Copy(original, owned, _definition, shared);
+        var copy = copied.Test;
         copy.Id = FreeCopyId(original.Id);
         copy.Name = original.Name + " (copy)";
         copy.PreviousIds = null;
+        foreach (var page in copied.Pages) page.Test = copy.Id;
 
         var at = _definition.Tests.IndexOf(original);
         _definition.Tests.Insert(at < 0 ? _definition.Tests.Count : at + 1, copy);
+        _definition.Pages.AddRange(copied.Pages);
 
         if (!Matches(copy)) Filter = string.Empty;
         else Rebuild();

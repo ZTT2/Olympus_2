@@ -66,11 +66,11 @@ public class SuitePagesExportImportTests : IDisposable
         var n = JsonNode.Parse(PageFixtures.D2Example)!; n["definition"]!["pages"]![0]!["typo"] = true; var read = SuiteJson.Read(n.ToJsonString());
         var before = _manager.GetVersions(Suite.Id).Count; Assert.Throws<SuiteLifecycleException>(() => _manager.ImportDraft(read,null,false)); Assert.Equal(before,_manager.GetVersions(Suite.Id).Count);
     }
-    [AvaloniaFact] public void Library_Save_from_the_suite_screen_is_refused_for_a_test_with_pages()
+    [AvaloniaFact] public void Library_Save_from_the_suite_screen_keeps_the_pages_of_a_test_with_pages()
     {
         var d = _manager.ImportDraft(SuiteJson.Read(PageFixtures.D2Example),"Test",false);
         using var page = new TestSuitesViewModel(); page.List.SelectedVersion = page.List.Versions.Single(v => v.Version.Id == d.Id);
         Assert.NotNull(page.Draft); page.Draft!.SelectedTest = page.Draft.Definition.Tests[0]; page.SaveSelectedToLibrary();
-        Assert.Equal(PageGuard.RefusalMessage,page.Library.Notice); Assert.Empty(TestLibrary.List());
+        Assert.Single(TestLibrary.List());
     }
 }

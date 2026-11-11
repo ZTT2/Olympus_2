@@ -7,6 +7,7 @@ using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using QuestPDF.Fluent;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using static Olympus_2.Services.Reporting.Blocks.ReportStyle;
 using TestResult = Olympus_2.Models.Testing.TestResult;
@@ -280,6 +281,8 @@ internal sealed class ReadingsBlock : IBlockRenderer
         var showFormula = block.Flag("showFormula");
         var showWork = block.Flag("showWork");
         var showSteps = block.Flag("showStepImages");
+        var showPages = block.Flag("showPages", true);
+        var width = PageContentWidth(context);
 
         var bands = group
             ? results.GroupBy(r => r.Section ?? "Other").Select(g => (Band: (string?)g.Key, Rows: g.ToList())).ToList()
@@ -293,13 +296,28 @@ internal sealed class ReadingsBlock : IBlockRenderer
                 if (band is not null)
                     col.Item().PaddingTop(2).Text(band).FontSize(9).SemiBold();
                 foreach (var r in bandResults)
-                    (showFormula || showWork || showSteps ? col.Item() : col.Item().ShowEntire()).Column(test => ComposeTest(test, r, context, showTargets, showCriteria, showNotes, showFormula, showWork, showSteps));
+                {
+                    var pages = showPages ? context.PagesFor(block.Id, r.TestId) : Array.Empty<ReportPageTable>();
+                    (showFormula || showWork || showSteps || pages.Count > 0 ? col.Item() : col.Item().ShowEntire())
+                        .Column(test => ComposeTest(test, r, context, showTargets, showCriteria, showNotes, showFormula, showWork, showSteps, pages, width));
+                }
             }
         }));
     }
 
+    /// <summary>The width of the page body in points: the paper minus both margins.</summary>
+    private static double PageContentWidth(ReportContext context)
+    {
+        var settings = context.Layout.Page;
+        var size = string.Equals(settings.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
+        if (string.Equals(settings.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
+        var margin = double.IsNaN(settings.Margins) ? 36 : Math.Clamp(settings.Margins, 18, 72);
+        return size.Width - 2 * margin;
+    }
+
     private static void ComposeTest(ColumnDescriptor test, TestResult r, ReportContext context,
-        bool showTargets, bool showCriteria, bool showNotes, bool showFormula, bool showWork, bool showSteps)
+        bool showTargets, bool showCriteria, bool showNotes, bool showFormula, bool showWork, bool showSteps,
+        IReadOnlyList<ReportPageTable> pages, double contentWidthPt)
     {
         var definition = context.Protocol?.Find(r.TestId);
         test.Spacing(3);
@@ -337,6 +355,9 @@ internal sealed class ReadingsBlock : IBlockRenderer
                 }
             });
 
+        foreach (var page in pages)
+            test.Item().Element(c => PageTablesDrawing.Compose(c, page, context, contentWidthPt));
+
         if (showNotes && !string.IsNullOrWhiteSpace(r.Notes))
             test.Item().Text($"Notes: {r.Notes}").FontSize(8);
 
@@ -356,5 +377,95 @@ internal sealed class ReadingsBlock : IBlockRenderer
                 else
                     test.Item().Text($"Picture missing: {path}").FontSize(8).FontColor(FailColor);
             }
+    }
+}
+
+/// <summary>Draws the input pages of a test inside the readings block (spec E§7.1): tables as column groups, page cells as a list.</summary>
+internal static class PageTablesDrawing
+{
+    private const double LabelWidthPt = 80;
+    private const double NumberLabelWidthPt = 30;
+    private const double CharWidthPt = 4.6;
+    private const double CellPaddingPt = 10;
+
+    public static void Compose(IContainer container, ReportPageTable page, ReportContext context, double widthPt)
+    {
+        container.Column(col =>
+        {
+            col.Spacing(4);
+            col.Item().Text(page.PageName).FontSize(8.5f).SemiBold();
+            foreach (var grid in page.Tables)
+                col.Item().Element(c => ComposeGrid(c, grid, context, widthPt));
+            if (page.Cells.Count > 0)
+                col.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cols => { cols.RelativeColumn(3); cols.RelativeColumn(2); });
+                    var j = 0;
+                    foreach (var cell in page.Cells)
+                    {
+                        var shade = ++j % 2 == 0;
+                        Cell(t, shade, context).Text(cell.Label).FontSize(8);
+                        Cell(t, shade, context).Text(cell.Value).FontSize(8);
+                    }
+                });
+        });
+    }
+
+    private static PageColumnKind KindOf(ReportPageGrid grid, int index)
+    {
+        switch (grid.Columns[index].Kind)
+        {
+            case "calculated":
+                // A yes/no column is a calculated column whose printed cells are the words Yes / No.
+                var texts = grid.Rows.Select(r => r.Cells[index]).Where(t => t.Length > 0).ToList();
+                return texts.Count > 0 && texts.All(t => t is "Yes" or "No") ? PageColumnKind.YesNo : PageColumnKind.Calculated;
+            case "choice": return PageColumnKind.Choice;
+            case "text": return PageColumnKind.Text;
+            default: return PageColumnKind.Reading;
+        }
+    }
+
+    private static void ComposeGrid(IContainer container, ReportPageGrid grid, ReportContext context, double widthPt)
+    {
+        var numberLabels = grid.Rows.All(r => r.Label.Length == 0 || r.Label.All(char.IsDigit));
+        var labelWidth = numberLabels ? NumberLabelWidthPt : LabelWidthPt;
+        var specs = Enumerable.Range(0, grid.Columns.Count).Select(i =>
+        {
+            var kind = KindOf(grid, i);
+            var natural = kind == PageColumnKind.Choice && grid.Rows.Count > 0
+                ? grid.Rows.Max(r => r.Cells[i].Length) * CharWidthPt + CellPaddingPt
+                : 0;
+            return new PageColumnSpec(kind, natural);
+        }).ToList();
+        var groups = PageTableLayout.Plan(widthPt, labelWidth, specs);
+
+        container.Column(col =>
+        {
+            col.Spacing(6);
+            col.Item().Text(grid.Title).FontSize(8).FontColor(Muted);
+            foreach (var group in groups)
+                col.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cols =>
+                    {
+                        cols.ConstantColumn((float)labelWidth);
+                        foreach (var w in group.WidthsPt) cols.ConstantColumn((float)w);
+                    });
+                    t.Header(h =>
+                    {
+                        h.Cell().Element(HeaderCell).Text(grid.RowHeader).FontSize(7.5f).SemiBold();
+                        foreach (var i in group.ColumnIndexes)
+                            h.Cell().Element(HeaderCell).Text(grid.Columns[i].Header).FontSize(7.5f).SemiBold();
+                    });
+                    var j = 0;
+                    foreach (var row in grid.Rows)
+                    {
+                        var shade = ++j % 2 == 0;
+                        Cell(t, shade, context).Text(row.Label).FontSize(8);
+                        foreach (var i in group.ColumnIndexes)
+                            Cell(t, shade, context).Text(row.Cells[i]).FontSize(8);
+                    }
+                });
+        });
     }
 }

@@ -6,14 +6,17 @@ namespace Olympus_2.Tests.Designer;
 public class PageRemoveGuardTests
 {
     private static SuiteDefinition D() => new() { Tests = { new() { Id = "a", Name = "A" }, new() { Id = "b", Name = "B" } }, Pages = { new() { Id = "p", Name = "Readings", Test = "a", Cells = { new() { Id = "x" } } } } };
-    [AvaloniaFact] public void Duplicate_of_a_test_that_owns_a_page_is_refused_with_the_message()
+    [AvaloniaFact] public void Duplicate_of_a_test_that_owns_a_page_copies_the_page()
     {
-        var d = D(); var vm = new OutlineViewModel(d, () => {}) { SelectedTest = d.Tests[0] }; Assert.Null(vm.DuplicateSelected()); Assert.Equal(PageGuard.RefusalMessage,vm.GuardMessage); Assert.Equal(2,d.Tests.Count);
-        vm.SelectedTest = d.Tests[1]; Assert.NotNull(vm.DuplicateSelected()); Assert.Empty(vm.GuardMessage);
+        var d = D(); var vm = new OutlineViewModel(d, () => {}) { SelectedTest = d.Tests[0] };
+        var copy = vm.DuplicateSelected(); Assert.NotNull(copy); Assert.Equal(3,d.Tests.Count);
+        var owned = Assert.Single(PageGuard.OwnedBy(d, copy!.Id)); Assert.NotEqual("p",owned.Id); Assert.Equal(2,d.Pages.Count);
+        Assert.Single(PageGuard.OwnedBy(d, "a"));
     }
-    [AvaloniaFact] public void Duplicate_of_a_test_that_reads_a_page_is_refused()
+    [AvaloniaFact] public void Duplicate_of_a_test_that_reads_a_page_copies_the_test()
     {
-        var d = D(); d.Tests[1].Formula = "{data.p.x}"; var vm = new OutlineViewModel(d, () => {}) { SelectedTest = d.Tests[1] }; Assert.Null(vm.DuplicateSelected());
+        var d = D(); d.Tests[1].Formula = "{data.p.x}"; var vm = new OutlineViewModel(d, () => {}) { SelectedTest = d.Tests[1] };
+        Assert.NotNull(vm.DuplicateSelected()); Assert.Equal(3,d.Tests.Count);
     }
     [AvaloniaFact] public void Outline_remove_also_removes_the_owned_page()
     {
