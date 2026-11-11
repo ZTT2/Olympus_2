@@ -24,6 +24,9 @@ public sealed class LibraryEntry
     /// <summary>The suite test, parsed from the stored definition (one test, schema as the suite definition).</summary>
     public SuiteTest Test { get; set; } = new();
 
+    /// <summary>The input pages the test owns (S§7.2a); empty for a bare row.</summary>
+    public List<SuitePage> Pages { get; set; } = new();
+
     /// <summary>When the entry was last saved or changed.</summary>
     public DateTime? ModifiedDate { get; set; }
 
@@ -85,7 +88,14 @@ public static class TestLibrary
     /// <param name="name">The entry name.</param>
     /// <param name="modality">The modality it fits, or null for any.</param>
     /// <param name="test">The suite test to copy in.</param>
-    public static int Save(string name, string? modality, SuiteTest test)
+    public static int Save(string name, string? modality, SuiteTest test) => Save(name, modality, test, null);
+
+    /// <summary>Saves a copy of a suite test and the input pages it owns as a new library entry. Administrators only.</summary>
+    /// <param name="name">The entry name.</param>
+    /// <param name="modality">The modality it fits, or null for any.</param>
+    /// <param name="test">The suite test to copy in.</param>
+    /// <param name="pages">The pages the test owns; null or empty writes a bare test row.</param>
+    public static int Save(string name, string? modality, SuiteTest test, IReadOnlyList<SuitePage>? pages)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can change the test library.");
         var clean = CleanName(name);
@@ -93,7 +103,7 @@ public static class TestLibrary
         using var connection = Db.Open();
         Db.Execute(connection,
             "INSERT INTO TestLibrary (Name, Modality, Definition, ModifiedDate, ModifiedBy) VALUES ($n, $m, $d, $when, $by)",
-            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
+            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
         return (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
     }
 
@@ -102,15 +112,23 @@ public static class TestLibrary
     /// <param name="name">The entry name.</param>
     /// <param name="modality">The modality it fits, or null for any.</param>
     /// <param name="test">The edited suite test.</param>
-    public static void Update(int id, string name, string? modality, SuiteTest test)
+    /// <param name="pages">The pages the test owns; null keeps the pages already stored in the row, a list replaces them.</param>
+    public static void Update(int id, string name, string? modality, SuiteTest test, IReadOnlyList<SuitePage>? pages = null)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can change the test library.");
         var clean = CleanName(name);
         ArgumentNullException.ThrowIfNull(test);
         using var connection = Db.Open();
+        if (pages is null)
+        {
+            var stored = Db.Query(connection, "SELECT Definition FROM TestLibrary WHERE ID = $id", r => r.GetString(0), ("$id", id)).FirstOrDefault();
+            if (stored is null) throw new InvalidOperationException(Missing(id));
+            try { pages = ParseDefinition(stored).Pages; }
+            catch (JsonException) { pages = null; }   // an unreadable row has no pages to keep
+        }
         var changed = Db.Execute(connection,
             "UPDATE TestLibrary SET Name = $n, Modality = $m, Definition = $d, ModifiedDate = $when, ModifiedBy = $by WHERE ID = $id",
-            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName),
+            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName),
             ("$id", id));
         if (changed == 0) throw new InvalidOperationException(Missing(id));
     }
@@ -145,35 +163,69 @@ public static class TestLibrary
     /// </summary>
     /// <param name="id">The library entry id.</param>
     /// <param name="draft">The suite definition the copy is meant for.</param>
-    public static SuiteTest CopyInto(int id, SuiteDefinition draft)
+    public static SuiteTest CopyInto(int id, SuiteDefinition draft) => CopyIntoWithPages(id, draft).Test;
+
+    /// <summary>
+    /// An independent copy of a library test and the pages it owns: test and page ids are unique within the draft and
+    /// formulas, limits, <c>applies</c> and calculated columns are rewritten to the new page ids (E§4.3). Nothing is added
+    /// to the draft; the caller does that.
+    /// </summary>
+    /// <param name="id">The library entry id.</param>
+    /// <param name="draft">The suite definition the copy is meant for.</param>
+    public static LibraryCopy CopyIntoWithPages(int id, SuiteDefinition draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
         var entry = Get(id) ?? throw new InvalidOperationException(Missing(id));
-
-        // A round trip through JSON gives a copy that shares no objects with the stored test or the draft.
-        var copy = ParseTest(ToJson(entry.Test));
-        var taken = new HashSet<string>(draft.Tests.Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
-        var baseId = string.IsNullOrWhiteSpace(copy.Id) ? "test" : copy.Id;
-        var candidate = baseId;
-        for (var n = 2; taken.Contains(candidate); n++)
-            candidate = $"{baseId}_{n}";
-        copy.Id = candidate;
-        return copy;
+        return TestPageCopier.Copy(entry.Test, entry.Pages, draft);
     }
 
-    private static LibraryEntry ReadEntry(SqliteDataReader r) => new()
+    private static LibraryEntry ReadEntry(SqliteDataReader r)
     {
-        Id = r.GetInt32(0),
-        Name = r.GetString(1),
-        Modality = r.Str(2),
-        Test = ParseTest(r.GetString(3)),
-        ModifiedDate = r.Date(4),
-        ModifiedBy = r.Str(5)
-    };
+        var (test, pages) = ParseDefinition(r.GetString(3));
+        return new LibraryEntry
+        {
+            Id = r.GetInt32(0),
+            Name = r.GetString(1),
+            Modality = r.Str(2),
+            Test = test,
+            Pages = pages,
+            ModifiedDate = r.Date(4),
+            ModifiedBy = r.Str(5)
+        };
+    }
 
-    private static string ToJson(SuiteTest test) => JsonSerializer.Serialize(test, Json);
+    /// <summary>The stored shape of a row that owns pages (S§7.2a).</summary>
+    private sealed class Wrapper
+    {
+        public int SchemaVersion { get; set; }
+        public SuiteTest? Test { get; set; }
+        public List<SuitePage>? Pages { get; set; }
+    }
 
-    private static SuiteTest ParseTest(string json) => JsonSerializer.Deserialize<SuiteTest>(json, Json) ?? new SuiteTest();
+    private static string ToJson(SuiteTest test, IReadOnlyList<SuitePage>? pages) =>
+        pages is { Count: > 0 }
+            ? JsonSerializer.Serialize(new Wrapper { SchemaVersion = SuiteDefinition.CurrentSchemaVersion, Test = test, Pages = pages.ToList() }, Json)
+            : JsonSerializer.Serialize(test, Json);
+
+    /// <summary>
+    /// Reads a stored <c>Definition</c>: a wrapper (<c>schemaVersion</c> and <c>test</c>) gives its test and pages, anything
+    /// else is a bare test. Lenient about unknown keys; throws <see cref="JsonException"/> when the text is not readable JSON.
+    /// </summary>
+    /// <param name="json">The stored definition text.</param>
+    internal static (SuiteTest Test, List<SuitePage> Pages) ParseDefinition(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        var isWrapper = root.ValueKind == JsonValueKind.Object
+                        && root.EnumerateObject().Any(p => string.Equals(p.Name, "schemaVersion", StringComparison.OrdinalIgnoreCase))
+                        && root.EnumerateObject().Any(p => string.Equals(p.Name, "test", StringComparison.OrdinalIgnoreCase));
+        if (isWrapper)
+        {
+            var wrapper = root.Deserialize<Wrapper>(Json);
+            return (wrapper?.Test ?? new SuiteTest(), wrapper?.Pages ?? new List<SuitePage>());
+        }
+        return (root.Deserialize<SuiteTest>(Json) ?? new SuiteTest(), new List<SuitePage>());
+    }
 
     private static string CleanName(string name) =>
         string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("A library test needs a name.", nameof(name)) : name.Trim();

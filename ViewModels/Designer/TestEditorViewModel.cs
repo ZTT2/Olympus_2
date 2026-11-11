@@ -333,6 +333,8 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(string.Empty);
         QuickFillCommand.NotifyCanExecuteChanged();
+        AddInputPageCommand.NotifyCanExecuteChanged();
+        RemoveOwnedPageCommand.NotifyCanExecuteChanged();
         _changed();
         if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
         else
@@ -425,6 +427,93 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>What the condition editor checks against: unit attributes and suite constants (rebuilt on every read, so it follows the inputs).</summary>
     public ValidationContext ConditionContext => ContextFor(FormulaPart.When);
     public ValidationContext AppliesContext => ContextFor(FormulaPart.Applies);
+
+    // ------------------------------------------------------------------ input page panel
+
+    private PageEditorViewModel? _ownedPageEditor;
+    private string? _ownedPageEditorId;
+
+    /// <summary>The Applies when formula (<c>applies</c>): a yes or no formula over choice cells, unit attributes and suite constants; empty means always applies.</summary>
+    public string AppliesWhen { get => Test.Applies ?? string.Empty; set => Set(AppliesWhen, value, v => Test.Applies = Blank(v)); }
+
+    /// <summary>The first problem of <see cref="AppliesWhen"/> ("F225 …" for a reading, calculated or text cell), or empty.</summary>
+    public string AppliesProblem
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Test.Applies)) return string.Empty;
+            return FormulaValidator.Validate(Test.Applies, AppliesContext).Errors.FirstOrDefault() is { } e ? $"{e.Code} {e.Message}" : string.Empty;
+        }
+    }
+
+    /// <summary>The input page this test owns (its <c>test</c> is this test's id), or null. The editor is created once per page.</summary>
+    public PageEditorViewModel? OwnedPage
+    {
+        get
+        {
+            var page = _context?.Definition is { } d ? PageGuard.OwnedBy(d, Test.Id).FirstOrDefault() : null;
+            if (page is null) { _ownedPageEditor = null; _ownedPageEditorId = null; return null; }
+            if (_ownedPageEditor is null || !string.Equals(_ownedPageEditorId, page.Id, StringComparison.Ordinal))
+            {
+                _ownedPageEditor = CreatePageEditor(page);
+                _ownedPageEditorId = page.Id;
+            }
+            return _ownedPageEditor;
+        }
+    }
+
+    // The one place that builds the page editor view model of the owned page.
+    private PageEditorViewModel CreatePageEditor(SuitePage page) =>
+        new(page, Edited, new PageEditorContext { Definition = _context?.Definition });
+
+    /// <summary>The shared pages (no owner) this test reads in a formula, limit, condition or Applies when, in definition order.</summary>
+    public IReadOnlyList<SuitePage> SharedPagesRead
+    {
+        get
+        {
+            var texts = new[] { Test.Formula, Test.When, Test.Applies, Test.Limits?.Min, Test.Limits?.Max, Test.Limits?.Pass };
+            return (_context?.Definition?.Pages ?? new List<SuitePage>())
+                .Where(p => string.IsNullOrEmpty(p.Test) && texts.Any(t => t?.Contains("{data." + p.Id + ".", StringComparison.OrdinalIgnoreCase) == true))
+                .ToList();
+        }
+    }
+
+    /// <summary>Raised by Edit In Input Pages with the id of the shared page; the page that hosts the form opens the Input Pages screen on it.</summary>
+    public event Action<string>? EditSharedPageRequested;
+
+    /// <summary>Adds an input page owned by this test (its <c>test</c> is this test's id); one owned page per test.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddInputPage))]
+    private void AddInputPage()
+    {
+        if (_context?.Definition is not { } d || OwnedPage is not null) return;
+        var taken = d.Pages.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var n = 1;
+        while (taken.Contains($"page{n}")) n++;
+        d.Pages.Add(new SuitePage { Id = $"page{n}", Name = $"{(string.IsNullOrWhiteSpace(Test.Name) ? Test.Id : Test.Name)} page", Test = Test.Id });
+        LastEditedField = nameof(OwnedPage);
+        Edited();
+    }
+
+    private bool CanAddInputPage() => _context?.Definition is not null && OwnedPage is null;
+
+    /// <summary>Removes the owned input page from the draft.</summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveOwnedPage))]
+    private void RemoveOwnedPage()
+    {
+        if (_context?.Definition is not { } d) return;
+        d.Pages.RemoveAll(p => string.Equals(p.Test, Test.Id, StringComparison.OrdinalIgnoreCase));
+        LastEditedField = nameof(OwnedPage);
+        Edited();
+    }
+
+    private bool CanRemoveOwnedPage() => OwnedPage is not null;
+
+    /// <summary>The "Edit in Input Pages" link of a shared page: raises <see cref="EditSharedPageRequested"/>.</summary>
+    [RelayCommand]
+    private void EditSharedPage(string? pageId)
+    {
+        if (!string.IsNullOrEmpty(pageId)) EditSharedPageRequested?.Invoke(pageId);
+    }
 
     /// <summary>What the result formula editor checks against: this test's inputs, the suite constants, the other tests and the unit attributes.</summary>
     public ValidationContext FormulaContext => ContextFor(FormulaPart.Formula);

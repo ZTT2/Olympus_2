@@ -16,11 +16,20 @@ public static class TestPageCopier
         for (var n = 2; ids.Contains(candidate); n++) candidate = id + "_" + n;
         return candidate;
     }
-    public static LibraryCopy Copy(SuiteTest test, IReadOnlyList<SuitePage> owned, SuiteDefinition target)
+    /// <summary>Copies a test with its owned pages. A shared page the test reads (directly or through page formulas) becomes an independent owned copy of the new test; the originals are never changed.</summary>
+    public static LibraryCopy Copy(SuiteTest test, IReadOnlyList<SuitePage> owned, SuiteDefinition target, IReadOnlyList<SuitePage>? sharedRead = null)
     {
         var copy = Clone(test); copy.Id = Unique(string.IsNullOrWhiteSpace(test.Id) ? "test" : test.Id, target.Tests.Select(t => t.Id));
         copy.PreviousIds = null;
-        var pages = owned.Select(Clone).ToList();
+        var source = owned.ToList();
+        if (sharedRead is { Count: > 0 })
+        {
+            var ownedIds = owned.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+            var candidates = sharedRead.Where(p => !ownedIds.Contains(p.Id)).GroupBy(p => p.Id, StringComparer.Ordinal).Select(g => g.First()).ToList();
+            var used = PageReadAnalysis.Analyze(owned.Concat(candidates).ToList(), new[] { test }).PagesByTest.GetValueOrDefault(test.Id);
+            if (used is not null) source.AddRange(candidates.Where(p => used.Contains(p.Id)));
+        }
+        var pages = source.Select(Clone).ToList();
         var mapping = new Dictionary<string, string>(StringComparer.Ordinal);
         var taken = target.Pages.Select(p => p.Id).Concat(target.Overrides.SelectMany(l => l.Ops).Where(o => o.Op == OverrideOp.AddPage && o.Page is not null).Select(o => o.Page!.Id)).ToList();
         foreach (var page in pages)
