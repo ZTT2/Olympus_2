@@ -232,13 +232,20 @@
             <Border Grid.Column="0" Classes="Panel">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                 <TextBlock Classes="PanelTitle" Text="{Binding ChartTitle}" />
                                 <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap"
                                            IsVisible="{Binding ChartNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                            <!-- Go to chart: every chart by title, in carousel order -->
+                            <ComboBox Grid.Column="1" VerticalAlignment="Center" Width="240" MaxDropDownHeight="420"
+                                      ToolTip.Tip="Go to chart" AutomationProperties.Name="Go to chart"
+                                      PlaceholderText="Go to chart"
+                                      IsVisible="{Binding CanStepCharts}"
+                                      ItemsSource="{Binding ChartTitles}"
+                                      SelectionChanged="OnGoToChartPicked" />
+                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
                                        IsVisible="{Binding CanStepCharts}" Text="{Binding ChartPosition}" />
                         </Grid>
                     </Border>

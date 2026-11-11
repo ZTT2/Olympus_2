@@ -85,6 +85,12 @@ public partial class DashboardViewModel : PageViewModel
     /// <summary>One dot per chart under the carousel; the current one is filled.</summary>
     public IReadOnlyList<ChartDot> ChartDots { get; private set; } = Array.Empty<ChartDot>();
 
+    /// <summary>
+    /// The chart titles, in carousel order: the items of the "Go to chart" dropdown. A pick runs
+    /// <see cref="GoToChartCommand"/>; the view then puts the dropdown back to its placeholder.
+    /// </summary>
+    public IReadOnlyList<string> ChartTitles { get; private set; } = Array.Empty<string>();
+
     [RelayCommand]
     private void GoToChart(int index)
     {
@@ -129,6 +135,12 @@ public partial class DashboardViewModel : PageViewModel
     private void ShowCharts(IReadOnlyList<DashboardChart> charts)
     {
         Charts = charts;
+        // Replace the dropdown's items only when the titles change (they are fixed), so its selection is kept.
+        if (!ChartTitles.SequenceEqual(charts.Select(c => c.Title)))
+        {
+            ChartTitles = charts.Select(c => c.Title).ToList();
+            OnPropertyChanged(nameof(ChartTitles));
+        }
         ModalityBreakdown = charts.FirstOrDefault(c => c.Title == DashboardCharts.ByModality) is { } modality
             ? Slices(modality)
             : Array.Empty<ChartSlice>();

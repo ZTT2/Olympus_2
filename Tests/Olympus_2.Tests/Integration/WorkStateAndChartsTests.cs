@@ -1,10 +1,14 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using LiveChartsCore.SkiaSharpView;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Views;
 
 namespace Olympus_2.Tests.Integration;
 
@@ -202,9 +206,14 @@ public class WorkStateAndChartsTests
         dashboard.GoToChartCommand.Execute(dashboard.Charts.Count);                          // out of range: nothing changes
         Assert.Equal(last, dashboard.ChartTitle);
 
-        // A reload keeps the chart the user was looking at.
+        // The "Go to chart" dropdown lists every title in carousel order (the view test below picks one).
+        Assert.Equal(DashboardChartTitles, dashboard.ChartTitles);
+
+        // A reload keeps the chart the user was looking at, and the dropdown's items.
+        var titles = dashboard.ChartTitles;
         dashboard.RefreshCommand.Execute(null);
         Assert.Equal(last, dashboard.ChartTitle);
+        Assert.Same(titles, dashboard.ChartTitles);
         Assert.Equal(2, dashboard.ModalityBreakdown.Count);
     }
 
@@ -222,6 +231,34 @@ public class WorkStateAndChartsTests
         DashboardCharts.DoseReportsByExamType
     };
 
+    [AvaloniaFact]
+    public void The_go_to_chart_dropdown_opens_the_chart_picked_and_goes_back_to_its_placeholder()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        CalendarTaskRepository.EnsureTables();
+        TestingTestData.AddUnit(TestingTestData.AddSite("Dropdown Site"), Modalities.CT, "GE", "Revolution", "SN-D", null);
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        var dashboard = new DashboardViewModel();
+        var window = new Avalonia.Controls.Window { Width = 1600, Height = 1000, Content = new DashboardView { DataContext = dashboard } };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var dropdown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
+            Assert.Equal(dashboard.Charts.Count, dropdown.ItemCount);
+            Assert.Equal(-1, dropdown.SelectedIndex);
+
+            dropdown.SelectedIndex = 4;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(dashboard.Charts[4].Title, dashboard.ChartTitle);
+            Assert.Equal(-1, dropdown.SelectedIndex);                                       // the placeholder again, not a second title
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
     private static DashboardChart Chart(DashboardViewModel dashboard, string title) => dashboard.Charts.Single(c => c.Title == title);
 
     private static void Show(DashboardViewModel dashboard, string title)
