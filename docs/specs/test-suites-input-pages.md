@@ -1,6 +1,6 @@
 # Test suites — Input pages design spec: tables and cells for several measurements at once (index)
 
-Date: 2026-11-10 · Status: **Draft 3, board decisions of 2026-11-10 incorporated (§11 is closed; only the board's approval of the report column width remains for the P6 plan)** · Follows Stages B, C and D (`docs/specs/test-suites-stage-b.md`, `-stage-c.md`, `-stage-d.md`)
+Date: 2026-11-10 · Status: **Draft 4, board answers of 2026-11-10 incorporated (§11 is closed; the report column width is approved; every board question is answered)** · Follows Stages B, C and D (`docs/specs/test-suites-stage-b.md`, `-stage-c.md`, `-stage-d.md`)
 
 An **input page** is a designable, spreadsheet-like page of data collection in a suite definition:
 tables (one row per technique or exposure, one column per measurement) and page cells. Tests read
@@ -22,9 +22,9 @@ from schema version 3 to **4, additively**. Where it touches Stage B, C or D it 
 
 The P6 plan must answer each point below before any code is written.
 
-**(1) The plan proposes, the board approves it with the plan (marked "Open for P6 plan" in the text)**
+**(1) Approved by the board (2026-11-10)**
 
-- E§7.1: the minimum width of a reading, calculated, choice or yes/no column before the report table splits into column groups: **proposed 60 pt**, with the evidence and the splitting rule in E§7.1. This is the only point that waits for the board.
+- E§7.1: the minimum width of a reading, calculated, choice or yes/no column before the report table splits into column groups is **60 pt** (P-Q28). A rendered report test in P5 confirms it; the value changes only if text is cut. No point waits for the board: all board questions are answered (P-Q24 to P-Q29).
 
 **(2) Answered (checked against the code on 2026-11-10; the board ended the check rounds)**
 
@@ -44,7 +44,7 @@ The spec is split so that every rule lives in exactly one file; read the index f
 | Part | File | Sections |
 |---|---|---|
 | **Definition and formulas (D)** | `test-suites-input-pages-definition.md` | D§1 model, D§2 schema 4, D§2.1 layer page ops, D§3 formulas and every error code, D§7.4 validation at publish, D§8.1 access and audit, the agreement with Stages B, C, D |
-| **Entry and display (E)** | `test-suites-input-pages-entry.md` | E§4 the suite editor, E§5 entering readings (keyboard, paste, rows while testing, meter-file import), E§6.3 demonstration data, E§7.1 reports |
+| **Entry and display (E)** | `test-suites-input-pages-entry.md` | E§4 the suite editor, E§5 entering readings (keyboard, paste, rows while testing, meter-file import, CSV export E§5.7), E§6.3 demonstration data, E§7.1 reports |
 | **Storage and sync (S)** | `test-suites-input-pages-storage.md` | S§6 storage, S§6.2a Not performed and `when`, S§7.2 import and export, S§7.2a library rows, S§7.3 diff, S§8.2 schema, S§8.3 sync |
 
 Boundary notes: S§6.2a (what is shown and stored per cause of Not performed) stays whole in S because it is one table; the display half links to E. The agreement table sits in D with links into E and S. The per-step tests (the old §9) are rows in the part that owns each rule.
@@ -53,7 +53,7 @@ Boundary notes: S§6.2a (what is shown and stored per cause of Not performed) st
 
 | # | Question | Decision |
 |---|---|---|
-| B9 | Can a test collect many measurements at once? | Yes: a designable **input page** with tables and page cells, owned by one suite test or shared by several; paste from Excel; rows added while testing; calculated columns; row statistics usable in formulas. Built on Stage B §3, schema 3 → 4 additive; the writer always writes schema 4, so a computer on an older build stops syncing altogether until it is updated, once, at the release of P1 to P5 (S§8.3, P-Q22). |
+| B9 | Can a test collect many measurements at once? | Yes: a designable **input page** with tables and page cells, owned by one suite test or shared by several; paste from Excel; rows added while testing; calculated columns; row statistics usable in formulas. Built on Stage B §3, schema 3 → 4 additive; the writer always writes schema 4, so a computer on an older build stops syncing altogether until it is updated, once, at the release of P1 to P5b (S§8.3, P-Q22). |
 | P-Q1 | Where does a shared page's data live? | Copied into the result of each test that reads it (S§6.1). |
 | P-Q2 | Column statistics footer row? | No. A calculated page cell such as `mean({data.…})` does it. |
 | P-Q3 | Row limit of open tables | `maxRows` defaults to 50; the designer may raise it to 100. |
@@ -75,13 +75,19 @@ Boundary notes: S§6.2a (what is shown and stored per cause of Not performed) st
 | P-Q19 | Allow `choice` on a single page cell? (2026-11-10) | No, not in this version: use a one-row fixed table (D§1). |
 | P-Q20 | An applies-false test: listed or hidden? (2026-11-10) | Stays listed as Not performed (E320); the built default stands (D§3.6, S§6.2a). |
 | P-Q21 | Shared-page sync: merge cell by cell? (2026-11-10) | No: the highest revision wins; an equal-revision difference in one database is a conflict (Keep This / Keep Other); no per-cell merge (S§6.1). |
-| P-Q22 | One release or two forced updates? (2026-11-10) | Steps P1 to P5 reach practices as ONE app version (the steps still merge one by one): one forced update, and `MinimumAppVersion` rises once, to that release's `<Version>` (S§8.3, §10). |
+| P-Q22 | One release or two forced updates? (2026-11-10) | Steps P1 to P5b reach practices as ONE app version (the steps still merge one by one): one forced update, and `MinimumAppVersion` rises once, to that release's `<Version>` (S§8.3, §10). |
 | P-Q23 | May a comparison be the whole formula of a calculated column? (2026-11-10) | Yes: it gives a yes/no (boolean) column, shown as Yes / No (E§5.5, E§7.1); it can't be used in arithmetic, a statistic or a limit (D§3.2, F227). |
+| P-Q24 | Which rule do page ids follow? (2026-11-10) | Page ids have their **own rule** `^[A-Za-z][A-Za-z0-9_]*$`; test and input ids keep the code rule `^[a-z][A-Za-z0-9]*` (D§1). Page keys, `{data.<page>…}` and the diff accept an underscore and a capital first letter (S§6.1, D§3.1, S§7.3). |
+| P-Q25 | Can a physicist export input page tables? (2026-11-10) | Yes: CSV export of input page tables, one table per file, from each table and from the test session (E§5.7; step P5b). |
+| P-Q26 | The two P2 design choices | Accepted: when `applies` is false the evaluation result carries a `NotApplicable` flag and a `Notice` (D§3.5), and the formula parser has an opt-in `rowVariables` parse flag for `{row.…}` (D§3.2). |
+| P-Q27 | Scope picker on the Input Pages screen | Accepted: base, make, model, for editing pages in a layer scope (E§4.5). |
+| P-Q28 | Version policy and report column width | Each of P1 to P5 (and P5b) raises the patch number by one (CLAUDE.md §0c); practices get ONE release; only P5 sets `MinimumAppVersion` (S§8.3). Report column width **60 pt** approved; a rendered report test in P5 confirms it and the value changes only if text is cut (E§7.1). The Stage 2b sync rule (S§8.3) is recorded in `architecture.md` §12, in `docs/superpowers/plans/2026-11-08-multi-user-sync-design.md` and as a line the Stage 2b spec must carry. |
+| P-Q29 | Acceptance of the feature | After P5 and P5b an agent in a Claude Desktop session launches the dev build from Rider and signs in as the dev Admin account (CLAUDE.md §5). No agent without Rider (Codex and the like) can do it. ADD-006 stays `fixed`, not `verified`, until done. The user guide section "Entering results on input pages" goes in the "For physicists" part of `docs/user-guide/test-suites.md`. |
 
 
 ## 10. Steps
 
-**Safety until the designer exists (P1 to P4).** Pages are data until P3 shows them to the physicist, and although P2 evaluates `applies` in the engine and its tests (E320, E307), nothing shows a page to a physicist before P3, so `applies` has no effect on a real session until then. **P1** reads, writes, diffs, exports and imports `pages`, choice and text columns, `import` mappings and the three layer page ops, and a draft always saves; it does **not** know `applies`, so a file with it is refused by the existing unknown-property check. A formula that reads `{data.…}` gets the existing unknown-variable error until P2 teaches the engine the family. **P2** adds `applies` (reader, writer, `Known`, schema row, evaluation). To stop a suite from being published with pages nobody can fill or conditions that never act, the validator raises **S425** (D§3.5) at publish for any `pages`, any layer page op (`patchPage`, `addPage`, `removePage`) in the P1 to P4 builds and any `applies` in the P2 to P4 builds (D§3.5). **S425 stays through P4 and is removed in P5**, the step that also bumps `<Version>` last for the one release of P1 to P5 (P-Q22) and so sets `MinimumAppVersion` once (S§8.3): no practice can publish a suite with pages before then, so no installed build ever syncs a published suite with pages it cannot fill, and the P3 entry view and P4 meter import are exercised through trial runs of imported drafts (Stage B §8.4); pages are authored by JSON import until P5's designer. Each step stays mergeable: P1 to P4 change nothing a physicist sees in real testing, and P1 to P4 are not released alone. The one effect every practice sees is the single forced update of the release (S§8.3).
+**Safety until the designer exists (P1 to P4).** Pages are data until P3 shows them to the physicist, and although P2 evaluates `applies` in the engine and its tests (E320, E307), nothing shows a page to a physicist before P3, so `applies` has no effect on a real session until then. **P1** reads, writes, diffs, exports and imports `pages`, choice and text columns, `import` mappings and the three layer page ops, and a draft always saves; it does **not** know `applies`, so a file with it is refused by the existing unknown-property check. A formula that reads `{data.…}` gets the existing unknown-variable error until P2 teaches the engine the family. **P2** adds `applies` (reader, writer, `Known`, schema row, evaluation). To stop a suite from being published with pages nobody can fill or conditions that never act, the validator raises **S425** (D§3.5) at publish for any `pages`, any layer page op (`patchPage`, `addPage`, `removePage`) in the P1 to P4 builds and any `applies` in the P2 to P4 builds (D§3.5). **S425 stays through P4 and is removed in P5**, the step that also sets, in its own patch bump, the one `MinimumAppVersion` rise of the one release of P1 to P5b (P-Q22; P5b follows P5 with its own patch bump and no `MinimumAppVersion` change, P-Q28) and so sets `MinimumAppVersion` once (S§8.3): no practice can publish a suite with pages before then, so no installed build ever syncs a published suite with pages it cannot fill, and the P3 entry view and P4 meter import are exercised through trial runs of imported drafts (Stage B §8.4); pages are authored by JSON import until P5's designer. Each step stays mergeable: P1 to P4 change nothing a physicist sees in real testing, and P1 to P5b are released together as one. The one effect every practice sees is the single forced update of the release (S§8.3).
 
 Each step is its own branch and a mergeable unit; the board OKs before the next. Counts are
 approximate new unit tests.
@@ -92,13 +98,14 @@ approximate new unit tests.
 | **P2. Formulas** | `data` and `row` variables, `PageEvaluator`, dependency graph nodes, F218–F227, E314–E320, the test property `applies` (reader, writer, `Known(…)`, schema rows), S417, W509–W511, `applies` evaluation with Not performed propagation, typesetting and completion, `PageClipboard`, F218 in layer scopes. No page UI; formula-editor completion and the paste parser are logic with no screen of their own. (~65) | D§3, E§5.3, D§7.4 |
 | **P3. Entry** | `InputPageEntryView`, view models, keyboard, picker for choice columns, paste, rows while testing, live calculation, storage keys, Fill From Previous (including the `CopyReadings` change, S§6.0), demo data, old-session display, the test card's Not-performed state, reason and notices for `applies` (E320, D§3.6), View Suite read-only, shared-page copies with `@<page>#rev` and the conflict view (one Keep button per distinct version). (~60) | E§5.1–E§5.5, S§6 |
 | **P4. Meter-file import** | `MeterImport.Split` with a delimiter, `ParseTable`, `ApplyToTable`, the mapping and changes preview (per-cell replace or keep), Import Meter File… on a table, row rules, one undo. (~25) | E§5.6 |
-| **P5. Designer** | bumps `<Version>` last and sets `MinimumAppVersion` to that release version, the only rise (P-Q22; library wrapper rows, S§7.2a, and publishable pages), the report part (`readings` `showPages`, `ReportContextBuilder` and `TableBlocks`, E§7.1), so that publishable pages are never missing from the report, removal of S425 (pages and `applies` become publishable) and of the P1 copy guard (E§4.3), The Input Pages card, the **Applies when (live)** field, Duplicate Test, Save To Library, Add To Suite… and library rows carrying owned pages (E§4.3, S§7.2a), the Input Page panel in the test editor, the page editor with live preview and Problems strip, shared-page link, Make Shared and Make Owned By, layer scope editing with `DerivePage`, Revert To Base. (~45) | E§4 |
-| **P6. Docs** | glossary, `architecture.md` decision rows, `CODEBASE.md`, user guide. (~20) | "Glossary additions" |
+| **P5. Designer** | raises the patch number by one (P-Q28) and sets `MinimumAppVersion` to that `<Version>`, the only rise (P-Q22; library wrapper rows, S§7.2a, and publishable pages), the report part (`readings` `showPages`, `ReportContextBuilder` and `TableBlocks`, E§7.1), so that publishable pages are never missing from the report, removal of S425 (pages and `applies` become publishable) and of the P1 copy guard (E§4.3), The Input Pages card, the **Applies when (live)** field, Duplicate Test, Save To Library, Add To Suite… and library rows carrying owned pages (E§4.3, S§7.2a), the Input Page panel in the test editor, the page editor with live preview and Problems strip, shared-page link, Make Shared and Make Owned By, layer scope editing with `DerivePage`, Revert To Base, and the scope picker (E§4.5). A rendered report test confirms the 60 pt column width (E§7.1). (~45) | E§4 |
+| **P5b. CSV export** | **Export CSV…** on each table in the entry view and **Export Input Pages…** on the test session, with the CSV builder for page tables (E§5.7). Own patch bump (P-Q28); no `MinimumAppVersion` change; part of the one release (P-Q22). (~15) | E§5.7 |
+| **P6. Docs** | glossary, `architecture.md` decision rows (and the Stage 2b sync rule in §12, P-Q28), `CODEBASE.md`, user guide (section "Entering results on input pages" in the "For physicists" part of `docs/user-guide/test-suites.md`, P-Q29). (~20) | "Glossary additions" |
 
 
 ## 11. Closed
 
-Questions 1 to 4 are decided (P-Q19 to P-Q22 above); nothing else is open for the board.
+Questions 1 to 4 are decided (P-Q19 to P-Q22 above), and the later board answers are P-Q24 to P-Q29; nothing else is open for the board.
 **Question 5 (answered from the code):** sync is not built, so the draft rule is a requirement on the future sync client (Stage 2b), recorded in S§8.3. `applies` ships in P2. It is not a board question.
 
 
