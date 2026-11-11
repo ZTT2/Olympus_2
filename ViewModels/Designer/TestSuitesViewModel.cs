@@ -414,7 +414,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void SaveSelectedToLibrary()
     {
         if (Draft is not { SelectedTest: { } test } draft) return;
-        Library.SaveToLibrary(test, ModalityOf(draft));
+        Library.SaveToLibrary(test, ModalityOf(draft), draft.Definition);
         List.Message = Library.Notice;
     }
 

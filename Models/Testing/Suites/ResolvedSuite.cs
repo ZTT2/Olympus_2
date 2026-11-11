@@ -28,6 +28,7 @@ public sealed class ResolvedSuite
     public IReadOnlyList<string> Equipment { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> GeneralNotes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<SuiteConstant> Constants { get; init; } = Array.Empty<SuiteConstant>();
+    public IReadOnlyList<SuitePage> Pages { get; init; } = Array.Empty<SuitePage>();
     public IReadOnlyList<ResolvedTest> Tests { get; init; } = Array.Empty<ResolvedTest>();
 
     /// <summary>Override ops that could not be applied.</summary>

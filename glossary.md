@@ -134,6 +134,16 @@ use the **canonical term**.
 | Override layer | Changes for one make, or one make + model, as delta ops over the base tests of a suite version. Not an interval override. | | `OverrideLayer`; `SuiteDefinition.Overrides` |
 | Override op | One change in an override layer: add, replace, remove or patch a test. | | `OverrideOp` |
 | Resolved suite | The tests a unit actually gets: base, then make layer, then make + model layer. Never stored. | | `ResolvedSuite`, `SuiteResolver` |
+| Input page | A named arrangement of page tables and page cells in a suite definition, shared or owned by one suite test. | Input page | `SuitePage`; `SuiteDefinition.Pages`; schema 4 |
+| Page table | A table of an input page, with columns and fixed or open rows. | | `PageTable`, `PageRows` |
+| Page column | A page table column: reading, calculated, choice or text. | | `PageColumn` |
+| Choice column / text column | A page column that holds a choice item or text. | | `PageColumn.Choice`, `PageColumn.Text`; `Items`, `Defaults`, `Demo` |
+| Page cell | A reading or calculated cell outside a page table. | | `PageCell` |
+| Shared page | An input page with no owning test. | | `SuitePage.Test = null` |
+| Owning test | The suite test an input page belongs to. Avoid: owner (primary physicist). | | `SuitePage.Test` |
+| Page op | An override layer change to an input page: add, patch or remove. | | `OverrideOp.AddPage/PatchPage/RemovePage`; `OverrideOp.Page` |
+| Table mapping | File header names per page column, row header, skipped lines and decimal rule. | | `PageImport`; `PageTable.Import` |
+| Page key | A stored page cell, table cell or revision key, starting with `@`. Its `#n` is a row position. | | `PageKeys`, `PageKey`; `TestResult.Inputs` |
 | Suite problem | A finding from the suite validator or resolver: a code (`S4xx`, `W5xx`, `I5xx`), a severity (error, warning or info), a scope and the test it concerns. | Problems | `SuiteProblem` |
 | Release | A named set: per modality one published suite version, plus one test report template version. Draft, published or retired. *Avoid:* bundle (for the file, see Release bundle), package. | | `Release`, `ReleaseItem`; tables `Releases`, `ReleaseItems` |
 | Practice default release | The one published release every user gets unless they have a release pin. The seed creates "Imported protocols" and makes it the default. | | `ReleaseManager.DefaultRelease`; `AppSettings['DefaultReleaseID']` |
@@ -456,7 +466,8 @@ Words that mean several things. Always qualify them.
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
 | group | sidebar group (PHYSICIST / CLIENT APPLICATIONS headings) · page group (Physics Testing, Radiation Safety, Physics Tools) · modality group · suite group (a suite test's Group in the Outline; code `SuiteTest.Section`) |
 | reference | formula reference (a `{path}` variable in a formula) · reference model (baseline specification of a make and model) · reference field · regulatory reference (a cited rule, `DataSource`); never bare "reference" |
-| reading | reading (one measured value or checklist answer) · reading index (the position in a multi-reading input, `<id>#n`) |
+| input | test input · page column · page cell; use each specific name |
+| reading | reading (one measured value or checklist answer) · reading index (the position in a multi-reading input, `<id>#n`) · row position (a page key’s `#n`) |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |
 | version | suite version · release (no version number) · test session version (amendment) · protocol version (legacy `TestProtocol.Version`) · `schemaVersion` (suite definition format) |
 | draft | Draft test session · draft suite version · draft release; always qualify |
@@ -471,7 +482,7 @@ Words that mean several things. Always qualify them.
 | template | test report template; template version; template file (an exported template version); XAML data template (code only) |
 | release | release (a named set of suite versions and template versions) · release bundle (the `*.olympus-release.zip` file) · release notes panel (the dialog); never "release" for the file |
 | home | suite home (the suite's card screen) · Home (the sidebar page; `HomeViewModel`) |
-| page | sidebar page (Test Suites page, Report Templates page) · PDF page (a page of a report: the "Page N" marker, `{page.number}`) · page-break block (a block that starts a new page; see Page-break marker) |
+| page | sidebar page (Test Suites page, Report Templates page) · PDF page (a page of a report: the "Page N" marker, `{page.number}`) · input page (`SuitePage`) · page-break block (a block that starts a new page; see Page-break marker) |
 | palette | Colour LUT (DICOM Viewer; the DICOM standard's own "color palette" wording only) · report designer palette (the block list on the Report Designer) |
 
 ---

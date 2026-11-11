@@ -14,7 +14,7 @@ namespace Olympus_2.Models.Testing.Suites;
 public sealed class SuiteDefinition
 {
     /// <summary>The definition format written by this build (<c>TestSuiteVersions.SchemaVersion</c>).</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -27,6 +27,7 @@ public sealed class SuiteDefinition
     public List<string> Equipment { get; set; } = new();
     public List<string> GeneralNotes { get; set; } = new();
     public List<SuiteConstant> Constants { get; set; } = new();
+    public List<SuitePage> Pages { get; set; } = new();
     public List<SuiteTest> Tests { get; set; } = new();
     public List<OverrideLayer> Overrides { get; set; } = new();
 
@@ -174,6 +175,10 @@ public sealed class OverrideOp
     public const string Replace = "replace";
     public const string Remove = "remove";
     public const string Patch = "patch";
+    public const string AddPage = "addPage";
+    public const string PatchPage = "patchPage";
+    public const string RemovePage = "removePage";
+    public SuitePage? Page { get; set; }
 
     public string Op { get; set; } = string.Empty;
 

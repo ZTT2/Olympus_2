@@ -686,6 +686,9 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         var previous = Test.PreviousIds ??= new List<string>();
         if (!previous.Contains(old, StringComparer.OrdinalIgnoreCase)) previous.Add(old);
         Test.Id = id;
+        if (_context?.Definition is { } definition)
+            foreach (var page in definition.Pages.Concat(definition.Overrides.SelectMany(l => l.Ops).Where(o => o.Op == OverrideOp.AddPage && o.Page is not null).Select(o => o.Page!)))
+                if (string.Equals(page.Test, old, StringComparison.OrdinalIgnoreCase)) page.Test = id;
         RenameError = string.Empty;
         IsRenaming = false;
         LastEditedField = null;

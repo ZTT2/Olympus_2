@@ -119,6 +119,9 @@ public sealed partial class OutlineViewModel : ObservableObject
     /// <summary>The reason the last rename was refused; empty when none. Cleared by the next rename attempt or edit.</summary>
     [ObservableProperty] private string _renameMessage = string.Empty;
 
+    /// <summary>The reason the last test copy was refused.</summary>
+    [ObservableProperty] private string _guardMessage = string.Empty;
+
     private bool FilterActive => !string.IsNullOrWhiteSpace(Filter);
 
     /// <summary>Whether the group <paramref name="name"/> lists its tests; an active filter expands every group shown.</summary>
@@ -367,7 +370,9 @@ public sealed partial class OutlineViewModel : ObservableObject
     /// </summary>
     public SuiteTest? DuplicateSelected()
     {
+        GuardMessage = string.Empty;
         if (SelectedTest is not { } original) return null;
+        if (PageGuard.UsesPages(_definition, original)) { GuardMessage = PageGuard.RefusalMessage; return null; }
         var copy = JsonSerializer.Deserialize<SuiteTest>(JsonSerializer.Serialize(original, Json), Json) ?? new SuiteTest();
         copy.Id = FreeCopyId(original.Id);
         copy.Name = original.Name + " (copy)";
@@ -396,6 +401,7 @@ public sealed partial class OutlineViewModel : ObservableObject
         var neighbour = pos < 0 ? null : pos + 1 < order.Count ? order[pos + 1] : pos > 0 ? order[pos - 1] : null;
 
         if (!_definition.Tests.Remove(test)) return false;
+        foreach (var page in PageGuard.OwnedBy(_definition, test.Id)) _definition.Pages.Remove(page);
         Rebuild();
         SelectedTest = neighbour;
         _changed();

@@ -30,14 +30,15 @@ public sealed record SuiteDiffResult(
     IReadOnlyList<TestRef> Removed,
     IReadOnlyList<TestChange> Changed,
     IReadOnlyList<OverrideChange> OverrideChanges,
-    int FormattingOnlyCount)
+    int FormattingOnlyCount,
+    IReadOnlyList<FieldChange>? PageChanges = null)
 {
     /// <summary>The summary categories, in the order they are listed: formula, limits, inputs, references, walkthrough, other.</summary>
     public static readonly IReadOnlyList<string> Categories = new[] { "formula", "limits", "inputs", "references", "walkthrough", "other" };
 
     /// <summary>True when nothing differs (formatting-only differences do not count).</summary>
     public bool IsEmpty =>
-        HeaderChanges.Count == 0 && Added.Count == 0 && Removed.Count == 0 && Changed.Count == 0 && OverrideChanges.Count == 0;
+        (PageChanges?.Count ?? 0) == 0 && HeaderChanges.Count == 0 && Added.Count == 0 && Removed.Count == 0 && Changed.Count == 0 && OverrideChanges.Count == 0;
 
     /// <summary>
     /// The summary category of a changed field path: <c>formula</c>; <c>limits.*</c> is <c>limits</c>; <c>inputs...</c>
@@ -66,6 +67,23 @@ public sealed record SuiteDiffResult(
         var n = m.Groups[1].Value;
         if (m.Groups[2].Success) return $"step {n}: {m.Groups[2].Value} changed";
         return change.Old is null ? $"step {n} added" : $"step {n} removed";
+    }
+
+    public static string DescribePageChange(FieldChange c)
+    {
+        var path = c.Path.Replace("pages[", "page ").Replace("ops[page:", "page ").Replace("].tables[", ": table ").Replace("].columns[", ": column ").Replace("].cells[", ": cell ").Replace("].set.", ": ").Replace("].", ": ").TrimEnd(']');
+        if (c.Path.EndsWith(".position", StringComparison.Ordinal)) return path + $": moved {c.Old} → {c.New}";
+        if (c.Path.Contains(".items", StringComparison.Ordinal)) return path + ": " + (c.Old is null ? "item added: " + c.New : c.New is null ? "item removed: " + c.Old : "items reordered");
+        if (c.Path.Contains("ops[page:", StringComparison.Ordinal))
+        {
+            path = System.Text.RegularExpressions.Regex.Replace(path, @"tables\.([^.:]+)", "table $1");
+            path = System.Text.RegularExpressions.Regex.Replace(path, @"columns\.([^.:]+)", "column $1");
+            path = System.Text.RegularExpressions.Regex.Replace(path, @"cells\.([^.:]+)", "cell $1");
+        }
+        if (c.Path.EndsWith("rows.labels", StringComparison.Ordinal)) return path + ": row labels replaced";
+        if (c.Path.EndsWith("defaults", StringComparison.Ordinal)) return path + ": defaults replaced";
+        if (c.Path.EndsWith("demo", StringComparison.Ordinal)) return path + ": demo replaced";
+        return path + (c.Old is null ? " added" : c.New is null ? " removed" : " changed");
     }
 
     /// <summary>
@@ -99,6 +117,10 @@ public sealed record SuiteDiffResult(
         if (OverrideChanges.Count > 0)
             parts.Add("overrides: " + string.Join(", ", OverrideChanges.Select(o =>
                 $"{(string.IsNullOrWhiteSpace(o.Model) ? o.Make : o.Make + " " + o.Model)} {o.Kind}")));
+        if (PageChanges is { Count: > 0 }) parts.Add($"pages {PageChanges.Count}: " + string.Join("; ", PageChanges.Select(DescribePageChange)));
+        foreach (var layer in OverrideChanges)
+            foreach (var change in layer.Changes.Where(c => c.Path.Contains("page:", StringComparison.Ordinal)))
+                parts.Add("layer " + layer.Make + (layer.Model is null ? "" : " / " + layer.Model) + ": " + DescribePageChange(change));
         return string.Join("; ", parts);
     }
 }
@@ -166,7 +188,9 @@ public static class SuiteDiff
             if (changes.Count > 0) changed.Add(new TestChange(bId, bTests[bId].Name, changes, aId != bId ? aId : null));
         }
 
-        return new SuiteDiffResult(header, added, removed, changed, CompareOverrides(a, b, ref formatting), formatting);
+        var pageChanges = ComparePages(a.Pages, b.Pages, ref formatting);
+        var overrides = CompareOverrides(a, b, ref formatting);
+        return new SuiteDiffResult(header, added, removed, changed, overrides, formatting, pageChanges);
     }
 
     private static string? PrevText(SuiteTest t) => t.PreviousIds is { Count: > 0 } p ? ListText(p) : null;
@@ -359,9 +383,9 @@ public static class SuiteDiff
         var bl = b.Overrides.GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
         var result = new List<OverrideChange>();
         foreach (var (_, l) in bl.Where(x => !al.ContainsKey(x.Key)))
-            result.Add(new OverrideChange(l.Make, l.Model, "added", Array.Empty<FieldChange>()));
+            result.Add(new OverrideChange(l.Make, l.Model, "added", l.Ops.Any(IsPageOp) ? l.Ops.Where(IsPageOp).Select(o => new FieldChange("ops[page:" + (o.Id ?? o.Page?.Id) + "]", null, o.Op)).ToList() : Array.Empty<FieldChange>()));
         foreach (var (_, l) in al.Where(x => !bl.ContainsKey(x.Key)))
-            result.Add(new OverrideChange(l.Make, l.Model, "removed", Array.Empty<FieldChange>()));
+            result.Add(new OverrideChange(l.Make, l.Model, "removed", l.Ops.Any(IsPageOp) ? l.Ops.Where(IsPageOp).Select(o => new FieldChange("ops[page:" + (o.Id ?? o.Page?.Id) + "]", o.Op, null)).ToList() : Array.Empty<FieldChange>()));
         foreach (var (k, x) in al.Where(x => bl.ContainsKey(x.Key)))
         {
             var y = bl[k];
@@ -374,9 +398,11 @@ public static class SuiteDiff
         return result.OrderBy(o => o.Make, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Model ?? "", StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    private static bool IsPageOp(OverrideOp o) => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage;
+
     private static void CompareOps(OverrideLayer a, OverrideLayer b, List<FieldChange> into, ref int formatting)
     {
-        static string? Target(OverrideOp o) => o.Id ?? o.Test?.Id;
+        static string? Target(OverrideOp o) => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage ? "page:" + (o.Id ?? o.Page?.Id) : o.Id ?? o.Test?.Id;
         var ao = a.Ops.Where(o => Target(o) is not null).GroupBy(Target).ToDictionary(g => g.Key!, g => g.First(), StringComparer.Ordinal);
         var bo = b.Ops.Where(o => Target(o) is not null).GroupBy(Target).ToDictionary(g => g.Key!, g => g.First(), StringComparer.Ordinal);
         foreach (var (id, o) in bo.Where(x => !ao.ContainsKey(x.Key))) into.Add(new FieldChange($"ops[{id}]", null, o.Op));
@@ -387,16 +413,22 @@ public static class SuiteDiff
             var p = $"ops[{id}].";
             Plain(p + "op", x.Op, y.Op, into);
             Plain(p + "after", Blank(x.After), Blank(y.After), into);
-            var fa = Flatten(x.Set);
-            var fb = Flatten(y.Set);
-            foreach (var k in fa.Keys.Union(fb.Keys).OrderBy(k => k, StringComparer.Ordinal))
+            if (IsPageOp(x) || IsPageOp(y)) ComparePageNodes(x.Set, y.Set, p + "set", into, ref formatting);
+            else
             {
-                fa.TryGetValue(k, out var va);
-                fb.TryGetValue(k, out var vb);
-                if (k.StartsWith("limits.", StringComparison.Ordinal) || k is "formula" or "when") Formula(p + "set." + k, va, vb, into, ref formatting);
-                else Plain(p + "set." + k, va, vb, into);
+                var fa = Flatten(x.Set);
+                var fb = Flatten(y.Set);
+                foreach (var k in fa.Keys.Union(fb.Keys).OrderBy(k => k, StringComparer.Ordinal))
+                {
+                    fa.TryGetValue(k, out var va);
+                    fb.TryGetValue(k, out var vb);
+                    if (k.StartsWith("limits.", StringComparison.Ordinal) || k is "formula" or "when") Formula(p + "set." + k, va, vb, into, ref formatting);
+                    else Plain(p + "set." + k, va, vb, into);
+                }
             }
 
+            if (x.Page is not null || y.Page is not null)
+                ComparePageNodes(x.Page is null ? null : SuiteJson.PageNode(x.Page), y.Page is null ? null : SuiteJson.PageNode(y.Page), p + "page", into, ref formatting);
             if (x.Test is not null || y.Test is not null)
             {
                 if (x.Test is null) into.Add(new FieldChange(p + "test", null, y.Test!.Name));
@@ -420,5 +452,53 @@ public static class SuiteDiff
 
         if (node is not null) Walk("", node);
         return map;
+    }
+
+    private static IReadOnlyList<FieldChange> ComparePages(IReadOnlyList<SuitePage> a, IReadOnlyList<SuitePage> b, ref int formatting)
+    {
+        var into = new List<FieldChange>();
+        ComparePageNodes(new JsonArray(a.Select(p => (JsonNode?)SuiteJson.PageNode(p)).ToArray()), new JsonArray(b.Select(p => (JsonNode?)SuiteJson.PageNode(p)).ToArray()), "pages", into, ref formatting);
+        return into;
+    }
+
+    private static string? PageText(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : n?.ToJsonString();
+
+    private static void ComparePageNodes(JsonNode? a, JsonNode? b, string path, List<FieldChange> into, ref int formatting)
+    {
+        if (JsonNode.DeepEquals(a, b)) return;
+        if (a is JsonObject ao && b is JsonObject bo)
+        {
+            foreach (var k in ao.Select(p => p.Key).Union(bo.Select(p => p.Key), StringComparer.Ordinal))
+                ComparePageNodes(ao[k], bo[k], path + "." + k, into, ref formatting);
+            return;
+        }
+        if (a is JsonArray aa && b is JsonArray ba)
+        {
+            if (path == "pages" || path.EndsWith(".tables", StringComparison.Ordinal) || path.EndsWith(".columns", StringComparison.Ordinal) || path.EndsWith(".cells", StringComparison.Ordinal))
+            {
+                var ad = aa.OfType<JsonObject>().GroupBy(o => o["id"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+                var bd = ba.OfType<JsonObject>().GroupBy(o => o["id"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+                foreach (var id in ad.Keys.Union(bd.Keys, StringComparer.Ordinal))
+                {
+                    ad.TryGetValue(id, out var av); bd.TryGetValue(id, out var bv);
+                    ComparePageNodes(av, bv, path + "[" + id + "]", into, ref formatting);
+                    if (path.EndsWith(".columns", StringComparison.Ordinal) && av is not null && bv is not null && aa.IndexOf(av) != ba.IndexOf(bv))
+                        into.Add(new FieldChange(path + "[" + id + "].position", (aa.IndexOf(av) + 1).ToString(CultureInfo.InvariantCulture), (ba.IndexOf(bv) + 1).ToString(CultureInfo.InvariantCulture)));
+                }
+                return;
+            }
+            if (path.EndsWith(".items", StringComparison.Ordinal) || path.EndsWith(".statColumns", StringComparison.Ordinal) || path.Contains(".import.columns.", StringComparison.Ordinal))
+            {
+                static string NormItem(string? text) => System.Text.RegularExpressions.Regex.Replace((text ?? "").Trim(), @"\s+", " ").ToLowerInvariant();
+                var av = aa.Select(PageText).ToList(); var bv = ba.Select(PageText).ToList();
+                foreach (var item in av.Where(v => !bv.Any(n => NormItem(n) == NormItem(v)))) into.Add(new FieldChange(path + "[" + item + "]", item, null));
+                foreach (var item in bv.Where(v => !av.Any(n => NormItem(n) == NormItem(v)))) into.Add(new FieldChange(path + "[" + item + "]", null, item));
+                if (av.Count == bv.Count && av.All(v => bv.Any(n => NormItem(n) == NormItem(v))) && !av.Select(NormItem).SequenceEqual(bv.Select(NormItem)) && path.EndsWith(".items", StringComparison.Ordinal)) Plain(path, PageText(a), PageText(b), into);
+                return;
+            }
+            // Row labels, defaults and demo are positional arrays, replaced as a whole.
+        }
+        if (path.EndsWith(".formula", StringComparison.Ordinal)) Formula(path, PageText(a), PageText(b), into, ref formatting);
+        else Plain(path, PageText(a), PageText(b), into);
     }
 }

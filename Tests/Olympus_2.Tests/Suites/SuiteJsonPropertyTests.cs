@@ -20,7 +20,7 @@ public class SuiteJsonPropertyTests
         [""] = new[] { "format", "schemaVersion", "exportedAt", "exportedBy", "app", "suite", "version", "definition" },
         ["suite"] = new[] { "modality", "name", "description" },
         ["version"] = new[] { "number", "state", "publishedDate", "changeNote", "contentHash" },
-        ["definition"] = new[] { "equipment", "generalNotes", "constants", "tests", "overrides" },
+        ["definition"] = new[] { "equipment", "generalNotes", "constants", "pages", "tests", "overrides" },
         ["constant"] = new[] { "id", "value", "unit", "label", "symbol" },
         ["test"] = new[] { "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit", "decimals", "limits", "walkthrough", "sample", "when", "previousIds" },
         ["input"] = new[] { "id", "label", "unit", "nominal", "readings", "symbol", "dicom" },
@@ -29,7 +29,13 @@ public class SuiteJsonPropertyTests
         ["manufacturerNote"] = new[] { "make", "model", "note" },
         ["sample"] = new[] { "spread", "bias", "absolute", "scale", "style" },
         ["overrideLayer"] = new[] { "make", "model", "note", "ops" },
-        ["overrideOp"] = new[] { "op", "id", "test", "after", "set" },
+        ["overrideOp"] = new[] { "op", "id", "test", "page", "after", "set" },
+        ["page"] = new[] { "id", "name", "test", "tables", "cells" },
+        ["pageTable"] = new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns" },
+        ["pageRows"] = new[] { "mode", "labels", "start", "maxRows" },
+        ["pageImport"] = new[] { "columns", "rowHeader", "skipRows", "decimal" },
+        ["pageColumn"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo" },
+        ["pageCell"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "demo" },
     };
 
     // ---------------------------------------------------------------- helpers
@@ -118,9 +124,9 @@ public class SuiteJsonPropertyTests
     }
 
     [Fact]
-    public void Schema_version_newer_than_the_reader_is_refused_at_its_path()
+    public void Schema_version_5_is_refused_as_newer()
     {
-        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':4")));
+        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':5")));
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);
@@ -881,5 +887,75 @@ public class SuiteJsonPropertyTests
                 $"The schema properties of '{key}' differ from the reader: {string.Join(", ", actual)}");
             Assert.Equal(false, node["additionalProperties"]?.GetValue<bool>());
         }
+    }
+
+    [Fact] public void The_schema_lists_the_page_ops()
+    {
+        var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!;
+        Assert.Equal(new[] { "addPage", "patchPage", "removePage" }, schema["$defs"]!["overrideOp"]!["properties"]!["op"]!["enum"]!.AsArray().Select(n => n!.GetValue<string>()).Where(s => s.EndsWith("Page")));
+    }
+    [Fact] public void The_D2_example_passes_the_schema_walker()
+    {
+        var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!;
+        WalkSchema(JsonNode.Parse(PageFixtures.D2Example)!, schema, schema, "root");
+    }
+    [Fact] public void Every_seeded_definition_passes_the_schema_walker()
+    {
+        using var db = Olympus_2.Tests.Infrastructure.TestDatabase.Create(includeSuites: true);
+        var manager = new SuiteManager(); var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!;
+        foreach (var suite in manager.GetSuites())
+            foreach (var version in manager.GetVersions(suite.Id))
+                WalkSchema(JsonNode.Parse(SuiteJson.Export(suite, version, "Admin"))!, schema, schema, "root");
+    }
+    private static void WalkSchema(JsonNode? node, JsonNode rule, JsonNode root, string path)
+    {
+        if (rule["$ref"] is { } reference) { WalkSchema(node, root["$defs"]![reference.GetValue<string>().Split('/').Last()]!, root, path); return; }
+        if (rule["enum"] is JsonArray values) Assert.True(values.Any(v => JsonNode.DeepEquals(v,node)), path + ": enum");
+        if (node is JsonObject o)
+        {
+            foreach (var required in rule["required"]?.AsArray() ?? new JsonArray()) Assert.True(o.ContainsKey(required!.GetValue<string>()), path + ": missing " + required);
+            var props = rule["properties"] as JsonObject;
+            foreach (var (key,value) in o)
+            {
+                var child = props?[key];
+                if (child is null && rule["additionalProperties"] is JsonValue closed && closed.TryGetValue<bool>(out var allowed)) Assert.True(allowed, path + "." + key + ": unknown property");
+                child ??= rule["additionalProperties"] as JsonObject;
+                if (child is not null) WalkSchema(value, child, root, path + "." + key);
+            }
+        }
+        if (node is JsonArray array && rule["items"] is JsonObject itemRule)
+            for (var i=0; i<array.Count; i++) WalkSchema(array[i], itemRule, root, path + $"[{i}]");
+        foreach (var keyword in new[] { "anyOf", "oneOf" })
+            if (rule[keyword] is JsonArray alternatives)
+            {
+                var matches = alternatives.Count(a => Record.Exception(() => WalkSchema(node,a!,root,path)) is null);
+                Assert.True(keyword == "oneOf" ? matches == 1 : matches > 0,path + ": " + keyword);
+            }
+        foreach (var part in rule["allOf"]?.AsArray() ?? new JsonArray()) WalkSchema(node,part!,root,path);
+        if (rule["if"] is { } condition)
+        {
+            var branch = Record.Exception(() => WalkSchema(node,condition,root,path)) is null ? rule["then"] : rule["else"];
+            if (branch is not null) WalkSchema(node,branch,root,path);
+        }
+        if (rule["not"] is { } forbidden) Assert.NotNull(Record.Exception(() => WalkSchema(node,forbidden,root,path)));
+        if (rule["const"] is { } constant) Assert.True(JsonNode.DeepEquals(node,constant),path + ": const");
+        if (node is JsonArray valuesArray && rule["minItems"] is { } minimum) Assert.True(valuesArray.Count >= minimum.GetValue<int>(),path + ": minItems");
+        if (rule["type"] is { } type)
+        {
+            var actual = node is null ? "null" : node.GetValueKind() switch
+            {
+                System.Text.Json.JsonValueKind.Object => "object", System.Text.Json.JsonValueKind.Array => "array",
+                System.Text.Json.JsonValueKind.String => "string", System.Text.Json.JsonValueKind.Number => "number",
+                System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False => "boolean", _ => "null"
+            };
+            var types = type is JsonArray ts ? ts.Select(t => t!.GetValue<string>()).ToArray() : new[] { type.GetValue<string>() };
+            Assert.True(types.Contains(actual) || actual == "number" && types.Contains("integer") && node!.ToJsonString().All(c => char.IsDigit(c) || c == '-'),path + ": type");
+        }
+    }
+
+    [Fact] public void The_schema_refuses_empty_inputs_without_pages()
+    {
+        var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!; var node = JsonNode.Parse(PageFixtures.D2Example)!; node["definition"]!["pages"] = new JsonArray();
+        Assert.NotNull(Record.Exception(() => WalkSchema(node,schema,schema,"root")));
     }
 }

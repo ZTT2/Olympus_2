@@ -18,6 +18,7 @@ public sealed class SuiteDiffViewModel : ViewModelBase
         Summary = Result.Summary();
         var lines = new List<DiffLine>();
         foreach (var h in Result.HeaderChanges) lines.Add(new DiffLine("Header: " + h.Path, Arrow(h)));
+        foreach (var p in Result.PageChanges ?? System.Array.Empty<FieldChange>()) lines.Add(new DiffLine("Page " + p.Path, SuiteDiffResult.DescribePageChange(p)));
         foreach (var t in Result.Added) lines.Add(new DiffLine("Test added", $"{t.Name} ({t.Section})"));
         foreach (var t in Result.Removed) lines.Add(new DiffLine("Test removed", $"{t.Name} ({t.Section})"));
         foreach (var t in Result.Changed)

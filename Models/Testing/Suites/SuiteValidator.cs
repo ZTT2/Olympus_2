@@ -47,10 +47,12 @@ public static class SuiteValidator
     /// <param name="imageExists">Says whether a stored step image path (as kept in a walkthrough step) has its picture file; S410 is only checked when this is not null, so the model stays free of file access.</param>
     public static IReadOnlyList<SuiteProblem> Validate(SuiteDefinition definition, SuiteDefinition? basedOn = null,
         IReadOnlyCollection<SuiteDefinition>? history = null, string? modality = null, SuiteDefinition? lastPublished = null,
-        Func<string, bool>? imageExists = null)
+        Func<string, bool>? imageExists = null, bool forPublish = false)
     {
         var problems = new List<SuiteProblem>();
         var unitKeys = UnitAttributeReader.KeysFor(modality);
+        if (forPublish && (definition.Pages.Count > 0 || definition.Overrides.Any(l => l.Ops.Any(o => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage))))
+            problems.Add(new SuiteProblem("S425", ProblemSeverity.Error, "base", null, "Input pages cannot be published until a later version."));
 
         AddPreviousIdProblems(problems, definition, lastPublished ?? basedOn);
 
@@ -72,7 +74,7 @@ public static class SuiteValidator
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
         var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
         var baseKeys = new HashSet<string>();
-        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists);
+        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists, lastPublished ?? basedOn);
 
         // Layers.
         var makeKeys = new Dictionary<string, HashSet<string>>();
@@ -106,7 +108,15 @@ public static class SuiteValidator
 
             var ownKeys = new HashSet<string>();
             var start = problems.Count;
-            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists);
+            var previousDefinition = lastPublished ?? basedOn;
+            ResolvedSuite? previousScope = null;
+            if (previousDefinition is not null)
+            {
+                var pm = previousDefinition.Overrides.FirstOrDefault(l => !IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make));
+                var pmd = IsModelLayer(layer) ? previousDefinition.Overrides.FirstOrDefault(l => IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make) && Norm(l.Model) == Norm(layer.Model)) : null;
+                previousScope = SuiteResolver.ResolveLayers(previousDefinition, pm, pmd);
+            }
+            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists, previousResolved: previousScope);
             if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
             {
                 ownKeys.UnionWith(parentKeys);
@@ -172,7 +182,7 @@ public static class SuiteValidator
 
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
         HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys,
-        Func<string, bool>? imageExists = null)
+        Func<string, bool>? imageExists = null, SuiteDefinition? previous = null, ResolvedSuite? previousResolved = null)
     {
         foreach (var p in resolved.Problems.Where(p => p.Scope == scope))
             problems.Add(p);
@@ -185,6 +195,8 @@ public static class SuiteValidator
             if (parentKeys.Contains(key)) continue;
             problems.Add(new SuiteProblem(fp.Error.Code, SeverityOf(fp.Error.Code), scope, fp.TestId, prefix + fp.Error.Message));
         }
+
+        AddPageChecks(problems, resolved, scope, prefix, previousResolved ?? (previous is null ? null : SuiteResolver.ResolveLayers(previous, null, null)));
 
         // S408 (previous ids that clash inside this layer's resolved suite): only for tests the layer itself touched.
         if (!checkAll) AddLayerPreviousIdProblems(problems, resolved, scope, prefix);
@@ -388,5 +400,104 @@ public static class SuiteValidator
                 return null;
         }
         return node;
+    }
+
+    private static readonly Regex PageIdPattern = new("^[A-Za-z][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
+    private static readonly HashSet<string> ReservedPageColumns = new(new[] { "rows", "row", "n", "mean", "average", "sd", "cov", "min", "max", "count", "sum", "median", "range", "first", "last", "worst" }, StringComparer.OrdinalIgnoreCase);
+
+    private static void AddPageChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, string prefix, ResolvedSuite? previous)
+    {
+        void Problem(string code, string? id, string message) => problems.Add(new SuiteProblem(code, SeverityOf(code), scope, id, prefix + message));
+        void Structure(string? id, string message) => Problem("S415", id, message);
+        void Ids(IEnumerable<string> ids, string context, string? owner)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var id in ids)
+                if (string.IsNullOrEmpty(id) || !PageIdPattern.IsMatch(id) || !seen.Add(id)) Structure(owner, context + ": invalid or duplicate id '" + id + "'.");
+        }
+        if (resolved.Pages.Count > 0)
+            foreach (var test in resolved.TestList)
+                if (SameId(test.Id, "data") || test.Inputs.Any(i => SameId(i.Id, "data"))) Problem("S414", test.Id, "'data' is reserved when a suite has input pages");
+        if (resolved.Pages.Count > 20) Structure(null, "A suite can have at most 20 input pages.");
+        Ids(resolved.Pages.Select(p => p.Id), "Input pages", null);
+        foreach (var page in resolved.Pages)
+        {
+            var owner = page.Test;
+            var context = "Page '" + page.Id + "'";
+            if (owner is not null && resolved.Find(owner)?.Test is not { IsChecklist: false }) Problem("S416", owner, context + " belongs to '" + owner + "', which is missing or is a checklist test.");
+            if (page.Tables.Count > 10 || page.Cells.Count > 50 || page.Tables.Count + page.Cells.Count == 0) Structure(owner, context + " needs 1 or more tables or page cells, at most 10 tables and 50 page cells.");
+            Ids(page.Tables.Select(t => t.Id).Concat(page.Cells.Select(c => c.Id)), context, owner);
+            foreach (var cell in page.Cells)
+            {
+                if (cell.Kind is not (PageColumn.Reading or PageColumn.Calculated)) Structure(owner, context + ": invalid page cell kind.");
+                if (cell.Kind == PageColumn.Calculated ? string.IsNullOrWhiteSpace(cell.Formula) || cell.Demo is not null || cell.Decimals is < 0 or > 6 : cell.Formula is not null || cell.Decimals is not null)
+                    Structure(owner, context + ": invalid formula, decimals or demo on page cell '" + cell.Id + "'.");
+            }
+            foreach (var table in page.Tables)
+            {
+                var name = context + ", table '" + table.Id + "'";
+                var rows = table.Rows;
+                var fixedRows = rows.Mode == PageRows.Fixed;
+                var count = fixedRows ? rows.Labels?.Count ?? 0 : rows.MaxRows ?? 50;
+                if (rows.Mode is not (PageRows.Fixed or PageRows.Open) || count is < 1 or > 100 ||
+                    (fixedRows ? rows.Start is not null || rows.MaxRows is not null : rows.Labels is not null || (rows.Start ?? 3) is < 1 or > 20 || (rows.Start ?? 3) > count || table.RowLabel is not null))
+                    Structure(owner, name + ": invalid row mode, count or row properties.");
+                if (table.Columns.Count is < 1 or > 20 || table.Columns.All(c => c.Kind != PageColumn.Reading)) Structure(owner, name + " needs 1 to 20 columns and at least one reading column.");
+                Ids(table.Columns.Select(c => c.Id), name, owner);
+                if (table.StatColumns is { } stats && (stats.Count == 0 || stats.Any(id => !table.Columns.Any(c => SameId(c.Id, id) && c.Kind == PageColumn.Reading)))) Structure(owner, name + ": statColumns must name reading columns and must not be empty.");
+                long textLength = 0;
+                foreach (var column in table.Columns)
+                {
+                    var cname = name + ", column '" + column.Id + "'";
+                    if (ReservedPageColumns.Contains(column.Id) || Regex.IsMatch(column.Id, "^r[0-9]+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) Structure(owner, cname + ": reserved column id.");
+                    if (column.Kind is not (PageColumn.Reading or PageColumn.Calculated or PageColumn.Choice or PageColumn.Text)) Structure(owner, cname + ": invalid column kind.");
+                    var textual = column.Kind is PageColumn.Choice or PageColumn.Text;
+                    var calculated = column.Kind == PageColumn.Calculated;
+                    if (textual)
+                    {
+                        if (column.Formula is not null || column.Decimals is not null || column.Unit is not null || column.Symbol is not null || column.Kind == PageColumn.Text && column.Items is not null)
+                            Problem("S422", owner, cname + ": property is not allowed on this column kind.");
+                        if (column.Kind == PageColumn.Choice && (column.Items is not { Count: >= 1 and <= 50 } items || items.Any(i => string.IsNullOrWhiteSpace(i) || i.Length > 60) || items.Select(Norm).Distinct().Count() != items.Count))
+                            Problem("S422", owner, cname + ": choice items must contain 1 to 50 distinct entries of 1 to 60 characters.");
+                    }
+                    else if ((calculated ? string.IsNullOrWhiteSpace(column.Formula) || column.Decimals is < 0 or > 6 || column.Demo is not null : column.Formula is not null || column.Decimals is not null) || column.Items is not null)
+                        Structure(owner, cname + ": invalid formula, decimals, demo or items.");
+                    if (column.Defaults is { } defaults && (!fixedRows || calculated || defaults.Count != count)) Structure(owner, cname + ": defaults need one entry per fixed row and cannot be calculated.");
+                    if (column.Demo is { } demo && demo.Count > count) Structure(owner, cname + ": demo exceeds the row count.");
+                    foreach (var value in (column.Defaults ?? new()).Concat(column.Demo ?? new()).Where(v => v is not null))
+                    {
+                        if (textual)
+                        {
+                            if (value is not JsonValue v || !v.TryGetValue<string>(out var text)) { Problem("S422", owner, cname + ": entries must be text."); continue; }
+                            if (column.Kind == PageColumn.Choice && !(column.Items?.Any(i => Norm(i) == Norm(text)) ?? false)) Problem("S422", owner, cname + ": entry is not a choice item.");
+                            if (column.Kind == PageColumn.Text) { textLength += text.Length; if (text.Length > 1000) Problem("S422", owner, cname + ": text exceeds 1,000 characters."); }
+                        }
+                        else if (value!.GetValueKind() != JsonValueKind.Number) Structure(owner, cname + ": reading entries must be numbers.");
+                    }
+                    if (column.Kind == PageColumn.Choice)
+                    {
+                        var old = previous?.Pages.FirstOrDefault(p => p.Id == page.Id)?.Tables.FirstOrDefault(t => t.Id == table.Id)?.Columns.FirstOrDefault(c => c.Id == column.Id);
+                        foreach (var item in old?.Items ?? new())
+                            if (!(column.Items?.Any(i => Norm(i) == Norm(item)) ?? false)) Problem("W512", owner, $"Choice column \"{column.Label ?? column.Id}\" lost the item \"{item}\" that the published version has");
+                    }
+                }
+                if (textLength > 100000) Problem("S422", owner, name + ": text exceeds 100,000 characters.");
+                if (table.Import is { } import)
+                {
+                    if (import.SkipRows is < 0 or > 20 || !fixedRows && import.RowHeader is not null) Problem("S423", owner, name + ": invalid skipRows or rowHeader.");
+                    var headers = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var (id, names) in import.Columns ?? new())
+                    {
+                        if (!table.Columns.Any(c => SameId(c.Id, id) && c.Kind != PageColumn.Calculated)) Problem("S423", owner, name + ": import names missing or calculated column '" + id + "'.");
+                        foreach (var header in names)
+                        {
+                            var norm = Norm(header);
+                            if (headers.TryGetValue(norm, out var other) && !SameId(other, id)) Problem("S423", owner, name + ": a header is mapped under two columns.");
+                            else headers[norm] = id;
+                        }
+                    }
+                }
+            }
+        }
     }
 }
