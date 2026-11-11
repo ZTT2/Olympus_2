@@ -467,9 +467,11 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     {
         if (SelectedTest is not { } test) return;
         var (results, units) = Count(ResolvedSuite.IdSet(test));
-        if (results > 0)
+        var pages = PageGuard.OwnedBy(Definition, test.Id);
+        if (results > 0 || pages.Count > 0)
         {
             RemoveConfirmText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} will be listed under 'No longer in suite'.";
+            if (pages.Count > 0) RemoveConfirmText += " " + string.Join(" ", pages.Select(p => $"The input page '{p.Name}' is removed with it."));
             IsConfirmingRemove = true;
             return;
         }
@@ -519,6 +521,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     {
         var at = Definition.Tests.IndexOf(test);
         Definition.Tests.Remove(test);
+        foreach (var page in PageGuard.OwnedBy(Definition, test.Id)) Definition.Pages.Remove(page);
         Tests.Remove(test);
         Outline.Rebuild();
         Select(Tests.Count == 0 ? null : Tests[Math.Min(at, Tests.Count - 1)]);

@@ -148,6 +148,7 @@ public static partial class SuiteJson
                 Put(n, "symbol", c.Symbol);
                 return (JsonNode?)n;
             }).ToArray());
+        if (d.Pages.Count > 0) o["pages"] = new JsonArray(d.Pages.Select(p => (JsonNode?)PageNode(p)).ToArray());
         o["tests"] = new JsonArray(d.Tests.Select(t => (JsonNode?)TestNode(t, stepObjects)).ToArray());
         if (d.Overrides.Count > 0)
             o["overrides"] = new JsonArray(d.Overrides.Select(l => (JsonNode?)LayerNode(l, stepObjects)).ToArray());
@@ -172,6 +173,7 @@ public static partial class SuiteJson
         Put(o, "section", t.Section);
         Put(o, "kind", t.Kind);
         Put(o, "when", t.When);
+        Put(o, "applies", t.Applies);
         PutList(o, "previousIds", t.PreviousIds);
         Put(o, "reference", t.Reference);
         Put(o, "criteria", t.Criteria);
@@ -234,6 +236,7 @@ public static partial class SuiteJson
             Put(n, "id", op.Id);
             Put(n, "after", op.After);
             if (op.Test is { } test) n["test"] = TestNode(test, stepObjects);
+            if (op.Page is { } page) n["page"] = PageNode(page);
             if (op.Set is { } set) n["set"] = SortedClone(set);
             return (JsonNode?)n;
         }).ToArray());
@@ -380,12 +383,13 @@ public static partial class SuiteJson
     }
 
     /// <summary>Reads one JSON tree into entities, collecting every problem with its JSON path.</summary>
-    private sealed class Reader
+    private sealed partial class Reader
     {
         private static readonly Regex IdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
         private static readonly string[] Reserved = { "const", "result", "test", "unit", "session", "suite", "i", "n" };
         private const int MaxId = 40;
 
+        private bool _hasPages;
         public List<SuiteJsonIssue> Errors { get; } = new();
 
         public void Error(string path, string message) => Errors.Add(new SuiteJsonIssue(path, message));
@@ -504,13 +508,15 @@ public static partial class SuiteJson
 
         public SuiteDefinition Definition(JsonObject d, string path)
         {
-            Known(d, path, "equipment", "generalNotes", "constants", "tests", "overrides");
+            Known(d, path, "equipment", "generalNotes", "constants", "pages", "tests", "overrides");
             var def = new SuiteDefinition
             {
                 Equipment = StrList(d, path, "equipment"),
-                GeneralNotes = StrList(d, path, "generalNotes")
+                GeneralNotes = StrList(d, path, "generalNotes"),
+                Pages = Pages(d, path)
             };
 
+            _hasPages = def.Pages.Count > 0;
             var constantIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (Arr(d, path, "constants", false) is { } constants)
                 for (var i = 0; i < constants.Count; i++)
@@ -536,7 +542,7 @@ public static partial class SuiteJson
                 {
                     var p = $"{path}.tests[{i}]";
                     if (tests[i] is not JsonObject t) { Error(p, "Must be an object."); continue; }
-                    def.Tests.Add(Test(t, p, testIds));
+                    def.Tests.Add(Test(t, p, testIds, def.Pages.Count > 0));
                 }
             }
 
@@ -551,10 +557,10 @@ public static partial class SuiteJson
             return def;
         }
 
-        private SuiteTest Test(JsonObject t, string path, HashSet<string>? testIds)
+        private SuiteTest Test(JsonObject t, string path, HashSet<string>? testIds, bool hasPages = false)
         {
             Known(t, path, "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit",
-                "decimals", "limits", "walkthrough", "sample", "when", "previousIds");
+                "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds");
             var test = new SuiteTest();
             var id = Str(t, path, "id", true);
             if (id is not null)
@@ -574,12 +580,13 @@ public static partial class SuiteJson
             test.Reference = Str(t, path, "reference", false);
             test.Criteria = Str(t, path, "criteria", false);
             test.When = Str(t, path, "when", false);
+            test.Applies = Str(t, path, "applies", false);
             test.PreviousIds = PreviousIdList(t, path);
 
             var inputIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (Arr(t, path, "inputs", true) is { } inputs)
             {
-                if (inputs.Count == 0) Error(path + ".inputs", "At least one input is required.");
+                if (inputs.Count == 0 && !hasPages) Error(path + ".inputs", "At least one input is required.");
                 for (var i = 0; i < inputs.Count; i++)
                 {
                     var p = $"{path}.inputs[{i}]";
@@ -761,19 +768,21 @@ public static partial class SuiteJson
 
         private OverrideOp Op(JsonObject o, string path)
         {
-            Known(o, path, "op", "id", "test", "after", "set");
+            Known(o, path, "op", "id", "test", "page", "after", "set");
             var op = new OverrideOp { Op = Str(o, path, "op", true) ?? string.Empty, Id = Str(o, path, "id", false), After = Str(o, path, "after", false) };
-            if (op.Op.Length > 0 && op.Op is not (OverrideOp.Add or OverrideOp.Replace or OverrideOp.Remove or OverrideOp.Patch))
-                Error(path + ".op", "Must be \"add\", \"replace\", \"remove\" or \"patch\".");
-            if (Obj(o, path, "test", false) is { } test) op.Test = Test(test, path + ".test", null);
+            if (op.Op.Length > 0 && op.Op is not (OverrideOp.Add or OverrideOp.Replace or OverrideOp.Remove or OverrideOp.Patch or OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage))
+                Error(path + ".op", "Must be \"add\", \"replace\", \"remove\", \"patch\", \"addPage\", \"patchPage\" or \"removePage\".");
+            if (Obj(o, path, "test", false) is { } test) op.Test = Test(test, path + ".test", null, _hasPages);
+            if (Obj(o, path, "page", false) is { } page) op.Page = Page(page, path + ".page");
             if (Obj(o, path, "set", false) is { } set) op.Set = (JsonObject)set.DeepClone();
 
-            var needsId = op.Op is OverrideOp.Replace or OverrideOp.Remove or OverrideOp.Patch;
+            var needsId = op.Op is OverrideOp.Replace or OverrideOp.Remove or OverrideOp.Patch or OverrideOp.PatchPage or OverrideOp.RemovePage;
             if (needsId && op.Id is null) Error(path + ".id", "This property is required.");
             if (op.Op is OverrideOp.Add or OverrideOp.Replace && o["test"] is null)
                 Error(path + ".test", "This property is required.");
-            if (op.Op == OverrideOp.Patch && o["set"] is null)
+            if (op.Op is OverrideOp.Patch or OverrideOp.PatchPage && o["set"] is null)
                 Error(path + ".set", "This property is required.");
+            if (op.Op == OverrideOp.AddPage && o["page"] is null) Error(path + ".page", "This property is required.");
             return op;
         }
     }

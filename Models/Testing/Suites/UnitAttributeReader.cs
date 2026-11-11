@@ -137,20 +137,29 @@ public static class UnitAttributeReader
     {
         var keys = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var test in definition.Tests) Collect(test, keys);
+        foreach (var page in definition.Pages) Collect(page,keys);
         foreach (var layer in definition.Overrides)
             foreach (var op in layer.Ops)
             {
                 if (op.Test is { } test) Collect(test, keys);
+                if (op.Page is { } page) Collect(page,keys);
                 if (op.Set is { } set) CollectPatch(set, keys);
             }
 
         return keys.ToList();
     }
 
+    private static void Collect(SuitePage page,ISet<string> keys)
+    {
+        foreach (var table in page.Tables) foreach (var column in table.Columns) Collect(column.Formula,keys);
+        foreach (var cell in page.Cells) Collect(cell.Formula,keys);
+    }
+
     private static void Collect(SuiteTest test, ISet<string> keys)
     {
         Collect(test.Formula, keys);
         Collect(test.When, keys);
+        Collect(test.Applies, keys);
         Collect(test.Limits?.Min, keys);
         Collect(test.Limits?.Max, keys);
         Collect(test.Limits?.Pass, keys);
@@ -163,7 +172,7 @@ public static class UnitAttributeReader
             case JsonObject obj:
                 foreach (var (name, child) in obj)
                 {
-                    var isFormula = name.ToLowerInvariant() is "formula" or "when" or "min" or "max" or "pass";
+                    var isFormula = name.ToLowerInvariant() is "formula" or "when" or "applies" or "min" or "max" or "pass";
                     if (isFormula && child is JsonValue value && value.TryGetValue<string>(out var text))
                         Collect(text, keys);
                     else

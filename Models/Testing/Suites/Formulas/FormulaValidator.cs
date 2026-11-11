@@ -18,7 +18,10 @@ public enum FormulaPart
     When,
 
     /// <summary>A block's <c>when</c> in a test report template (Stage D spec §3.3): a true/false formula over <c>{session.…}</c> variables.</summary>
-    BlockWhen
+    BlockWhen,
+    Applies,
+    PageColumn,
+    PageCell
 }
 
 /// <summary>What kind of value a unit attribute holds (Stage B spec §5).</summary>
@@ -71,7 +74,10 @@ public sealed class ValidationContext
     /// <summary>The unit attributes of the suite's modality, by key (<c>{unit.key}</c>).</summary>
     public IReadOnlyDictionary<string, UnitAttributeInfo> UnitAttributes { get; init; } = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
 
-    public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When or FormulaPart.BlockWhen);
+    public IReadOnlyDictionary<string, PageContext> Pages { get; init; } = new Dictionary<string, PageContext>(StringComparer.Ordinal);
+    public PageTableContext? Table { get; init; }
+
+    public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When or FormulaPart.BlockWhen or FormulaPart.Applies or FormulaPart.PageColumn or FormulaPart.PageCell);
 
     /// <summary>The readings rule of an input; "1" (the default) when <see cref="InputReadings"/> doesn't list it.</summary>
     public string ReadingsRule(string inputId) => InputReadings.TryGetValue(inputId, out var rule) ? rule : "1";
@@ -120,7 +126,7 @@ public sealed class FormulaProblem
 /// Static checks of formulas (spec §4.5, F2xx): names, properties, types, argument counts and cross-test
 /// references. Pure and total. <see cref="ValidateTests"/> checks a whole resolved suite including cycles.
 /// </summary>
-public static class FormulaValidator
+public static partial class FormulaValidator
 {
     private static readonly string[] Properties =
     {
@@ -159,13 +165,20 @@ public static class FormulaValidator
         public List<string> Inputs { get; } = new();
         public List<string> Tests { get; } = new();
         public List<string> Indexes { get; } = new();
+        public HashSet<VariableExpr> InvalidPageUses { get; } = new();
     }
 
     /// <summary>Parses and checks one formula text.</summary>
     public static FormulaCheck Validate(string? text, ValidationContext context)
     {
-        var parsed = FormulaParser.Parse(text);
-        if (parsed.Root is null) return new FormulaCheck(parsed.Errors, Array.Empty<string>(), Array.Empty<string>());
+        var parsed = FormulaParser.Parse(text,false,context.Part == FormulaPart.PageColumn);
+        if (parsed.Root is null)
+        {
+            var bareCount = FormulaLexer.Tokenize(text).Tokens.FirstOrDefault(t => t.Kind == TokenKind.Word && t.Text == "n");
+            if (context.Part is FormulaPart.PageColumn or FormulaPart.PageCell && bareCount is { Text: "n" })
+                return new FormulaCheck(new[] { FormulaError.PageReadingCountNotAllowed(bareCount.Start,bareCount.Length) },Array.Empty<string>(),Array.Empty<string>());
+            return new FormulaCheck(parsed.Errors,Array.Empty<string>(),Array.Empty<string>());
+        }
         return Validate(parsed.Root, context);
     }
 
@@ -198,6 +211,7 @@ public static class FormulaValidator
     {
         var state = new State(context);
         var errors = state.Errors;
+        CheckPageUses(root,state);
         Kind kind;
         try
         {
@@ -209,7 +223,9 @@ public static class FormulaValidator
             return new FormulaCheck(errors, state.Inputs, state.Tests);
         }
 
-        if (context.Part is FormulaPart.Pass or FormulaPart.When or FormulaPart.BlockWhen)
+        if (errors.Any(e => e.Code is "F223" or "F224" or "F225" or "F226" or "F227")) return new FormulaCheck(errors,state.Inputs,state.Tests);
+
+        if (context.Part is FormulaPart.Pass or FormulaPart.When or FormulaPart.BlockWhen or FormulaPart.Applies)
         {
             if (kind is Kind.Number or Kind.List or Kind.Text)
             {
@@ -218,7 +234,7 @@ public static class FormulaValidator
                     : "A condition must be a true/false formula, for example a comparison", root.Start, root.Length));
             }
         }
-        else if (kind == Kind.Boolean)
+        else if (kind == Kind.Boolean && (context.Part is not (FormulaPart.PageColumn or FormulaPart.PageCell) || Unwrap(root) is not BinaryExpr { Op: "=" or "!=" }))
         {
             var what = context.Part == FormulaPart.Formula ? "The result" : "A limit";
             errors.Add(new FormulaError("F205", $"{what} must be a number, this is a comparison", root.Start, root.Length));
@@ -375,7 +391,9 @@ public static class FormulaValidator
     private static Kind CheckReadingCount(ReadingCountExpr n, State s)
     {
         var ctx = s.Context;
-        if (ctx.Part is FormulaPart.When or FormulaPart.BlockWhen)
+        if (ctx.Part is FormulaPart.PageColumn or FormulaPart.PageCell) s.Errors.Add(FormulaError.PageReadingCountNotAllowed(n.Start,n.Length));
+        else if (ctx.Part == FormulaPart.Applies) s.Errors.Add(FormulaError.AppliesVariableNotAllowed(n.Start,n.Length));
+        else if (ctx.Part is FormulaPart.When or FormulaPart.BlockWhen)
             s.Errors.Add(FormulaError.ConditionVariableNotAllowed(n.Start, n.Length));
         else if (!ctx.InputIds.Any(id => ctx.ReadingsRule(id) != "1"))
             s.Errors.Add(new FormulaError("F213", "\"n\" needs an input with several readings, and this test has none", n.Start, n.Length));
@@ -427,6 +445,25 @@ public static class FormulaValidator
     {
         var ctx = s.Context;
         var errors = s.Errors;
+        if (s.InvalidPageUses.Contains(v)) return Kind.Unknown;
+        if (v.Kind == VariableKind.Row || v.Kind == VariableKind.Input && v.Name == "row" && v.Property is not null && !ctx.InputIds.Contains("row",StringComparer.Ordinal))
+        {
+            if (ctx.Part != FormulaPart.PageColumn) { errors.Add(FormulaError.RowOutsideColumn(v.Raw,v.Start,v.Length)); return Kind.Unknown; }
+            if (RowStatistics.Contains(v.Property ?? "") || v.Property == "n") return Kind.Number;
+            errors.Add(FormulaError.UnknownPageItem(v.Raw,RowStatistics,v.Start,v.Length)); return Kind.Unknown;
+        }
+        if (ctx.Part is FormulaPart.PageColumn or FormulaPart.PageCell && v.Kind is not (VariableKind.Const or VariableKind.Unit or VariableKind.Data)
+            && !(v.Kind == VariableKind.Input && v.Property is null && ctx.Table?.Columns.ContainsKey(v.Name) == true))
+        { errors.Add(FormulaError.PageFamilyNotAllowed(v.Start,v.Length)); return Kind.Unknown; }
+        if (ctx.Part == FormulaPart.Applies && v.Kind is not (VariableKind.Const or VariableKind.Unit or VariableKind.Data))
+        { errors.Add(FormulaError.AppliesVariableNotAllowed(v.Start,v.Length)); return Kind.Unknown; }
+        if (v.Kind == VariableKind.Data)
+        {
+            if (ctx.Part is FormulaPart.When or FormulaPart.BlockWhen) { errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start,v.Length)); return Kind.Unknown; }
+            return CheckPageVariable(v,s);
+        }
+        if (ctx.Part == FormulaPart.PageColumn && v.Kind == VariableKind.Input && ctx.Table?.Columns.TryGetValue(v.Name,out var local) == true)
+            return PageItemKind(local,false);
         if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test)
         {
             errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
@@ -571,11 +608,11 @@ public static class FormulaValidator
 
     /// <summary>The check context of one formula: the test's inputs with their reading rules, and the unit attributes.</summary>
     private static ValidationContext ContextFor(FormulaPart part, SuiteTest owner, IReadOnlyList<string> inputIds, IReadOnlyList<string> constantIds,
-        IReadOnlyDictionary<string, bool> byId, IReadOnlyDictionary<string, UnitAttributeInfo> attributes)
+        IReadOnlyDictionary<string, bool> byId, IReadOnlyDictionary<string, UnitAttributeInfo> attributes, IReadOnlyDictionary<string, PageContext>? pages = null)
     {
         var readings = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var input in owner.Inputs) readings[input.Id] = input.ReadingRule;
-        return new ValidationContext(part, owner.Id, inputIds, constantIds, byId) { InputReadings = readings, UnitAttributes = attributes };
+        return new ValidationContext(part, owner.Id, inputIds, constantIds, byId) { InputReadings = readings, UnitAttributes = attributes, Pages = pages ?? new Dictionary<string, PageContext>() };
     }
 
     /// <summary>
@@ -583,9 +620,10 @@ public static class FormulaValidator
     /// references between tests (F209, listed in suite order). Checklist tests have no formulas.
     /// </summary>
     public static IReadOnlyList<FormulaProblem> ValidateTests(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
-        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null)
+        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null, IReadOnlyList<SuitePage>? pages = null)
     {
         var problems = new List<FormulaProblem>();
+        var pageContext = PageContext.From(pages ?? Array.Empty<SuitePage>());
         var byId = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var t in tests) byId[t.Id] = t.IsChecklist;
         var constantIds = constants.Select(c => c.Id).ToList();
@@ -594,8 +632,14 @@ public static class FormulaValidator
         // A test's condition (spec §5): only {unit.…} and {const.…} (F216). Checked for every kind of test.
         foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.When)))
         {
-            var check = Validate(test.When, ContextFor(FormulaPart.When, test, test.Inputs.Select(i => i.Id).ToList(), constantIds, byId, attributes));
+            var check = Validate(test.When, ContextFor(FormulaPart.When, test, test.Inputs.Select(i => i.Id).ToList(), constantIds, byId, attributes, pageContext));
             foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id, "when", error));
+        }
+
+        foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.Applies)))
+        {
+            var check = Validate(test.Applies,ContextFor(FormulaPart.Applies,test,test.Inputs.Select(i => i.Id).ToList(),constantIds,byId,attributes,pageContext));
+            foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id,"applies",error));
         }
 
         foreach (var test in tests.Where(t => !t.IsChecklist))
@@ -620,7 +664,7 @@ public static class FormulaValidator
                     return;
                 }
 
-                var check = Validate(text, ContextFor(part, owner, inputIds, constantIds, byId, attributes));
+                var check = Validate(text, ContextFor(part, owner, inputIds, constantIds, byId, attributes, pageContext));
                 foreach (var error in check.Errors) problems.Add(new FormulaProblem(owner.Id, name, error));
             }
         }
@@ -631,6 +675,110 @@ public static class FormulaValidator
         foreach (var cycle in SuiteDependencyGraph.Build(tests).Cycles.Where(c => c.Count > 2))
             problems.Add(new FormulaProblem(cycle[0], "formula", new FormulaError("F209", "Circular reference: " + string.Join(" → ", cycle), 0, 0)));
 
+        return problems;
+    }
+
+    private static readonly string[] RowStatistics = { "mean","average","sd","cov","min","max","count","sum","median","range" };
+    private static Kind PageItemKind(PageItemContext item, bool list) => item.Kind == PageColumn.Choice ? Kind.Text : item.IsYesNo ? Kind.Boolean : list ? Kind.List : Kind.Number;
+    private static PageItemContext? PageItem(VariableExpr v, ValidationContext context)
+    {
+        if (v.Kind == VariableKind.Input && context.Part == FormulaPart.PageColumn && v.Property is null) return context.Table?.Columns.GetValueOrDefault(v.Name);
+        if (v.Kind != VariableKind.Data) return null;
+        var r = DataReference.From(v); if (!context.Pages.TryGetValue(r.Page,out var p)) return null;
+        return r.Table is null ? p.Cells.GetValueOrDefault(r.Item) : p.Tables.GetValueOrDefault(r.Table)?.Columns.GetValueOrDefault(r.Item);
+    }
+    private static void CheckPageUses(Expr root, State state)
+    {
+        void Visit(Expr node, BinaryExpr? comparison = null)
+        {
+            if (node is VariableExpr v && PageItem(v,state.Context) is { } item)
+            {
+                FormulaError? error = null;
+                if (item.IsYesNo) error = FormulaError.PageBooleanNotAllowed(item.Label,v.Start,v.Length);
+                else if (item.Kind == PageColumn.Text) error = FormulaError.PageTextNotAllowed(item.Label,false,v.Start,v.Length);
+                else if (item.Kind == PageColumn.Choice)
+                {
+                    var refData = v.Kind == VariableKind.Data ? DataReference.From(v) : null;
+                    var indexed = refData is null || refData.Property is not null && !refData.Property.Contains('.');
+                    if (!indexed || comparison is null || comparison.Op is not ("=" or "!=")) error = FormulaError.PageTextNotAllowed(item.Label,true,v.Start,v.Length);
+                    else
+                    {
+                        var other = ReferenceEquals(Unwrap(comparison.Left),v) ? Unwrap(comparison.Right) : Unwrap(comparison.Left);
+                        if (other is not StringExpr literal) error = FormulaError.ChoiceItemNotAllowed(item.Label,null,v.Start,v.Length,other is NumberExpr n ? n.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "another variable");
+                        else if (!item.Items.Any(i => PageClipboard.Normalize(i) == PageClipboard.Normalize(literal.Value))) error = FormulaError.ChoiceItemNotAllowed(item.Label,literal.Value,v.Start,v.Length);
+                    }
+                }
+                if (error is not null) { state.Errors.Add(error); state.InvalidPageUses.Add(v); }
+                return;
+            }
+            switch (node)
+            {
+                case GroupExpr g: Visit(g.Inner,comparison); break;
+                case BinaryExpr b: Visit(b.Left,b); Visit(b.Right,b); break;
+                case UnaryExpr u: Visit(u.Operand); break;
+                case CallExpr c: foreach (var a in c.Args) Visit(a); break;
+                case BigOperatorExpr b: Visit(b.Lower); Visit(b.Upper); Visit(b.Body); break;
+                case CasesExpr c: foreach (var branch in c.Branches) { Visit(branch.Value); if (branch.Condition is { } condition) Visit(condition); } break;
+                case SubscriptExpr sub: Visit(sub.Base); Visit(sub.Subscript); break;
+            }
+        }
+        Visit(root);
+    }
+    private static Kind CheckPageVariable(VariableExpr v, State state)
+    {
+        var ctx = state.Context; var r = DataReference.From(v);
+        Kind Unknown(IEnumerable<string> known) { state.Errors.Add(FormulaError.UnknownPageItem(v.Raw,known,v.Start,v.Length)); return Kind.Unknown; }
+        if (!ctx.Pages.TryGetValue(r.Page,out var page)) return Unknown(ctx.Pages.Keys);
+        if (page.Test is { } owner && !string.Equals(owner,ctx.TestId,StringComparison.OrdinalIgnoreCase)) { state.Errors.Add(FormulaError.OwnedPage(page.Id,owner,ctx.TestId,v.Start,v.Length)); return Kind.Unknown; }
+        PageItemContext? item; PageTableContext? table = null;
+        if (r.Table is null)
+        {
+            if (!page.Cells.TryGetValue(r.Item,out item)) return Unknown(page.Cells.Keys.Concat(page.Tables.Keys));
+        }
+        else
+        {
+            if (!page.Tables.TryGetValue(r.Table,out table)) return Unknown(page.Tables.Keys);
+            if (r.IsRows) { if (ctx.Part == FormulaPart.Applies) state.Errors.Add(FormulaError.AppliesVariableNotAllowed(v.Start,v.Length)); return Kind.Number; }
+            if (r.IsRow)
+            {
+                if (ctx.Part == FormulaPart.Applies) { state.Errors.Add(FormulaError.AppliesVariableNotAllowed(v.Start,v.Length)); return Kind.Unknown; }
+                if (!int.TryParse(r.Item[1..],out var row) || row < 1 || row > table.RowCount) state.Errors.Add(FormulaError.PageIndexOutOfRange(v.Raw,table.Label,table.RowCount,table.FixedRows,v.Start,v.Length));
+                if (r.Property is null) return Kind.List;
+                if (!RowStatistics.Contains(r.Property,StringComparer.Ordinal)) return Unknown(RowStatistics);
+                return Kind.Number;
+            }
+            if (!table.Columns.TryGetValue(r.Item,out item)) return Unknown(table.Columns.Keys);
+            if (r.Property is { } prop)
+            {
+                if (prop.All(char.IsAsciiDigit))
+                {
+                    if (!int.TryParse(prop,out var n) || n < 1 || n > table.RowCount) state.Errors.Add(FormulaError.PageIndexOutOfRange(v.Raw,table.Label,table.RowCount,table.FixedRows,v.Start,v.Length));
+                }
+                else if (!state.Indexes.Contains(prop,StringComparer.Ordinal)) return Unknown(new[] { "1","rows" });
+            }
+        }
+        if (ctx.Part == FormulaPart.Applies && item.Kind != PageColumn.Choice) { state.Errors.Add(FormulaError.AppliesVariableNotAllowed(v.Start,v.Length)); return Kind.Unknown; }
+        return PageItemKind(item,table is not null && r.Property is null);
+    }
+    public static IReadOnlyList<FormulaProblem> ValidatePages(IReadOnlyList<SuitePage> pages, IReadOnlyList<SuiteConstant> constants,
+        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null, IReadOnlyList<SuiteTest>? tests = null)
+    {
+        var problems = new List<FormulaProblem>(); var contexts = PageContext.From(pages);
+        var byId = (tests ?? Array.Empty<SuiteTest>()).GroupBy(t => t.Id).ToDictionary(g => g.Key,g => g.First().IsChecklist,StringComparer.Ordinal);
+        foreach (var page in pages)
+        {
+            void Add(string id,string? formula, PageTableContext? table)
+            {
+                var ctx = new ValidationContext(table is null ? FormulaPart.PageCell : FormulaPart.PageColumn,page.Test ?? "",Array.Empty<string>(),constants.Select(c => c.Id),byId)
+                { Pages = contexts,Table = table,UnitAttributes = unitAttributes ?? new Dictionary<string,UnitAttributeInfo>() };
+                foreach (var error in Validate(formula,ctx).Errors) problems.Add(new FormulaProblem(page.Test ?? "",id,error));
+            }
+            foreach (var table in page.Tables)
+                foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated)) Add(page.Id+"."+table.Id+"."+column.Id,column.Formula,contexts[page.Id].Tables[table.Id]);
+            foreach (var cell in page.Cells.Where(c => c.Kind == PageColumn.Calculated)) Add(page.Id+"."+cell.Id,cell.Formula,null);
+        }
+        foreach (var cycle in SuiteDependencyGraph.Build(tests ?? Array.Empty<SuiteTest>(),pages).PageGraph!.Cycles)
+            problems.Add(new FormulaProblem("",cycle[0],new FormulaError("F209","Circular reference: "+string.Join(" → ",cycle),0,0)));
         return problems;
     }
 }

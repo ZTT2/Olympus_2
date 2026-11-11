@@ -320,9 +320,11 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     /// </summary>
     /// <param name="test">The suite test to copy in.</param>
     /// <param name="modality">The modality the entry fits, or null for any.</param>
-    public LibraryEntry? SaveToLibrary(SuiteTest test, string? modality)
+    public LibraryEntry? SaveToLibrary(SuiteTest test, string? modality, SuiteDefinition? definition = null)
     {
         ArgumentNullException.ThrowIfNull(test);
+        Notice = string.Empty;
+        if (PageGuard.UsesPages(definition ?? new SuiteDefinition(), test)) { Notice = PageGuard.RefusalMessage; return null; }
         Flush();
         var name = string.IsNullOrWhiteSpace(test.Name) ? test.Id : test.Name;
         var id = 0;
@@ -368,6 +370,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
             return null;
         }
 
+        if (PageGuard.UsesPages(draft.Definition, copy!)) { Notice = PageGuard.RefusalMessage; return null; }
         copy!.Section = string.IsNullOrWhiteSpace(copy.Section) ? "General" : copy.Section.Trim();
         var tests = draft.Definition.Tests;
         var last = tests.FindLastIndex(t => string.Equals(t.Section, copy.Section, StringComparison.Ordinal));

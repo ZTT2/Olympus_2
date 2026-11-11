@@ -87,6 +87,107 @@ Each input, constant and attribute has a **Symbol**: Typst math for how it print
 
 "Shown work" on a report substitutes the session's values for the references.
 
+### 2.6 Input pages: `{data.…}` and `{row.…}`
+
+An input page holds page cells and tables. A test reads a page through formula variables.
+
+| Form | Meaning |
+|---|---|
+| `{data.<page>.<cell>}` | One page cell |
+| `{data.<page>.<table>.<column>}` | A numeric list from used rows |
+| `{data.<page>.<table>.<column>.<n>}` | A cell at row position n, counted from 1 |
+| `{data.<page>.<table>.rows}` | The highest used row position; gaps count |
+| `{data.<page>.<table>.r<n>}` | A row list over `statColumns` |
+| `{data.<page>.<table>.r<n>.<stat>}` | One row statistic |
+| `{row.<stat>}` / `{row.n}` | A statistic or row position inside a calculated column only |
+
+A used row has a stored reading that differs from its default, or has no default.
+A choice or text entry never makes a row used. A list skips unused row positions.
+An indexed cell never skips a gap. `count` counts rows or `statColumns`, without reading their values.
+It never raises E315 or E317. It still raises E316 when the table has no used row.
+
+The row statistics are mean (also average), sd, cov, min, max, count, sum, median and range.
+SD needs two values. CV needs two values and a nonzero mean.
+Calculated values keep full precision. Their decimals affect display only.
+An unread calculated value stays blank. Yes/no calculated cells calculate for display even without formula readers.
+
+Compare a choice cell with a text literal using `=` or `!=`.
+The comparison trims text, collapses spaces and ignores case. A stored choice uses its stored text;
+without a stored choice it uses the row default. A text column cannot be read by any formula.
+A whole calculated formula may be a comparison and show Yes or No.
+Naming that yes/no column or cell in another formula is F227.
+The live `applies` condition may use choice cells, unit attributes and constants.
+False makes a test Not performed. A failure to evaluate `applies` keeps the test with a notice.
+
+These examples use the definition example: set values 60, 80, 100 and 120;
+Exposure 1 is set + 0.5, Exposure 2 is set, and Exposure 3 is set - 0.5.
+All four rows are used. The temperature is 21 and the filter uses its None default.
+The row example is evaluated in row 1 of a calculated column.
+
+```
+max({data.kvpRun.exposures.abserr})
+```
+
+Value: `0`.
+
+```
+{data.kvpRun.temp}
+```
+
+Value: `21`.
+
+```
+{data.kvpRun.exposures.kv1.1}
+```
+
+Value: `60.5`.
+
+```
+{data.kvpRun.exposures.kv1.2}
+```
+
+Value: `80.5`.
+
+```
+mean({data.kvpRun.exposures.kv1})
+```
+
+Value: `90.5`.
+
+```
+cases(1 "if" {data.kvpRun.exposures.filter.1} = "None", 2 "otherwise")
+```
+
+Value: `1`.
+
+```
+{data.kvpRun.exposures.filter.1} != "None"
+```
+
+Value: `false`.
+
+```
+{row.mean}
+```
+
+Value: `60`.
+
+The following errors use the same example expressions with the indicated entries changed.
+
+| Code | Cause | Example and changed entries |
+|---|---|---|
+| E314 | A read page cell is empty | Temperature expression, with no temperature entry |
+| E315 | A reading cell in a used row is empty | Exposure 1 at row 1, with that entry cleared |
+| E316 | A table has no used row | Mean expression, with no entered readings |
+| E317 | A read calculated value failed | Maximum absolute-error expression, with set = 0 in row 1 |
+| E318 | An indexed row position is unused | Exposure 1 at row 2, with all row 2 readings cleared |
+| E319 | A read choice has no pick or default | Cases expression, with the filter default removed and no pick |
+| E320 | The applies condition is false | Use the `!= "None"` expression as applies, with filter None |
+
+E314–E319 make the test Incomplete when read in a formula or limit.
+E316 is checked before E318. An empty choice in applies keeps the test with a notice.
+A reader of an E320 test is Not performed with E307. A physicist's own mark has precedence over applies.
+
 ## 3. Typst syntax supported
 
 The language is a strict subset of Typst's math mode (the content of `$ … $`, without the

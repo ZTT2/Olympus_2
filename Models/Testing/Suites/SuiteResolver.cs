@@ -95,6 +95,7 @@ public static class SuiteResolver
             GeneralNotes = resolved.GeneralNotes,
             Constants = resolved.Constants,
             Tests = kept,
+            Pages = resolved.Pages.Where(p => p.Test is null || !leftOut.Contains(p.Test, StringComparer.OrdinalIgnoreCase)).ToList(),
             Problems = resolved.Problems,
             Notices = resolved.Notices.Concat(notices).ToList(),
             LeftOutIds = resolved.LeftOutIds.Concat(leftOut).ToList()
@@ -114,8 +115,18 @@ public static class SuiteResolver
     {
         var tests = definition.Tests.Select(t => (Test: Clone(t), Origin: ResolvedOrigin.Base)).ToList();
         var problems = new List<SuiteProblem>();
-        if (makeLayer != null) Apply(tests, makeLayer, ResolvedOrigin.Make, problems);
-        if (modelLayer != null) Apply(tests, modelLayer, ResolvedOrigin.Model, problems);
+        var pages = definition.Pages.Select(p => JsonSerializer.Deserialize<SuitePage>(JsonSerializer.Serialize(p, Json), Json)!).ToList();
+        var usedPageIds = new HashSet<string>(pages.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
+        void Layer(OverrideLayer layer, string origin)
+        {
+            var before = tests.Select(t => t.Test.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Apply(tests, layer, origin, problems);
+            var removed = before.Except(tests.Select(t => t.Test.Id), StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            pages.RemoveAll(p => p.Test is not null && removed.Contains(p.Test));
+            ApplyPages(pages, layer, usedPageIds, problems);
+        }
+        if (makeLayer != null) Layer(makeLayer, ResolvedOrigin.Make);
+        if (modelLayer != null) Layer(modelLayer, ResolvedOrigin.Model);
 
         var top = modelLayer ?? makeLayer;
         return new ResolvedSuite
@@ -126,6 +137,7 @@ public static class SuiteResolver
             Equipment = definition.Equipment.ToList(),
             GeneralNotes = definition.GeneralNotes.ToList(),
             Constants = definition.Constants.ToList(),
+            Pages = pages,
             Tests = tests.Select(t => new ResolvedTest(t.Test, t.Origin)).ToList(),
             Problems = problems
         };
@@ -149,6 +161,7 @@ public static class SuiteResolver
 
         foreach (var op in layer.Ops)
         {
+            if (op.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage) continue;
             var kind = (op.Op ?? string.Empty).Trim().ToLowerInvariant();
             var id = kind == OverrideOp.Add ? op.Test?.Id : op.Id;
 
@@ -349,6 +362,128 @@ public static class SuiteResolver
                 if (string.IsNullOrWhiteSpace(fresh["label"]?.GetValue<string>())) { error = $"New input '{inputId}' needs a label."; return; }
                 list.Add(fresh);
             }
+        }
+    }
+
+    private static void ApplyPages(List<SuitePage> pages, OverrideLayer layer, HashSet<string> usedIds, List<SuiteProblem> problems)
+    {
+        var touched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var duplicateIds = layer.Ops.Where(o => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage)
+            .Select(o => o.Op == OverrideOp.AddPage ? o.Page?.Id : o.Id)
+            .Where(id => id is not null).GroupBy(id => id!, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        void Problem(string code, string? id, string message) => problems.Add(new SuiteProblem(code, ProblemSeverity.Error, ScopeOf(layer), id, message));
+        foreach (var op in layer.Ops.Where(o => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage))
+        {
+            var id = op.Op == OverrideOp.AddPage ? op.Page?.Id : op.Id;
+            if (string.IsNullOrWhiteSpace(id)) { Problem("S418", id, "The page op needs a page id."); continue; }
+            if (!touched.Add(id)) { Problem("S419", id, $"Two page ops target '{id}' in one layer."); continue; }
+            var index = pages.FindIndex(p => SameId(p.Id, id));
+            if (op.Op == OverrideOp.AddPage)
+            {
+                if (!usedIds.Add(id)) { if (!duplicateIds.Contains(id)) Problem("S424", id, $"Page '{id}' exists or was removed earlier in this scope."); continue; }
+                pages.Add(JsonSerializer.Deserialize<SuitePage>(JsonSerializer.Serialize(op.Page, Json), Json)!);
+                continue;
+            }
+            if (index < 0) { Problem("S418", id, $"Page '{id}' does not exist in this scope."); continue; }
+            if (op.Op == OverrideOp.RemovePage) { pages.RemoveAt(index); continue; }
+            if (op.Set is null) { Problem("S420", id, "The page patch needs set."); continue; }
+            try
+            {
+                var node = SuiteJson.PageNode(pages[index]);
+                string? error = null;
+                MergePages(node, op.Set, ref error);
+                if (error is not null) { Problem(error[..4], id, error[5..]); continue; }
+                var page = SuiteJson.ReadPageNode(node, out var errors);
+                if (errors.Count > 0)
+                {
+                    foreach (var issue in errors) Problem("S420", id, issue.Path + ": " + issue.Message);
+                    continue;
+                }
+                pages[index] = page;
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or InvalidCastException or FormatException or NotSupportedException)
+            {
+                Problem("S420", id, "Invalid page patch: " + ex.Message);
+            }
+        }
+    }
+
+    private static void MergePages(JsonObject target, JsonObject patch, ref string? error) => MergePageObject(target, patch, "page", ref error);
+
+    private static void MergePageObject(JsonObject target, JsonObject patch, string type, ref string? error)
+    {
+        var allowed = type switch
+        {
+            "page" => new[] { "id", "name", "test", "tables", "cells", "tableOrder", "cellOrder" },
+            "table" => new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns", "columnOrder" },
+            "rows" => new[] { "mode", "labels", "start", "maxRows" },
+            "import" => new[] { "columns", "rowHeader", "skipRows", "decimal" },
+            "column" => new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo" },
+            _ => new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "demo" }
+        };
+        foreach (var (key, value) in patch)
+        {
+            if (!allowed.Contains(key, StringComparer.Ordinal) || key == "id" || type == "page" && key == "test" || type is "column" or "cell" && key == "kind" || type == "rows" && key == "mode")
+            { error = "S420: Unknown property or identity in page patch: " + key; return; }
+            if (key.EndsWith("Order", StringComparison.Ordinal)) continue;
+            if ((type == "page" && key is "tables" or "cells") || (type == "table" && key == "columns"))
+            {
+                if (value is not JsonObject keyed) { error = "S420: A keyed page patch must be an object."; return; }
+                var array = target[key] as JsonArray ?? new JsonArray();
+                if (target[key] is null) target[key] = array;
+                foreach (var (id, change) in keyed)
+                {
+                    var existing = array.OfType<JsonObject>().FirstOrDefault(o => SameId(o["id"]?.GetValue<string>(), id));
+                    if (change is null)
+                    {
+                        if (existing is null) { error = "S418: No page item '" + id + "'."; return; }
+                        array.Remove(existing); continue;
+                    }
+                    if (change is not JsonObject child) { error = "S420: A keyed page item must be an object or null."; return; }
+                    var childType = key == "tables" ? "table" : key == "columns" ? "column" : "cell";
+                    if (existing is null)
+                    {
+                        if (child.ContainsKey("id")) { error = "S420: A page item id comes from its patch key."; return; }
+                        if (childType == "table" && (child["rows"] is not JsonObject || child["columns"] is null)) { error = "S421: A new table needs rows and columns."; return; }
+                        // New children carry their identity fields. Existing children cannot change them.
+                        var fresh = (JsonObject)child.DeepClone(); fresh["id"] = id;
+                        if (fresh["columns"] is JsonObject cols)
+                        {
+                            fresh["columns"] = new JsonArray(cols.Select(c => { var n = c.Value?.DeepClone() as JsonObject ?? new JsonObject(); n["id"] = c.Key; return (JsonNode?)n; }).ToArray());
+                        }
+                        array.Add(fresh);
+                    }
+                    else MergePageObject(existing, child, childType, ref error);
+                    if (error is not null) return;
+                }
+            }
+            else if (value is JsonObject obj)
+            {
+                var dest = target[key] as JsonObject ?? new JsonObject();
+                if (type == "table" && key is "rows" or "import") MergePageObject(dest, obj, key, ref error);
+                else Merge(dest, obj, false, ref error);
+                target[key] = dest.Parent is null ? dest : dest.DeepClone();
+                if (error is not null) return;
+            }
+            else if (value is null) target.Remove(key);
+            else target[key] = value.DeepClone();
+        }
+        foreach (var (key, value) in patch.Where(p => p.Key.EndsWith("Order", StringComparison.Ordinal)))
+        {
+            var collection = key == "tableOrder" ? "tables" : key == "cellOrder" ? "cells" : "columns";
+            if (value is not JsonArray order) { error = "S420: Order must be an array."; return; }
+            var items = (target[collection] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
+            var ordered = new List<JsonObject>();
+            foreach (var item in order)
+            {
+                if (item is not JsonValue v || !v.TryGetValue<string>(out var id)) { error = "S420: Order ids must be strings."; return; }
+                var found = items.FirstOrDefault(o => SameId(o["id"]?.GetValue<string>(), id));
+                if (found is null) { error = "S418: Order names missing item '" + id + "'."; return; }
+                if (!ordered.Contains(found)) ordered.Add(found);
+            }
+            ordered.AddRange(items.Where(o => !ordered.Contains(o)));
+            target[collection] = new JsonArray(ordered.Select(o => o.DeepClone()).ToArray());
         }
     }
 }

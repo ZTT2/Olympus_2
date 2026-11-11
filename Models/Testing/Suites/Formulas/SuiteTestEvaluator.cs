@@ -49,11 +49,17 @@ public sealed class SuiteTestResult
     /// </summary>
     public string? PropagatedFrom { get; init; }
 
+    /// <summary>True when the live applies condition made this test Not performed.</summary>
+    public bool NotApplicable { get; init; }
+
+    /// <summary>The applies condition's reason or notice; null when none.</summary>
+    public string? Notice { get; internal set; }
+
     /// <summary>
     /// True when the physicist marked the test as not performed. False for a test that is Not performed only
     /// because a test it needs was not performed (board decision, spec §4.8; see <see cref="PropagatedFrom"/>).
     /// </summary>
-    public bool MarkedNotPerformed => Evaluation.Status == TestStatus.NotPerformed && PropagatedFrom is null;
+    public bool MarkedNotPerformed => Evaluation.Status == TestStatus.NotPerformed && PropagatedFrom is null && !NotApplicable;
 }
 
 /// <summary>
@@ -73,11 +79,62 @@ public static class SuiteTestEvaluator
     /// </summary>
     public static SuiteTestResult Evaluate(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others = null, bool notPerformed = false,
-        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null)
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null)
     {
-        if (notPerformed)
-            return Make(test, null, TestStatus.NotPerformed, "Marked as not performed.");
-        return test.IsChecklist ? Checklist(test, values) : Numeric(test, values, constants, others, unit, leftOut);
+        if (pages is not null && !notPerformed) PageEvaluator.Evaluate(pages,new[] { test },constants,unit);
+        return EvaluateCore(test,values,constants,others,notPerformed,unit,leftOut,pages);
+    }
+    private static SuiteTestResult EvaluateCore(SuiteTest test,IReadOnlyDictionary<string,string?> values,IReadOnlyList<SuiteConstant> constants,
+        IReadOnlyDictionary<string,SuiteTestResult>? others,bool notPerformed,IReadOnlyDictionary<string,UnitAttributeValue>? unit,
+        IReadOnlyCollection<string>? leftOut,IReadOnlyDictionary<string,PageSlots>? pages)
+    {
+        if (notPerformed) return Make(test,null,TestStatus.NotPerformed,"Marked as not performed.");
+        string? notice = null;
+        if (!string.IsNullOrWhiteSpace(test.Applies))
+        {
+            var scope = new FormulaScope();
+            foreach (var c in constants) scope.Constants[c.Id] = c.Value;
+            if (unit is not null) foreach (var u in unit) scope.Unit[u.Key] = u.Value;
+            if (pages is not null) foreach (var p in pages) scope.Pages[p.Key] = p.Value;
+            var applies = FormulaEvaluator.Evaluate(test.Applies,scope);
+            if (applies.Value is { IsBoolean: true, Boolean: false })
+            {
+                var label = "Condition"; var text = "false";
+                Expr Cause(Expr expr)
+                {
+                    if (expr is GroupExpr group) return Cause(group.Inner);
+                    if (expr is BinaryExpr { Op: "and" } and)
+                    {
+                        var left = FormulaEvaluator.Evaluate(and.Left,scope);
+                        return left.Value is { IsBoolean: true,Boolean: false } ? Cause(and.Left) : Cause(and.Right);
+                    }
+                    if (expr is BinaryExpr { Op: "or" } or) return Cause(or.Left);
+                    return expr;
+                }
+                if (FormulaParser.Parse(test.Applies).Root is { } root)
+                    foreach (var reference in FormulaWalker.DataReferences(Cause(root)))
+                        if (reference.Table is not null && pages?.GetValueOrDefault(reference.Page)?.Tables.GetValueOrDefault(reference.Table) is { } table)
+                        {
+                            label = table.Definition.Columns.FirstOrDefault(c => c.Id == reference.Item)?.Label ?? reference.Item;
+                            if (int.TryParse(reference.Property,out var row)) text = table.Cell(reference.Item,row).Text ?? "";
+                            break;
+                        }
+                var error = FormulaError.NotApplicable(label,text,0,test.Applies.Length);
+                return new SuiteTestResult(test.Id,test.Name,new TestEvaluation(null,TestStatus.NotPerformed,error.Message),null,null,null,null,error) { NotApplicable = true,Notice = error.Message };
+            }
+            if (applies.Error is not null || applies.Value is not { IsBoolean: true })
+            {
+                var error = applies.Error;
+                if (error?.Code == "E319")
+                {
+                    var match = System.Text.RegularExpressions.Regex.Match(error.Message,"\"([^\"]+)\"");
+                    notice = $"'{test.Name}' applies because \"{(match.Success ? match.Groups[1].Value : "Choice")}\" isn't chosen yet.";
+                }
+                else notice = $"'{test.Name}' applies because its applies condition could not be evaluated: {error?.Message ?? "it is not a true or false formula"}.";
+            }
+        }
+        var result = test.IsChecklist ? Checklist(test,values) : Numeric(test,values,constants,others,unit,leftOut,pages);
+        result.Notice = notice; return result;
     }
 
     /// <summary>
@@ -91,8 +148,9 @@ public static class SuiteTestEvaluator
     /// <param name="leftOut">Ids of the tests a condition left out of this unit's resolved suite (they are not in <paramref name="tests"/>).</param>
     public static IReadOnlyList<SuiteTestResult> EvaluateSuite(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>> valuesByTest, ISet<string>? notPerformed = null,
-        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null)
+        IReadOnlyDictionary<string, UnitAttributeValue>? unit = null, IReadOnlyCollection<string>? leftOut = null, IReadOnlyDictionary<string, PageSlots>? pages = null)
     {
+        if (pages is not null) PageEvaluator.Evaluate(pages,tests,constants,unit);
         var graph = SuiteDependencyGraph.Build(tests);
         var byId = new Dictionary<string, SuiteTest>(StringComparer.Ordinal);
         foreach (var t in tests) byId.TryAdd(t.Id, t);
@@ -103,7 +161,7 @@ public static class SuiteTestEvaluator
         {
             var test = byId[id];
             var values = valuesByTest.TryGetValue(id, out var v) ? v : empty;
-            results[id] = Evaluate(test, values, constants, results, notPerformed?.Contains(id) == true, unit, leftOut);
+            results[id] = EvaluateCore(test, values, constants, results, notPerformed?.Contains(id) == true, unit, leftOut, pages);
         }
 
         foreach (var id in graph.Unordered)
@@ -149,9 +207,10 @@ public static class SuiteTestEvaluator
 
     private static SuiteTestResult Numeric(SuiteTest test, IReadOnlyDictionary<string, string?> values, IReadOnlyList<SuiteConstant> constants,
         IReadOnlyDictionary<string, SuiteTestResult>? others, IReadOnlyDictionary<string, UnitAttributeValue>? unit,
-        IReadOnlyCollection<string>? leftOut)
+        IReadOnlyCollection<string>? leftOut, IReadOnlyDictionary<string,PageSlots>? pages = null)
     {
         var scope = new FormulaScope();
+        if (pages is not null) foreach (var page in pages) scope.Pages[page.Key] = page.Value;
         var missing = 0;
         string? firstMissingText = null;
         foreach (var input in test.Inputs)

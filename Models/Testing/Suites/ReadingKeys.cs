@@ -24,13 +24,14 @@ public static class ReadingKeys
 
     /// <summary>
     /// Splits a stored key into the input id and the reading index. A plain key gives index 1; a key ending in
-    /// <c>#n</c> gives n (at least 1). A target key (<c>id:target</c>) or an unreadable index gives false.
+    /// <c>#n</c> gives n (at least 1). A target key (<c>id:target</c>) a page key, or an unreadable index gives false.
     /// </summary>
     public static bool TryParse(string? key, out string inputId, out int index)
     {
         inputId = string.Empty;
         index = 0;
         if (string.IsNullOrEmpty(key) || key.Contains(':')) return false;
+        if (key[0] == '@') return false;
         var hash = key.IndexOf('#');
         if (hash < 0)
         {

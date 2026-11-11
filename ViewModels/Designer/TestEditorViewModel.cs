@@ -424,6 +424,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
 
     /// <summary>What the condition editor checks against: unit attributes and suite constants (rebuilt on every read, so it follows the inputs).</summary>
     public ValidationContext ConditionContext => ContextFor(FormulaPart.When);
+    public ValidationContext AppliesContext => ContextFor(FormulaPart.Applies);
 
     /// <summary>What the result formula editor checks against: this test's inputs, the suite constants, the other tests and the unit attributes.</summary>
     public ValidationContext FormulaContext => ContextFor(FormulaPart.Formula);
@@ -445,12 +446,13 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
             (_context?.Definition?.Constants ?? new List<SuiteConstant>()).Select(c => c.Id), tests)
         {
             InputReadings = readings,
-            UnitAttributes = UnitAttributeReader.KeysFor(_context?.Modality)
+            UnitAttributes = UnitAttributeReader.KeysFor(_context?.Modality),
+            Pages = PageContext.From(_context?.Definition?.Pages ?? new List<SuitePage>())
         };
     }
 
     /// <summary>The symbols the typeset preview shows: each input's and suite constant's Symbol field (rebuilt on every read, so it follows edits).</summary>
-    public IFormulaSymbols FormulaSymbols => new SymbolSource(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList());
+    public IFormulaSymbols FormulaSymbols => new SymbolSource(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList(),_context?.Definition?.Pages ?? new List<SuitePage>());
 
     /// <summary>The Formula Reference text (the formula guide).</summary>
     public string FormulaReferenceText => FormulaGuide.Markdown;
@@ -459,19 +461,29 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     {
         private readonly List<SuiteInput> _inputs;
         private readonly List<SuiteConstant> _constants;
+        private readonly IReadOnlyDictionary<string,PageContext> _pages;
 
-        public SymbolSource(List<SuiteInput> inputs, List<SuiteConstant> constants)
+        public SymbolSource(List<SuiteInput> inputs, List<SuiteConstant> constants, IReadOnlyList<SuitePage> pages)
         {
             _inputs = inputs;
             _constants = constants;
+            _pages = PageContext.From(pages);
         }
 
         public string? SymbolFor(ReferencePath path) => path.Kind switch
         {
             VariableKind.Input => Blank(_inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol),
             VariableKind.Const => Blank(_constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol),
+            VariableKind.Data => PageSymbol(path),
             _ => null
         };
+
+        private string? PageSymbol(ReferencePath path)
+        {
+            var parts = path.Id.Split('.'); if (parts.Length < 2 || !_pages.TryGetValue(parts[0],out var page)) return null;
+            var item = parts.Length == 2 ? page.Cells.GetValueOrDefault(parts[1]) : page.Tables.GetValueOrDefault(parts[1])?.Columns.GetValueOrDefault(parts[2]);
+            return item?.Symbol;
+        }
 
         public string? ValueTextFor(ReferencePath path) => path.Kind switch
         {
@@ -686,6 +698,9 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         var previous = Test.PreviousIds ??= new List<string>();
         if (!previous.Contains(old, StringComparer.OrdinalIgnoreCase)) previous.Add(old);
         Test.Id = id;
+        if (_context?.Definition is { } definition)
+            foreach (var page in definition.Pages.Concat(definition.Overrides.SelectMany(l => l.Ops).Where(o => o.Op == OverrideOp.AddPage && o.Page is not null).Select(o => o.Page!)))
+                if (string.Equals(page.Test, old, StringComparison.OrdinalIgnoreCase)) page.Test = id;
         RenameError = string.Empty;
         IsRenaming = false;
         LastEditedField = null;

@@ -53,7 +53,13 @@ public enum VariableKind
     Unit,
 
     /// <summary><c>{session.overall}</c>: a value of the test session, read only in a report block's <c>when</c> (Stage D spec §3.3). <see cref="VariableExpr.Name"/> is the name after <c>session.</c>.</summary>
-    Session
+    Session,
+
+    /// <summary>An input page item, addressed through data.</summary>
+    Data,
+
+    /// <summary>A row statistic inside a calculated column.</summary>
+    Row
 }
 
 public sealed class VariableExpr : Expr

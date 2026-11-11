@@ -21,8 +21,12 @@
             <Border Classes="OriginKey"><TextBlock Text="Make" /></Border>
             <Border Classes="OriginKey"><TextBlock Text="Model" /></Border>
         </StackPanel>
-        <TextBlock Grid.Row="3" Classes="ErrorText" Text="{Binding RenameMessage}"
-                   IsVisible="{Binding RenameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Grid.Row="3">
+            <TextBlock Classes="ErrorText" Text="{Binding RenameMessage}"
+                       IsVisible="{Binding RenameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="ErrorText" Text="{Binding GuardMessage}"
+                       IsVisible="{Binding GuardMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
         <Grid Grid.Row="4" x:Name="Host">
             <ListBox x:Name="RowList">
                 <ListBox.ItemsPanel>

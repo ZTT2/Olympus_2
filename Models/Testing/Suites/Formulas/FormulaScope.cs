@@ -127,6 +127,8 @@ public sealed class FormulaScope
 
     /// <summary>The unit attributes of the unit under test, by key (<c>{unit.key}</c>).</summary>
     public Dictionary<string, UnitAttributeValue> Unit { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, PageSlots> Pages { get; } = new(StringComparer.Ordinal);
+    public RowSlot? Row { get; set; }
 
     /// <summary>The test session values a report block's <c>when</c> reads (<c>{session.overall}</c>…), by the name after <c>session.</c>.</summary>
     public Dictionary<string, FormulaValue> Session { get; } = new(StringComparer.Ordinal);

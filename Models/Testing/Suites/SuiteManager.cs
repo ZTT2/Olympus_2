@@ -262,7 +262,7 @@ public sealed class SuiteManager
                 "SELECT Definition FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Published' ORDER BY VersionNumber DESC LIMIT 1",
                 r => r.GetString(0), ("$s", draft.SuiteId))
             .Select(SuiteDefinition.FromJson).FirstOrDefault();
-        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previous, StepImageExists);
+        var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previous, StepImageExists, forPublish: true);
         var acknowledged = new HashSet<string>(acknowledgedWarningCodes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var warningCodes = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => p.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
         if (problems.Any(p => p.IsError) || warningCodes.Any(c => !acknowledged.Contains(c)))

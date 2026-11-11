@@ -10,8 +10,8 @@
     "schemaVersion": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 3,
-      "description": "The file format version. This build reads versions 1, 2 and 3 and writes 3; a newer version is refused. Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change. Version 3 lets a walkthrough step be an object with text, image and caption; a step written as a plain string is still read as text only."
+      "maximum": 4,
+      "description": "The file format version. This build reads versions 1, 2, 3 and 4 and writes 4; a newer version is refused. Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change. Version 3 lets a walkthrough step be an object with text, image and caption; a step written as a plain string is still read as text only."
     },
     "exportedAt": { "type": "string", "description": "Informational, ignored on import. ISO-8601 UTC." },
     "exportedBy": { "type": "string", "description": "Informational, ignored on import." },
@@ -54,8 +54,17 @@
         "equipment": { "type": "array", "items": { "type": "string" }, "default": [] },
         "generalNotes": { "type": "array", "items": { "type": "string" }, "default": [] },
         "constants": { "type": "array", "items": { "$ref": "#/$defs/constant" }, "default": [] },
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/page" }, "default": [] },
         "tests": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/test" } },
         "overrides": { "type": "array", "items": { "$ref": "#/$defs/overrideLayer" }, "default": [] }
+      },
+      "if": { "required": [ "pages" ], "properties": { "pages": { "minItems": 1 } } },
+      "then": {},
+      "else": {
+        "properties": {
+          "tests": { "items": { "properties": { "inputs": { "minItems": 1 } } } },
+          "overrides": { "items": { "properties": { "ops": { "items": { "properties": { "test": { "properties": { "inputs": { "minItems": 1 } } } } } } } } }
+        }
       }
     },
     "constant": {
@@ -79,11 +88,12 @@
         "name": { "type": "string", "minLength": 1, "maxLength": 200 },
         "section": { "type": "string", "default": "General" },
         "kind": { "enum": [ "numeric", "informational", "checklist" ], "default": "numeric", "description": "An informational test has inputs and a formula but no limits; its result is Recorded." },
+        "applies": { "type": "string", "minLength": 1, "description": "Live condition over choice cells, unit attributes and suite constants." },
         "when": { "type": "string", "minLength": 1, "description": "A boolean formula over {unit.…} and {const.…} only. False leaves the test out of that unit's resolved suite. Absent means always included." },
         "previousIds": { "type": "array", "items": { "$ref": "#/$defs/previousId" }, "default": [], "description": "Ids this test had in earlier suite versions, so its history stays linked." },
         "reference": { "type": "string" },
         "criteria": { "type": "string" },
-        "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/input" }, "description": "For a checklist test, the items." },
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" }, "description": "For a checklist test, the items." },
         "formula": { "type": "string", "minLength": 1, "description": "Required for numeric tests; forbidden for checklist tests." },
         "resultUnit": { "type": "string" },
         "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 2 },
@@ -190,16 +200,18 @@
       "additionalProperties": false,
       "required": [ "op" ],
       "properties": {
-        "op": { "enum": [ "add", "replace", "remove", "patch" ] },
+        "op": { "enum": [ "add", "replace", "remove", "patch", "addPage", "patchPage", "removePage" ] },
         "id": { "type": "string" },
         "test": { "$ref": "#/$defs/test" },
+        "page": { "$ref": "#/$defs/page" },
         "after": { "type": "string" },
         "set": { "type": "object", "description": "The merge patch for a patch op. Its keys are not checked by the reader." }
       },
       "allOf": [
-        { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "replace", "remove", "patch" ] } } }, "then": { "required": [ "id" ] } },
+        { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "replace", "remove", "patch", "patchPage", "removePage" ] } } }, "then": { "required": [ "id" ] } },
         { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "add", "replace" ] } } }, "then": { "required": [ "test" ] } },
-        { "if": { "required": [ "op" ], "properties": { "op": { "const": "patch" } } }, "then": { "required": [ "set" ] } }
+        { "if": { "required": [ "op" ], "properties": { "op": { "enum": [ "patch", "patchPage" ] } } }, "then": { "required": [ "set" ] } },
+        { "if": { "required": [ "op" ], "properties": { "op": { "const": "addPage" } } }, "then": { "required": [ "page" ] } }
       ]
     },
     "previousId": {
@@ -216,6 +228,231 @@
       "pattern": "^[a-z][A-Za-z0-9]*$",
       "not": { "enum": [ "const", "result", "test", "unit", "session", "suite", "i", "n" ] },
       "description": "An id: starts with a lower-case letter, letters and digits only, at most 40 characters, not a reserved word. Used for constants, inputs and tests."
-    }
+    },
+      "page": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "test": {
+            "type": "string"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/pageTable"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/pageCell"
+            }
+          }
+        }
+      },
+      "pageTable": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "rows",
+          "columns"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "rows": {
+            "$ref": "#/$defs/pageRows"
+          },
+          "rowLabel": {
+            "type": "string"
+          },
+          "statColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "import": {
+            "$ref": "#/$defs/pageImport"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/pageColumn"
+            }
+          }
+        }
+      },
+      "pageRows": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "mode": {
+            "enum": [
+              "fixed",
+              "open"
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "start": {
+            "type": "integer"
+          },
+          "maxRows": {
+            "type": "integer"
+          }
+        }
+      },
+      "pageImport": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "rowHeader": {
+            "type": "string"
+          },
+          "skipRows": {
+            "type": "integer"
+          },
+          "decimal": {
+            "enum": [
+              "auto",
+              "comma",
+              "point"
+            ]
+          }
+        }
+      },
+      "pageColumn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "reading",
+              "calculated",
+              "choice",
+              "text"
+            ]
+          },
+          "formula": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defaults": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "null"
+              ]
+            }
+          },
+          "demo": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "pageCell": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "reading",
+              "calculated"
+            ]
+          },
+          "formula": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "number"
+          }
+        }
+      }
   }
 }
