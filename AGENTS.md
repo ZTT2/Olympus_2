@@ -41,8 +41,10 @@ logs, user data → §6.
   - Run `git status --short` first. If everything listed is yours: `git add -A`.
     Otherwise stage your files by path; leave the rest and mention it.
   - `git commit -m "Area: one-line summary"` on the branch you were started on (`master`
-    in the main checkout, the worktree's branch in a worktree). Don't switch branches,
-    merge or push unless asked; the user merges worktree branches. Report the short hash.
+    in the main checkout, the worktree's branch in a worktree), then `git push` right away
+    (`git push -u origin HEAD` for a new worktree branch). Every commit gets pushed. Don't
+    switch branches or merge unless asked; the user merges worktree branches. Report the
+    short hash.
 - `.gitattributes` keeps LF in the repository and CRLF in the working copy: files you
   write by script keep CRLF.
 
@@ -199,8 +201,8 @@ only; a small task reports at build/test and commit.
 - **Never build or test through Rider or screen control**, and don't copy test binaries
   to the cloud. Rider is only for launching the app (§5).
 - **CI** (`.github/workflows/ci.yml`, `windows-latest`, `-warnaserror`, full suite) runs on
-  every push to `master`. You don't push unless asked; when you do, report the CI result
-  for your commit (counts, or the failing test's message).
+  every push to `master`. You push after every commit (§0a); report the CI result for
+  your commit (counts, or the failing test's message).
 - **Failures:** `dotnet test` prints each failing test's message and stack trace; quote
   only what's needed to diagnose. Report a failure caused by existing code; don't hide it.
 - **Temporary files:** leave none in the repo or the data folder.
