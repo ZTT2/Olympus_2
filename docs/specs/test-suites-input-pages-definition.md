@@ -270,7 +270,7 @@ leave with it, with no error.
 | S421 | error | the patch adds a table without `rows` or `columns` (a column or page cell the patch adds that lacks what its kind needs is reported by the scope's whole-page check as S415 or S422, one code per condition) |
 | S424 | error | `addPage` names an id that exists in, or was removed from, the scope resolved so far (the base or an earlier layer) |
 
-A resolved page that is invalid in its scope reports the page codes (S415, S416, S422, F218–F226, F209)
+A resolved page that is invalid in its scope reports the page codes (S415, S416, S422, F218–F227, F209)
 prefixed with the scope; S416 is checked in every scope (an added page whose `test` isn't in the scope
 is S416 there; an owning test removed by the layer takes the page with it and is not S416). A patch
 that makes a formula read a removed column is F218 in that scope. Warning W512 (§3.5) applies per scope.
@@ -345,7 +345,7 @@ that reads another column of its own table by `{col}` depends on that column; on
 Stage A's rule (compare at `decimals`, store at `decimals + 2`). Calculated page values are not
 stored at all (S§6).
 
-Open for P6 plan: result type of `=` / `!=` in calculated columns (a calculated column or cell is numeric; this spec does not say whether a boolean- or text-valued comparison may be a column's whole formula).
+**A comparison as the whole formula (board decision, 2026-11-10).** A comparison (`=` or `!=`, §3.6) may be the **whole** formula of a calculated column, and gives a yes/no (**boolean**) value per used row; a calculated cell is the same. Such a **boolean column** shows as the words Yes / No (E§5.5, E§7.1) and is only for display and the record: it can't be used in arithmetic, in a statistic (mean, sum, SD, min, max, median, range, `count`, over it or as `{row.…}`), in a list function, in a limit or as an operand of another comparison, in any formula; naming it there is **F227** (§3.5). A boolean column holds no number, so the numeric rules of this part (rounding, `decimals`, E315 and E317 for a value read) never apply to it; `decimals` and `unit` have no effect on it.
 
 ### 3.3 Row statistics
 
@@ -374,7 +374,7 @@ These are the names Stage B §2.2 gives to the input properties, so one name mea
 | `VariableKind` (FormulaAst) | `Data` and `Row` |
 | `FormulaScope.cs:122` | `Pages`: page id → `PageSlots` (page cells, each table's rows × columns with reading values text-parsed, calculated values filled by `PageEvaluator`, the `statColumns`); `FormulaScope.Row` set while one calculated-column row is evaluated. Choice cells are in `PageSlots` as text; text columns are not. |
 | `FormulaValidator.cs:134` (`ListFunctions`) | unchanged: a `data` list variable is a list value like `{x}` of a multi-reading input |
-| `FormulaValidator.cs:585` (`ValidateTests`) | takes the resolved `pages`; checks names (F218–F226); the owned-page rule (F221) |
+| `FormulaValidator.cs:585` (`ValidateTests`) | takes the resolved `pages`; checks names (F218–F227); the owned-page rule (F221) |
 | `FormulaEvaluator.cs:153` (`Variable`; `:515` is the big-operator index check, unchanged) | evaluates `Data` and `Row` variables (E314–E320) and the text comparison of a choice cell |
 | `SuiteTestEvaluator` | evaluates a test's `applies` first (§3.6): false = Not performed (E320; propagation: §3.5) |
 | `SuiteDependencyGraph` | nodes for calculated columns and cells; test → page edges; cycle = F209 |
@@ -398,13 +398,14 @@ Checked against the four stage specs and the code (`F` to F217, `E` to E313, `S`
 | F224 | validate | `"Ag" is not an item of "Filter"` (a literal compared with a choice cell); or `"Filter" can only be compared with an item of its list, not with 5` (a choice cell compared with a number or another variable) |
 | F225 | validate | `applies can only use choice cells, {unit.…} and {const.…}` (any other family; a text column is F223 here as everywhere) |
 | F226 | validate | `n has no meaning in a page formula; write the number or count({…})` |
+| F227 | validate | `"Matches" is a yes/no column and can't be used in a formula` (a calculated column whose whole formula is a comparison, §3.2, named in arithmetic, a statistic, a list function, a limit, `cases` or another comparison, or as a whole column list) |
 | E314 | evaluate | `"Room temperature" is empty` (when read, §1) |
 | E315 | evaluate | `Row 3 of "Exposures": "Exposure 2" is empty` (when read, §1) |
 | E316 | evaluate | `No rows entered in "Exposures"` (when referenced in a read formula, §1) |
 | E317 | evaluate | `"Error", row 2, couldn't be calculated: Division by zero` (one error with several display places, stated once here: the failed calculated cell shows its own code, E302, E315 and the like; a calculated column or calculated page cell that reads it, and the test that reads any of them, shows E317 naming the failed cell and its code; a calculated page cell has no row, so its message names the cell only) |
 | E318 | evaluate | `Row 3 of "Exposures" has no readings entered` (when referenced in a read formula; the E316/E318 precedence is in §1) |
 | E319 | evaluate | `"Filter", row 2, is not chosen` (a choice cell with no entry and no default, when read, §1) |
-| E320 | evaluate | `Not applicable: "Filter" is "None"` (the test's `applies` is false; Not performed is the default of Index §11, question 2) |
+| E320 | evaluate | `Not applicable: "Filter" is "None"` (the test's `applies` is false; the test stays listed as Not performed, board decision P-Q20) |
 | S414 | suite | `'data' is reserved when a suite has input pages` |
 | S415 | suite | page structure: more than 10 tables or 50 page cells in a page, more than 20 input pages in a scope (the base, or a layer whose `addPage` would exceed it), a page with no table and no page cell, a table with no reading column, duplicate ids, a reserved column id, a count out of range, `decimals` out of range on a calculated column or calculated page cell, `start` above `maxRows`, `start` or `maxRows` on a fixed table, `decimals` on a reading column or a reading page cell, `demo` on a calculated column or a calculated page cell, `items` on a reading or calculated column, a property of §2 on the wrong kind of a **reading or calculated** column or a page cell (the same on a choice or text column is S422), also in a layer patch, found on the resolved page, `formula` on a reading column or none on a calculated one, `defaults` on an open table or a calculated column, a wrong `defaults` length, a `demo` longer than the rows or `maxRows`, `statColumns` naming a missing or non-reading column or empty, `rowLabel` on an open table, `labels` on an open table |
 | S416 | suite | `Page 'kvpRun' belongs to 'hvl', which isn't in this suite` (or is a checklist); checked in every scope |
@@ -498,7 +499,7 @@ Every step: 0 errors, 0 warnings, the whole suite green (CLAUDE.md §0a). The st
 | Reader/writer (P1) | a test with `inputs: []` is accepted when the definition has `pages` and refused when it has none; schema above 4 refused; a published schema-3 row isn't rewritten by a read; an unchanged draft made from an old version writes schema 4 |
 | Layers (P1) | `addPage` and `removePage` resolve (add, remove, make then model order, a model layer patching a make-layer page, S424 for a repeated id); a removed owning test takes its page without S416; `patchPage` resolves: keyed table, column and cell merge, add, remove, reorder; whole-array replace of `labels`, `defaults`, `items`; `MergePages` on arrays of base objects; identity patch refused (S420); S418, S419, S421; length mismatch after a `labels` patch is S415 in scope; make then model layer order; a layer's `remove` of an owning test leaves S416 quiet and S418 on a patch of its page; a `patchPage` or `removePage` on a page owned by a test that `when` would leave out passes validation (no S418, no S416) and, at resolve for a unit where `when` is false, the page is dropped without a code; left-out test drops its owned page; a session stamped with a layer resolves the same pages later |
 | Layers and formulas (P2) | readers of a removed page, and a formula reading a column a patch removed, are F218 in that scope; the evaluator gives E300 without throwing |
-| Formulas (P2) | a choice cell in arithmetic is F223, not F212, and other type mismatches stay F212; each form of §3.1 evaluates; list functions over a column; `{row.…}` properties; each of F218–F226, E314–E320, S417, W509–W511 raised and not raised; F223 for a choice and for a text column, by column, by index and as `{col}` in a calculated column; completion omits them; cycle through two columns = F209; `data` input id in a suite without pages still works |
+| Formulas (P2) | a choice cell in arithmetic is F223, not F212, and other type mismatches stay F212; each form of §3.1 evaluates; list functions over a column; `{row.…}` properties; each of F218–F227, E314–E320, S417, W509–W511 raised and not raised; F227 for a yes/no column in arithmetic, a statistic, a list function, a limit, `cases` and another comparison, and a yes/no column that is the whole column formula is accepted; F223 for a choice and for a text column, by column, by index and as `{col}` in a calculated column; completion omits them; cycle through two columns = F209; `data` input id in a suite without pages still works |
 | `PageEvaluator` (P2) | `count` of a column list or row list raises no E315 or E317 and is E316 with no used row; calculated column per used row; open table with a gap (E318 by index, fine by list); fixed and open row counts; an empty cell that a formula reads in a used row = E315, and an empty cell nothing reads is no error; no used row = E316 before any E318 (a row statistic, `rows`, a column list and a cell index of an empty table), an unused position in a table with used rows = E318; calculated error propagates as E317; full-precision downstream, rounded display; choice and text values ignored; a page of 10 tables of 100 × 20 within a time budget |
 | Typesetting and completion (P2) | a `data` variable typesets as its column or page cell symbol, `{row.mean}` as an overline, `{…col.3}` with subscript 3; completion lists pages, tables, reading and calculated columns, page cells, choice cells (for comparisons) and row properties, and never a text column |
 | Choice and text, definition (P1) | items validation (empty, duplicate after normalisation such as "None" and " none", default not in list, over limits, 1,000-character text, the 100,000-character table cap); W512 |
@@ -535,7 +536,7 @@ Every step: 0 errors, 0 warnings, the whole suite green (CLAUDE.md §0a). The st
 | C §1: an override patch replaces `walkthrough.steps` whole | **Kept** for steps; page patches are finer, by id, justified in §2.1. |
 | C §1: diff by position | **Kept for things without ids**; ids where they exist; choice items by text (S§7.3). |
 | C §4: shared entry view for the dialog, designer preview and View Suite | **Kept** (E§5.1). |
-| C §5: S410–S412 | **Kept**; this spec adds S414–S425, F218–F226, W509–W512. |
+| C §5: S410–S412 | **Kept**; this spec adds S414–S425, F218–F227, W509–W512. |
 | C §6: `ExportEnvelope`; ZIP over 20 MB | **Kept**: pages ride in the definition; no new field. |
 | D §2.1: additive columns listed in SyncSchema | **Kept**: none needed. |
 | D §3.1: `readings` and `summaryTable` blocks | **Changed**: `readings` gains `showPages`; `summaryTable` unchanged. |
