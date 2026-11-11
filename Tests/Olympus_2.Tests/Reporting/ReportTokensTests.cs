@@ -84,7 +84,8 @@ public sealed class ReportTokensTests
     [InlineData("{now}", "3/3/2026 9:30 AM")]
     public void Every_token_of_section_3_2_expands_to_its_value(string token, string expected)
     {
-        InCulture("en-US", () => Assert.Equal(expected, ReportTokens.Expand(token, Prepared())));
+        // macOS culture data (newer ICU) puts a narrow no-break space (U+202F) before AM/PM; Windows uses a plain space.
+        InCulture("en-US", () => Assert.Equal(expected, ReportTokens.Expand(token, Prepared()).Replace('\u202F', ' ')));
     }
 
     [Fact]

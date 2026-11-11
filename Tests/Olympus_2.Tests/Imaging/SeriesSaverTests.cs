@@ -239,6 +239,9 @@ public class SeriesSaverTests
         return (from, Path.Combine(t.Path, "final"), file);
     }
 
+    /// <summary>Only Windows refuses to rename a folder while a file in it is open; macOS and Linux allow it.</summary>
+    private const string WindowsOnlyLock = "Folder locks from open files are Windows-only.";
+
     /// <summary>The file open the way a virus scanner has it: reading, and letting everyone else do anything.</summary>
     private static FileStream OpenLikeAScanner(string file) =>
         new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -246,6 +249,7 @@ public class SeriesSaverTests
     [Fact]
     public async Task A_folder_whose_file_is_briefly_open_elsewhere_is_moved_once_it_is_released()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), WindowsOnlyLock);
         using var t = new TempFolder();
         var (from, to, file) = FolderToMove(t);
 
@@ -265,6 +269,7 @@ public class SeriesSaverTests
     [Fact]
     public async Task A_folder_that_stays_locked_is_reported_after_the_last_attempt()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), WindowsOnlyLock);
         using var t = new TempFolder();
         var (from, to, file) = FolderToMove(t);
         using (OpenLikeAScanner(file))
@@ -274,8 +279,12 @@ public class SeriesSaverTests
 
         await SeriesSaver.MoveFolderAsync(from, to, attempts: 1);                       // free again: moved at once
         Assert.True(Directory.Exists(to));
+    }
 
-        // A folder that is not there fails straight away, without waiting.
+    [Fact]
+    public async Task A_folder_that_is_not_there_fails_straight_away()
+    {
+        using var t = new TempFolder();
         await Assert.ThrowsAnyAsync<IOException>(() => SeriesSaver.MoveFolderAsync(Path.Combine(t.Path, "missing"), Path.Combine(t.Path, "x")));
     }
 }
