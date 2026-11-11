@@ -1,0 +1,32 @@
+<!-- @dsCard group="Actions" height=200 subtitle="ShadUI Button, IconButton, Segment" -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>html,body{margin:0;background:var(--WindowBackgroundColor);} .stage{padding:24px;display:flex;flex-direction:column;gap:16px;} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}</style></head>
+<body class="oly-root"><div class="stage">
+<div class="row">
+  <button class="oly-Button"><i data-lucide="plus"></i>Add unit</button>
+  <button class="oly-Button oly-Secondary">Cancel</button>
+  <button class="oly-Button oly-Outline"><i data-lucide="download"></i>Export CSV</button>
+  <button class="oly-Button oly-Ghost">Show all</button>
+  <button class="oly-Button oly-Destructive"><i data-lucide="trash-2"></i>Delete</button>
+  <button class="oly-Button oly-Destructive" disabled>Delete</button>
+</div>
+<div class="row">
+  <button class="oly-Button oly-Ghost oly-IconButton" aria-label="Add"><i data-lucide="plus"></i></button>
+  <button class="oly-Button oly-Ghost oly-IconButton" aria-label="Edit"><i data-lucide="pencil"></i></button>
+  <span class="oly-VDivider"></span>
+  <button class="oly-Button oly-Ghost oly-IconButton" aria-label="Report"><i data-lucide="file-text"></i></button>
+  <span class="oly-VDivider"></span>
+  <button class="oly-Button oly-Ghost oly-IconButton" aria-label="Delete"><i data-lucide="trash-2"></i></button>
+  <span style="width:24px"></span>
+  <span class="oly-Segments">
+    <button class="oly-Button oly-Outline oly-Segment oly-Active">Day</button>
+    <button class="oly-Button oly-Outline oly-Segment">Week</button>
+    <button class="oly-Button oly-Outline oly-Segment">Month</button>
+  </span>
+</div>
+</div>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body></html>

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Surfaces" height=300 subtitle="Border.Panel + PanelHeader" -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>html,body{margin:0;background:var(--WindowBackgroundColor);} .stage{padding:24px;display:flex;flex-direction:column;gap:16px;} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}</style></head>
+<body class="oly-root"><div class="stage">
+<div class="oly-Panel" style="max-width:560px">
+  <div class="oly-PanelHeader">
+    <h3 class="oly-PanelTitle">Unit details</h3>
+    <button class="oly-Button oly-Ghost oly-IconButton" aria-label="Edit"><i data-lucide="pencil"></i></button>
+    <button class="oly-Button oly-Ghost oly-IconButton" aria-label="Reload"><i data-lucide="refresh-cw"></i></button>
+  </div>
+  <div style="padding:var(--SectionPadding)">
+    <div class="oly-MetricRow"><span class="oly-FieldLabel">Manufacturer</span><span class="oly-FieldValue">Hologic</span></div>
+    <hr class="oly-HDivider oly-Subtle">
+    <div class="oly-MetricRow"><span class="oly-FieldLabel">Serial number</span><span class="oly-FieldValue">SN-40218</span></div>
+    <hr class="oly-HDivider oly-Subtle">
+    <div class="oly-MetricRow"><span class="oly-FieldLabel">Room</span><span class="oly-FieldValue oly-Empty">Not set</span></div>
+  </div>
+</div>
+</div>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body></html>

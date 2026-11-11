@@ -1,0 +1,122 @@
+/* Olympus — static HTML renditions of the Avalonia style classes in Styles/Controls.axaml.
+   Every value is a token from tokens.json (tokens.css loads first). Class names: oly-<AvaloniaClass>. */
+
+.oly-root {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--ForegroundColor);
+  -webkit-font-smoothing: antialiased;
+}
+.oly-root *, .oly-root *::before, .oly-root *::after { box-sizing: border-box; }
+.oly-root svg.lucide { width: var(--IconSizeSm); height: var(--IconSizeSm); stroke-width: 2; flex: none; }
+
+/* ===== Panel (Border.Panel, .Padded, .Raised) + PanelHeader ===== */
+.oly-Panel {
+  background: var(--CardBackgroundColor);
+  border: 1px solid var(--BorderColor);
+  border-radius: var(--PanelCornerRadius);
+  overflow: hidden;
+}
+.oly-Panel.oly-Padded { padding: var(--PanelPadding); }
+.oly-Panel.oly-Raised { background: var(--SurfaceRaisedColor); }
+.oly-PanelHeader {
+  display: flex; align-items: center; gap: var(--SpaceSm);
+  min-height: 56px;
+  padding: var(--PanelHeaderPadding);
+  background: var(--SurfaceRaisedColor);
+  border-bottom: 1px solid var(--BorderColor);
+}
+.oly-PanelTitle { margin: 0; font-size: 16px; font-weight: 600; color: var(--ForegroundColor); flex: 1; }
+.oly-PanelIntro { margin: 12px 20px; font-size: 14px; color: var(--ForegroundLeadColor); }
+.oly-MetricRow { display: grid; grid-template-columns: var(--DetailLabelWidth) 1fr; column-gap: var(--SpaceMd); margin: 8px 0; align-items: center; }
+.oly-FieldLabel { color: var(--ForegroundLeadColor); }
+.oly-FieldValue { font-weight: 500; color: var(--ForegroundColor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oly-FieldValue.oly-Empty { color: var(--MutedColor); }
+.oly-HDivider { height: 1px; background: var(--BorderColor); border: 0; margin: 0; }
+.oly-HDivider.oly-Subtle { background: var(--BorderColor60); }
+
+/* ===== StatusBadge ===== */
+.oly-StatusBadge {
+  display: inline-flex; align-items: center; gap: var(--SpaceXs);
+  padding: var(--BadgePadding);
+  border: 1px solid var(--BorderColor);
+  border-radius: var(--FullCornerRadius);
+  background: var(--SurfaceInsetColor);
+  color: var(--ForegroundLeadColor);
+  font-size: 13px; font-weight: 600; line-height: 18px;
+}
+.oly-StatusBadge.oly-Lg { padding: var(--BadgePaddingLg); }
+.oly-StatusBadge svg.lucide { width: var(--BadgeIconSize); height: var(--BadgeIconSize); }
+.oly-StatusBadge.oly-Pass { background: var(--SuccessColor20); border-color: var(--SuccessColor60); color: var(--ForegroundColor); }
+.oly-StatusBadge.oly-Warning { background: var(--WarningColor20); border-color: var(--WarningColor60); color: var(--ForegroundColor); }
+.oly-StatusBadge.oly-Fail { background: var(--ErrorColor20); border-color: var(--ErrorColor60); color: var(--ErrorColor); }
+.oly-StatusBadge.oly-Pending, .oly-StatusBadge.oly-Neutral { color: var(--MutedForegroundColor); }
+.oly-StatusBadge.oly-Accent { background: var(--PrimaryColor); border-color: var(--PrimaryColor); color: var(--PrimaryForegroundColor); }
+
+/* ===== Button (ShadUI variants) + IconButton + Segment ===== */
+.oly-Button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--IconButtonSize);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--MdCornerRadius);
+  font: 500 14px/1 var(--font-sans);
+  cursor: pointer;
+  background: var(--PrimaryColor); color: var(--PrimaryForegroundColor);
+}
+.oly-Button:hover { background: var(--PrimaryColor75); }
+.oly-Button.oly-Secondary { background: var(--SecondaryColor); color: var(--SecondaryForegroundColor); }
+.oly-Button.oly-Secondary:hover { background: var(--SecondaryColor75); }
+.oly-Button.oly-Outline { background: transparent; border-color: var(--BorderColor); color: var(--ForegroundColor); }
+.oly-Button.oly-Outline:hover, .oly-Button.oly-Ghost:hover { background: var(--GhostHoverColor); }
+.oly-Button.oly-Ghost { background: transparent; color: var(--ForegroundColor); }
+.oly-Button.oly-Destructive { background: var(--DestructiveColor); color: var(--DestructiveForegroundColor); }
+.oly-Button.oly-Destructive:hover { background: var(--DestructiveColor75); }
+.oly-Button:disabled { opacity: .5; cursor: default; }
+.oly-Button.oly-Destructive:disabled { opacity: .35; }
+.oly-Button:focus-visible { outline: 2px solid var(--AccentColor); outline-offset: 2px; }
+.oly-IconButton { width: var(--IconButtonSize); padding: var(--IconButtonPadding); }
+.oly-Segments { display: inline-flex; gap: var(--SpaceXs); }
+.oly-Button.oly-Segment.oly-Active { background: var(--AccentColor10); border-color: var(--AccentColor); }
+.oly-VDivider { width: 1px; height: var(--IconSizeMd); background: var(--BorderColor); margin: 0 4px; align-self: center; }
+
+/* ===== Callout (.Warning) ===== */
+.oly-Callout {
+  display: flex; gap: var(--SpaceSm); align-items: flex-start;
+  padding: var(--InsetRowPadding);
+  background: var(--SurfaceInsetColor);
+  border: 1px solid var(--BorderColor);
+  border-radius: var(--MdCornerRadius);
+  color: var(--ForegroundColor);
+}
+.oly-Callout svg.lucide { margin-top: 1px; color: var(--MutedColor); }
+.oly-Callout.oly-Warning { background: var(--WarningColor10); border-color: var(--WarningColor60); }
+.oly-Callout.oly-Warning svg.lucide { color: var(--WarningForegroundColor); }
+
+/* ===== Tabs: ShadUI pill tabs, SubTabs (underline), Strip ===== */
+.oly-Tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--TabItemsBackgroundColor); border-radius: var(--LgCornerRadius); }
+.oly-Tabs > button { border: 0; background: transparent; color: var(--ForegroundLeadColor); font: 500 14px/1 var(--font-sans); padding: 8px 12px; border-radius: var(--MdCornerRadius); cursor: pointer; }
+.oly-Tabs > button[aria-selected="true"] { background: var(--TabItemSelectedColor); color: var(--ForegroundColor); }
+.oly-SubTabs { display: flex; gap: var(--SpaceLg); border-bottom: 1px solid var(--BorderColor); }
+.oly-SubTabs > button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ForegroundLeadColor); font: 400 14px/1 var(--font-sans); padding: 8px 0; cursor: pointer; }
+.oly-SubTabs > button[aria-selected="true"] { border-bottom-color: var(--PrimaryColor); color: var(--ForegroundColor); }
+.oly-Strip { display: flex; overflow-x: auto; background: var(--SurfaceInsetColor); border-bottom: 1px solid var(--BorderColor); }
+.oly-Strip > button {
+  border: 0; border-left: 1px solid transparent; border-right: 1px solid transparent; border-top: 2px solid transparent;
+  margin-bottom: -1px; background: transparent; color: var(--ForegroundLeadColor);
+  font: 500 14px/1.2 var(--font-sans); padding: var(--InsetRowPadding); cursor: pointer; white-space: nowrap;
+}
+.oly-Strip > button:hover { color: var(--ForegroundColor); }
+.oly-Strip > button[aria-selected="true"] { background: var(--CardBackgroundColor); color: var(--ForegroundColor); border-top-color: var(--PrimaryColor); border-left-color: var(--BorderColor); border-right-color: var(--BorderColor); }
+.oly-Strip > button:focus-visible { outline: none; border-left-color: var(--PrimaryColor); border-right-color: var(--PrimaryColor); }
+
+/* ===== DataGrid (TreeDataGrid / ListBox rows) + GroupHeader ===== */
+.oly-DataGrid { width: 100%; border-collapse: collapse; font-size: 14px; }
+.oly-DataGrid th { text-align: left; font-size: 13px; font-weight: 600; color: var(--ForegroundLeadColor); padding: 8px 12px; border-bottom: 1px solid var(--BorderColor); }
+.oly-DataGrid td { padding: 8px 12px; color: var(--ForegroundColor); border-left: 3px solid transparent; }
+.oly-DataGrid td + td { border-left: 0; }
+.oly-DataGrid tbody tr:hover td { background: var(--PrimaryColor10); }
+.oly-DataGrid tbody tr[aria-selected="true"] td { background: var(--AccentColor20); }
+.oly-DataGrid tbody tr[aria-selected="true"] td:first-child { border-left-color: var(--AccentColor); }
+.oly-DataGrid tr.oly-GroupHeader td { background: var(--SurfaceRaisedColor); border-top: 1px solid var(--BorderColor); border-bottom: 1px solid var(--BorderColor); padding: 5px 8px; font-weight: 600; }
+.oly-DataGrid .oly-Muted { color: var(--MutedColor); }

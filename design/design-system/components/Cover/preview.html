@@ -1,0 +1,33 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:var(--WindowBackgroundColor);}
+  .cover{position:relative;width:960px;height:288px;overflow:hidden;font-family:var(--font-sans);}
+  svg{position:absolute;inset:0;}
+  .teal{fill:var(--BrandTealColor);}
+  .ink{fill:var(--ForegroundColor);}
+  .accent{fill:var(--AccentColor);}
+  .lead{fill:var(--ForegroundLeadColor);}
+  .peak{fill:none;stroke:var(--WindowBackgroundColor);stroke-width:12px;stroke-linejoin:round;stroke-linecap:butt;}
+  .block{rx:var(--PanelCornerRadius);}
+  .text{position:absolute;left:24px;bottom:24px;max-width:440px;}
+  .name{margin:0;font-size:104px;line-height:.92;font-weight:600;letter-spacing:-0.02em;color:var(--ForegroundColor);}
+  .tag{margin:12px 0 0;font-size:14px;color:var(--MutedColor);}
+</style></head>
+<body><div class="cover">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+  <!-- blocks: BrandTealColor slab 184x240, ForegroundColor 248x112, AccentColor 120x112, ForegroundLeadColor disc 112 (FullCornerRadius)
+       arrangement: one tall slab with satellites, flush on a SpaceLg (16px) gutter, x 496-944, y 24-264 (SpaceXl insets)
+       pattern: literal motif (Gaussian peak of the Peak O mark) - one peak cut in WindowBackgroundColor along a baseline across the blocks; "a peak in a measured spectrum" is this brand alone
+       scales: SpaceLg 16 gutters, SpaceXl 24 insets, PanelCornerRadius 12 on blocks, FullCornerRadius on the disc, 12px stroke = CardPadding -->
+  <rect class="teal block" x="496" y="24" width="184" height="240"/>
+  <rect class="ink block" x="696" y="24" width="248" height="112"/>
+  <rect class="accent block" x="696" y="152" width="120" height="112"/>
+  <circle class="lead" cx="888" cy="208" r="56"/>
+  <path class="peak" d="M480,232.0 L484,231.9 L488,231.9 L492,231.8 L496,231.7 L500,231.5 L504,231.2 L508,230.7 L512,229.9 L516,228.8 L520,227.1 L524,224.7 L528,221.5 L532,217.3 L536,211.7 L540,204.7 L544,196.2 L548,186.1 L552,174.5 L556,161.7 L560,148.0 L564,134.0 L568,120.4 L572,107.9 L576,97.2 L580,88.9 L584,83.8 L588,82.0 L592,83.8 L596,88.9 L600,97.2 L604,107.9 L608,120.4 L612,134.0 L616,148.0 L620,161.7 L624,174.5 L628,186.1 L632,196.2 L636,204.7 L640,211.7 L644,217.3 L648,221.5 L652,224.7 L656,227.1 L660,228.8 L664,229.9 L668,230.7 L672,231.2 L676,231.5 L680,231.7 L684,231.8 L688,231.9 L692,231.9 L696,232.0 L700,232.0 L704,232.0 L708,232.0 L712,232.0 L716,232.0 L720,232.0 L724,232.0 L728,232.0 L732,232.0 L736,232.0 L740,232.0 L744,232.0 L748,232.0 L752,232.0 L756,232.0 L760,232.0 L764,232.0 L768,232.0 L772,232.0 L776,232.0 L780,232.0 L784,232.0 L788,232.0 L792,232.0 L796,232.0 L800,232.0 L804,232.0 L808,232.0 L812,232.0 L816,232.0 L820,232.0 L824,232.0 L828,232.0 L832,232.0 L836,232.0 L840,232.0 L844,232.0 L848,232.0 L852,232.0 L856,232.0 L860,232.0 L864,232.0 L868,232.0 L872,232.0 L876,232.0 L880,232.0 L884,232.0 L888,232.0 L892,232.0 L896,232.0 L900,232.0 L904,232.0 L908,232.0 L912,232.0 L916,232.0 L920,232.0 L924,232.0 L928,232.0 L932,232.0 L936,232.0 L940,232.0 L944,232.0 L948,232.0 L952,232.0 L956,232.0 L960,232.0"/>
+</svg>
+<div class="text"><p class="name">Olympus</p><p class="tag">Medical Physics Solutions</p></div>
+</div></body></html>
