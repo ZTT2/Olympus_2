@@ -85,9 +85,41 @@ public sealed class SuiteDependencyGraph
         return graph;
     }
 
+    private readonly Dictionary<string, IReadOnlyList<string>> _pagesRead = new(StringComparer.Ordinal);
+    public SuiteDependencyGraph? PageGraph { get; private set; }
+    public IReadOnlyList<string> PagesReadBy(string testId) => _pagesRead.GetValueOrDefault(testId) ?? Array.Empty<string>();
+    public static SuiteDependencyGraph Build(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuitePage> pages)
+    {
+        var graph = Build(tests); var nodes = new List<(string Id, string? Formula, string Page, PageTable? Table)>();
+        foreach (var page in pages)
+        {
+            foreach (var table in page.Tables)
+                foreach (var c in table.Columns.Where(c => c.Kind == PageColumn.Calculated)) nodes.Add((page.Id+"."+table.Id+"."+c.Id,c.Formula,page.Id,table));
+            foreach (var c in page.Cells.Where(c => c.Kind == PageColumn.Calculated)) nodes.Add((page.Id+"."+c.Id,c.Formula,page.Id,null));
+        }
+        var pg = new SuiteDependencyGraph(); var index = new Dictionary<string,int>(StringComparer.Ordinal);
+        foreach (var node in nodes)
+            if (index.TryAdd(node.Id,pg._ids.Count)) { pg._ids.Add(node.Id); pg._deps.Add(new()); pg._dependants.Add(new()); }
+        foreach (var node in nodes)
+        {
+            var root = FormulaParser.Parse(node.Formula,false,node.Table is not null).Root; if (root is null) continue;
+            var deps = FormulaWalker.DataReferences(root).Select(r => r.NodeId).ToList();
+            if (node.Table is not null)
+                deps.AddRange(FormulaWalker.InputIds(root).Select(id => node.Page+"."+node.Table.Id+"."+id));
+            var from = index[node.Id];
+            foreach (var dep in deps.Distinct(StringComparer.Ordinal))
+                if (index.TryGetValue(dep,out var to)) { pg._deps[from].Add(to); pg._dependants[to].Add(from); }
+        }
+        pg.FindCycles(); pg.ComputeOrder(); graph.PageGraph = pg;
+        var analysis = PageReadAnalysis.Analyze(pages,tests);
+        foreach (var test in tests)
+            graph._pagesRead[test.Id] = pages.Where(p => analysis.PagesByTest.GetValueOrDefault(test.Id)?.Contains(p.Id) == true).Select(p => p.Id).Distinct(StringComparer.Ordinal).ToList();
+        return graph;
+    }
+
     /// <summary>The ids the test reads, in suite order. Empty for an unknown id.</summary>
     public IReadOnlyList<string> DependsOn(string id) =>
-        IndexOf(id) is { } i ? _deps[i].Select(j => _ids[j]).ToList() : Array.Empty<string>();
+        IndexOf(id) is { } i ? _deps[i].Select(j => _ids[j]).ToList() : PageGraph?.DependsOn(id) ?? Array.Empty<string>();
 
     /// <summary>The ids that read this test directly, in suite order.</summary>
     public IReadOnlyList<string> DirectDependants(string id) =>

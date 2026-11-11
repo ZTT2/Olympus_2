@@ -51,8 +51,8 @@ public static class SuiteValidator
     {
         var problems = new List<SuiteProblem>();
         var unitKeys = UnitAttributeReader.KeysFor(modality);
-        if (forPublish && (definition.Pages.Count > 0 || definition.Overrides.Any(l => l.Ops.Any(o => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage))))
-            problems.Add(new SuiteProblem("S425", ProblemSeverity.Error, "base", null, "Input pages cannot be published until a later version."));
+        if (forPublish && (definition.Pages.Count > 0 || definition.Tests.Any(t => !string.IsNullOrWhiteSpace(t.Applies)) || definition.Overrides.Any(l => l.Ops.Any(o => o.Op is OverrideOp.AddPage or OverrideOp.PatchPage or OverrideOp.RemovePage || !string.IsNullOrWhiteSpace(o.Test?.Applies) || o.Set?.ContainsKey("applies") == true))))
+            problems.Add(new SuiteProblem("S425", ProblemSeverity.Error, "base", null, "Input pages and applies conditions cannot be published until a later version."));
 
         AddPreviousIdProblems(problems, definition, lastPublished ?? basedOn);
 
@@ -74,7 +74,7 @@ public static class SuiteValidator
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
         var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
         var baseKeys = new HashSet<string>();
-        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists, lastPublished ?? basedOn);
+        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists, lastPublished ?? basedOn, basePages: definition.Pages);
 
         // Layers.
         var makeKeys = new Dictionary<string, HashSet<string>>();
@@ -116,7 +116,7 @@ public static class SuiteValidator
                 var pmd = IsModelLayer(layer) ? previousDefinition.Overrides.FirstOrDefault(l => IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make) && Norm(l.Model) == Norm(layer.Model)) : null;
                 previousScope = SuiteResolver.ResolveLayers(previousDefinition, pm, pmd);
             }
-            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists, previousResolved: previousScope);
+            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists, previousResolved: previousScope, basePages: definition.Pages);
             if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
             {
                 ownKeys.UnionWith(parentKeys);
@@ -182,18 +182,34 @@ public static class SuiteValidator
 
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
         HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys,
-        Func<string, bool>? imageExists = null, SuiteDefinition? previous = null, ResolvedSuite? previousResolved = null)
+        Func<string, bool>? imageExists = null, SuiteDefinition? previous = null, ResolvedSuite? previousResolved = null, IReadOnlyList<SuitePage>? basePages = null)
     {
         foreach (var p in resolved.Problems.Where(p => p.Scope == scope))
             problems.Add(p);
 
         var prefix = scope == "base" ? string.Empty : scope + ": ";
-        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants, unitKeys))
+        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants, unitKeys, resolved.Pages).Concat(FormulaValidator.ValidatePages(resolved.Pages,resolved.Constants,unitKeys,resolved.TestList)))
         {
             var key = Key(fp.Error.Code, fp.TestId, fp.Error.Message);
             ownKeys.Add(key);
             if (parentKeys.Contains(key)) continue;
-            problems.Add(new SuiteProblem(fp.Error.Code, SeverityOf(fp.Error.Code), scope, fp.TestId, prefix + fp.Error.Message));
+            var message = fp.Error.Message;
+            if (fp.Error.Code == "F218" && scope != "base" && basePages is not null)
+            {
+                var match = Regex.Match(message,@"\{data\.([^}]+)\}");
+                if (match.Success)
+                {
+                    var path = match.Groups[1].Value.Split('.'); var original = basePages.FirstOrDefault(p => p.Id == path[0]); var current = resolved.Pages.FirstOrDefault(p => p.Id == path[0]);
+                    var removed = original is not null && current is null;
+                    if (original is not null && current is not null && path.Length > 2)
+                    {
+                        var oldTable = original.Tables.FirstOrDefault(t => t.Id == path[1]); var nowTable = current.Tables.FirstOrDefault(t => t.Id == path[1]);
+                        removed = oldTable is not null && nowTable is null || oldTable?.Columns.Any(c => c.Id == path[2]) == true && nowTable?.Columns.All(c => c.Id != path[2]) == true;
+                    }
+                    if (removed) message += $": the page item was removed by layer '{scope}'";
+                }
+            }
+            problems.Add(new SuiteProblem(fp.Error.Code, SeverityOf(fp.Error.Code), scope, fp.TestId, prefix + message));
         }
 
         AddPageChecks(problems, resolved, scope, prefix, previousResolved ?? (previous is null ? null : SuiteResolver.ResolveLayers(previous, null, null)));
@@ -202,6 +218,7 @@ public static class SuiteValidator
         if (!checkAll) AddLayerPreviousIdProblems(problems, resolved, scope, prefix);
 
         AddConditionReadWarnings(problems, resolved, scope, prefix, checkAll, ownKeys, parentKeys);
+        AddPageReadChecks(problems,resolved,scope,prefix,ownKeys,parentKeys);
 
         // S409, S413, W508, S410 to S412: in a layer only for tests the layer itself touched.
         foreach (var rt in resolved.Tests)
@@ -416,8 +433,11 @@ public static class SuiteValidator
                 if (string.IsNullOrEmpty(id) || !PageIdPattern.IsMatch(id) || !seen.Add(id)) Structure(owner, context + ": invalid or duplicate id '" + id + "'.");
         }
         if (resolved.Pages.Count > 0)
+        {
             foreach (var test in resolved.TestList)
                 if (SameId(test.Id, "data") || test.Inputs.Any(i => SameId(i.Id, "data"))) Problem("S414", test.Id, "'data' is reserved when a suite has input pages");
+            foreach (var constant in resolved.Constants.Where(c => SameId(c.Id,"data"))) Problem("S414",null,"'data' is reserved when a suite has input pages");
+        }
         if (resolved.Pages.Count > 20) Structure(null, "A suite can have at most 20 input pages.");
         Ids(resolved.Pages.Select(p => p.Id), "Input pages", null);
         foreach (var page in resolved.Pages)
@@ -498,6 +518,28 @@ public static class SuiteValidator
                     }
                 }
             }
+        }
+    }
+
+    private static void AddPageReadChecks(List<SuiteProblem> problems, ResolvedSuite resolved,string scope,string prefix,HashSet<string> ownKeys,HashSet<string> parentKeys)
+    {
+        var reads = PageReadAnalysis.Analyze(resolved.Pages,resolved.TestList);
+        void Add(string code,string? id,string message,string? item = null)
+        {
+            var key = Key(code,id,(item ?? "")+"|"+message); ownKeys.Add(key); if (!parentKeys.Contains(key)) problems.Add(new SuiteProblem(code,SeverityOf(code),scope,id,prefix+message));
+        }
+        foreach (var test in resolved.TestList)
+            if (test.Inputs.Count == 0 && (!reads.PagesByTest.TryGetValue(test.Id,out var pages) || pages.Count == 0)) Add("S417",test.Id,$"'{test.Id}' has no inputs and reads no input page");
+        foreach (var page in resolved.Pages)
+        {
+            var count = reads.Readers.GetValueOrDefault(page.Id)?.Count ?? 0;
+            if (count == 0) Add("W509",page.Test,$"Page '{page.Id}' isn't read by any formula");
+            if (page.Test is null && count == 1) Add("W511",null,$"Page '{page.Id}' is read by only one test; make it that test's own page?");
+            foreach (var cell in page.Cells.Where(c => c.Kind == PageColumn.Reading))
+                if (!reads.ValueReads.Contains(page.Id+"."+cell.Id)) Add("W510",page.Test,$"Cell \"{cell.Label ?? cell.Id}\" isn't read by any formula",page.Id+"."+cell.Id);
+            foreach (var table in page.Tables)
+                foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Reading))
+                    if (!reads.ValueReads.Contains(page.Id+"."+table.Id+"."+column.Id)) Add("W510",page.Test,$"Cell \"{column.Label ?? column.Id}\" isn't read by any formula",page.Id+"."+table.Id+"."+column.Id);
         }
     }
 }

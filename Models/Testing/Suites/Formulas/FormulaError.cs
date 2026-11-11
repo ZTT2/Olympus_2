@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Olympus_2.Models.Testing.Suites.Formulas;
 
@@ -63,6 +64,30 @@ public sealed record FormulaError(string Code, string Message, int Start, int Le
     /// <summary>E313: no branch of <c>cases</c> applies and there is no <c>"otherwise"</c>.</summary>
     public static FormulaError NoCaseApplies(int start, int length) =>
         new("E313", "No case applies", start, length);
+
+    public static FormulaError UnknownPageItem(string raw, IEnumerable<string> known, int start, int length, string? removedBy = null)
+    {
+        var names = known.ToArray();
+        var hint = raw.Split('.').Select(part => Suggest(part,names)).FirstOrDefault(h => h is not null);
+        return new("F218", $"Unknown page item {{{raw}}}" + (removedBy is null ? "" : $": the item was removed by layer '{removedBy}'") + (hint is null ? "" : $" — did you mean {hint}?"), start, length, hint);
+    }
+    public static FormulaError PageIndexOutOfRange(string raw, string table, int rows, bool fixedRows, int start, int length) =>
+        new("F219", $"{{{raw}}}: the table \"{table}\" has {rows} " + (fixedRows ? "row labels" : "maximum rows"), start, length);
+    public static FormulaError RowOutsideColumn(string raw, int start, int length) => new("F220", $"{{{raw}}} can only be used in a calculated column", start, length);
+    public static FormulaError OwnedPage(string page, string owner, string reader, int start, int length) => new("F221", $"'{page}' belongs to '{owner}'; '{reader}' can't read it", start, length);
+    public static FormulaError PageFamilyNotAllowed(int start, int length) => new("F222", "A page formula can only use {data.…}, {row.…}, columns of its own table, {const.…} and {unit.…}", start, length);
+    public static FormulaError PageTextNotAllowed(string label, bool choice, int start, int length) => new("F223", choice ? $"\"{label}\" is a choice column: it can only be compared with = or != to a \"text\" literal" : $"\"{label}\" is a text column and can't be used in a formula", start, length);
+    public static FormulaError ChoiceItemNotAllowed(string label, string? item, int start, int length, string compared = "5") => new("F224", item is null ? $"\"{label}\" can only be compared with an item of its list, not with {compared}" : $"\"{item}\" is not an item of \"{label}\"", start, length);
+    public static FormulaError AppliesVariableNotAllowed(int start, int length) => new("F225", "applies can only use choice cells, {unit.…} and {const.…}", start, length);
+    public static FormulaError PageReadingCountNotAllowed(int start, int length) => new("F226", "n has no meaning in a page formula; write the number or count({…})", start, length);
+    public static FormulaError PageBooleanNotAllowed(string label, int start, int length) => new("F227", $"\"{label}\" is a yes/no column and can't be used in a formula", start, length);
+    public static FormulaError EmptyPageCell(string label, int start, int length) => new("E314", $"\"{label}\" is empty", start, length);
+    public static FormulaError EmptyTableCell(string table, string column, int row, int start, int length) => new("E315", $"Row {row} of \"{table}\": \"{column}\" is empty", start, length);
+    public static FormulaError NoUsedRows(string table, int start, int length) => new("E316", $"No rows entered in \"{table}\"", start, length);
+    public static FormulaError FailedPageCell(string label, int? row, FormulaError error, int start, int length) => new("E317", $"\"{label}\"" + (row is null ? "" : $", row {row}") + $", couldn't be calculated: {error.Message}", start, length);
+    public static FormulaError UnusedRow(string table, int row, int start, int length) => new("E318", $"Row {row} of \"{table}\" has no readings entered", start, length);
+    public static FormulaError EmptyChoice(string label, int row, int start, int length) => new("E319", $"\"{label}\", row {row}, is not chosen", start, length);
+    public static FormulaError NotApplicable(string label, string value, int start, int length) => new("E320", $"Not applicable: \"{label}\" is \"{value}\"", start, length);
 
     /// <summary>The code and message, as shown in the problems list.</summary>
     public override string ToString() => $"{Code} {Message}";

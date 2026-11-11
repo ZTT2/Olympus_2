@@ -27,10 +27,10 @@ public class SuitePagesJsonTests
         var n = JsonNode.Parse(PageFixtures.D2Example)!; n["definition"]!["pages"] = new JsonArray();
         Assert.Contains(SuiteJson.Read(n.ToJsonString()).Errors, e => e.Path.EndsWith(".inputs"));
     }
-    [Fact] public void The_applies_property_is_refused_as_unknown_in_P1()
+    [Fact] public void The_applies_property_is_read()
     {
         var n = JsonNode.Parse(PageFixtures.D2Example)!; n["definition"]!["tests"]![0]!["applies"] = "true";
-        Assert.Contains(SuiteJson.Read(n.ToJsonString()).Errors, e => e.Path.EndsWith(".applies"));
+        var read = SuiteJson.Read(n.ToJsonString()); Assert.True(read.Ok); Assert.Equal("true",read.Definition!.Tests[0].Applies);
     }
     [Theory] [InlineData("patchPage", "set")] [InlineData("addPage", "page")] [InlineData("removePage", "id")]
     public void A_page_op_requires_its_fields(string op, string field)

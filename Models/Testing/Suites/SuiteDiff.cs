@@ -295,6 +295,7 @@ public static class SuiteDiff
         Plain(prefix + "decimals", Num(a.Decimals), Num(b.Decimals), into);
         Formula(prefix + "formula", a.Formula, b.Formula, into, ref formatting);
         Formula(prefix + "when", a.When, b.When, into, ref formatting);
+        Formula(prefix + "applies", a.Applies, b.Applies, into, ref formatting);
         Formula(prefix + "limits.min", a.Limits?.Min, b.Limits?.Min, into, ref formatting);
         Formula(prefix + "limits.max", a.Limits?.Max, b.Limits?.Max, into, ref formatting);
         Formula(prefix + "limits.pass", a.Limits?.Pass, b.Limits?.Pass, into, ref formatting);
@@ -422,7 +423,7 @@ public static class SuiteDiff
                 {
                     fa.TryGetValue(k, out var va);
                     fb.TryGetValue(k, out var vb);
-                    if (k.StartsWith("limits.", StringComparison.Ordinal) || k is "formula" or "when") Formula(p + "set." + k, va, vb, into, ref formatting);
+                    if (k.StartsWith("limits.", StringComparison.Ordinal) || k is "formula" or "when" or "applies") Formula(p + "set." + k, va, vb, into, ref formatting);
                     else Plain(p + "set." + k, va, vb, into);
                 }
             }

@@ -90,6 +90,9 @@ public sealed class SuiteTest
     /// </summary>
     public string? When { get; set; }
 
+    /// <summary>The live applies condition, evaluated before the test result.</summary>
+    public string? Applies { get; set; }
+
     /// <summary>Ids this test had in earlier suite versions, so its history stays linked after a rename; null means none (schema 2).</summary>
     public List<string>? PreviousIds { get; set; }
 

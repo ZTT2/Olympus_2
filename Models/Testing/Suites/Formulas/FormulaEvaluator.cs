@@ -46,7 +46,7 @@ public static class FormulaEvaluator
 
     public static EvalResult Evaluate(string? formula, FormulaScope scope)
     {
-        var parsed = FormulaParser.Parse(formula);
+        var parsed = FormulaParser.Parse(formula,false,scope.Row is not null);
         return parsed.Root is null ? new EvalResult(null, parsed.Errors[0]) : Evaluate(parsed.Root, scope);
     }
 
@@ -155,7 +155,10 @@ public static class FormulaEvaluator
             switch (v.Kind)
             {
                 case VariableKind.Input:
+                    if (_scope.Row is { } row && row.Table.Definition.Columns.Any(c => c.Id == v.Name) && v.Property is null) return PageCellValue(row.Table.Cell(v.Name,row.Row),row.Table,row.Row,v);
                     return Input(v);
+                case VariableKind.Data: return PageVariable(v);
+                case VariableKind.Row: return RowVariable(v);
                 case VariableKind.Const:
                     return FormulaValue.Of(Constant(v));
                 case VariableKind.Result:
@@ -225,6 +228,82 @@ public static class FormulaEvaluator
                 default:
                     throw Fail("E300", $"Unknown property .{property}", v);
             }
+        }
+
+        private FormulaValue PageVariable(VariableExpr v, bool rowOnly = false)
+        {
+            var reference = DataReference.From(v,rowOnly);
+            if (!_scope.Pages.TryGetValue(reference.Page,out var page)) throw Fail("E300",$"Unknown variable {{{v.Raw}}}",v);
+            if (reference.Table is null)
+            {
+                if (!page.Cells.TryGetValue(reference.Item,out var cell)) throw Fail("E300",$"Unknown variable {{{v.Raw}}}",v);
+                if (rowOnly && cell.Kind == PageColumn.Calculated) return FormulaValue.Of(1.0);
+                return PageCellValue(cell,null,null,v);
+            }
+            if (!page.Tables.TryGetValue(reference.Table,out var table)) throw Fail("E300",$"Unknown variable {{{v.Raw}}}",v);
+            var label = table.Definition.Label ?? table.Definition.Id;
+            var isColumn = table.Definition.Columns.FirstOrDefault(c => c.Id == reference.Item);
+            if (isColumn is null && !reference.IsRow && !reference.IsRows) throw Fail("E300",$"Unknown variable {{{v.Raw}}}",v);
+            int Position(string text)
+            {
+                if (BoundIndex(text) is { } bound) return bound;
+                return int.TryParse(text,NumberStyles.None,CultureInfo.InvariantCulture,out var n) ? n : -1;
+            }
+            if (isColumn?.Kind == PageColumn.Choice && reference.Property is { } pick)
+                return PageCellValue(table.Cell(isColumn.Id,Position(pick)),table,Position(pick),v);
+            if (table.UsedRows.Count == 0) throw new EvalAbort(FormulaError.NoUsedRows(label,v.Start,v.Length));
+            if (reference.IsRows) return FormulaValue.Of((double)table.UsedRows.Max);
+            if (reference.IsRow)
+            {
+                var row = Position(reference.Item[1..]);
+                if (!table.UsedRows.Contains(row)) throw new EvalAbort(FormulaError.UnusedRow(label,row,v.Start,v.Length));
+                if (reference.Property == "count") return FormulaValue.Of((double)table.StatColumns.Count);
+                if (rowOnly && reference.Property is not null) return FormulaValue.Of(1.0);
+                var values = rowOnly ? new double[table.StatColumns.Count] : table.StatColumns.Select(c => AsNumber(PageCellValue(table.Cell(c,row),table,row,v),v)).ToArray();
+                return reference.Property is null ? FormulaValue.Of(values) : PageStatistic(reference.Property,values,v);
+            }
+            if (reference.Property is { } index)
+            {
+                var row = Position(index);
+                if (!table.UsedRows.Contains(row)) throw new EvalAbort(FormulaError.UnusedRow(label,row,v.Start,v.Length));
+                if (rowOnly) return FormulaValue.Of(1.0);
+                return PageCellValue(table.Cell(reference.Item,row),table,row,v);
+            }
+            return FormulaValue.Of(rowOnly ? new double[table.UsedRows.Count] : table.UsedRows.Select(row => AsNumber(PageCellValue(table.Cell(reference.Item,row),table,row,v),v)).ToArray());
+        }
+        private FormulaValue RowVariable(VariableExpr v)
+        {
+            if (_scope.Row is not { } row) throw Fail("E300","Row variables need a calculated column",v);
+            if (v.Property == "n") return FormulaValue.Of((double)row.Row);
+            if (v.Property == "count") return FormulaValue.Of((double)row.Table.StatColumns.Count);
+            return PageStatistic(v.Property ?? "",row.Table.StatColumns.Select(c => AsNumber(PageCellValue(row.Table.Cell(c,row.Row),row.Table,row.Row,v),v)).ToArray(),v);
+        }
+        private FormulaValue PageCellValue(CellSlot cell, TableSlots? table, int? row, VariableExpr v)
+        {
+            if (cell.Kind == PageColumn.Text) throw Fail("E300","A text column cannot be read by a formula",v);
+            if (cell.Error is { } error) throw new EvalAbort(cell.Kind == PageColumn.Calculated ? FormulaError.FailedPageCell(cell.Label,row,error,v.Start,v.Length) : error);
+            if (cell.Value is { } value) return value.IsNumber ? FormulaValue.Of(Finite(value.Number,v)) : value;
+            if (cell.Kind == PageColumn.Choice)
+            {
+                if (!string.IsNullOrEmpty(cell.Text)) return FormulaValue.Of(cell.Text);
+                throw new EvalAbort(FormulaError.EmptyChoice(cell.Label,row ?? 1,v.Start,v.Length));
+            }
+            if (table is null) throw new EvalAbort(FormulaError.EmptyPageCell(cell.Label,v.Start,v.Length));
+            throw new EvalAbort(FormulaError.EmptyTableCell(table.Definition.Label ?? table.Definition.Id,cell.Label,row ?? 1,v.Start,v.Length));
+        }
+        private FormulaValue PageStatistic(string statistic, double[] values, VariableExpr at)
+        {
+            var result = statistic switch
+            {
+                "mean" or "average" => Result(FormulaMath.Mean(values),at),
+                "sd" => Result(FormulaMath.Sd(values),at),
+                "cov" => Result(FormulaMath.Cov(values),at,divides:true),
+                "min" => Min(values), "max" => Max(values), "count" => values.Length,
+                "sum" => Finite(values.Sum(),at), "median" => Result(FormulaMath.Median(values),at),
+                "range" => Finite(Max(values)-Min(values),at),
+                _ => throw Fail("E300","Unknown row statistic ."+statistic,at)
+            };
+            return FormulaValue.Of(result);
         }
 
         /// <summary>Every reading of an input, in order: E301 at the first empty one.</summary>
@@ -441,18 +520,20 @@ public static class FormulaEvaluator
         }
 
         /// <summary><c>=</c> or <c>!=</c> between a text unit attribute and a <c>"text"</c> literal, ignoring case (Stage B spec §5).</summary>
-        private static FormulaValue CompareText(BinaryExpr b, FormulaValue left, FormulaValue right)
+        private FormulaValue CompareText(BinaryExpr b, FormulaValue left, FormulaValue right)
         {
             var first = Unwrapped(b.Left);
             var second = Unwrapped(b.Right);
-            var attributeAndLiteral = (IsUnitAttribute(first) && second is StringExpr) || (first is StringExpr && IsUnitAttribute(second));
+            var attributeAndLiteral = (IsComparableText(first) && second is StringExpr) || (first is StringExpr && IsComparableText(second));
             if (!left.IsText || !right.IsText || !attributeAndLiteral)
                 throw Fail("E300", "Text can only be compared between a text unit attribute and \"text\"", b);
-            var same = string.Equals(left.Text, right.Text, StringComparison.OrdinalIgnoreCase);
+            var pageChoice = first is VariableExpr { Kind: VariableKind.Data or VariableKind.Input } || second is VariableExpr { Kind: VariableKind.Data or VariableKind.Input };
+            var same = pageChoice ? PageClipboard.Normalize(left.Text) == PageClipboard.Normalize(right.Text) : string.Equals(left.Text, right.Text, StringComparison.OrdinalIgnoreCase);
             return FormulaValue.Of(b.Op == "=" ? same : !same);
         }
 
-        private static bool IsUnitAttribute(Expr e) => e is VariableExpr { Kind: VariableKind.Unit or VariableKind.Session };
+        private bool IsComparableText(Expr e) => e is VariableExpr { Kind: VariableKind.Unit or VariableKind.Session or VariableKind.Data }
+            || e is VariableExpr { Kind: VariableKind.Input } v && _scope.Row?.Table.Definition.Columns.Any(c => c.Id == v.Name && c.Kind == PageColumn.Choice) == true;
 
         private static bool AlmostEqual(double a, double b) =>
             Math.Abs(a - b) <= Tolerance * Math.Max(1, Math.Max(Math.Abs(a), Math.Abs(b)));
@@ -565,6 +646,12 @@ public static class FormulaEvaluator
         {
             var problem = FormulaFunctions.ArityProblem(c.Name, c.Args.Count);
             if (problem is not null) throw Fail("E300", problem, c);
+            if (c.Name == "count" && c.Args.Count == 1 && Unwrapped(c.Args[0]) is VariableExpr countVariable)
+            {
+                if (countVariable.Kind == VariableKind.Data) { var value = PageVariable(countVariable,true); return FormulaValue.Of(value.IsList ? value.List.Count : 1.0); }
+                if (countVariable.Kind == VariableKind.Row && _scope.Row is not null) return FormulaValue.Of(1.0);
+                if (countVariable.Kind == VariableKind.Input && countVariable.Property is null && _scope.Row?.Table.Definition.Columns.Any(c => c.Id == countVariable.Name && c.Kind is PageColumn.Reading or PageColumn.Calculated) == true) return FormulaValue.Of(1.0);
+            }
             switch (c.Name)
             {
                 case "frac": return FormulaValue.Of(Divide(Number(c.Args[0]), Number(c.Args[1]), c));

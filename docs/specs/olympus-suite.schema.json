@@ -88,6 +88,7 @@
         "name": { "type": "string", "minLength": 1, "maxLength": 200 },
         "section": { "type": "string", "default": "General" },
         "kind": { "enum": [ "numeric", "informational", "checklist" ], "default": "numeric", "description": "An informational test has inputs and a formula but no limits; its result is Recorded." },
+        "applies": { "type": "string", "minLength": 1, "description": "Live condition over choice cells, unit attributes and suite constants." },
         "when": { "type": "string", "minLength": 1, "description": "A boolean formula over {unit.…} and {const.…} only. False leaves the test out of that unit's resolved suite. Absent means always included." },
         "previousIds": { "type": "array", "items": { "$ref": "#/$defs/previousId" }, "default": [], "description": "Ids this test had in earlier suite versions, so its history stays linked." },
         "reference": { "type": "string" },

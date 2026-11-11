@@ -25,4 +25,6 @@ public class PageGuardTests
         var p = new SuitePage { Test = "a" };
         Assert.Same(p, Assert.Single(PageGuard.OwnedBy(new() { Pages = { p, new() { Test = "b" }, new() } }, "A")));
     }
+
+    [Fact] public void A_test_with_an_applies_condition_uses_the_copy_guard() => Assert.True(PageGuard.UsesPages(new(),new() { Applies = "1 = 1" }));
 }

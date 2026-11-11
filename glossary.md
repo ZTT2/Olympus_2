@@ -118,7 +118,7 @@ use the **canonical term**.
 | Draft / Published / Retired | The state of a suite version or of a release (not of a test session; see Overloaded words). A suite has at most one draft suite version. | | `SuiteStates`; `State` columns |
 | Suite test | One check inside a suite definition: stable `id`, kind (numeric or checklist), inputs, formula, limits. The "test" of a test suite. | | `SuiteTest`, `SuiteInput`, `SuiteLimits`, `SuiteSample` |
 | Informational test | A suite test with inputs and a formula, no limits. Its result is Recorded. | | `SuiteTest.Informational`; JSON kind `informational` |
-| Condition | A boolean formula over unit attributes and suite constants that decides whether a suite test applies to a unit; false leaves the test out of the resolved suite. *Avoid:* rule, filter. | | `SuiteTest.When`; JSON `when` |
+| Condition | The static when formula over unit attributes and suite constants; false leaves the suite test out of the resolved suite. The live applies condition keeps the test listed as Not performed. *Avoid:* rule, filter. | | `SuiteTest.When`; JSON `when` |
 | Previous id | A former id of a renamed suite test, keeping its stored results linked. The id set is built only by `ResolvedSuite.IdsOf`. | | `SuiteTest.PreviousIds`; JSON `previousIds` |
 | Formula | The text that works out a suite test's result or one of its limits (Typst math subset). Replaces the test method for suite tests. *Avoid:* expression, equation. | | `SuiteTest.Formula`, `SuiteLimits.Min/Max/Pass`; mapped from methods by `LegacyProtocolMapper` |
 | Formula dialog | The Edit Formula window for one formula box of a suite test (Condition, Formula or a limit): a large formula editor on a working copy, the problems list and the formula guide (shown as formatted sections, `FormulaGuideSections`). Apply writes the copy back to the box; Cancel discards it. *Avoid:* formula popup, expanded formula editor. | Edit Formula | `FormulaDialogViewModel`, `FormulaDialogView` (`ViewModels/Designer/`, `Views/Designer/`); opened by `TestEditorViewModel.ExpandFormulaCommand` |
@@ -135,6 +135,13 @@ use the **canonical term**.
 | Override op | One change in an override layer: add, replace, remove or patch a test. | | `OverrideOp` |
 | Resolved suite | The tests a unit actually gets: base, then make layer, then make + model layer. Never stored. | | `ResolvedSuite`, `SuiteResolver` |
 | Input page | A named arrangement of page tables and page cells in a suite definition, shared or owned by one suite test. | Input page | `SuitePage`; `SuiteDefinition.Pages`; schema 4 |
+| Applies condition | A live formula over choice cells, unit attributes and constants. False makes the suite test Not performed (E320). | Applies when (P5) | `SuiteTest.Applies`; `FormulaPart.Applies`; `SuiteTestResult.NotApplicable`, `Notice` |
+| Page variable | A formula variable of the data family, naming an input page item. | | `VariableKind.Data`; `DataReference` |
+| Calculated column / calculated cell | A page column or cell whose value is calculated at full precision. Yes/no calculated cells calculate for display without readers; naming them in a formula is F227. | | `PageEvaluator`, `PageSlots`, `CellSlot`, `PageContext` |
+| Used row | A page table row with a stored reading that has no default or differs from it. A choice or text entry does not make a row used. | | `TableSlots.UsedRows`; `PageEntries` |
+| Row statistic | A statistic over a used row's statColumns: mean, SD, CV, min, max, count, sum, median or range. | | `VariableKind.Row`; `RowSlot` |
+| Choice variable | A text-valued formula variable naming one choice cell; compared with a text literal by = or !=. | | `PageItemContext`; `PageTableContext` |
+| Page paste | One clipboard operation on page entry cells; numbers use separator rules independent of the dialog culture, except flagged three-digit ambiguity. | | `PageClipboard`, `PastedBlock`, `ParsedPageNumber`, `PagePasteResult` |
 | Page table | A table of an input page, with columns and fixed or open rows. | | `PageTable`, `PageRows` |
 | Page column | A page table column: reading, calculated, choice or text. | | `PageColumn` |
 | Choice column / text column | A page column that holds a choice item or text. | | `PageColumn.Choice`, `PageColumn.Text`; `Items`, `Defaults`, `Demo` |
@@ -466,6 +473,7 @@ Words that mean several things. Always qualify them.
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
 | group | sidebar group (PHYSICIST / CLIENT APPLICATIONS headings) · page group (Physics Testing, Radiation Safety, Physics Tools) · modality group · suite group (a suite test's Group in the Outline; code `SuiteTest.Section`) |
 | reference | formula reference (a `{path}` variable in a formula) · reference model (baseline specification of a make and model) · reference field · regulatory reference (a cited rule, `DataSource`); never bare "reference" |
+| condition | static condition (`when`) · applies condition (`applies`) |
 | input | test input · page column · page cell; use each specific name |
 | reading | reading (one measured value or checklist answer) · reading index (the position in a multi-reading input, `<id>#n`) · row position (a page key’s `#n`) |
 | baseline | baseline series (image series reference for a unit and scan setting) · a reference model is the "baseline specification" of a make and model · void baseline (shielding verification void test); keep them distinct |

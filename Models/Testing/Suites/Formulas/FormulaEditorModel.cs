@@ -210,18 +210,24 @@ public static class FormulaEditorModel
         var before = start > 0 ? s[start - 1] : '\0';
         var list = new List<Completion>();
         var conditionOnly = context?.Part == FormulaPart.When;
+        var pageFormula = context?.Part is FormulaPart.PageColumn or FormulaPart.PageCell;
+        var applies = context?.Part == FormulaPart.Applies;
 
         if (before == '{')
         {
             if (context is not null && !conditionOnly)
             {
-                foreach (var id in context.InputIds)
+                if (context.Part == FormulaPart.PageColumn && context.Table is { } ownTable)
+                    foreach (var column in ownTable.Columns.Values.Where(c => c.Kind != PageColumn.Text && !c.IsYesNo)) list.Add(new Completion(column.Id,column.Id+"}",column.Label));
+                foreach (var id in pageFormula || applies ? Array.Empty<string>() : context.InputIds)
                     list.Add(new Completion(id, id + "}", ReadingsDetail(context.ReadingsRule(id))));
                 if (context.IsLimit) list.Add(new Completion("result", "result}", "the test's result"));
             }
+            if (!conditionOnly && context?.Pages.Count > 0) list.Add(new Completion("data.","data.","input page"));
+            if (context?.Part == FormulaPart.PageColumn) list.Add(new Completion("row.","row.","row statistic"));
             foreach (var ns in Namespaces)
             {
-                if (conditionOnly && ns == "test.") continue;
+                if ((conditionOnly || pageFormula || applies) && ns == "test.") continue;
                 list.Add(new Completion(ns, ns, NamespaceDetail(ns)));
             }
         }
@@ -229,6 +235,31 @@ public static class FormulaEditorModel
         {
             var path = ReferencePathBefore(s, start - 1);
             if (path is null) return Array.Empty<Completion>();
+            if (!conditionOnly && context is not null && (path == "data" || path.StartsWith("data.",StringComparison.Ordinal) || path == "row" && context.Part == FormulaPart.PageColumn))
+            {
+                var stats = new[] { "mean","average","sd","cov","min","max","count","sum","median","range" };
+                var parts = path.Split('.');
+                if (path == "row") foreach (var stat in stats.Append("n")) list.Add(new Completion(stat,stat+"}","row statistic"));
+                else if (parts.Length == 1) foreach (var page in context.Pages.Values) list.Add(new Completion(page.Id,page.Id+".","input page"));
+                else if (context.Pages.TryGetValue(parts[1],out var page))
+                {
+                    if (parts.Length == 2)
+                    {
+                        foreach (var table in page.Tables.Values) list.Add(new Completion(table.Id,table.Id+".",table.Label));
+                        foreach (var cell in page.Cells.Values.Where(c => !c.IsYesNo && !applies)) list.Add(new Completion(cell.Id,cell.Id+"}",cell.Label));
+                    }
+                    else if (page.Tables.TryGetValue(parts[2],out var table))
+                    {
+                        if (parts.Length == 3)
+                        {
+                            foreach (var column in table.Columns.Values.Where(c => c.Kind != PageColumn.Text && !c.IsYesNo && (!applies || c.Kind == PageColumn.Choice))) list.Add(new Completion(column.Id,column.Id+(column.Kind == PageColumn.Choice ? "." : "}"),column.Label));
+                            if (!applies) { list.Add(new Completion("rows","rows}","highest used row")); list.Add(new Completion("r1","r1}","row list")); }
+                        }
+                        else if (parts.Length == 4 && System.Text.RegularExpressions.Regex.IsMatch(parts[3],"^r[0-9]+$")) foreach (var stat in stats) list.Add(new Completion(stat,stat+"}","row statistic"));
+                    }
+                }
+                return prefix.Length == 0 ? list : list.Where(c => c.Label.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)).ToList();
+            }
             switch (path)
             {
                 case "test":

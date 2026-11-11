@@ -173,6 +173,7 @@ public static partial class SuiteJson
         Put(o, "section", t.Section);
         Put(o, "kind", t.Kind);
         Put(o, "when", t.When);
+        Put(o, "applies", t.Applies);
         PutList(o, "previousIds", t.PreviousIds);
         Put(o, "reference", t.Reference);
         Put(o, "criteria", t.Criteria);
@@ -559,7 +560,7 @@ public static partial class SuiteJson
         private SuiteTest Test(JsonObject t, string path, HashSet<string>? testIds, bool hasPages = false)
         {
             Known(t, path, "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit",
-                "decimals", "limits", "walkthrough", "sample", "when", "previousIds");
+                "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds");
             var test = new SuiteTest();
             var id = Str(t, path, "id", true);
             if (id is not null)
@@ -579,6 +580,7 @@ public static partial class SuiteJson
             test.Reference = Str(t, path, "reference", false);
             test.Criteria = Str(t, path, "criteria", false);
             test.When = Str(t, path, "when", false);
+            test.Applies = Str(t, path, "applies", false);
             test.PreviousIds = PreviousIdList(t, path);
 
             var inputIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
