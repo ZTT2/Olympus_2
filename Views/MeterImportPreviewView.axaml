@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:sys="using:System"
+             x:Class="Olympus_2.Views.MeterImportPreviewView"
+             x:DataType="vm:MeterImportPreviewViewModel">
+    <Grid RowDefinitions="Auto,*,Auto" Classes="GridSm" MinWidth="{DynamicResource DialogWidthXl}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+        <TextBlock Classes="PanelTitle" Text="Import Meter File" />
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="Secondary" Text="Map each file column. Tick the entered values to replace. Unticked cells stay unchanged." TextWrapping="Wrap" />
+                <ItemsControl Name="MappingList" ItemsSource="{Binding Mappings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MeterImportMappingRow">
+                            <Grid ColumnDefinitions="*,*" Classes="GridSm GapBottomXs">
+                                <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Header}" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ColumnChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Classes="StackSm" IsVisible="{Binding HasChanges}">
+                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                        <Button Classes="Outline" Content="Select All" Command="{Binding SelectAllCommand}" />
+                        <Button Classes="Outline" Content="Select None" Command="{Binding SelectNoneCommand}" />
+                        <Button Classes="Outline" Content="Sort By Column" Command="{Binding SortByColumnCommand}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,*,*,*" Classes="GridSm">
+                        <TextBlock Classes="GroupLabel" Text="REPLACE" />
+                        <TextBlock Grid.Column="1" Classes="GroupLabel" Text="ROW" />
+                        <TextBlock Grid.Column="2" Classes="GroupLabel" Text="COLUMN" />
+                        <TextBlock Grid.Column="3" Classes="GroupLabel" Text="OLD VALUE" />
+                        <TextBlock Grid.Column="4" Classes="GroupLabel" Text="NEW VALUE" />
+                    </Grid>
+                    <ListBox Name="ChangesList" ItemsSource="{Binding Changes}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MeterImportChangeRow">
+                                <Grid ColumnDefinitions="Auto,*,*,*,*" Classes="GridSm">
+                                    <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" Content="{Binding Cue}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Row}" />
+                                    <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Column}" />
+                                    <TextBlock Grid.Column="3" Classes="Body" Text="{Binding Old}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="4" Classes="Body" Text="{Binding New}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+                <TextBlock Classes="Hint" Text="{Binding DroppedNote}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Warnings}">
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="sys:String"><TextBlock Classes="Secondary" Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Classes="StackSm">
+            <Button Name="CancelButton" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Name="ApplyButton" Classes="Primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -7,8 +8,11 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Avalonia.Platform.Storage;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
+using ShadUI;
 
 namespace Olympus_2.Views;
 
@@ -23,6 +27,41 @@ public partial class InputPageEntryView : UserControl
         AddHandler(KeyDownEvent, OnCellKeyDown, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnCellTextInput, RoutingStrategies.Tunnel);
         AddHandler(LostFocusEvent, OnCellLostFocus, RoutingStrategies.Bubble);
+    }
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is not InputPageViewModel page) return;
+        foreach (var table in page.Tables)
+        {
+            table.PickImportFile = PickImportFile;
+            table.ShowImportPreview = ShowImportPreview;
+        }
+    }
+    private async Task<string?> PickImportFile()
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top) return null;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import meter file", AllowMultiple = false,
+            FileTypeFilter = new[] { ExportService.CsvFile, new FilePickerFileType("Text files")
+                { Patterns = new[] { "*.txt", "*.tsv" }, MimeTypes = new[] { "text/plain", "text/tab-separated-values" } } }
+        });
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
+    }
+    private Task<bool> ShowImportPreview(MeterImportPreviewViewModel preview)
+    {
+        var owner = this.GetVisualAncestors().OfType<TestSessionEditorView>().FirstOrDefault()?.DataContext as TestSessionEditorViewModel;
+        if (owner is null) return Task.FromResult(false);
+        var dialog = owner.InnerDialog;
+        try { dialog.Register<MeterImportPreviewView, MeterImportPreviewViewModel>(); }
+        catch (ArgumentException) { /* The session can import more than one table. */ }
+        preview.Dialog = dialog;
+        var completion = new TaskCompletionSource<bool>();
+        dialog.CreateDialog(preview).Dismissible()
+            .WithSuccessCallback(_ => completion.TrySetResult(true))
+            .WithCancelCallback(() => completion.TrySetResult(false)).Show();
+        return completion.Task;
     }
     private static Control? Field(object? source) => source is Visual visual
         ? visual.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(c => c is TextBox or ComboBox && c.DataContext is PageCellViewModel) : null;

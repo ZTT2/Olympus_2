@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -20,7 +21,8 @@ public partial class InputPageViewModel : ViewModelBase
         Tables = definition.Tables.Select(t => new PageTableViewModel(t,
             (row, column) => MakeCell(PageKeys.TableCell(definition.Id, t.Id, column.Id, row), column.Label ?? column.Id,
                 column.Kind, column.Unit, column.Items, () => Default(t, column, row)),
-            (text, row, column) => PasteText(t, text, row, column), row => ClearRow(t, row))).ToList();
+            (text, row, column) => PasteText(t, text, row, column), row => ClearRow(t, row),
+            Entries, writes => ApplyImport(t, writes), () => IsReadOnly)).ToList();
         Cells = definition.Cells.Select(c => MakeCell(PageKeys.Cell(definition.Id, c.Id), c.Label ?? c.Id, c.Kind, c.Unit, null, () => null)).ToList();
         Refresh();
     }
@@ -164,6 +166,36 @@ public partial class InputPageViewModel : ViewModelBase
     {
         if (IsReadOnly) return;
         ApplyPaste(PageClipboard.ApplyTo(PageClipboard.Parse(text, CultureInfo.CurrentCulture), table, row, column, Entries()), table.Id);
+    }
+    private (int Written, int Refused) ApplyImport(PageTable table, IReadOnlyList<CellWrite> writes)
+    {
+        if (IsReadOnly || writes.Count == 0) return (0, 0);
+        var updated = new Dictionary<string, string?>(_values, StringComparer.Ordinal);
+        var accepted = new List<(string Key, CellWrite Write)>(); var refused = 0;
+        var textColumns = table.Columns.Where(c => c.Kind == PageColumn.Text).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        var totalText = updated.Where(p => PageKeys.TryParse(p.Key, out var key) && key.Page == Definition.Id &&
+            key.Table == table.Id && textColumns.Contains(key.Column!)).Sum(p => (long)(p.Value?.Length ?? 0));
+        foreach (var write in writes)
+        {
+            var key = PageKeys.TableCell(Definition.Id, table.Id, write.ColumnId, write.Row);
+            if (!KnownKey(key) || string.IsNullOrEmpty(write.Value)) continue;
+            if (textColumns.Contains(write.ColumnId))
+            {
+                var count = totalText - (updated.GetValueOrDefault(key)?.Length ?? 0) + write.Value.Length;
+                if (count > 100000) { refused++; continue; }
+                totalText = count;
+            }
+            updated[key] = write.Value; accepted.Add((key, write));
+        }
+        if (accepted.Count == 0) return (0, refused);
+        _undo = new(_values, StringComparer.Ordinal); UndoRecorded?.Invoke(UndoLocal);
+        _values = updated;
+        foreach (var entry in accepted) StoreRowDefaults(entry.Key);
+        Refresh();
+        foreach (var (key, write) in accepted)
+            if (_cells.TryGetValue(key, out var cell)) { cell.Draft = null; cell.Ambiguous = write.Ambiguous; }
+        Changed?.Invoke();
+        return (accepted.Count, refused);
     }
     public void PasteCellText(string text, int cell)
     {

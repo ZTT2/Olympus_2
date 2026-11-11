@@ -30,6 +30,9 @@
                     <Border Classes="PageTable GapBottomSm">
                         <StackPanel Classes="StackSm">
                             <TextBlock Classes="PanelTitle" Text="{Binding Label}" />
+                            <Button Classes="Outline" Content="Import Meter File…" IsVisible="{Binding CanImport}" HorizontalAlignment="Left"
+                                    Command="{Binding ImportMeterFileCommand}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ImportNotice}" />
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                                 <StackPanel Classes="StackXs">
                                     <Grid ColumnDefinitions="Auto,*" Classes="GridSm">

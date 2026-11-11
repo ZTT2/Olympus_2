@@ -18,7 +18,7 @@ public sealed record MeterImportResult(IReadOnlyList<MeterReading> Readings, IRe
 /// name (Name / Parameter / Test, Value / Result / Reading, Unit / Units), in any order, so one reader handles most
 /// exports. Vendor-specific binary or XML formats aren't read here.
 /// </summary>
-public static class MeterImport
+public static partial class MeterImport
 {
     private static readonly string[] NameColumns = { "name", "parameter", "test", "quantity" };
     private static readonly string[] ValueColumns = { "value", "result", "reading", "measured" };
@@ -116,7 +116,7 @@ public static class MeterImport
     }
 
     /// <summary>Splits one CSV line, honouring double-quoted fields with commas and doubled quotes inside them.</summary>
-    internal static List<string> Split(string line)
+    internal static List<string> Split(string line, char delimiter = ',')
     {
         var cells = new List<string>();
         var current = new System.Text.StringBuilder();
@@ -131,11 +131,29 @@ public static class MeterImport
                 else current.Append(c);
             }
             else if (c == '"') quoted = true;
-            else if (c == ',') { cells.Add(current.ToString()); current.Clear(); }
+            else if (c == delimiter) { cells.Add(current.ToString()); current.Clear(); }
             else current.Append(c);
         }
 
         cells.Add(current.ToString());
         return cells;
+    }
+
+    public static char DetectDelimiter(string headerLine)
+    {
+        var counts = new Dictionary<char, int> { [','] = 0, [';'] = 0, ['\t'] = 0 };
+        var quoted = false;
+        for (var i = 0; i < headerLine.Length; i++)
+        {
+            if (headerLine[i] == '"')
+            {
+                if (quoted && i + 1 < headerLine.Length && headerLine[i + 1] == '"') i++;
+                else quoted = !quoted;
+            }
+            else if (!quoted && counts.ContainsKey(headerLine[i])) counts[headerLine[i]]++;
+        }
+        var best = counts.Max(p => p.Value);
+        var winners = counts.Where(p => p.Value == best).ToList();
+        return best == 0 || winners.Count != 1 ? ',' : winners[0].Key;
     }
 }
