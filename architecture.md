@@ -163,7 +163,7 @@ Vertical slices across the layers. Each module's manager owns its tables.
    WAL, default administrator, calendar tables, `SyncStore.EnsureSchema`, the hot-path indexes and, last, the
    suite tables, the `TestSessions` stamp columns and the seed (`SuiteSeeder.Run`). Failures are logged and the
    app still opens, so a backup can be restored; a failed seed rolls back and is retried at the next start.
-4. Desktop only: `RunExitBackup` is hooked to the exit event.
+4. Desktop only: `StartupTasks.RunOnExit` (the exit backup, then the asset backup as a system task) is hooked to the exit event.
 5. `TestProtocolService.EnsureFiles()` writes missing or outdated protocol JSON.
 6. `ThemeService.Apply`, then the `MainWindow` with `MainViewModel`.
 7. Desktop only: `StartupTasks.RunDeferred` is posted at background priority and runs on the thread pool

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -73,9 +74,29 @@ public partial class DicomViewerWindow : ShadUI.Window
             Width = width,
             Height = height,
         };
-        window.Closed += (_, _) => vm.Dispose();
+        window.Closed += (_, _) =>
+        {
+            OpenWindows.Remove(window);
+            vm.Dispose();
+        };
+        OpenWindows.Add(window);
         window.Show(owner);
         return window;
+    }
+
+    /// <summary>The viewer windows open now (closed on sign-out).</summary>
+    private static readonly List<DicomViewerWindow> OpenWindows = new();
+
+    /// <summary>How many viewer windows are open.</summary>
+    public static int OpenCount => OpenWindows.Count;
+
+    /// <summary>
+    /// Closes every viewer window (on sign-out). Closing disposes each view model, which writes its unsaved
+    /// measurements, so call this while the account that opened them is still signed in.
+    /// </summary>
+    public static void CloseAll()
+    {
+        foreach (var window in OpenWindows.ToList()) window.Close();
     }
 
     /// <summary>

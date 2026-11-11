@@ -8,6 +8,7 @@ using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
 using Olympus_2.Services.Simulation;
+using Olympus_2.Views;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -109,7 +110,11 @@ public partial class MainViewModel : PageViewModel
     {
         var home = _pageFactory.GetPageViewModel(ApplicationPageNames.Home);
         // Every sign-in starts on its start page (the home page is kept between sign-ins).
-        if (home is HomeViewModel h) h.ShowStartPage();
+        if (home is HomeViewModel h)
+        {
+            h.ResetSearch();
+            h.ShowStartPage();
+        }
         CurrentPage = home;
     }
 
@@ -149,6 +154,9 @@ public partial class MainViewModel : PageViewModel
     {
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
+        // Viewer windows belong to the account that opened them: close them (saving their measurements) while it is
+        // still signed in, so none stays open, or writable, for the next account.
+        DicomViewerWindow.CloseAll();
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();

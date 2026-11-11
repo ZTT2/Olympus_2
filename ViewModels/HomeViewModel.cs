@@ -237,9 +237,35 @@ public partial class HomeViewModel : PageViewModel
 
     public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0;
 
+    /// <summary>Raised by <see cref="ResetSearch"/>: an index load started before it is for another account and is dropped.</summary>
+    private int _searchGeneration;
+
     /// <summary>Re-reads what can be searched (called when the box gets focus, so new units and tests are found).</summary>
-    public void RefreshSearchIndex() =>
-        _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index => _searchIndex = index);
+    public void RefreshSearchIndex()
+    {
+        var generation = _searchGeneration;
+        _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index =>
+        {
+            if (generation != _searchGeneration) return;
+            _searchIndex = index;
+            // Results typed while the index loaded came from the old index: find them again in the new one.
+            if (!string.IsNullOrWhiteSpace(SearchText)) OnSearchTextChanged(SearchText);
+        });
+    }
+
+    /// <summary>
+    /// Forgets the index, the text and the results (on sign-in and sign-out): the index holds only the sites the
+    /// signed-in account may see, so the next account must never search or see it.
+    /// </summary>
+    public void ResetSearch()
+    {
+        _searchGeneration++;
+        _searchIndex = null;
+        CloseSearch();
+        SearchResults.Clear();
+        SelectedHit = null;
+        OnPropertyChanged(nameof(HasNoSearchResults));
+    }
 
     partial void OnSearchTextChanged(string? value)
     {

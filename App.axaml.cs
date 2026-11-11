@@ -160,12 +160,7 @@ public partial class App : Application
                 // The open test designer saves first, so the exit backup holds the latest draft.
                 try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }
                 catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }
-                if (Services.BackupService.RunExitBackup(DateTime.Now) is null) return;
-                // Closing waits at most ExitBudget; an unfinished run isn't marked complete and the next run copies the rest.
-                using var budget = new System.Threading.CancellationTokenSource(Services.AssetBackupService.ExitBudget);
-                // Run on the thread pool: blocking the UI thread on a task that resumes there would deadlock.
-                try { System.Threading.Tasks.Task.Run(() => Services.AssetBackupService.RunAfterAutomaticBackupAsync(budget.Token)).Wait(Services.AssetBackupService.ExitBudget + TimeSpan.FromSeconds(5)); }
-                catch (AggregateException e) { Services.LogService.Error("Asset backup on exit failed", e); }
+                Services.StartupTasks.RunOnExit(DateTime.Now);
             };
         }
 

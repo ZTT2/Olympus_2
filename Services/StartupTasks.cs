@@ -7,7 +7,8 @@ namespace Olympus_2.Services;
 /// <summary>
 /// Start-up work whose cost grows with the database, run on the thread pool after the first frame so the window
 /// appears first: the integrity check and the scheduled backup (then the asset backup when ticked). Only the
-/// desktop app starts it (<see cref="App"/>); headless tests call <see cref="RunDeferred"/> directly.
+/// desktop app starts it (<see cref="App"/>); headless tests call <see cref="RunDeferred"/> directly. Also the
+/// backups made when Olympus closes (<see cref="RunOnExit"/>).
 /// </summary>
 public static class StartupTasks
 {
@@ -18,6 +19,29 @@ public static class StartupTasks
     {
         get => Volatile.Read(ref _integrityProblem);
         internal set => Volatile.Write(ref _integrityProblem, value);
+    }
+
+    /// <summary>
+    /// When Olympus closes: the exit backup when the database changed, then the asset backup when ticked. The asset
+    /// backup is a system task (like the one at start-up), so it runs whichever account is signed in. Closing waits at
+    /// most <see cref="AssetBackupService.ExitBudget"/>; an unfinished run isn't marked complete and the next run
+    /// copies the rest. Never throws; returns the asset backup's result (null when none ran or it failed).
+    /// </summary>
+    public static AssetBackupResult? RunOnExit(DateTime now)
+    {
+        if (BackupService.RunExitBackup(now) is null) return null;
+        using var budget = new CancellationTokenSource(AssetBackupService.ExitBudget);
+        try
+        {
+            // Run on the thread pool: blocking the UI thread on a task that resumes there would deadlock.
+            var run = System.Threading.Tasks.Task.Run(() => AssetBackupService.RunAfterAutomaticBackupAsync(budget.Token, systemTask: true));
+            return run.Wait(AssetBackupService.ExitBudget + TimeSpan.FromSeconds(5)) ? run.Result : null;
+        }
+        catch (AggregateException e)
+        {
+            LogService.Error("Asset backup on exit failed", e);
+            return null;
+        }
     }
 
     /// <summary>

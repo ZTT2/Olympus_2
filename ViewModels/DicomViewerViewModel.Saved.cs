@@ -60,6 +60,23 @@ public sealed partial class DicomViewerViewModel
     private readonly HashSet<(ViewerPaneViewModel Pane, int SeriesId, int Slice)> _dirtySlices = new();
     private CancellationTokenSource? _annotationDelay;
 
+    /// <summary>The account signed in when this viewer opened (null: nobody, e.g. the test suite).</summary>
+    private readonly int? _openedByUserId = GlobalConfig.currentUser?.UserId;
+
+    /// <summary>
+    /// Shown when a save is refused because the account that opened the viewer is no longer signed in (sign-out closes
+    /// viewer windows; this stops any write that still arrives later).
+    /// </summary>
+    public const string SignedOutMessage = "Changes aren't saved: the account that opened this viewer has signed out.";
+
+    /// <summary>True while the account that opened this viewer is still the signed-in one.</summary>
+    private bool OpenedBySignedInAccount()
+    {
+        if (GlobalConfig.currentUser?.UserId == _openedByUserId) return true;
+        StatusText = SignedOutMessage;
+        return false;
+    }
+
     /// <summary>A viewer for saved image series (Equipment Manager, testing dialog, follow-ups, Daily QC, Client Report Viewer).</summary>
     public DicomViewerViewModel(ViewerHostOptions options) : this()
     {
@@ -235,7 +252,7 @@ public sealed partial class DicomViewerViewModel
 
     private void SaveSlice(ViewerPaneViewModel pane, int slice)
     {
-        if (pane.SavedSeries is not { } s) return;
+        if (pane.SavedSeries is not { } s || !OpenedBySignedInAccount()) return;
         var rows = pane.AnnotationsOf(slice)
             .Where(a => a.MirrorOf is null && !(a.Kind == AnnotationKind.Angle && a.Points.Count < 3))
             .Select(a => SavedAnnotationMapper.ToSaved(s.Id, slice, a))
@@ -264,6 +281,7 @@ public sealed partial class DicomViewerViewModel
             StatusText = "Open a saved image series to mark key images.";
             return;
         }
+        if (!OpenedBySignedInAccount()) return;
         if (ImageSeriesManager.IsLinkedToSignedSession(s.Id))
         {
             StatusText = ImageSeriesManager.SignedKeyImageMessage;
@@ -290,6 +308,7 @@ public sealed partial class DicomViewerViewModel
             StatusText = $"This series is already the baseline for {s.ScanSetting}.";
             return;
         }
+        if (!OpenedBySignedInAccount()) return;
         try
         {
             ImageSeriesManager.SetBaseline(s.Id, DateTime.UtcNow);
