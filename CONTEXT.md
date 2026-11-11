@@ -1,10 +1,10 @@
 # Olympus_2 — shared context for AI agents
 
 Every AI agent that works in this repository reads this file at the start of a task:
-Claude Code, Codex, Paperclip agents, Gemini, GitHub Copilot, Cursor and others.
+Claude Code, Codex, Gemini, GitHub Copilot, Cursor and others.
 
-- **Rules** (how to build, test, commit, name things): [AGENTS.md](AGENTS.md) — the same
-  file as [CLAUDE.md](CLAUDE.md). The rules win over this file.
+- **Rules** (how to build, test, commit, name things): [AGENTS.md](AGENTS.md).
+  [CLAUDE.md](CLAUDE.md) and GEMINI.md point to it. The rules win over this file.
 - **This file:** what the project is, how agents avoid working on the same files at the
   same time, and short handoff notes between agents.
 
@@ -19,9 +19,10 @@ data and documents, a read-only client report viewer, and a dashboard.
 |---|---|
 | Stack | .NET 10, C#, Avalonia 12 + ShadUI, CommunityToolkit.Mvvm, SQLite (hand-written SQL), QuestPDF, xUnit v3 + Avalonia.Headless |
 | Solution | `Olympus_2.sln`: app `Olympus_2.csproj`, `Olympus.SyncService`, `Olympus.Sync.Contracts`, tests in `Tests/Olympus_2.Tests` |
-| Version | `<Version>` in `Olympus_2.csproj` (rules: AGENTS.md §0c) |
+| Version | `<Version>` in `Olympus_2.csproj` (rules: AGENTS.md §0b) |
 | CI | `.github/workflows/ci.yml` (`windows-latest`, `-warnaserror`, full test suite) |
 | Code layout | `Models/` domain + SQLite managers · `Data/` schema and config · `Services/` cross-cutting · `ViewModels/` + `Views/` one per page or dialog · `Controls/` custom controls |
+| Status | Test protocols are samples with placeholder limits; the user will supply the real tests. Accreditation layouts (roadmap item 11) wait on the ACR/MQSA forms. |
 
 **Read more, by section only** (the files are large; `grep -n "^##"` first):
 
@@ -40,10 +41,9 @@ tells the other agents which files you are changing.
 
 ### 2.1 Where claims live
 
-| Agent runs… | Claims go in |
-|---|---|
-| On the user's PC (Claude Code, Codex, Cowork, Gemini, Cursor …) | `.agent-claims.md` in the **root of the main checkout** — one file for all worktrees on this PC. Git ignores it. |
-| Under Paperclip | The Paperclip issue (assignee + status). Do not use `.agent-claims.md`. |
+All agents run on the user's PC (Claude Code, Codex, Cowork, Gemini, Cursor …). Claims go
+in `.agent-claims.md` in the **root of the main checkout** — one file for all worktrees
+on this PC. Git ignores it.
 
 Find the main checkout from any worktree:
 
@@ -86,4 +86,5 @@ already show: work left half done, a trap you found, a decision the user made in
 - On a merge conflict in this section, keep both sides' lines.
 
 <!-- Handoff notes: newest first -->
+- 2026-11-11 · Claude (chat) · none — Paperclip retired. AGENTS.md is the only rules file (CLAUDE.md imports it). New rules: plan go-ahead (§1.2), out-of-scope findings in a Later: line (§1.4), final report (§3), UI checks (§5); old §0c is now §0b.
 - 2026-11-10 · Claude Code · claude/project-context-file-a180f5 — CONTEXT.md added: shared overview, local claims file and handoff notes for all AI tools; pointer files for Gemini, Copilot and Cursor.
