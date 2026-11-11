@@ -12,3 +12,9 @@ Data/*.db
 
 # Live agent claims (shared by all worktrees on one PC; see CONTEXT.md §2)
 /.agent-claims.md
+
+# macOS Finder metadata
+.DS_Store
+
+# Runtime SQLite databases in any project's Data folder (e.g. Olympus.SyncService/Data/rows.db)
+**/Data/*.db
