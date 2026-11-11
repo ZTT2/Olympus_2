@@ -158,7 +158,7 @@ public static class ShieldingVerificationManager
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_ShieldingVerificationPhotos_VerificationID ON ShieldingVerificationPhotos(VerificationID)");
 
         // Photos staged by an editor that never saved (a crash) are removed after a week.
-        try { VerificationPhotoStore.CleanStaleStaging(TimeSpan.FromDays(7)); }
+        try { VerificationPhotoStore.CleanStaleStaging(TimeSpan.FromDays(7), StagedPhotoFiles()); }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { LogService.Warn("Could not clean staged verification photos", e); }
     }
 
@@ -320,8 +320,10 @@ public static class ShieldingVerificationManager
     /// <summary>
     /// Inserts or updates a verification and replaces its barriers and points. A signed verification needs
     /// <see cref="ShieldingVerification.AmendmentReason"/>; the version is then bumped and the signature kept.
+    /// Returns how many staged photos could not be moved into the verification's folder (they stay staged and shown,
+    /// and the next save tries again).
     /// </summary>
-    public static void Save(ShieldingVerification v)
+    public static int Save(ShieldingVerification v)
     {
         ClientAccess.EnsureCanEdit();
         Validate(v);
@@ -526,11 +528,29 @@ public static class ShieldingVerificationManager
         transaction.Commit();
         v.AmendmentReason = null;
 
-        PlacePhotos(v);
+        var notPlaced = PlacePhotos(v);
 
         // Every failed barrier and every void of a completed verification is followed up until it is resolved
         // (architecture.md D26, D27).
         if (v.IsComplete) TestIssues.OpenForVerification(v, now);
+        return notPlaced;
+    }
+
+    /// <summary>
+    /// Full paths of staged photo files that a stored photo still refers to (a move into the verification's folder
+    /// failed): staging clean-up must keep them.
+    /// </summary>
+    public static IReadOnlySet<string> StagedPhotoFiles()
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var staging = System.IO.Path.GetFullPath(System.IO.Path.Combine(VerificationPhotoStore.Root, VerificationPhotoStore.StagingFolderName))
+                      + System.IO.Path.DirectorySeparatorChar;
+        return Db.Query("SELECT FilePath FROM ShieldingVerificationPhotos", r => r.GetString(0))
+            .Select(GlobalConfig.ResolveAssetPath)
+            .OfType<string>()
+            .Select(System.IO.Path.GetFullPath)
+            .Where(f => f.StartsWith(staging, comparison))
+            .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     }
 
     private static void InsertPhoto(SqliteTransaction transaction, ShieldingVerificationPhoto photo)
@@ -549,9 +569,9 @@ public static class ShieldingVerificationManager
     /// the verification is signed, deletes files no photo refers to any more. Signed verifications keep removed photos'
     /// files, so an amendment never destroys what an earlier version showed.
     /// </summary>
-    private static void PlacePhotos(ShieldingVerification v)
+    private static int PlacePhotos(ShieldingVerification v)
     {
-        var moved = VerificationPhotoStore.MoveIntoPlace(v);
+        var moved = VerificationPhotoStore.MoveIntoPlace(v, out var failed);
         if (moved.Count > 0)
         {
             using var connection = Db.Open();
@@ -562,6 +582,7 @@ public static class ShieldingVerificationManager
         }
 
         if (!v.IsSigned) VerificationPhotoStore.RemoveUnreferenced(v);
+        return failed;
     }
 
     private static string? FailedItems(ShieldingVerification v)

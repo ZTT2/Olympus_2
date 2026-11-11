@@ -274,7 +274,7 @@ Files copied into the asset folder are stored **relative to it** (`GlobalConfig.
 `ResolveAssetPath`), so a database moved between machines or operating systems still finds them.
 Linked (not copied) resources keep absolute paths. Missing files are shown as missing, never crash.
 Shielding verification photos live in `Assets/Shielding/Verifications/<verification id>/`; photos added before a
-verification's first save are staged in `Verifications/_staging/<editor session>/` and moved in after the save
+verification's first save are staged in `Verifications/_staging/<editor session>/` and moved in after the save; a photo that could not be moved stays staged (its file is kept) until a later save moves it
 (`VerificationPhotoStore`, D27). File work happens after the database transaction commits and is logged, not thrown.
 
 Walkthrough step pictures (test suites, Stage C) live in `Assets/TestSuites/images/`, through

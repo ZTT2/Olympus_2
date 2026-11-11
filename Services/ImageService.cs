@@ -123,4 +123,24 @@ public static class ImageService
             return null;
         }
     }
+
+    /// <summary>
+    /// Deletes the file of a stored photo path (a photo no record uses any more). Only files inside the asset folder:
+    /// a legacy absolute path may point at the user's own file. Never throws.
+    /// </summary>
+    public static void DeleteStored(string? storedPath)
+    {
+        if (GlobalConfig.ResolveAssetPath(storedPath) is not { } path) return;
+        var root = Path.GetFullPath(GlobalConfig.assetsRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!Path.GetFullPath(path).StartsWith(root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            return;
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not delete image '{path}'", e);
+        }
+    }
 }

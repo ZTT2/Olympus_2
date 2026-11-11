@@ -89,9 +89,10 @@ public partial class ShieldingVerificationEditorViewModel
         _v.Status = IsSigned ? VerificationStatuses.Signed : status;
         _v.AmendmentReason = IsSigned ? AmendmentReason?.Trim() : null;
         var failed = 0;
+        var notPlaced = 0;
         ValidationMessage = Attempt(() =>
         {
-            ShieldingVerificationManager.Save(_v);
+            notPlaced = ShieldingVerificationManager.Save(_v);
             failed = _v.IsComplete ? _v.Barriers.Count(b => b.Result == VerificationResults.Fail) : 0;
         }, "Could not save the verification.");
         if (ValidationMessage is not null)
@@ -112,6 +113,8 @@ public partial class ShieldingVerificationEditorViewModel
             : status == VerificationStatuses.Draft ? "Draft saved."
             : failed > 0 ? $"Completed: {_v.Result}. {failed.ToString(CultureInfo.CurrentCulture)} failed barrier{(failed == 1 ? "" : "s")} added to Follow-ups. Sign it when you're ready."
             : $"Completed: {_v.Result}. Sign it when you're ready.";
+        if (notPlaced > 0)
+            InfoMessage += $" {notPlaced.ToString(CultureInfo.CurrentCulture)} photo{(notPlaced == 1 ? "" : "s")} couldn't be moved into this verification's folder; {(notPlaced == 1 ? "it is" : "they are")} kept and moved at the next save.";
         RaiseStateChanged();
         return true;
     }
@@ -211,6 +214,6 @@ public partial class ShieldingVerificationEditorViewModel
             _context.Imported.Clear();
         }
 
-        VerificationPhotoStore.DeleteStaging(_context.StagingSession);
+        VerificationPhotoStore.DeleteStaging(_context.StagingSession, ShieldingVerificationManager.StagedPhotoFiles());
     }
 }

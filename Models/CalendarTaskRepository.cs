@@ -230,6 +230,8 @@ public static partial class CalendarTaskRepository
     /// (<see cref="MarkComplete"/>, <see cref="Approve"/>, <see cref="MoveTask"/>). A new task goes in
     /// <see cref="CalendarTask.ColumnId"/>, or in the default board's first To do column when that is 0.
     /// Physicists may add and edit only tasks assigned to themselves; client accounts may not write at all.
+    /// A new task gets its <see cref="CalendarTask.Id"/> only when the save is committed: after a failure it is 0 again,
+    /// so retrying the same task inserts it.
     /// </summary>
     public static int SaveTask(CalendarTask task, IEnumerable<TaskAttachment> addedAttachments,
         IEnumerable<int> removedAttachmentIds, User actor)
@@ -246,6 +248,21 @@ public static partial class CalendarTaskRepository
             task.StartAt = task.EndAt = DateTime.Now;
         }
 
+        var isNew = task.Id == 0;
+        try
+        {
+            return SaveTaskInTransaction(task, addedAttachments, removedAttachmentIds, actor);
+        }
+        catch
+        {
+            if (isNew) task.Id = 0;   // the insert was rolled back
+            throw;
+        }
+    }
+
+    private static int SaveTaskInTransaction(CalendarTask task, IEnumerable<TaskAttachment> addedAttachments,
+        IEnumerable<int> removedAttachmentIds, User actor)
+    {
         var actingUserId = actor.UserId ?? 0;
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
@@ -305,7 +322,8 @@ public static partial class CalendarTaskRepository
                 """;
             BindTaskFields(update, task);
             update.Parameters.AddWithValue("$id", task.Id);
-            update.ExecuteNonQuery();
+            if (update.ExecuteNonQuery() == 0)
+                throw new InvalidOperationException("This task no longer exists. Close the dialog and open the calendar again.");
         }
 
         if (before is { } was)

@@ -313,9 +313,16 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.TestIntervalMonths = interval;
         unit.ManufactureDate = ManufactureDate?.Date;
 
+        // A new file name for each new photo: a save that fails (a duplicate serial number) or a unit sharing another
+        // unit's serial number never replaces another unit's photo file.
+        var previousPhoto = unit.PhotoPath;
+        string? newPhoto = null;
         if (Photo != null && (IsNew || _photoChanged))
-            unit.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units, $"{unit.SiteID}_{unit.SerialNumber}")
-                             ?? unit.PhotoPath;
+        {
+            newPhoto = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units,
+                $"{unit.SiteID}_{unit.SerialNumber}_{Guid.NewGuid().ToString("N")[..8]}");
+            if (newPhoto is not null) unit.PhotoPath = newPhoto;
+        }
 
         var duplicate = false;
         ValidationMessage = Attempt(() =>
@@ -323,13 +330,18 @@ public partial class UnitEditorViewModel : ViewModelBase
             if (IsNew) duplicate = !EquipmentManager.AddUnit(unit);
             else EquipmentManager.EditUnit(unit);
         }, "Could not save the unit.");
-        if (ValidationMessage is not null) return;
-
-        if (duplicate)
+        if (duplicate) ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
+        if (ValidationMessage is not null)
         {
-            ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
+            unit.PhotoPath = previousPhoto;
+            ImageService.DeleteStored(newPhoto);
             return;
         }
+
+        // The replaced photo's file goes, unless another unit still shows it.
+        if (newPhoto is not null && previousPhoto is not null && previousPhoto != newPhoto
+            && !EquipmentManager.GetUnits().Any(u => u.id != unit.id && u.PhotoPath == previousPhoto))
+            ImageService.DeleteStored(previousPhoto);
 
         Result = unit;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
@@ -346,6 +358,12 @@ public partial class UnitEditorViewModel : ViewModelBase
     {
         var bitmap = await ImageService.PickImageAsync(anchor, "Select Unit Image");
         if (bitmap is null) return;
+        SetPhoto(bitmap);
+    }
+
+    /// <summary>A new photo chosen for the unit (saved with the unit).</summary>
+    internal void SetPhoto(Bitmap bitmap)
+    {
         Photo = bitmap;
         _photoChanged = true;
     }

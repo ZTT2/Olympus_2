@@ -59,11 +59,14 @@ public static class VerificationPhotoStore
 
     /// <summary>
     /// Moves every photo of a saved verification that isn't yet in its folder (staged photos) into it and updates
-    /// <see cref="ShieldingVerificationPhoto.FilePath"/>; returns the photos whose path changed.
+    /// <see cref="ShieldingVerificationPhoto.FilePath"/>; returns the photos whose path changed. <paramref name="failed"/>
+    /// counts the photos that could not be moved: they keep their path and file (staging clean-up keeps files a stored
+    /// photo refers to), and the next save tries again.
     /// </summary>
-    public static List<ShieldingVerificationPhoto> MoveIntoPlace(ShieldingVerification v)
+    public static List<ShieldingVerificationPhoto> MoveIntoPlace(ShieldingVerification v, out int failed)
     {
         var moved = new List<ShieldingVerificationPhoto>();
+        failed = 0;
         if (v.Id is not { } id) return moved;
         var folder = Path.GetFullPath(FolderFor(id));
         foreach (var photo in v.Photos)
@@ -83,6 +86,7 @@ public static class VerificationPhotoStore
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 LogService.Warn($"Could not move verification photo {current} into {folder}", e);
+                failed++;
             }
         }
 
@@ -122,11 +126,18 @@ public static class VerificationPhotoStore
         foreach (var id in verificationIds) DeleteFolder(id);
     }
 
-    /// <summary>Deletes an editor's staging folder (the editor closed without saving).</summary>
-    public static void DeleteStaging(string session) => DeleteDirectory(StagingFolder(session));
+    /// <summary>
+    /// Deletes an editor's staging folder (the editor closed). Files in <paramref name="keepFiles"/> (full paths of
+    /// staged files a stored photo still refers to, after a move failed) are kept, and so is the folder holding them.
+    /// </summary>
+    public static void DeleteStaging(string session, IReadOnlySet<string>? keepFiles = null) =>
+        DeleteStagingFolder(StagingFolder(session), keepFiles);
 
-    /// <summary>Deletes staging folders older than <paramref name="age"/> (left by a crash); returns how many.</summary>
-    public static int CleanStaleStaging(TimeSpan age)
+    /// <summary>
+    /// Deletes staging folders older than <paramref name="age"/> (left by a crash), except the files in
+    /// <paramref name="keepFiles"/>; returns how many folders were cleaned.
+    /// </summary>
+    public static int CleanStaleStaging(TimeSpan age, IReadOnlySet<string>? keepFiles = null)
     {
         var staging = Path.Combine(Root, StagingFolderName);
         if (!Directory.Exists(staging)) return 0;
@@ -134,11 +145,35 @@ public static class VerificationPhotoStore
         foreach (var dir in Directory.GetDirectories(staging))
         {
             if (DateTime.Now - Directory.GetLastWriteTime(dir) < age) continue;
-            DeleteDirectory(dir);
+            DeleteStagingFolder(dir, keepFiles);
             removed++;
         }
 
         return removed;
+    }
+
+    private static void DeleteStagingFolder(string folder, IReadOnlySet<string>? keepFiles)
+    {
+        if (keepFiles is null || keepFiles.Count == 0 || !Directory.Exists(folder))
+        {
+            DeleteDirectory(folder);
+            return;
+        }
+        var kept = 0;
+        foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+        {
+            if (keepFiles.Contains(Path.GetFullPath(file)))
+            {
+                kept++;
+                continue;
+            }
+            try { File.Delete(file); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogService.Warn($"Could not delete staged verification photo {file}", e);
+            }
+        }
+        if (kept == 0) DeleteDirectory(folder);
     }
 
     private static void DeleteDirectory(string folder)
