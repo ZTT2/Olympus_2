@@ -39,6 +39,10 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
     /// <summary>The sample reading each reading box was given by this view model the last time, by flat key (<c>id</c> or <c>id#n</c>): a box still showing it has not been typed over.</summary>
     private Dictionary<string, string> _defaults = new(StringComparer.OrdinalIgnoreCase);
 
+    private MakeModelChoices _choices = new(Array.Empty<(string, string)>());
+    private UnitSampleRow? _makeRow;
+    private UnitSampleRow? _modelRow;
+    private string _lastMake = string.Empty;
     private int _suspend;
     private string? _error;
     private TestEntryViewModel? _card;
@@ -55,6 +59,11 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
         _modality = modality;
         foreach (var (key, info) in UnitAttributeReader.KeysFor(modality))
             UnitSamples.Add(new UnitSampleRow(key, info.Label, info.Kind, OnSampleChanged));
+        Attempt(() => _choices = MakeModelChoices.ForModality(modality), "The makes and models could not be listed for the live preview.");
+        _makeRow = UnitSamples.FirstOrDefault(r => r.Key == "make");
+        _modelRow = UnitSamples.FirstOrDefault(r => r.Key == "model");
+        if (_choices.Makes.Count == 0) _makeRow = _modelRow = null;
+        SyncChoiceOptions(clearStaleModel: false);
         Refresh();
     }
 
@@ -143,12 +152,44 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
             _suspend--;
         }
 
+        SyncChoiceOptions(clearStaleModel: false);
+
         Refresh();
     }
 
     private void OnSampleChanged()
     {
-        if (_suspend == 0) Refresh();
+        if (_suspend != 0) return;
+        _suspend++;
+        try
+        {
+            SyncChoiceOptions(clearStaleModel: true);
+        }
+        finally
+        {
+            _suspend--;
+        }
+
+        Refresh();
+    }
+
+    /// <summary>
+    /// Fills the Make and Model dropdowns from the reference models of the suite's modality: every make, and the models of the
+    /// chosen make. A value that is not a reference model (for example from a real unit) stays in its list so it still shows.
+    /// After the person picks another make, a model that does not belong to it is cleared.
+    /// </summary>
+    private void SyncChoiceOptions(bool clearStaleModel)
+    {
+        if (_makeRow is null || _modelRow is null) return;
+        var make = _makeRow.Value?.Trim() ?? string.Empty;
+        var models = _choices.ModelsOf(make);
+        if (clearStaleModel && !string.Equals(make, _lastMake, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrEmpty(_modelRow.Value) && models.Count > 0
+            && !models.Contains(_modelRow.Value.Trim(), StringComparer.OrdinalIgnoreCase))
+            _modelRow.Value = string.Empty;
+        _lastMake = make;
+        _makeRow.SetOptions(_choices.Makes);
+        _modelRow.SetOptions(models);
     }
 
     private void OnCardPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -412,12 +453,47 @@ public sealed partial class UnitSampleRow : ObservableObject
     /// <summary>Whether the attribute is a number, a yes or no, or text.</summary>
     public UnitAttributeKind Kind { get; }
 
+    /// <summary>The values a dropdown offers for this attribute (Make and Model); empty when the attribute is typed in a text box.</summary>
+    public ObservableCollection<string> Options { get; } = new();
+
+    /// <summary>True when the attribute is picked from <see cref="Options"/> instead of typed.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsText))] private bool _isChoice;
+
+    /// <summary>True when the attribute is typed in a text box.</summary>
+    public bool IsText => !IsChoice;
+
+    /// <summary>The dropdown's selected value. A dropdown clears it while its list is rebuilt; that is ignored here.</summary>
+    public string? SelectedOption
+    {
+        get => Value;
+        set
+        {
+            if (value is not null) Value = value;
+        }
+    }
+
+    /// <summary>Makes the attribute a dropdown of <paramref name="options"/>, plus the current value when it is not one of them.</summary>
+    public void SetOptions(IEnumerable<string> options)
+    {
+        var wanted = options.ToList();
+        var current = Value?.Trim();
+        if (!string.IsNullOrEmpty(current) && !wanted.Contains(current, StringComparer.OrdinalIgnoreCase)) wanted.Insert(0, current);
+        IsChoice = true;
+        if (!Options.SequenceEqual(wanted))
+        {
+            Options.Clear();
+            foreach (var option in wanted) Options.Add(option);
+        }
+
+        OnPropertyChanged(nameof(SelectedOption));
+    }
+
     /// <summary>The hint in an empty box: what kind of value the attribute takes.</summary>
     public string Placeholder => Kind switch
     {
         UnitAttributeKind.Number => "Number",
         UnitAttributeKind.Boolean => "Yes or No",
-        _ => "Text"
+        _ => IsChoice ? "Pick one" : "Text"
     };
 
     /// <summary>True when the test being edited reads this attribute.</summary>
@@ -426,7 +502,11 @@ public sealed partial class UnitSampleRow : ObservableObject
     /// <summary>The sample value as text a person can edit; empty means the unit has no value (a formula that reads it is Incomplete).</summary>
     [ObservableProperty] private string? _value;
 
-    partial void OnValueChanged(string? value) => _changed?.Invoke();
+    partial void OnValueChanged(string? value)
+    {
+        OnPropertyChanged(nameof(SelectedOption));
+        _changed?.Invoke();
+    }
 }
 
 /// <summary>A real unit in the unit picker of the live preview.</summary>
