@@ -631,11 +631,12 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
          || ResultUnit != (BaseTest.ResultUnit ?? string.Empty) || Criteria != (BaseTest.Criteria ?? string.Empty)
          || Test.Inputs.Count != BaseTest.Inputs.Count);
 
-    /// <summary>Adds an empty input at the end of the grid.</summary>
+    /// <summary>Adds an empty input at the end of the grid, with the first free id "input1", "input2" and so on.</summary>
     [RelayCommand]
     private void AddInput()
     {
         var n = Test.Inputs.Count + 1;
+        while (Test.Inputs.Any(i => string.Equals(i.Id, $"input{n}", StringComparison.Ordinal))) n++;
         var input = new SuiteInput { Id = $"input{n}", Label = $"Input {n}" };
         Test.Inputs.Add(input);
         var row = new InputRowViewModel(input, InputEdited);
@@ -645,11 +646,27 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         InputEdited();
     }
 
-    /// <summary>Removes the selected input.</summary>
+    /// <summary>Why the last Remove Input was refused; empty when it was not.</summary>
+    [ObservableProperty] private string _removeInputMessage = string.Empty;
+
+    /// <summary>The ids of the inputs the test's formula reads; empty when the formula is blank or does not parse.</summary>
+    private IReadOnlyList<string> FormulaInputIds() =>
+        FormulaParser.Parse(Test.Formula).Root is { } root ? FormulaWalker.InputIds(root) : Array.Empty<string>();
+
+    /// <summary>Why <paramref name="row"/> must not be removed now (the formula reads it), or null when it may be.</summary>
+    private static string? RemoveInputBlocker(InputRowViewModel row, IReadOnlyList<string> formulaInputIds) =>
+        formulaInputIds.Contains(row.Id, StringComparer.Ordinal)
+            ? $"The formula reads {row.Id}. Remove it from the formula first."
+            : null;
+
+    /// <summary>Removes <paramref name="row"/> (a row's own Remove button), or the selected input when it is null.</summary>
     [RelayCommand]
-    private void RemoveInput()
+    private void RemoveInput(InputRowViewModel? row)
     {
-        if (SelectedInput is not { } row) return;
+        row ??= SelectedInput;
+        if (row is null) return;
+        RemoveInputMessage = RemoveInputBlocker(row, FormulaInputIds()) ?? string.Empty;
+        if (RemoveInputMessage.Length > 0) return;
         Test.Inputs.Remove(row.Input);
         Inputs.Remove(row);
         SelectedInput = Inputs.FirstOrDefault();

@@ -11,10 +11,19 @@
             <Border Classes="Panel">
                 <StackPanel x:Name="InputsGroup">
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Inputs" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="SectionHeading" Text="Inputs" VerticalAlignment="Center" />
+                            <Button x:Name="AddInputButton" Grid.Column="1" Classes="Outline" Command="{Binding AddInputCommand}"
+                                    ToolTip.Tip="Add Input (Ctrl+I)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Input" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </Border>
                     <Border Classes="ListHeader">
-                        <Grid ColumnDefinitions="*,2*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="*,2*,*,*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Text="Id" />
                             <TextBlock Grid.Column="1" Text="Label" />
                             <TextBlock Grid.Column="2" Text="Unit" />
@@ -23,22 +32,33 @@
                             <TextBlock Grid.Column="5" Text="Symbol" />
                         </Grid>
                     </Border>
-                    <ItemsControl ItemsSource="{Binding Inputs}">
+                    <!-- Id, Unit, Target, Readings and Symbol commit on leaving the box: their setters trim or parse the text,
+                         and a commit on every key would eat a typed space or decimal point. -->
+                    <ItemsControl x:Name="InputRows" ItemsSource="{Binding Inputs}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:InputRowViewModel">
                                 <Border Classes="ZebraRow">
-                                    <Grid ColumnDefinitions="*,2*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Id}" />
-                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Unit}" />
-                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding Nominal}" />
-                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding Readings}" TextWrapping="Wrap" ToolTip.Tip="{Binding ReadingsProblem}" />
-                                        <TextBlock Grid.Column="5" Classes="Body" Text="{Binding Symbol}" />
+                                    <Grid ColumnDefinitions="*,2*,*,*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBox Grid.Column="0" Text="{Binding Id, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="1" Text="{Binding Label}" />
+                                        <TextBox Grid.Column="2" Text="{Binding Unit, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="3" Text="{Binding Nominal, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="4" Text="{Binding Readings, UpdateSourceTrigger=LostFocus}"
+                                                 PlaceholderText="1, 2–20 or n" ToolTip.Tip="{Binding ReadingsProblem}" />
+                                        <TextBox Grid.Column="5" Text="{Binding Symbol, UpdateSourceTrigger=LostFocus}" />
+                                        <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Remove Input"
+                                                AutomationProperties.Name="Remove Input"
+                                                Command="{Binding $parent[views:TestInputPanel].((vm:TestEditorViewModel)DataContext).RemoveInputCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="Trash" />
+                                        </Button>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <TextBlock x:Name="RemoveInputMessageText" Classes="ErrorText" Text="{Binding RemoveInputMessage}" TextWrapping="Wrap"
+                               IsVisible="{Binding RemoveInputMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
             </Border>
 

@@ -310,7 +310,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-008 · Test Suites page: input editing in Edit Test
 - Kind: ADD
-- Status: open
+- Status: in-progress
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page › Edit Test › Input section
@@ -318,8 +318,8 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Inputs can be added, removed and edited in Edit Test.
 - Repro: always
 - Evidence:
-- Acceptance:
-- Size: large
+- Acceptance: Edit Test › Input has Add Input (Ctrl+I) and a Remove Input button per row; every column is a text box; Add Input takes the first free id; an input the formula reads cannot be removed (message under the grid). Tests: `TestEditorInputTests`.
+- Size: medium
 - Depends: ADD-006
 - Notes: Phase P6 is done: input pages are built (see ADD-006). Found (2026-11-12): `TestEditorViewModel` already has `AddInput`, `RemoveInput` and `SelectedInput` (Ctrl+I adds an input); only `Views/Designer/TestInputPanel.axaml` is read-only, so the work is mostly in the view.
 
