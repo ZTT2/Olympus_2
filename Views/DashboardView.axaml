@@ -125,6 +125,41 @@
             <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
+        <!-- ===== Chart carousel: side arrows and position dots ===== -->
+        <Style Selector="Button.CarouselArrow">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        </Style>
+        <!-- The button is the click target (16 px); the dot inside it is drawn smaller. -->
+        <Style Selector="Button.ChartDot">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.ChartDot Ellipse">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Fill" Value="{DynamicResource MutedColor}" />
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <Style Selector="Button.ChartDot:pointerover Ellipse">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.ChartDot Ellipse.current">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="Fill" Value="{DynamicResource ForegroundColor}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
     </UserControl.Styles>
 
     <Grid ColumnDefinitions="3*,Auto" RowDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -192,33 +227,50 @@
 
             <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
 
-            <!-- Charts: one panel, stepped through with the arrows; the title names the chart shown -->
+            <!-- Charts: a carousel. The arrows at the sides step through the charts; the dots below show the
+                 position and open a chart directly; the title and note name the chart shown. -->
             <Border Grid.Column="0" Classes="Panel">
-                <Grid RowDefinitions="Auto,*">
+                <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ChartTitle}" />
-                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Previous chart"
-                                    IsVisible="{Binding CanStepCharts}" Command="{Binding PreviousChartCommand}">
-                                <LucideIcon Kind="ChevronLeft" />
-                            </Button>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="PanelTitle" Text="{Binding ChartTitle}" />
+                                <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap"
+                                           IsVisible="{Binding ChartNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <!-- Go to chart: every chart by title, in carousel order -->
+                            <ComboBox Grid.Column="1" VerticalAlignment="Center" Width="240" MaxDropDownHeight="420"
+                                      ToolTip.Tip="Go to chart" AutomationProperties.Name="Go to chart"
+                                      PlaceholderText="Go to chart"
+                                      IsVisible="{Binding CanStepCharts}"
+                                      ItemsSource="{Binding ChartTitles}"
+                                      SelectionChanged="OnGoToChartPicked" />
                             <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
                                        IsVisible="{Binding CanStepCharts}" Text="{Binding ChartPosition}" />
-                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Next chart"
-                                    IsVisible="{Binding CanStepCharts}" Command="{Binding NextChartCommand}">
-                                <LucideIcon Kind="ChevronRight" />
-                            </Button>
                         </Grid>
                     </Border>
 
-                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}"
+                    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="8,0">
+                    <Button Grid.Column="0" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Previous chart"
+                            AutomationProperties.Name="Previous chart"
+                            IsVisible="{Binding CanStepCharts}" Command="{Binding PreviousChartCommand}">
+                        <LucideIcon Kind="ChevronLeft" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Next chart"
+                            AutomationProperties.Name="Next chart"
+                            IsVisible="{Binding CanStepCharts}" Command="{Binding NextChartCommand}">
+                        <LucideIcon Kind="ChevronRight" />
+                    </Button>
+
+                    <Grid Grid.Column="1">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXl}"
                           Margin="{DynamicResource PanelPadding}"
                           IsVisible="{Binding IsPieChart}">
                         <lvc:PieChart Grid.Column="0" Series="{Binding ChartSeries}" MaxWidth="440" MaxHeight="440" />
 
                         <ItemsControl Grid.Column="1"
                                       VerticalAlignment="Center"
-                                      MinWidth="240"
+                                      MinWidth="200"
                                       ItemsSource="{Binding ChartLegend}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="viewmodel:ChartSlice">
@@ -235,13 +287,13 @@
                         </ItemsControl>
                     </Grid>
 
-                    <lvc:CartesianChart Grid.Row="1" Margin="{DynamicResource PanelPadding}"
+                    <lvc:CartesianChart Margin="{DynamicResource PanelPadding}"
                                         IsVisible="{Binding IsColumnChart}"
                                         Series="{Binding ChartSeries}"
                                         XAxes="{Binding ChartXAxes}"
                                         YAxes="{Binding ChartYAxes}" />
 
-                    <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceMd}"
+                    <StackPanel Spacing="{DynamicResource SpaceMd}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                 IsVisible="{Binding !HasChartData}">
                         <LucideIcon Kind="ClipboardList" Size="{DynamicResource IconSizeLg}"
@@ -252,6 +304,26 @@
                                    IsVisible="{Binding !HasUnits}"
                                    Text="Add units in the Equipment Manager to see the breakdown." />
                     </StackPanel>
+                    </Grid>
+                    </Grid>
+
+                    <!-- Position dots: one per chart, the current one larger and filled -->
+                    <ItemsControl Grid.Row="2" ItemsSource="{Binding ChartDots}" IsVisible="{Binding CanStepCharts}"
+                                  HorizontalAlignment="Center" Margin="16,0,16,16">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" ItemSpacing="2" LineSpacing="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodel:ChartDot">
+                                <Button Classes="ChartDot" Command="{Binding Show}" CommandParameter="{Binding Index}"
+                                        ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
+                                    <Ellipse Classes.current="{Binding IsCurrent}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Grid>
             </Border>
 

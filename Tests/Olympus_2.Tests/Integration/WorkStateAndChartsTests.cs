@@ -1,10 +1,14 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using LiveChartsCore.SkiaSharpView;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Views;
 
 namespace Olympus_2.Tests.Integration;
 
@@ -137,51 +141,181 @@ public class WorkStateAndChartsTests
 
         var dashboard = new DashboardViewModel();
 
-        Assert.Equal(new[]
-        {
-            DashboardCharts.ByModality, DashboardCharts.ByWorkState, DashboardCharts.TestsPerMonth, DashboardCharts.OverdueBySite,
-            DashboardCharts.FollowUpsBySeverity
-        }, dashboard.Charts.Select(c => c.Title));
+        Assert.Equal(DashboardChartTitles, dashboard.Charts.Select(c => c.Title));
+        Assert.True(dashboard.Charts.Count >= 20);
         Assert.True(dashboard.CanStepCharts);
         Assert.Equal(DashboardCharts.ByModality, dashboard.ChartTitle);
-        Assert.Equal("1 of 5", dashboard.ChartPosition);
+        Assert.Equal($"1 of {dashboard.Charts.Count}", dashboard.ChartPosition);
+        Assert.Equal("All units", dashboard.ChartNote);
         Assert.True(dashboard.IsPieChart);
         Assert.Equal(2, dashboard.ChartLegend.Count);
         Assert.Equal(dashboard.ChartLegend, dashboard.ModalityBreakdown);
         Assert.All(dashboard.ChartSeries, s => Assert.IsType<PieSeries<int>>(s));
 
-        dashboard.NextChartCommand.Execute(null);
-        Assert.Equal(DashboardCharts.ByWorkState, dashboard.ChartTitle);
-        Assert.Equal("2 of 5", dashboard.ChartPosition);
-        Assert.Equal(2, dashboard.ChartLegend.Sum(s => s.Count));
+        // One dot per chart; the first is the current one.
+        Assert.Equal(dashboard.Charts.Count, dashboard.ChartDots.Count);
+        Assert.Equal(0, Assert.Single(dashboard.ChartDots, d => d.IsCurrent).Index);
+        Assert.Equal($"Chart 1 of {dashboard.Charts.Count}: {DashboardCharts.ByModality}", dashboard.ChartDots[0].Label);
 
         dashboard.NextChartCommand.Execute(null);
-        Assert.Equal(DashboardCharts.TestsPerMonth, dashboard.ChartTitle);
+        Assert.Equal(DashboardCharts.BySite, dashboard.ChartTitle);
+        Assert.Equal($"2 of {dashboard.Charts.Count}", dashboard.ChartPosition);
+        Assert.Equal(1, Assert.Single(dashboard.ChartDots, d => d.IsCurrent).Index);
+
+        // A row chart: one row series, the site names on the vertical axis.
+        Assert.True(dashboard.IsColumnChart);
+        Assert.IsType<RowSeries<double?>>(Assert.Single(dashboard.ChartSeries));
+        Assert.Equal(new[] { "Chart Site" }, Assert.Single(dashboard.ChartYAxes).Labels);
+
+        Show(dashboard, DashboardCharts.ByWorkState);
+        Assert.Equal(2, dashboard.ChartLegend.Sum(s => s.Count));
+
+        Show(dashboard, DashboardCharts.TestsPerMonth);
         Assert.True(dashboard.IsColumnChart);
         Assert.False(dashboard.IsPieChart);
         Assert.Empty(dashboard.ChartLegend);
-        Assert.Single(dashboard.ChartSeries);
+        Assert.IsType<ColumnSeries<double?>>(Assert.Single(dashboard.ChartSeries));
         Assert.Equal(12, Assert.Single(dashboard.ChartXAxes).Labels!.Count);
-        Assert.Equal(1, dashboard.Charts[2].Values[^1].Count);                              // this month's test; the one 14 months ago is out of range
+        Assert.Equal(1, Chart(dashboard, DashboardCharts.TestsPerMonth).Values[^1].Count);   // this month's test; the one 14 months ago is out of range
 
-        dashboard.NextChartCommand.Execute(null);
-        Assert.Equal(DashboardCharts.OverdueBySite, dashboard.ChartTitle);
-        Assert.Equal(new ChartValue("Chart Site", 1), Assert.Single(dashboard.Charts[3].Values));
+        Show(dashboard, DashboardCharts.OverdueBySite);
+        Assert.Equal(new ChartValue("Chart Site", 1), Assert.Single(Chart(dashboard, DashboardCharts.OverdueBySite).Values));
 
-        dashboard.NextChartCommand.Execute(null);
-        Assert.Equal(DashboardCharts.FollowUpsBySeverity, dashboard.ChartTitle);
+        Assert.Equal(new[] { 1, 0, 1, 0, 0, 0 },                                            // 3 days and 14 months ago
+            Chart(dashboard, DashboardCharts.SinceLastTest).Values.Select(v => v.Count));
+
+        Show(dashboard, DashboardCharts.FollowUpsBySeverity);
         Assert.False(dashboard.HasChartData);                                               // nothing open: the empty text is shown
         Assert.False(dashboard.IsPieChart);
+        Assert.False(dashboard.IsColumnChart);
         Assert.Equal("No open follow-ups", dashboard.ChartEmptyText);
 
+        // Areas with no records yet show their empty text, not an error.
+        Show(dashboard, DashboardCharts.DoseReportsByExamType);
+        Assert.False(dashboard.HasChartData);
+        Show(dashboard, DashboardCharts.QcPerWeek);
+        Assert.False(dashboard.HasChartData);
+
+        dashboard.GoToChartCommand.Execute(dashboard.Charts.Count - 1);                      // the last dot
+        var last = dashboard.Charts[^1].Title;
+        Assert.Equal(last, dashboard.ChartTitle);
         dashboard.NextChartCommand.Execute(null);                                           // round to the first
         Assert.Equal(DashboardCharts.ByModality, dashboard.ChartTitle);
         dashboard.PreviousChartCommand.Execute(null);                                       // and back to the last
-        Assert.Equal(DashboardCharts.FollowUpsBySeverity, dashboard.ChartTitle);
+        Assert.Equal(last, dashboard.ChartTitle);
+        dashboard.GoToChartCommand.Execute(dashboard.Charts.Count);                          // out of range: nothing changes
+        Assert.Equal(last, dashboard.ChartTitle);
 
-        // A reload keeps the chart the user was looking at.
+        // The "Go to chart" dropdown lists every title in carousel order (the view test below picks one).
+        Assert.Equal(DashboardChartTitles, dashboard.ChartTitles);
+
+        // A reload keeps the chart the user was looking at, and the dropdown's items.
+        var titles = dashboard.ChartTitles;
         dashboard.RefreshCommand.Execute(null);
-        Assert.Equal(DashboardCharts.FollowUpsBySeverity, dashboard.ChartTitle);
+        Assert.Equal(last, dashboard.ChartTitle);
+        Assert.Same(titles, dashboard.ChartTitles);
         Assert.Equal(2, dashboard.ModalityBreakdown.Count);
+    }
+
+    private static readonly string[] DashboardChartTitles =
+    {
+        DashboardCharts.ByModality, DashboardCharts.BySite, DashboardCharts.ByMake, DashboardCharts.ByPrimaryPhysicist,
+        DashboardCharts.ByWorkState, DashboardCharts.ByDueState, DashboardCharts.OverdueBySite, DashboardCharts.OverdueByModality,
+        DashboardCharts.DuePerMonth, DashboardCharts.SinceLastTest,
+        DashboardCharts.TestsPerMonth, DashboardCharts.SessionsByOverallResult, DashboardCharts.SessionsByPhysicist,
+        DashboardCharts.SessionsByModality, DashboardCharts.FailedResultsPerMonth, DashboardCharts.MostFailedTests,
+        DashboardCharts.FollowUpsBySeverity, DashboardCharts.FollowUpsPerMonth, DashboardCharts.FollowUpsByAge,
+        DashboardCharts.QcByResult, DashboardCharts.QcPerWeek,
+        DashboardCharts.InstrumentsByCalibrationState, DashboardCharts.InstrumentsByCategory,
+        DashboardCharts.DesignsByStatus, DashboardCharts.VerificationsByResult, DashboardCharts.DoseReportsPerMonth,
+        DashboardCharts.DoseReportsByExamType
+    };
+
+    [AvaloniaFact]
+    public void The_go_to_chart_dropdown_opens_the_chart_picked_and_goes_back_to_its_placeholder()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        CalendarTaskRepository.EnsureTables();
+        TestingTestData.AddUnit(TestingTestData.AddSite("Dropdown Site"), Modalities.CT, "GE", "Revolution", "SN-D", null);
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        var dashboard = new DashboardViewModel();
+        var window = new Avalonia.Controls.Window { Width = 1600, Height = 1000, Content = new DashboardView { DataContext = dashboard } };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var dropdown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
+            Assert.Equal(dashboard.Charts.Count, dropdown.ItemCount);
+            Assert.Equal(-1, dropdown.SelectedIndex);
+
+            dropdown.SelectedIndex = 4;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(dashboard.Charts[4].Title, dashboard.ChartTitle);
+            Assert.Equal(-1, dropdown.SelectedIndex);                                       // the placeholder again, not a second title
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+    private static DashboardChart Chart(DashboardViewModel dashboard, string title) => dashboard.Charts.Single(c => c.Title == title);
+
+    private static void Show(DashboardViewModel dashboard, string title)
+    {
+        dashboard.GoToChartCommand.Execute(dashboard.Charts.ToList().FindIndex(c => c.Title == title));
+        Assert.Equal(title, dashboard.ChartTitle);
+    }
+
+    [Fact]
+    public void The_new_dashboard_charts_group_and_order_their_values()
+    {
+        var today = new DateTime(2026, 11, 11);
+
+        var sites = DashboardCharts.UnitsBySite(Enumerable.Range(0, 14).Select(i => i < 4 ? "Big Site" : "Site " + i).Append(null));
+        Assert.Equal(DashboardChartKind.Rows, sites.Kind);
+        Assert.Equal(DashboardCharts.MaxRows, sites.Values.Count);                           // 12 groups: the 9 largest and Other
+        Assert.Equal(new ChartValue("Big Site", 4), sites.Values[0]);
+        Assert.Equal("Other", sites.Values[^1].Name);
+        Assert.Equal(15, sites.Values.Sum(v => v.Count));
+
+        var makes = DashboardCharts.Makes(new[] { "GE", "ge", " ", null, "Siemens" });
+        Assert.Contains(new ChartValue("GE", 2), makes.Values);                               // names group without case
+        Assert.Contains(new ChartValue("Make not recorded", 2), makes.Values);
+
+        var due = DashboardCharts.DueStates(new[] { DueState.UpToDate, DueState.Overdue, DueState.NotScheduled, DueState.Overdue });
+        Assert.Equal(new[] { "Overdue", "Up to date", "Not scheduled" }, due.Values.Select(v => v.Name));
+
+        var dueMonths = DashboardCharts.DueMonths(new DateTime?[] { today.AddDays(5), today.AddMonths(2), today.AddDays(-1), null }, today);
+        Assert.Equal(12, dueMonths.Values.Count);
+        Assert.Equal(1, dueMonths.Values[0].Count);                                          // this month; yesterday's is overdue, not due
+        Assert.Equal(1, dueMonths.Values[2].Count);
+
+        Assert.Equal(0, DashboardCharts.SinceLastTestGroup(today.AddMonths(-5), today));
+        Assert.Equal(1, DashboardCharts.SinceLastTestGroup(today.AddMonths(-6), today));
+        Assert.Equal(4, DashboardCharts.SinceLastTestGroup(today.AddYears(-3), today));
+        Assert.Equal(5, DashboardCharts.SinceLastTestGroup(null, today));
+
+        var results = DashboardCharts.OverallResults(new[] { TestStatus.Incomplete, TestStatus.Fail, TestStatus.Pass, TestStatus.Pass });
+        Assert.Equal(new[] { TestStatus.Pass, TestStatus.Fail, TestStatus.Incomplete }, results.Values.Select(v => v.Name));
+
+        var failed = DashboardCharts.FailedPerMonth(new Dictionary<string, int> { ["2026-10"] = 3 }, today);
+        Assert.Equal(DashboardChartKind.Line, failed.Kind);
+        Assert.Equal(3, failed.Values[^2].Count);
+
+        var ages = DashboardCharts.FollowUpAges(new[] { today, today.AddDays(-30), today.AddDays(-200), today.AddDays(-29) }, today);
+        Assert.Equal(new[] { 2, 1, 0, 1 }, ages.Values.Select(v => v.Count));
+
+        var weeks = DashboardCharts.QcWeeks(new[] { today, today.AddDays(-1), today.AddDays(-7 * 12) }, today);   // Wednesday, Tuesday, too old
+        Assert.Equal(DashboardCharts.Weeks, weeks.Values.Count);
+        Assert.Equal(2, weeks.Values[^1].Count);
+        Assert.Equal(2, weeks.Values.Sum(v => v.Count));
+        Assert.Equal(new DateTime(2026, 11, 9), DashboardCharts.WeekStart(today));
+
+        var calibration = DashboardCharts.CalibrationStates(new[] { CalibrationState.Current, CalibrationState.Expired, CalibrationState.Current });
+        Assert.Equal(new[] { new ChartValue("Expired", 1), new ChartValue("Current", 2) }, calibration.Values);
+
+        var verifications = DashboardCharts.VerificationResults(new[] { new ChartValue("Fail", 1), new ChartValue("Pass", 4), new ChartValue("", 2) });
+        Assert.Equal(new[] { "Pass", "Fail", "Not recorded" }, verifications.Values.Select(v => v.Name));
     }
 }

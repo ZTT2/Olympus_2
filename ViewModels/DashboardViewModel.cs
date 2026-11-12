@@ -25,6 +25,13 @@ public sealed record ChartSlice(string Name, int Count, string Color)
     public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
 }
 
+/// <summary>One position dot under the chart carousel: a click shows that chart.</summary>
+public sealed record ChartDot(int Index, string Title, bool IsCurrent, System.Windows.Input.ICommand Show)
+{
+    /// <summary>Tooltip and screen-reader name, e.g. "Chart 3 of 27: Units by Make".</summary>
+    public string Label { get; init; } = Title;
+}
+
 public partial class DashboardViewModel : PageViewModel
 {
     // Slice colours come from the theme's ChartSeries1..8 tokens; this gray ramp is the fallback
@@ -67,7 +74,28 @@ public partial class DashboardViewModel : PageViewModel
     public bool HasChartData => CurrentChart?.HasData == true;
     public string ChartEmptyText => CurrentChart?.EmptyText ?? "No units recorded yet";
     public bool IsPieChart => HasChartData && CurrentChart!.Kind == DashboardChartKind.Pie;
-    public bool IsColumnChart => HasChartData && CurrentChart!.Kind == DashboardChartKind.Columns;
+
+    /// <summary>A chart drawn on axes: columns, rows or a line.</summary>
+    public bool IsColumnChart => HasChartData && CurrentChart!.Kind is DashboardChartKind.Columns or DashboardChartKind.Rows
+        or DashboardChartKind.Line;
+
+    /// <summary>What the chart shown counts and over which period (under the title).</summary>
+    public string ChartNote => CurrentChart?.Note ?? string.Empty;
+
+    /// <summary>One dot per chart under the carousel; the current one is filled.</summary>
+    public IReadOnlyList<ChartDot> ChartDots { get; private set; } = Array.Empty<ChartDot>();
+
+    /// <summary>
+    /// The chart titles, in carousel order: the items of the "Go to chart" dropdown. A pick runs
+    /// <see cref="GoToChartCommand"/>; the view then puts the dropdown back to its placeholder.
+    /// </summary>
+    public IReadOnlyList<string> ChartTitles { get; private set; } = Array.Empty<string>();
+
+    [RelayCommand]
+    private void GoToChart(int index)
+    {
+        if (index >= 0 && index < Charts.Count) ChartIndex = index;
+    }
 
     /// <summary>The slices of a pie chart, or the columns of a column chart.</summary>
     public ISeries[] ChartSeries { get; private set; } = Array.Empty<ISeries>();
@@ -92,12 +120,27 @@ public partial class DashboardViewModel : PageViewModel
         if (Charts.Count > 0) ChartIndex = (ChartIndex - 1 + Charts.Count) % Charts.Count;
     }
 
+    /// <summary>A count axis from zero in whole steps (no "0.5 units").</summary>
+    private static Axis CountAxis()
+    {
+        var axis = ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture));
+        axis.MinLimit = 0;
+        axis.MinStep = 1;
+        return axis;
+    }
+
     private static IReadOnlyList<ChartSlice> Slices(DashboardChart chart) =>
         chart.Values.Select((v, i) => new ChartSlice(v.Name, v.Count, SliceColor(i))).ToList();
 
     private void ShowCharts(IReadOnlyList<DashboardChart> charts)
     {
         Charts = charts;
+        // Replace the dropdown's items only when the titles change (they are fixed), so its selection is kept.
+        if (!ChartTitles.SequenceEqual(charts.Select(c => c.Title)))
+        {
+            ChartTitles = charts.Select(c => c.Title).ToList();
+            OnPropertyChanged(nameof(ChartTitles));
+        }
         ModalityBreakdown = charts.FirstOrDefault(c => c.Title == DashboardCharts.ByModality) is { } modality
             ? Slices(modality)
             : Array.Empty<ChartSlice>();
@@ -131,17 +174,37 @@ public partial class DashboardViewModel : PageViewModel
                 })
                 .ToArray();
         }
-        else if (chart is { HasData: true, Kind: DashboardChartKind.Columns })
+        else if (chart is { HasData: true, Kind: DashboardChartKind.Columns or DashboardChartKind.Line })
         {
-            ChartSeries = new ISeries[] { ChartStyle.Columns(chart.Title, chart.Values.Select(v => (double?)v.Count), SliceColor(0)) };
+            var values = chart.Values.Select(v => (double?)v.Count);
+            ChartSeries = new ISeries[]
+            {
+                chart.Kind == DashboardChartKind.Line
+                    ? ChartStyle.Line(chart.Title, values, SliceColor(0))
+                    : ChartStyle.Columns(chart.Title, values, SliceColor(0))
+            };
             ChartXAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
-            ChartYAxes = new[] { ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture)) };
+            ChartYAxes = new[] { CountAxis() };
         }
+        else if (chart is { HasData: true, Kind: DashboardChartKind.Rows })
+        {
+            // A row chart draws its first value at the bottom; reverse so the largest is on top.
+            var rows = chart.Values.Reverse().ToList();
+            ChartSeries = new ISeries[] { ChartStyle.Rows(chart.Title, rows.Select(v => (double?)v.Count), SliceColor(0)) };
+            ChartXAxes = new[] { CountAxis() };
+            ChartYAxes = new[] { ChartStyle.Axis(rows.Select(v => ChartStyle.ShortName(v.Name, 28)).ToArray()) };
+        }
+
+        ChartDots = Charts.Select((c, i) => new ChartDot(i, c.Title, i == ChartIndex, GoToChartCommand)
+        {
+            Label = $"Chart {i + 1} of {Charts.Count}: {c.Title}"
+        }).ToList();
 
         foreach (var name in new[]
                  {
                      nameof(ChartTitle), nameof(ChartPosition), nameof(HasChartData), nameof(ChartEmptyText), nameof(IsPieChart),
-                     nameof(IsColumnChart), nameof(ChartSeries), nameof(ChartXAxes), nameof(ChartYAxes), nameof(ChartLegend)
+                     nameof(IsColumnChart), nameof(ChartSeries), nameof(ChartXAxes), nameof(ChartYAxes), nameof(ChartLegend),
+                     nameof(ChartNote), nameof(ChartDots)
                  })
             OnPropertyChanged(name);
     }
