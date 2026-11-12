@@ -308,6 +308,37 @@ public sealed class ReportDesignerTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void AddPageCommand_adds_a_page_break_at_the_end_selects_it_and_Undo_takes_it_back()
+    {
+        NewDraft();
+        var designer = OpenPage("Custom").Designer!;
+        Assert.True(designer.AddPageCommand.CanExecute(null));
+        Assert.Equal(1, designer.PageCount);
+        var changed = new List<string?>();
+        designer.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        designer.AddPageCommand.Execute(null);
+
+        Assert.Equal(new[] { "text", "summaryTable", "pageBreak" }, designer.Draft.Layout.Body.Select(b => b.Type));
+        Assert.Equal(designer.Draft.Layout.Body[^1].Id, designer.Draft.SelectedBlockId);
+        Assert.Equal(2, designer.PageCount);
+        Assert.Contains(nameof(ReportDesignerViewModel.PageCount), changed);
+
+        designer.UndoCommand.Execute(null);
+        Assert.Equal(1, designer.PageCount);
+        Assert.Equal(2, designer.Draft.Layout.Body.Count);
+    }
+
+    [AvaloniaFact]
+    public void AddPageCommand_is_off_on_a_read_only_version()
+    {
+        NewDraft();
+        SignInAsPhysicist();
+
+        Assert.False(OpenPage("Custom").Designer!.AddPageCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
     public void The_problems_line_counts_errors_and_warnings_and_Publish_is_refused_while_there_are_errors()
     {
         var layout = Layout();

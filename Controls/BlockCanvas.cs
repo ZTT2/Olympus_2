@@ -45,13 +45,23 @@ public partial class BlockCanvas : Decorator
     internal const string CardClass = "BlockCard";
     internal const string ColumnClass = "BlockColumn";
     internal const string RegionClass = "BlockRegion";
-    internal const string MarkerClass = "PageMarker";
+    internal const string SheetClass = "Sheet";
+    internal const string SheetLabelClass = "SheetLabel";
+    internal const string PdfPageEndClass = "PdfPageEnd";
     private const double StaleMarkerOpacity = 0.4;
     private const double ColumnMinHeight = 36;
-    private const double PaperMaxWidth = 720;
+
+    /// <summary>The width of one sheet before scaling, in device-independent pixels; the sheets are scaled up from this to fit the canvas.</summary>
+    internal const double SheetBaseWidth = 720;
+
+    /// <summary>The largest scale of the sheets (a sheet is at most <see cref="SheetBaseWidth"/> times this wide).</summary>
+    internal const double SheetMaxScale = 1.6;
+    private const double SheetGutter = 24;
 
     private readonly Border _root;
     private readonly StackPanel _regions;
+    private readonly ScrollViewer _scroller;
+    private readonly LayoutTransformControl _scaler;
     private readonly Canvas _overlay;
     private readonly Border _dropLine;
     private readonly Dictionary<string, Border> _cards = new(StringComparer.Ordinal);
@@ -61,36 +71,37 @@ public partial class BlockCanvas : Decorator
     private bool _attached;
 
     /// <summary>One list blocks can be dropped into: a region's top-level list or one column of a columns block, with its drawn cards.</summary>
-    private sealed record DropList(string Region, string? ParentColumnsId, int Column, Control Container, List<(string Id, Control Card)> Cards, int Depth);
+    /// <param name="Offset">The index in the region's list of this list's first card (a body sheet starts after the earlier sheets' blocks).</param>
+    /// <param name="EndsWithBreak">True for a body sheet that ends with a Page Break card: a drop below it lands before the break.</param>
+    private sealed record DropList(string Region, string? ParentColumnsId, int Column, Control Container, List<(string Id, Control Card)> Cards, int Depth, int Offset = 0, bool EndsWithBreak = false);
 
     /// <summary>Creates an empty canvas; it draws once <see cref="Host"/> is set.</summary>
     public BlockCanvas()
     {
         Focusable = true;
-        _regions = new StackPanel();
-        var paper = Themed(new Border
+        _regions = Themed(new StackPanel(), StackPanel.SpacingProperty, "SpaceXl");
+        _scaler = new LayoutTransformControl
         {
             Child = _regions,
-            MaxWidth = PaperMaxWidth,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
-            BorderThickness = new Thickness(1),
-        }, Border.BackgroundProperty, "DocumentPageColor", OrTransparent);
-        Themed(paper, Border.BorderBrushProperty, "BorderColor");
-        Themed(paper, Border.BoxShadowProperty, "DocumentPageShadow",
-            v => v is ISolidColorBrush b ? new BoxShadows(new BoxShadow { Blur = 8, OffsetY = 2, Color = b.Color }) : default(BoxShadows));
-
-        var scroller = new ScrollViewer
+            MaxWidth = SheetBaseWidth * SheetMaxScale,
+        };
+        _scroller = new ScrollViewer
         {
-            Content = paper,
+            Content = _scaler,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+        _scroller.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty) ApplyScale(_scroller.Bounds.Width);
         };
 
         _dropLine = Themed(new Border { Height = 2, IsVisible = false, IsHitTestVisible = false }, Border.BackgroundProperty, "AccentColor");
         _overlay = new Canvas { IsHitTestVisible = false, Children = { _dropLine } };
 
-        _root = Themed(new Border { Child = new Panel { Children = { scroller, _overlay } } }, Border.BackgroundProperty, "SurfaceInsetColor", OrTransparent);
+        _root = Themed(new Border { Child = new Panel { Children = { _scroller, _overlay } } }, Border.BackgroundProperty, "SurfaceInsetColor", OrTransparent);
         Themed(_root, Border.PaddingProperty, "SpaceLg", ToThickness);
         Child = _root;
 
@@ -186,52 +197,6 @@ public partial class BlockCanvas : Decorator
 
     // ------------------------------------------------------------------ drawing
 
-    /// <summary>Draws the regions and cards again from the host's layout.</summary>
-    private void Rebuild()
-    {
-        HideDropLine();
-        _cards.Clear();
-        _cardIds.Clear();
-        _dropLists.Clear();
-        _regions.Children.Clear();
-        if (Host?.Layout is not { } layout) return;
-
-        _regions.Children.Add(BuildRegion(layout.Header, BlockTarget.Header, "Header"));
-        _regions.Children.Add(BuildRegion(layout.Body, BlockTarget.Body, "Body"));
-        _regions.Children.Add(BuildRegion(layout.Footer, BlockTarget.Footer, "Footer"));
-        UpdateSelection();
-    }
-
-    private Control BuildRegion(List<ReportBlock>? blocks, string region, string label)
-    {
-        var list = Themed(new StackPanel(), StackPanel.SpacingProperty, "SpaceXs");
-        var section = Themed(new Border
-        {
-            Tag = region,
-            BorderThickness = region == BlockTarget.Footer ? new Thickness(0, 1, 0, 0) : region == BlockTarget.Header ? new Thickness(0, 0, 0, 1) : default,
-            Child = new StackPanel { Children = { Caption(label), list } },
-        }, Border.PaddingProperty, "SpaceMd", ToThickness);
-        section.Classes.Add(RegionClass);
-        Themed(section, Border.BorderBrushProperty, "BorderColor");
-        Themed(section, Border.BackgroundProperty, "DocumentPageColor", OrTransparent);
-
-        var cards = new List<(string Id, Control Card)>();
-        _dropLists.Add(new DropList(region, null, 0, section, cards, 0));
-        var items = blocks?.Where(b => b is not null).ToList() ?? new List<ReportBlock>();
-        if (items.Count == 0) list.Children.Add(Hint("Drop blocks here"));
-        foreach (var block in items)
-        {
-            var isBody = region == BlockTarget.Body;
-            if (isBody && PageMarkerAbove(block.Id) is { } above) list.Children.Add(above);
-            var card = BuildCard(block, region, 1);
-            cards.Add((block.Id, card));
-            list.Children.Add(card);
-            if (isBody && PageMarkerBelow(block.Id) is { } below) list.Children.Add(below);
-        }
-
-        return section;
-    }
-
     private Border BuildCard(ReportBlock block, string region, int depth)
     {
         _cardIds.Add(block.Id);   // before the columns' cards: reading order puts a columns block first
@@ -313,27 +278,6 @@ public partial class BlockCanvas : Decorator
         }
 
         return grid;
-    }
-
-    /// <summary>"Page N" above the first top-level body block of each page of the last preview; null when there is no marker.</summary>
-    private Control? PageMarkerAbove(string id)
-    {
-        if (PageMap is not { } map || string.IsNullOrEmpty(id) || !map.IsFirstOnPage(id) || map.FirstPage(id) is not { } page) return null;
-        return Marker("Page " + page.ToString(CultureInfo.InvariantCulture));
-    }
-
-    /// <summary>"continues on page M" below a top-level body block that runs onto a later page; null otherwise.</summary>
-    private Control? PageMarkerBelow(string id)
-    {
-        if (PageMap is not { } map || string.IsNullOrEmpty(id) || !map.SpansPages(id) || map.LastPage(id) is not { } last) return null;
-        return Marker("continues on page " + last.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private TextBlock Marker(string text)
-    {
-        var marker = Ink(new TextBlock { Text = text, Opacity = MarkersStale ? StaleMarkerOpacity : 1 }, "AccentColor", "FontSizeCaption");
-        marker.Classes.Add(MarkerClass);
-        return marker;
     }
 
     private static TextBlock Caption(string text) => Ink(new TextBlock { Text = text }, "DocumentInkMutedColor", "FontSizeCaption");
