@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ProblemsScreen"
+             x:DataType="vm:TestSuitesViewModel">
+    <!-- The Problems screen: errors (they block publishing) and warnings, each with where it is and Go To Fix. -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Problems" />
+                    <TextBlock Classes="ScreenLead" Text="Errors block publishing. Warnings must be acknowledged on the Publish screen." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                    <Button Classes="Outline" Command="{Binding BackToSuiteCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back To Suite" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Primary" x:Name="ContinueToPublishButton" IsEnabled="{Binding !HasProblemErrors}"
+                            Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Publish}"
+                            ToolTip.Tip="Fix the errors first">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Send" />
+                            <TextBlock Text="Continue To Publish" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Classes="ScreenBody Sections">
+                <!-- Nothing to fix -->
+                <Border Classes="Panel" IsVisible="{Binding HasNoProblems}">
+                    <StackPanel Classes="EmptyState">
+                        <LucideIcon Kind="CircleCheck" />
+                        <TextBlock Classes="SectionHeading" Text="No problems" />
+                        <TextBlock Text="The draft is ready to publish." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Errors -->
+                <Border Classes="Panel" IsVisible="{Binding HasProblemErrors}">
+                    <StackPanel>
+                        <Border Classes="SectionHeader">
+                            <StackPanel Orientation="Horizontal" Classes="StackMd">
+                                <TextBlock Classes="SectionHeading" Text="Errors" />
+                                <Border Classes="StatusBadge Fail">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <LucideIcon Kind="CircleX" />
+                                        <TextBlock Text="Block publishing" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl x:Name="ErrorRows" ItemsSource="{Binding ProblemErrors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ProblemRow">
+                                    <Border Classes="ZebraRow">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                            <Border Grid.Column="0" Classes="CodeChip"><TextBlock Text="{Binding Code}" /></Border>
+                                            <StackPanel Grid.Column="1" Classes="StackXs" VerticalAlignment="Center">
+                                                <TextBlock Classes="Body" Text="{Binding Message}" />
+                                                <TextBlock Classes="Hint" Text="{Binding LayerText}" IsVisible="{Binding LayerText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                                                <LucideIcon Kind="{Binding WhereIcon}" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" />
+                                                <TextBlock Classes="Secondary" Text="{Binding Where}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="3" Classes="Primary" VerticalAlignment="Center"
+                                                    Command="{Binding $parent[UserControl].((vm:TestSuitesViewModel)DataContext).GoToProblemCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <TextBlock Text="Go To Fix" />
+                                                    <LucideIcon Kind="ArrowRight" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Warnings -->
+                <Border Classes="Panel" IsVisible="{Binding HasProblemWarnings}">
+                    <StackPanel>
+                        <Border Classes="SectionHeader">
+                            <StackPanel Orientation="Horizontal" Classes="StackMd">
+                                <TextBlock Classes="SectionHeading" Text="Warnings" />
+                                <Border Classes="StatusBadge Warning">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <LucideIcon Kind="TriangleAlert" />
+                                        <TextBlock Text="Acknowledge when you publish" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl x:Name="WarningRows" ItemsSource="{Binding ProblemWarnings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ProblemRow">
+                                    <Border Classes="ZebraRow">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                            <Border Grid.Column="0" Classes="CodeChip"><TextBlock Text="{Binding Code}" /></Border>
+                                            <StackPanel Grid.Column="1" Classes="StackXs" VerticalAlignment="Center">
+                                                <TextBlock Classes="Body" Text="{Binding Message}" />
+                                                <TextBlock Classes="Hint" Text="{Binding LayerText}" IsVisible="{Binding LayerText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                                                <LucideIcon Kind="{Binding WhereIcon}" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" />
+                                                <TextBlock Classes="Secondary" Text="{Binding Where}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
+                                                    Command="{Binding $parent[UserControl].((vm:TestSuitesViewModel)DataContext).GoToProblemCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <TextBlock Text="Go To Fix" />
+                                                    <LucideIcon Kind="ArrowRight" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

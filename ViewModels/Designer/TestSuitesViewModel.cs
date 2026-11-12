@@ -43,7 +43,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ScopeViewModel? _scope;
 
     /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen))]
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
@@ -87,6 +87,9 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     /// <summary>True while the Input Pages screen is shown.</summary>
     public bool IsInputPagesScreen => Screen == SuiteScreen.InputPages;
+
+    /// <summary>True while the Problems screen is shown.</summary>
+    public bool IsProblemsScreen => Screen == SuiteScreen.Problems;
 
     private InputPagesCardViewModel? _inputPages;
     private TestEditorViewModel? _hookedDraftEditor;

@@ -11,5 +11,6 @@ public enum SuiteScreen
     Scope,
     Preview,
     InputPages,
+    Problems,
     Publish
 }

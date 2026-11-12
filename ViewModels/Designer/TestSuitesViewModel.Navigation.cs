@@ -19,15 +19,16 @@ public partial class TestSuitesViewModel
     private static bool IsEditingScreen(SuiteScreen screen) => screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.InputPages;
 
     private static bool NeedsDraft(SuiteScreen screen) =>
-        screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Publish;
+        screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Problems or SuiteScreen.Publish;
 
     private static string ScreenTitle(SuiteScreen screen) => screen switch
     {
-        SuiteScreen.Outline => "Tests & Outline",
+        SuiteScreen.Outline => "Tests and Outline",
         SuiteScreen.EditTest => "Edit Test",
         SuiteScreen.Scope => "Scope",
-        SuiteScreen.Preview => "Preview & Try",
+        SuiteScreen.Preview => "Preview and Try",
         SuiteScreen.InputPages => "Input Pages",
+        SuiteScreen.Problems => "Problems",
         SuiteScreen.Publish => "Publish",
         SuiteScreen.Home => "Home",
         SuiteScreen.Versions => "Versions",
@@ -99,7 +100,7 @@ public partial class TestSuitesViewModel
             }
             else if (Screen == SuiteScreen.EditTest)
             {
-                trail.Add(new BreadcrumbItem("Tests & Outline", SuiteScreen.Outline, null));
+                trail.Add(new BreadcrumbItem("Tests and Outline", SuiteScreen.Outline, null));
                 last = "Edit Test";
             }
             else
@@ -190,6 +191,7 @@ public partial class TestSuitesViewModel
         }
         Screen = target;
         if (target == SuiteScreen.Home) RefreshHome();
+        if (target == SuiteScreen.Problems) RefreshProblems();
         if (IsEditingScreen(target))
         {
             if (EditSource == SuiteEditSource.Library) Library.MarkEditBaseline();

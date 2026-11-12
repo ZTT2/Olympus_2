@@ -401,11 +401,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         return readers is null ? Array.Empty<string>() : definition.Tests.Select(t => t.Id).Where(readers.Contains).ToList();
     }
 
-    private static bool IsPageCode(string code)
-    {
-        if (code.Length != 4 || !int.TryParse(code.AsSpan(1), out var number)) return false;
-        return code[0] switch { 'F' => number is >= 218 and <= 227, 'S' => number is >= 414 and <= 424, 'W' => number is >= 509 and <= 512, _ => false };
-    }
+    private static bool IsPageCode(string code) => SuiteProblem.IsPageCode(code);
 
     private bool Concerns(SuiteProblem problem)
     {

@@ -1,3 +1,5 @@
+using System;
+
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>The severity words of a <see cref="SuiteProblem"/>.</summary>
@@ -18,4 +20,14 @@ public sealed record SuiteProblem(string Code, string Severity, string Scope, st
 {
     /// <summary>True when the severity is <see cref="ProblemSeverity.Error"/> (blocks publishing).</summary>
     public bool IsError => Severity == ProblemSeverity.Error;
+
+    /// <summary>True when the problem is about an input page (F218 to F227, S414 to S424, W509 to W512).</summary>
+    public bool IsPageProblem => IsPageCode(Code);
+
+    /// <summary>True when <paramref name="code"/> is an input page code (F218 to F227, S414 to S424, W509 to W512).</summary>
+    public static bool IsPageCode(string code)
+    {
+        if (code.Length != 4 || !int.TryParse(code.AsSpan(1), out var number)) return false;
+        return code[0] switch { 'F' => number is >= 218 and <= 227, 'S' => number is >= 414 and <= 424, 'W' => number is >= 509 and <= 512, _ => false };
+    }
 }

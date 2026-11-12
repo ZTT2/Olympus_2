@@ -27,7 +27,7 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         _scope = Card("Scope", SuiteScreen.Scope, "layers");
         var preview = Card("Preview and Try", SuiteScreen.Preview, "play");
         preview.Summary = "Preview a test and try the draft on a unit";
-        _problems = Card("Problems", SuiteScreen.Publish, "triangle-alert");
+        _problems = Card("Problems", SuiteScreen.Problems, "triangle-alert");
         _publish = Card("Publish", SuiteScreen.Publish, "upload");
         Update(0, 0, 0, 0, 0);
     }
