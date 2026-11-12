@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Views;
@@ -117,7 +118,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         if (draft is null) { InputPages = null; return; }
         var baseScope = new SuitePageScope(draft.Definition, () => draft.MarkEdited(null));
-        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope) { BackToSuiteCommand = BackToSuiteCommand };
+        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope)
+        {
+            BackToSuiteCommand = BackToSuiteCommand,
+            OpenProblemsCommand = new RelayCommand(() => ShowScreenCommand.Execute(SuiteScreen.Problems))
+        };
         RefreshHome();
     }
 
@@ -256,6 +261,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _dialog.Register<NewTestPatternView, NewTestPatternViewModel>();
         _dialog.Register<FormulaDialogView, FormulaDialogViewModel>();
         _dialog.Register<LeaveScreenView, LeaveScreenViewModel>();
+        _dialog.Register<ReferenceModelEditorView, ReferenceModelEditorViewModel>();
         _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel(releases, suites);
         _list.PropertyChanged += OnListChanged;
@@ -421,8 +427,21 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// administrator may edit in it. The tint by origin shows in the Scope tab's own list of the layer's resolved suite; the
     /// Draft tab's outline stays the base suite and is never tinted.
     /// </summary>
-    private ScopeViewModel NewScope(SuiteDraftViewModel draft) =>
-        new(draft.Definition, () => draft.MarkEdited(null), GlobalConfig.currentUser is not { } user || user.IsAdministrator);
+    private ScopeViewModel NewScope(SuiteDraftViewModel draft)
+    {
+        var modality = ModalityOf(draft);
+        return new(draft.Definition, () => draft.MarkEdited(null), GlobalConfig.currentUser is not { } user || user.IsAdministrator,
+            () => MakeModelChoices.ForModality(modality), onSaved => OpenReferenceModelEditor(modality, onSaved), modality);
+    }
+
+    /// <summary>Opens the Resources reference model editor as a dialog on this page; <paramref name="saved"/> runs after it saves.</summary>
+    private void OpenReferenceModelEditor(string? modality, Action saved)
+    {
+        var group = ModalityGroup.ForModality(modality)?.Name;
+        if (group is null) return;
+        var editor = new ReferenceModelEditorViewModel(Dialog, group, null);
+        Dialog.CreateDialog(editor).Dismissible().WithSuccessCallback(_ => { if (editor.Result is not null) saved(); }).Show();
+    }
 
     /// <summary>Stops the open draft's autosave and clears the draft and its layer editor.</summary>
     private void CloseDraft()
