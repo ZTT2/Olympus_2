@@ -275,6 +275,8 @@ public sealed class ScopeComparisonTests
         Assert.Empty(d.Overrides[0].Ops);
     }
 
+    private static string? ButtonLabel(Button b) => b.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text ?? b.Content as string;
+
     [AvaloniaFact]
     public void The_scope_pane_draws_the_comparison_the_tinted_rows_and_the_toolbar()
     {
@@ -289,7 +291,7 @@ public sealed class ScopeComparisonTests
         var buttons = pane.GetVisualDescendants().OfType<Button>().ToList();
         foreach (var label in new[] { "Add Test Here", "Override This Test", "Remove In This Scope", "Revert To Base" })
         {
-            var button = Assert.Single(buttons, b => Equals(b.Content, label));
+            var button = Assert.Single(buttons, b => ButtonLabel(b) == label);
             Assert.True(button.IsEffectivelyVisible, label);
             Assert.False(button.IsEffectivelyEnabled, label + " without a selection");
         }
@@ -323,7 +325,7 @@ public sealed class ScopeComparisonTests
         Assert.Contains("This scope", heads);
 
         foreach (var label in new[] { "Add Test Here", "Override This Test", "Remove In This Scope", "Revert To Base" })
-            Assert.True(pane.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label)).IsEffectivelyEnabled, label);
+            Assert.True(pane.GetVisualDescendants().OfType<Button>().Single(b => ButtonLabel(b) == label).IsEffectivelyEnabled, label);
         window.Close();
     }
 

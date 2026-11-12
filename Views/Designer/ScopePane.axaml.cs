@@ -17,6 +17,12 @@ public partial class ScopePane : UserControl
     /// <summary>The display name of an origin: "Base", "Make layer" or "Model layer".</summary>
     public static readonly FuncValueConverter<string?, string> OriginText = new(o => ScopeViewModel.OriginLabel(o));
 
+    /// <summary>The model of a layer for a list row: the model, or "All models" for a make layer.</summary>
+    public static readonly FuncValueConverter<string?, string> ModelText = new(m => string.IsNullOrWhiteSpace(m) ? "All models" : m);
+
+    /// <summary>The kind badge of a layer: "Make layer" without a model, "Model layer" with one.</summary>
+    public static readonly FuncValueConverter<string?, string> LayerKindText = new(m => string.IsNullOrWhiteSpace(m) ? "Make layer" : "Model layer");
+
     /// <summary>Creates the pane.</summary>
     public ScopePane()
     {

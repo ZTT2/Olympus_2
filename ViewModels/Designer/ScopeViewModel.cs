@@ -40,11 +40,32 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     /// <summary>The layer being edited; null when none.</summary>
     [ObservableProperty] private OverrideLayer? _selectedLayer;
 
-    /// <summary>The make typed for a new layer.</summary>
+    /// <summary>The make picked for a new layer (one of <see cref="Makes"/>).</summary>
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddLayerCommand))] private string _newMake = string.Empty;
 
-    /// <summary>The model typed for a new layer; empty means every model of the make.</summary>
+    /// <summary>The model picked for a new layer; empty or <see cref="MakeModelChoices.AllModels"/> means every model of the make.</summary>
     [ObservableProperty] private string _newModel = string.Empty;
+
+    /// <summary>What a new layer applies to: <see cref="AppliesToMake"/> (every model of the make) or <see cref="AppliesToModel"/>.</summary>
+    [ObservableProperty] private string _appliesTo = AppliesToMake;
+
+    /// <summary>The Applies to choice for a layer on every model of a make.</summary>
+    public const string AppliesToMake = "Make";
+
+    /// <summary>The Applies to choice for a layer on one model.</summary>
+    public const string AppliesToModel = "Model";
+
+    /// <summary>The Applies to choices.</summary>
+    public System.Collections.Generic.IReadOnlyList<string> AppliesToChoices { get; } = new[] { AppliesToMake, AppliesToModel };
+
+    /// <summary>The makes of the suite's modality (Resources reference models).</summary>
+    public ObservableCollection<string> Makes { get; } = new();
+
+    /// <summary>"All models" and the models of <see cref="NewMake"/>; refreshed when the make changes.</summary>
+    public ObservableCollection<string> Models { get; } = new();
+
+    /// <summary>True while the Add an override layer form is open beside existing layers (Add layer was pressed).</summary>
+    [ObservableProperty] private bool _isAddingLayer;
 
     /// <summary>The resolved test selected in the list.</summary>
     [ObservableProperty] private ResolvedTest? _selectedTest;
@@ -74,13 +95,106 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     /// Creates the scope editor over <paramref name="definition"/>; <paramref name="changed"/> runs after each layer edit.
     /// <paramref name="canEdit"/> is false for a user who may not edit suites: the toolbar is then hidden.
     /// </summary>
-    public ScopeViewModel(SuiteDefinition definition, Action changed, bool canEdit = true)
+    public ScopeViewModel(SuiteDefinition definition, Action changed, bool canEdit = true,
+        Func<MakeModelChoices>? choices = null, Action<Action>? openReferenceModelEditor = null, string? modality = null)
     {
         _definition = definition;
         _changed = changed;
         CanEdit = canEdit;
+        _loadChoices = choices ?? (() => new MakeModelChoices(Array.Empty<(string, string)>()));
+        _openReferenceModelEditor = openReferenceModelEditor;
+        Modality = modality;
         foreach (var l in definition.Overrides) Layers.Add(l);
+        Layers.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasLayers)); OnPropertyChanged(nameof(HasNoLayers)); OnPropertyChanged(nameof(LayerCountText));
+            OnPropertyChanged(nameof(ShowForm)); OnPropertyChanged(nameof(ShowDetail));
+        };
+        ReloadChoices();
         SelectedLayer = Layers.FirstOrDefault();
+    }
+
+    private readonly Func<MakeModelChoices> _loadChoices;
+    private readonly Action<Action>? _openReferenceModelEditor;
+    private MakeModelChoices _choices = new(Array.Empty<(string, string)>());
+
+    /// <summary>Reads the reference models again, so a make or model added on the Resources page shows in the dropdowns.</summary>
+    public void ReloadChoices()
+    {
+        _choices = _loadChoices();
+        Makes.Clear();
+        foreach (var make in _choices.Makes) Makes.Add(make);
+        RefreshModels();
+    }
+
+    private void RefreshModels()
+    {
+        Models.Clear();
+        foreach (var model in _choices.ModelsOfWithAll(NewMake)) Models.Add(model);
+    }
+
+    /// <summary>The modality of the suite (for example "CT"), or null when unknown.</summary>
+    public string? Modality { get; }
+
+    /// <summary>The lead line under the screen title.</summary>
+    public string LeadText => string.IsNullOrWhiteSpace(Modality)
+        ? "Override layers change tests for one make, or one model, of unit. Without a layer every unit gets the same tests."
+        : $"Override layers change tests for one make, or one model, of {Modality} unit. Without a layer every {Modality} unit gets the same tests.";
+
+    /// <summary>True when Add To Resources can open the reference model editor.</summary>
+    public bool CanAddToResources => _openReferenceModelEditor is not null;
+
+    /// <summary>Opens the Resources reference model editor as a dialog; the choices are read again after it saves.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddToResources))]
+    private void AddToResources() => _openReferenceModelEditor?.Invoke(ReloadChoices);
+
+    /// <summary>True when the draft has override layers.</summary>
+    public bool HasLayers => Layers.Count > 0;
+
+    /// <summary>True when the draft has no override layers (the list shows its empty state).</summary>
+    public bool HasNoLayers => Layers.Count == 0;
+
+    /// <summary>"0 layers", "1 layer", "2 layers": the count in the list header.</summary>
+    public string LayerCountText => Layers.Count == 1 ? "1 layer" : Layers.Count + " layers";
+
+    /// <summary>True when the right side shows the Add an override layer form: Add layer was pressed, or there is no layer to show.</summary>
+    public bool ShowForm => IsAddingLayer || !HasLayer;
+
+    /// <summary>True when the right side shows the selected layer's tests and comparison.</summary>
+    public bool ShowDetail => !ShowForm;
+
+    partial void OnIsAddingLayerChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowForm)); OnPropertyChanged(nameof(ShowDetail));
+    }
+
+    partial void OnNewMakeChanged(string value)
+    {
+        RefreshModels();
+        NewModel = MakeModelChoices.AllModels;
+    }
+
+    partial void OnAppliesToChanged(string value)
+    {
+        OnPropertyChanged(nameof(ModelEnabled));
+        if (value == AppliesToMake) NewModel = MakeModelChoices.AllModels;
+    }
+
+    /// <summary>True when the Model dropdown can be used (the layer applies to one model).</summary>
+    public bool ModelEnabled => AppliesTo == AppliesToModel;
+
+    /// <summary>Add layer in the list header: opens the form beside the existing layers.</summary>
+    [RelayCommand]
+    private void ShowAddForm() => IsAddingLayer = true;
+
+    /// <summary>Cancel on the form: closes it and clears the picks.</summary>
+    [RelayCommand]
+    private void CancelAddLayer()
+    {
+        NewMake = string.Empty;
+        NewModel = string.Empty;
+        AppliesTo = AppliesToMake;
+        IsAddingLayer = false;
     }
 
     /// <summary>True when the user may edit suites; the toolbar buttons are hidden otherwise.</summary>
@@ -141,7 +255,10 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
 
     partial void OnSelectedLayerChanged(OverrideLayer? value)
     {
+        if (value is not null) IsAddingLayer = false;
         OnPropertyChanged(nameof(HasLayer));
+        OnPropertyChanged(nameof(ShowForm));
+        OnPropertyChanged(nameof(ShowDetail));
         NotifyCommands();
         Refresh(null);
     }
@@ -284,7 +401,7 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     private void AddLayer()
     {
         var make = NewMake.Trim();
-        var model = string.IsNullOrWhiteSpace(NewModel) ? null : NewModel.Trim();
+        var model = string.IsNullOrWhiteSpace(NewModel) || Same(NewModel, MakeModelChoices.AllModels) ? null : NewModel.Trim();
         var layer = Layers.FirstOrDefault(l => Same(l.Make, make) && Same(l.Model, model));
         if (layer == null)
         {
@@ -295,6 +412,8 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
         }
         NewMake = string.Empty;
         NewModel = string.Empty;
+        AppliesTo = AppliesToMake;
+        IsAddingLayer = false;
         SelectedLayer = layer;
     }
 
