@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:TestEditorViewModel"
+             x:Class="Olympus_2.Views.TestInputPanel">
+    <!-- Definition > Input: the inputs of the test and the input pages it reads. -->
+    <ScrollViewer>
+        <StackPanel Classes="ScreenBody Sections">
+
+            <Border Classes="Panel">
+                <StackPanel x:Name="InputsGroup">
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Inputs" />
+                    </Border>
+                    <Border Classes="ListHeader">
+                        <Grid ColumnDefinitions="*,2*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Text="Id" />
+                            <TextBlock Grid.Column="1" Text="Label" />
+                            <TextBlock Grid.Column="2" Text="Unit" />
+                            <TextBlock Grid.Column="3" Text="Target" />
+                            <TextBlock Grid.Column="4" Text="Readings" />
+                            <TextBlock Grid.Column="5" Text="Symbol" />
+                        </Grid>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Inputs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InputRowViewModel">
+                                <Border Classes="ZebraRow">
+                                    <Grid ColumnDefinitions="*,2*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Id}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Unit}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding Nominal}" />
+                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding Readings}" TextWrapping="Wrap" ToolTip.Tip="{Binding ReadingsProblem}" />
+                                        <TextBlock Grid.Column="5" Classes="Body" Text="{Binding Symbol}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel">
+                <StackPanel x:Name="InputPagesGroup">
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Input pages" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <views:InputPagePanel x:Name="InputPagePanelHost" />
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

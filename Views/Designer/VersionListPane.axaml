@@ -4,58 +4,130 @@
              xmlns:v="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.VersionListPane"
              x:DataType="vm:VersionListViewModel">
-    <Border Classes="Panel">
-        <Grid RowDefinitions="Auto,Auto,*,Auto">
-            <!-- Suite screen: the suite name and Back To Suite List. Report templates have no subject name and keep the panel title. -->
-            <Border Grid.Row="0" Classes="ScreenHeader" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="{Binding SubjectName}" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="Outline" Content="Back To Suite List" Command="{Binding BackCommand}"
-                            IsVisible="{Binding BackCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                </Grid>
-            </Border>
-            <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNullOrEmpty}}">
-                <TextBlock Classes="PanelTitle" Text="{Binding VersionsTitle}" />
-            </Border>
-            <WrapPanel Grid.Row="1">
-                <Button Classes="Outline" Content="New Draft From..." Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}" />
-                <Button Classes="Outline" Content="Delete Draft" Command="{Binding DeleteDraftCommand}" IsEnabled="{Binding CanDeleteDraft}" />
-                <Button Classes="Outline" Content="Retire" Command="{Binding RetireCommand}" IsEnabled="{Binding CanRetire}" />
-                <Button Classes="Outline" Content="Export" Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}" />
-                <Button Classes="Outline" Content="Compare" Command="{Binding CompareCommand}" IsEnabled="{Binding CanCompare}" />
-            </WrapPanel>
-            <Grid Grid.Row="2" ColumnDefinitions="*,*">
-                <ListBox Grid.Column="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:IVersionRow">
-                            <StackPanel>
-                                <TextBlock Classes="RowTitle" Text="{Binding Label}" />
-                                <TextBlock Classes="Secondary" Text="{Binding State}" />
-                                <TextBlock Classes="Secondary" Text="{Binding Note}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <StackPanel Grid.Column="1">
-                    <TextBlock Classes="Hint" Text="Compare with" />
-                    <ComboBox ItemsSource="{Binding Rows}" SelectedItem="{Binding CompareWithRow}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:IVersionRow">
-                                <TextBlock Text="{Binding Label}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <ContentControl Content="{Binding DiffContent}" IsVisible="{Binding HasDiff}">
-                        <ContentControl.DataTemplates>
-                            <DataTemplate DataType="vm:SuiteDiffViewModel">
-                                <v:SuiteDiffView />
-                            </DataTemplate>
-                        </ContentControl.DataTemplates>
-                    </ContentControl>
-                    <Button Classes="Outline" Content="Close" Command="{Binding CloseDiffCommand}" IsVisible="{Binding HasDiff}" />
+    <Grid RowDefinitions="Auto,*">
+        <!-- Suite screen: the suite name, a lead and Back To Suite List. Report templates have no subject name and keep the panel title. -->
+        <Border Grid.Row="0" Classes="ScreenHeader Large" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="{Binding SubjectName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="ScreenLead" Text="Every version of this suite. Pick one to start a new draft from it, export it or compare it with another." />
                 </StackPanel>
+                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding BackCommand}"
+                        IsVisible="{Binding BackCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ArrowLeft" />
+                        <TextBlock Text="Back To Suite List" />
+                    </StackPanel>
+                </Button>
             </Grid>
-            <TextBlock Grid.Row="3" Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" />
-        </Grid>
-    </Border>
+        </Border>
+        <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+            <TextBlock Classes="PanelTitle" Text="{Binding VersionsTitle}" />
+        </Border>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Classes="ScreenBody Sections">
+                <!-- The versions table -->
+                <Border Classes="Panel">
+                    <StackPanel Grid.IsSharedSizeScope="True">
+                        <Border Classes="SectionHeader">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Versions" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
+                                    <Button Classes="Outline" Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="New Draft From..." /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Download" /><TextBlock Text="Export" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" Command="{Binding RetireCommand}" IsEnabled="{Binding CanRetire}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Retire" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Destructive" Command="{Binding DeleteDraftCommand}" IsEnabled="{Binding CanDeleteDraft}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete Draft" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Classes="ListHeader">
+                            <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="VerLabel" /><ColumnDefinition Width="Auto" SharedSizeGroup="VerState" /><ColumnDefinition Width="Auto" SharedSizeGroup="VerDate" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Version" />
+                                <TextBlock Grid.Column="1" Text="State" />
+                                <TextBlock Grid.Column="2" Text="Date" />
+                                <TextBlock Grid.Column="3" Text="Note" />
+                            </Grid>
+                        </Border>
+                        <ListBox Classes="Zebra" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:IVersionRow">
+                                    <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="VerLabel" /><ColumnDefinition Width="Auto" SharedSizeGroup="VerState" /><ColumnDefinition Width="Auto" SharedSizeGroup="VerDate" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Classes="RowTitle" VerticalAlignment="Center" Text="{Binding Label}" />
+                                        <Border Grid.Column="1" Classes="StatusBadge Accent" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Pencil" /><TextBlock Text="{Binding State}" /></StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Classes="StatusBadge Pass" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Published}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="CircleCheck" /><TextBlock Text="{Binding State}" /></StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Classes="StatusBadge Neutral" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Retired}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Archive" /><TextBlock Text="{Binding State}" /></StackPanel>
+                                        </Border>
+                                        <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Text="{Binding DateText}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" VerticalAlignment="Center" Text="{Binding Note}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- Compare the selected version with another -->
+                <Border Classes="Panel">
+                    <StackPanel>
+                        <Border Classes="SectionHeader">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Compare" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm">
+                                    <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Compare with" />
+                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding Rows}" SelectedItem="{Binding CompareWithRow}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IVersionRow">
+                                                <TextBlock Text="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Classes="Outline" Command="{Binding CompareCommand}" IsEnabled="{Binding CanCompare}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="GitCompare" /><TextBlock Text="Compare" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Classes="SectionBody">
+                            <Grid>
+                                <StackPanel Classes="EmptyState" IsVisible="{Binding !HasDiff}">
+                                    <LucideIcon Kind="GitCompare" />
+                                    <TextBlock Text="Select a version above, pick another to compare with, then press Compare. The differences show here." />
+                                </StackPanel>
+                                <StackPanel Classes="StackMd" IsVisible="{Binding HasDiff}">
+                                    <ContentControl Content="{Binding DiffContent}">
+                                        <ContentControl.DataTemplates>
+                                            <DataTemplate DataType="vm:SuiteDiffViewModel">
+                                                <v:SuiteDiffView />
+                                            </DataTemplate>
+                                        </ContentControl.DataTemplates>
+                                    </ContentControl>
+                                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding CloseDiffCommand}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="X" /><TextBlock Text="Close" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

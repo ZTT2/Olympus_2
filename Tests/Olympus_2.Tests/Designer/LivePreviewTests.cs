@@ -155,6 +155,46 @@ public sealed class LivePreviewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Make_and_model_are_dropdowns_and_keep_the_value_of_a_picked_unit()
+    {
+        _db.AddSiteAndUnit();
+        var test = Numeric("out", "{x} times 2", null, null, Input("x"));
+        var vm = new LivePreviewViewModel(test, Definition(test), Modalities.XRayRoom);
+        var make = vm.UnitSamples.Single(r => r.Key == "make");
+        var model = vm.UnitSamples.Single(r => r.Key == "model");
+        // The test database holds no reference models, so Make and Model stay text boxes (the fallback).
+        Assert.False(make.IsChoice);
+        Assert.False(model.IsChoice);
+        Assert.True(make.IsText);
+
+        vm.SelectedUnit = vm.UnitChoices.Single();
+        Assert.Equal("Siemens", make.Value);
+
+        // With choices, the row is a dropdown that lists the options and keeps a value that is not one of them.
+        make.SetOptions(new[] { "GE", "Philips" });
+        Assert.True(make.IsChoice);
+        Assert.False(make.IsText);
+        Assert.Equal(new[] { "Siemens", "GE", "Philips" }, make.Options);
+        Assert.Equal("Siemens", make.SelectedOption);
+    }
+
+    [AvaloniaFact]
+    public void Other_attributes_stay_text_boxes_and_a_dropdown_ignores_a_cleared_selection()
+    {
+        var test = Numeric("out", "{x} times 2", null, null, Input("x"));
+        var vm = new LivePreviewViewModel(test, Definition(test), Modalities.XRayRoom);
+        var serial = vm.UnitSamples.Single(r => r.Key == "serial");
+        Assert.False(serial.IsChoice);
+        Assert.True(serial.IsText);
+
+        var make = vm.UnitSamples.Single(r => r.Key == "make");
+        make.SetOptions(new[] { "Siemens" });
+        make.Value = "Siemens";
+        make.SelectedOption = null;
+        Assert.Equal("Siemens", make.Value);
+    }
+
+    [AvaloniaFact]
     public void The_unit_picker_is_empty_when_no_unit_has_the_modality()
     {
         _db.AddSiteAndUnit();

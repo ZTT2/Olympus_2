@@ -154,9 +154,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Expander>
-                <Border Classes="Callout" IsVisible="{Binding HasRecordedPageData}">
+                <Border Classes="Callout Warning" IsVisible="{Binding HasRecordedPageData}">
                     <StackPanel Classes="StackXs">
-                        <TextBlock Classes="FieldLabel" Text="Recorded data not in this version's pages" />
+                        <TextBlock Classes="FieldLabel" TextWrapping="Wrap" Text="This version's pages do not use these recorded values:" />
                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding RecordedPageText}" />
                     </StackPanel>
                 </Border>

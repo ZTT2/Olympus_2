@@ -62,6 +62,42 @@ public sealed class OutlineSectionViewModel : ObservableObject
     public ObservableCollection<SuiteTest> Tests { get; }
 }
 
+/// <summary>One row of the Find Tests table: a suite test with its group, kind and the number of problems it has.</summary>
+public sealed class FindTestRow
+{
+    /// <summary>Creates the row for <paramref name="test"/> with <paramref name="problemCount"/> problems.</summary>
+    public FindTestRow(SuiteTest test, string group, int problemCount)
+    {
+        Test = test;
+        Group = group;
+        ProblemCount = problemCount;
+    }
+
+    /// <summary>The suite test the row stands for.</summary>
+    public SuiteTest Test { get; }
+
+    /// <summary>The test name.</summary>
+    public string Name => Test.Name;
+
+    /// <summary>The test id.</summary>
+    public string Id => Test.Id;
+
+    /// <summary>The name of the group the test is in.</summary>
+    public string Group { get; }
+
+    /// <summary>The test kind as a word for the screen ("Numeric", "Checklist", "Informational").</summary>
+    public string KindText => OutlineViewModel.KindWord(Test.Kind);
+
+    /// <summary>The number of problems (errors, warnings and notes) that concern this test.</summary>
+    public int ProblemCount { get; }
+
+    /// <summary>True when at least one problem concerns this test.</summary>
+    public bool HasProblems => ProblemCount > 0;
+
+    /// <summary>True when no problem concerns this test.</summary>
+    public bool HasNoProblems => ProblemCount == 0;
+}
+
 /// <summary>
 /// The outline pane of the test designer: the suite tests of a suite definition grouped by section, with a filter box and
 /// the structure edits (add, duplicate, remove, move within or across sections). Every structure edit changes the suite
@@ -88,6 +124,7 @@ public sealed partial class OutlineViewModel : ObservableObject
         CommitRenameCommand = new RelayCommand<OutlineSectionViewModel>(g => { if (g != null) CommitRename(g); });
         CancelRenameCommand = new RelayCommand<OutlineSectionViewModel>(g => { if (g != null) CancelRename(g); });
         AddGroupCommand = new RelayCommand(() => AddGroup());
+        RenameSelectedGroupCommand = new RelayCommand(() => RenameSelectedGroup(), HasSelection);
         Rebuild();
     }
 
@@ -108,6 +145,9 @@ public sealed partial class OutlineViewModel : ObservableObject
 
     /// <summary>Adds a new test in a new group ("New group n"); an empty group cannot be stored in a suite definition.</summary>
     public IRelayCommand AddGroupCommand { get; }
+
+    /// <summary>Starts renaming the group of the selected test (the ribbon's Rename Group); disabled while no test is selected.</summary>
+    public IRelayCommand RenameSelectedGroupCommand { get; }
 
     /// <summary>The reason the last rename was refused; empty when none. Cleared by the next rename attempt or edit.</summary>
     [ObservableProperty] private string _renameMessage = string.Empty;
@@ -218,6 +258,7 @@ public sealed partial class OutlineViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DuplicateCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenameSelectedGroupCommand))]
     private SuiteTest? _selectedTest;
 
     /// <summary>Case-insensitive text the test name or id must contain; empty shows every suite test. Changing it rebuilds <see cref="Sections"/>.</summary>
@@ -227,6 +268,71 @@ public sealed partial class OutlineViewModel : ObservableObject
     public IRelayCommand AddTestCommand { get; }
 
     partial void OnFilterChanged(string value) => Rebuild();
+
+    /// <summary>Case-insensitive text the test name, id or group must contain on the Find Tests table; empty lists every suite test. Independent of <see cref="Filter"/>.</summary>
+    [ObservableProperty] private string _findFilter = string.Empty;
+
+    partial void OnFindFilterChanged(string value) => RebuildFindRows();
+
+    /// <summary>The flat table of the Find Tests tab: every suite test in suite order whose name, id or group matches <see cref="FindFilter"/>.</summary>
+    public BulkObservableCollection<FindTestRow> FindRows { get; } = new();
+
+    /// <summary>The number of suite tests in the whole suite (the filter does not change it).</summary>
+    public int TestCount => _definition.Tests.Count;
+
+    /// <summary>True when the suite has no tests at all.</summary>
+    public bool HasNoTests => TestCount == 0;
+
+    /// <summary>The number of groups in the whole suite (the filter does not change it).</summary>
+    public int GroupCount => Groups().Count;
+
+    /// <summary>"N tests · N groups" for the header of the outline section.</summary>
+    public string CountText => TestCount + (TestCount == 1 ? " test" : " tests") + " · " + GroupCount + (GroupCount == 1 ? " group" : " groups");
+
+    /// <summary>The number of tests <see cref="FindRows"/> lists, as "N of N tests".</summary>
+    public string FindCountText => FindRows.Count + " of " + TestCount + (TestCount == 1 ? " test" : " tests");
+
+    /// <summary>True when <see cref="FindRows"/> is empty.</summary>
+    public bool HasNoFindRows => FindRows.Count == 0;
+
+    private Dictionary<string, int> _problemCounts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Sets the problems shown in the Find Tests table's Problems column: the count per test id (problems without a test id are not counted).</summary>
+    public void SetProblems(IEnumerable<SuiteProblem> problems)
+    {
+        _problemCounts = problems.Where(p => p.TestId != null)
+            .GroupBy(p => p.TestId!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        RebuildFindRows();
+    }
+
+    /// <summary>The screen word for a test kind: the kind with a capital first letter ("numeric" gives "Numeric").</summary>
+    public static string KindWord(string? kind) =>
+        string.IsNullOrWhiteSpace(kind) ? string.Empty : char.ToUpperInvariant(kind[0]) + kind[1..];
+
+    private void RebuildFindRows()
+    {
+        var text = (FindFilter ?? string.Empty).Trim();
+        var rows = new List<FindTestRow>();
+        foreach (var group in Groups())
+        {
+            foreach (var t in group.Tests)
+            {
+                if (text.Length > 0
+                    && !t.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    && !t.Id.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    && !group.Name.Contains(text, StringComparison.OrdinalIgnoreCase)) continue;
+                rows.Add(new FindTestRow(t, group.Name, _problemCounts.TryGetValue(t.Id, out var n) ? n : 0));
+            }
+        }
+        FindRows.ReplaceAll(rows);
+        OnPropertyChanged(nameof(TestCount));
+        OnPropertyChanged(nameof(GroupCount));
+        OnPropertyChanged(nameof(HasNoTests));
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(FindCountText));
+        OnPropertyChanged(nameof(HasNoFindRows));
+    }
 
     private IReadOnlyDictionary<string, string>? _origins;
 
@@ -268,6 +374,7 @@ public sealed partial class OutlineViewModel : ObservableObject
         var sections = BuildSections();
         _shownKey = KeyOf(sections);
         Sections.ReplaceAll(sections);
+        RebuildFindRows();
     }
 
     /// <summary>

@@ -659,7 +659,8 @@ public sealed class TemplateDraftTests : IDisposable
         root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
 
     private static List<string?> VisibleButtons(Visual root) =>
-        root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Content as string).ToList();
+        root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible)
+            .Select(b => b.Content as string ?? b.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text).ToList();
 
     [AvaloniaFact]
     public void The_Templates_pane_draws_the_templates_the_versions_and_a_diff()

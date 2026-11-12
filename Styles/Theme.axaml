@@ -301,15 +301,17 @@
     <CornerRadius x:Key="PanelCornerRadius">12</CornerRadius>
     <CornerRadius x:Key="PanelHeaderCornerRadius">12,12,0,0</CornerRadius>
 
-    <!-- ================= Typography (reference canvas px) ================= -->
-    <x:Double x:Key="FontSizeCaption">12</x:Double>
-    <x:Double x:Key="FontSizeSmall">13</x:Double>
-    <x:Double x:Key="FontSizeBody">14</x:Double>
-    <x:Double x:Key="FontSizeBodyLarge">16</x:Double>
-    <x:Double x:Key="FontSizeSubtitle">18</x:Double>
-    <x:Double x:Key="FontSizeTitle">22</x:Double>
-    <x:Double x:Key="FontSizeHeadline">28</x:Double>
-    <x:Double x:Key="FontSizeDisplay">48</x:Double>
+    <!-- ================= Typography (reference canvas px) =================
+         About 25 % larger than the first scale (body 14 to 18), chosen on the Test Suites redesign mock-ups (D-row in
+         architecture.md). Controls without a text role get FontSizeBody from the base control styles in Controls.axaml. -->
+    <x:Double x:Key="FontSizeCaption">15</x:Double>
+    <x:Double x:Key="FontSizeSmall">16</x:Double>
+    <x:Double x:Key="FontSizeBody">18</x:Double>
+    <x:Double x:Key="FontSizeBodyLarge">20</x:Double>
+    <x:Double x:Key="FontSizeSubtitle">22</x:Double>
+    <x:Double x:Key="FontSizeTitle">28</x:Double>
+    <x:Double x:Key="FontSizeHeadline">36</x:Double>
+    <x:Double x:Key="FontSizeDisplay">60</x:Double>
 
     <!-- ================= Spacing ================= -->
     <x:Double x:Key="SpaceXs">4</x:Double>
@@ -399,12 +401,29 @@
     <!-- Fixed width of a label column in a detail list -->
     <x:Double x:Key="DetailLabelWidth">220</x:Double>
     <!-- Right-hand side panel and inspector widths -->
-    <x:Double x:Key="SidePanelWidth">424</x:Double>
+    <x:Double x:Key="SidePanelWidth">520</x:Double>
     <x:Double x:Key="InspectorWidth">320</x:Double>
     <!-- DICOM Viewer ribbon: the fixed height of the row of ribbon groups (never wraps, so the panes keep their
          height when tabs change) and its padding (SpaceMd across, SpaceXs down) -->
-    <x:Double x:Key="RibbonRowHeight">72</x:Double>
+    <x:Double x:Key="RibbonRowHeight">84</x:Double>
     <Thickness x:Key="RibbonRowPadding">12,4</Thickness>
+    <!-- Page ribbon (Test Suites, Report Templates; D80): row height for icon-above-label buttons and the group titles,
+         and the smallest ribbon button -->
+    <x:Double x:Key="PageRibbonRowHeight">104</x:Double>
+    <x:Double x:Key="RibbonButtonMinWidth">84</x:Double>
+    <Thickness x:Key="RibbonButtonPadding">10,6</Thickness>
+    <!-- Redesigned screens: padding around a screen's body and its header, the gap between sections, the icon tile on a
+         card, the widest form card and a row of a list (problems, versions) -->
+    <Thickness x:Key="ScreenPadding">32,24</Thickness>
+    <Thickness x:Key="ScreenHeaderPadding">32,20</Thickness>
+    <x:Double x:Key="SectionSpacing">24</x:Double>
+    <x:Double x:Key="CardIconTileSize">56</x:Double>
+    <!-- Gap around a card in a card grid (suite home): half of SectionSpacing on each side -->
+    <Thickness x:Key="CardGridMargin">12</Thickness>
+    <x:Double x:Key="FormCardMaxWidth">1600</x:Double>
+    <Thickness x:Key="ListRowPadding">24,14</Thickness>
+    <Thickness x:Key="SectionBodyPadding">24</Thickness>
+    <Thickness x:Key="SectionHeaderPadding">24,14</Thickness>
 
     <!-- Test Suites screens: side column and list heights, a label column, a form editor's minimum height and the narrowest field -->
     <x:Double x:Key="SideColumnWidth">320</x:Double>

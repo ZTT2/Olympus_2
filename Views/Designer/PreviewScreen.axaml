@@ -7,37 +7,55 @@
              x:DataType="vm:TestSuitesViewModel">
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Header: the title with the test name, Back, Back To Suite and the one accent button Try Draft On Unit -->
-        <Border Grid.Row="0" Classes="ScreenHeader">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Preview And Try" VerticalAlignment="Center" />
-                    <TextBlock Classes="Hint" Text="{Binding ActiveEditor.Name, StringFormat=': {0}'}" VerticalAlignment="Center"
-                               IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <!-- Header: one title, the test name as a chip, Back (to the previous screen) and the one main action Try Draft On Unit -->
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Classes="StackMd" VerticalAlignment="Center">
+                    <TextBlock Classes="PageTitle" Text="Preview and Try" VerticalAlignment="Center" />
+                    <Border Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                            IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock x:Name="TestNameChip" Text="{Binding ActiveEditor.Name}" />
+                    </Border>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
-                    <Button Classes="Ghost" Content="Back" Command="{Binding GoBackCommand}" />
-                    <Button Classes="Ghost" Content="Back To Suite" Command="{Binding BackToSuiteCommand}" />
-                    <Button Classes="Primary" Content="Try Draft On Unit" Command="{Binding Draft.TryOnUnitCommand}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                    <Button x:Name="BackButton" Classes="Outline" Command="{Binding GoBackCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Primary" Command="{Binding Draft.TryOnUnitCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Play" />
+                            <TextBlock Text="Try Draft On Unit…" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
         <!-- Body: one scroller. The live preview of the open test, or a test picker over the draft's tests when no test is open. -->
-        <ScrollViewer Grid.Row="1" Padding="{DynamicResource PanelPadding}">
-            <StackPanel Spacing="{DynamicResource SpaceMd}">
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Classes="ScreenBody Sections">
 
-                <Border Classes="Panel Padded" IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNull}}">
-                    <StackPanel DataContext="{Binding Draft}" x:DataType="vm:SuiteDraftViewModel" Spacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="FieldLabel" Text="Test" />
-                        <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="suites:SuiteTest">
-                                    <TextBlock Text="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                <Border Classes="Panel" IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNull}}">
+                    <StackPanel DataContext="{Binding Draft}" x:DataType="vm:SuiteDraftViewModel">
+                        <Border Classes="SectionHeader">
+                            <TextBlock Classes="SectionHeading" Text="Pick a test" />
+                        </Border>
+                        <Border Classes="SectionBody">
+                            <StackPanel Classes="StackXs">
+                                <TextBlock Classes="FormLabel" Text="Test" />
+                                <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="suites:SuiteTest">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

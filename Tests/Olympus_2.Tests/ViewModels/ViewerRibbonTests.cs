@@ -88,7 +88,7 @@ public class ViewerRibbonTests
                 heights.Add(ribbon.Bounds.Height);
             }
             Assert.All(heights, h => Assert.Equal(heights[0], h, 3));
-            Assert.Contains(ribbon.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Classes.Contains("RibbonRow") && s.Height == 72);
+            Assert.Contains(ribbon.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Classes.Contains("RibbonRow") && s.Height == 84);
         }
         finally
         {

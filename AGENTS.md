@@ -216,8 +216,15 @@ only; a small task reports at build/test and commit.
 
 - **Run the app only for behaviour the tests can't reach** (a page that crashes on
   opening, a visual check). Close the app afterwards.
-- **Launch the dev build only from Rider's Run button**, never with `open_application`.
-  Window problems, test accounts and demonstration data: `docs/desktop-app-checks.md`.
+- **Launch the dev build from Rider's Run button**, never with `open_application` (it starts a
+  second copy). Window problems, test accounts and demonstration data: `docs/desktop-app-checks.md`.
+  - **Worktree builds:** to check a worktree's own changes you may start that worktree's build
+    yourself, from wherever it works: `dotnet run --project Olympus_2.csproj` from the worktree
+    root, or its built `bin\Debug\net10.0\Olympus_2.exe` (`Start-Process`; on a Mac
+    `bin/Debug/net10.0/Olympus_2`). Build it first (§0a).
+  - Only one Olympus may run at a time (they share the data folder): check first
+    (`Get-Process Olympus*` / `pgrep -fl Olympus`). If the user started the one that runs, ask them
+    to close it; close your own with the app's Exit button, never by killing the process.
 - **UI checks** — for a task that adds a page or dialog, or changes a layout:
   - Before the final check, run the app, screenshot each changed screen at the default
     window size, and review it with `ui-review`. For a new page also run

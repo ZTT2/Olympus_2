@@ -60,6 +60,9 @@ public sealed class ReleaseChoice
     public override string ToString() => Display;
 }
 
+/// <summary>One error of the Publish screen: the problem code (shown as a chip) and the rest of the text.</summary>
+public sealed record PublishErrorRow(string Code, string Text);
+
 /// <summary>
 /// The Publish dialog of a draft suite version (spec section 5): lists the errors (which block publishing), the
 /// warnings (each one acknowledged), the diff against the latest published version, and takes the change note. After a
@@ -109,7 +112,9 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         _suiteName = string.IsNullOrWhiteSpace(suite?.Name) ? "Test suite" : suite.Name;
         var problems = SuiteValidator.Validate(definition, basedOn, history, modality, previousDefinition, SuiteManager.StepImageExists, forPublish: true);
         Errors = problems.Where(p => p.IsError).Select(p => $"{p.Code} {p.Scope}: {p.Message}").ToList();
+        ErrorRows = problems.Where(p => p.IsError).Select(p => new PublishErrorRow(p.Code, $"{p.Scope}: {p.Message}")).ToList();
         Warnings = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => new PublishWarningRow(p)).ToList();
+        NextVersionNumber = (_suites.GetVersions(draft.SuiteId).Max(v => v.VersionNumber) ?? 0) + 1;
         foreach (var w in Warnings) w.PropertyChanged += (_, _) => Refresh();
         Diff = new SuiteDiffViewModel(
             previous is null ? "Nothing" : $"Version {previous.VersionNumber}",
@@ -119,6 +124,38 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
 
     /// <summary>The errors; any one of them blocks publishing.</summary>
     public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>The errors with their code split off, for the Before You Publish section.</summary>
+    public IReadOnlyList<PublishErrorRow> ErrorRows { get; }
+
+    /// <summary>The version number the draft gets when published (the highest version number plus one).</summary>
+    public int NextVersionNumber { get; }
+
+    /// <summary>The screen title, "Publish Version N".</summary>
+    public string Title => $"Publish Version {NextVersionNumber}";
+
+    /// <summary>"1 error blocks publishing" or "3 errors block publishing".</summary>
+    public string ErrorCountText => Errors.Count == 1 ? "1 error blocks publishing" : $"{Errors.Count} errors block publishing";
+
+    /// <summary>What is still missing before Publish works; empty when nothing blocks it.</summary>
+    public string BlockedHint
+    {
+        get
+        {
+            if (HasPublished) return string.Empty;
+            var parts = new List<string>();
+            if (HasErrors) parts.Add(Errors.Count == 1 ? "Fix 1 error" : $"Fix {Errors.Count} errors");
+            var open = Warnings.Count(w => !w.IsAcknowledged);
+            if (open > 0) parts.Add(open == 1 ? "acknowledge the warning" : $"acknowledge the {open} warnings");
+            if (string.IsNullOrWhiteSpace(ChangeNote)) parts.Add("write a change note");
+            if (parts.Count == 0) return string.Empty;
+            var text = parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
+            return text + " to publish.";
+        }
+    }
+
+    /// <summary>True while Publish is blocked and the footer hint is shown.</summary>
+    public bool HasBlockedHint => BlockedHint.Length > 0;
 
     /// <summary>The warnings, each with an acknowledge checkbox.</summary>
     public IReadOnlyList<PublishWarningRow> Warnings { get; }
@@ -135,6 +172,8 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     /// <summary>The change note recorded on the published version.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPublish))]
+    [NotifyPropertyChangedFor(nameof(BlockedHint))]
+    [NotifyPropertyChangedFor(nameof(HasBlockedHint))]
     [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
     private string _changeNote = string.Empty;
 
@@ -150,6 +189,8 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     /// <summary>True once the draft is published; the dialog then shows Add To Release.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPublish))]
+    [NotifyPropertyChangedFor(nameof(BlockedHint))]
+    [NotifyPropertyChangedFor(nameof(HasBlockedHint))]
     [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddToReleaseCommand))]
     private bool _hasPublished;
@@ -157,6 +198,8 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private void Refresh()
     {
         OnPropertyChanged(nameof(CanPublish));
+        OnPropertyChanged(nameof(BlockedHint));
+        OnPropertyChanged(nameof(HasBlockedHint));
         PublishCommand.NotifyCanExecuteChanged();
     }
 

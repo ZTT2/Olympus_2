@@ -115,7 +115,7 @@ public sealed class SuiteNavigationTests : IDisposable
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.True(page.IsOutlineScreen);
-        Assert.Equal("Tests & Outline", page.Breadcrumbs[^1].Text);
+        Assert.Equal("Tests and Outline", page.Breadcrumbs[^1].Text);
         AssertCrumbsAreWellFormed(page);
 
         await page.OpenTestCommand.ExecuteAsync(page.Draft!.Definition.Find("navA"));
@@ -136,7 +136,7 @@ public sealed class SuiteNavigationTests : IDisposable
 
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Preview);
         Assert.True(page.IsPreviewScreen);
-        Assert.Equal("Preview & Try", page.Breadcrumbs[^1].Text);
+        Assert.Equal("Preview and Try", page.Breadcrumbs[^1].Text);
         AssertCrumbsAreWellFormed(page);
 
         await page.PublishCommand.ExecuteAsync(null);

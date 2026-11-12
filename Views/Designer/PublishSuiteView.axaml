@@ -4,68 +4,198 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.PublishSuiteView"
              x:DataType="vm:PublishSuiteViewModel">
-    <Grid RowDefinitions="Auto,*">
-        <!-- Screen header: the title, Back To Suite and the one accent action, Publish (hidden once published). -->
-        <Border Grid.Row="0" Classes="ScreenHeader">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Publish Suite Version" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
-                    <Button Content="Back To Suite"
-                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToSuiteCommand}" />
-                    <Button Classes="Primary" x:Name="PublishButton" Content="Publish" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}" IsVisible="{Binding !HasPublished}" />
+    <!-- The Publish screen: header, a two-column body (checks and note on the left, what changes on the right) and a footer bar with the one main action. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="{Binding Title}" />
+                    <TextBlock Classes="ScreenLead"
+                               Text="Publishing makes this draft the next published version of the suite. Units get it when a release includes it." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                    <Button Classes="Outline"
+                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToSuiteCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back To Suite" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- One scrollbar for the whole body: problems first, then the change note, then the changes since the last version. -->
         <ScrollViewer Grid.Row="1">
-            <StackPanel Classes="StackMd">
-                <StackPanel Classes="StackSm" IsVisible="{Binding HasErrors}">
-                    <TextBlock Classes="GroupLabel" Text="ERRORS (FIX THESE BEFORE PUBLISHING)" />
-                    <ItemsControl ItemsSource="{Binding Errors}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+            <Grid Classes="ScreenBody Sections" ColumnDefinitions="*,*">
+                <!-- Left: what must be settled before Publish works -->
+                <StackPanel Grid.Column="0" Classes="Sections">
+                    <Border Classes="Panel">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="SectionHeading" Text="Before you publish" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackMd">
+                                    <Border Classes="Callout Warning" IsVisible="{Binding HasErrors}">
+                                        <StackPanel Classes="StackMd">
+                                            <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                                <LucideIcon Kind="CircleX" Foreground="{DynamicResource ErrorForegroundColor}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="RowTitle" Text="{Binding ErrorCountText}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <ItemsControl ItemsSource="{Binding ErrorRows}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Classes="StackSm" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:PublishErrorRow">
+                                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                            <Border Grid.Column="0" Classes="CodeChip" VerticalAlignment="Top">
+                                                                <TextBlock Text="{Binding Code}" />
+                                                            </Border>
+                                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Classes="Outline" HorizontalAlignment="Left"
+                                                    Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).ShowScreenCommand}"
+                                                    CommandParameter="{x:Static vm:SuiteScreen.Problems}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="TriangleAlert" />
+                                                    <TextBlock Text="Open Problems" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding !HasErrors}">
+                                        <LucideIcon Kind="CircleCheck" Foreground="{DynamicResource SuccessForegroundColor}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="Body" Text="No errors" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel" IsVisible="{Binding HasWarnings}">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="SectionHeading" Text="Warnings to acknowledge" />
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Warnings}" IsEnabled="{Binding !HasPublished}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PublishWarningRow">
+                                        <!-- The badge says the state in words, so an unchecked box never has to be found by its outline alone -->
+                                        <Border Classes="ZebraRow">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsAcknowledged}">
+                                                    <TextBlock Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" />
+                                                </CheckBox>
+                                                <Border Grid.Column="1" Classes="StatusBadge Warning" VerticalAlignment="Center" IsVisible="{Binding !IsAcknowledged}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                        <LucideIcon Kind="TriangleAlert" />
+                                                        <TextBlock Text="Tick to acknowledge" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="1" Classes="StatusBadge Pass" VerticalAlignment="Center" IsVisible="{Binding IsAcknowledged}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                        <LucideIcon Kind="CircleCheck" />
+                                                        <TextBlock Text="Acknowledged" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="SectionHeading" Text="Change note" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource ListHeightSm}"
+                                         IsEnabled="{Binding !HasPublished}"
+                                         PlaceholderText="Say what changed and why. Shown in the version history." />
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-                <StackPanel Classes="StackSm" IsVisible="{Binding HasWarnings}">
-                    <TextBlock Classes="GroupLabel" Text="WARNINGS (ACKNOWLEDGE EACH ONE)" />
-                    <ItemsControl ItemsSource="{Binding Warnings}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:PublishWarningRow">
-                                <CheckBox IsChecked="{Binding IsAcknowledged}" Content="{Binding Text}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+
+                <!-- Right: what changes, then (after publishing) Add To Release -->
+                <StackPanel Grid.Column="1" Classes="Sections">
+                    <Border Classes="Panel">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="SectionHeading" Text="What changes" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <views:SuiteDiffView DataContext="{Binding Diff}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="AddToReleaseSection" Classes="Panel" IsVisible="{Binding HasPublished}">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="SectionHeading" Text="Add to a release" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackMd">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap"
+                                               Text="The suite version is published. Add it to a draft release, or skip this and do it later on the Releases tab." />
+                                    <ComboBox x:Name="ReleaseCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableDraftReleases}"
+                                              SelectedItem="{Binding SelectedRelease}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ReleaseChoice">
+                                                <TextBlock Text="{Binding Display}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBlock x:Name="ReleaseNoticeText" Classes="Body" Text="{Binding ReleaseNotice}" TextWrapping="Wrap" IsVisible="{Binding HasReleaseNotice}" />
+                                    <Button x:Name="AddToReleaseButton" Classes="Primary" HorizontalAlignment="Left" Command="{Binding AddToReleaseCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Plus" />
+                                            <TextBlock Text="Add To Release" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-                <StackPanel Classes="StackSm" IsEnabled="{Binding !HasPublished}">
-                    <TextBlock Classes="Hint" Text="Change note" />
-                    <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" />
-                </StackPanel>
-                <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
-                <StackPanel x:Name="AddToReleaseSection" Classes="StackSm" IsVisible="{Binding HasPublished}">
-                    <TextBlock Classes="GroupLabel" Text="ADD TO A RELEASE (OPTIONAL)" />
-                    <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                               Text="The suite version is published. Add it to a draft release, or skip this and do it later on the Releases tab." />
-                    <ComboBox x:Name="ReleaseCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableDraftReleases}"
-                              SelectedItem="{Binding SelectedRelease}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ReleaseChoice">
-                                <TextBlock Text="{Binding Display}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBlock x:Name="ReleaseNoticeText" Text="{Binding ReleaseNotice}" TextWrapping="Wrap" IsVisible="{Binding HasReleaseNotice}" />
-                    <Button x:Name="AddToReleaseButton" HorizontalAlignment="Left" Content="Add To Release" Command="{Binding AddToReleaseCommand}" />
-                </StackPanel>
-                <views:SuiteDiffView DataContext="{Binding Diff}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Classes="StackSm">
-                    <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding !HasPublished}" />
-                    <Button Classes="Outline" x:Name="CloseButton" Content="Close" Command="{Binding CancelCommand}" IsVisible="{Binding HasPublished}" />
-                </StackPanel>
-            </StackPanel>
+            </Grid>
         </ScrollViewer>
+
+        <!-- Footer bar: refusal text, what is still missing, Cancel (Close after publishing) and the one main action -->
+        <Border Grid.Row="2" Classes="SectionFooter">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackXs" VerticalAlignment="Center">
+                    <TextBlock Classes="Body" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="Hint" Text="{Binding BlockedHint}" TextWrapping="Wrap" IsVisible="{Binding HasBlockedHint}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                    <Button Classes="Outline" Command="{Binding CancelCommand}" IsVisible="{Binding !HasPublished}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="X" />
+                            <TextBlock Text="Cancel" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline" x:Name="CloseButton" Command="{Binding CancelCommand}" IsVisible="{Binding HasPublished}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="X" />
+                            <TextBlock Text="Close" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Primary" x:Name="PublishButton" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}" IsVisible="{Binding !HasPublished}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Send" />
+                            <TextBlock Text="Publish" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

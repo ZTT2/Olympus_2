@@ -5,41 +5,76 @@
              x:Class="Olympus_2.Views.SuiteHomeView"
              x:DataType="vm:SuiteHomeViewModel">
     <Grid RowDefinitions="Auto,*">
-        <!-- Header: the suite name, the Versions button and Back To Suite List (both on the page) -->
-        <Border Grid.Row="0" Classes="ScreenHeader">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Grid.Column="0" Classes="PageTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Text="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).List.SelectedSuite.Name}" />
-                <Button Grid.Column="1" Classes="Outline" Content="Versions"
-                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).ShowScreenCommand}"
-                        CommandParameter="{x:Static vm:SuiteScreen.Versions}" />
-                <Button Grid.Column="2" Classes="Outline" Content="Back To Suite List"
-                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToListCommand}" />
+        <!-- Header: the suite name, the draft line, then Versions and Back To Suite List (both on the page) -->
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" TextTrimming="CharacterEllipsis"
+                               Text="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).List.SelectedSuite.Name}" />
+                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                        <Border Classes="StatusBadge Accent">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="Pencil" />
+                                <TextBlock Text="Draft" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="ScreenLead" VerticalAlignment="Center" Text="{Binding DraftText}" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                    <Button Classes="Outline"
+                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).ShowScreenCommand}"
+                            CommandParameter="{x:Static vm:SuiteScreen.Versions}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Clock" />
+                            <TextBlock Text="Versions" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline"
+                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToListCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back To Suite List" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- The cards, wrapped in order; whatever Cards holds is laid out -->
-        <ScrollViewer Grid.Row="1" Padding="{DynamicResource PanelPadding}">
-            <ItemsControl ItemsSource="{Binding Cards}">
+        <!-- The cards: three columns that fill the width, equal height per row -->
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl Classes="ScreenBody" ItemsSource="{Binding Cards}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceMd}" />
+                        <UniformGrid Columns="3" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SuiteHomeCardViewModel">
-                        <Border Classes="HomeCard"
+                        <Border Classes="HomeCard" Margin="{DynamicResource CardGridMargin}"
                                 Classes.Attention="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Attention}}"
                                 Classes.Blocked="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Blocked}}"
                                 Classes.Unavailable="{Binding !IsAvailable}">
-                            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="Hint" Text="{Binding Summary}" TextWrapping="Wrap" />
-                                <TextBlock Classes="Hint" Text="{Binding UnavailableText}" TextWrapping="Wrap"
-                                           IsVisible="{Binding !IsAvailable}" />
-                                <Button Classes.Outline="{Binding Screen, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static vm:SuiteScreen.Publish}}"
-                                        Content="Open" Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}" />
-                            </StackPanel>
+                            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackMd">
+                                    <Border Classes="IconTile"><LucideIcon Kind="{Binding IconKind}" /></Border>
+                                    <TextBlock Classes="Title" VerticalAlignment="Center" Text="{Binding Title}" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Classes="ScreenLead" Text="{Binding Description}" />
+                                <StackPanel Grid.Row="2" Classes="StackSm" VerticalAlignment="Center">
+                                    <TextBlock Classes="StatValue" Text="{Binding Count}" IsVisible="{Binding HasCount}" />
+                                    <TextBlock Classes="Body" Text="{Binding Summary}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Hint" Text="{Binding UnavailableText}" TextWrapping="Wrap" IsVisible="{Binding !IsAvailable}" />
+                                </StackPanel>
+                                <Button Grid.Row="3" HorizontalAlignment="Left"
+                                        Classes.Outline="{Binding !IsPrimaryAction}" Classes.Primary="{Binding IsPrimaryAction}"
+                                        Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Open" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

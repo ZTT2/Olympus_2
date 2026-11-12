@@ -23,6 +23,12 @@ public sealed class WalkthroughEditorContext
     /// <summary>The known models of a make; returns none by default.</summary>
     public Func<string, IReadOnlyList<string>> ModelsForMake { get; init; } = _ => Array.Empty<string>();
 
+    /// <summary>The suite's modality (such as "CT"); the Make and Model dropdowns of a manufacturer note offer that modality's reference models.</summary>
+    public string? Modality { get; init; }
+
+    /// <summary>The reference makes and models the manufacturer note dropdowns offer; null reads those of <see cref="Modality"/> when first needed.</summary>
+    public MakeModelChoices? Choices { get; init; }
+
     /// <summary>The store step images are written to; null means the store for <c>TestSuites/images</c>.</summary>
     public ContentImageStore? ImageStore { get; init; }
 }
@@ -100,6 +106,9 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
         foreach (var note in _walkthrough.ManufacturerNotes) ManufacturerNotes.Add(new ManufacturerNoteRowViewModel(note, OnEdited, _context));
         Renumber();
         SelectedStep = Steps.Count > 0 ? Steps[0] : null;
+        Equipment.CollectionChanged += (_, _) => OnPropertyChanged(nameof(NoEquipment));
+        Notes.CollectionChanged += (_, _) => OnPropertyChanged(nameof(NoNotes));
+        ManufacturerNotes.CollectionChanged += (_, _) => OnPropertyChanged(nameof(NoManufacturerNotes));
     }
 
     /// <summary>Raised with a plain message when a picture could not be added to any step (the view shows it as a toast).</summary>
@@ -139,6 +148,15 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
 
     /// <summary>True when the walkthrough has at least one step.</summary>
     public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>True when there is no equipment row (the Overview shows its empty state).</summary>
+    public bool NoEquipment => Equipment.Count == 0;
+
+    /// <summary>True when there is no note row.</summary>
+    public bool NoNotes => Notes.Count == 0;
+
+    /// <summary>True when there is no manufacturer note row.</summary>
+    public bool NoManufacturerNotes => ManufacturerNotes.Count == 0;
 
     /// <summary>True when a step is selected (the Duplicate, Remove and move buttons are enabled).</summary>
     public bool HasSelectedStep => SelectedStep is not null;

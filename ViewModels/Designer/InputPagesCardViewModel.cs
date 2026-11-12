@@ -10,7 +10,29 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.ViewModels;
 
 /// <summary>One row of the Input Pages card list.</summary>
-public sealed record PageCardRow(ScopedPage Item, string Name, string Owner, IReadOnlyList<string> Readers, int TableCount, int CellCount, string OriginTag, bool IsRemoved = false);
+public sealed record PageCardRow(ScopedPage Item, string Name, string Owner, IReadOnlyList<string> Readers, int TableCount, int CellCount, string OriginTag, bool IsRemoved = false)
+{
+    /// <summary>"1 table", "2 tables".</summary>
+    public string TableText => TableCount == 1 ? "1 table" : TableCount + " tables";
+
+    /// <summary>"1 cell", "2 cells".</summary>
+    public string CellText => CellCount == 1 ? "1 cell" : CellCount + " cells";
+
+    /// <summary>"2 tables · 1 cell".</summary>
+    public string CountText => TableText + " · " + CellText;
+
+    /// <summary>True when no test owns the page.</summary>
+    public bool IsShared => Owner == "Shared";
+
+    /// <summary>"Shared" or "Owned by <test>".</summary>
+    public string OwnerText => IsShared ? "Shared" : "Owned by " + Owner;
+
+    /// <summary>True when the page has no cells and no tables with columns (the detail shows its empty state).</summary>
+    public bool HasNoCells => CellCount == 0;
+
+    /// <summary>The count of tests that read the page.</summary>
+    public int ReaderCount => Readers.Count;
+}
 
 /// <summary>One entry of the scope picker: the base suite (<see cref="Layer"/> null) or an override layer.</summary>
 public sealed record ScopeChoice(string Name, OverrideLayer? Layer);
@@ -53,6 +75,58 @@ public partial class InputPagesCardViewModel : ViewModelBase
 
     /// <summary>Back To Suite; the page sets it (its leave check applies).</summary>
     [ObservableProperty] private System.Windows.Input.ICommand? _backToSuiteCommand;
+
+    /// <summary>Opens the Problems screen; the page sets it.</summary>
+    [ObservableProperty] private System.Windows.Input.ICommand? _openProblemsCommand;
+
+    /// <summary>The row of <see cref="SelectedPage"/>, or null.</summary>
+    public PageCardRow? SelectedRow => SelectedPage is null ? null : Rows.FirstOrDefault(r => ReferenceEquals(r.Item, SelectedPage));
+
+    /// <summary>The problems of the selected page (F218 to F227, S414 to S424, W509 to W512), errors first.</summary>
+    public ObservableCollection<SuiteProblem> PageProblems { get; } = new();
+
+    /// <summary>True when the selected page has problems.</summary>
+    public bool HasPageProblems => PageProblems.Count > 0;
+
+    /// <summary>The problem texts of the selected page, joined for the warning strip.</summary>
+    public string PageProblemText => string.Join(" ", PageProblems.Select(p => p.Message.TrimEnd('.') + " (" + p.Code + ")."));
+
+    /// <summary>True when a page is selected and no editor is open (the detail shows).</summary>
+    public bool ShowDetail => SelectedRow is not null && Editor is null;
+
+    /// <summary>True when a page is selected, has no cells, and no editor is open.</summary>
+    public bool ShowNoCells => ShowDetail && SelectedRow!.HasNoCells;
+
+    /// <summary>True when pages exist but none is selected.</summary>
+    public bool ShowNoSelection => Rows.Count > 0 && SelectedRow is null && Editor is null;
+
+    /// <summary>True when the scope has no pages.</summary>
+    public bool HasNoPages => Rows.Count == 0;
+
+    /// <summary>"0 pages", "1 page", "2 pages".</summary>
+    public string PageCountText => Rows.Count == 1 ? "1 page" : Rows.Count + " pages";
+
+    partial void OnEditorChanged(PageEditorViewModel? value) => NotifyDetail();
+
+    private void NotifyDetail()
+    {
+        PageProblems.Clear();
+        if (SelectedPage is { } item && _definition is not null)
+        {
+            var id = item.Page.Id;
+            var rx = new System.Text.RegularExpressions.Regex("(?<![A-Za-z0-9_])" + System.Text.RegularExpressions.Regex.Escape(id) + "(?![A-Za-z0-9_])");
+            try
+            {
+                foreach (var p in SuiteValidator.Validate(_definition).Where(p => p.IsPageProblem && (rx.IsMatch(p.Message) || item.Page.Test is { } t && p.TestId == t))
+                             .OrderBy(p => p.IsError ? 0 : 1))
+                    PageProblems.Add(p);
+            }
+            catch (InvalidOperationException) { PageProblems.Clear(); }
+            catch (ArgumentException) { PageProblems.Clear(); }
+        }
+        foreach (var name in new[] { nameof(SelectedRow), nameof(HasPageProblems), nameof(PageProblemText), nameof(ShowDetail), nameof(ShowNoCells), nameof(ShowNoSelection), nameof(HasNoPages), nameof(PageCountText) })
+            OnPropertyChanged(name);
+    }
 
     partial void OnSelectedScopeChoiceChanged(ScopeChoice? value)
     {
@@ -126,6 +200,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
         }
         SelectedPage = keep is null ? null : Pages.FirstOrDefault(p => p.Page.Id == keep);
         OnPropertyChanged(nameof(OwnerChoices));
+        NotifyDetail();
     }
 
     private static string Tag(PageOrigin origin) => origin switch
@@ -157,6 +232,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
 
     partial void OnSelectedPageChanged(ScopedPage? value)
     {
+        NotifyDetail();
         RemoveCommand.NotifyCanExecuteChanged(); DuplicateCommand.NotifyCanExecuteChanged(); OpenCommand.NotifyCanExecuteChanged();
         MakeSharedCommand.NotifyCanExecuteChanged(); MakeOwnedByCommand.NotifyCanExecuteChanged(); RevertToBaseCommand.NotifyCanExecuteChanged();
     }

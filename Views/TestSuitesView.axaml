@@ -13,6 +13,12 @@
         <Grid RowDefinitions="Auto,*">
             <!-- Breadcrumb bar: a crumb with a target is a button, the last one is plain text -->
             <Border Grid.Row="0" Classes="ScreenHeader">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <Binding Path="IsSuitesTab" />
+                        <Binding Path="IsEditTestScreen" />
+                    </MultiBinding>
+                </Border.IsVisible>
                 <ItemsControl ItemsSource="{Binding Breadcrumbs}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -64,6 +70,7 @@
                             <Panel IsVisible="{Binding IsOutlineScreen}"><views:SuiteDraftPane DataContext="{Binding Draft}" /></Panel>
                             <Panel IsVisible="{Binding IsScopeScreen}"><views:ScopePane DataContext="{Binding Scope}" /></Panel>
                             <Panel IsVisible="{Binding IsPreviewScreen}"><views:PreviewScreen DataContext="{Binding}" /></Panel>
+                            <Panel IsVisible="{Binding IsProblemsScreen}"><views:ProblemsScreen DataContext="{Binding}" /></Panel>
                             <Panel IsVisible="{Binding IsPublishScreen}"><views:PublishSuiteView DataContext="{Binding Publishing}" /></Panel>
                             <Panel IsVisible="{Binding IsInputPagesScreen}"><views:InputPagesScreen DataContext="{Binding InputPages}" /></Panel>
                         </Grid>

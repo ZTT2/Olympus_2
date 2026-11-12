@@ -23,6 +23,9 @@ public interface IVersionRow
 
     /// <summary>The change note, or the source for a draft.</summary>
     string Note { get; }
+
+    /// <summary>"Published 12 Mar 2026" or empty; rows without a date text show nothing.</summary>
+    string DateText => string.Empty;
 }
 
 /// <summary>What an export hands back: the file's bytes, a suggested file name and a notice to show after saving (may be empty).</summary>

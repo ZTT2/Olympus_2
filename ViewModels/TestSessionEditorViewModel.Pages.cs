@@ -295,7 +295,22 @@ public partial class TestEntryViewModel
     public IEnumerable<InputPageViewModel> VisiblePages => Pages.Where(p => !NotPerformed);
     public IEnumerable<InputPageViewModel> MarkedSharedPages => Pages.Where(p => p.IsShared && NotPerformed);
     public bool ShowMarkedSharedPages => MarkedSharedPages.Any();
-    public string RecordedPageText => string.Join("\n", RecordedPageData.Select(p => p.Key + ": " + p.Value));
+    public string RecordedPageText => string.Join("\n", RecordedPageData.Select(p => ReadablePageKey(p.Key) + " = " + p.Value));
+
+    /// <summary>A stored page key in plain words: "@page.table.value#1" becomes "page › table › value (row 1)".</summary>
+    public static string ReadablePageKey(string key)
+    {
+        var text = key.TrimStart('@');
+        string? row = null;
+        var hash = text.LastIndexOf('#');
+        if (hash >= 0)
+        {
+            row = text[(hash + 1)..];
+            text = text[..hash];
+        }
+        var path = string.Join(" › ", text.Split('.', StringSplitOptions.RemoveEmptyEntries));
+        return row is { Length: > 0 } ? $"{path} (row {row})" : path;
+    }
     public string AppliesNotice => SuiteResult?.NotApplicable != true ? SuiteResult?.Notice ?? string.Empty : string.Empty;
     public IEnumerable<KeyValuePair<string, string?>> RecordedPageData => StoredPageKeys.Where(p =>
         !Pages.Any(page => page.KnownKey(p.Key) || p.Key == PageKeys.Revision(page.Definition.Id)));

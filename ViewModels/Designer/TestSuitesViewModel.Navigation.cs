@@ -19,15 +19,16 @@ public partial class TestSuitesViewModel
     private static bool IsEditingScreen(SuiteScreen screen) => screen is SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.InputPages;
 
     private static bool NeedsDraft(SuiteScreen screen) =>
-        screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Publish;
+        screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages or SuiteScreen.Problems or SuiteScreen.Publish;
 
     private static string ScreenTitle(SuiteScreen screen) => screen switch
     {
-        SuiteScreen.Outline => "Tests & Outline",
+        SuiteScreen.Outline => "Tests and Outline",
         SuiteScreen.EditTest => "Edit Test",
         SuiteScreen.Scope => "Scope",
-        SuiteScreen.Preview => "Preview & Try",
+        SuiteScreen.Preview => "Preview and Try",
         SuiteScreen.InputPages => "Input Pages",
+        SuiteScreen.Problems => "Problems",
         SuiteScreen.Publish => "Publish",
         SuiteScreen.Home => "Home",
         SuiteScreen.Versions => "Versions",
@@ -50,11 +51,15 @@ public partial class TestSuitesViewModel
         if (Draft is not { } draft)
         {
             home.Update(0, 0, 0, 0, 0);
+            home.SetDraftInfo(null, null);
             return;
         }
         var tests = draft.Definition.Tests;
         var groups = tests.Select(t => string.IsNullOrWhiteSpace(t.Section) ? "General" : t.Section).Distinct(StringComparer.Ordinal).Count();
         home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning), draft.Definition.Pages.Count);
+        var version = _suiteManager.GetVersion(draft.VersionId);
+        var basedOn = version?.BasedOnVersionId is { } baseId ? _suiteManager.GetVersion(baseId)?.VersionNumber : null;
+        home.SetDraftInfo(basedOn, version?.ModifiedDate?.ToLocalTime());
     }
 
     /// <summary>
@@ -99,7 +104,7 @@ public partial class TestSuitesViewModel
             }
             else if (Screen == SuiteScreen.EditTest)
             {
-                trail.Add(new BreadcrumbItem("Tests & Outline", SuiteScreen.Outline, null));
+                trail.Add(new BreadcrumbItem("Tests and Outline", SuiteScreen.Outline, null));
                 last = "Edit Test";
             }
             else
@@ -190,6 +195,7 @@ public partial class TestSuitesViewModel
         }
         Screen = target;
         if (target == SuiteScreen.Home) RefreshHome();
+        if (target == SuiteScreen.Problems) RefreshProblems();
         if (IsEditingScreen(target))
         {
             if (EditSource == SuiteEditSource.Library) Library.MarkEditBaseline();

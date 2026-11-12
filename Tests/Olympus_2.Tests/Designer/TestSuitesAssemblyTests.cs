@@ -55,7 +55,8 @@ public sealed class TestSuitesAssemblyTests
         public TabControl PageTabs => View.GetVisualDescendants().OfType<TabControl>().First();
 
         public Button ButtonNamed(string content) =>
-            View.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == content);
+            View.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == content
+                || b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == content));
 
         public void Dispose()
         {
@@ -89,7 +90,7 @@ public sealed class TestSuitesAssemblyTests
 
         var suggest = f.ButtonNamed("Suggest From Pattern…");
         var save = f.ButtonNamed("Save To Library");
-        var tryOn = f.ButtonNamed("Try This Draft On Unit…");
+        var tryOn = f.ButtonNamed("Try Draft On Unit…");
 
         f.Draft.SelectedTest = null;
         Dispatcher.UIThread.RunJobs();

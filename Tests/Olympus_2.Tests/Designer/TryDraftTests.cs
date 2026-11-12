@@ -272,7 +272,7 @@ public sealed class TryDraftTests : IDisposable
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        var section = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "AddToReleaseSection");
+        var section = view.GetVisualDescendants().OfType<Border>().Single(p => p.Name == "AddToReleaseSection");
         Assert.False(section.IsEffectivelyVisible);
 
         vm.PublishCommand.Execute(null);
@@ -285,7 +285,7 @@ public sealed class TryDraftTests : IDisposable
         Assert.Equal(2, combo.ItemCount);   // Spring 2027 and "Create next release"
         Assert.Equal(spring.Id, ((ReleaseChoice)combo.SelectedItem!).Release!.Id);
         var add = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AddToReleaseButton");
-        Assert.Equal("Add To Release", add.Content);
+        Assert.Contains("Add To Release", add.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.True(add.IsEffectivelyVisible && add.IsEffectivelyEnabled);
         Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CloseButton").IsEffectivelyVisible);
         Assert.False(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PublishButton").IsEffectivelyVisible);

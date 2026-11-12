@@ -3,21 +3,43 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.SuiteDiffView"
              x:DataType="vm:SuiteDiffViewModel">
+    <!-- The versions compared on top, then the changes grouped under Added, Removed, Changed and Moved (each group shows
+         its count, so the model's one-line summary is not repeated here). -->
     <Grid Classes="GridSm" RowDefinitions="Auto,Auto,*">
-        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
-        <TextBlock Grid.Row="1" Text="{Binding Summary}" TextWrapping="Wrap" />
-        <ScrollViewer Grid.Row="2">
-            <ItemsControl ItemsSource="{Binding Lines}">
+        <TextBlock Grid.Row="0" Classes="RowTitle" Text="{Binding Title}" />
+        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding IsEmpty}">
+            <LucideIcon Kind="CircleCheck" />
+            <TextBlock Text="No changes" />
+            <TextBlock Classes="Hint" Text="Both versions have the same content." />
+        </StackPanel>
+        <ScrollViewer Grid.Row="2" IsVisible="{Binding !IsEmpty}">
+            <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Classes="StackXs" />
+                        <StackPanel Classes="StackMd" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:DiffLine">
-                        <StackPanel>
-                            <TextBlock Classes="RowTitle" Text="{Binding Heading}" />
-                            <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                    <DataTemplate x:DataType="vm:DiffGroup">
+                        <StackPanel Classes="StackSm">
+                            <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                <LucideIcon Kind="{Binding Icon}" Size="{DynamicResource IconSizeMd}" />
+                                <TextBlock Classes="RowTitle" Text="{Binding Heading}" VerticalAlignment="Center" />
+                                <TextBlock Classes="Hint" Text="{Binding Count}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DiffRow">
+                                        <Border Classes="ZebraRow">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Size="{DynamicResource IconSizeSm}"
+                                                            Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

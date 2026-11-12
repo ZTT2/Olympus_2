@@ -1,0 +1,172 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:WalkthroughEditorViewModel"
+             x:Class="Olympus_2.Views.WalkthroughOverviewPanel">
+    <!-- Walkthrough > Overview: what holds for every step: purpose, equipment, notes, and the notes per make and model. -->
+    <ScrollViewer>
+        <Grid Classes="ScreenBody Sections" ColumnDefinitions="2*,3*" VerticalAlignment="Top">
+
+            <StackPanel Grid.Column="0" Classes="Sections">
+
+                <!-- Purpose -->
+                <Border Classes="Panel">
+                    <StackPanel>
+                        <Border Classes="SectionHeader">
+                            <TextBlock Classes="SectionHeading" Text="Purpose" />
+                        </Border>
+                        <Border Classes="SectionBody">
+                            <TextBox x:Name="PurposeBox" Text="{Binding Purpose}" AcceptsReturn="True" TextWrapping="Wrap"
+                                     MinHeight="{DynamicResource TextAreaMinHeightMd}" PlaceholderText="What this test is for" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Equipment -->
+                <Border Classes="Panel">
+                    <StackPanel>
+                        <Border Classes="SectionHeader">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="SectionHeading" Text="Equipment" />
+                                <Button x:Name="AddEquipmentButton" Grid.Column="1" Classes="Outline" Command="{Binding AddEquipmentCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add Equipment" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding NoEquipment}">
+                            <LucideIcon Kind="Toolbox" />
+                            <TextBlock Text="No equipment yet" />
+                            <TextBlock Classes="Hint" Text="List what the physicist needs to bring, such as a phantom or a meter." />
+                        </StackPanel>
+                        <ItemsControl x:Name="EquipmentList" ItemsSource="{Binding Equipment}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WalkthroughTextRowViewModel">
+                                    <Border Classes="ZebraRow">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <LucideIcon Grid.Column="0" Kind="GripVertical" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center"
+                                                        ToolTip.Tip="Use Move Up and Move Down to reorder" />
+                                            <TextBox Grid.Column="1" Text="{Binding Text}" PlaceholderText="Equipment needed" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackXs" VerticalAlignment="Center">
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Move Up" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveEquipmentUpCommand}">
+                                                    <LucideIcon Kind="ArrowUp" />
+                                                </Button>
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Move Down" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveEquipmentDownCommand}">
+                                                    <LucideIcon Kind="ArrowDown" />
+                                                </Button>
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Remove" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveEquipmentCommand}">
+                                                    <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Notes -->
+                <Border Classes="Panel">
+                    <StackPanel>
+                        <Border Classes="SectionHeader">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="SectionHeading" Text="Notes" />
+                                <Button x:Name="AddNoteButton" Grid.Column="1" Classes="Outline" Command="{Binding AddNoteCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add Note" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding NoNotes}">
+                            <LucideIcon Kind="StickyNote" />
+                            <TextBlock Text="No notes yet" />
+                            <TextBlock Classes="Hint" Text="Notes are cautions the physicist sees at the top of the walkthrough." />
+                        </StackPanel>
+                        <ItemsControl x:Name="NoteList" ItemsSource="{Binding Notes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WalkthroughTextRowViewModel">
+                                    <Border Classes="ZebraRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <TextBox Grid.Column="0" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Note" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackXs" VerticalAlignment="Top">
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Move Up" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveNoteUpCommand}">
+                                                    <LucideIcon Kind="ArrowUp" />
+                                                </Button>
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Move Down" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveNoteDownCommand}">
+                                                    <LucideIcon Kind="ArrowDown" />
+                                                </Button>
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Remove" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveNoteCommand}">
+                                                    <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Manufacturer notes: shown to the physicist when the unit's make (and model) match -->
+            <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="SectionHeading" Text="Manufacturer notes" />
+                            <Button x:Name="AddManufacturerNoteButton" Grid.Column="1" Classes="Outline" Command="{Binding AddManufacturerNoteCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Manufacturer Note" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Border Classes="ListHeader">
+                        <Grid ColumnDefinitions="*,*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Text="Make" />
+                            <TextBlock Grid.Column="1" Text="Model" />
+                            <TextBlock Grid.Column="2" Text="Note" />
+                            <TextBlock Grid.Column="3" Text="Actions" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding NoManufacturerNotes}">
+                        <LucideIcon Kind="Factory" />
+                        <TextBlock Text="No manufacturer notes yet" />
+                        <TextBlock Classes="Hint" Text="A manufacturer note shows only when the unit's make (and model) match." />
+                    </StackPanel>
+                    <ItemsControl x:Name="ManufacturerNoteList" ItemsSource="{Binding ManufacturerNotes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ManufacturerNoteRowViewModel">
+                                <Border Classes="ZebraRow">
+                                    <Grid ColumnDefinitions="*,*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <ComboBox Grid.Column="0" ItemsSource="{Binding MakeChoices}" SelectedItem="{Binding Make}"
+                                                  HorizontalAlignment="Stretch" VerticalAlignment="Top" PlaceholderText="Make" />
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding ModelChoices}" SelectedItem="{Binding ModelText}"
+                                                  HorizontalAlignment="Stretch" VerticalAlignment="Top" PlaceholderText="Model" />
+                                        <TextBox Grid.Column="2" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Note for this make and model" />
+                                        <Button Grid.Column="3" Classes="Outline IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove" CommandParameter="{Binding}"
+                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveManufacturerNoteCommand}">
+                                            <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
