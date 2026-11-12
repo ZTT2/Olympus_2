@@ -34,7 +34,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private TemplateListViewModel _list;
 
     /// <summary>The designer of the selected template version, or null when no version is selected.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDesigner), nameof(IsReadOnly), nameof(EmptyText))] private ReportDesignerViewModel? _designer;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDesigner), nameof(IsReadOnly), nameof(EmptyText), nameof(OpenTemplateName), nameof(OpenState))] private ReportDesignerViewModel? _designer;
 
     /// <summary>Creates the page on the real managers.</summary>
     public ReportTemplatesViewModel() : this(new ReportTemplateManager(), new ReleaseManager())
@@ -73,6 +73,12 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
 
     /// <summary>The note above a read-only template version.</summary>
     public string ReadOnlyNote => "Published versions can't be edited. Use New Draft From... to start a draft of this one.";
+
+    /// <summary>The name of the open template (shown in the page header); empty when no template version is open.</summary>
+    public string OpenTemplateName => Designer?.Draft.TemplateName ?? string.Empty;
+
+    /// <summary>The state of the open template version: Draft, Published or Retired; empty when none is open.</summary>
+    public string OpenState => Designer is null ? string.Empty : List.SelectedVersion?.State ?? (Designer.Draft.IsDraft ? SuiteStates.Draft : string.Empty);
 
     /// <summary>What the user was told when the draft could not be saved on leaving the page or on exit; null when nothing was lost.</summary>
     public string? LeaveNotice { get; private set; }
@@ -114,7 +120,9 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
 
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TemplateListViewModel.SelectedVersion)) LoadDesigner();
+        if (e.PropertyName != nameof(TemplateListViewModel.SelectedVersion)) return;
+        LoadDesigner();
+        OnPropertyChanged(nameof(OpenState));
     }
 
     private void LoadDesigner()
@@ -172,7 +180,45 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         gone?.Stop();
     }
 
-    partial void OnDesignerChanged(ReportDesignerViewModel? value) => PublishCommand.NotifyCanExecuteChanged();
+    partial void OnDesignerChanged(ReportDesignerViewModel? oldValue, ReportDesignerViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.Draft.PropertyChanged -= OnOpenDraftChanged;
+        if (newValue is not null) newValue.Draft.PropertyChanged += OnOpenDraftChanged;
+        PublishCommand.NotifyCanExecuteChanged();
+        DuplicateBlockCommand.NotifyCanExecuteChanged();
+        RemoveBlockCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnOpenDraftChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(TemplateDraftViewModel.SelectedBlockId)) return;
+        DuplicateBlockCommand.NotifyCanExecuteChanged();
+        RemoveBlockCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanChangeSelectedBlock() => Designer is { CanEdit: true, Draft.SelectedBlockId: not null };
+
+    /// <summary>Duplicate (ribbon, Edit): copies the selected block and selects the copy; a refusal shows in the designer's message line.</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeSelectedBlock))]
+    private void DuplicateBlock()
+    {
+        if (Designer is not { } designer || designer.Draft.SelectedBlockId is not { } id) return;
+        ApplyBlockEdit(designer, LayoutEditor.Duplicate(designer.Draft.Layout, id));
+    }
+
+    /// <summary>Remove (ribbon, Edit): removes the selected block with its children; a refusal shows in the designer's message line.</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeSelectedBlock))]
+    private void RemoveBlock()
+    {
+        if (Designer is not { } designer || designer.Draft.SelectedBlockId is not { } id) return;
+        ApplyBlockEdit(designer, LayoutEditor.Remove(designer.Draft.Layout, id));
+    }
+
+    private static void ApplyBlockEdit(ReportDesignerViewModel designer, LayoutEdit edit)
+    {
+        if (!edit.Ok) designer.Message = edit.Problem!;
+        else designer.Draft.Apply(edit);
+    }
 
     /// <summary>Asks a yes/no question in a dialog; true when the user chose Yes.</summary>
     private Task<bool> ConfirmAsync(string text)

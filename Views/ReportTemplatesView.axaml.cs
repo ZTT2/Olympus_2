@@ -13,7 +13,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Views;
 
 /// <summary>
-/// The Report Templates page: the Templates pane and the report designer of the selected template version. Supplies the file pickers
+/// The Report Templates page: the ribbon, the Templates and Versions column and the report designer (Design and Preview tabs) of the selected template version. Supplies the file pickers
 /// the template list needs, shows the canvas's refused edits in the designer's message line, and handles the designer shortcuts
 /// (Ctrl+S, Ctrl+Z, Ctrl+Y, Ctrl+P), which are active while a template version is open.
 /// </summary>
@@ -34,6 +34,15 @@ public partial class ReportTemplatesView : UserControl
             vm.List.PickOpenPath = PickOpenPathAsync;
         };
     }
+
+    /// <summary>Closes the New Template flyout once a name is typed (an empty name stays open; the page then shows why it was refused).</summary>
+    private void OnCreateTemplateClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ReportTemplatesViewModel page && page.List.NewName.Trim().Length > 0) NewTemplateButton.Flyout?.Hide();
+    }
+
+    /// <summary>Closes the Compare flyout; the comparison shows in the left column.</summary>
+    private void OnCompareClick(object? sender, RoutedEventArgs e) => CompareButton.Flyout?.Hide();
 
     private void OnEditRefused(string problem)
     {
