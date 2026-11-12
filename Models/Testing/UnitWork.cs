@@ -29,11 +29,14 @@ public enum WorkState
     BeingTested,
 
     /// <summary>In progress: the unit's latest test session is Complete and not signed yet.</summary>
-    ReportBeingFinalized
+    ReportBeingFinalized,
+
+    /// <summary>The unit's latest signed test session failed and no retest of it exists yet.</summary>
+    AwaitingRetest
 }
 
 /// <summary>What test sessions say about the work on one unit.</summary>
-public readonly record struct SessionProgress(bool HasDraft, bool LatestIsCompleteUnsigned);
+public readonly record struct SessionProgress(bool HasDraft, bool LatestIsCompleteUnsigned, bool LatestSignedFailedWithoutRetest = false);
 
 /// <summary>Works out each unit's <see cref="WorkState"/>.</summary>
 public static class UnitWork
@@ -41,18 +44,19 @@ public static class UnitWork
     /// <summary>The work states in the order they are listed and charted.</summary>
     public static readonly IReadOnlyList<WorkState> Order = new[]
     {
-        WorkState.Done, WorkState.DueSoon, WorkState.Overdue, WorkState.Scheduled, WorkState.BeingTested,
-        WorkState.ReportBeingFinalized, WorkState.NotScheduled
+        WorkState.Done, WorkState.DueSoon, WorkState.Overdue, WorkState.AwaitingRetest, WorkState.Scheduled,
+        WorkState.BeingTested, WorkState.ReportBeingFinalized, WorkState.NotScheduled
     };
 
     /// <summary>
     /// The work state. Work under way comes first (a Draft session, then a Complete session waiting for its
-    /// signature, then a calendar task); otherwise it is the due state.
+    /// signature), then a failed signed session without a retest, then a calendar task; otherwise it is the due state.
     /// </summary>
     public static WorkState Of(DueState due, SessionProgress sessions, bool hasOpenTask)
     {
         if (sessions.HasDraft) return WorkState.BeingTested;
         if (sessions.LatestIsCompleteUnsigned) return WorkState.ReportBeingFinalized;
+        if (sessions.LatestSignedFailedWithoutRetest) return WorkState.AwaitingRetest;
         if (hasOpenTask) return WorkState.Scheduled;
         return due switch
         {
@@ -74,6 +78,7 @@ public static class UnitWork
         WorkState.Overdue => "Overdue",
         WorkState.Scheduled => "Scheduled",
         WorkState.BeingTested => "Being tested",
+        WorkState.AwaitingRetest => "Awaiting retest",
         _ => "Report being finalized"
     };
 
@@ -92,19 +97,28 @@ public static class UnitWork
         return result;
     }
 
-    /// <summary>Per unit: whether it has a Draft session, and whether its latest session is Complete and unsigned.</summary>
+    /// <summary>
+    /// Per unit: whether it has a Draft session, whether its latest session is Complete and unsigned, and whether its
+    /// latest signed session failed with no session naming it in <c>RetestOfSessionID</c>.
+    /// </summary>
     public static Dictionary<int, SessionProgress> SessionProgressByUnit()
     {
-        var rows = Db.Query("SELECT UnitID, Status, SignedDate FROM TestSessions ORDER BY UnitID, TestDate DESC, ID DESC",
-            r => (Unit: r.Int(0) ?? 0, Status: r.Str(1), Signed: r.Str(2)));
+        var rows = Db.Query(
+            "SELECT ID, UnitID, Status, SignedDate, OverallResult, RetestOfSessionID FROM TestSessions ORDER BY UnitID, TestDate DESC, ID DESC",
+            r => (Id: r.Int(0) ?? 0, Unit: r.Int(1) ?? 0, Status: r.Str(2), Signed: r.Str(3), Result: r.Str(4), RetestOf: r.Int(5)));
+        var retested = rows.Where(r => r.RetestOf is not null).Select(r => r.RetestOf!.Value).ToHashSet();
         var result = new Dictionary<int, SessionProgress>();
         foreach (var unit in rows.GroupBy(r => r.Unit))
         {
             var latest = unit.First();
+            var latestSigned = unit.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Signed));
             result[unit.Key] = new SessionProgress(
                 HasDraft: unit.Any(s => string.Equals(s.Status, TestSession.Draft, StringComparison.OrdinalIgnoreCase)),
                 LatestIsCompleteUnsigned: string.Equals(latest.Status, TestSession.Complete, StringComparison.OrdinalIgnoreCase)
-                                          && string.IsNullOrWhiteSpace(latest.Signed));
+                                          && string.IsNullOrWhiteSpace(latest.Signed),
+                LatestSignedFailedWithoutRetest: latestSigned.Id != 0
+                                                 && string.Equals(latestSigned.Result, TestStatus.Fail, StringComparison.OrdinalIgnoreCase)
+                                                 && !retested.Contains(latestSigned.Id));
         }
         return result;
     }

@@ -37,6 +37,20 @@ public class WorkStateAndChartsTests
         Assert.False(string.IsNullOrWhiteSpace(UnitWork.Text(state)));
     }
 
+    [Theory]
+    [InlineData(DueState.UpToDate, false, false, false, WorkState.AwaitingRetest)]
+    [InlineData(DueState.Overdue, false, false, false, WorkState.AwaitingRetest)]
+    [InlineData(DueState.Overdue, false, false, true, WorkState.AwaitingRetest)]            // wins over a calendar task
+    [InlineData(DueState.Overdue, true, false, true, WorkState.BeingTested)]                // a draft wins
+    [InlineData(DueState.UpToDate, false, true, false, WorkState.ReportBeingFinalized)]     // so does a report waiting for its signature
+    public void A_failed_signed_session_without_a_retest_is_awaiting_retest(DueState due, bool draft, bool unsigned, bool task, WorkState expected)
+    {
+        var state = UnitWork.Of(due, new SessionProgress(draft, unsigned, LatestSignedFailedWithoutRetest: true), task);
+        Assert.Equal(expected, state);
+        Assert.Equal("Awaiting retest", UnitWork.Text(WorkState.AwaitingRetest));
+        Assert.False(UnitWork.IsInProgress(WorkState.AwaitingRetest));
+    }
+
     [Fact]
     public void Every_work_state_has_its_own_text_and_a_place_in_the_order()
     {
@@ -70,6 +84,18 @@ public class WorkStateAndChartsTests
         TestingTestData.CompleteSession(draft, today, status: TestSession.Draft);                        // …and being tested again
         TestManager.Sign(TestingTestData.CompleteSession(scheduled, today.AddMonths(-13)).Id!.Value, "Tester", "PhD");
 
+        var failed = Add("SN-FAILED");
+        var retested = Add("SN-RETESTED");
+        var failedSession = TestingTestData.CompleteSession(failed, today.AddMonths(-2), scale: 3.0);
+        Assert.Equal(TestStatus.Fail, failedSession.OverallResult);
+        TestManager.Sign(failedSession.Id!.Value, "Tester", "PhD");
+        var original = TestingTestData.CompleteSession(retested, today.AddMonths(-2), scale: 3.0);
+        TestManager.Sign(original.Id!.Value, "Tester", "PhD");
+        var retest = TestingTestData.CompleteSession(retested, today.AddMonths(-1));
+        retest.RetestOfSessionId = original.Id;
+        TestManager.SaveSession(retest);
+        TestManager.Sign(retest.Id!.Value, "Tester", "PhD");
+
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var dashboard = new DashboardViewModel();
         dashboard.ScheduleDueTestCommand.Execute(dashboard.DueUnits.Single(i => i.Unit.SerialNumber == "SN-SCHEDULED"));
@@ -84,6 +110,8 @@ public class WorkStateAndChartsTests
         Assert.Equal(WorkState.ReportBeingFinalized, Of(unsigned));
         Assert.Equal(WorkState.BeingTested, Of(draft));
         Assert.Equal(WorkState.Scheduled, Of(scheduled));
+        Assert.Equal(WorkState.AwaitingRetest, Of(failed));
+        Assert.Equal(WorkState.Done, Of(retested));                                             // the retest clears it
         Assert.Equal(units.Count, states.Count);
 
         var progress = UnitWork.SessionProgressByUnit();
@@ -94,7 +122,7 @@ public class WorkStateAndChartsTests
         // The same picture on the chart.
         dashboard.RefreshCommand.Execute(null);
         var chart = dashboard.Charts.Single(c => c.Title == DashboardCharts.ByWorkState);
-        Assert.Equal(new[] { ("Done", 1), ("Overdue", 1), ("Scheduled", 1), ("Being tested", 1), ("Report being finalized", 1) },
+        Assert.Equal(new[] { ("Done", 2), ("Overdue", 1), ("Awaiting retest", 1), ("Scheduled", 1), ("Being tested", 1), ("Report being finalized", 1) },
             chart.Values.Select(v => (v.Name, v.Count)));
     }
 

@@ -336,7 +336,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends: ADD-003
-- Notes: DECIDED (2026-11-12): Awaiting retest is derived (latest signed session failed and no session has `RetestOfSessionId` pointing to it; no schema change). Awaiting service comes from a new service log (service visits with opened date, closed date and vendor); an open entry sets the state. Report sent comes from two dates on a signed report, set by Mark Sent and Mark Acknowledged; sent and not acknowledged sets the state. Schema change: plan it against `architecture.md` §5.3 and get the user's go-ahead (AGENTS.md §1.2). ASK: the order of precedence when several states apply (for example Awaiting service and Overdue).
+- Notes: DECIDED (2026-11-12): Awaiting retest is derived (latest signed session failed and no session has `RetestOfSessionId` pointing to it; no schema change). Awaiting service comes from a new service log (service visits with opened date, closed date and vendor); an open entry sets the state. Report sent comes from two dates on a signed report, set by Mark Sent and Mark Acknowledged; sent and not acknowledged sets the state. Schema change: plan it against `architecture.md` §5.3 and get the user's go-ahead (AGENTS.md §1.2). DECIDED (2026-11-12): Being tested > Report being finalized > Awaiting retest > Scheduled > the due state. DONE (2026-11-12, version 2.1.5): Awaiting retest (`WorkState.AwaitingRetest`, Dashboard chart "Units by Work State"). LEFT: Awaiting service and Report sent (schema change, needs the go-ahead). ASK: where Awaiting service and Report sent go in that order.
 
 ### ADD-009 · Test Suites page: outline group drag and group rename by keyboard
 - Kind: ADD
