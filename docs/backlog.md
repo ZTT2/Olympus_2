@@ -133,7 +133,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance: Each unit has a derived work state: Being tested (draft session), Report being finalized (latest session complete, unsigned), Scheduled (open Test due calendar task), else Done, Due soon, Overdue or Not scheduled.
 - Size: large
 - Depends:
-- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. ASK: full list of sub-statuses, since "such as" suggests more. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`. BUILT: Report being finalized = the unit's latest test session is Complete and not signed. ASK: if completed sessions are often left unsigned, most tested units will show this state; should it be limited (for example to sessions completed in the last 30 days)? Scheduled relies on the calendar task's name (calendar tasks have no unit column).
+- Notes: DECIDED: derived from existing data, no manual setting (scheduled = calendar task exists, being tested = open test session, finalizing = session done but unsigned); agent confirms against the models and avoids a schema change. PLAN: batch B7 in `docs/superpowers/plans/2026-11-09-backlog-batches.md`. BUILT: Report being finalized = the unit's latest test session is Complete and not signed. DECIDED (2026-11-12): no time limit on Report being finalized; an old unsigned session keeps the state, as a reminder to sign. DECIDED (2026-11-12): three more sub-statuses, tracked in ADD-010. Scheduled relies on the calendar task's name (calendar tasks have no unit column).
 
 ### CHG-003 · Version number: bump on every commit
 - Kind: CHG
@@ -193,7 +193,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: medium
 - Depends: CHG-004
-- Notes: ASK: can you supply NCRP 147 Tables A.1, 4.5 and 4.7 (PDF or typed values)? An agent must not fill them from memory. ASK: is the `round()` difference between the formula editor (half away from zero) and the suite engine (half to even) intended?
+- Notes: DECIDED (2026-11-12): `round()` rounds half to even everywhere; change the formula editor to match the suite engine and document it in `docs/formula-language.md`. DECIDED (2026-11-12): NCRP 147 Tables A.1, 4.5 and 4.7 are not available yet; the table check stays blocked, and an agent must not fill the values from memory. The other "Not done" items can go ahead without the tables.
 
 ### BUG-001 · Tests: a demonstration image series is sometimes not saved
 - Kind: BUG
@@ -321,7 +321,22 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance:
 - Size: large
 - Depends: ADD-006
-- Notes: Phase P6 is done: input pages are built (see ADD-006).
+- Notes: Phase P6 is done: input pages are built (see ADD-006). Found (2026-11-12): `TestEditorViewModel` already has `AddInput`, `RemoveInput` and `SelectedInput` (Ctrl+I adds an input); only `Views/Designer/TestInputPanel.axaml` is read-only, so the work is mostly in the view.
+
+### ADD-010 · Units: more "in progress" sub-statuses
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Due dates, visits and the schedule
+- Where: Units (work state on Dashboard and Equipment Manager); test reports; a new service log
+- Observed: The work state has Scheduled, Being tested and Report being finalized only (ADD-003).
+- Expected: Three more sub-statuses: Awaiting retest, Awaiting service and Report sent.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: ADD-003
+- Notes: DECIDED (2026-11-12): Awaiting retest is derived (latest signed session failed and no session has `RetestOfSessionId` pointing to it; no schema change). Awaiting service comes from a new service log (service visits with opened date, closed date and vendor); an open entry sets the state. Report sent comes from two dates on a signed report, set by Mark Sent and Mark Acknowledged; sent and not acknowledged sets the state. Schema change: plan it against `architecture.md` §5.3 and get the user's go-ahead (AGENTS.md §1.2). ASK: the order of precedence when several states apply (for example Awaiting service and Overdue).
 
 ### ADD-009 · Test Suites page: outline group drag and group rename by keyboard
 - Kind: ADD
