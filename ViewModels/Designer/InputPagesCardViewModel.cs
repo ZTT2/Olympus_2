@@ -121,7 +121,8 @@ public partial class InputPagesCardViewModel : ViewModelBase
                              .OrderBy(p => p.IsError ? 0 : 1))
                     PageProblems.Add(p);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { PageProblems.Clear(); }
+            catch (InvalidOperationException) { PageProblems.Clear(); }
+            catch (ArgumentException) { PageProblems.Clear(); }
         }
         foreach (var name in new[] { nameof(SelectedRow), nameof(HasPageProblems), nameof(PageProblemText), nameof(ShowDetail), nameof(ShowNoCells), nameof(ShowNoSelection), nameof(HasNoPages), nameof(PageCountText) })
             OnPropertyChanged(name);
