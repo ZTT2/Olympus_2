@@ -4,77 +4,101 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:LivePreviewViewModel"
              x:Class="Olympus_2.Views.LivePreviewPane">
-    <StackPanel Classes="StackMd">
-        <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SummaryText}" />
+    <!-- Two sections: the test result on the left, the unit attributes on the right -->
+    <Grid ColumnDefinitions="3*,2*" Classes="Sections">
 
-        <!-- The testing dialog's own test card, fed by the sample readings; the readings are real fields -->
-        <Panel IsVisible="{Binding HasCard}">
-            <views:TestEntryCard DataContext="{Binding Card}" />
-        </Panel>
-
-        <!-- Sample results of the other tests this test reads -->
-        <Border Classes="Panel Padded" IsVisible="{Binding HasOtherResults}">
-            <StackPanel Classes="StackSm">
-                <TextBlock Classes="FieldLabel" Text="Other results" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="Sample results of the other tests this test reads. Type over them to see the result change." />
-                <ItemsControl ItemsSource="{Binding OtherResults}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Classes="StackXs" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:OtherResultRow">
-                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Name}" />
-                                    <TextBlock Classes="Hint" Text="{Binding Id}" />
-                                </StackPanel>
-                                <TextBox Grid.Column="1" Classes="Reading" PlaceholderText="Result" Text="{Binding Value}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
-
-        <!-- Unit picker and the unit attribute samples -->
-        <Border Classes="Panel Padded" IsVisible="{Binding HasUnitSamples}">
-            <StackPanel Classes="StackSm">
-                <TextBlock Classes="FieldLabel" Text="Unit attributes" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="Sample values of the unit under test. Pick a unit to fill them, or type your own." />
-                <StackPanel Classes="StackXs" IsVisible="{Binding HasUnitChoices}">
-                    <TextBlock Classes="FieldLabel" Text="Fill from a unit" />
-                    <ComboBox ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnit}"
-                              PlaceholderText="Pick a unit" HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:UnitChoice">
-                                <TextBlock Classes="Body" Text="{Binding Label}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+        <!-- Test result: the summary, the testing dialog's own test card (fed by the sample readings) and the other results -->
+        <StackPanel Grid.Column="0" Classes="Sections" VerticalAlignment="Top">
+            <Border Classes="Panel">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Test result" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <TextBlock Classes="PanelTitle" TextWrapping="Wrap" TextAlignment="Left" Text="{Binding SummaryText}" />
+                            <Panel IsVisible="{Binding HasCard}">
+                                <views:TestEntryCard DataContext="{Binding Card}" />
+                            </Panel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-                <ItemsControl ItemsSource="{Binding UnitSamples}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Classes="StackXs" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:UnitSampleRow">
-                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
-                                    <TextBlock Classes="Hint" IsVisible="{Binding IsUsed}" Text="Used by this test" />
-                                </StackPanel>
-                                <TextBox Grid.Column="1" Classes="Reading" PlaceholderText="{Binding Placeholder}" Text="{Binding Value}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            </Border>
+
+            <!-- Sample results of the other tests this test reads -->
+            <Border Classes="Panel" IsVisible="{Binding HasOtherResults}">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Other results" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="Sample results of the other tests this test reads. Type over them to see the result change." />
+                            <ItemsControl ItemsSource="{Binding OtherResults}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Classes="StackMd" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:OtherResultRow">
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FormLabel" TextWrapping="Wrap" Text="{Binding Name}" />
+                                            <TextBox PlaceholderText="Result" TextAlignment="Left" HorizontalAlignment="Stretch" Text="{Binding Value}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Unit attributes: a unit picker and a two-column form, each label above its input -->
+        <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding HasUnitSamples}">
+            <StackPanel>
+                <Border Classes="SectionHeader">
+                    <TextBlock Classes="SectionHeading" Text="Unit attributes" />
+                </Border>
+                <Border Classes="SectionBody">
+                    <StackPanel Classes="StackMd">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Sample values of the unit under test. Pick a unit to fill them, or type your own." />
+                        <StackPanel Classes="StackXs" IsVisible="{Binding HasUnitChoices}">
+                            <TextBlock Classes="FormLabel" Text="Fill from a unit" />
+                            <ComboBox ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnit}"
+                                      PlaceholderText="Pick a unit" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:UnitChoice">
+                                        <TextBlock Classes="Body" Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding UnitSamples}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:UnitSampleRow">
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="FormLabel" TextWrapping="Wrap" Text="{Binding Label}" />
+                                        <TextBox TextAlignment="Left" HorizontalAlignment="Stretch" IsVisible="{Binding IsText}"
+                                                 PlaceholderText="{Binding Placeholder}" Text="{Binding Value}" />
+                                        <ComboBox HorizontalAlignment="Stretch" IsVisible="{Binding IsChoice}" PlaceholderText="{Binding Placeholder}"
+                                                  ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" />
+                                        <TextBlock Classes="Hint" IsVisible="{Binding IsUsed}" Text="Used by this test" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Border>
-    </StackPanel>
+    </Grid>
 </UserControl>
