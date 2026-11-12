@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:OutlineViewModel"
+             x:Class="Olympus_2.Views.FindTestsPane">
+    <!-- Find Tests: every test of the suite in one table, filtered by a text; Edit Test opens a test. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,*" Grid.IsSharedSizeScope="True">
+            <Border Grid.Row="0" Classes="SectionHeader">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="SectionHeading" Text="All tests" />
+                    <TextBox Grid.Column="1" x:Name="FilterBox" PlaceholderText="Filter by test name, id or group" Text="{Binding FindFilter}" />
+                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding FindCountText}" />
+                </Grid>
+            </Border>
+            <Border Grid.Row="1" Classes="ListHeader">
+                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FindGroup" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FindKind" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FindProblems" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FindEdit" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Test" />
+                    <TextBlock Grid.Column="1" Text="Group" />
+                    <TextBlock Grid.Column="2" Text="Kind" />
+                    <TextBlock Grid.Column="3" Text="Problems" />
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="2">
+                <Panel>
+                    <ItemsControl x:Name="FindList" ItemsSource="{Binding FindRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FindTestRow">
+                                <Border Classes="ZebraRow">
+                                    <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="FindGroup" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="FindKind" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="FindProblems" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="FindEdit" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Classes="RowTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="Hint" Text="{Binding Id}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Group}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding KindText}" VerticalAlignment="Center" />
+                                        <Border Grid.Column="3" Classes="StatusBadge Warning" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                IsVisible="{Binding HasProblems}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="TriangleAlert" />
+                                                <TextBlock Text="{Binding ProblemCount}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Grid.Column="3" Classes="Hint" Text="&#8212;" VerticalAlignment="Center" IsVisible="{Binding HasNoProblems}" />
+                                        <Button Grid.Column="4" Classes="Outline" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenTestCommand}"
+                                                CommandParameter="{Binding Test}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Pencil" />
+                                                <TextBlock Text="Edit Test" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoFindRows}">
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Classes="SectionHeading" Text="No tests found" />
+                        <TextBlock Text="Change the filter, or add a test from the ribbon." />
+                    </StackPanel>
+                </Panel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

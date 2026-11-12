@@ -204,7 +204,7 @@ public sealed class DesignerShortcutTests
         var pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().First();
         Assert.NotNull(f.Draft.SelectedTest);
         Assert.False(pane.FindControl<Control>("SuiteHeaderEditor")!.IsEffectivelyVisible);
-        var button = pane.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "Suite Header"));
+        var button = pane.GetVisualDescendants().OfType<Button>().First(b => b.Name == "SuiteHeaderButton");
 
         button.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();

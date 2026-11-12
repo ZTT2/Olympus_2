@@ -54,13 +54,13 @@ public class OutlinePaneTests
         foreach (var name in new[] { "Alpha", "Bravo", "Charlie", "Delta" }) Assert.True(HasText(pane, name), name);
         Assert.True(HasText(pane, "First") && HasText(pane, "Second"));
         Assert.True(HasText(pane, "t3"));
-        var box = pane.GetVisualDescendants().OfType<TextBox>().Single();
-        Assert.Equal("Filter tests", box.PlaceholderText);
-        var buttons = pane.GetVisualDescendants().OfType<Button>().ToList();
-        foreach (var label in new[] { "Add Test", "Duplicate", "Remove" })
-            Assert.Contains(buttons, b => Equals(b.Content, label));
-        Assert.False(buttons.First(b => Equals(b.Content, "Duplicate")).IsEffectivelyEnabled);
-        Assert.False(buttons.First(b => Equals(b.Content, "Remove")).IsEffectivelyEnabled);
+        // The commands are in the page ribbon and the filter box is on the Find Tests tab: the pane holds only the list.
+        Assert.Empty(pane.GetVisualDescendants().OfType<TextBox>());
+        Assert.False(vm.DuplicateCommand.CanExecute(null));
+        Assert.False(vm.RemoveCommand.CanExecute(null));
+        Assert.False(vm.RenameSelectedGroupCommand.CanExecute(null));
+        // One Edit Test button in its own column on every test row.
+        Assert.Equal(4, pane.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "Edit Test" && t.IsEffectivelyVisible));
         window.Close();
     }
 
@@ -73,7 +73,8 @@ public class OutlinePaneTests
         Dispatcher.UIThread.RunJobs();
         var list = pane.GetVisualDescendants().OfType<ListBox>().Single();
         Assert.Equal("t3", (list.SelectedItem as OutlineRow)?.Test?.Id);
-        Assert.True(pane.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "Remove")).IsEnabled);
+        Assert.True(vm.RemoveCommand.CanExecute(null));
+        Assert.True(vm.RenameSelectedGroupCommand.CanExecute(null));
 
         vm.Filter = "Bravo";
         Dispatcher.UIThread.RunJobs();
