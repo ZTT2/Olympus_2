@@ -65,6 +65,9 @@ public sealed class BlockPaletteViewModel : ViewModelBase, IDisposable
     /// <summary>Every entry, the catalogue block types first and then the presets.</summary>
     public IReadOnlyList<PaletteEntry> Entries { get; }
 
+    /// <summary>The count shown in the palette header, such as "24 blocks".</summary>
+    public string CountText => Entries.Count == 1 ? "1 block" : $"{Entries.Count} blocks";
+
     /// <summary>Inserts the entry after the selected block (see <see cref="InsertAfterSelected"/>); disabled while the draft cannot be edited.</summary>
     public IRelayCommand<PaletteEntry?> InsertCommand { get; }
 

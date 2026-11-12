@@ -69,9 +69,15 @@ logs, user data → §6.
 - **Version number:** `<Version>` in `Olympus_2.csproj` (shown in Settings › About Olympus;
   keep the two strings in `Packaging/macOS/Info.plist` equal to it) is `major.minor.patch`.
   Raise **patch** by one, once per task (in a worktree: once per branch) that changes the
-  app (code, assets, packaging), not for docs-only work. Minor and major only when the
-  user says so. If `master` already has your number when you merge or rebase, take the
-  next one. Never go below `SyncOptions.MinimumAppVersion`.
+  app (code, assets, packaging), not for docs-only work. If `master` already has your
+  number when you merge or rebase, take the next one. Never go below
+  `SyncOptions.MinimumAppVersion`.
+  - **Minor** (x.**y**.0, patch back to 0): your decision, no need to ask. Raise it when
+    the change is one users clearly notice as a whole: a redesigned page or section, a
+    new page or module, a new workflow, or a release-sized batch of features. A bug fix,
+    a small layout fix or a single control stays a patch. Say in the final report that
+    you raised it and why (one line).
+  - **Major** (**x**.0.0): only when the user says so.
 - **Task tier — decide first:**
   - **Small** (≤ 3 files, no schema, access-rule or page change): one line saying what
     you'll touch, then do it. No written plan, task list, sub-agents, planning or

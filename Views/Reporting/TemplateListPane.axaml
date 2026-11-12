@@ -2,65 +2,116 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:Olympus_2.Models.Reporting"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.TemplateListPane"
              x:DataType="vm:TemplateListViewModel">
+
+    <!-- The left column of the Report Templates page: the Templates section, the Versions section of the selected template and, after
+         Compare, the differences. Every action lives in the page ribbon; this pane only lists and selects. -->
     <UserControl.DataTemplates>
-        <!-- The shared version list shows its diff through the nearest template for the diff's view model; this pane is that ancestor. -->
+        <!-- The diff of two template versions, shown in the Comparison section -->
         <DataTemplate DataType="vm:TemplateDiffViewModel">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
-                <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
-                <TextBlock Grid.Row="1" Text="{Binding Summary}" TextWrapping="Wrap" />
-                <ScrollViewer Grid.Row="2" MaxHeight="220">
-                    <ItemsControl ItemsSource="{Binding Lines}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DiffLine">
-                                <StackPanel Margin="0,0,0,6">
-                                    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="RowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="Secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DiffLine">
+                            <Border Classes="ZebraRow">
+                                <StackPanel>
+                                    <TextBlock Classes="RowTitle" Text="{Binding Heading}" TextWrapping="Wrap" />
                                     <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
                                 </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </DataTemplate>
     </UserControl.DataTemplates>
-    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+
+    <Grid RowDefinitions="*,*,Auto" RowSpacing="{DynamicResource SpaceLg}">
+
+        <!-- Templates -->
         <Border Grid.Row="0" Classes="Panel">
-            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                <Border Grid.Row="0" Classes="PanelHeader">
-                    <TextBlock Classes="PanelTitle" Text="Report Templates" />
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="SectionHeader">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Templates" />
+                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding TemplatesCountText}" />
+                    </Grid>
                 </Border>
-                <ListBox Grid.Row="1" x:Name="TemplateList" MaxHeight="220" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}">
+                <ListBox Grid.Row="1" x:Name="TemplateList" Classes="Zebra" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="m:ReportTemplate">
                             <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Classes="RowTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Classes="Secondary" Text="{Binding Scope}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Grid.Row="2" Classes="GroupLabel" Text="NEW TEMPLATE" />
-                <StackPanel Grid.Row="3" Spacing="4">
-                    <TextBox x:Name="NewNameBox" Text="{Binding NewName}" PlaceholderText="Template name" />
-                    <ComboBox x:Name="NewScopeBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Scopes}" SelectedItem="{Binding NewScope}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-                <WrapPanel Grid.Row="4">
-                    <Button Classes="Outline" x:Name="NewTemplateButton" Content="New Template" Command="{Binding NewCommand}" />
-                    <Button Classes="Outline" x:Name="NewDraftButton" Content="New Draft" Command="{Binding NewDraftCommand}" IsEnabled="{Binding HasTemplate}" />
-                    <Button Classes="Outline" x:Name="DeleteTemplateButton" Content="Delete Template" Command="{Binding DeleteTemplateCommand}" IsEnabled="{Binding HasTemplate}" />
-                    <Button Classes="Outline" x:Name="ImportTemplateButton" Content="Import" Command="{Binding ImportCommand}" />
-                </WrapPanel>
             </Grid>
         </Border>
-        <views:VersionListPane Grid.Row="1" />
+
+        <!-- Versions of the selected template -->
+        <Border Grid.Row="1" Classes="Panel">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="SectionHeader">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Versions" />
+                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding VersionsCountText}" />
+                    </Grid>
+                </Border>
+                <ListBox Grid.Row="1" x:Name="VersionList" Classes="Zebra" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasVersions}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TemplateVersionRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Classes="RowTitle" Text="{Binding Label}" />
+                                    <TextBlock Classes="Secondary" Text="{Binding Note}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Classes="StatusBadge Accent" VerticalAlignment="Center"
+                                        IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Pencil" /><TextBlock Text="{Binding State}" /></StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Classes="StatusBadge Pass" VerticalAlignment="Center"
+                                        IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Published}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="CircleCheck" /><TextBlock Text="{Binding State}" /></StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                                        IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Retired}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Archive" /><TextBlock Text="{Binding State}" /></StackPanel>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="1" x:Name="NoVersionsState" Classes="EmptyState" IsVisible="{Binding !HasVersions}">
+                    <LucideIcon Kind="Clock" />
+                    <TextBlock Text="{Binding NoVersionsText}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Comparison of two versions: opened by Compare... in the ribbon -->
+        <Border Grid.Row="2" x:Name="ComparisonPanel" Classes="Panel" IsVisible="{Binding HasDiff}">
+            <StackPanel>
+                <Border Classes="SectionHeader">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Comparison" />
+                        <Button Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Close the comparison" Command="{Binding CloseDiffCommand}">
+                            <LucideIcon Kind="X" />
+                        </Button>
+                    </Grid>
+                </Border>
+                <ScrollViewer MaxHeight="{DynamicResource ListHeightMd}" HorizontalScrollBarVisibility="Disabled">
+                    <Border Classes="SectionBody">
+                        <ContentControl Content="{Binding DiffContent}" />
+                    </Border>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

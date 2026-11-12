@@ -94,6 +94,13 @@ public static class LayoutEditor
     }
 
     /// <summary>
+    /// Adds a page to the report: a Page Break block at the end of the body, so the canvas draws one more (empty) sheet.
+    /// <see cref="LayoutEdit.BlockId"/> is the new page break block.
+    /// </summary>
+    public static LayoutEdit AddPage(ReportLayout layout) =>
+        Insert(layout, "pageBreak", new BlockTarget(BlockTarget.Body, null, 0, int.MaxValue));
+
+    /// <summary>
     /// Moves the block <paramref name="blockId"/> (with its children) to <paramref name="target"/>. The block keeps its id.
     /// The position in <paramref name="target"/> counts the list AFTER the block has been taken out of its old place, so
     /// moving the first of three blocks to position 2 puts it last.

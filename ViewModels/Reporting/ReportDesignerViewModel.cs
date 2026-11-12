@@ -32,6 +32,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         UndoCommand = new RelayCommand(() => Draft.UndoCommand.Execute(null), () => Draft.UndoCommand.CanExecute(null));
         RedoCommand = new RelayCommand(() => Draft.RedoCommand.Execute(null), () => Draft.RedoCommand.CanExecute(null));
         SaveCommand = new RelayCommand(Save, () => Draft.CanEdit);
+        AddPageCommand = new RelayCommand(AddPage, () => Draft.CanEdit);
         Draft.PropertyChanged += OnDraftChanged;
         Draft.UndoCommand.CanExecuteChanged += OnUndoRedoChanged;
         Draft.RedoCommand.CanExecuteChanged += OnUndoRedoChanged;
@@ -94,6 +95,24 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
     /// <summary>Save: saves the draft now (it also saves itself, and when the page is left).</summary>
     public IRelayCommand SaveCommand { get; }
 
+    /// <summary>Add Page: adds a Page Break at the end of the body (one more sheet on the canvas) and selects it; Undo takes it back.</summary>
+    public IRelayCommand AddPageCommand { get; }
+
+    /// <summary>The number of sheets (pages) the canvas draws for the body: one more than the Page Breaks in it.</summary>
+    public int PageCount => BodySheets.Split(Draft.Layout.Body).Count;
+
+    private void AddPage()
+    {
+        var edit = LayoutEditor.AddPage(Draft.Layout);
+        if (!Draft.Apply(edit))
+        {
+            if (edit.Problem is not null) Message = edit.Problem;
+            return;
+        }
+
+        Draft.SelectedBlockId = edit.BlockId;
+    }
+
     /// <summary>Saves the draft when it has unsaved edits; true when it is saved afterwards, false when the save was refused (<see cref="SaveStatus"/> says why).</summary>
     public bool Flush()
     {
@@ -137,6 +156,9 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
                 RefreshProblems();
                 break;
             case nameof(TemplateDraftViewModel.Layout):
+                OnPropertyChanged(nameof(PageCount));
+                OnPropertyChanged(nameof(SaveStatus));
+                break;
             case nameof(TemplateDraftViewModel.IsDirty):
             case nameof(TemplateDraftViewModel.SaveError):
                 OnPropertyChanged(nameof(SaveStatus));

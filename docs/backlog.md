@@ -263,7 +263,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-006 · Test Suites page: restyle and make it easier to use
 - Kind: CHG
-- Status: fixed (22a5598)
+- Status: fixed (7d70041)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page (suite list, suite editor and its panes: outline, test editor, library, scope, live preview; Releases tab)
@@ -275,11 +275,12 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Size: large
 - Depends: LAY-002
 - Notes: DECIDED 2026-11-10: mock-ups first (two or three layouts to choose from), then implement the chosen one. User feedback, verbatim in substance: everything is clumped together with very little contrast; having everything on one page makes it hard to focus; split it into separate flows or views so that only ONE task is in focus at a time. Every part is hard to use (finding and opening a suite, editing a test, the outline and moving tests, preview, publishing and releases). Looks: cramped, does not match the rest of the app, unclear what is what, too many panes at once. Brief for the redesign: review it as a senior graphic designer would review a junior deliverable, and use that critique for a new layout and flow. Glossary name: Test Suites page (the designer is its suite editor). Code on `master`: `Views/Designer/` (about 15 panes), `ViewModels/Designer/`. ADD-006 changes the same page: design the two together.
+  Redesigned 2026-11-12 (version 2.0.28, branch claude/test-suite-ui-issues-317bf2): approved mock-ups, type scale +25 % (D79), page ribbons and tabs (D80), Problems screen, Edit Test two-level tabs, Tests and Outline tabs, Make/Model from Resources, Report Templates ribbon, Preview tab and multi-page canvas; checked in the running app.
   Rebuilt as screens (version 2.0.20): suite list, suite home of cards, Tests and Outline with collapsible and renamable groups, Edit Test with Definition and Walkthrough tabs and previous/next, Preview and Try, Scope, Publish screen with problems, and a leave check (Save / Discard / Stay); library tests open on Edit Test. The board still has to look at each screen in the running app. Not archived yet.
 
 ### CHG-007 · Suite home: version, save time and card counts missing
 - Kind: CHG
-- Status: open
+- Status: fixed (af0fca1)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page › suite home (header and cards, including the Publish card)
@@ -294,7 +295,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-007 · Test Suites page: New Suite button on the suite list
 - Kind: ADD
-- Status: open
+- Status: fixed (af0fca1)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page › suite list
@@ -339,7 +340,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-008 · Test Suites page: check Walkthrough units and live preview placement
 - Kind: CHG
-- Status: open
+- Status: fixed (6765cbd)
 - Priority: P3
 - Area: Testing
 - Where: Test Suites page › Edit Test › Walkthrough tab (units, Fit To Tablet Width); Test Suites page › Preview and Try
