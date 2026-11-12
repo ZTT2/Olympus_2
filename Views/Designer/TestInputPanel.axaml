@@ -58,6 +58,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock x:Name="RemoveInputMessageText" Classes="ErrorText" Text="{Binding RemoveInputMessage}" TextWrapping="Wrap"
+                               Margin="{DynamicResource SectionBodyPadding}"
                                IsVisible="{Binding RemoveInputMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
             </Border>

@@ -81,6 +81,22 @@ public sealed class TestEditorInputTests
     }
 
     [AvaloniaFact]
+    public void Any_input_edit_clears_the_refusal_message()
+    {
+        var test = TwoInputs("{a} * 2");
+        var form = FormOf(test);
+        form.RemoveInputCommand.Execute(form.Inputs[0]);
+        Assert.NotEqual(string.Empty, form.RemoveInputMessage);
+
+        form.AddInputCommand.Execute(null);
+        Assert.Equal(string.Empty, form.RemoveInputMessage);
+
+        form.RemoveInputCommand.Execute(form.Inputs[0]);
+        form.Inputs[1].Label = "B2";
+        Assert.Equal(string.Empty, form.RemoveInputMessage);
+    }
+
+    [AvaloniaFact]
     public void Edited_inputs_survive_a_save_round_trip()
     {
         var test = TwoInputs("a");

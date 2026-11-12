@@ -310,7 +310,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-008 · Test Suites page: input editing in Edit Test
 - Kind: ADD
-- Status: in-progress
+- Status: fixed (e6135a8)
 - Priority: P2
 - Area: Testing
 - Where: Test Suites page › Edit Test › Input section

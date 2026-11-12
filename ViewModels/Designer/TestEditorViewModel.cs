@@ -323,6 +323,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
 
     private void InputEdited()
     {
+        RemoveInputMessage = string.Empty;
         LastEditedField = "Inputs";
         Edited();
     }
