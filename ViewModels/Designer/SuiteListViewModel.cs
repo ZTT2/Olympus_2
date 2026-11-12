@@ -6,6 +6,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
+using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.ViewModels;
@@ -48,6 +51,12 @@ public sealed class SuiteListRow
     /// <summary>True when the status badge shows Published.</summary>
     public bool IsPublished => !IsDraft;
 
+    /// <summary>The icon of the status badge: a pencil for Draft, a check for Published.</summary>
+    public LucideIconKind StatusIcon => IsDraft ? LucideIconKind.Pencil : LucideIconKind.CircleCheck;
+
+    /// <summary>The Resources-page modality group this suite belongs to (null when none).</summary>
+    public string? GroupName => ModalityGroup.ForModality(Modality)?.Name;
+
     /// <summary>The text the filter box matches against: name and modality.</summary>
     public string SearchText => $"{Name} {Modality}";
 }
@@ -72,6 +81,44 @@ public sealed class SuiteVersionRow : IVersionRow
 
     /// <summary>The change note, or the source for a draft.</summary>
     public string Note => Version.ChangeNote ?? Version.Source ?? "";
+
+    /// <summary>"Published 12 Mar 2026", "Retired ..." or "Saved ..." (local date), or empty.</summary>
+    public string DateText
+    {
+        get
+        {
+            var (word, date) = Version.State switch
+            {
+                SuiteStates.Published => ("Published", Version.PublishedDate),
+                SuiteStates.Retired => ("Retired", Version.RetiredDate),
+                _ => ("Saved", Version.ModifiedDate ?? Version.CreatedDate)
+            };
+            return date is { } d ? $"{word} {d.ToLocalTime():d MMM yyyy}" : string.Empty;
+        }
+    }
+}
+
+/// <summary>One button of the suite list's modality filter row: "All 14", "X-Ray 2".</summary>
+public sealed partial class ModalityFilterOption : ObservableObject
+{
+    /// <summary>Creates an option; <paramref name="group"/> null means All.</summary>
+    public ModalityFilterOption(string? group, int count)
+    {
+        Group = group;
+        Count = count;
+    }
+
+    /// <summary>The modality group name, or null for All.</summary>
+    public string? Group { get; }
+
+    /// <summary>The number of suites in the group.</summary>
+    public int Count { get; }
+
+    /// <summary>The button text: "CT 1".</summary>
+    public string Label => $"{Group ?? "All"} {Count}";
+
+    /// <summary>True for the chosen button.</summary>
+    [ObservableProperty] private bool _isActive;
 }
 
 /// <summary>
@@ -103,6 +150,69 @@ public partial class SuiteListViewModel : VersionListViewModel
     [ObservableProperty] private SuiteListRow? _selectedSuiteRow;
 
     private List<SuiteListRow> _allRows = new();
+
+    /// <summary>The modality filter buttons: All, then each modality group with its suite count.</summary>
+    public ObservableCollection<ModalityFilterOption> ModalityFilters { get; } = new();
+
+    /// <summary>The chosen modality group name; null shows every modality.</summary>
+    [ObservableProperty] private string? _selectedGroup;
+
+    /// <summary>"14 suites · 6 drafts" (from all suites, ignoring the filters).</summary>
+    public string SummaryText
+    {
+        get
+        {
+            var drafts = _allRows.Count(r => r.IsDraft);
+            return $"{_allRows.Count} {(_allRows.Count == 1 ? "suite" : "suites")} · {drafts} {(drafts == 1 ? "draft" : "drafts")}";
+        }
+    }
+
+    /// <summary>Chooses a modality filter button (null or empty = All).</summary>
+    [RelayCommand]
+    public void SelectGroup(string? group) => SelectedGroup = string.IsNullOrEmpty(group) ? null : group;
+
+    partial void OnSelectedGroupChanged(string? value) => ApplyFilter();
+
+    private void RebuildModalityFilters()
+    {
+        ModalityFilters.Clear();
+        ModalityFilters.Add(new ModalityFilterOption(null, _allRows.Count));
+        foreach (var g in ModalityGroup.All)
+            ModalityFilters.Add(new ModalityFilterOption(g.Name, _allRows.Count(r => r.GroupName == g.Name)));
+        MarkActiveFilter();
+    }
+
+    private void MarkActiveFilter()
+    {
+        foreach (var o in ModalityFilters) o.IsActive = o.Group == SelectedGroup;
+    }
+
+    /// <summary>Modalities that have no test suite yet (the choices of New Suite).</summary>
+    public ObservableCollection<string> NewSuiteModalities { get; } = new();
+
+    /// <summary>The modality chosen in New Suite.</summary>
+    [ObservableProperty] private string? _newSuiteModality;
+
+    /// <summary>The name typed in New Suite.</summary>
+    [ObservableProperty] private string _newSuiteName = string.Empty;
+
+    /// <summary>True when there is a modality without a suite, so New Suite has something to create.</summary>
+    public bool CanCreateSuite => NewSuiteModalities.Count > 0;
+
+    /// <summary>New Suite: creates the empty suite for the chosen modality (administrators only; one suite per modality) and selects it.</summary>
+    [RelayCommand]
+    public void CreateSuite()
+    {
+        if (NewSuiteModality is not { } modality) return;
+        var name = string.IsNullOrWhiteSpace(NewSuiteName) ? $"{modality} annual survey" : NewSuiteName.Trim();
+        TestSuite? created = null;
+        if (!Try("Test Suites", () => created = _manager.CreateSuite(modality, name, null))) return;
+        NewSuiteName = string.Empty;
+        SelectedSuite = null;
+        Reload();
+        SelectedSuite = Suites.FirstOrDefault(s => s.Id == created!.Id) ?? SelectedSuite;
+        Message = $"Suite \"{name}\" created.";
+    }
 
     /// <summary>True when there are no test suites at all.</summary>
     public bool IsNoSuitesVisible => Suites.Count == 0;
@@ -160,6 +270,12 @@ public partial class SuiteListViewModel : VersionListViewModel
         Suites.Clear();
         foreach (var s in _manager.GetSuites()) Suites.Add(s);
         _allRows = Suites.Select(s => new SuiteListRow(s, _manager.GetLatestPublished(s.Id), _manager.GetDraft(s.Id) is not null)).ToList();
+        RebuildModalityFilters();
+        NewSuiteModalities.Clear();
+        foreach (var m in Modalities.All.Where(m => !Suites.Any(s => string.Equals(s.Modality, m, StringComparison.OrdinalIgnoreCase)))) NewSuiteModalities.Add(m);
+        NewSuiteModality = NewSuiteModalities.FirstOrDefault();
+        OnPropertyChanged(nameof(CanCreateSuite));
+        OnPropertyChanged(nameof(SummaryText));
         ApplyFilter();
         SelectedSuite = Suites.FirstOrDefault(s => s.Id == keepSuite) ?? Suites.FirstOrDefault();
         LoadVersions();
@@ -186,7 +302,8 @@ public partial class SuiteListViewModel : VersionListViewModel
     {
         var words = (FilterText ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         FilteredSuites.Clear();
-        foreach (var row in _allRows.Where(r => words.All(w => r.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))) FilteredSuites.Add(row);
+        MarkActiveFilter();
+        foreach (var row in _allRows.Where(r => (SelectedGroup is null || r.GroupName == SelectedGroup) && words.All(w => r.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))) FilteredSuites.Add(row);
         OnPropertyChanged(nameof(IsNoSuitesVisible));
         OnPropertyChanged(nameof(IsNoMatchVisible));
         SyncSelectedRow();

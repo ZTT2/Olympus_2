@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
 
 namespace Olympus_2.ViewModels;
 
@@ -26,7 +27,32 @@ public sealed partial class SuiteHomeCardViewModel : ObservableObject
     /// <summary>The screen the card's Open button shows.</summary>
     [ObservableProperty] private SuiteScreen _screen;
 
-    [ObservableProperty] private string _iconName = string.Empty;
+    /// <summary>The card's icon by its Lucide name ("list", "file-input", "layers", "play", "triangle-alert", "upload").</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IconKind))] private string _iconName = string.Empty;
+
+    /// <summary>The card's icon as a Lucide icon kind (the view draws this one). An unknown name gives the list icon.</summary>
+    public LucideIconKind IconKind => IconName switch
+    {
+        "list" => LucideIconKind.List,
+        "file-input" => LucideIconKind.FileInput,
+        "layers" => LucideIconKind.Layers,
+        "play" => LucideIconKind.Play,
+        "triangle-alert" => LucideIconKind.TriangleAlert,
+        "upload" => LucideIconKind.Send,
+        _ => LucideIconKind.List
+    };
+
+    /// <summary>A one-line description of what the screen is for (shown under the title).</summary>
+    [ObservableProperty] private string _description = string.Empty;
+
+    /// <summary>The big number on the card ("9", "3"), or empty when the card has none.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasCount))] private string _count = string.Empty;
+
+    /// <summary>True when the card shows a big number.</summary>
+    public bool HasCount => Count.Length > 0;
+
+    /// <summary>True when the Open button is the main action of the screen (the Problems card while there are errors).</summary>
+    [ObservableProperty] private bool _isPrimaryAction;
 
     [ObservableProperty] private SuiteHomeTone _tone;
 

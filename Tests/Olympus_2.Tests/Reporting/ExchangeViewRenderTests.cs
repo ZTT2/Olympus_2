@@ -74,8 +74,8 @@ public sealed class ExchangeViewRenderTests : IDisposable
 
         var export = Named<Button>(pane, "ExportReleaseButton");
         var import = Named<Button>(pane, "ImportReleaseButton");
-        Assert.Equal("Export Release", export.Content);
-        Assert.Equal("Import Release", import.Content);
+        Assert.Contains(export.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Export…");
+        Assert.Contains(import.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Import…");
         Assert.True(export.Bounds.Width > 0 && import.Bounds.Width > 0, $"buttons {export.Bounds} {import.Bounds}");
         Assert.Same(vm.ImportReleaseCommand, import.Command);
         Assert.Same(vm.ExportReleaseCommand, export.Command);

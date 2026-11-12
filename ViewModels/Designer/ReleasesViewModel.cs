@@ -84,6 +84,18 @@ public sealed class ReleaseListRow
     /// <summary>True for the practice default release.</summary>
     public bool IsPracticeDefault { get; }
 
+    /// <summary>The release name.</summary>
+    public string Name => Release.Name;
+
+    /// <summary>True when the release is a draft.</summary>
+    public bool IsDraft => Release.State == SuiteStates.Draft;
+
+    /// <summary>True when the release is published.</summary>
+    public bool IsPublished => Release.State == SuiteStates.Published;
+
+    /// <summary>True when the release is neither a draft nor published (retired).</summary>
+    public bool IsRetired => !IsDraft && !IsPublished;
+
     /// <summary>The name with its state, for example "Spring 2026 (Published, practice default)".</summary>
     public string Display => IsPracticeDefault ? $"{Release.Name} ({Release.State}, practice default)" : $"{Release.Name} ({Release.State})";
 }
@@ -139,6 +151,12 @@ public sealed partial class ReleasesViewModel : ObservableObject
     /// <summary>The question waiting for a Yes or No (empty when none).</summary>
     [ObservableProperty] private string _confirmationText = string.Empty;
 
+    /// <summary>"3 releases" (or "1 release").</summary>
+    public string CountText => $"{Releases.Count} {(Releases.Count == 1 ? "release" : "releases")}";
+
+    /// <summary>True when a release is selected (its details show on the right).</summary>
+    public bool HasSelection => SelectedRelease is not null;
+
     /// <summary>True when a question is waiting.</summary>
     public bool HasConfirmation => ConfirmationText.Length > 0;
 
@@ -157,6 +175,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     {
         ClearConfirmation();
         LoadItems();
+        OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(IsDraftSelected));
         OnPropertyChanged(nameof(IsPublishedSelected));
         OnPropertyChanged(nameof(CanSetDefault));
@@ -174,6 +193,8 @@ public sealed partial class ReleasesViewModel : ObservableObject
         OnPropertyChanged(nameof(IsDraftSelected));
         OnPropertyChanged(nameof(IsPublishedSelected));
         OnPropertyChanged(nameof(CanSetDefault));
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasSelection));
         if (_openBundle is not null) RefreshBundle();
     }
 
