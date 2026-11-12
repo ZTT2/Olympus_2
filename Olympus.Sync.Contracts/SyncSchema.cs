@@ -151,7 +151,7 @@ public static class SyncSchema
         ["Resource"] = "Resources", ["ShieldingDesign"] = "ShieldingDesigns", ["ShieldingVerification"] = "ShieldingVerifications",
         ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
-        ["CalendarTask"] = "CalendarTasks", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
+        ["CalendarTask"] = "CalendarTasks", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions"
     }.ToFrozenDictionary();
 
@@ -213,6 +213,9 @@ public static class SyncSchema
             Root("UnitReports", B,
                 "ID# UnitID>Units Title ReportType ReportDate FilePath@Reports/{UnitID} Notes AddedBy AddedDate", site: "UnitID>Units.SiteID"),
             Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active", site: "UnitID>Units.SiteID"),
+            Root("ServiceCalls", B, "ID# UnitID>Units OpenedDate ClosedDate Vendor Description CreatedDate", site: "UnitID>Units.SiteID"),
+            Root("ReportDeliveries", B, "ID# SessionID>TestSessions SentDate AcknowledgedDate", site: "SessionID>TestSessions.UnitID>Units.SiteID",
+                note: "Kept apart from TestSessions: a signed session is locked, and sending its report is not an amendment."),
             Root("TestIssues", B,
                 "ID# SessionID>?TestSessions TestID*verification:{ShieldingVerifications}:… TestName Severity NotifiedDate Responsible " +
                 "OpenedDate ResolvedDate Resolution RetestSessionID>?TestSessions VerificationID>?ShieldingVerifications",

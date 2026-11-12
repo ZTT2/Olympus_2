@@ -15,8 +15,14 @@ public partial class EquipmentManagerViewModel
     /// <summary>The selected unit's Shielding Designs tab (shown on the Client Report Viewer).</summary>
     public UnitDesignsViewModel DesignsTab { get; }
 
+    /// <summary>The selected unit's Service Log tab (not on the Client Report Viewer).</summary>
+    public UnitServiceLogViewModel ServiceLogTab { get; }
+
     /// <summary>Where the Reports tab is among this page's unit tabs.</summary>
     protected virtual int ReportsTabIndex => 4;
+
+    /// <summary>Where the Service Log tab is among this page's unit tabs; -1 when the page has none.</summary>
+    protected virtual int ServiceLogTabIndex => 6;
 
     /// <summary>Where the Shielding Designs tab is among this page's unit tabs; -1 when the page has none.</summary>
     protected virtual int DesignsTabIndex => -1;
@@ -34,6 +40,8 @@ public partial class EquipmentManagerViewModel
         else ReportsTab.SetUnit(unit);
         if (DesignsTabIndex >= 0 && SelectedUnitTabIndex == DesignsTabIndex) DesignsTab.Load(unit);
         else DesignsTab.SetUnit(unit);
+        if (ServiceLogTabIndex >= 0 && SelectedUnitTabIndex == ServiceLogTabIndex) ServiceLogTab.Load(unit);
+        else ServiceLogTab.SetUnit(unit);
     }
 
     // ------------------------------------------------------------- units

@@ -38,6 +38,7 @@ public partial class EquipmentManagerViewModel
         Testing.ActiveTab = value;
         if (value == ReportsTabIndex) ReportsTab.EnsureLoaded();
         if (DesignsTabIndex >= 0 && value == DesignsTabIndex) DesignsTab.EnsureLoaded();   // -1: this page has no Designs tab
+        if (ServiceLogTabIndex >= 0 && value == ServiceLogTabIndex) ServiceLogTab.EnsureLoaded();
     }
 
     /// <summary>What the Details tab shows about the selected unit; null when no unit is selected.</summary>

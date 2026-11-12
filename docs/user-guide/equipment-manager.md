@@ -10,7 +10,7 @@ The Equipment Manager is where you keep your sites and their units, record tests
 1. In the **Sites** panel, type in the filter box ("Filter by name, shortcode, facility or state"), or scroll the list. The columns are State, Facility, Site and Shortcode.
 2. Click a site. The top of the page shows its name and address, **Parent facility**, **Shortcode**, **Site test status** and **Primary physicist**, plus a count of its units by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE) and its **POINT OF CONTACT**.
 3. In the **Units** panel, filter by "modality, make, model or serial", then click a unit. The columns are Modality, Make, Model and Serial Number.
-4. The **Unit Details** panel on the right has the tabs **Details**, **Testing**, **Performance**, **Reference Comparisons**, **Reports** and **Images**.
+4. The **Unit Details** panel on the right has the tabs **Details**, **Testing**, **Performance**, **Reference Comparisons**, **Reports**, **Images** and **Service Log**.
 
 You can also use the search box in the header ("Search sites, units, serial numbers, tests…  (Ctrl+K)") to jump straight to a site, unit or test. The refresh button on the Sites panel (tooltip "Reload from database") reloads the lists.
 
@@ -102,6 +102,20 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 2. Click **+** (tooltip "Attach a report file to this unit"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (yyyy-mm-dd) and **Notes**.
 3. Click **Add Report**. Olympus shows "Report added". Client accounts assigned to this site can view it.
 4. To read one, select it and click **View**. To remove one, select it and click the red trash button, then confirm. The message reads "The report and its file in Olympus will be permanently removed."
+
+## Record that a report was sent
+1. On the **Testing** tab, select a signed test.
+2. Click **Mark Sent** when you send its report to the site. The **Report** column shows "Sent" and the date.
+3. Click **Mark Acknowledged** when the site confirms it has the report.
+
+Until the site acknowledges the report of the unit's latest signed test, the Dashboard shows the unit as **Report sent**.
+
+## Keep a unit's service log
+1. Open the **Service Log** tab.
+2. Click **+** to add a service call: the vendor, the opened date and a description.
+3. When the vendor has finished, select the call, click **Edit** and enter the **Closed** date.
+
+While a service call has no closed date, the Dashboard shows the unit as **Awaiting service**.
 
 ## View and manage a unit's images
 1. Open the **Images** tab to see the unit's saved image series, grouped, with baseline history and details on the right.

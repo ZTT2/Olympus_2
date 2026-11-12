@@ -52,7 +52,8 @@ public partial class UnitTestingViewModel : ViewModelBase
             .WithTextColumn("Result", s => s.OverallResult, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Signed", s => s.IsSigned ? $"{s.SignedBy}{(s.Version > 1 ? $" (v{s.Version})" : "")}" : "—",
                 o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; });
+            .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; })
+            .WithTextColumn("Report", s => s.DeliveryDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
         SessionSource.RowSelection!.SelectionChanged += (_, _) => SelectedSession = SessionSource.RowSelection?.SelectedItem;
         _ = new WeakThemeSubscription<UnitTestingViewModel>(this, vm => vm.RedrawChartsForTheme());
     }
@@ -128,8 +129,42 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
-        nameof(CanRetest), nameof(RetestTip), nameof(OpenTip))]
+        nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged))]
     private TestSession? _selectedSession;
+
+    /// <summary>A signed test whose report has not been marked as sent.</summary>
+    public bool CanMarkSent => CanEdit && SelectedSession is { IsSigned: true, Delivery: null };
+
+    /// <summary>A sent report the site has not acknowledged yet.</summary>
+    public bool CanMarkAcknowledged => CanEdit && SelectedSession is { Delivery.AcknowledgedDate: null };
+
+    /// <summary>Records today as the date the selected signed test's report was sent (work state Report sent).</summary>
+    [RelayCommand]
+    private void MarkSent()
+    {
+        if (!CanMarkSent || SelectedSession is not { Id: { } id }) return;
+        if (Attempt(() => ReportDeliveries.MarkSent(id, DateTime.Today), "Could not mark the report as sent.") is { } problem)
+            _notify("Testing", problem, false);
+        else
+        {
+            Refresh();
+            _notify("Testing", "Report marked as sent", true);
+        }
+    }
+
+    /// <summary>Records today as the date the site acknowledged the selected test's sent report.</summary>
+    [RelayCommand]
+    private void MarkAcknowledged()
+    {
+        if (!CanMarkAcknowledged || SelectedSession is not { Id: { } id }) return;
+        if (Attempt(() => ReportDeliveries.MarkAcknowledged(id, DateTime.Today), "Could not mark the report as acknowledged.") is { } problem)
+            _notify("Testing", problem, false);
+        else
+        {
+            Refresh();
+            _notify("Testing", "Report marked as acknowledged", true);
+        }
+    }
 
     /// <summary>A completed test that nobody has signed yet.</summary>
     public bool CanSign => CanEdit && SelectedSession is { IsComplete: true, IsSigned: false };
@@ -173,7 +208,14 @@ public partial class UnitTestingViewModel : ViewModelBase
         }
 
         // Clients only see completed sessions; drafts are work in progress.
-        _ = Loading.Run("test sessions", () => TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList(),
+        _ = Loading.Run("test sessions", () =>
+            {
+                var deliveries = ReportDeliveries.ForUnit(id);
+                var list = TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList();
+                foreach (var s in list)
+                    s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? d : null;
+                return list;
+            },
             sessions =>
             {
                 Sessions.Clear();

@@ -130,6 +130,8 @@ public static class DatabaseSchema
         ClientAccess.CreateTables();
         UnitReportManager.CreateTables();
         TestManager.CreateTables();
+        ReportDeliveries.CreateTables();
+        ServiceCalls.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
         PracticeBrandManager.CreateTables();

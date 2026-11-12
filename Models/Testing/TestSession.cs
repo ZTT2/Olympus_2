@@ -93,6 +93,17 @@ public sealed class TestSession
     /// </summary>
     public string? AmendmentReason { get; set; }
 
+    /// <summary>When the signed test's report was sent and acknowledged (table <c>ReportDeliveries</c>). Not stored on the session.</summary>
+    public ReportDelivery? Delivery { get; set; }
+
+    /// <summary>The report column of the Test Results tab: Sent or Acknowledged with its date, or blank.</summary>
+    public string DeliveryDisplay => Delivery switch
+    {
+        { AcknowledgedDate: { } a } => $"Acknowledged {a:yyyy-MM-dd}",
+        { } d => $"Sent {d.SentDate:yyyy-MM-dd}",
+        _ => ""
+    };
+
     public bool IsSigned => SignedDate is not null;
 
     /// <summary>A signed test is read-only except through a recorded amendment.</summary>

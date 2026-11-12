@@ -329,8 +329,8 @@ accounts runs with nobody signed in.
 `AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a
 change and its audit entry commit together. Covered (the entity names passed to those calls on 9 Nov 2026):
 `Site`, `SiteContact`, `Unit`, `User` (creation, update and deletion), `ReferenceModel`, `Resource`,
-`ShieldingDesign`, `TestInstrument`, `CalendarTask`, `TestSession` and `TestResult` (including signing and
-amendments), `ShieldingVerification` (including signing and amendments), `QcCheck` and `QcRecord`,
+`ShieldingDesign`, `TestInstrument`, `CalendarTask`, `ServiceCall`, `TestSession` and `TestResult` (including signing,
+amendments and the report delivery dates), `ShieldingVerification` (including signing and amendments), `QcCheck` and `QcRecord`,
 `TestIssue` (follow-ups), `DoseReport` (without patient names or MRNs), `ImageSeries`, `PracticeBrand`,
 `AssetBackup` (each backup run), and the suite entities `TestSuiteVersion`, `Release`, `PracticeDefaultRelease`
 and `UserReleasePin`, and `ReportTemplateVersion` (publish, retire, import, and the correction of the built-in Standard version 1). A draft's edits and the
@@ -597,6 +597,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D80 | A page other than the DICOM Viewer may have a ribbon: `RibbonGroup` (`Controls/`) and the ribbon styles in `Styles/Controls.axaml`, with its fixed groups written in the page's view; each button has an icon and a label. The DICOM Viewer keeps its data-driven `ViewerRibbonLayout`. | Ribbon groups keep related actions together and the rest out of the way (Test Suites and Report Templates redesign); a page with fixed groups needs no layout model. | 2026-11-11 |
 | D81 | Test Suites and Report Templates are sidebar pages in Physics Tools, visible to administrators only; the sidebar footer keeps their shortcuts. | The pages were reachable only from unlabelled footer icons. | 2026-11-11 |
 | D82 | The test suite and template managers (`SuiteManager`, `ReleaseManager`, `ReportTemplateManager`) and the release bundle service (`ReleaseBundle`) are static, stateless classes called by class name, like every other manager (completes D47). View models no longer take them as constructor parameters. | They held no instance state; one style everywhere, and view models and tests no longer pass manager objects around. | 2026-11-12 |
+| D83 | A unit's service log is its own table `ServiceCalls` (group B), and a signed test's report delivery (sent and acknowledged dates) is its own table `ReportDeliveries` (group B, one row per session), not columns on `TestSessions`. Work state precedence: Being tested > Report being finalized > Awaiting service > Awaiting retest > Scheduled > Report sent > the due state. | A signed test session is locked (group A) and sending its report is not an amendment; an open service call is the reason a failed unit is not retested yet, and a sent report matters less than any open work (ADD-010). | 2026-11-12 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 

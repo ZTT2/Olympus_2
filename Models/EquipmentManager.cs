@@ -251,6 +251,7 @@ public static class EquipmentManager
         }
 
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
+        ServiceCalls.DeleteForUnit(transaction, id);
         ShieldingManager.DeleteDesignsForUnit(transaction, id, afterCommit);
         Imaging.ImageSeriesManager.DeleteForUnit(transaction, id, afterCommit);
         var verificationIds = Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, id);
@@ -260,6 +261,7 @@ public static class EquipmentManager
         Db.Execute(transaction, $"DELETE FROM TestResults WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
         Db.Execute(transaction, $"DELETE FROM TestSessionInstruments WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
         Db.Execute(transaction, $"DELETE FROM TestIssues WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
+        Db.Execute(transaction, $"DELETE FROM ReportDeliveries WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
         Db.Execute(transaction, $"UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID IN ({sessionsOfUnit})", ("$id", id));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", id));
         Db.Execute(transaction, "DELETE FROM QcRecords WHERE UnitID = $id", ("$id", id));

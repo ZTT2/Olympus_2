@@ -32,11 +32,21 @@ public enum WorkState
     ReportBeingFinalized,
 
     /// <summary>The unit's latest signed test session failed and no retest of it exists yet.</summary>
-    AwaitingRetest
+    AwaitingRetest,
+
+    /// <summary>The unit has an open service call in its service log.</summary>
+    AwaitingService,
+
+    /// <summary>The report of the unit's latest signed test session was sent and the site has not acknowledged it.</summary>
+    ReportSent
 }
 
 /// <summary>What test sessions say about the work on one unit.</summary>
-public readonly record struct SessionProgress(bool HasDraft, bool LatestIsCompleteUnsigned, bool LatestSignedFailedWithoutRetest = false);
+public readonly record struct SessionProgress(
+    bool HasDraft,
+    bool LatestIsCompleteUnsigned,
+    bool LatestSignedFailedWithoutRetest = false,
+    bool LatestSignedReportSentNotAcknowledged = false);
 
 /// <summary>Works out each unit's <see cref="WorkState"/>.</summary>
 public static class UnitWork
@@ -44,20 +54,23 @@ public static class UnitWork
     /// <summary>The work states in the order they are listed and charted.</summary>
     public static readonly IReadOnlyList<WorkState> Order = new[]
     {
-        WorkState.Done, WorkState.DueSoon, WorkState.Overdue, WorkState.AwaitingRetest, WorkState.Scheduled,
-        WorkState.BeingTested, WorkState.ReportBeingFinalized, WorkState.NotScheduled
+        WorkState.Done, WorkState.ReportSent, WorkState.DueSoon, WorkState.Overdue, WorkState.AwaitingService,
+        WorkState.AwaitingRetest, WorkState.Scheduled, WorkState.BeingTested, WorkState.ReportBeingFinalized, WorkState.NotScheduled
     };
 
     /// <summary>
-    /// The work state. Work under way comes first (a Draft session, then a Complete session waiting for its
-    /// signature), then a failed signed session without a retest, then a calendar task; otherwise it is the due state.
+    /// The work state, the first that applies: Being tested (a Draft session), Report being finalized (a Complete
+    /// session waiting for its signature), Awaiting service (an open service call), Awaiting retest (a failed signed
+    /// session without a retest), Scheduled (a calendar task), Report sent (sent, not acknowledged); otherwise the due state.
     /// </summary>
-    public static WorkState Of(DueState due, SessionProgress sessions, bool hasOpenTask)
+    public static WorkState Of(DueState due, SessionProgress sessions, bool hasOpenTask, bool hasOpenServiceCall = false)
     {
         if (sessions.HasDraft) return WorkState.BeingTested;
         if (sessions.LatestIsCompleteUnsigned) return WorkState.ReportBeingFinalized;
+        if (hasOpenServiceCall) return WorkState.AwaitingService;
         if (sessions.LatestSignedFailedWithoutRetest) return WorkState.AwaitingRetest;
         if (hasOpenTask) return WorkState.Scheduled;
+        if (sessions.LatestSignedReportSentNotAcknowledged) return WorkState.ReportSent;
         return due switch
         {
             DueState.NotScheduled => WorkState.NotScheduled,
@@ -79,6 +92,8 @@ public static class UnitWork
         WorkState.Scheduled => "Scheduled",
         WorkState.BeingTested => "Being tested",
         WorkState.AwaitingRetest => "Awaiting retest",
+        WorkState.AwaitingService => "Awaiting service",
+        WorkState.ReportSent => "Report sent",
         _ => "Report being finalized"
     };
 
@@ -87,12 +102,13 @@ public static class UnitWork
     {
         var sessions = SessionProgressByUnit();
         var tasks = OpenTaskNames();
+        var service = ServiceCalls.OpenUnitIds();
         var result = new Dictionary<int, WorkState>();
         foreach (var item in schedule)
         {
             if (item.Unit.id is not { } id) continue;
             sessions.TryGetValue(id, out var progress);
-            result[id] = Of(item.State, progress, tasks.Contains(item.TaskName));
+            result[id] = Of(item.State, progress, tasks.Contains(item.TaskName), service.Contains(id));
         }
         return result;
     }
@@ -107,6 +123,7 @@ public static class UnitWork
             "SELECT ID, UnitID, Status, SignedDate, OverallResult, RetestOfSessionID FROM TestSessions ORDER BY UnitID, TestDate DESC, ID DESC",
             r => (Id: r.Int(0) ?? 0, Unit: r.Int(1) ?? 0, Status: r.Str(2), Signed: r.Str(3), Result: r.Str(4), RetestOf: r.Int(5)));
         var retested = rows.Where(r => r.RetestOf is not null).Select(r => r.RetestOf!.Value).ToHashSet();
+        var deliveries = ReportDeliveries.All();
         var result = new Dictionary<int, SessionProgress>();
         foreach (var unit in rows.GroupBy(r => r.Unit))
         {
@@ -118,7 +135,10 @@ public static class UnitWork
                                           && string.IsNullOrWhiteSpace(latest.Signed),
                 LatestSignedFailedWithoutRetest: latestSigned.Id != 0
                                                  && string.Equals(latestSigned.Result, TestStatus.Fail, StringComparison.OrdinalIgnoreCase)
-                                                 && !retested.Contains(latestSigned.Id));
+                                                 && !retested.Contains(latestSigned.Id),
+                LatestSignedReportSentNotAcknowledged: latestSigned.Id != 0
+                                                       && deliveries.TryGetValue(latestSigned.Id, out var delivery)
+                                                       && delivery.IsAwaitingAcknowledgement);
         }
         return result;
     }

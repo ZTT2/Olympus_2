@@ -539,6 +539,59 @@
                                 <views:UnitImagesPanel Grid.Row="1" DataContext="{Binding Images}" />
                             </Grid>
                         </TabItem>
+
+                        <TabItem Header="Service Log">
+                            <Grid RowDefinitions="Auto,*">
+                                <controls:LoadErrorBanner DataContext="{Binding ServiceLogTab.Loading}" />
+                                <Grid Grid.Row="1" DataContext="{Binding ServiceLogTab}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                          IsVisible="{Binding UnitSelected}">
+                                        <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                   Text="While a service call has no closed date, the unit's work state is Awaiting service." />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                    IsVisible="{Binding CanEdit}">
+                                            <Button Classes="Outline IconButton" ToolTip.Tip="Add a service call to this unit (Ctrl+N)"
+                                                    Command="{Binding AddCallCommand}">
+                                                <LucideIcon Kind="Plus" />
+                                            </Button>
+                                            <Button Classes="Outline" IsEnabled="{Binding CanChangeCall}"
+                                                    ToolTip.Tip="Edit the selected service call, or close it with a closed date"
+                                                    Command="{Binding EditCallCommand}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Pencil" />
+                                                    <TextBlock Text="Edit" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected service call (Delete)"
+                                                    IsEnabled="{Binding CanChangeCall}"
+                                                    Command="{Binding DeleteCallCommand}">
+                                                <LucideIcon Kind="Trash" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TreeDataGrid Grid.Row="1" Source="{Binding CallSource}" SelectionMode="Row"
+                                                  controls:ListShortcuts.AddCommand="{Binding AddCallCommand}"
+                                                  controls:ListShortcuts.DeleteCommand="{Binding DeleteCallCommand}"
+                                                  controls:ListShortcuts.OpenCommand="{Binding EditCallCommand}"
+                                                  IsVisible="{Binding UnitSelected}" />
+                                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+                                        <LucideIcon Kind="Wrench" />
+                                        <TextBlock Text="Select a unit to see its service log" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                                        <StackPanel.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="ShowNoCalls" />
+                                                <Binding Path="!Loading.HasError" />
+                                            </MultiBinding>
+                                        </StackPanel.IsVisible>
+                                        <LucideIcon Kind="Wrench" />
+                                        <TextBlock Text="No service calls yet" />
+                                        <TextBlock Classes="Hint" Text="Use + to add one." />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </TabItem>
                     </TabControl>
                 </Grid>
             </Border>

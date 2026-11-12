@@ -77,6 +77,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SiteEditorView, SiteEditorViewModel>();
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
         Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
+        Dialog.Register<ServiceCallEditorView, ServiceCallEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<TestSessionEditorView, TestSessionEditorViewModel>();
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
@@ -90,6 +91,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Images = new UnitImagesViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportsTab = new UnitReportsViewModel(Dialog, IsReadOnly, NotifyUser);
+        ServiceLogTab = new UnitServiceLogViewModel(Dialog, IsReadOnly, NotifyUser);
         DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
 
         // Until the first load has worked the page is empty; a read-only page shows no site before then.

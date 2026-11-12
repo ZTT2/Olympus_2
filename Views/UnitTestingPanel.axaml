@@ -59,6 +59,22 @@
                         <TextBlock Text="Retest Failed" />
                     </StackPanel>
                 </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkSent}"
+                        ToolTip.Tip="Record today as the date the selected signed test's report was sent to the site."
+                        ToolTip.ShowOnDisabled="True" Command="{Binding MarkSentCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Send" />
+                        <TextBlock Text="Mark Sent" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAcknowledged}"
+                        ToolTip.Tip="Record today as the date the site acknowledged the selected test's sent report."
+                        ToolTip.ShowOnDisabled="True" Command="{Binding MarkAcknowledgedCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="MailCheck" />
+                        <TextBlock Text="Mark Acknowledged" />
+                    </StackPanel>
+                </Button>
                 <Button Classes="Outline IconButton" IsEnabled="{Binding HasSelectedSession}"
                         ToolTip.Tip="View the selected test's report" Command="{Binding ViewReportCommand}">
                     <LucideIcon Kind="Eye" />
