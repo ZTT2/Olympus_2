@@ -116,6 +116,32 @@ public class AssetBackupTests
     }
 
     [Fact]
+    public async Task A_destination_inside_the_asset_folder_is_refused_before_anything_is_created()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+
+        var result = await Run(sample.Folder);
+
+        Assert.False(result.Completed);
+        Assert.Equal(0, result.Copied);
+        Assert.Equal(AssetBackupService.InsideAssets(sample.Folder), Assert.Single(result.Errors));
+        Assert.False(Directory.Exists(Path.Combine(sample.Folder, AssetBackupService.DestinationFolderName)));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Data\Assets\Olympus Assets", @"C:\Data\Assets", true)]       // backup inside the assets
+    [InlineData(@"C:\Data\Olympus Assets", @"C:\Data\Olympus Assets\Assets", true)] // assets inside the backup
+    [InlineData(@"C:\Data\Assets\", @"c:\data\assets", true)]                      // the same folder
+    [InlineData(@"C:\Data\Assets2\Olympus Assets", @"C:\Data\Assets", false)]       // a name that only starts the same
+    [InlineData(@"D:\Backup\Olympus Assets", @"C:\Data\Assets", false)]
+    public void Overlapping_folders_are_found(string backupRoot, string assetsRoot, bool overlaps)
+    {
+        if (!OperatingSystem.IsWindows()) return;   // drive-letter paths
+        Assert.Equal(overlaps, AssetBackupService.Overlaps(backupRoot, assetsRoot));
+    }
+
+    [Fact]
     public async Task Unavailable_destination_is_reported()
     {
         using var db = TestDatabase.Create();

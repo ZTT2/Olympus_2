@@ -93,6 +93,19 @@ public static class AssetBackupService
         }
     }
 
+    internal static string InsideAssets(string destination) =>
+        $"The backup folder can't be in the asset folder: {destination}";
+
+    /// <summary>True when one folder is the other or is inside it (paths compared in full, ignoring case).</summary>
+    internal static bool Overlaps(string backupRoot, string? assetsRoot)
+    {
+        if (string.IsNullOrWhiteSpace(assetsRoot)) return false;
+        static string Folder(string p) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p)) + Path.DirectorySeparatorChar;
+        var a = Folder(backupRoot);
+        var b = Folder(assetsRoot);
+        return a.StartsWith(b, StringComparison.OrdinalIgnoreCase) || b.StartsWith(a, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsStaging(string relative) =>
         relative.Replace('\\', '/').StartsWith("Images/.staging/", StringComparison.OrdinalIgnoreCase);
 
@@ -105,7 +118,11 @@ public static class AssetBackupService
             // The chosen folder must exist (a backup drive that isn't plugged in must not be recreated on this disk).
             if (string.IsNullOrWhiteSpace(destination) || !Directory.Exists(destination))
                 return new AssetBackupResult(0, 0, 0, new[] { Unavailable(destination) }, false);
-            root = Path.Combine(destination, DestinationFolderName);
+            root = Path.GetFullPath(Path.Combine(destination, DestinationFolderName));
+            // A backup inside the asset folder would copy itself again on every run (and a folder holding the
+            // asset folder inside the backup would do the same); checked before anything is created.
+            if (Overlaps(root, GlobalConfig.assetsRoot))
+                return new AssetBackupResult(0, 0, 0, new[] { InsideAssets(destination) }, false);
             Directory.CreateDirectory(root);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

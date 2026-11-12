@@ -195,18 +195,25 @@ public static class ReportContextBuilder
         }
     }
 
-    /// <summary>The unit's completed sessions (oldest first) plus this one, newest <paramref name="count"/> of them, as (id, date, results).</summary>
+    /// <summary>
+    /// The unit's completed sessions up to this one (oldest first) plus this one, newest <paramref name="count"/> of them,
+    /// as (id, date, results). Sessions after it (a later date, or the same date and a higher id) are left out, so a
+    /// report reprinted later shows the history as it was on its date.
+    /// </summary>
     private static List<(int Id, DateTime Date, List<(string TestId, double? Value, string Status)> Results)> RecentSessions(
         List<ResultPoint> stored, TestSession session, int count)
     {
+        // A session not saved yet sorts after every saved session of its date.
+        var id = session.Id ?? int.MaxValue;
+        var date = session.TestDate.Date;
         var sessions = stored.GroupBy(p => p.SessionId)
-            .Where(g => g.Key != session.Id)
+            .Where(g => g.Key != id)
             .Select(g => (Id: g.Key, Date: g.First().Date, Results: g.Select(p => (p.TestId, p.Value, p.Status)).ToList()))
+            .Where(s => s.Date.Date < date || (s.Date.Date == date && s.Id < id))
             .ToList();
         // The test being reported, as it is now (it may not be saved or complete yet).
-        sessions.Add((session.Id ?? int.MaxValue, session.TestDate,
-            session.Results.Select(r => (r.TestId, r.ResultValue, r.Status)).ToList()));
-        return sessions.OrderBy(s => s.Date).ThenBy(s => s.Id).TakeLast(count).ToList();
+        sessions.Add((id, session.TestDate, session.Results.Select(r => (r.TestId, r.ResultValue, r.Status)).ToList()));
+        return sessions.OrderBy(s => s.Date.Date).ThenBy(s => s.Id).TakeLast(count).ToList();
     }
 
     private static List<ReportHistoryPoint> HistoryPoints(List<ResultPoint> stored, TestSession session, ResolvedSuite? suite,

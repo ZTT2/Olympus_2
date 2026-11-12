@@ -162,6 +162,31 @@ public sealed class ReportContextBuilderTests : IDisposable
     }
 
     [Fact]
+    public async Task A_history_chart_leaves_out_sessions_after_the_reported_one()
+    {
+        Session(new DateTime(2026, 1, 1), value: 1);
+        var reported = Session(new DateTime(2026, 2, 1), value: 2);
+        Session(new DateTime(2026, 2, 1), value: 5);      // the same day, saved later
+        Session(new DateTime(2026, 3, 1), value: 3);      // a later date
+
+        var context = await Build(reported, Layout(Block("chart", """{"kind":"history","testId":"t1","sessions":2}""", "c4")));
+
+        // Before the fix: 5 and 3 (the newest two of the whole history).
+        Assert.Equal(new double?[] { 1, 2 }, context.History["c4"].Select(p => p.Value).ToArray());
+    }
+
+    [Fact]
+    public async Task A_new_session_sorts_after_saved_sessions_of_its_date()
+    {
+        Session(new DateTime(2026, 2, 1), value: 1);
+        var draft = Session(new DateTime(2026, 2, 1), value: 2, save: false);
+
+        var context = await Build(draft, Layout(Block("chart", """{"kind":"history","testId":"t1"}""", "c5")));
+
+        Assert.Equal(new double?[] { 1, 2 }, context.History["c5"].Select(p => p.Value).ToArray());
+    }
+
+    [Fact]
     public async Task A_pass_rate_chart_gives_a_png()
     {
         Session(new DateTime(2026, 2, 1));

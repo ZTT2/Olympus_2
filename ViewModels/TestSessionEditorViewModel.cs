@@ -821,6 +821,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             Status = status,
             Notes = SessionNotes,
             CreatedDate = _existing?.CreatedDate,
+            // The stored version and signature, so an exported report shows them (saving sets them again from the database).
+            Version = _existing?.Version ?? 1,
+            SignedBy = _existing?.SignedBy,
+            SignedCredentials = _existing?.SignedCredentials,
+            SignedDate = _existing?.SignedDate,
             SuiteVersionId = _stamp?.SuiteVersionId,
             ReleaseId = _stamp?.ReleaseId,
             OverrideMake = _stamp?.OverrideMake,

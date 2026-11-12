@@ -94,6 +94,30 @@ public sealed class DialogExportTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Exporting_a_signed_test_keeps_its_version_and_signature()
+    {
+        var (site, unit) = _db.AddSiteAndUnit();
+        var (_, resolved) = TestingTestData.Resolve(unit);
+        var stored = TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1));
+        TestManager.Sign(stored.Id!.Value, "Tester", "PhD");
+        var amended = TestManager.GetSession(stored.Id!.Value)!;
+        amended.AmendmentReason = "Typo in the notes";
+        TestManager.SaveSession(amended);
+        var signed = TestManager.GetSession(stored.Id!.Value)!;
+        Assert.Equal(2, signed.Version);
+        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, signed, readOnly: true);
+
+        var session = editor.BuildSession(signed.Status);   // what Export PDF builds
+
+        // Before the fix: version 1 and no signature on the exported report.
+        Assert.Equal(signed.Version, session.Version);
+        Assert.Equal("Tester", session.SignedBy);
+        Assert.Equal("PhD", session.SignedCredentials);
+        Assert.Equal(signed.SignedDate, session.SignedDate);
+        Assert.True(session.IsSigned);
+    }
+
+    [AvaloniaFact]
     public async Task A_session_without_a_template_version_exports_the_Standard_template()
     {
         PublishedTemplate();
