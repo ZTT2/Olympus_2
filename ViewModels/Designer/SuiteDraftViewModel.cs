@@ -335,6 +335,42 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>The number of errors in <see cref="Problems"/>.</summary>
     public int ErrorCount => Problems.Count(p => p.IsError);
 
+    /// <summary>The number of warnings in <see cref="Problems"/>.</summary>
+    public int WarningCount => Problems.Count(p => !p.IsError && p.Severity == ProblemSeverity.Warning);
+
+    /// <summary>True when there is at least one error.</summary>
+    public bool HasErrors => ErrorCount > 0;
+
+    /// <summary>True when there is at least one warning.</summary>
+    public bool HasWarnings => WarningCount > 0;
+
+    /// <summary>"N errors" for the header badge of the Tests and Outline screen.</summary>
+    public string ErrorsText => ErrorCount + (ErrorCount == 1 ? " error" : " errors");
+
+    /// <summary>"N warnings" for the header badge of the Tests and Outline screen.</summary>
+    public string WarningsText => WarningCount + (WarningCount == 1 ? " warning" : " warnings");
+
+    /// <summary>The selected test's kind as a word ("Numeric"); empty when none is selected.</summary>
+    public string SelectedTestKindText => OutlineViewModel.KindWord(SelectedTest?.Kind);
+
+    /// <summary>A short read-only summary of the selected test, one fact per line; empty when none is selected.</summary>
+    public string SelectedTestSummary
+    {
+        get
+        {
+            if (SelectedTest is not { } t) return string.Empty;
+            var lines = new List<string>();
+            if (!string.IsNullOrWhiteSpace(t.Reference)) lines.Add("Reference: " + t.Reference);
+            if (!string.IsNullOrWhiteSpace(t.Criteria)) lines.Add("Criteria: " + t.Criteria);
+            lines.Add("Inputs: " + t.Inputs.Count);
+            if (!t.IsChecklist && !t.IsInformational)
+                lines.Add(string.IsNullOrWhiteSpace(t.Formula) ? "Formula: none" : "Formula: " + t.Formula);
+            if (!string.IsNullOrWhiteSpace(t.ResultUnit)) lines.Add("Result unit: " + t.ResultUnit);
+            lines.Add("Walkthrough steps: " + t.Walkthrough.Steps.Count);
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
     /// <summary>True when there are no problems.</summary>
     public bool HasNoProblems => Problems.Count == 0;
 
@@ -373,6 +409,8 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     {
         IsConfirmingRemove = false;
         OnPropertyChanged(nameof(SelectedTestPosition));
+        OnPropertyChanged(nameof(SelectedTestKindText));
+        OnPropertyChanged(nameof(SelectedTestSummary));
         if (!_syncingSelection && !ReferenceEquals(Outline.SelectedTest, value))
         {
             _syncingSelection = true;
@@ -421,7 +459,13 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         Problems.Clear();
         foreach (var p in found) Problems.Add(p);
         OnPropertyChanged(nameof(ErrorCount));
+        OnPropertyChanged(nameof(WarningCount));
+        OnPropertyChanged(nameof(HasErrors));
+        OnPropertyChanged(nameof(HasWarnings));
+        OnPropertyChanged(nameof(ErrorsText));
+        OnPropertyChanged(nameof(WarningsText));
         OnPropertyChanged(nameof(HasNoProblems));
+        Outline.SetProblems(found);
     }
 
     /// <summary>Adds a new numeric test after the selected one (or at the end) and selects it.</summary>
