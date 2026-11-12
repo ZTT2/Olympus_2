@@ -82,10 +82,25 @@
                             <ItemsControl ItemsSource="{Binding Warnings}" IsEnabled="{Binding !HasPublished}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:PublishWarningRow">
+                                        <!-- The badge says the state in words, so an unchecked box never has to be found by its outline alone -->
                                         <Border Classes="ZebraRow">
-                                            <CheckBox IsChecked="{Binding IsAcknowledged}">
-                                                <TextBlock Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" />
-                                            </CheckBox>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsAcknowledged}">
+                                                    <TextBlock Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" />
+                                                </CheckBox>
+                                                <Border Grid.Column="1" Classes="StatusBadge Warning" VerticalAlignment="Center" IsVisible="{Binding !IsAcknowledged}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                        <LucideIcon Kind="TriangleAlert" />
+                                                        <TextBlock Text="Tick to acknowledge" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="1" Classes="StatusBadge Pass" VerticalAlignment="Center" IsVisible="{Binding IsAcknowledged}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                        <LucideIcon Kind="CircleCheck" />
+                                                        <TextBlock Text="Acknowledged" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

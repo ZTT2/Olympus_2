@@ -68,8 +68,8 @@
             </Border>
 
             <!-- Right: the Add an override layer form. -->
-            <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding ShowForm}">
-                <Grid RowDefinitions="Auto,*,Auto">
+            <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding ShowForm}" VerticalAlignment="Top">
+                <Grid RowDefinitions="Auto,Auto,Auto">
                     <Border Grid.Row="0" Classes="SectionHeader">
                         <TextBlock Classes="SectionHeading" Text="Add an override layer" />
                     </Border>

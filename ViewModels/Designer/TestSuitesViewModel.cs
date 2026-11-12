@@ -51,7 +51,10 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private SuiteScreen? _previousScreen;
 
     /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
-    [ObservableProperty] private int _pageTab;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab))] private int _pageTab;
+
+    /// <summary>True on the Suites tab; the breadcrumb of the suite screens shows only there (Releases and Test Library are not suite screens).</summary>
+    public bool IsSuitesTab => PageTab == 0;
 
     /// <summary>Where the test on the Edit Test screen lives: the suite draft, an override layer or the test library.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
