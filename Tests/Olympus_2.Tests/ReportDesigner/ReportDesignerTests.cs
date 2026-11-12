@@ -470,15 +470,19 @@ public sealed class ReportDesignerTests : IDisposable
         Assert.True(Named<Control>(view, "DesignerArea").IsEffectivelyVisible);
         Assert.False(Named<Control>(view, "EmptyState").IsEffectivelyVisible);
         var labels = Labels(view);
-        Assert.Contains("Report Templates", labels);   // the Templates pane
-        Assert.Contains("Custom · Draft", labels);
+        Assert.Contains("Report Templates", labels);   // the page title
+        Assert.Contains("Templates", labels);          // the left column
+        Assert.Contains("Versions", labels);
+        Assert.Equal("Custom", Named<TextBlock>(view, "DesignerTitle").Text);
+        Assert.True(Named<Control>(view, "ProblemsBadgePass").IsEffectivelyVisible);   // the header badges
         Assert.Contains("Blocks", labels);             // the palette
         Assert.Contains("Presets", labels);
         foreach (var entry in page.Designer.Palette.Entries.Take(3)) Assert.Contains(entry.Label, labels);
-        Assert.Contains("Test session", labels);       // the preview
+        Assert.Contains("Design", labels);              // the two tabs
+        Assert.Contains("Preview", labels);
         Assert.Contains("Page and style", labels);     // the properties pane with nothing selected
         Assert.Equal("Saved", Named<TextBlock>(view, "SaveStatusText").Text);
-        Assert.True(Named<Button>(view, "UndoButton").IsVisible);
+        Assert.True(Named<Button>(view, "UndoButton").IsVisible);   // the page ribbon
         Assert.True(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
 
         // the canvas draws the draft's blocks as cards, the summaries quoting the sample facts
@@ -526,9 +530,10 @@ public sealed class ReportDesignerTests : IDisposable
         var (_, view) = Show(page);
 
         Assert.True(Named<TextBlock>(view, "ReadOnlyText").IsEffectivelyVisible);
-        Assert.False(Named<Button>(view, "UndoButton").IsEffectivelyVisible);
-        Assert.False(Named<Button>(view, "PublishButton").IsEffectivelyVisible);
-        Assert.Contains("Standard · Read-only version", Labels(view));
+        Assert.False(Named<Button>(view, "UndoButton").IsEffectivelyEnabled);   // the ribbon stays, its edit buttons are off
+        Assert.False(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
+        Assert.Equal("Standard", Named<TextBlock>(view, "DesignerTitle").Text);
+        Assert.False(Named<Control>(view, "ProblemsBadgePass").IsEffectivelyVisible);
         Assert.True(Named<BlockCanvas>(view, "DesignCanvas").CardIds.Count > 0);
     }
 
@@ -564,6 +569,90 @@ public sealed class ReportDesignerTests : IDisposable
         Assert.Equal("A page break can't be placed in the header", page.Designer!.Message);
         Assert.True(page.Designer.HasMessage);
         Assert.True(Named<TextBlock>(view, "DesignerMessage").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void The_ribbon_Duplicate_and_Remove_work_on_the_selected_block_and_are_off_without_one()
+    {
+        NewDraft();
+        var page = OpenPage("Custom");
+        var draft = page.Designer!.Draft;
+        Assert.Equal(SuiteStates.Draft, page.OpenState);
+        Assert.Equal("Custom", page.OpenTemplateName);
+
+        draft.SelectedBlockId = null;
+        Assert.False(page.DuplicateBlockCommand.CanExecute(null));
+        Assert.False(page.RemoveBlockCommand.CanExecute(null));
+
+        draft.SelectedBlockId = "b1";
+        Assert.True(page.DuplicateBlockCommand.CanExecute(null));
+        page.DuplicateBlockCommand.Execute(null);
+        Assert.Equal(3, draft.Layout.Body.Count);
+        Assert.NotEqual("b1", draft.SelectedBlockId);   // the copy is selected
+
+        var copy = draft.SelectedBlockId!;
+        page.RemoveBlockCommand.Execute(null);
+        Assert.Equal(2, draft.Layout.Body.Count);
+        Assert.DoesNotContain(draft.Layout.Body, b => b.Id == copy);
+        Assert.False(page.RemoveBlockCommand.CanExecute(null));   // nothing is selected after a remove
+    }
+
+    [AvaloniaFact]
+    public void The_list_counts_and_the_empty_text_follow_the_selection()
+    {
+        NewDraft();
+        var page = OpenPage("Custom");
+
+        Assert.True(page.List.HasVersions);
+        Assert.Equal("1 version", page.List.VersionsCountText);
+        Assert.Equal($"{page.List.Templates.Count} templates", page.List.TemplatesCountText);
+
+        page.List.SelectedTemplate = null;
+        Assert.Empty(page.List.Versions);
+        Assert.False(page.List.HasVersions);
+        Assert.Equal("0 versions", page.List.VersionsCountText);
+        Assert.Equal("Select a template to see its versions.", page.List.NoVersionsText);
+    }
+
+    [AvaloniaFact]
+    public void The_ribbon_Duplicate_and_Remove_are_off_for_a_read_only_version()
+    {
+        var page = NewPage();   // opens on Standard, which is published
+        page.Designer!.Draft.SelectedBlockId = page.Designer.Draft.Layout.Body[0].Id;
+
+        Assert.Equal(SuiteStates.Published, page.OpenState);
+        Assert.False(page.DuplicateBlockCommand.CanExecute(null));
+        Assert.False(page.RemoveBlockCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public void The_ribbon_buttons_follow_the_selection_and_the_Preview_tab_shows_the_report_area()
+    {
+        NewDraft();
+        var page = OpenPage("Custom");
+        var (window, view) = Show(page);
+        var tabs = Named<TabControl>(view, "DesignerTabs");
+
+        Assert.Equal(new[] { "New Template", "Import…", "Delete Template", "New Draft", "New Draft From…", "Compare…", "Export…", "Retire", "Delete Draft", "Undo", "Redo", "Duplicate", "Remove", "Publish" },
+            view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("RibbonButton"))
+                .Select(b => b.GetVisualDescendants().OfType<TextBlock>().Single().Text).ToArray());
+        Assert.False(Named<Button>(view, "DuplicateBlockButton").IsEffectivelyEnabled);
+        page.Designer!.Draft.SelectedBlockId = "b1";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Named<Button>(view, "DuplicateBlockButton").IsEffectivelyEnabled);
+        Assert.True(Named<Button>(view, "RemoveBlockButton").IsEffectivelyEnabled);
+
+        // Design is the first tab; the preview pane is not drawn until the Preview tab is chosen, and then it has the room of the tab.
+        Assert.Equal(0, tabs.SelectedIndex);
+        Assert.True(Named<BlockCanvas>(view, "DesignCanvas").IsEffectivelyVisible);
+        tabs.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var preview = Named<ReportPreviewPane>(view, "PreviewPane");
+        Assert.True(preview.IsEffectivelyVisible);
+        Assert.Contains("Test session", Labels(preview));
+        Assert.Contains("Choose a test session and select Refresh Preview to see the report.", Labels(preview));
+        Assert.True(preview.Bounds.Height > 400 && preview.Bounds.Width > 600, $"preview bounds {preview.Bounds}");
     }
 
     private static KeyEventArgs Press(Control target, Key key, KeyModifiers modifiers)

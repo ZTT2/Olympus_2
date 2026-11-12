@@ -48,19 +48,19 @@ public sealed class ExchangeViewRenderTests : IDisposable
         root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 
     [AvaloniaFact]
-    public void The_Templates_pane_draws_an_Import_button_that_runs_the_import_command()
+    public void The_page_ribbon_draws_an_Import_button_that_runs_the_import_command()
     {
-        var vm = new TemplateListViewModel(new ReportTemplateManager());
-        var pane = new TemplateListPane { DataContext = vm };
+        using var page = new ReportTemplatesViewModel(new ReportTemplateManager(), new ReleaseManager());
+        var view = new ReportTemplatesView { DataContext = page };
 
-        var window = Show(pane, 420, 700);
+        var window = Show(view, 1600, 900);
 
-        var import = Named<Button>(pane, "ImportTemplateButton");
-        Assert.Equal("Import", import.Content);
+        var import = Named<Button>(view, "ImportTemplateButton");
+        Assert.Contains(import.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Import…");
         Assert.True(import.IsEffectivelyVisible && import.Bounds.Width > 0 && import.Bounds.Height > 0, $"import button bounds {import.Bounds}");
-        Assert.Same(vm.ImportCommand, import.Command);
+        Assert.Same(page.List.ImportCommand, import.Command);
         Assert.True(import.IsEffectivelyEnabled);
-        Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0);
+        Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0);
         window.Close();
     }
 

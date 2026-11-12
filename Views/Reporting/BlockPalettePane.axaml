@@ -4,45 +4,53 @@
              x:DataType="vm:BlockPaletteViewModel"
              x:Class="Olympus_2.Views.BlockPalettePane">
 
-    <!-- The block palette of the report designer: the catalogue's block types, then the presets. Double-click or Enter inserts after the selected block; dragging an entry onto the canvas inserts it where it is dropped. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="{DynamicResource SpaceMd}">
-
-            <TextBlock Classes="PanelTitle" Text="Blocks" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap"
-                       Text="Drag a block onto the page, or select a block and double-click an entry to insert it after that block." />
+    <!-- The block palette of the report designer: the catalogue's block types, then the presets. Double-click or Enter inserts after the
+         selected block; dragging an entry onto the canvas inserts it where it is dropped. One scroll area; each row names the block and
+         says in full words where it fits. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
+            <Border Grid.Row="0" Classes="SectionHeader">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Blocks" />
+                    <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding CountText}" />
+                </Grid>
+            </Border>
+            <Border Grid.Row="1" Classes="SectionBody">
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Drag a block onto the page, or double-click an entry to insert it after the selected block." />
+            </Border>
 
             <!-- Why the last insert was refused -->
-            <TextBlock x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}"
+                       TextWrapping="Wrap" Margin="{DynamicResource SectionBodyPadding}" />
 
-            <ItemsControl x:Name="GroupList" ItemsSource="{Binding Groups}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:PaletteGroup">
-                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
-                            <ListBox ItemsSource="{Binding Entries}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:PaletteEntry">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                            <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Size="16" VerticalAlignment="Center" />
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Classes="ItemTitle" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="Hint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-    </ScrollViewer>
+            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="GroupList" ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PaletteGroup">
+                            <StackPanel>
+                                <Border Classes="ListHeader">
+                                    <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
+                                </Border>
+                                <ListBox Classes="Zebra" ItemsSource="{Binding Entries}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PaletteEntry">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Size="{DynamicResource IconSizeMd}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="RowTitle" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Hint" Text="{Binding Hint}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Border>
 </UserControl>

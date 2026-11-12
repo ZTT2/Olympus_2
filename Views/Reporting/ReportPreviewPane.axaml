@@ -4,32 +4,46 @@
              x:DataType="vm:ReportPreviewViewModel"
              x:Class="Olympus_2.Views.ReportPreviewPane">
 
-    <!-- The preview pane of the report designer: pick a Complete test session, Refresh Preview renders the real PDF, shown page by page.
-         The existing document viewer's page view is built for a wide dialog, so this pane shows the same viewer model (its rendered page,
-         page buttons and messages) in a small view of its own that fits a narrow pane. -->
-    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+    <!-- The Preview tab of the report designer: a toolbar (test session, Client Copy, Refresh Preview, page buttons) over the rendered report
+         page, shown large. Pick a Complete test session, Refresh Preview renders the real PDF, shown page by page; the page scales to the
+         width of the tab and scrolls. The page buttons drive the same viewer model as the document viewer. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
 
-        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
-            <TextBlock Classes="FieldLabel" Text="Test session" />
-            <ComboBox x:Name="SessionBox" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
-                      HorizontalAlignment="Stretch" PlaceholderText="No complete test sessions">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:PreviewSessionChoice">
-                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <CheckBox x:Name="ClientCopyBox" Grid.Column="0" IsChecked="{Binding ClientCopy}" Content="Client Copy"
-                          VerticalAlignment="Center" />
-                <Button x:Name="RefreshButton" Grid.Column="1" Classes="Primary" Command="{Binding RefreshPreviewCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="RefreshCw" />
-                        <TextBlock Text="Refresh Preview" />
+        <Border Grid.Row="0" Classes="Panel">
+            <Border Classes="SectionBody">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Grid.Column="0" Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Test session" />
+                        <ComboBox x:Name="SessionBox" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
+                                  HorizontalAlignment="Stretch" PlaceholderText="No complete test sessions">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PreviewSessionChoice">
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
-                </Button>
-            </Grid>
-        </StackPanel>
+                    <CheckBox x:Name="ClientCopyBox" Grid.Column="1" IsChecked="{Binding ClientCopy}" Content="Client Copy"
+                              VerticalAlignment="Bottom" />
+                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding RefreshPreviewCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="RefreshCw" />
+                            <TextBlock Text="Refresh Preview" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom"
+                                IsVisible="{Binding Viewer.HasPages, FallbackValue=False}">
+                        <Button Classes="Outline IconButton" ToolTip.Tip="Previous page" Command="{Binding Viewer.PreviousPageCommand}">
+                            <LucideIcon Kind="ChevronLeft" />
+                        </Button>
+                        <TextBlock x:Name="PageText" Classes="Body" VerticalAlignment="Center" Text="{Binding Viewer.PageText}" />
+                        <Button Classes="Outline IconButton" ToolTip.Tip="Next page" Command="{Binding Viewer.NextPageCommand}">
+                            <LucideIcon Kind="ChevronRight" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
 
         <ProgressBar x:Name="BusyBar" Grid.Row="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
 
@@ -41,38 +55,25 @@
         <Border x:Name="PdfArea" Grid.Row="3" Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}"
                 ClipToBounds="True">
             <Panel>
-                <TextBlock x:Name="EmptyText" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                           TextWrapping="Wrap" Text="Choose a test session and select Refresh Preview to see the report."
-                           IsVisible="{Binding !HasViewer}" />
-                <Panel IsVisible="{Binding HasViewer}">
-                    <Panel x:Name="ViewerHost" DataContext="{Binding Viewer}">
-                            <Grid RowDefinitions="Auto,*" x:DataType="vm:DocumentViewerViewModel">
-                                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="{DynamicResource SpaceSm}"
-                                            Margin="{DynamicResource CardPadding}" IsVisible="{Binding HasPages}">
-                                    <Button Classes="Outline IconButton" ToolTip.Tip="Previous page" Command="{Binding PreviousPageCommand}">
-                                        <LucideIcon Kind="ChevronLeft" />
-                                    </Button>
-                                    <TextBlock x:Name="PageText" Classes="Body" VerticalAlignment="Center" Text="{Binding PageText}" />
-                                    <Button Classes="Outline IconButton" ToolTip.Tip="Next page" Command="{Binding NextPageCommand}">
-                                        <LucideIcon Kind="ChevronRight" />
-                                    </Button>
-                                </StackPanel>
-                                <Panel Grid.Row="1">
-                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                                                  IsVisible="{Binding ShowContent}">
-                                        <Border Background="{DynamicResource DocumentPageColor}"
-                                                Margin="{DynamicResource CardPadding}" VerticalAlignment="Top">
-                                            <Image Source="{Binding Picture}" Stretch="Uniform" />
-                                        </Border>
-                                    </ScrollViewer>
-                                    <TextBlock Classes="Secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Loading…"
-                                               IsVisible="{Binding IsLoading}" />
-                                    <TextBlock Classes="ErrorText" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                                               TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
-                                </Panel>
-                            </Grid>
+                <StackPanel x:Name="EmptyPreview" Classes="EmptyState" IsVisible="{Binding !HasViewer}">
+                    <LucideIcon Kind="Eye" />
+                    <TextBlock x:Name="EmptyText" Text="Choose a test session and select Refresh Preview to see the report." />
+                </StackPanel>
+                <Panel IsVisible="{Binding HasViewer}"><Panel x:Name="ViewerHost" DataContext="{Binding Viewer}">
+                    <Panel x:DataType="vm:DocumentViewerViewModel">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                      IsVisible="{Binding ShowContent}">
+                            <Border Background="{DynamicResource DocumentPageColor}"
+                                    Margin="{DynamicResource ScreenPadding}" VerticalAlignment="Top">
+                                <Image Source="{Binding Picture}" Stretch="Uniform" />
+                            </Border>
+                        </ScrollViewer>
+                        <TextBlock Classes="Secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Loading…"
+                                   IsVisible="{Binding IsLoading}" />
+                        <TextBlock Classes="ErrorText" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
                     </Panel>
-                </Panel>
+                </Panel></Panel>
             </Panel>
         </Border>
     </Grid>

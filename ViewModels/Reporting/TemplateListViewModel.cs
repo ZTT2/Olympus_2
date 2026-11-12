@@ -111,8 +111,29 @@ public partial class TemplateListViewModel : VersionListViewModel
     {
         _manager = manager;
         _releases = releases ?? new ReleaseManager();
+        Templates.CollectionChanged += (_, _) => OnPropertyChanged(nameof(TemplatesCountText));
+        Versions.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(VersionsCountText));
+            OnPropertyChanged(nameof(HasVersions));
+            OnPropertyChanged(nameof(NoVersionsText));
+        };
         Reload();
     }
+
+    /// <summary>The count shown in the Templates section header, such as "3 templates".</summary>
+    public string TemplatesCountText => Templates.Count == 1 ? "1 template" : $"{Templates.Count} templates";
+
+    /// <summary>The count shown in the Versions section header, such as "2 versions".</summary>
+    public string VersionsCountText => Versions.Count == 1 ? "1 version" : $"{Versions.Count} versions";
+
+    /// <summary>True when the selected template has at least one template version.</summary>
+    public bool HasVersions => Versions.Count > 0;
+
+    /// <summary>Why the Versions section is empty and what fills it.</summary>
+    public string NoVersionsText => HasTemplate
+        ? "This template has no versions yet. Select New Draft in the ribbon to start one."
+        : "Select a template to see its versions.";
 
     /// <summary>Every test report template, by name (Standard included).</summary>
     public ObservableCollection<ReportTemplate> Templates { get; } = new();
@@ -196,6 +217,7 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     partial void OnSelectedTemplateChanged(ReportTemplate? value)
     {
+        OnPropertyChanged(nameof(NoVersionsText));
         if (_reloading) return;
         LoadVersions();
         SelectedVersion = Versions.FirstOrDefault();

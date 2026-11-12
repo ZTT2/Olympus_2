@@ -10,66 +10,241 @@
              x:DataType="vm:ReportTemplatesViewModel"
              x:Class="Olympus_2.Views.ReportTemplatesView">
 
-    <!-- The Report Templates page: the Templates pane on the left; on the right the report designer for the selected template version
-         (toolbar, then Palette | Canvas | Properties over Preview), or a note when no version is selected. -->
+    <!-- The Report Templates page: a header (template, state, problems, save state), ONE page ribbon (Template, Version, Edit, Publish), the
+         Templates and Versions column on the left and, on the right, the report designer of the selected template version in two tabs:
+         Design (Blocks | page canvas | Page and style) and Preview (the rendered report, large). Shortcuts are in the buttons' tooltips. -->
     <Grid>
-        <Grid ColumnDefinitions="340,*" Margin="{DynamicResource CardPadding}" ColumnSpacing="{DynamicResource SpaceLg}">
+        <Grid RowDefinitions="Auto,*">
 
-            <!-- Templates and their template versions -->
-            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <views:TemplateListPane DataContext="{Binding List}" />
-            </ScrollViewer>
+            <!-- Title, then the open template with its state, problems and save state -->
+            <Border Grid.Row="0" Classes="ScreenHeader Large">
+                <StackPanel Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Report Templates" />
+                    <StackPanel x:Name="HeaderMeta" Orientation="Horizontal" Classes="StackMd" IsVisible="{Binding HasDesigner}">
+                        <TextBlock x:Name="DesignerTitle" Classes="RowTitle" VerticalAlignment="Center" Text="{Binding OpenTemplateName}" />
+                        <Border Classes="StatusBadge Accent" VerticalAlignment="Center"
+                                IsVisible="{Binding OpenState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Pencil" /><TextBlock Text="Draft" /></StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Pass" VerticalAlignment="Center"
+                                IsVisible="{Binding OpenState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Published}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="CircleCheck" /><TextBlock Text="Published" /></StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                                IsVisible="{Binding OpenState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Retired}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Archive" /><TextBlock Text="Retired" /></StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Classes="StackMd" VerticalAlignment="Center" IsVisible="{Binding !IsReadOnly}">
+                            <Border x:Name="ProblemsBadgePass" Classes="StatusBadge Pass" ToolTip.Tip="{Binding Designer.ProblemDetails}"
+                                    IsVisible="{Binding Designer.Problems, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='No problems'}">
+                                <TextBlock Text="{Binding Designer.Problems}" />
+                            </Border>
+                            <Border x:Name="ProblemsBadgeWarning" Classes="StatusBadge Warning" ToolTip.Tip="{Binding Designer.ProblemDetails}"
+                                    IsVisible="{Binding Designer.Problems, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter='No problems'}">
+                                <TextBlock x:Name="ProblemsText" Text="{Binding Designer.Problems}" />
+                            </Border>
+                            <TextBlock x:Name="SaveStatusText" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Designer.SaveStatus}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
-            <Panel Grid.Column="1">
+            <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
 
-                <!-- Nothing open -->
-                <Border x:Name="EmptyState" Classes="Panel Padded" IsVisible="{Binding !HasDesigner}">
-                    <TextBlock Classes="Hint" Text="{Binding EmptyText}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <!-- The one page ribbon: shortcuts are shown in the tooltips. -->
+                <Border Grid.Row="0" Classes="Ribbon">
+                    <Grid ColumnDefinitions="*,Auto">
+                    <ScrollViewer Grid.Column="0" Classes="PageRibbonRow">
+                        <StackPanel Classes="RibbonGroups">
+                            <controls:RibbonGroup Header="Template">
+                                <StackPanel Classes="RibbonControls">
+                                    <Button x:Name="NewTemplateButton" Classes="Primary RibbonButton" ToolTip.Tip="Create a template">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="New Template" /></StackPanel>
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                                <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
+                                                    <StackPanel Classes="StackSm">
+                                                        <TextBlock Classes="FieldLabel" Text="Name" />
+                                                        <TextBox x:Name="NewNameBox" Text="{Binding List.NewName, Mode=TwoWay}" PlaceholderText="Template name" />
+                                                        <TextBlock Classes="FieldLabel" Text="Modality" />
+                                                        <ComboBox x:Name="NewScopeBox" HorizontalAlignment="Stretch" ItemsSource="{Binding List.Scopes}"
+                                                                  SelectedItem="{Binding List.NewScope}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <TextBlock Text="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <Button x:Name="CreateTemplateButton" Classes="Primary" HorizontalAlignment="Right"
+                                                                Command="{Binding List.NewCommand}" Click="OnCreateTemplateClick">
+                                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Create Template" /></StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Button x:Name="ImportTemplateButton" Classes="Ghost RibbonButton" Command="{Binding List.ImportCommand}"
+                                            ToolTip.Tip="Import a template file as a draft">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Upload" /><TextBlock Text="Import&#8230;" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="DeleteTemplateButton" Classes="Ghost RibbonButton Danger" Command="{Binding List.DeleteTemplateCommand}"
+                                            IsEnabled="{Binding List.HasTemplate}" ToolTip.Tip="Delete the selected template">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete Template" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </controls:RibbonGroup>
+                            <controls:RibbonGroup Header="Version">
+                                <StackPanel Classes="RibbonControls">
+                                    <Button x:Name="NewDraftButton" Classes="Ghost RibbonButton" Command="{Binding List.NewDraftCommand}"
+                                            IsEnabled="{Binding List.HasTemplate}" ToolTip.Tip="Start an empty draft of the selected template">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="FilePlus" /><TextBlock Text="New Draft" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="NewDraftFromButton" Classes="Ghost RibbonButton" Command="{Binding List.NewDraftFromCommand}"
+                                            IsEnabled="{Binding List.CanNewDraftFrom}" ToolTip.Tip="Start a draft from the selected published or retired version">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="New Draft From&#8230;" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="CompareButton" Classes="Ghost RibbonButton" IsEnabled="{Binding List.HasVersions}"
+                                            ToolTip.Tip="Compare the selected version with another">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Columns2" /><TextBlock Text="Compare&#8230;" /></StackPanel>
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                                <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
+                                                    <StackPanel Classes="StackSm">
+                                                        <TextBlock Classes="FieldLabel" Text="Compare the selected version with" />
+                                                        <ComboBox x:Name="CompareWithBox" HorizontalAlignment="Stretch" ItemsSource="{Binding List.Versions}"
+                                                                  SelectedItem="{Binding List.CompareWith}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:TemplateVersionRow">
+                                                                    <TextBlock Text="{Binding Label}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <Button x:Name="RunCompareButton" Classes="Primary" HorizontalAlignment="Right"
+                                                                Command="{Binding List.CompareCommand}" IsEnabled="{Binding List.CanCompare}" Click="OnCompareClick">
+                                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Columns2" /><TextBlock Text="Compare" /></StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Button x:Name="ExportButton" Classes="Ghost RibbonButton" Command="{Binding List.ExportCommand}"
+                                            IsEnabled="{Binding List.CanExport}" ToolTip.Tip="Export the selected version to a file">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Download" /><TextBlock Text="Export&#8230;" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="RetireButton" Classes="Ghost RibbonButton" Command="{Binding List.RetireCommand}"
+                                            IsEnabled="{Binding List.CanRetire}" ToolTip.Tip="Retire the selected published version">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Retire" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="DeleteDraftButton" Classes="Ghost RibbonButton Danger" Command="{Binding List.DeleteDraftCommand}"
+                                            IsEnabled="{Binding List.CanDeleteDraft}" ToolTip.Tip="Delete the selected draft">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete Draft" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </controls:RibbonGroup>
+                            <controls:RibbonGroup Header="Edit">
+                                <StackPanel Classes="RibbonControls">
+                                    <Button x:Name="UndoButton" Classes="Ghost RibbonButton" Command="{Binding Designer.UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Undo" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="RedoButton" Classes="Ghost RibbonButton" Command="{Binding Designer.RedoCommand}" ToolTip.Tip="Redo (Ctrl+Y)">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Redo2" /><TextBlock Text="Redo" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="DuplicateBlockButton" Classes="Ghost RibbonButton" Command="{Binding DuplicateBlockCommand}"
+                                            ToolTip.Tip="Duplicate the selected block (Ctrl+D). Alt+Up and Alt+Down move it.">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="Duplicate" /></StackPanel>
+                                    </Button>
+                                    <Button x:Name="RemoveBlockButton" Classes="Ghost RibbonButton Danger" Command="{Binding RemoveBlockCommand}"
+                                            ToolTip.Tip="Remove the selected block (Delete)">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </controls:RibbonGroup>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Border Grid.Column="1" Padding="{DynamicResource RibbonRowPadding}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1,0,0,0">
+                        <StackPanel Classes="RibbonGroups">
+                            <controls:RibbonGroup Header="Publish">
+                                <StackPanel Classes="RibbonControls">
+                                    <Button x:Name="PublishButton" Classes="Primary RibbonButton" Command="{Binding PublishCommand}"
+                                            ToolTip.Tip="Publish this draft (Ctrl+P). The draft saves itself; Ctrl+S saves it now.">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Send" /><TextBlock Text="Publish" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </controls:RibbonGroup>
+                            </StackPanel></Border>
+                    </Grid>
                 </Border>
 
-                <Grid x:Name="DesignerArea" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasDesigner}">
+                <!-- Notes and messages -->
+                <StackPanel Grid.Row="1" Classes="StackXs">
+                    <TextBlock x:Name="ReadOnlyText" Classes="Secondary" Text="{Binding ReadOnlyNote}" TextWrapping="Wrap" IsVisible="{Binding IsReadOnly}" />
+                    <TextBlock x:Name="DesignerMessage" Classes="ErrorText" Text="{Binding Designer.Message}" TextWrapping="Wrap"
+                               IsVisible="{Binding Designer.HasMessage}" />
+                    <TextBlock x:Name="ListMessage" Classes="Secondary" Text="{Binding List.Message}" TextWrapping="Wrap"
+                               IsVisible="{Binding List.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
 
-                    <!-- Toolbar, status and messages -->
-                    <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
-                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
-                            <TextBlock x:Name="DesignerTitle" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Designer.Title}" />
-                            <Button x:Name="UndoButton" Content="Undo" Command="{Binding Designer.UndoCommand}" IsVisible="{Binding !IsReadOnly}" />
-                            <Button x:Name="RedoButton" Content="Redo" Command="{Binding Designer.RedoCommand}" IsVisible="{Binding !IsReadOnly}" />
-                            <Button x:Name="PublishButton" Classes="Primary" Content="Publish" Command="{Binding PublishCommand}" IsVisible="{Binding !IsReadOnly}" />
-                            <TextBlock x:Name="ProblemsText" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Designer.Problems}"
-                                       Classes.ErrorText="{Binding Designer.HasErrors}" ToolTip.Tip="{Binding Designer.ProblemDetails}"
-                                       IsVisible="{Binding !IsReadOnly}" />
-                            <TextBlock x:Name="SaveStatusText" Classes="Hint" VerticalAlignment="Center" Text="{Binding Designer.SaveStatus}"
-                                       IsVisible="{Binding !IsReadOnly}" />
-                        </WrapPanel>
-                        <TextBlock x:Name="ReadOnlyText" Classes="Hint" Text="{Binding ReadOnlyNote}" TextWrapping="Wrap" IsVisible="{Binding IsReadOnly}" />
-                        <TextBlock x:Name="DesignerMessage" Classes="ErrorText" Text="{Binding Designer.Message}" TextWrapping="Wrap"
-                                   IsVisible="{Binding Designer.HasMessage}" />
-                        <TextBlock Classes="Hint" IsVisible="{Binding !IsReadOnly}"
-                                   Text="Ctrl+S Save &#183; Ctrl+Z Undo &#183; Ctrl+Y Redo &#183; Ctrl+P Publish &#183; Ctrl+D Duplicate &#183; Delete Remove &#183; Alt+Up/Down Move" />
-                    </StackPanel>
+                <Grid Grid.Row="2" ColumnSpacing="{DynamicResource SectionSpacing}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
-                    <!-- Palette | Canvas | Properties over Preview, all on the one open template version -->
-                    <Grid Grid.Row="1" DataContext="{Binding Designer}" x:DataType="vm:ReportDesignerViewModel"
-                          ColumnDefinitions="220,*,340" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <Border Grid.Column="0" Classes="Panel Padded">
-                            <views:BlockPalettePane x:Name="PalettePane" DataContext="{Binding Palette}" />
+                    <!-- Templates and their template versions -->
+                    <views:TemplateListPane Grid.Column="0" Width="{DynamicResource InspectorWidth}" DataContext="{Binding List}" />
+
+                    <Panel Grid.Column="1">
+
+                        <!-- Nothing open -->
+                        <Border x:Name="EmptyState" Classes="Panel" IsVisible="{Binding !HasDesigner}">
+                            <StackPanel Classes="EmptyState" VerticalAlignment="Center">
+                                <LucideIcon Kind="FileText" />
+                                <TextBlock Text="{Binding EmptyText}" />
+                            </StackPanel>
                         </Border>
 
-                        <controls:BlockCanvas x:Name="DesignCanvas" Grid.Column="1" Host="{Binding Draft}" Facts="{Binding Facts}"
-                                              PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}" />
+                        <Grid x:Name="DesignerArea" IsVisible="{Binding HasDesigner}">
+                            <TabControl x:Name="DesignerTabs" Classes="Strip" DataContext="{Binding Designer}" x:DataType="vm:ReportDesignerViewModel">
 
-                        <Grid Grid.Column="2" RowDefinitions="*,*" RowSpacing="{DynamicResource SpaceMd}">
-                            <Border Grid.Row="0" Classes="Panel Padded">
-                                <views:BlockPropertiesPane x:Name="PropertiesPane" DataContext="{Binding Properties}" />
-                            </Border>
-                            <Border Grid.Row="1" Classes="Panel Padded">
-                                <views:ReportPreviewPane x:Name="PreviewPane" DataContext="{Binding Preview}" />
-                            </Border>
+                                <!-- Design: Blocks | the page | Page and style (and the selected block's properties) -->
+                                <TabItem x:Name="DesignTab">
+                                    <TabItem.Header>
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Design" /></StackPanel>
+                                    </TabItem.Header>
+                                    <Grid ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionBodyPadding}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <views:BlockPalettePane x:Name="PalettePane" Grid.Column="0" Width="{DynamicResource InspectorWidth}" DataContext="{Binding Palette}" />
+
+                                        <controls:BlockCanvas x:Name="DesignCanvas" Grid.Column="1" Host="{Binding Draft}" Facts="{Binding Facts}"
+                                                              PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}" />
+
+                                        <Border Grid.Column="2" Classes="Panel Padded" Width="{DynamicResource InspectorWidth}">
+                                            <views:BlockPropertiesPane x:Name="PropertiesPane" DataContext="{Binding Properties}" />
+                                        </Border>
+                                    </Grid>
+                                </TabItem>
+
+                                <!-- Preview: the rendered report, large -->
+                                <TabItem x:Name="PreviewTab">
+                                    <TabItem.Header>
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Eye" /><TextBlock Text="Preview" /></StackPanel>
+                                    </TabItem.Header>
+                                    <Border Margin="{DynamicResource SectionBodyPadding}">
+                                        <views:ReportPreviewPane x:Name="PreviewPane" DataContext="{Binding Preview}" />
+                                    </Border>
+                                </TabItem>
+                            </TabControl>
                         </Grid>
-                    </Grid>
+                    </Panel>
                 </Grid>
-            </Panel>
+            </Grid>
         </Grid>
         <shadUi:DialogHost x:Name="DialogLayer" Manager="{Binding Dialog}" />
     </Grid>

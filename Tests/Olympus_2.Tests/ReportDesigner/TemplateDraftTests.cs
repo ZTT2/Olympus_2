@@ -678,20 +678,18 @@ public sealed class TemplateDraftTests : IDisposable
         {
             Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
             var texts = VisibleTexts(pane);
-            Assert.Contains("Report Templates", texts);
             Assert.Contains(ReportTemplateManager.StandardName, texts);
             Assert.Contains("Drawn template", texts);
-            Assert.Contains("Template Versions", texts);
+            Assert.Contains("Versions", texts);
+            Assert.Contains("Templates", texts);
             Assert.Contains("Version 2", texts);
             Assert.Contains("Version 1", texts);
             Assert.Contains("Draft", texts);
             Assert.Contains("Reworded", texts);
-            var buttons = VisibleButtons(pane);
-            Assert.All(new[] { "New Template", "New Draft", "Delete Template", "New Draft From...", "Delete Draft", "Retire", "Compare" },
-                name => Assert.Contains(name, buttons));
-            var versions = pane.GetVisualDescendants().OfType<VersionListPane>().Single();
-            Assert.True(versions.Bounds.Width > 0 && versions.Bounds.Height > 0, $"version list bounds {versions.Bounds}");
             Assert.Equal(vm.Templates.Count, pane.GetVisualDescendants().OfType<ListBox>().First().ItemCount);
+            Assert.Equal(vm.Versions.Count, pane.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "VersionList").ItemCount);
+            Assert.Contains("3 versions", texts);
+            Assert.False(pane.GetVisualDescendants().OfType<Control>().Single(c => c.Name == "ComparisonPanel").IsEffectivelyVisible);
 
             // Compare draws the diff through this pane's template.
             vm.CompareWith = vm.Versions.Single(v => v.VersionId == firstId);
@@ -718,10 +716,9 @@ public sealed class TemplateDraftTests : IDisposable
         var window = ShowIn(pane);
         try
         {
-            var nameBox = pane.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "NewNameBox");
-            nameBox.Text = "Typed in the box";
-            var button = pane.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "NewTemplateButton");
-            button.Command!.Execute(null);
+            // The name box and the New Template button are in the page ribbon's flyout; the list shows what the command creates.
+            vm.NewName = "Typed in the box";
+            vm.NewCommand.Execute(null);
             Settle(window);
 
             Assert.Contains(_manager.GetTemplates(), t => t.Name == "Typed in the box");
