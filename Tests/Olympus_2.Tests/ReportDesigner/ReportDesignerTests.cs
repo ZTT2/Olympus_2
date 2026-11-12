@@ -633,7 +633,7 @@ public sealed class ReportDesignerTests : IDisposable
         var (window, view) = Show(page);
         var tabs = Named<TabControl>(view, "DesignerTabs");
 
-        Assert.Equal(new[] { "New Template", "Import…", "Delete Template", "New Draft", "New Draft From…", "Compare…", "Export…", "Retire", "Delete Draft", "Undo", "Redo", "Duplicate", "Remove", "Publish" },
+        Assert.Equal(new[] { "New Template", "Import…", "Delete Template", "New Draft", "New Draft From…", "Compare…", "Export…", "Retire", "Delete Draft", "Undo", "Redo", "Add Page", "Duplicate", "Remove", "Publish" },
             view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("RibbonButton"))
                 .Select(b => b.GetVisualDescendants().OfType<TextBlock>().Single().Text).ToArray());
         Assert.False(Named<Button>(view, "DuplicateBlockButton").IsEffectivelyEnabled);

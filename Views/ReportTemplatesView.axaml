@@ -151,6 +151,10 @@
                                     <Button x:Name="RedoButton" Classes="Ghost RibbonButton" Command="{Binding Designer.RedoCommand}" ToolTip.Tip="Redo (Ctrl+Y)">
                                         <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Redo2" /><TextBlock Text="Redo" /></StackPanel>
                                     </Button>
+                                    <Button x:Name="AddPageButton" Classes="Ghost RibbonButton" Command="{Binding Designer.AddPageCommand}"
+                                            ToolTip.Tip="Add a page: a Page Break at the end of the body">
+                                        <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="FilePlus" /><TextBlock Text="Add Page" /></StackPanel>
+                                    </Button>
                                     <Button x:Name="DuplicateBlockButton" Classes="Ghost RibbonButton" Command="{Binding DuplicateBlockCommand}"
                                             ToolTip.Tip="Duplicate the selected block (Ctrl+D). Alt+Up and Alt+Down move it.">
                                         <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="Duplicate" /></StackPanel>
