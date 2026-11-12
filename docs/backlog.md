@@ -325,7 +325,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-010 · Units: more "in progress" sub-statuses
 - Kind: ADD
-- Status: open
+- Status: fixed (d420ae8)
 - Priority: P2
 - Area: Due dates, visits and the schedule
 - Where: Units (work state on Dashboard and Equipment Manager); test reports; a new service log
