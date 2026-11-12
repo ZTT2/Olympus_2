@@ -190,8 +190,9 @@ public class FormulaEvaluatorLanguageTests
     {
         Assert.Equal(2, Num("floor(2.9)"));
         Assert.Equal(3, Num("ceil(2.1)"));
-        Assert.Equal(3, Num("round(2.5, 0)"));
-        Assert.Equal(-3, Num("round(-2.5, 0)"));
+        Assert.Equal(2, Num("round(2.5, 0)"));     // a half goes to the even digit
+        Assert.Equal(4, Num("round(3.5, 0)"));
+        Assert.Equal(-2, Num("round(-2.5, 0)"));
         Assert.Equal(1.23, Num("round(1.234, 2)"), 12);
         Assert.Equal(4, Num("avg(2, 4, 6)"));
         Assert.Equal(5, Num("median(1, 9, 5)"));

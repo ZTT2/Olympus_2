@@ -86,6 +86,22 @@ public class CtShieldingTests
         Assert.Equal(ArcherCalculator.Thickness(r.Transmission!.Value, a1.Alpha, a1.Beta, a1.Gamma), r.RequiredThickness!.Value, 9);
     }
 
+    [Theory]
+    [InlineData("Gypsum Wallboard")]
+    [InlineData("Steel")]
+    [InlineData("Plate Glass")]
+    [InlineData("Wood")]
+    public void Materials_without_a_ct_fit_fall_back_to_table_a1_at_140_kvp_too(string material)
+    {
+        Assert.Null(NcrpCtData.Get(140, material));
+        var r = CtShieldingCalculator.Calculate(Inputs(kvp: 140, material: material));
+        Assert.True(r.Ok, r.Problem);
+        Assert.Contains("at 140 kVp was used", r.Warning);
+        Assert.Contains("Table A.1 primary beam, 140 kVp", r.Detail);
+        var a1 = NcrpTableA1.Get(140, material)!.Value;
+        Assert.Equal(ArcherCalculator.Thickness(r.Transmission!.Value, a1.Alpha, a1.Beta, a1.Gamma), r.RequiredThickness!.Value, 9);
+    }
+
     [Fact]
     public void Primary_barriers_are_calculated_as_secondary_with_a_note()
     {

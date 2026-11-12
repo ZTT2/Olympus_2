@@ -32,6 +32,7 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
         _make = make;
         _model = model;
         _referenceModelId = referenceModelId;
+        _ = new WeakThemeSubscription<PerformanceAveragesViewModel>(this, vm => vm.RedrawChartsForTheme());
     }
 
     /// <summary>Tabulates a reference model (make and model are needed to find matching units).</summary>
@@ -138,6 +139,18 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
         }
 
         OnPropertyChanged(string.Empty);   // everything below was replaced
+    }
+
+    /// <summary>
+    /// Rebuilds the two charts and the trend key from the loaded summary: their colours are read from the theme when a chart is
+    /// built, so a theme change would otherwise leave the old colours until the page is opened again.
+    /// </summary>
+    public void RedrawChartsForTheme()
+    {
+        if (Summary is not { } summary) return;
+        BuildTrendChart(summary);
+        BuildPassRateChart(summary);
+        OnPropertyChanged(string.Empty);
     }
 
     public PerformanceSummary? Summary { get; private set; }

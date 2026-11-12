@@ -76,4 +76,62 @@ public class CombinedSourcesTests
         Assert.True(both.Ok, both.Problem);
         Assert.Equal(a.UnshieldedKerma!.Value + b.UnshieldedKerma!.Value, both.UnshieldedKerma!.Value, 12);
     }
+
+    [Fact]
+    public void Preshielding_is_taken_off_the_combined_thickness_once_not_once_per_source()
+    {
+        var sources = new[] { new SourceContribution("Table", 2, 60), new SourceContribution("Bucky", 3, 40) };
+        var plain = ArcherCalculator.Calculate(Inputs(sources));
+        var shielded = ArcherCalculator.Calculate(Inputs(sources) with
+        {
+            Preshielding = ShieldingConstantsService.PreshieldCustom, CustomPreshielding = 0.2
+        });
+
+        Assert.True(plain.Ok && shielded.Ok, plain.Problem ?? shielded.Problem);
+        Assert.Equal(0.2, shielded.PreshieldingUsed, 12);
+        Assert.Equal(plain.UnshieldedKerma!.Value, shielded.UnshieldedKerma!.Value, 12);
+        Assert.Equal(plain.RequiredThickness!.Value - 0.2, shielded.RequiredThickness!.Value, 9);
+        Assert.True(shielded.RequiredThickness < plain.RequiredThickness);
+    }
+
+    [Fact]
+    public void Combined_sources_with_preshielding_equal_one_source_with_the_same_total_kerma()
+    {
+        var pair = Inputs(new[] { new SourceContribution("A", 2, 50), new SourceContribution("B", 2, 50) }) with
+        {
+            Preshielding = ShieldingConstantsService.PreshieldCustom, CustomPreshielding = 0.3
+        };
+        var single = Inputs(null, n: 100, d: 2) with
+        {
+            Preshielding = ShieldingConstantsService.PreshieldCustom, CustomPreshielding = 0.3
+        };
+
+        var combined = ArcherCalculator.Calculate(pair);
+        var one = ArcherCalculator.Calculate(single);
+        Assert.Equal(one.RequiredThickness!.Value, combined.RequiredThickness!.Value, 9);
+        Assert.Equal(one.PreshieldingUsed, combined.PreshieldingUsed, 12);
+    }
+
+    [Fact]
+    public void Preshielding_larger_than_the_combined_thickness_leaves_none_to_build_and_secondary_barriers_get_no_credit()
+    {
+        var sources = new[] { new SourceContribution("A", 2, 60), new SourceContribution("B", 3, 40) };
+        var covered = ArcherCalculator.Calculate(Inputs(sources) with
+        {
+            Preshielding = ShieldingConstantsService.PreshieldCustom, CustomPreshielding = 50
+        });
+        Assert.True(covered.Ok, covered.Problem);
+        Assert.Equal(0, covered.RequiredThickness!.Value);
+
+        var secondary = Inputs(sources, primary: false) with
+        {
+            Preshielding = ShieldingConstantsService.PreshieldCustom, CustomPreshielding = 0.3
+        };
+        var without = secondary with { Preshielding = null, CustomPreshielding = null };
+        var withPre = ArcherCalculator.Calculate(secondary);
+        var noPre = ArcherCalculator.Calculate(without);
+        Assert.True(withPre.Ok, withPre.Problem);
+        Assert.Equal(0, withPre.PreshieldingUsed);
+        Assert.Equal(noPre.RequiredThickness!.Value, withPre.RequiredThickness!.Value, 12);
+    }
 }

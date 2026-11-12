@@ -104,17 +104,62 @@ public class ShieldingListTests
         Assert.Equal(status == "Approved" || status == "approved", ShieldingViewModel.IsApprovedStatus(status));
     }
 
+    private static void SelectDesign(ShieldingViewModel vm, int unitId)
+    {
+        GroupedRows.Select(vm.Source, vm.SiteGroups, _ => true);
+        GroupedRows.Select(vm.SourceUnit, vm.UnitGroups, u => u.id == unitId);
+        vm.SourceDesign.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(0);
+    }
+
     [AvaloniaFact]
-    public void Verification_shortcuts_do_nothing_without_a_selection_or_barriers()
+    public void Verification_shortcuts_open_nothing_without_a_design_a_selection_or_barriers()
     {
         using var db = TestDatabase.Create();
-        db.AddSiteAndUnit("Site", "SN-1");
+        var (_, unit) = db.AddSiteAndUnit("Site", "SN-1");
         var vm = new ShieldingViewModel();
+        var (window, host) = DialogProbe.Show(vm.Dialog, vm.Toast);
 
-        Assert.False(vm.HasDesignBarriers);
-        Assert.False(vm.CanDeleteVerification);
+        // No design: nothing to verify.
+        Assert.False(vm.DesignSelected);
         vm.NewVerificationCommand.Execute(null);
         vm.DeleteVerificationCommand.Execute(null);
+        Assert.False(DialogProbe.IsOpen(host));
+        Assert.Equal(0, DialogProbe.ToastCount(window));
         Assert.False(vm.VerificationSelected);
+
+        // A design without barriers: New verification only tells the user why it cannot start.
+        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Empty room", Revision = 1 });
+        window.Close();
+        vm = new ShieldingViewModel();
+        (window, host) = DialogProbe.Show(vm.Dialog, vm.Toast);
+        SelectDesign(vm, unit.id!.Value);
+        Assert.True(vm.DesignSelected);
+        Assert.False(vm.HasDesignBarriers);
+        vm.NewVerificationCommand.Execute(null);
+        vm.DeleteVerificationCommand.Execute(null);
+        Assert.False(DialogProbe.IsOpen(host));
+        Assert.Equal(1, DialogProbe.ToastCount(window));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void New_verification_opens_the_start_dialog_for_a_design_with_barriers()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit("Site", "SN-1");
+        ShieldingManager.AddDesign(new ShieldingDesign
+        {
+            UnitID = unit.id, Name = "Rad room", Revision = 1,
+            Barriers = { new ShieldingBarrier { Name = "North", Material = "Lead", SpecifiedThickness = "1/16 in" } }
+        });
+        var vm = new ShieldingViewModel();
+        var (window, host) = DialogProbe.Show(vm.Dialog, vm.Toast);
+        SelectDesign(vm, unit.id!.Value);
+        Assert.True(vm.HasDesignBarriers);
+
+        vm.NewVerificationCommand.Execute(null);
+
+        Assert.True(DialogProbe.IsOpen(host));
+        window.Close();
     }
 }

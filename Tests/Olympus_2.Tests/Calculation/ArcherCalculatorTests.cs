@@ -8,6 +8,7 @@ namespace Olympus_2.Tests.Calculation;
 /// NCRP 147 barrier calculations. Expected thicknesses were computed independently (Python) from
 /// the same equations and NCRP 147 Tables A.1, 4.5 and 4.7, and match hand checks done in the app.
 /// </summary>
+[Collection("Shielding constants")]
 public class ArcherCalculatorTests
 {
     private const double Tol = 0.001; // mm
@@ -253,4 +254,35 @@ public class ArcherCalculatorTests
     [Fact]
     public void Primary_use_factor_of_zero_is_rejected() =>
         Assert.Contains("use factor", ArcherCalculator.Calculate(Inputs(u: 0)).Problem);
+
+    // ---------------------------------------------------------------- no beam kVp: the constants-file fit
+
+    [Fact]
+    public void Without_a_kvp_the_fit_comes_from_the_constants_file_for_the_distribution_and_beam()
+    {
+        // The shipped constants file has no fits (a user enters them), so the test fills one in memory and puts it back.
+        // Every test class that reloads the constants is in the "Shielding constants" collection, so none runs meanwhile.
+        var fit = ShieldingConstantsService.Parameters("Chest Room", true, "Lead")!;
+        var (alpha, beta, gamma) = (fit.Alpha, fit.Beta, fit.Gamma);
+        try
+        {
+            (fit.Alpha, fit.Beta, fit.Gamma) = (null, null, null);
+            var missing = ArcherCalculator.Calculate(Inputs(distribution: "Chest Room", kvp: null));
+            Assert.False(missing.Ok);
+            Assert.Contains("Missing α/β/γ", missing.Problem);
+
+            (fit.Alpha, fit.Beta, fit.Gamma) = (2.5, 15.28, 0.7557);   // the lead fit the Archer-equation tests above use
+            var viaFile = ArcherCalculator.Calculate(Inputs(distribution: "Chest Room", kvp: null));
+
+            Assert.True(viaFile.Ok, viaFile.Problem);
+            Assert.Contains("Chest Room primary fit", viaFile.Detail);
+            Assert.DoesNotContain("Table A.1", viaFile.Detail);
+            Assert.Null(viaFile.Warning);   // no molybdenum-anode or secondary-barrier note without a kVp
+            Assert.Equal(ArcherCalculator.Thickness(viaFile.Transmission!.Value, 2.5, 15.28, 0.7557), viaFile.RequiredThickness!.Value, 9);
+        }
+        finally
+        {
+            (fit.Alpha, fit.Beta, fit.Gamma) = (alpha, beta, gamma);
+        }
+    }
 }

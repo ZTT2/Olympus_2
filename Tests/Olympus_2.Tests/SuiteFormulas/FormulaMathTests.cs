@@ -30,14 +30,16 @@ public class FormulaMathTests
     }
 
     [Theory]
-    [InlineData(2.5, 0, 3)]
-    [InlineData(-2.5, 0, -3)]
-    [InlineData(0.5, 0, 1)]
-    [InlineData(1.005, 2, 1.0)]
-    [InlineData(1.25, 1, 1.3)]
-    [InlineData(-1.25, 1, -1.3)]
+    [InlineData(2.5, 0, 2)]
+    [InlineData(3.5, 0, 4)]
+    [InlineData(-2.5, 0, -2)]
+    [InlineData(0.5, 0, 0)]
+    [InlineData(1.005, 2, 1.0)]     // 1.005 is stored a little below the half, so it rounds down under either rule
+    [InlineData(1.25, 1, 1.2)]
+    [InlineData(-1.25, 1, -1.2)]
+    [InlineData(1.35, 1, 1.4)]
     [InlineData(3.14159, 3, 3.142)]
-    public void Round_takes_halves_away_from_zero(double a, double d, double expected) =>
+    public void Round_takes_halves_to_the_even_digit_like_the_suite_engine(double a, double d, double expected) =>
         Assert.Equal(expected, Val(FormulaMath.Round(a, d)), 12);
 
     [Theory]

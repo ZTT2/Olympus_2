@@ -69,17 +69,44 @@ public class ResourceAndDosimetryListTests
     }
 
     [AvaloniaFact]
-    public void Viewing_without_a_file_does_nothing()
+    public void Viewing_a_web_link_only_resource_opens_no_dialog_and_shows_no_notice()
     {
         using var db = TestDatabase.Create();
         SeedResources();
-        var xray = new ResourceViewModel().Tabs.Single(t => t.Name == ModalityGroup.XRay);
+        var page = new ResourceViewModel();
+        var xray = page.Tabs.Single(t => t.Name == ModalityGroup.XRay);
         xray.SelectedView = ResourceViewModel.ResourcesView;
-        Assert.False(xray.CanView);
+        var (window, host) = DialogProbe.Show(page.Dialog, page.Toast);
 
-        xray.ViewCommand.Execute(null);   // a web link only: nothing to show, no dialog
-
+        // Without the CanView guard, View would show "The file could not be found." for this selected web link.
+        xray.ResourceSource.RowSelection!.Select(0);
+        Assert.True(xray.HasSelectedResource);
         Assert.False(xray.CanView);
+        xray.ViewCommand.Execute(null);
+
+        Assert.False(DialogProbe.IsOpen(host));
+        Assert.Equal(0, DialogProbe.ToastCount(window));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Viewing_a_resource_with_a_file_opens_the_viewer_dialog()
+    {
+        using var db = TestDatabase.Create();
+        var path = Path.Combine(TestEnvironment.Root, $"viewable {Guid.NewGuid():N}.pdf");
+        File.WriteAllText(path, "%PDF-1.4");
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.XRay, SubType = "NCRP Report", Title = "With file", FilePath = path });
+        var page = new ResourceViewModel();
+        var xray = page.Tabs.Single(t => t.Name == ModalityGroup.XRay);
+        xray.SelectedView = ResourceViewModel.ResourcesView;
+        var (window, host) = DialogProbe.Show(page.Dialog, page.Toast);
+
+        xray.ResourceSource.RowSelection!.Select(0);
+        Assert.True(xray.CanView);
+        xray.ViewCommand.Execute(null);
+
+        Assert.True(DialogProbe.IsOpen(host));
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -164,16 +191,33 @@ public class ResourceAndDosimetryListTests
     }
 
     [AvaloniaFact]
-    public void Dosimetry_edit_and_delete_do_nothing_without_a_selection()
+    public void Dosimetry_edit_and_delete_open_nothing_without_a_selection_but_open_dialogs_with_one()
     {
         using var db = TestDatabase.Create();
-        db.AddSiteAndUnit();
-        var page = new DosimetryViewModel();
-        Assert.False(page.HasSelected);
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            DoseReports.Save(new DoseReport { SiteId = site.SiteID!.Value, PatientMrn = "MRN-SEL" });
+            GlobalConfig.currentUser = new User { UserId = 95, Username = "phys.dose", FirstName = "Pat", AccessLevel = AccessLevels.Physicist };
+            var page = new DosimetryViewModel();
+            var (window, host) = DialogProbe.Show(page.Dialog, page.Toast);
+            Assert.True(page.CanEdit);
 
-        page.EditCommand.Execute(null);
-        page.DeleteCommand.Execute(null);
+            page.Selected = null;
+            Assert.False(page.HasSelected);
+            page.EditCommand.Execute(null);
+            page.DeleteCommand.Execute(null);
+            Assert.False(DialogProbe.IsOpen(host));
+            Assert.Single(DoseReports.ForSites(null));
 
-        Assert.False(page.HasSelected);
+            page.Selected = page.Items.Single();
+            page.EditCommand.Execute(null);
+            Assert.True(DialogProbe.IsOpen(host));
+            window.Close();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
     }
 }

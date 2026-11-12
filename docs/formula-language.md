@@ -203,7 +203,7 @@ dollars).
 | `(…)`, `[…]` | grouping | stretched brackets |
 | `sqrt(a)`, `root(3, a)` | square root, nth root | radical |
 | `abs(a)`, `floor(a)`, `ceil(a)` | absolute value, floor, ceiling | \|a\|, ⌊a⌋, ⌈a⌉ |
-| `round(a, 2)` | round to 2 decimals | round(a, 2) |
+| `round(a, 2)` | round to 2 decimals; a half goes to the even digit (2.5 → 2, 3.5 → 4) | round(a, 2) |
 | `exp(a)`, `ln(a)`, `log(a)` | eˣ, natural log, log₁₀ | upright names |
 | `sum_(i=1)^({x.count}) …` | sum over an index | Σ with limits |
 | `product_(i=1)^(n) …` | product over an index | Π with limits |
@@ -270,7 +270,8 @@ max: cases(3 "if" {unit.maxKvp} > 125, 2.5 "otherwise")
 ```
 
 The designer's "within ± % of target" quick-fill writes the first pair for you. Results are
-rounded to the test's decimals before comparison.
+rounded to the test's decimals before comparison, with a half going to the even digit, the same
+rule as `round()`.
 
 ## 6. Conditions
 

@@ -206,4 +206,26 @@ public class NmShieldingTests
             RadionuclideDataService.Reload();
         }
     }
+
+    [Fact]
+    public void A_weekly_goal_no_practical_thickness_can_meet_is_reported_as_such()
+    {
+        var r = Calc("Concrete", t: 1, p: 0.1, s: Patient(mbq: 1e100, n: 1e100, d: 1));
+        Assert.False(r.Ok);
+        Assert.Null(r.RequiredThickness);
+        Assert.Contains("No practical thickness of Concrete meets the weekly goal", r.Problem);
+    }
+
+    [Fact]
+    public void An_hourly_limit_no_practical_thickness_can_meet_is_reported_even_when_the_weekly_goal_is_easy()
+    {
+        // A tiny occupancy makes the weekly goal trivial; the worst hour is not scaled by T.
+        var r = Calc("Concrete", t: 1e-110, p: 0.05, hourly: true, s: Patient(mbq: 1e100, n: 1, d: 1));
+        Assert.False(r.Ok);
+        Assert.Contains("meets 0.02 mSv in any hour", r.Problem);
+
+        var weeklyOnly = Calc("Concrete", t: 1e-110, p: 0.05, hourly: false, s: Patient(mbq: 1e100, n: 1, d: 1));
+        Assert.True(weeklyOnly.Ok, weeklyOnly.Problem);
+        Assert.Equal(0, weeklyOnly.RequiredThickness!.Value);
+    }
 }

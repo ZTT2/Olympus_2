@@ -33,6 +33,17 @@ public partial class SiteSummaryViewModel : ViewModelBase
         _units = units.Where(u => u.id is not null).ToList();
         ModalityOptions = Modalities.All.Where(m => _units.Any(u => Modalities.Is(u.Modality, m))).ToList();
         SelectedModality = ModalityOptions.FirstOrDefault(m => Modalities.Is(modality, m)) ?? ModalityOptions.FirstOrDefault();
+        _ = new WeakThemeSubscription<SiteSummaryViewModel>(this, vm => vm.RedrawChartsForTheme());
+    }
+
+    /// <summary>
+    /// Rebuilds the charts and the test key from the data already loaded: their colours are read from the theme when a chart is
+    /// built, so a theme change would otherwise leave the old colours until the summary is opened again.
+    /// </summary>
+    public void RedrawChartsForTheme()
+    {
+        BuildTestChart(SelectedChartTest);
+        BuildPassRates();
     }
 
     public Sites Site { get; }

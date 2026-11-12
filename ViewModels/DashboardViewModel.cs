@@ -347,7 +347,14 @@ public partial class DashboardViewModel : PageViewModel
         Dialog.Register<TaskEditorView, TaskEditorViewModel>();
         Refresh();
         RefreshSchedule();
+        _ = new WeakThemeSubscription<DashboardViewModel>(this, vm => vm.RedrawChartsForTheme());
     }
+
+    /// <summary>
+    /// Rebuilds the chart shown, its legend and the Equipment by Modality key from the charts already loaded: slice colours are
+    /// read from the theme when they are built, so a theme change would otherwise leave the old colours until the next refresh.
+    /// </summary>
+    public void RedrawChartsForTheme() => ShowCharts(Charts);
 
     private static User CurrentUser => GlobalConfig.currentUser ?? new User();
     private static int CurrentUserId => CurrentUser.UserId ?? -1;

@@ -113,7 +113,42 @@ public class QualityControlListTests
     }
 
     [AvaloniaFact]
-    public void Add_and_edit_check_do_nothing_when_not_allowed_or_nothing_is_selected()
+    public void Add_and_edit_check_open_a_dialog_for_a_physicist_with_a_unit_and_a_check()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var (site, unit) = db.AddSiteAndUnit();
+            QualityControl.AddCheck(new QcCheck
+            {
+                UnitId = unit.id!.Value, Name = "Output constancy", Frequency = QcCheck.Daily, CreatedDate = DateTime.Today
+            });
+            SignIn(AccessLevels.Physicist);
+
+            var adding = new QualityControlViewModel();
+            adding.SelectedSite = adding.Sites.Single(s => s.SiteID == site.SiteID);
+            var (addWindow, addHost) = DialogProbe.Show(adding.Dialog);
+            Assert.False(DialogProbe.IsOpen(addHost));
+            adding.AddCheckCommand.Execute(null);
+            Assert.True(DialogProbe.IsOpen(addHost));
+            addWindow.Close();
+
+            var editing = new QualityControlViewModel();
+            editing.SelectedSite = editing.Sites.Single(s => s.SiteID == site.SiteID);
+            var (editWindow, editHost) = DialogProbe.Show(editing.Dialog);
+            Assert.NotNull(editing.SelectedCheck);
+            editing.EditCheckCommand.Execute(null);
+            Assert.True(DialogProbe.IsOpen(editHost));
+            editWindow.Close();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Add_and_edit_check_open_no_dialog_when_not_allowed_or_nothing_is_selected()
     {
         using var db = TestDatabase.Create();
         try
@@ -124,21 +159,39 @@ public class QualityControlListTests
                 UnitId = unit.id!.Value, Name = "Output constancy", Frequency = QcCheck.Daily, CreatedDate = DateTime.Today
             });
 
+            // A client has a unit and a selected check, so only the access guard stops the commands.
             SignIn(AccessLevels.Client);
             var page = new QualityControlViewModel();
             page.SelectedSite = page.Sites.Single(s => s.SiteID == site.SiteID);
+            var (clientWindow, clientHost) = DialogProbe.Show(page.Dialog);
             Assert.False(page.CanEdit);
+            Assert.NotNull(page.SelectedUnit);
+            Assert.NotNull(page.SelectedCheck);
             page.AddCheckCommand.Execute(null);
             page.EditCheckCommand.Execute(null);
+            Assert.False(DialogProbe.IsOpen(clientHost));
             Assert.Single(page.Checks);
+            clientWindow.Close();
 
+            // A physicist with a unit but no selected check: only the selection guard stops Edit.
             SignIn(AccessLevels.Physicist);
             page = new QualityControlViewModel();
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == site.SiteID);
+            var (noCheckWindow, noCheckHost) = DialogProbe.Show(page.Dialog);
+            page.SelectedCheck = null;
+            page.EditCheckCommand.Execute(null);
+            Assert.False(DialogProbe.IsOpen(noCheckHost));
+            noCheckWindow.Close();
+
+            // A physicist with no site: no unit to add a check to.
+            page = new QualityControlViewModel();
             page.SelectedSite = null;
+            var (noSiteWindow, noSiteHost) = DialogProbe.Show(page.Dialog);
             Assert.Null(page.SelectedUnit);
             page.AddCheckCommand.Execute(null);
             page.EditCheckCommand.Execute(null);
-            Assert.Empty(page.Checks);
+            Assert.False(DialogProbe.IsOpen(noSiteHost));
+            noSiteWindow.Close();
         }
         finally
         {

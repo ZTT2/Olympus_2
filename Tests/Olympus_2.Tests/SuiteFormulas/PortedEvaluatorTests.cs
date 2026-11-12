@@ -301,12 +301,13 @@ public class PortedEvaluatorTests
     }
 
     [Fact]
-    public void Round_goes_away_from_zero_on_midpoints()
+    public void Round_takes_midpoints_to_the_even_digit()
     {
         var s = new FormulaScope();
-        Near(3, "round(2.5, 0)", s);
-        Near(-3, "round(-2.5, 0)", s);
-        Near(1.24, "round(1.235, 2)", s);
+        Near(2, "round(2.5, 0)", s);
+        Near(4, "round(3.5, 0)", s);
+        Near(-2, "round(-2.5, 0)", s);
+        Near(1.24, "round(1.235, 2)", s);   // 1.235 is stored a little above the half
         Assert.Contains("0 to 15", Failure("round(1, 16)", s).Message);
         Assert.Contains("0 to 15", Failure("round(1, 1.5)", s).Message);
         Assert.Contains("0 to 15", Failure("round(1, -1)", s).Message);

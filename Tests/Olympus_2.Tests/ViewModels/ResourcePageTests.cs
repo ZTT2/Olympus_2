@@ -252,7 +252,7 @@ public class ReferenceEditorTests
         File.WriteAllText(source, "%PDF-1.4");
 
         var editor = new ResourceEditorViewModel(new DialogManager(), ModalityGroup.CT, null);
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
+        editor.SaveCommand.Execute(null);
         Assert.Equal("Enter a title.", editor.ValidationMessage);
 
         editor.UseFile(source);
@@ -260,12 +260,12 @@ public class ReferenceEditorTests
         Assert.True(editor.HasNewFile);
         Assert.True(editor.CopyIntoLibrary);
         editor.Url = "not a link";
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
+        editor.SaveCommand.Execute(null);
         Assert.Contains("web address", editor.ValidationMessage);
 
         editor.Url = "www.acr.org";
         editor.SubType = "ACR Manual";
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
+        try { editor.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
 
         var saved = Assert.Single(ReferenceDataManager.GetResources(ModalityGroup.CT));
         Assert.Equal("ACR Manual", saved.SubType);
@@ -284,14 +284,14 @@ public class ReferenceEditorTests
         var editor = new ResourceEditorViewModel(new DialogManager(), ModalityGroup.MRI, null) { Title = "Linked" };
         editor.UseFile(source);
         editor.CopyIntoLibrary = false;
-        try { editor.SaveCommand.Execute(null); } catch (Exception) { }
+        try { editor.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
         Assert.Equal(source, ReferenceDataManager.GetResources(ModalityGroup.MRI).Single().FilePath);
 
         var linkOnly = new ResourceEditorViewModel(new DialogManager(), ModalityGroup.MRI, null) { Title = "Web" };
-        try { linkOnly.SaveCommand.Execute(null); } catch (Exception) { }
+        linkOnly.SaveCommand.Execute(null);
         Assert.Equal("Choose a file or enter a web address.", linkOnly.ValidationMessage);
         linkOnly.Url = "https://www.acr.org/mri";
-        try { linkOnly.SaveCommand.Execute(null); } catch (Exception) { }
+        try { linkOnly.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }
         Assert.Equal(2, ReferenceDataManager.GetResources(ModalityGroup.MRI).Count);
 
         linkOnly.ClearFileCommand.Execute(null);

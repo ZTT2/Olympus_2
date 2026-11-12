@@ -69,12 +69,15 @@ public static class FormulaMath
     /// <summary>The smallest whole number not below <paramref name="a"/>.</summary>
     public static MathResult<double> Ceil(double a) => Ok(Math.Ceiling(a));
 
-    /// <summary><c>round(a, d)</c>: rounds to <paramref name="decimals"/> places (a whole number, 0 to 15), halves away from zero.</summary>
+    /// <summary>
+    /// <c>round(a, d)</c>: rounds to <paramref name="decimals"/> places (a whole number, 0 to 15), a half to the even digit, the
+    /// same rule the suite engine uses for a result (decided 2026-11-12, backlog CHG-005).
+    /// </summary>
     public static MathResult<double> Round(double a, double decimals)
     {
         if (decimals != Math.Floor(decimals) || decimals < 0 || decimals > 15)
             return MathResult<double>.Fail(MathProblem.BadArgument, "round needs a whole number of decimals from 0 to 15");
-        return Ok(Math.Round(a, (int)decimals, MidpointRounding.AwayFromZero));
+        return Ok(Math.Round(a, (int)decimals, MidpointRounding.ToEven));
     }
 
     // ------------------------------------------------------------------ statistics of one list

@@ -54,6 +54,18 @@ public partial class UnitTestingViewModel : ViewModelBase
                 o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
             .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; });
         SessionSource.RowSelection!.SelectionChanged += (_, _) => SelectedSession = SessionSource.RowSelection?.SelectedItem;
+        _ = new WeakThemeSubscription<UnitTestingViewModel>(this, vm => vm.RedrawChartsForTheme());
+    }
+
+    /// <summary>
+    /// Rebuilds the charts and their keys from the data already loaded: their colours are read from the theme when a chart is
+    /// built, so a theme change would otherwise leave the old colours until the unit is opened again.
+    /// </summary>
+    public void RedrawChartsForTheme()
+    {
+        BuildHistory(SelectedChartTest);
+        BuildTrend(SelectedComparison);
+        if (_performanceBuilt) BuildUnitPassRate(PerformanceTests);
     }
 
     /// <summary>Raised after a session is saved or deleted (the unit's last-tested date and status change).</summary>
@@ -304,15 +316,10 @@ public partial class UnitTestingViewModel : ViewModelBase
                 "The test and all of its results will be permanently removed.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    try
-                    {
-                        TestManager.DeleteSession(id);
+                    if (Attempt(() => TestManager.DeleteSession(id), "Could not delete the test.") is { } problem)
+                        _notify("Testing", problem, false);
+                    else
                         _notify("Testing", "Test deleted", true);
-                    }
-                    catch (Exception e)
-                    {
-                        _notify("Testing", $"Could not delete the test: {e.Message}", false);
-                    }
 
                     _dialog.Close(true);
                     Refresh();
@@ -707,14 +714,9 @@ public partial class SignTestViewModel : ViewModelBase
             return;
         }
 
-        try
+        if (Attempt(() => _sign(SignedBy.Trim(), Credentials.Trim()), "Could not sign the test.") is { } problem)
         {
-            _sign(SignedBy.Trim(), Credentials.Trim());
-        }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException or InvalidOperationException
-                                       or ArgumentException)
-        {
-            ValidationMessage = e.Message;
+            ValidationMessage = problem;
             return;
         }
 

@@ -118,6 +118,7 @@ public class OptionsTests
     }
 }
 
+[Collection("Shielding constants")]   // reloads the constants: never beside ArcherCalculatorTests, which fills a fit in memory
 public class ShieldingConstantsServiceTests
 {
     [Fact]
