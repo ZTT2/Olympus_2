@@ -25,6 +25,9 @@ public partial class SuiteListPane : UserControl
         if (sender is Control { DataContext: SuiteListRow row } && DataContext is SuiteListViewModel vm) vm.SelectedSuiteRow = row;
     }
 
+    /// <summary>Closes the New Suite flyout after Create Suite ran.</summary>
+    private void OnCreateSuiteClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => NewSuiteButton.Flyout?.Hide();
+
     private async Task<string?> PickAsync()
     {
         if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;

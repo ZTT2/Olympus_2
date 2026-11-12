@@ -21,14 +21,20 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     public SuiteHomeViewModel()
     {
         _outline = Card("Tests and Outline", SuiteScreen.Outline, "list");
+        _outline.Description = "The tests in this suite and the groups they sit in.";
         _inputPages = Card("Input Pages", SuiteScreen.InputPages, "file-input");
+        _inputPages.Description = "The pages where the physicist enters the measurements.";
         _inputPages.IsAvailable = InputPagesAvailable;
         _inputPages.UnavailableText = "Coming with input pages";
         _scope = Card("Scope", SuiteScreen.Scope, "layers");
+        _scope.Description = "Which units get which tests.";
         var preview = Card("Preview and Try", SuiteScreen.Preview, "play");
+        preview.Description = "Check a test and try the draft on a unit.";
         preview.Summary = "Preview a test and try the draft on a unit";
         _problems = Card("Problems", SuiteScreen.Problems, "triangle-alert");
+        _problems.Description = "Errors block publishing. Warnings must be acknowledged.";
         _publish = Card("Publish", SuiteScreen.Publish, "upload");
+        _publish.Description = "Make this draft the next version of the suite.";
         Update(0, 0, 0, 0, 0);
     }
 
@@ -53,12 +59,24 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
 
     private int _pageCount;
 
+    /// <summary>The line under the suite name: "Draft of version 1 · saved 14:05", "Draft · saved 14:05", "Draft of version 1" or "Draft".</summary>
+    [ObservableProperty] private string _draftText = "Draft";
+
+    /// <summary>Sets <see cref="DraftText"/> from the draft base version number and its last save time (local time); either may be null.</summary>
+    public void SetDraftInfo(int? basedOnVersion, DateTime? savedLocal)
+    {
+        var text = basedOnVersion is { } n ? $"Draft of version {n}" : "Draft";
+        if (savedLocal is { } t) text += $" · saved {t:HH:mm}";
+        DraftText = text;
+    }
+
     private string PagesSummary(int count) => InputPagesAvailable ? $"{count} input {(count == 1 ? "page" : "pages")}" : string.Empty;
 
     partial void OnInputPagesAvailableChanged(bool value)
     {
         _inputPages.IsAvailable = value;
         _inputPages.Summary = PagesSummary(_pageCount);
+        _inputPages.Count = value ? _pageCount.ToString() : string.Empty;
     }
 
     /// <summary>Refreshes the card summaries and tones from the open draft's numbers.</summary>
@@ -72,6 +90,11 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     {
         _outline.Summary = $"{testCount} {(testCount == 1 ? "test" : "tests")} in {groupCount} {(groupCount == 1 ? "group" : "groups")}";
         _inputPages.Summary = PagesSummary(pageCount);
+        _inputPages.Count = InputPagesAvailable ? pageCount.ToString() : string.Empty;
+        _outline.Count = testCount.ToString();
+        _scope.Count = layerCount.ToString();
+        _problems.Count = (errorCount + warningCount).ToString();
+        _problems.IsPrimaryAction = errorCount > 0;
         _pageCount = pageCount;
         _scope.Summary = $"{layerCount} override {(layerCount == 1 ? "layer" : "layers")}";
         _problems.Summary = errorCount + warningCount == 0
