@@ -51,7 +51,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SuiteHomeCardViewModel">
-                        <Border Classes="HomeCard" Margin="{DynamicResource RowGapY}"
+                        <Border Classes="HomeCard" Margin="{DynamicResource CardGridMargin}"
                                 Classes.Attention="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Attention}}"
                                 Classes.Blocked="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Blocked}}"
                                 Classes.Unavailable="{Binding !IsAvailable}">

@@ -807,6 +807,7 @@
 
     <!-- Row title that is bold (replaces an inline FontWeight) and the large count on a card -->
     <Style Selector=":is(TextBlock).RowTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
@@ -1052,7 +1053,7 @@
     <!-- Form card: a section that never grows wider than FormCardMaxWidth -->
     <Style Selector="Border.Panel.FormCard">
         <Setter Property="MaxWidth" Value="{DynamicResource FormCardMaxWidth}" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
     <!-- Page ribbon: a card holding one row of RibbonGroups of icon-above-label RibbonButtons -->
@@ -1099,9 +1100,16 @@
     </Style>
 
     <!-- List rows that read as a table: zebra stripes and full-width rows (set HorizontalContentAlignment on the ListBox) -->
+    <!-- Every row keeps the selected row's accent edge width (transparent), so selecting a row never shifts its columns -->
     <Style Selector="ListBox.Zebra > ListBoxItem">
         <Setter Property="Padding" Value="{DynamicResource ListRowPadding}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.Zebra > ListBoxItem:selected">
+        <Setter Property="Padding" Value="{DynamicResource ListRowPadding}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
     <Style Selector="ListBox.Zebra > ListBoxItem:nth-child(2n)">
         <Setter Property="Background" Value="{DynamicResource BorderColor30}" />

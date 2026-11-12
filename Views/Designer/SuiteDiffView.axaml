@@ -3,10 +3,10 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.SuiteDiffView"
              x:DataType="vm:SuiteDiffViewModel">
-    <!-- A one-line summary on top, then the changes grouped under Added, Removed, Changed and Moved. -->
+    <!-- The versions compared on top, then the changes grouped under Added, Removed, Changed and Moved (each group shows
+         its count, so the model's one-line summary is not repeated here). -->
     <Grid Classes="GridSm" RowDefinitions="Auto,Auto,*">
         <TextBlock Grid.Row="0" Classes="RowTitle" Text="{Binding Title}" />
-        <TextBlock Grid.Row="1" Classes="Body" Text="{Binding Summary}" TextWrapping="Wrap" />
         <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding IsEmpty}">
             <LucideIcon Kind="CircleCheck" />
             <TextBlock Text="No changes" />
