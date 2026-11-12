@@ -84,7 +84,8 @@ public partial class BlockCanvas
             place++;
         }
 
-        return new DropFound(new BlockTarget(best.Region, best.ParentColumnsId, best.Column, place), best);
+        if (best.EndsWithBreak && best.Cards.Count > 0) place = Math.Min(place, best.Cards.Count - 1);   // below a sheet's Page Break still means before it
+        return new DropFound(new BlockTarget(best.Region, best.ParentColumnsId, best.Column, best.Offset + place), best);
     }
 
     /// <summary>The control's bounds in the canvas's coordinates; false when it is not laid out under the canvas.</summary>
@@ -92,9 +93,9 @@ public partial class BlockCanvas
     {
         rect = default;
         if (!control.IsEffectivelyVisible) return false;
-        var topLeft = control.TranslatePoint(default, this);
-        if (topLeft is not { } p) return false;
-        rect = new Rect(p, control.Bounds.Size);
+        // The sheets are scaled, so the control's size is mapped through its transform to the canvas.
+        if (control.TransformToVisual(this) is not { } matrix) return false;
+        rect = new Rect(default, control.Bounds.Size).TransformToAABB(matrix);
         return true;
     }
 
@@ -120,7 +121,7 @@ public partial class BlockCanvas
         var gap = Math.Max(1, _dropLine.Height);
         double y;
         if (cards.Count == 0) y = area.Center.Y;
-        else if (found.Target.Position < cards.Count && BoundsIn(cards[found.Target.Position].Card, out var next)) y = next.Top - gap;
+        else if (found.Target.Position - found.List.Offset is var index && index < cards.Count && BoundsIn(cards[index].Card, out var next)) y = next.Top - gap;
         else if (BoundsIn(cards[^1].Card, out var last)) y = last.Bottom + gap / 2;
         else y = area.Bottom;
 
@@ -174,6 +175,7 @@ public partial class BlockCanvas
         ClearPress();
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         if ((e.Source as Visual)?.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null) return;
+        if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not null) return;   // Add Page
         Focus();
         if (Host is not { } host) return;
 

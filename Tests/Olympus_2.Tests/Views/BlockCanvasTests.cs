@@ -317,40 +317,125 @@ public class BlockCanvasTests
         window.Close();
     }
 
+    private static IEnumerable<Border> Sheets(BlockCanvas canvas) =>
+        canvas.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("Sheet"));
+
     [AvaloniaFact]
-    public void Page_markers_show_the_page_each_body_block_starts_on_and_where_a_block_continues()
+    public void The_body_is_drawn_as_one_labelled_sheet_per_page_with_the_header_and_footer_on_every_sheet()
     {
-        var (window, canvas, host) = Show();
+        var (window, canvas, _) = Show();
 
-        canvas.PageMap = Map(host.Layout);
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.NotEmpty(Texts(canvas, "Page 1"));
-        var page2 = Assert.Single(Texts(canvas, "Page 2"));
-        var continues = Assert.Single(Texts(canvas, "continues on page 3"));
-        Assert.Equal(1.0, page2.Opacity);
-        Assert.Equal(1.0, continues.Opacity);
-        Assert.NotEmpty(Texts(canvas, "Page 4"));
+        var sheets = Sheets(canvas).ToList();
+        Assert.Equal(2, sheets.Count);
+        Assert.Single(Texts(canvas, "Page 1"));
+        Assert.Single(Texts(canvas, "Page 2"));
+        Assert.NotEmpty(Texts(canvas, "Header"));
+        Assert.Contains(sheets[0].GetVisualDescendants().OfType<Border>(), b => Equals(b.Tag, "b1"));
+        Assert.Contains(sheets[1].GetVisualDescendants().OfType<Border>(), b => Equals(b.Tag, "b7"));
+        Assert.Single(Texts(canvas, "Header (repeats on every page)"));    // the read-only copy on sheet 2
+        Assert.Single(Texts(canvas, "Footer (repeats on every page)"));    // the read-only copy on sheet 1; the editable footer is on the last sheet
+        Assert.Equal(new[] { "h1", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "f1" }, canvas.CardIds);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void Stale_page_markers_are_greyed_and_a_map_of_unknown_ids_draws_none()
+    public void The_Add_Page_button_adds_a_page_break_and_one_more_sheet()
     {
         var (window, canvas, host) = Show();
-        canvas.PageMap = Map(host.Layout);
+        var button = canvas.GetVisualDescendants().OfType<Button>().Single(b => b.GetType() == typeof(Button));
+
+        button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        canvas.UpdateLayout();
+
+        Assert.Equal("b1,b2,b5,b6,b7,b8", BodyIds(host));
+        Assert.Equal("b8", host.SelectedBlockId);
+        Assert.Equal(3, Sheets(canvas).Count());
+        Assert.Single(Texts(canvas, "Page 3"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_read_only_canvas_has_no_Add_Page_button_and_AddPage_does_nothing()
+    {
+        var (window, canvas, host) = Show(canEdit: false);
+
+        Assert.DoesNotContain(canvas.GetVisualDescendants().OfType<Button>(), b => b.GetType() == typeof(Button));
+        Assert.False(canvas.AddPage());
+        Assert.Equal("b1,b2,b5,b6,b7", BodyIds(host));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_block_can_be_dropped_on_another_sheet_and_below_a_sheets_page_break_means_before_it()
+    {
+        var (window, canvas, host) = Show();
+
+        Assert.True(canvas.Drop(new BlockDragItem(null, "b1"), At(canvas, Card(canvas, "b7"), fy: 0.9)));   // end of sheet 2
+        Assert.Equal("b2,b5,b6,b7,b1", BodyIds(host));
+        Dispatcher.UIThread.RunJobs();
+        canvas.UpdateLayout();
+
+        var target = canvas.DropTargetAt(At(canvas, Card(canvas, "b6"), fy: 0.95));   // below sheet 1's page break
+        Assert.Equal(new BlockTarget("body", null, 0, 2), target);                    // before the break (b2, b5 | b6)
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_sheets_are_scaled_to_the_canvas_width_and_hit_testing_follows_the_scale()
+    {
+        var (window, canvas, host) = Show();   // a 1200 wide window
+
+        Assert.True(canvas.SheetScale > 1.4, $"scale {canvas.SheetScale}");
+        var sheet = Sheets(canvas).First();
+        var width = sheet.TranslatePoint(new Point(sheet.Bounds.Width, 0), canvas)!.Value.X - sheet.TranslatePoint(default, canvas)!.Value.X;
+        Assert.True(width > 900, $"sheet width {width}");
+
+        var target = canvas.DropTargetAt(At(canvas, Card(canvas, "b7"), fy: 0.9));
+        Assert.Equal(new BlockTarget("body", null, 0, 5), target);
+
+        Assert.True(canvas.Drop(new BlockDragItem(null, "b7"), At(canvas, Card(canvas, "b1"), fy: 0.1)));
+        Assert.Equal("b7,b1,b2,b5,b6", BodyIds(host));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_narrow_canvas_keeps_the_sheets_at_their_base_scale()
+    {
+        var host = new FakeHost(Layout());
+        var canvas = new BlockCanvas { Host = host };
+        var window = new Window { Width = 500, Height = 900, Content = canvas };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        Assert.Equal(1.0, canvas.SheetScale);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Page_ends_in_the_PDF_are_drawn_as_dashed_labelled_lines_after_the_block_and_grey_when_stale()
+    {
+        var (window, canvas, host) = Show();
+
+        canvas.PageMap = Map(host.Layout);   // b1 b2 on PDF page 1, b5 on page 2, b7 on page 4 (after the page break)
+        Dispatcher.UIThread.RunJobs();
+        canvas.UpdateLayout();
+
+        var one = Assert.Single(Texts(canvas, "Page 1 ends here in the PDF"));
+        var two = Assert.Single(Texts(canvas, "Page 2 ends here in the PDF"));
+        Assert.Equal(1.0, one.Parent is Control p1 ? p1.Opacity : 1.0);
+        Assert.Empty(Texts(canvas, "Page 3 ends here in the PDF"));   // that page ends at the page break on purpose
+        Assert.True(Card(canvas, "b2").Bounds.Bottom <= ((Control)one.Parent!).Bounds.Top + 0.5);
+        Assert.True(((Control)two.Parent!).Bounds.Top >= Card(canvas, "b5").Bounds.Bottom - 0.5);
+
         canvas.MarkersStale = true;
         Dispatcher.UIThread.RunJobs();
+        Assert.True(((Control)Assert.Single(Texts(canvas, "Page 1 ends here in the PDF")).Parent!).Opacity < 1);
 
-        Assert.True(Assert.Single(Texts(canvas, "Page 2")).Opacity < 1);
-        Assert.True(Assert.Single(Texts(canvas, "continues on page 3")).Opacity < 1);
-
-        var other = new ReportLayout { Body = { B("text", "zz") } };
-        canvas.PageMap = PageMap.From(new[] { "@@zz@@", "more" }, other);
+        canvas.PageMap = PageMap.From(new[] { "@@zz@@", "more" }, new ReportLayout { Body = { B("text", "zz") } });
         Dispatcher.UIThread.RunJobs();
-
-        // Only the page-break markers count: the page break card's own summary starts "Page Break".
-        Assert.DoesNotContain(canvas.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("PageMarker"));
+        Assert.DoesNotContain(canvas.GetVisualDescendants().OfType<Control>(), c => c.Classes.Contains("PdfPageEnd"));
         Assert.Equal(9, canvas.CardIds.Count);
         window.Close();
     }
