@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.WalkthroughPreviewPanel"
+             x:DataType="vm:TestEditorViewModel">
+    <UserControl.Styles>
+        <!-- The preview scrolls sideways only when Fit To Tablet Width makes it wider than the screen. -->
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="ScrollViewer.WalkthroughPreviewScroll.Fit">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        </Style>
+    </UserControl.Styles>
+    <!-- The Preview tab: what the physicist sees on the tablet during testing, large and on its own. -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="Panel" Margin="{DynamicResource ScreenPadding}">
+            <Border Classes="SectionBody">
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Grid.Column="0" Classes="StackXs">
+                        <TextBlock Classes="FormLabel" Text="Unit" />
+                        <ComboBox x:Name="PreviewUnitBox" ItemsSource="{Binding PreviewUnits}" SelectedItem="{Binding SelectedPreviewUnit}"
+                                  MinWidth="{DynamicResource ComboMinWidth}" />
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" x:Name="FitToTabletWidthBox" Content="Fit To Tablet Width" IsChecked="{Binding FitToTabletWidth}"
+                              VerticalAlignment="Bottom" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                        <LucideIcon Kind="Eye" Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Classes="Secondary" Text="What the physicist sees on the tablet during testing" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" Classes="WalkthroughPreviewScroll" Classes.Fit="{Binding FitToTabletWidth}"
+                      Margin="{DynamicResource ScreenPadding}">
+            <Border x:Name="WalkthroughPreviewFrame" Width="{Binding PreviewWidth}" HorizontalAlignment="Stretch" MaxWidth="{DynamicResource FormCardMaxWidth}">
+                <views:WalkthroughEntryView x:Name="WalkthroughPreviewEntry" DataContext="{Binding WalkthroughPreview}" />
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

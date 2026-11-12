@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:TestEditorViewModel"
+             x:Class="Olympus_2.Views.TestCalculationPanel">
+    <!-- Definition > Calculation And Limits: the result formula, its unit and decimals, and the limits. -->
+    <ScrollViewer>
+        <StackPanel Classes="ScreenBody Sections">
+
+            <Border Classes="Panel FormCard" IsVisible="{Binding !IsNumeric}">
+                <StackPanel Classes="EmptyState">
+                    <LucideIcon Kind="ListChecks" />
+                    <TextBlock Classes="SectionHeading" Text="This test has no calculation" />
+                    <TextBlock Text="A checklist test records ticks, not a result, so it has no formula or limits." />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel FormCard" IsVisible="{Binding IsNumeric}">
+                <StackPanel x:Name="CalculationGroup">
+                    <Border Classes="SectionHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="SectionHeading" Text="Calculation" />
+                            <Button Grid.Column="1" Classes="Ghost">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="BookOpen" />
+                                    <TextBlock Text="Formula Reference" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" MaxWidth="{DynamicResource DialogWidthLg}">
+                                            <SelectableTextBlock Classes="Body" Text="{Binding FormulaReferenceText}" TextWrapping="Wrap" />
+                                        </ScrollViewer>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <StackPanel>
+                                <TextBlock Classes="FormLabel" Text="Formula" />
+                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                    <controls:FormulaEditor x:Name="FormulaTextEditor" Text="{Binding Formula}" Context="{Binding FormulaContext}" />
+                                    <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Formula" ToolTip.Tip="Edit in a Larger Window">
+                                        <LucideIcon Kind="Maximize2" />
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="Hint" Text="{Binding BaseFormula, StringFormat='Base: {0}'}" IsVisible="{Binding IsFormulaChanged}" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="FormLabel" Text="Typeset preview" />
+                                    <Border Classes="Callout">
+                                        <controls:MathBlock x:Name="FormulaPreview" Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Classes="FormLabel" Text="Result unit" />
+                                    <TextBox Text="{Binding ResultUnit}" />
+                                    <TextBlock Classes="Hint" Text="{Binding BaseResultUnit, StringFormat='Base: {0}'}" IsVisible="{Binding IsResultUnitChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Classes="FormLabel" Text="Decimals" />
+                                    <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                                    <TextBlock Classes="Hint" Text="{Binding BaseDecimals, StringFormat='Base: {0}'}" IsVisible="{Binding IsDecimalsChanged}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel FormCard" IsVisible="{Binding HasLimits}">
+                <StackPanel x:Name="LimitsGroup">
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Limits" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <Border Classes="Callout">
+                                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                    <LucideIcon Kind="Info" VerticalAlignment="Center" />
+                                    <TextBlock Classes="Body" Text="Quick set: within ± % of target" VerticalAlignment="Center" />
+                                    <TextBox x:Name="QuickFillPercentBox" Text="{Binding QuickFillPercent}" MinWidth="{DynamicResource FieldMinWidth}" />
+                                    <ComboBox x:Name="QuickFillInputBox" ItemsSource="{Binding Inputs}" SelectedItem="{Binding QuickFillInput}" MinWidth="{DynamicResource FieldMinWidth}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:InputRowViewModel">
+                                                <TextBlock Text="{Binding Id}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Classes="Outline" Command="{Binding QuickFillCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Check" />
+                                            <TextBlock Text="Apply" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="FormLabel" Text="Limit: minimum" />
+                                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                        <controls:FormulaEditor x:Name="LimitMinEditor" Text="{Binding LimitMin}" Context="{Binding LimitContext}" />
+                                        <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMin" ToolTip.Tip="Edit in a Larger Window">
+                                            <LucideIcon Kind="Maximize2" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Classes="FormLabel" Text="Limit: maximum" />
+                                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                        <controls:FormulaEditor x:Name="LimitMaxEditor" Text="{Binding LimitMax}" Context="{Binding LimitContext}" />
+                                        <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMax" ToolTip.Tip="Edit in a Larger Window">
+                                            <LucideIcon Kind="Maximize2" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Classes="FormLabel" Text="Limit: pass condition" />
+                                    <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                        <controls:FormulaEditor x:Name="LimitPassEditor" Text="{Binding LimitPass}" Context="{Binding LimitPassContext}" />
+                                        <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitPass" ToolTip.Tip="Edit in a Larger Window">
+                                            <LucideIcon Kind="Maximize2" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

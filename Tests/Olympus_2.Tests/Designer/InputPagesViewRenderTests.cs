@@ -132,11 +132,13 @@ public class InputPagesViewRenderTests
         var window = new Window { Width = 1280, Height = 900, Content = pane };
         window.Show();
         Dispatcher.UIThread.RunJobs();
+        pane.FindControl<TabControl>("DefinitionTabs")!.SelectedIndex = 1;   // the Input sub-tab holds the input pages
+        Dispatcher.UIThread.RunJobs();
         try
         {
             var panel = pane.GetVisualDescendants().OfType<InputPagePanel>().Single();
             Assert.True(panel.Bounds.Width > 0 && panel.Bounds.Height > 0, $"panel bounds {panel.Bounds}");
-            var link = panel.GetVisualDescendants().OfType<Button>().Where(x => Equals(x.Content, "Edit in Input Pages")).ToList();
+            var link = panel.GetVisualDescendants().OfType<Button>().Where(x => x.Content is StackPanel s && s.Children.OfType<TextBlock>().Any(t => t.Text == "Edit in Input Pages")).ToList();
             Assert.Single(link);
             Assert.True(link[0].IsEffectivelyVisible);
 
