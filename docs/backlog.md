@@ -340,7 +340,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-009 · Test Suites page: outline group drag and group rename by keyboard
 - Kind: ADD
-- Status: in-progress
+- Status: fixed (716455c)
 - Priority: P3
 - Area: Testing
 - Where: Test Suites page › Tests and Outline (outline)
@@ -370,7 +370,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-009 · Glossary: SuiteListRow and GuideSection have no rows
 - Kind: CHG
-- Status: in-progress
+- Status: fixed (716455c)
 - Priority: P3
 - Area: Glossary
 - Where: glossary.md (Testing section; Overloaded words if needed)
