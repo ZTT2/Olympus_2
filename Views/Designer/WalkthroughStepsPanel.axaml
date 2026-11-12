@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:WalkthroughEditorViewModel"
+             x:Class="Olympus_2.Views.WalkthroughStepsPanel">
+    <UserControl.Styles>
+        <!-- The number of a step: a circle that is also the grip for dragging the card. -->
+        <Style Selector="Border.StepHandle">
+            <Setter Property="Cursor" Value="SizeAll" />
+            <Setter Property="Width" Value="{DynamicResource CardIconTileSize}" />
+            <Setter Property="Height" Value="{DynamicResource CardIconTileSize}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.StepHandle > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Walkthrough > Steps: the main work of the walkthrough. Cards are reordered by dragging, by Alt+Up and Alt+Down, or with the Move buttons. -->
+    <ScrollViewer>
+        <StackPanel Classes="ScreenBody Sections">
+            <Border Classes="Panel">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <StackPanel Orientation="Horizontal" Classes="StackMd">
+                                <TextBlock Classes="SectionHeading" Text="Steps" />
+                                <TextBlock Classes="Secondary" Text="{Binding StepCountText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button x:Name="AddStepButton" Grid.Column="1" Classes="Outline" Command="{Binding AddStepCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Step" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasSteps}">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Classes="SectionHeading" Text="No steps yet" />
+                                <TextBlock Text="Add a step, or drop a picture file here to start one." />
+                            </StackPanel>
+                            <ListBox x:Name="StepList" ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WalkthroughStepViewModel">
+                                        <StackPanel>
+                                            <!-- Thin drop zone before this card: a picture file dropped here adds a step -->
+                                            <Border Classes="StepDropZone" Height="{DynamicResource DropZoneHeight}" Background="Transparent">
+                                                <Rectangle Classes="DropLine" IsVisible="False" />
+                                            </Border>
+                                            <Border Classes="StepCard">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                                    <Border Grid.Column="0" Classes="StepHandle" ToolTip.Tip="Drag to reorder (or press Alt+Up or Alt+Down)">
+                                                        <TextBlock Classes="RowTitle" Text="{Binding Number}" />
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" Classes="StackMd">
+                                                        <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap"
+                                                                 FontSize="{DynamicResource FontSizeBodyLarge}" MinHeight="{DynamicResource TextAreaMinHeightMd}"
+                                                                 PlaceholderText="What to do in this step" />
+
+                                                        <!-- Picture area -->
+                                                        <TextBlock Classes="Hint" Text="Loading picture…" IsVisible="{Binding IsImageLoading}" />
+                                                        <Border Classes="Callout" IsVisible="{Binding !HasImage}">
+                                                            <StackPanel Orientation="Horizontal" Classes="StackSm" HorizontalAlignment="Center">
+                                                                <LucideIcon Kind="ImagePlus" Foreground="{DynamicResource MutedColor}" />
+                                                                <TextBlock Classes="Secondary" Text="No picture. Use Add Picture…, paste one with Ctrl+V, or drop a picture file on this card." />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <StackPanel Classes="StackXs" IsVisible="{Binding HasImage}">
+                                                            <TextBlock Classes="Hint" Text="Image missing" IsVisible="{Binding ImageMissing}" />
+                                                            <Border Classes="PhotoFrame" HorizontalAlignment="Left" IsVisible="{Binding !ImageMissing}">
+                                                                <Image Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="{DynamicResource ListHeightLg}" MaxWidth="{DynamicResource FormCardMaxWidth}">
+                                                                    <Image.Source>
+                                                                        <MultiBinding Converter="{x:Static views:WalkthroughStepsPanel.StepBitmap}">
+                                                                            <Binding Path="." />
+                                                                            <Binding Path="ImageBytes" />
+                                                                        </MultiBinding>
+                                                                    </Image.Source>
+                                                                </Image>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBox Text="{Binding Caption}" IsVisible="{Binding IsCaptionVisible}" PlaceholderText="Caption for the picture" />
+                                                    </StackPanel>
+
+                                                    <!-- Toolbar: one icon per action, the destructive one tinted -->
+                                                    <StackPanel Grid.Column="2" Classes="StackSm" VerticalAlignment="Top">
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Add Picture…" IsVisible="{Binding !HasImage}" Click="OnPickPictureClick">
+                                                            <LucideIcon Kind="ImagePlus" />
+                                                        </Button>
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Replace Picture" IsVisible="{Binding HasImage}" Click="OnPickPictureClick">
+                                                            <LucideIcon Kind="RefreshCw" />
+                                                        </Button>
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Remove Picture" IsVisible="{Binding HasImage}" Click="OnRemovePictureClick">
+                                                            <LucideIcon Kind="X" />
+                                                        </Button>
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Move Up" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveStepUpCommand}">
+                                                            <LucideIcon Kind="ArrowUp" />
+                                                        </Button>
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Move Down" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveStepDownCommand}">
+                                                            <LucideIcon Kind="ArrowDown" />
+                                                        </Button>
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Duplicate" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).DuplicateStepCommand}">
+                                                            <LucideIcon Kind="Copy" />
+                                                        </Button>
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Remove" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveStepCommand}">
+                                                            <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <!-- Drop zone after the last card -->
+                            <Border x:Name="EndDropZone" Classes="StepDropZone" Height="{DynamicResource DropZoneHeight}" Background="Transparent">
+                                <Rectangle Classes="DropLine" IsVisible="False" />
+                            </Border>
+                            <Button x:Name="AddStepBottomButton" Classes="Primary" HorizontalAlignment="Left" Command="{Binding AddStepCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Step" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

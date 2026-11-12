@@ -123,7 +123,8 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         {
             KnownMakes = context?.KnownMakes ?? new LazyList<string>(MakesOfUnits),
             ModelsForMake = context?.ModelsForMake ?? ModelsOfUnits,
-            ImageStore = context?.ImageStore
+            ImageStore = context?.ImageStore,
+            Modality = context?.Modality
         });
         _previewUnits = new LazyList<WalkthroughPreviewUnit>(BuildPreviewUnits);
         RebuildWalkthroughPreview();

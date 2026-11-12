@@ -127,7 +127,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
 
     private static List<string?> VisibleButtons(Visual root) =>
-        root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Content as string).ToList();
+        root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(LabelOf).ToList();
 
     private static void PressKey(Control target, Key key, KeyModifiers modifiers, out KeyEventArgs args)
     {
@@ -144,10 +144,30 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         return stored!;
     }
 
-    /// <summary>Selects the Walkthrough tab of the Edit Test screen: its controls are drawn only while that tab is selected.</summary>
-    private static void ShowWalkthroughTab(Visual screen, Window window)
+    /// <summary>The text of a button: its string content, the label of its icon-and-label content, or its tooltip (an icon-only button).</summary>
+    private static string? LabelOf(Button b) =>
+        b.Content as string
+        ?? (b.Content as StackPanel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text
+        ?? ToolTip.GetTip(b) as string;
+
+    /// <summary>Selects a main tab of the Edit Test screen (0 Definition, 1 Walkthrough, 2 Preview): its controls are drawn only while it is selected.</summary>
+    private static void ShowMainTab(Visual screen, Window window, int main)
     {
-        screen.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = 1;
+        Named<TabControl>(screen, "EditTestTabs").SelectedIndex = main;
+        Settle(window);
+    }
+
+    /// <summary>Selects the Walkthrough tab of the Edit Test screen and one of its sub-tabs (0 Overview, 1 Steps).</summary>
+    private static void ShowWalkthroughTab(Visual screen, Window window, int sub = 1)
+    {
+        ShowMainTab(screen, window, 1);
+        ShowSubTab(screen, window, sub);
+    }
+
+    /// <summary>Selects the Overview (0) or Steps (1) sub-tab of a walkthrough editor.</summary>
+    private static void ShowSubTab(Visual walkthrough, Window window, int sub)
+    {
+        Named<TabControl>(walkthrough, "WalkthroughTabs").SelectedIndex = sub;
         Settle(window);
     }
 
@@ -202,10 +222,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         Settle(window);
         try
         {
-            // The Walkthrough tab is a plain stack now (no expander): it is drawn when its tab is selected.
-            var group = Named<StackPanel>(pane, "WalkthroughGroup");
-            Assert.True(group.IsVisible && group.Bounds.Height > 0, $"group bounds {group.Bounds}");
-            Assert.True(group.IsEffectivelyVisible);
+            // The Walkthrough tab and its Steps sub-tab are drawn when selected.
             Assert.True(Named<WalkthroughEditorPane>(pane, "WalkthroughEditor").Bounds.Height > 0);
 
             // The editor is not squashed: both step cards draw with room for their text box and buttons.
@@ -223,11 +240,11 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
             Assert.True(picture.IsEffectivelyVisible && picture.Bounds.Width > 0 && picture.Bounds.Height > 0, $"picture bounds {picture.Bounds}");
             Assert.False(cards[1].GetVisualDescendants().OfType<Image>().Single().IsEffectivelyVisible);
             Assert.DoesNotContain("Image missing", VisibleTexts(cards[0]));
-            Assert.Contains("Replace", VisibleButtons(cards[0]));
+            Assert.Contains("Replace Picture", VisibleButtons(cards[0]));
             Assert.Contains("Remove Picture", VisibleButtons(cards[0]));
             Assert.DoesNotContain("Add Picture…", VisibleButtons(cards[0]));
             Assert.Contains("Add Picture…", VisibleButtons(cards[1]));
-            Assert.DoesNotContain("Replace", VisibleButtons(cards[1]));
+            Assert.DoesNotContain("Replace Picture", VisibleButtons(cards[1]));
             foreach (var card in cards)
                 Assert.All(new[] { "Duplicate", "Move Up", "Move Down", "Remove" }, name => Assert.Contains(name, VisibleButtons(card)));
 
@@ -238,15 +255,18 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
             Assert.False(CaptionShown(cards[1]));
 
             // The other lists and their buttons.
-            Assert.Equal("Add Equipment", Named<Button>(pane, "AddEquipmentButton").Content);
-            Assert.Equal("Add Step", Named<Button>(pane, "AddStepButton").Content);
-            Assert.Equal("Add Note", Named<Button>(pane, "AddNoteButton").Content);
-            Assert.Equal("Add Manufacturer Note", Named<Button>(pane, "AddManufacturerNoteButton").Content);
+            Assert.Equal("Add Step", LabelOf(Named<Button>(pane, "AddStepButton")));
+            Assert.Equal("Add Step", LabelOf(Named<Button>(pane, "AddStepBottomButton")));
+            ShowSubTab(pane, window, 0);
+            Assert.Equal("Add Equipment", LabelOf(Named<Button>(pane, "AddEquipmentButton")));
+            Assert.Equal("Add Note", LabelOf(Named<Button>(pane, "AddNoteButton")));
+            Assert.Equal("Add Manufacturer Note", LabelOf(Named<Button>(pane, "AddManufacturerNoteButton")));
             Assert.Equal("Check the beam quality.", Named<TextBox>(pane, "PurposeBox").Text);
             var noteRows = Named<ItemsControl>(pane, "ManufacturerNoteList");
-            Assert.Equal(2, noteRows.GetVisualDescendants().OfType<AutoCompleteBox>().Count(a => a.IsEffectivelyVisible && a.Bounds.Width > 0));
+            Assert.Equal(2, noteRows.GetVisualDescendants().OfType<ComboBox>().Count(a => a.IsEffectivelyVisible && a.Bounds.Width > 0));
             Assert.Contains("Use the service key.", noteRows.GetVisualDescendants().OfType<TextBox>().Select(t => t.Text));
 
+            ShowMainTab(pane, window, 2);
             // The preview is the testing dialog's own entry: numbered steps, the picture, and the notes for "No unit" under "Other manufacturers".
             var entry = pane.GetVisualDescendants().OfType<WalkthroughEntryView>().Single();
             Assert.True(entry.IsEffectivelyVisible && entry.Bounds.Height > 0, $"preview bounds {entry.Bounds}");
@@ -301,8 +321,9 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
             Assert.True(draft.CanUndo);
             Assert.Equal("Walkthrough", vm.LastEditedField);
             Assert.Equal(3, vm.WalkthroughPreview!.Steps.Count);
-            Assert.Contains("3.", VisibleTexts(pane.GetVisualDescendants().OfType<WalkthroughEntryView>().Single()));
             Assert.False(cards[2].GetVisualDescendants().OfType<TextBox>().Single(t => t.PlaceholderText == "Caption for the picture").IsEffectivelyVisible);
+            ShowMainTab(pane, window, 2);
+            Assert.Contains("3.", VisibleTexts(pane.GetVisualDescendants().OfType<WalkthroughEntryView>().Single()));
         }
         finally
         {
@@ -318,7 +339,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         var vm = page.ActiveEditor!;
         var pane = new EditTestScreen { DataContext = page };
         var window = ShowIn(pane);
-        ShowWalkthroughTab(pane, window);
+        ShowMainTab(pane, window, 2);
         try
         {
             var frame = Named<Border>(pane, "WalkthroughPreviewFrame");
@@ -356,6 +377,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         var vm = EditorFor(test);
         var pane = new WalkthroughEditorPane { DataContext = vm.Walkthrough };
         var window = ShowIn(pane);
+        ShowSubTab(pane, window, 1);
         try
         {
             var firstStep = vm.Walkthrough.Steps[0];
@@ -397,6 +419,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         var vm = EditorFor(test);
         var pane = new WalkthroughEditorPane { DataContext = vm.Walkthrough };
         var window = ShowIn(pane);
+        ShowSubTab(pane, window, 1);
         try
         {
             PressKey(Named<Button>(pane, "AddStepButton"), Key.Down, KeyModifiers.Alt, out var args);

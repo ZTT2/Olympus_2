@@ -18,6 +18,9 @@ public sealed class ManufacturerNoteRowViewModel : ObservableObject
     private readonly Action _changed;
     private readonly WalkthroughEditorContext _context;
     private IReadOnlyList<string> _modelSuggestions;
+    private MakeModelChoices? _choices;
+    private IReadOnlyList<string>? _makeChoices;
+    private IReadOnlyList<string>? _modelChoices;
 
     /// <summary>The manufacturer note this row edits.</summary>
     public ManufacturerNote Entry { get; }
@@ -44,8 +47,13 @@ public sealed class ManufacturerNoteRowViewModel : ObservableObject
             if (Entry.Make == v) return;
             Entry.Make = v;
             _modelSuggestions = BuildModelSuggestions();
+            // With the dropdowns in use (their choices are loaded), a model of the old make is not a model of the new one: the note goes back to all models.
+            if (_choices is not null && !string.IsNullOrWhiteSpace(Entry.Model) &&!Choices.ModelsOf(v).Contains(Entry.Model, StringComparer.OrdinalIgnoreCase)) Entry.Model = null;
+            _modelChoices = null;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ModelSuggestions));
+            OnPropertyChanged(nameof(ModelChoices));
+            OnPropertyChanged(nameof(ModelText));
             _changed();
         }
     }
@@ -59,7 +67,8 @@ public sealed class ManufacturerNoteRowViewModel : ObservableObject
         get => string.IsNullOrWhiteSpace(Entry.Model) ? AllModelsText : Entry.Model;
         set
         {
-            var trimmed = value?.Trim();
+            if (value is null) return;   // a dropdown clears its selection while its list is replaced: that is not an edit
+            var trimmed = value.Trim();
             var v = string.IsNullOrEmpty(trimmed) || string.Equals(trimmed, AllModelsText, StringComparison.OrdinalIgnoreCase)
                 ? null
                 : trimmed;
@@ -89,6 +98,19 @@ public sealed class ManufacturerNoteRowViewModel : ObservableObject
 
     /// <summary>"All models" followed by the known models of the current <see cref="Make"/>; refreshed when the make changes.</summary>
     public IReadOnlyList<string> ModelSuggestions => _modelSuggestions;
+
+    /// <summary>The makes of the suite's modality (the reference models of Resources), plus the note's own make when it is not one of them, so the dropdown can show it.</summary>
+    public IReadOnlyList<string> MakeChoices => _makeChoices ??= WithCurrent(Choices.Makes, Entry.Make);
+
+    /// <summary>"All models" followed by the reference models of the current make, plus the note's own model when it is not one of them.</summary>
+    public IReadOnlyList<string> ModelChoices => _modelChoices ??= WithCurrent(Choices.ModelsOfWithAll(Entry.Make), ModelText);
+
+    private MakeModelChoices Choices => _choices ??= _context.Choices ?? MakeModelChoices.ForModality(_context.Modality);
+
+    private static IReadOnlyList<string> WithCurrent(IReadOnlyList<string> list, string? current) =>
+        string.IsNullOrWhiteSpace(current) || list.Contains(current.Trim(), StringComparer.OrdinalIgnoreCase)
+            ? list
+            : list.Append(current.Trim()).ToList();
 
     private IReadOnlyList<string> BuildModelSuggestions()
     {

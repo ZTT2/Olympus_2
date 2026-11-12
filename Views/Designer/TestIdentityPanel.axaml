@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:TestEditorViewModel"
+             x:Class="Olympus_2.Views.TestIdentityPanel">
+    <!-- Definition > Identity: who the test is, when it applies, and where its criteria come from. -->
+    <ScrollViewer>
+        <StackPanel Classes="ScreenBody Sections">
+
+            <Border Classes="Panel FormCard">
+                <StackPanel x:Name="IdentityGroup">
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Identity" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="FormLabel" Text="Test id" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBox Grid.Column="0" Text="{Binding Id}" IsEnabled="{Binding IsIdEditable}" />
+                                        <Button Grid.Column="1" Classes="Outline" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Pencil" />
+                                                <TextBlock Text="Rename…" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Classes="FormLabel" Text="Name" />
+                                    <TextBox Text="{Binding Name}" />
+                                    <TextBlock Classes="Hint" Text="{Binding BaseName, StringFormat='Base: {0}'}" IsVisible="{Binding IsNameChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Classes="FormLabel" Text="Group" />
+                                    <TextBox Text="{Binding Section}" />
+                                </StackPanel>
+                            </Grid>
+                            <Border Classes="Callout" IsVisible="{Binding IsRenaming}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FormLabel" Text="New test id" />
+                                    <TextBox Text="{Binding NewId}" />
+                                    <TextBlock Classes="Hint" Text="{Binding RenameCountText}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="ErrorText" Text="{Binding RenameError}" TextWrapping="Wrap"
+                                               IsVisible="{Binding RenameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                        <Button Classes="Primary" Command="{Binding ApplyRenameCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Check" />
+                                                <TextBlock Text="Rename" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" Command="{Binding CancelRenameCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="X" />
+                                                <TextBlock Text="Cancel" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="FormLabel" Text="Kind" />
+                                    <ComboBox ItemsSource="{x:Static vm:TestEditorViewModel.KindChoices}" SelectedItem="{Binding Kind}"
+                                              HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel FormCard">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="When this test applies" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Classes="FormLabel" Text="Condition" />
+                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                    <controls:FormulaEditor x:Name="ConditionEditor" Text="{Binding Condition}" Context="{Binding ConditionContext}" />
+                                    <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Condition" ToolTip.Tip="Edit in a Larger Window">
+                                        <LucideIcon Kind="Maximize2" />
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="Hint" Text="Include this test only when this is true. Empty means always." TextWrapping="Wrap" />
+                                <TextBlock Classes="ErrorText" Text="{Binding ConditionProblem}" TextWrapping="Wrap"
+                                           IsVisible="{Binding ConditionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Classes="FormLabel" Text="Applies when (live)" />
+                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
+                                    <controls:FormulaEditor x:Name="AppliesEditor" Text="{Binding AppliesWhen}" Context="{Binding AppliesContext}" />
+                                    <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Applies" ToolTip.Tip="Edit in a Larger Window">
+                                        <LucideIcon Kind="Maximize2" />
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="Hint" Text="Checked while the physicist works. Empty means always." TextWrapping="Wrap" />
+                                <TextBlock Classes="ErrorText" Text="{Binding AppliesProblem}" TextWrapping="Wrap"
+                                           IsVisible="{Binding AppliesProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel FormCard">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="SectionHeading" Text="Reference and criteria" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Classes="FormLabel" Text="Reference" />
+                                <TextBox Text="{Binding Reference}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Classes="FormLabel" Text="Criteria" />
+                                <TextBox Text="{Binding Criteria}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

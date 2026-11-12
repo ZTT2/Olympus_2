@@ -179,17 +179,23 @@ public sealed class TestEditorCalculationTests
         Dispatcher.UIThread.RunJobs();
         try
         {
-            Assert.NotEmpty(pane.GetVisualDescendants().OfType<FormulaEditor>());
-            Assert.NotEmpty(pane.GetVisualDescendants().OfType<MathBlock>());
             Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
 
-            // The Definition tab's groups are plain stacks (Identity, Input, Input pages, Calculation, Limits); the live preview, Walkthrough and
-            // Problems left this pane, so the live preview is checked on PreviewScreen below.
-            var groups = pane.GetVisualDescendants().OfType<Control>()
-                .Where(e => e.Name != null && e.Name.EndsWith("Group", StringComparison.Ordinal)).ToList();
+            // The Definition tab has three sub-tabs, drawn one at a time: Identity (the Identity group), Input (Inputs and Input pages) and
+            // Calculation And Limits. The live preview, Walkthrough and Problems left this pane, so the live preview is checked on PreviewScreen below.
+            var tabs = pane.FindControl<TabControl>("DefinitionTabs")!;
+            var groups = new List<Control>();
+            for (var i = 0; i < 3; i++)
+            {
+                tabs.SelectedIndex = i;
+                Dispatcher.UIThread.RunJobs();
+                groups.AddRange(pane.GetVisualDescendants().OfType<Control>()
+                    .Where(e => e.Name != null && e.Name.EndsWith("Group", StringComparison.Ordinal) && e.IsEffectivelyVisible));
+                if (i == 0) Assert.NotEmpty(pane.GetVisualDescendants().OfType<FormulaEditor>());
+                if (i == 2) Assert.NotEmpty(pane.GetVisualDescendants().OfType<MathBlock>());
+            }
             Assert.Equal(5, groups.Count);
             foreach (var group in groups) Assert.True(group.Bounds.Height > 0, $"{group.Name} height {group.Bounds.Height}");
-            Assert.All(groups, g => Assert.True(g.IsEffectivelyVisible));
         }
         finally
         {

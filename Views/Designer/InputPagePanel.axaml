@@ -5,33 +5,49 @@
     <StackPanel Classes="StackMd">
 
         <!-- The test owns an input page: show its editor and the Remove action. -->
-        <StackPanel Classes="StackSm" IsVisible="{Binding OwnedPage, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Classes="StackMd" IsVisible="{Binding OwnedPage, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Classes="RowTitle" Text="Input page" />
             <views:PageEditorView DataContext="{Binding OwnedPage}" />
-            <Button Classes="Destructive" Content="Remove Input Page" Command="{Binding RemoveOwnedPageCommand}" />
+            <Button Classes="Destructive" Command="{Binding RemoveOwnedPageCommand}" HorizontalAlignment="Left">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Trash" />
+                    <TextBlock Text="Remove Input Page" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <!-- The test owns no input page: say so and offer to add one. -->
-        <StackPanel Classes="StackSm" IsVisible="{Binding OwnedPage, Converter={x:Static ObjectConverters.IsNull}}">
-            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasAnyPages}">
-                <LucideIcon Kind="ScrollText" />
-                <TextBlock Text="This test has no input page." />
-            </StackPanel>
-            <Button Classes="Primary" Content="Add Input Page" Command="{Binding AddInputPageCommand}" />
+        <StackPanel Classes="EmptyState" IsVisible="{Binding OwnedPage, Converter={x:Static ObjectConverters.IsNull}}">
+            <LucideIcon Kind="ScrollText" IsVisible="{Binding !HasAnyPages}" />
+            <TextBlock IsVisible="{Binding !HasAnyPages}" Text="This test reads no input page" />
+            <TextBlock IsVisible="{Binding !HasAnyPages}" Text="Add an input page when the test needs a table of readings." />
+            <Button Classes="Outline" Command="{Binding AddInputPageCommand}" HorizontalAlignment="Center">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Plus" />
+                    <TextBlock Text="Add Input Page" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <!-- Shared pages the test reads: read-only here, edited in the Input Pages screen. -->
-        <StackPanel Classes="StackXs" IsVisible="{Binding SharedPagesRead, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="FieldLabel" Text="Shared input pages this test reads" />
+        <StackPanel Classes="StackSm" IsVisible="{Binding SharedPagesRead, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="FormLabel" Text="Shared input pages this test reads" />
             <ItemsControl ItemsSource="{Binding SharedPagesRead}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="suites:SuitePage">
-                        <Grid Classes="GridSm" ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="Ghost" Content="Edit in Input Pages"
-                                    Command="{Binding $parent[ItemsControl].((vm:TestEditorViewModel)DataContext).EditSharedPageCommand}"
-                                    CommandParameter="{Binding Id}" />
-                        </Grid>
+                        <Border Classes="ZebraRow">
+                            <Grid Classes="GridSm" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Name}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="Outline"
+                                        Command="{Binding $parent[ItemsControl].((vm:TestEditorViewModel)DataContext).EditSharedPageCommand}"
+                                        CommandParameter="{Binding Id}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ExternalLink" />
+                                        <TextBlock Text="Edit in Input Pages" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
