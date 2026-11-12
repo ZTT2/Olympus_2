@@ -68,7 +68,13 @@
                 <TextBlock Grid.Row="1" Classes="PanelIntro" Text="Meters, chambers, phantoms and check sources used for testing." />
 
                 <TreeDataGrid Grid.Row="2" Source="{Binding Source}" SelectionMode="Row" />
-                <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
+                <StackPanel Grid.Row="2" Classes="EmptyState">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="HasNoItems" />
+                            <Binding Path="!Loading.HasError" />
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
                     <LucideIcon Kind="Gauge" />
                     <TextBlock Text="No test equipment yet" />
                     <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
@@ -78,7 +84,13 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                <StackPanel Grid.Row="2" Classes="EmptyState">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="NoMatches" />
+                            <Binding Path="!Loading.HasError" />
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
                     <LucideIcon Kind="Search" />
                     <TextBlock Text="Nothing matches the filter" />
                     <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">

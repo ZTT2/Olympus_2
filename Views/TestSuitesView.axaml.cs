@@ -91,8 +91,10 @@ public partial class TestSuitesView : UserControl
             if (e.Key == Key.Z) { Run(draft.RedoCommand); e.Handled = true; }
             else if (e.Key == Key.I && onDesigner && draft.Editor is { } editor) e.Handled = Run(editor.AddInputCommand);
         }
-        else if (modifiers == KeyModifiers.None && e.Key == Key.F2 && onDesigner && draft.Editor is { CanRename: true } renaming)
+        else if (modifiers == KeyModifiers.None && e.Key == Key.F2 && onDesigner && draft.Editor is { CanRename: true } renaming
+                 && (e.Source as Visual)?.FindAncestorOfType<OutlinePane>(includeSelf: true) == null)
         {
+            // F2 inside the outline renames a group (OutlinePane); everywhere else on the designer it renames the test id.
             e.Handled = Run(renaming.RenameCommand);
         }
     }

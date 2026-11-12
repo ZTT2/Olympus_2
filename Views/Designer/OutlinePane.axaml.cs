@@ -80,14 +80,19 @@ public readonly record struct OutlineRowSlot(string Section, bool IsHeader, int 
 /// <param name="LineY">The y of the drop indicator line.</param>
 public readonly record struct OutlineDropTarget(string Section, int Index, double LineY);
 
+/// <summary>Where a dragged group would land: its position among the groups (counted with the dragged group still in place) and the y of the drop line.</summary>
+public readonly record struct OutlineGroupDropTarget(int Index, double LineY);
+
 /// <summary>
 /// The outline pane of the test designer: the suite tests of a suite definition grouped by section, with a filter box, Add Test,
-/// Duplicate and Remove. A suite test is reordered by dragging it (a line shows where it lands) or with Alt+Up and Alt+Down.
-/// Dragging is off while a filter is typed, because positions in a filtered list are not positions in the suite.
+/// Duplicate and Remove. A suite test is reordered by dragging it (a line shows where it lands) or with Alt+Up and Alt+Down; a
+/// whole group is moved by dragging its header. Dragging is off while a filter is typed, because positions in a filtered list are
+/// not positions in the suite. Enter or F2 on a group header starts its rename.
 /// </summary>
 public partial class OutlinePane : UserControl
 {
     private static readonly DataFormat<string> TestFormat = DataFormat.CreateInProcessFormat<string>("olympus.outline-test");
+    private static readonly DataFormat<string> GroupFormat = DataFormat.CreateInProcessFormat<string>("olympus.outline-group");
 
     private OutlineViewModel? _vm;
     private List<OutlineRow> _rows = new();
@@ -98,6 +103,8 @@ public partial class OutlinePane : UserControl
     private PointerPressedEventArgs? _press;
     private Point _pressAt;
     private SuiteTest? _pressTest;
+    private string? _pressGroup;
+    private OutlineSectionViewModel? _keyHeader;   // the group header last pressed; a header is never the selection, so Enter needs this
 
     /// <summary>Creates the pane.</summary>
     public OutlinePane()
@@ -145,6 +152,33 @@ public partial class OutlinePane : UserControl
     /// </summary>
     public static int MoveIndex(string sourceSection, int sourceIndex, OutlineDropTarget target) =>
         sourceSection == target.Section && sourceIndex < target.Index ? target.Index - 1 : target.Index;
+
+    /// <summary>
+    /// Works out where a dragged group lands when the pointer is at <paramref name="y"/> over <paramref name="rows"/> (top to
+    /// bottom): in the upper half of a group (its header and test rows), before it; in the lower half, after it; below every row,
+    /// after the last group. Null when there are no rows.
+    /// </summary>
+    public static OutlineGroupDropTarget? GroupDropTargetFor(IReadOnlyList<OutlineRowSlot> rows, double y)
+    {
+        if (rows.Count == 0) return null;
+        var spans = new List<(double Top, double Bottom)>();
+        foreach (var row in rows)
+        {
+            if (row.IsHeader || spans.Count == 0) spans.Add((row.Top, row.Top + row.Height));
+            else spans[^1] = (spans[^1].Top, row.Top + row.Height);
+        }
+        for (var i = 0; i < spans.Count; i++)
+        {
+            var (top, bottom) = spans[i];
+            if (y >= bottom) continue;
+            return y < (top + bottom) / 2 ? new OutlineGroupDropTarget(i, top) : new OutlineGroupDropTarget(i + 1, bottom);
+        }
+        return new OutlineGroupDropTarget(spans.Count, spans[^1].Bottom);
+    }
+
+    /// <summary>The index to give <c>OutlineViewModel.MoveGroup</c>: that method counts without the moved group, so a group dragged down lands one place earlier.</summary>
+    public static int GroupMoveIndex(int sourceIndex, OutlineGroupDropTarget target) =>
+        sourceIndex < target.Index ? target.Index - 1 : target.Index;
 
     private void Attach(OutlineViewModel? vm)
     {
@@ -303,6 +337,7 @@ public partial class OutlinePane : UserControl
             return;
         }
         var test = (RowList.SelectedItem as OutlineRow)?.Test;
+        if (test != null) _keyHeader = null;   // a test row was chosen: Enter and F2 act on its group again
         if (!ReferenceEquals(_vm.SelectedTest, test)) _vm.SelectedTest = test;
     }
 
@@ -325,6 +360,16 @@ public partial class OutlinePane : UserControl
             return;
         }
         if (e.Source is TextBox) return;   // typing in the filter or a rename box is not a list shortcut
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.F2
+            && ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as OutlineRow)?.Group is var focused
+            && (focused ?? _keyHeader) is { } header && _vm.Sections.Contains(header))
+        {
+            // Enter or F2 on a group header (focused, or the last one pressed): rename that group. A header row is never the
+            // selection, so the key cannot go through the selected test.
+            e.Handled = true;
+            _vm.BeginRename(header);
+            return;
+        }
         if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right or Key.F2)
         {
             var done = e.Key switch
@@ -348,19 +393,31 @@ public partial class OutlinePane : UserControl
         ClearPress();
         if (_vm == null || !string.IsNullOrWhiteSpace(_vm.Filter)) return;
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is not OutlineRow { Test: { } test }) return;
+        var item = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        if (item?.DataContext is not OutlineRow row) return;
+        _keyHeader = row.Group;
+        // A header row is not focusable (arrow keys skip it), so a click on it leaves the focus elsewhere. Once the click is done,
+        // focus the selected test's row (or the list) so Enter and F2 reach this pane and act on the remembered header.
+        if (row.Group != null && (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) == null)
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (RowList.SelectedItem is { } selected && RowList.ContainerFromItem(selected) is { } container) container.Focus();
+                else RowList.Focus();
+            }, DispatcherPriority.Input);
+        if (row.Test == null && row.Group is not { IsRenaming: false }) return;   // a header being renamed is a text box, not a handle
         _press = e;
         _pressAt = e.GetPosition(this);
-        _pressTest = test;
+        _pressTest = row.Test;
+        _pressGroup = row.Test == null ? row.Section : null;
     }
 
     private async void OnPointerMovedOnRow(object? sender, PointerEventArgs e)
     {
-        if (_press is not { } press || _pressTest is not { } test) return;
+        if (_press is not { } press || (_pressTest == null && _pressGroup == null)) return;
         if (!DragThreshold.Exceeded(_pressAt, e.GetPosition(this))) return;
-        ClearPress();
         var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(TestFormat, test.Id));
+        data.Add(_pressTest is { } test ? DataTransferItem.Create(TestFormat, test.Id) : DataTransferItem.Create(GroupFormat, _pressGroup!));
+        ClearPress();
         try
         {
             await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move);
@@ -377,12 +434,12 @@ public partial class OutlinePane : UserControl
     {
         _press = null;
         _pressTest = null;
+        _pressGroup = null;
     }
 
-    /// <summary>The drop position for the pointer in <paramref name="e"/>, from the rows' current places; null when the drag is not a suite test.</summary>
-    private OutlineDropTarget? CurrentDropTarget(DragEventArgs e)
+    /// <summary>The rows' current places in the list area, top to bottom.</summary>
+    private List<OutlineRowSlot> RowSlots()
     {
-        if (e.DataTransfer.TryGetValue(TestFormat) == null) return null;
         var slots = new List<OutlineRowSlot>();
         var index = 0;
         for (var i = 0; i < _rows.Count; i++)
@@ -393,22 +450,34 @@ public partial class OutlinePane : UserControl
                 slots.Add(new OutlineRowSlot(row.Section, row.IsHeader, row.IsHeader ? 0 : index, origin.Y, container.Bounds.Height));
             if (!row.IsHeader) index++;
         }
-        var target = DropTargetFor(slots, e.GetPosition(Host).Y);
+        return slots;
+    }
+
+    /// <summary>The drop position for the pointer in <paramref name="e"/>, from the rows' current places; null when the drag is not a suite test.</summary>
+    private OutlineDropTarget? CurrentDropTarget(DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(TestFormat) == null) return null;
+        var target = DropTargetFor(RowSlots(), e.GetPosition(Host).Y);
         // A collapsed group shows no tests, so nothing can land in it.
         if (target is { } t && _vm?.Sections.FirstOrDefault(s => s.Name == t.Section) is { IsExpanded: false }) return null;
         return target;
     }
 
+    /// <summary>The group drop position for the pointer in <paramref name="e"/>; null when the drag is not a group.</summary>
+    private OutlineGroupDropTarget? CurrentGroupDropTarget(DragEventArgs e) =>
+        e.DataTransfer.TryGetValue(GroupFormat) == null ? null : GroupDropTargetFor(RowSlots(), e.GetPosition(Host).Y);
+
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        if (CurrentDropTarget(e) is not { } target)
+        var lineY = CurrentDropTarget(e)?.LineY ?? CurrentGroupDropTarget(e)?.LineY;
+        if (lineY is not { } y)
         {
             DropLine.IsVisible = false;
             return;
         }
         e.DragEffects = DragDropEffects.Move;
         e.Handled = true;
-        DropLine.Margin = new Thickness(0, Math.Max(0, target.LineY - 1), 0, 0);
+        DropLine.Margin = new Thickness(0, Math.Max(0, y - 1), 0, 0);
         DropLine.IsVisible = true;
     }
 
@@ -417,7 +486,15 @@ public partial class OutlinePane : UserControl
     private void OnDrop(object? sender, DragEventArgs e)
     {
         DropLine.IsVisible = false;
-        if (_vm == null || e.DataTransfer.TryGetValue(TestFormat) is not { } id) return;
+        if (_vm == null) return;
+        if (e.DataTransfer.TryGetValue(GroupFormat) is { } group && CurrentGroupDropTarget(e) is { } groupTarget)
+        {
+            e.Handled = true;
+            var from = _vm.Sections.Select(s => s.Name).ToList().IndexOf(group);
+            _vm.MoveGroup(group, from < 0 ? groupTarget.Index : GroupMoveIndex(from, groupTarget));
+            return;
+        }
+        if (e.DataTransfer.TryGetValue(TestFormat) is not { } id) return;
         if (CurrentDropTarget(e) is not { } target) return;
         e.Handled = true;
         var source = _vm.Sections.FirstOrDefault(s => s.Tests.Any(t => t.Id == id));

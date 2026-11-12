@@ -340,7 +340,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-009 · Test Suites page: outline group drag and group rename by keyboard
 - Kind: ADD
-- Status: open
+- Status: in-progress
 - Priority: P3
 - Area: Testing
 - Where: Test Suites page › Tests and Outline (outline)
@@ -348,7 +348,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: A group header can be dragged to move the whole group; Enter on a group row starts its rename, as F2 does.
 - Repro: always
 - Evidence:
-- Acceptance:
+- Acceptance: Dragging a group header moves the group with its tests in order (`OutlineViewModel.MoveGroup`); Enter or F2 on a header row renames that group. Tests: `OutlineGroupTests`.
 - Size: small
 - Depends: CHG-006
 - Notes:
@@ -370,7 +370,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-009 · Glossary: SuiteListRow and GuideSection have no rows
 - Kind: CHG
-- Status: open
+- Status: in-progress
 - Priority: P3
 - Area: Glossary
 - Where: glossary.md (Testing section; Overloaded words if needed)
@@ -378,7 +378,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Each name has a glossary row (definition, on-screen label, code name) so new code uses the canonical term.
 - Repro: always
 - Evidence:
-- Acceptance:
+- Acceptance: glossary.md has "Suite list row" (`SuiteListRow`) and "Formula guide section" (`GuideSection`).
 - Size: small
 - Depends:
 - Notes: Found during the CHG-006 rebuild.

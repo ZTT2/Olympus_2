@@ -94,7 +94,13 @@
                                               controls:ListShortcuts.OpenCommand="{Binding ViewCommand}" />
 
                                 <!-- No match -->
-                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                                <StackPanel Grid.Row="1" Classes="EmptyState">
+                                    <StackPanel.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="NoMatches" />
+                                            <Binding Path="!Loading.HasError" />
+                                        </MultiBinding>
+                                    </StackPanel.IsVisible>
                                     <LucideIcon Kind="Search" />
                                     <TextBlock Text="Nothing matches the filter" />
                                     <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
@@ -106,7 +112,13 @@
                                 </StackPanel>
 
                                 <!-- Empty list -->
-                                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowEmptyList}">
+                                <StackPanel Grid.Row="1" Classes="EmptyState">
+                                    <StackPanel.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="ShowEmptyList" />
+                                            <Binding Path="!Loading.HasError" />
+                                        </MultiBinding>
+                                    </StackPanel.IsVisible>
                                     <LucideIcon Kind="BookOpen" />
                                     <TextBlock Text="{Binding EmptyListText}" />
                                     <Button Classes="Primary" HorizontalAlignment="Center"

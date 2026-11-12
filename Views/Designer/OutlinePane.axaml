@@ -24,9 +24,9 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="views:OutlineRow">
                         <Grid HorizontalAlignment="Stretch">
-                            <!-- Group header: chevron, name (or the rename box), count, Rename Group. -->
+                            <!-- Group header: chevron, drag handle, name (or the rename box), count, Rename Group. -->
                             <Border Classes="GroupRow" Padding="{DynamicResource ListRowPadding}" IsVisible="{Binding IsHeader}">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <Button Grid.Column="0" Classes="Chevron"
                                             Command="{Binding $parent[views:OutlinePane].((vm:OutlineViewModel)DataContext).ToggleGroupCommand}"
                                             CommandParameter="{Binding Group}">
@@ -35,13 +35,15 @@
                                             <LucideIcon Kind="ChevronRight" IsVisible="{Binding !Group.IsExpanded}" />
                                         </Panel>
                                     </Button>
-                                    <TextBlock Grid.Column="1" Classes="SectionHeading" Text="{Binding HeaderText}" VerticalAlignment="Center"
+                                    <LucideIcon Grid.Column="1" Kind="GripVertical" Size="{DynamicResource IconSizeMd}"
+                                                Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" ToolTip.Tip="Drag to move the group" />
+                                    <TextBlock Grid.Column="2" Classes="SectionHeading" Text="{Binding HeaderText}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" IsVisible="{Binding !Group.IsRenaming}" />
-                                    <ContentControl Grid.Column="1" Classes="RenameHost" />
-                                    <Border Grid.Column="2" Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                    <ContentControl Grid.Column="2" Classes="RenameHost" />
+                                    <Border Grid.Column="3" Classes="StatusBadge Neutral" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Group.TestCount}" />
                                     </Border>
-                                    <Button Grid.Column="3" Classes="Outline IconButton" ToolTip.Tip="Rename group"
+                                    <Button Grid.Column="4" Classes="Outline IconButton" ToolTip.Tip="Rename group"
                                             Command="{Binding $parent[views:OutlinePane].((vm:OutlineViewModel)DataContext).BeginRenameCommand}"
                                             CommandParameter="{Binding Group}">
                                         <LucideIcon Kind="Pencil" />

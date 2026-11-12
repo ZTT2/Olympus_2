@@ -57,7 +57,13 @@
                         <LucideIcon Kind="Hospital" />
                         <TextBlock Text="Choose a site to see its units" />
                     </StackPanel>
-                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
+                    <StackPanel Grid.Row="2" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="SiteHasNoUnits" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="Monitor" />
                         <TextBlock Text="This site has no units" />
                     </StackPanel>
@@ -154,7 +160,13 @@
                         <LucideIcon Kind="Monitor" />
                         <TextBlock Text="Select a unit to see its checklist" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoChecks}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasNoChecks" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="ListChecks" />
                         <TextBlock Text="This unit has no QC checklist yet" />
                         <TextBlock Classes="Hint" Text="Add checks one by one, or start from the standard checks for its modality." />
@@ -224,7 +236,13 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoHistory}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasNoHistory" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="ClipboardCheck" />
                         <TextBlock Text="No results recorded yet" />
                         <TextBlock Classes="Hint" Text="Results appear here once this check is performed." />

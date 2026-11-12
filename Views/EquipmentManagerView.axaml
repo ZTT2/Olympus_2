@@ -238,12 +238,24 @@
                                   Name="SiteDataGrid"
                                   Source="{Binding Source}"
                                   SelectionMode="Row" />
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasNoSites" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="Hospital" />
                         <TextBlock Text="No sites yet" />
                         <TextBlock Classes="Hint" Text="Use + to add one." />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoSitesMatch}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="NoSitesMatch" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="Search" />
                         <TextBlock Text="No sites match the filter" />
                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearSiteFilterCommand}">
@@ -322,11 +334,23 @@
                         <LucideIcon Kind="Hospital" />
                         <TextBlock Text="Select a site to list its units" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding SiteHasNoUnits}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="SiteHasNoUnits" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="Monitor" />
                         <TextBlock Text="This site has no units yet" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoUnitsMatch}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="NoUnitsMatch" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="Search" />
                         <TextBlock Text="No units match the filter" />
                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearUnitFilterCommand}">
@@ -494,7 +518,13 @@
                                         <LucideIcon Kind="FileText" />
                                         <TextBlock Text="Select a unit to see its reports" />
                                     </StackPanel>
-                                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoReports}">
+                                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                                        <StackPanel.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="ShowNoReports" />
+                                                <Binding Path="!Loading.HasError" />
+                                            </MultiBinding>
+                                        </StackPanel.IsVisible>
                                         <LucideIcon Kind="FileText" />
                                         <TextBlock Text="No reports yet" />
                                         <TextBlock Classes="Hint" Text="Use + to attach one." />

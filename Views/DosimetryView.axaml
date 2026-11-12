@@ -76,7 +76,13 @@
                     </StackPanel>
 
                     <!-- The site has no dose reports at all -->
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoItems}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasNoItems" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="FileText" />
                         <TextBlock Text="No dose reports for this site yet" />
                         <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
@@ -89,7 +95,13 @@
                     </StackPanel>
 
                     <!-- No match -->
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                    <StackPanel Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="NoMatches" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                         <LucideIcon Kind="Search" />
                         <TextBlock Text="Nothing matches the filter" />
                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">

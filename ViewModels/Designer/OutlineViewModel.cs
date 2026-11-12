@@ -440,6 +440,29 @@ public sealed partial class OutlineViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Moves the whole group <paramref name="name"/> with its suite tests to position <paramref name="index"/> among the groups,
+    /// counted after the moved group has left (clamped). The order of the tests inside every group is kept. Returns false when the
+    /// name is unknown or nothing would change; otherwise calls <c>changed</c> once.
+    /// </summary>
+    public bool MoveGroup(string name, int index)
+    {
+        var groups = Groups();
+        var group = groups.FirstOrDefault(g => g.Name == name);
+        if (group == null) return false;
+        groups.Remove(group);
+        groups.Insert(Math.Clamp(index, 0, groups.Count), group);
+
+        var flat = groups.SelectMany(g => g.Tests).ToList();
+        if (flat.SequenceEqual(_definition.Tests)) return false;
+
+        _definition.Tests.Clear();
+        _definition.Tests.AddRange(flat);
+        Rebuild();
+        _changed();
+        return true;
+    }
+
+    /// <summary>
     /// Adds a new numeric suite test at the end of <paramref name="section"/> (default: the selected test's section, else
     /// "General") with the next free id ("test" + n) and name ("New test n"), and selects it. A filter that would hide the new
     /// test is cleared.
