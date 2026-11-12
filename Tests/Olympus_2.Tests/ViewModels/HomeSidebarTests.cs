@@ -42,7 +42,27 @@ public class HomeSidebarTests
             ApplicationPageNames.FollowUps, ApplicationPageNames.TestEquipment
         }, home.PhysicsTesting.Pages);
         Assert.Equal(new[] { ApplicationPageNames.Shielding, ApplicationPageNames.Dosimetry }, home.RadiationSafety.Pages);
-        Assert.Equal(new[] { ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource }, home.PhysicsTools.Pages);
+        Assert.Equal(new[]
+        {
+            ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource,
+            ApplicationPageNames.TestSuites, ApplicationPageNames.ReportTemplates
+        }, home.PhysicsTools.Pages);
+    }
+
+    [Fact]
+    public void Administrators_open_Test_Suites_and_Report_Templates_from_Physics_Tools()
+    {
+        using var db = TestDatabase.Create();
+        var home = NewHome(AccessLevels.Administrator);
+
+        home.GoToTestSuitesCommand.Execute(null);
+        Assert.True(home.PhysicsTools.IsExpanded);
+        Assert.True(home.PhysicsTools.ContainsCurrentPage);
+        Assert.Equal("TestSuites", home.CurrentRoute);
+
+        home.GoToReportTemplatesCommand.Execute(null);
+        Assert.True(home.PhysicsTools.ContainsCurrentPage);
+        Assert.Equal("ReportTemplates", home.CurrentRoute);
     }
 
     [Fact]

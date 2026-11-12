@@ -31,6 +31,22 @@
         <Setter Property="InheritsTransform" Value="True" />
     </Style>
 
+    <!-- ===== Base text size =====
+         ShadUI's controls carry their own font size; these setters give every window, input, list and button the
+         Body size, so the type scale in Theme.axaml reaches controls that have no text role. -->
+    <Style Selector="Window">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <Style Selector=":is(Button)">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <Style Selector=":is(TextBox)">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <Style Selector="ComboBox, ComboBoxItem, ListBoxItem, MenuItem, CheckBox, RadioButton, TabItem, NumericUpDown, ToolTip">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+
     <!-- ===== Text roles ===== -->
     <Style Selector=":is(TextBlock).PageTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeHeadline}" />

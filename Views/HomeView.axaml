@@ -197,6 +197,25 @@
                                     </Viewbox>
                                 </shadUi:SidebarItem.Icon>
                             </shadUi:SidebarItem>
+                            <!-- Administrators only, like the footer shortcuts -->
+                            <shadUi:SidebarItem Content="Test Suites" Route="TestSuites" Command="{Binding GoToTestSuitesCommand}"
+                                                IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                                                ToolTip.Tip="Test Suites" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="ListChecks" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
+                            <shadUi:SidebarItem Content="Report Templates" Route="ReportTemplates" Command="{Binding GoToReportTemplatesCommand}"
+                                                IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                                                ToolTip.Tip="Report Templates" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                                <shadUi:SidebarItem.Icon>
+                                    <Viewbox>
+                                        <LucideIcon Kind="FileText" />
+                                    </Viewbox>
+                                </shadUi:SidebarItem.Icon>
+                            </shadUi:SidebarItem>
                         </StackPanel>
                     </Border>
                 </StackPanel>

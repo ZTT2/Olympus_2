@@ -40,7 +40,8 @@ public partial class HomeViewModel : PageViewModel
         ApplicationPageNames.Shielding, ApplicationPageNames.Dosimetry);
 
     public SidebarPageGroup PhysicsTools { get; } = new("Physics Tools", LucideIconKind.Toolbox,
-        ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource);
+        ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource,
+        ApplicationPageNames.TestSuites, ApplicationPageNames.ReportTemplates);
 
     /// <summary>The page groups in sidebar order.</summary>
     public IReadOnlyList<SidebarPageGroup> PageGroups { get; }
