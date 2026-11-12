@@ -20,7 +20,6 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
 {
-    private readonly ReportTemplateManager _manager;
     private readonly ContentImageStore _images = new("ReportTemplates/images");
     private readonly ResolvedSuite? _suite;
     private ReportLayout _layout;
@@ -33,14 +32,11 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
     public static Func<IDraftTimer?>? TimerFactory { get; set; }
 
     /// <summary>Opens the draft (or, read-only, a published or retired template version) of a template.</summary>
-    /// <param name="manager">The template manager the draft is saved through.</param>
     /// <param name="versionId">The template version's id.</param>
-    /// <param name="suites">The suite manager used to find the published suite of the template's scope; null makes a new one.</param>
-    public TemplateDraftViewModel(ReportTemplateManager manager, int versionId, SuiteManager? suites = null)
+    public TemplateDraftViewModel(int versionId)
     {
-        _manager = manager;
-        var version = manager.GetVersion(versionId) ?? throw new ArgumentException("There is no such template version.", nameof(versionId));
-        var template = manager.GetTemplate(version.TemplateId);
+        var version = ReportTemplateManager.GetVersion(versionId) ?? throw new ArgumentException("There is no such template version.", nameof(versionId));
+        var template = ReportTemplateManager.GetTemplate(version.TemplateId);
         VersionId = versionId;
         TemplateId = version.TemplateId;
         TemplateName = template?.Name ?? "Template";
@@ -52,10 +48,10 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
         var working = read.Layout ?? new ReportLayout();
         _layout = Clone(working);
         Core = new DraftEditorViewModel<ReportLayout>(working, LayoutJson.Canonical, Restore,
-            l => Attempt(() => _manager.SaveDraft(VersionId, l), "The draft could not be saved."), null, TimerFactory?.Invoke());
+            l => Attempt(() => ReportTemplateManager.SaveDraft(VersionId, l), "The draft could not be saved."), null, TimerFactory?.Invoke());
         Core.PropertyChanged += OnCoreChanged;
         Core.Restored += OnCoreRestored;
-        _suite = ResolveSuite(suites ?? new SuiteManager(), Scope);
+        _suite = ResolveSuite(Scope);
         TestChoices = _suite is null
             ? Array.Empty<TestChoice>()
             : _suite.Tests.Select(t => new TestChoice(t.Test.Id, t.Test.Name)).ToList();
@@ -129,13 +125,13 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
     public bool CanRedo => CanEdit && Core.CanRedo;
 
     /// <summary>The published suite of a modality scope, resolved for no make and model; null for scope Any or when there is none.</summary>
-    public static ResolvedSuite? ResolveSuite(SuiteManager suites, string? scope)
+    public static ResolvedSuite? ResolveSuite(string? scope)
     {
         if (string.IsNullOrWhiteSpace(scope) || string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase)) return null;
         try
         {
-            var suite = suites.GetSuiteByModality(scope);
-            var version = suite is null ? null : suites.GetLatestPublished(suite.Id);
+            var suite = SuiteManager.GetSuiteByModality(scope);
+            var version = suite is null ? null : SuiteManager.GetLatestPublished(suite.Id);
             return version is null ? null : SuiteResolver.Resolve(SuiteDefinition.FromJson(version.Definition), null, null);
         }
         catch (System.Data.Common.DbException e)

@@ -49,27 +49,25 @@ public class SuiteViewerTests
     /// <summary>Publishes a new CT suite version whose "Acme Medical" make layer patches the name of the first test, and pins the signed-in user to a release holding it.</summary>
     private static string PublishMakeLayerAndPin()
     {
-        var suites = new SuiteManager();
-        var releases = new ReleaseManager();
-        var suite = suites.GetSuiteByModality("CT")!;
-        var latest = suites.GetLatestPublished(suite.Id)!;
-        var draft = suites.CreateDraft(suite.Id, latest.Id);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        var latest = SuiteManager.GetLatestPublished(suite.Id)!;
+        var draft = SuiteManager.CreateDraft(suite.Id, latest.Id);
         var definition = SuiteDefinition.FromJson(draft.Definition);
         definition.Overrides.Add(new OverrideLayer
         {
             Make = "Acme Medical",
             Ops = { new OverrideOp { Op = OverrideOp.Patch, Id = definition.Tests[0].Id, Set = new JsonObject { ["name"] = "Renamed by the make layer" } } }
         });
-        suites.SaveDraft(draft.Id, definition);
-        var published = suites.Publish(draft.Id, "Make layer", Array.Empty<string>());
+        SuiteManager.SaveDraft(draft.Id, definition);
+        var published = SuiteManager.Publish(draft.Id, "Make layer", Array.Empty<string>());
         Assert.True(published.Published, string.Join("; ", published.Problems.Select(p => p.Message)));
 
-        var versionId = suites.GetLatestPublished(suite.Id)!.Id;
-        var release = releases.CreateDraftRelease("Layer release", null, null);
-        releases.SaveDraftRelease(release.Id, release.Name, release.Notes, release.ReportTemplate,
+        var versionId = SuiteManager.GetLatestPublished(suite.Id)!.Id;
+        var release = ReleaseManager.CreateDraftRelease("Layer release", null, null);
+        ReleaseManager.SaveDraftRelease(release.Id, release.Name, release.Notes, release.ReportTemplate,
             new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = versionId } });
-        Assert.True(releases.PublishRelease(release.Id).Published);
-        releases.SetPin(GlobalConfig.currentUser!.UserId!.Value, release.Id);
+        Assert.True(ReleaseManager.PublishRelease(release.Id).Published);
+        ReleaseManager.SetPin(GlobalConfig.currentUser!.UserId!.Value, release.Id);
         return definition.Tests[0].Id;
     }
 

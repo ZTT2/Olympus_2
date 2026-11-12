@@ -104,15 +104,14 @@ public partial class UserEditorViewModel : ViewModelBase
         ReleasePinOptions.Clear();
         ReleasePinOptions.Add(NoReleasePinText);
         if (!CanPinRelease) return;
-        var manager = new ReleaseManager();
-        var published = manager.GetReleases().Where(r => r.State == SuiteStates.Published).ToList();
+        var published = ReleaseManager.GetReleases().Where(r => r.State == SuiteStates.Published).ToList();
         foreach (var release in published) ReleasePinOptions.Add(release.Name);
-        if (userId is { } id && manager.GetPin(id) is { } pin)
+        if (userId is { } id && ReleaseManager.GetPin(id) is { } pin)
         {
             _loadedPinReleaseId = pin.ReleaseId;
             var current = published.FirstOrDefault(r => r.Id == pin.ReleaseId);
             // A pin to a retired release stays listed so saving does not silently drop it.
-            if (current is null && manager.GetRelease(pin.ReleaseId) is { } retired)
+            if (current is null && ReleaseManager.GetRelease(pin.ReleaseId) is { } retired)
             {
                 ReleasePinOptions.Add(retired.Name);
                 current = retired;
@@ -125,15 +124,14 @@ public partial class UserEditorViewModel : ViewModelBase
     private void SaveReleasePin(int userId)
     {
         if (!CanPinRelease) return;
-        var manager = new ReleaseManager();
         if (ReleasePinName == NoReleasePinText)
         {
-            if (_loadedPinReleaseId is not null) manager.ClearPin(userId);
+            if (_loadedPinReleaseId is not null) ReleaseManager.ClearPin(userId);
             return;
         }
-        var chosen = manager.GetReleases().FirstOrDefault(r => r.Name == ReleasePinName);
+        var chosen = ReleaseManager.GetReleases().FirstOrDefault(r => r.Name == ReleasePinName);
         if (chosen is null || chosen.Id == _loadedPinReleaseId) return;
-        manager.SetPin(userId, chosen.Id);
+        ReleaseManager.SetPin(userId, chosen.Id);
     }
 
     /// <summary>Test seam: loads the picker for the editor's user and saves it.</summary>

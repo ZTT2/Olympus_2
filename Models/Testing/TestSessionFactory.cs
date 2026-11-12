@@ -325,7 +325,7 @@ public static class TestSessionFactory
         IReadOnlySet<string>? failedIds = null, ResolvedSuite? sourceResolved = null)
     {
         if (resolved.Pages.Count == 0) return;
-        sourceResolved ??= new ReleaseManager().AssignmentFor(source)?.Resolved;
+        sourceResolved ??= ReleaseManager.AssignmentFor(source)?.Resolved;
         var analysis = PageReadAnalysis.Analyze(resolved.Pages, resolved.TestList);
         var report = new PageCopyReport();
         foreach (var page in resolved.Pages)
@@ -369,7 +369,7 @@ public static class TestSessionFactory
         var date = last.TestDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
         var version = assignment.SuiteVersion.VersionNumber is { } number ? "v" + number.ToString(CultureInfo.InvariantCulture) : "a new version";
         var changes = string.Empty;
-        if (new SuiteManager().GetVersion(last.SuiteVersionId) is { } lastVersion)
+        if (SuiteManager.GetVersion(last.SuiteVersionId) is { } lastVersion)
         {
             var diff = SuiteDiff.Compare(
                 AsDefinition(SuiteResolver.Resolve(lastVersion.ParseDefinition(), last.OverrideMake, last.OverrideModel,

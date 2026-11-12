@@ -208,7 +208,7 @@ public partial class UnitTestingViewModel : ViewModelBase
 
         // A test session with a stamped suite version is retested on that version and its layers; one without keeps the protocol path.
         if (original.SuiteVersionId is not null &&
-            new ReleaseManager().AssignmentFor(original, AssignmentSources.Retest) is { Resolved: not null } assignment)
+            ReleaseManager.AssignmentFor(original, AssignmentSources.Retest) is { Resolved: not null } assignment)
         {
             var retest = TestSessionFactory.CreateRetest(original, DateTime.Today, CurrentPhysicist, assignment);
             if (retest is null)
@@ -255,7 +255,7 @@ public partial class UnitTestingViewModel : ViewModelBase
 
         // A stored test session stamped with a suite version reopens on that version and its layers, whatever has changed since.
         if (session?.SuiteVersionId is not null &&
-            new ReleaseManager().AssignmentFor(session) is { Resolved: not null } stamped)
+            ReleaseManager.AssignmentFor(session) is { Resolved: not null } stamped)
         {
             OpenSuiteEditor(session, stamped, readOnly);
             return;

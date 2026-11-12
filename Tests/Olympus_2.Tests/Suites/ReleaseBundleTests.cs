@@ -37,29 +37,26 @@ public sealed class ReleaseBundleTests : IDisposable
         return layout;
     }
 
-    private static ReportTemplateVersion PublishedTemplate(ReportTemplateManager templates, string name, ReportLayout layout, string scope = "Any")
+    private static ReportTemplateVersion PublishedTemplate(string name, ReportLayout layout, string scope = "Any")
     {
-        var template = templates.CreateTemplate(name, scope, null);
-        var draft = templates.CreateDraft(template.Id, null);
-        templates.SaveDraft(draft.Id, layout);
-        Assert.True(templates.Publish(draft.Id, "Setup").Published);
-        return templates.GetVersion(draft.Id)!;
+        var template = ReportTemplateManager.CreateTemplate(name, scope, null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, layout);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
+        return ReportTemplateManager.GetVersion(draft.Id)!;
     }
 
     private static SuiteVersion SeededVersion(string modality)
     {
-        var suites = new SuiteManager();
-        return suites.GetLatestPublished(suites.GetSuiteByModality(modality)!.Id)!;
+        return SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(modality)!.Id)!;
     }
 
     /// <summary>A release "Spring 2027" with a CT item on template "Clinic" and an MRI item on Standard; returns it and the template version.</summary>
     private static (Release Release, ReportTemplateVersion Template) SpringRelease()
     {
-        var templates = new ReportTemplateManager();
-        var releases = new ReleaseManager();
-        var template = PublishedTemplate(templates, "Clinic", Layout());
-        var release = releases.CreateDraftRelease("Spring 2027", "Tighter limits", null);
-        releases.SaveDraftRelease(release.Id, "Spring 2027", "Tighter limits", Release.StandardTemplate, new[]
+        var template = PublishedTemplate("Clinic", Layout());
+        var release = ReleaseManager.CreateDraftRelease("Spring 2027", "Tighter limits", null);
+        ReleaseManager.SaveDraftRelease(release.Id, "Spring 2027", "Tighter limits", Release.StandardTemplate, new[]
         {
             new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = SeededVersion(Modalities.CT).Id, TemplateVersionID = template.Id },
             new ReleaseItem { Modality = Modalities.MRI, SuiteVersionId = SeededVersion(Modalities.MRI).Id }
@@ -67,7 +64,7 @@ public sealed class ReleaseBundleTests : IDisposable
         return (release, template);
     }
 
-    private static byte[] Export(int releaseId) => new ReleaseBundle().Export(releaseId, out _);
+    private static byte[] Export(int releaseId) => ReleaseBundle.Export(releaseId, out _);
 
     /// <summary>Opens the bundle's zip, lets the caller change <c>release.json</c>, and returns the new bundle bytes.</summary>
     private static byte[] Edited(byte[] bundle, Action<JsonObject> edit, Func<string, byte[], byte[]?>? replaceEntry = null)
@@ -158,7 +155,7 @@ public sealed class ReleaseBundleTests : IDisposable
     public void A_release_with_no_items_or_an_unknown_id_cannot_be_exported()
     {
         using var db = Fresh();
-        var empty = new ReleaseManager().CreateDraftRelease("Empty", null, null);
+        var empty = ReleaseManager.CreateDraftRelease("Empty", null, null);
 
         Assert.Throws<SuiteLifecycleException>(() => Export(empty.Id));
         Assert.Throws<SuiteLifecycleException>(() => Export(99999));
@@ -237,47 +234,45 @@ public sealed class ReleaseBundleTests : IDisposable
         }
 
         using var second = Fresh();
-        var service = new ReleaseBundle();
         var read = ReleaseBundle.Read(bundle);
         Assert.True(read.Ok, Describe(read));
 
         // The seeded suites are the same content on both computers; the template is new here.
-        var before = service.Status(read);
+        var before = ReleaseBundle.Status(read);
         Assert.All(before, s => Assert.Equal(BundleSideState.Published, s.Suite));
         Assert.Equal(BundleSideState.Missing, before.Single(s => s.Modality == Modalities.CT).Template);
         Assert.Equal(BundleSideState.Published, before.Single(s => s.Modality == Modalities.MRI).Template);
         Assert.Equal(ReleaseBundle.StandardTemplateText, before.Single(s => s.Modality == Modalities.MRI).TemplateText);
-        Assert.Throws<SuiteLifecycleException>(() => service.CreateRelease(read));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseBundle.CreateRelease(read));
 
-        var result = service.Import(read);
+        var result = ReleaseBundle.Import(read);
 
         Assert.Equal(1, result.ImportedDrafts);
         Assert.Contains(result.Lines, l => l.StartsWith("CT suite: already here as version", StringComparison.Ordinal));
         Assert.Contains(result.Lines, l => l.StartsWith("Template Clinic: imported as a draft", StringComparison.Ordinal));
-        var templates = new ReportTemplateManager();
-        var draft = templates.GetVersions(templates.GetTemplateByName("Clinic")!.Id).Single();
+        var draft = ReportTemplateManager.GetVersions(ReportTemplateManager.GetTemplateByName("Clinic")!.Id).Single();
         Assert.Equal(SuiteStates.Draft, draft.State);
-        var afterImport = service.Status(read);
+        var afterImport = ReleaseBundle.Status(read);
         Assert.Equal(BundleSideState.DraftImported, afterImport.Single(s => s.Modality == Modalities.CT).Template);
-        var notReady = Assert.Throws<SuiteLifecycleException>(() => service.CreateRelease(read));
+        var notReady = Assert.Throws<SuiteLifecycleException>(() => ReleaseBundle.CreateRelease(read));
         Assert.Contains("CT", notReady.Message);
         Assert.DoesNotContain("MRI", notReady.Message);
 
-        Assert.True(templates.Publish(draft.Id, "From the bundle").Published);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "From the bundle").Published);
 
-        var ready = service.Status(read);
+        var ready = ReleaseBundle.Status(read);
         Assert.All(ready, s => Assert.True(s.Ready));
-        var created = service.CreateRelease(read);
+        var created = ReleaseBundle.CreateRelease(read);
         Assert.Equal("Spring 2027", created.Name);
         Assert.Equal(SuiteStates.Draft, created.State);
         Assert.Equal("Tighter limits", created.Notes);
-        var items = new ReleaseManager().GetItems(created.Id);
+        var items = ReleaseManager.GetItems(created.Id);
         Assert.Equal(2, items.Count);
         Assert.Equal(draft.Id, items.Single(i => i.Modality == Modalities.CT).TemplateVersionID);
         Assert.Null(items.Single(i => i.Modality == Modalities.MRI).TemplateVersionID);
         Assert.Equal(SeededVersion(Modalities.CT).Id, items.Single(i => i.Modality == Modalities.CT).SuiteVersionId);
         // A second release from the same bundle gets a free name.
-        Assert.Equal("Spring 2027 (2)", service.CreateRelease(read).Name);
+        Assert.Equal("Spring 2027 (2)", ReleaseBundle.CreateRelease(read).Name);
     }
 
     [Fact]
@@ -291,24 +286,22 @@ public sealed class ReleaseBundleTests : IDisposable
         }
 
         using var second = Fresh();
-        var service = new ReleaseBundle();
         var read = ReleaseBundle.Read(bundle);
-        Assert.Equal(1, service.Import(read).ImportedDrafts);
+        Assert.Equal(1, ReleaseBundle.Import(read).ImportedDrafts);
 
-        var again = service.Import(read);
+        var again = ReleaseBundle.Import(read);
 
         Assert.Equal(0, again.ImportedDrafts);
         Assert.Contains(again.Lines, l => l == "Template Clinic: already imported as a draft; publish it.");
 
         // Another computer's own draft of that template, with other content, is left alone.
-        var templates = new ReportTemplateManager();
-        var existing = templates.GetTemplateByName("Clinic")!;
-        var draft = templates.GetVersions(existing.Id).Single();
-        templates.SaveDraft(draft.Id, Layout("Mine"));
-        var kept = service.Import(read);
+        var existing = ReportTemplateManager.GetTemplateByName("Clinic")!;
+        var draft = ReportTemplateManager.GetVersions(existing.Id).Single();
+        ReportTemplateManager.SaveDraft(draft.Id, Layout("Mine"));
+        var kept = ReleaseBundle.Import(read);
         Assert.Equal(0, kept.ImportedDrafts);
         Assert.Contains(kept.Lines, l => l.StartsWith("Template Clinic: not imported, because that template already has a draft", StringComparison.Ordinal));
-        Assert.Contains("Mine", templates.GetVersion(draft.Id)!.Layout);
+        Assert.Contains("Mine", ReportTemplateManager.GetVersion(draft.Id)!.Layout);
     }
 
     [Fact]
@@ -326,15 +319,14 @@ public sealed class ReleaseBundleTests : IDisposable
         var tampered = Edited(bundle, _ => { }, (name, bytes) => name.StartsWith("templates/", StringComparison.Ordinal)
             ? Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("Clinic text", "Other text"))
             : null);
-        var service = new ReleaseBundle();
         var read = ReleaseBundle.Read(tampered);
         Assert.True(read.Ok, Describe(read));
 
-        var result = service.Import(read);
+        var result = ReleaseBundle.Import(read);
 
         Assert.Equal(0, result.ImportedDrafts);
         Assert.Contains(result.Lines, l => l.StartsWith("Template Clinic: refused.", StringComparison.Ordinal) && l.Contains("version.contentHash"));
-        Assert.Null(new ReportTemplateManager().GetTemplateByName("Clinic"));
+        Assert.Null(ReportTemplateManager.GetTemplateByName("Clinic"));
     }
 
     [Fact]
@@ -349,14 +341,13 @@ public sealed class ReleaseBundleTests : IDisposable
 
         using var second = Fresh();
         var wrong = new string('a', 64);
-        var service = new ReleaseBundle();
         var read = ReleaseBundle.Read(Edited(bundle, json => ((JsonObject)((JsonObject)((JsonArray)json["items"]!)[0]!)["template"]!)["contentHash"] = wrong));
 
-        var result = service.Import(read);
+        var result = ReleaseBundle.Import(read);
 
         Assert.Equal(0, result.ImportedDrafts);
         Assert.Contains(result.Lines, l => l.Contains("does not have the content hash that release.json states"));
-        Assert.Null(new ReportTemplateManager().GetTemplateByName("Clinic"));
+        Assert.Null(ReportTemplateManager.GetTemplateByName("Clinic"));
     }
 
     [Fact]
@@ -367,35 +358,31 @@ public sealed class ReleaseBundleTests : IDisposable
         {
             var (release, _) = SpringRelease();
             // Publish a changed CT suite on the first computer, so the bundle names a suite version the second one lacks.
-            var suites = new SuiteManager();
-            var ct = suites.GetSuiteByModality(Modalities.CT)!;
-            var draft = suites.CreateDraft(ct.Id, SeededVersion(Modalities.CT).Id);
-            var definition = SuiteDefinition.FromJson(suites.GetVersion(draft.Id)!.Definition);
+            var ct = SuiteManager.GetSuiteByModality(Modalities.CT)!;
+            var draft = SuiteManager.CreateDraft(ct.Id, SeededVersion(Modalities.CT).Id);
+            var definition = SuiteDefinition.FromJson(SuiteManager.GetVersion(draft.Id)!.Definition);
             definition.GeneralNotes.Add("Added on the first computer");
-            suites.SaveDraft(draft.Id, definition);
-            Assert.True(suites.Publish(draft.Id, "Notes", Array.Empty<string>()).Published);
-            var releases = new ReleaseManager();
-            var second = releases.CreateDraftRelease("With new CT", null, release.Id);
-            releases.SaveDraftRelease(second.Id, "With new CT", null, Release.StandardTemplate, releases.GetItems(second.Id)
+            SuiteManager.SaveDraft(draft.Id, definition);
+            Assert.True(SuiteManager.Publish(draft.Id, "Notes", Array.Empty<string>()).Published);
+            var second = ReleaseManager.CreateDraftRelease("With new CT", null, release.Id);
+            ReleaseManager.SaveDraftRelease(second.Id, "With new CT", null, Release.StandardTemplate, ReleaseManager.GetItems(second.Id)
                 .Select(i => i.Modality == Modalities.CT ? new ReleaseItem { Modality = i.Modality, SuiteVersionId = draft.Id, TemplateVersionID = i.TemplateVersionID } : i).ToList());
             bundle = Export(second.Id);
         }
 
         using var other = Fresh();
-        var service = new ReleaseBundle();
         var read = ReleaseBundle.Read(bundle);
 
-        var status = service.Status(read);
+        var status = ReleaseBundle.Status(read);
         Assert.Equal(BundleSideState.Missing, status.Single(s => s.Modality == Modalities.CT).Suite);
 
-        var result = service.Import(read);
+        var result = ReleaseBundle.Import(read);
 
         Assert.Contains(result.Lines, l => l == "CT suite: imported as a draft; publish it on the Suites tab.");
         Assert.Equal(2, result.ImportedDrafts);   // the CT suite and the Clinic template
-        var suites2 = new SuiteManager();
-        Assert.Equal(BundleSideState.DraftImported, service.Status(read).Single(s => s.Modality == Modalities.CT).Suite);
+        Assert.Equal(BundleSideState.DraftImported, ReleaseBundle.Status(read).Single(s => s.Modality == Modalities.CT).Suite);
         Assert.Contains(result.Lines, l => l.StartsWith("MRI suite: already here", StringComparison.Ordinal));
-        Assert.NotNull(suites2.GetDraft(suites2.GetSuiteByModality(Modalities.CT)!.Id));
+        Assert.NotNull(SuiteManager.GetDraft(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id));
     }
 
     [Fact]
@@ -405,16 +392,14 @@ public sealed class ReleaseBundleTests : IDisposable
         using (var first = Fresh())
         {
             var (release, _) = SpringRelease();
-            var suites = new SuiteManager();
-            var ct = suites.GetSuiteByModality(Modalities.CT)!;
-            var draft = suites.CreateDraft(ct.Id, SeededVersion(Modalities.CT).Id);
-            var definition = SuiteDefinition.FromJson(suites.GetVersion(draft.Id)!.Definition);
+            var ct = SuiteManager.GetSuiteByModality(Modalities.CT)!;
+            var draft = SuiteManager.CreateDraft(ct.Id, SeededVersion(Modalities.CT).Id);
+            var definition = SuiteDefinition.FromJson(SuiteManager.GetVersion(draft.Id)!.Definition);
             definition.GeneralNotes.Add("Only on the first computer");
-            suites.SaveDraft(draft.Id, definition);
-            Assert.True(suites.Publish(draft.Id, "Notes", Array.Empty<string>()).Published);
-            var releases = new ReleaseManager();
-            var next = releases.CreateDraftRelease("Next", null, release.Id);
-            releases.SaveDraftRelease(next.Id, "Next", null, Release.StandardTemplate, releases.GetItems(next.Id)
+            SuiteManager.SaveDraft(draft.Id, definition);
+            Assert.True(SuiteManager.Publish(draft.Id, "Notes", Array.Empty<string>()).Published);
+            var next = ReleaseManager.CreateDraftRelease("Next", null, release.Id);
+            ReleaseManager.SaveDraftRelease(next.Id, "Next", null, Release.StandardTemplate, ReleaseManager.GetItems(next.Id)
                 .Select(i => i.Modality == Modalities.CT ? new ReleaseItem { Modality = i.Modality, SuiteVersionId = draft.Id, TemplateVersionID = i.TemplateVersionID } : i).ToList());
             bundle = Export(next.Id);
         }
@@ -428,13 +413,11 @@ public sealed class ReleaseBundleTests : IDisposable
             ((JsonObject)json["definition"]!)["generalNotes"] = new JsonArray("Edited by hand");
             return Encoding.UTF8.GetBytes(json.ToJsonString());
         });
-        var service = new ReleaseBundle();
 
-        var result = service.Import(ReleaseBundle.Read(tampered));
+        var result = ReleaseBundle.Import(ReleaseBundle.Read(tampered));
 
         Assert.Contains(result.Lines, l => l.StartsWith("CT suite: refused.", StringComparison.Ordinal));
-        var suites2 = new SuiteManager();
-        Assert.Null(suites2.GetDraft(suites2.GetSuiteByModality(Modalities.CT)!.Id));
+        Assert.Null(SuiteManager.GetDraft(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id));
     }
 
     [Fact]
@@ -449,10 +432,9 @@ public sealed class ReleaseBundleTests : IDisposable
 
         using var second = Fresh();
         // A template of the same name but another scope makes the template import fail; the suite lines must still be listed.
-        new ReportTemplateManager().CreateTemplate("Clinic", "MRI", null);
-        var service = new ReleaseBundle();
+        ReportTemplateManager.CreateTemplate("Clinic", "MRI", null);
 
-        var result = service.Import(ReleaseBundle.Read(bundle));
+        var result = ReleaseBundle.Import(ReleaseBundle.Read(bundle));
 
         Assert.Equal(0, result.ImportedDrafts);
         Assert.Contains(result.Lines, l => l.StartsWith("Template Clinic: refused.", StringComparison.Ordinal) && l.Contains("MRI"));
@@ -473,13 +455,12 @@ public sealed class ReleaseBundleTests : IDisposable
         using var second = Fresh();
         var read = ReleaseBundle.Read(bundle);
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
-        var service = new ReleaseBundle();
 
-        Assert.ThrowsAny<UnauthorizedAccessException>(() => service.Import(read));
-        Assert.ThrowsAny<UnauthorizedAccessException>(() => service.CreateRelease(read));
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => ReleaseBundle.Import(read));
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => ReleaseBundle.CreateRelease(read));
 
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        Assert.Null(new ReportTemplateManager().GetTemplateByName("Clinic"));
+        Assert.Null(ReportTemplateManager.GetTemplateByName("Clinic"));
     }
 
     // ------------------------------------------------------------------ the Releases tab
@@ -527,9 +508,8 @@ public sealed class ReleaseBundleTests : IDisposable
         vm.CreateReleaseFromBundleCommand.Execute(null);
         Assert.Contains("Not every item", vm.StatusMessage);
 
-        var templates = new ReportTemplateManager();
-        var draft = templates.GetVersions(templates.GetTemplateByName("Clinic")!.Id).Single();
-        Assert.True(templates.Publish(draft.Id, "From the bundle").Published);
+        var draft = ReportTemplateManager.GetVersions(ReportTemplateManager.GetTemplateByName("Clinic")!.Id).Single();
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "From the bundle").Published);
         vm.CheckBundleCommand.Execute(null);
         Assert.True(vm.CanCreateFromBundle);
 

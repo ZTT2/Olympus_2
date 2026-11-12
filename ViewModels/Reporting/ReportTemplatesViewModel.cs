@@ -23,8 +23,6 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
 {
     private static WeakReference<ReportTemplatesViewModel>? _openPage;
 
-    private readonly ReportTemplateManager _manager;
-    private readonly SuiteManager _suites;
     private readonly ReportPreviewSeams? _previewSeams;
 
     /// <summary>Hosts the confirmation and Publish dialogs.</summary>
@@ -36,24 +34,19 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
     /// <summary>The designer of the selected template version, or null when no version is selected.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDesigner), nameof(IsReadOnly), nameof(EmptyText), nameof(OpenTemplateName), nameof(OpenState))] private ReportDesignerViewModel? _designer;
 
-    /// <summary>Creates the page on the real managers.</summary>
-    public ReportTemplatesViewModel() : this(new ReportTemplateManager(), new ReleaseManager())
+    /// <summary>Creates the page.</summary>
+    public ReportTemplatesViewModel() : this(null)
     {
     }
 
-    /// <summary>Creates the page on the given managers.</summary>
-    /// <param name="templates">The template manager the list and the drafts work through.</param>
-    /// <param name="releases">The release manager, for the "used by N releases" counts.</param>
-    /// <param name="suites">The suite manager, for the suite of a template's scope; null makes a new one.</param>
+    /// <summary>Creates the page with replacement preview steps.</summary>
     /// <param name="previewSeams">Replacement steps for the preview, for tests; null means the real ones.</param>
-    public ReportTemplatesViewModel(ReportTemplateManager templates, ReleaseManager releases, SuiteManager? suites = null, ReportPreviewSeams? previewSeams = null)
+    public ReportTemplatesViewModel(ReportPreviewSeams? previewSeams)
     {
-        _manager = templates;
-        _suites = suites ?? new SuiteManager();
         _previewSeams = previewSeams;
         _dialog = new DialogManager();
         _dialog.Register<PublishTemplateView, PublishTemplateViewModel>();
-        _list = new TemplateListViewModel(templates, releases) { Confirm = ConfirmAsync };
+        _list = new TemplateListViewModel() { Confirm = ConfirmAsync };
         _list.PropertyChanged += OnListChanged;
         _openPage = new WeakReference<ReportTemplatesViewModel>(this);
         LoadDesigner();
@@ -148,7 +141,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         }
         if (selected is null) return;
         ReportDesignerViewModel? created = null;
-        var failure = Attempt(() => created = new ReportDesignerViewModel(new TemplateDraftViewModel(_manager, selected.Version.Id, _suites), _previewSeams),
+        var failure = Attempt(() => created = new ReportDesignerViewModel(new TemplateDraftViewModel(selected.Version.Id), _previewSeams),
             "The template version could not be opened.");
         if (failure is not null)
         {
@@ -163,7 +156,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
     {
         try
         {
-            return _manager.GetVersion(versionId) is { State: SuiteStates.Draft };
+            return ReportTemplateManager.GetVersion(versionId) is { State: SuiteStates.Draft };
         }
         catch (Microsoft.Data.Sqlite.SqliteException e)
         {
@@ -266,7 +259,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         PublishTemplateViewModel dialog;
         try
         {
-            dialog = new PublishTemplateViewModel(Dialog, draft.VersionId, _manager, _suites);
+            dialog = new PublishTemplateViewModel(Dialog, draft.VersionId);
         }
         catch (ArgumentException e)
         {

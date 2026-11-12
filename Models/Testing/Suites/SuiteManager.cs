@@ -18,7 +18,7 @@ namespace Olympus_2.Models.Testing.Suites;
 /// retire) comes with Step 4. Every read treats a missing table as "not set up yet" and answers empty
 /// (spec §2.3, "Postponed state"), so nothing throws before the suite steps have run.
 /// </summary>
-public sealed class SuiteManager
+public static class SuiteManager
 {
     internal static void CreateTables(SqliteConnection connection)
     {
@@ -78,11 +78,11 @@ public sealed class SuiteManager
     };
 
     /// <summary>Every suite, by modality name; empty when the suite tables don't exist yet.</summary>
-    public List<TestSuite> GetSuites() =>
+    public static List<TestSuite> GetSuites() =>
         Read($"SELECT {SuiteColumns} FROM TestSuites ORDER BY Modality", ReadSuite);
 
     /// <summary>The suite for a modality (any spelling), or null.</summary>
-    public TestSuite? GetSuiteByModality(string? modality)
+    public static TestSuite? GetSuiteByModality(string? modality)
     {
         var canonical = Modalities.Normalize(modality);
         return canonical is null
@@ -91,20 +91,20 @@ public sealed class SuiteManager
     }
 
     /// <summary>All versions of a suite, newest first (a draft, which has no number yet, comes first).</summary>
-    public List<SuiteVersion> GetVersions(int suiteId) =>
+    public static List<SuiteVersion> GetVersions(int suiteId) =>
         Read($"SELECT {VersionColumns} FROM TestSuiteVersions WHERE SuiteID = $s ORDER BY VersionNumber IS NOT NULL, VersionNumber DESC, ID DESC",
             ReadVersion, ("$s", suiteId));
 
-    public SuiteVersion? GetVersion(int? id) =>
+    public static SuiteVersion? GetVersion(int? id) =>
         id is null ? null : Read($"SELECT {VersionColumns} FROM TestSuiteVersions WHERE ID = $id", ReadVersion, ("$id", id)).FirstOrDefault();
 
     /// <summary>The highest-numbered published version of a suite, or null.</summary>
-    public SuiteVersion? GetLatestPublished(int suiteId) =>
+    public static SuiteVersion? GetLatestPublished(int suiteId) =>
         Read($"SELECT {VersionColumns} FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Published' ORDER BY VersionNumber DESC LIMIT 1",
             ReadVersion, ("$s", suiteId)).FirstOrDefault();
 
     /// <summary>The suite's draft, or null (the database allows at most one).</summary>
-    public SuiteVersion? GetDraft(int suiteId) =>
+    public static SuiteVersion? GetDraft(int suiteId) =>
         Read($"SELECT {VersionColumns} FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", ReadVersion, ("$s", suiteId)).FirstOrDefault();
 
     internal static int InsertSuite(SqliteTransaction transaction, TestSuite suite, string? uid = null)
@@ -136,7 +136,7 @@ public sealed class SuiteManager
     private static readonly VersionedStore Store = new("TestSuiteVersions", "SuiteID");
 
     /// <summary>Creates the suite for a modality (administrators only); the modality is normalised and has one suite.</summary>
-    public TestSuite CreateSuite(string modality, string name, string? description)
+    public static TestSuite CreateSuite(string modality, string name, string? description)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a test suite.");
         var canonical = Modalities.Normalize(modality) is { } m && Array.IndexOf(Modalities.All, m) >= 0 ? m : throw new ArgumentException("Unknown modality.", nameof(modality));
@@ -151,7 +151,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>Creates the suite's draft, optionally copied from a published or retired version; refused when a draft exists.</summary>
-    public SuiteVersion CreateDraft(int suiteId, int? copyFromVersionId)
+    public static SuiteVersion CreateDraft(int suiteId, int? copyFromVersionId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a draft suite version.");
         if (GetDraft(suiteId) is not null) throw new SuiteLifecycleException("This test suite already has a draft.");
@@ -177,7 +177,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>Saves a draft's definition (not audited); refused for a published or retired suite version, which is immutable.</summary>
-    public void SaveDraft(int versionId, SuiteDefinition definition)
+    public static void SaveDraft(int versionId, SuiteDefinition definition)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can edit a draft suite version.");
         using var connection = Db.Open();
@@ -189,7 +189,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>Deletes a draft; refused for a published or retired suite version.</summary>
-    public void DeleteDraft(int versionId)
+    public static void DeleteDraft(int versionId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a draft suite version.");
         using var connection = Db.Open();
@@ -200,7 +200,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>Deletes a suite and its drafts; refused once it has a published or retired suite version.</summary>
-    public void DeleteSuite(int suiteId)
+    public static void DeleteSuite(int suiteId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a test suite.");
         using var connection = Db.Open();
@@ -213,7 +213,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>Retires a published suite version (audited, no way back); refused while a published release includes it.</summary>
-    public void Retire(int versionId)
+    public static void Retire(int versionId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can retire a suite version.");
         using var connection = Db.Open();
@@ -239,7 +239,7 @@ public sealed class SuiteManager
     /// not in <paramref name="acknowledgedWarningCodes"/>, stops it with nothing written and the problems returned.
     /// The audit entry holds the change summary against the previous published version.
     /// </summary>
-    public PublishResult Publish(int versionId, string changeNote, IReadOnlyCollection<string> acknowledgedWarningCodes)
+    public static PublishResult Publish(int versionId, string changeNote, IReadOnlyCollection<string> acknowledgedWarningCodes)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can publish a suite version.");
         using var connection = Db.Open();
@@ -283,7 +283,7 @@ public sealed class SuiteManager
     /// True when a published or retired suite version's stored definition still matches its content hash; a
     /// mismatch is logged as [ERROR]. A draft has no hash and counts as valid.
     /// </summary>
-    public bool VerifyHash(SuiteVersion v)
+    public static bool VerifyHash(SuiteVersion v)
     {
         if (v.State == SuiteStates.Draft) return true;
         var ok = v.ContentHash is not null && string.Equals(ComputeStoredHash(v.Definition), v.ContentHash, StringComparison.OrdinalIgnoreCase);
@@ -292,7 +292,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>True when the suite version with this id exists and its stored definition matches its content hash.</summary>
-    public bool IsHashValid(int versionId) => GetVersion(versionId) is { } v && VerifyHash(v);
+    public static bool IsHashValid(int versionId) => GetVersion(versionId) is { } v && VerifyHash(v);
 
     private static string ComputeStoredHash(string stored) => SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(stored));
 
@@ -300,7 +300,7 @@ public sealed class SuiteManager
     /// Creates (or replaces) the suite's draft from an imported file (administrators only); the suite is created when
     /// its modality has none. Refused over an existing draft unless <paramref name="replaceExistingDraft"/>.
     /// </summary>
-    public SuiteVersion ImportDraft(SuiteJsonReadResult read, string? sourceNote, bool replaceExistingDraft)
+    public static SuiteVersion ImportDraft(SuiteJsonReadResult read, string? sourceNote, bool replaceExistingDraft)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can import a suite version.");
         if (!read.Ok) throw new SuiteLifecycleException("The file could not be read, so it cannot be imported.");
@@ -334,7 +334,7 @@ public sealed class SuiteManager
     }
 
     /// <summary>The file text for a suite version, exported under the signed-in user's name.</summary>
-    public string ExportVersion(int versionId)
+    public static string ExportVersion(int versionId)
     {
         var version = GetVersion(versionId) ?? throw new SuiteLifecycleException("There is no such suite version.");
         var suite = GetSuites().FirstOrDefault(s => s.Id == version.SuiteId) ?? throw new SuiteLifecycleException("There is no such test suite.");
@@ -345,7 +345,7 @@ public sealed class SuiteManager
     /// The file bytes for a suite version with its step images embedded (JSON, or a ZIP when the JSON would pass 20 MB),
     /// exported under the signed-in user's name. A picture that is missing from the Assets folder is left out and listed.
     /// </summary>
-    public byte[] ExportVersionFile(int versionId, out bool isZip, out IReadOnlyList<string> missingImages)
+    public static byte[] ExportVersionFile(int versionId, out bool isZip, out IReadOnlyList<string> missingImages)
     {
         var version = GetVersion(versionId) ?? throw new SuiteLifecycleException("There is no such suite version.");
         var suite = GetSuites().FirstOrDefault(s => s.Id == version.SuiteId) ?? throw new SuiteLifecycleException("There is no such test suite.");
@@ -357,7 +357,7 @@ public sealed class SuiteManager
     /// before the draft that names them is saved. Steps whose picture is not in the file lose it and are listed as warnings; a
     /// picture that cannot be stored is an error (the import must be refused).
     /// </summary>
-    public ImageImportResult StoreImportedImages(SuiteDefinition definition, IReadOnlyDictionary<string, byte[]> imagesInFile)
+    public static ImageImportResult StoreImportedImages(SuiteDefinition definition, IReadOnlyDictionary<string, byte[]> imagesInFile)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can import a suite version.");
         return SuiteJson.PrepareImages(definition, imagesInFile, bytes => StepImages.AddStoredAsync(bytes, CancellationToken.None).GetAwaiter().GetResult());
@@ -375,7 +375,7 @@ public sealed class SuiteManager
     /// read</b> (a missing table, an unreadable definition or library entry): a picture that looks unused only because its
     /// reference could not be read must never be deleted, so the caller (the sweep) then deletes nothing.
     /// </summary>
-    public IReadOnlySet<string> ReferencedImages()
+    public static IReadOnlySet<string> ReferencedImages()
     {
         var images = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var stored in Db.Query("SELECT Definition FROM TestSuiteVersions", r => r.GetString(0)))
@@ -449,13 +449,12 @@ public static class SuiteImageSweep
     /// Never throws: a failure is logged and counts as zero deleted.
     /// </summary>
     /// <param name="store">The image folder to sweep (for example <c>TestSuites/images</c>).</param>
-    /// <param name="manager">The suite manager whose database names the pictures in use.</param>
     /// <param name="now">The current time; pictures last written before <c>now</c> minus 30 days are candidates.</param>
-    public static int SweepImages(ContentImageStore store, SuiteManager manager, DateTime now)
+    public static int SweepImages(ContentImageStore store, DateTime now)
     {
         try
         {
-            var deleted = store.Sweep(manager.ReferencedImages(), now.AddDays(-MinimumAgeDays));
+            var deleted = store.Sweep(SuiteManager.ReferencedImages(), now.AddDays(-MinimumAgeDays));
             LogService.Info($"Test suite images: swept {deleted} unused picture(s)");
             return deleted;
         }

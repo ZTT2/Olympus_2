@@ -21,7 +21,6 @@ public sealed class DesignerShortcutTests
     private sealed class Fixture : IDisposable
     {
         public readonly TestDatabase Db;
-        public readonly SuiteManager Suites = new();
         public readonly TestSuitesViewModel Page;
         public readonly Window Window;
         public readonly TestSuitesView View;
@@ -31,9 +30,9 @@ public sealed class DesignerShortcutTests
             Db = TestDatabase.Create(includeSuites: true);
             Db.SkipAdminPasswordChange();
             GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-            var ct = Suites.GetSuites().First(s => s.Modality == "CT");
-            if (Suites.GetDraft(ct.Id) is { } old) Suites.DeleteDraft(old.Id);
-            if (openDraft) Suites.CreateDraft(ct.Id, Suites.GetLatestPublished(ct.Id)?.Id);
+            var ct = SuiteManager.GetSuites().First(s => s.Modality == "CT");
+            if (SuiteManager.GetDraft(ct.Id) is { } old) SuiteManager.DeleteDraft(old.Id);
+            if (openDraft) SuiteManager.CreateDraft(ct.Id, SuiteManager.GetLatestPublished(ct.Id)?.Id);
             Page = new TestSuitesViewModel();
             Window = new Window { Width = 1456, Height = 819, Content = Page };
             Window.DataTemplates.Add(new ViewLocator());
@@ -101,7 +100,7 @@ public sealed class DesignerShortcutTests
         Assert.True(f.Press(Key.S, KeyModifiers.Control).Handled);
         Assert.False(draft.IsDirty);
         Assert.Equal(string.Empty, draft.SaveError);
-        var stored = SuiteDefinition.FromJson(f.Suites.GetVersion(draft.VersionId)!.Definition);
+        var stored = SuiteDefinition.FromJson(SuiteManager.GetVersion(draft.VersionId)!.Definition);
         Assert.Equal(start + 2, stored.Tests.Count);
     }
 
@@ -153,7 +152,7 @@ public sealed class DesignerShortcutTests
     {
         using var f = new Fixture(openDraft: false);
         Assert.Null(f.Page.Draft);
-        var versions = f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count();
+        var versions = SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).Count();
 
         // The suite list's filter box takes focus and handles Ctrl+Z itself, so the keys go to the page.
         foreach (var (key, modifiers) in new[]
@@ -165,7 +164,7 @@ public sealed class DesignerShortcutTests
             Assert.False(f.Press(key, modifiers, onPage: true).Handled, $"{modifiers}+{key} was handled without a draft");
 
         Assert.Null(f.Page.Draft);
-        Assert.Equal(versions, f.Suites.GetSuites().SelectMany(s => f.Suites.GetVersions(s.Id)).Count());
+        Assert.Equal(versions, SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).Count());
     }
 
     [AvaloniaFact]

@@ -26,7 +26,7 @@ public class DuplicateTestPagesTests
     [AvaloniaFact]
     public void Undo_removes_the_copy_and_its_pages_together()
     {
-        using var db = TestDatabase.Create(); var d = D(); var vm = new SuiteDraftViewModel(new SuiteManager(), 0, d) { CountResults = _ => (0, 0) };
+        using var db = TestDatabase.Create(); var d = D(); var vm = new SuiteDraftViewModel(0, d) { CountResults = _ => (0, 0) };
         vm.SelectedTest = d.Tests[0]; vm.DuplicateTestCommand.Execute(null);
         Assert.Equal(3, vm.Definition.Tests.Count); Assert.Equal(2, vm.Definition.Pages.Count);
         vm.UndoCommand.Execute(null);

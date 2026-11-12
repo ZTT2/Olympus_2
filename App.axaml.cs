@@ -112,7 +112,7 @@ public partial class App : Application
                 try
                 {
                     Models.Testing.Suites.SuiteImageSweep.SweepImages(
-                        new Services.ContentImageStore("TestSuites/images"), new Models.Testing.Suites.SuiteManager(), DateTime.UtcNow);
+                        new Services.ContentImageStore("TestSuites/images"), DateTime.UtcNow);
                 }
                 catch (Exception e)
                 {

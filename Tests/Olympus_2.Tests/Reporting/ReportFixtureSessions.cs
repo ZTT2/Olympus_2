@@ -147,7 +147,7 @@ public static class ReportFixtureSessions
 
     /// <summary>The suite assignment a unit is tested with today (the practice default release).</summary>
     private static SuiteAssignment AssignmentFor(Units unit) =>
-        new ReleaseManager().ResolveFor((int?)null, unit).Assignment
+        ReleaseManager.ResolveFor((int?)null, unit).Assignment
         ?? throw new InvalidOperationException($"No test suite is released for {unit.Modality}.");
 
     /// <summary>A new session on the assignment with every result filled and the session marked complete (not yet saved).</summary>
@@ -212,7 +212,7 @@ public static class ReportFixtureSessions
     /// </summary>
     private static SuiteAssignment FixtureSuiteAssignment()
     {
-        var suite = new SuiteManager().GetSuiteByModality(Modalities.Ultrasound) ?? throw new InvalidOperationException("The ultrasound suite is missing.");
+        var suite = SuiteManager.GetSuiteByModality(Modalities.Ultrasound) ?? throw new InvalidOperationException("The ultrasound suite is missing.");
         var definition = FixtureDefinition();
         var text = definition.ToJson();
         var version = new SuiteVersion
@@ -229,7 +229,7 @@ public static class ReportFixtureSessions
             transaction.Commit();
         }
 
-        var stored = new SuiteManager().GetVersion(id) ?? throw new InvalidOperationException("The fixture suite version was not saved.");
+        var stored = SuiteManager.GetVersion(id) ?? throw new InvalidOperationException("The fixture suite version was not saved.");
         var resolved = SuiteResolver.Resolve(stored.ParseDefinition(), null, null, UnitAttributeReader.FromSnapshot(null, Modalities.Ultrasound));
         return new SuiteAssignment(stored, null, AssignmentSources.Default, null, null, null, suite, resolved, null);
     }

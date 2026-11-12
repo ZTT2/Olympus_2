@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class ProblemsScreenTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _suites = new();
 
     public ProblemsScreenTests()
     {
@@ -30,8 +29,8 @@ public sealed class ProblemsScreenTests : IDisposable
     /// <summary>A CT draft with one test that has no formula (error F101) on its suite home.</summary>
     private async Task<TestSuitesViewModel> OpenDraftWithBrokenTest()
     {
-        var suite = _suites.GetSuiteByModality("CT")!;
-        var draft = _suites.CreateDraft(suite.Id, null);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        var draft = SuiteManager.CreateDraft(suite.Id, null);
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == draft.Id);

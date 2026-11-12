@@ -10,7 +10,6 @@ namespace Olympus_2.Tests.Suites;
 public sealed class SuiteLifecycleTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public SuiteLifecycleTests()
     {
@@ -25,7 +24,7 @@ public sealed class SuiteLifecycleTests : IDisposable
         _db.Dispose();
     }
 
-    private int CtSuiteId => _manager.GetSuiteByModality("CT")!.Id;
+    private int CtSuiteId => SuiteManager.GetSuiteByModality("CT")!.Id;
 
     private int InsertPublished(int number, string? definition = null, string? hash = null)
     {
@@ -56,26 +55,26 @@ public sealed class SuiteLifecycleTests : IDisposable
     public void Creates_a_suite_with_a_normalised_modality_and_one_per_modality()
     {
         // Every modality that the seed does not use is free; remove the CT suite's versions to reuse the modality name.
-        var existing = _manager.GetSuites().Select(s => s.Modality).ToHashSet();
+        var existing = SuiteManager.GetSuites().Select(s => s.Modality).ToHashSet();
         var free = Modalities.All
             .FirstOrDefault(m => !existing.Contains(m));
         if (free is not null)
         {
-            var suite = _manager.CreateSuite(free.ToUpperInvariant(), " Extra ", "d");
+            var suite = SuiteManager.CreateSuite(free.ToUpperInvariant(), " Extra ", "d");
             Assert.Equal(free, suite.Modality);
             Assert.Equal("Extra", suite.Name);
-            Assert.NotNull(_manager.GetSuiteByModality(free));
+            Assert.NotNull(SuiteManager.GetSuiteByModality(free));
         }
-        Assert.Throws<SuiteLifecycleException>(() => _manager.CreateSuite("ct", "Again", null));
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.CreateSuite("ct", "Again", null));
     }
 
     [Fact]
     public void A_suite_has_at_most_one_draft()
     {
-        var draft = _manager.CreateDraft(CtSuiteId, null);
+        var draft = SuiteManager.CreateDraft(CtSuiteId, null);
         Assert.Equal(SuiteStates.Draft, draft.State);
         Assert.Null(draft.VersionNumber);
-        var ex = Assert.Throws<SuiteLifecycleException>(() => _manager.CreateDraft(CtSuiteId, null));
+        var ex = Assert.Throws<SuiteLifecycleException>(() => SuiteManager.CreateDraft(CtSuiteId, null));
         Assert.Contains("already has a draft", ex.Message);
     }
 
@@ -83,52 +82,52 @@ public sealed class SuiteLifecycleTests : IDisposable
     public void A_draft_can_be_copied_from_a_published_version_but_not_from_a_draft()
     {
         var published = InsertPublished(50, new SuiteDefinition { Equipment = { "Phantom" } }.ToJson());
-        var copy = _manager.CreateDraft(CtSuiteId, published);
+        var copy = SuiteManager.CreateDraft(CtSuiteId, published);
         Assert.Equal(published, copy.BasedOnVersionId);
-        Assert.Equal(_manager.GetVersion(published)!.Definition, copy.Definition);
-        Assert.Equal(_manager.GetVersion(published)!.SchemaVersion, copy.SchemaVersion);
+        Assert.Equal(SuiteManager.GetVersion(published)!.Definition, copy.Definition);
+        Assert.Equal(SuiteManager.GetVersion(published)!.SchemaVersion, copy.SchemaVersion);
 
-        _manager.DeleteDraft(copy.Id);
-        var empty = _manager.CreateDraft(CtSuiteId, null);
-        Assert.Throws<SuiteLifecycleException>(() => _manager.CreateDraft(CtSuiteId, empty.Id));
+        SuiteManager.DeleteDraft(copy.Id);
+        var empty = SuiteManager.CreateDraft(CtSuiteId, null);
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.CreateDraft(CtSuiteId, empty.Id));
     }
 
     [Fact]
     public void A_draft_can_be_saved_and_deleted()
     {
-        var draft = _manager.CreateDraft(CtSuiteId, null);
-        _manager.SaveDraft(draft.Id, new SuiteDefinition { Equipment = { "Water phantom" } });
-        var saved = _manager.GetVersion(draft.Id)!;
+        var draft = SuiteManager.CreateDraft(CtSuiteId, null);
+        SuiteManager.SaveDraft(draft.Id, new SuiteDefinition { Equipment = { "Water phantom" } });
+        var saved = SuiteManager.GetVersion(draft.Id)!;
         Assert.Contains("Water phantom", saved.Definition);
         Assert.NotNull(saved.ModifiedDate);
 
-        _manager.DeleteDraft(draft.Id);
-        Assert.Null(_manager.GetVersion(draft.Id));
-        Assert.Null(_manager.GetDraft(CtSuiteId));
+        SuiteManager.DeleteDraft(draft.Id);
+        Assert.Null(SuiteManager.GetVersion(draft.Id));
+        Assert.Null(SuiteManager.GetDraft(CtSuiteId));
     }
 
     [Fact]
     public void A_published_version_cannot_be_saved_or_deleted()
     {
         var id = InsertPublished(50);
-        var before = _manager.GetVersion(id)!.Definition;
-        Assert.Throws<SuiteLifecycleException>(() => _manager.SaveDraft(id, new SuiteDefinition { Equipment = { "x" } }));
-        Assert.Throws<SuiteLifecycleException>(() => _manager.DeleteDraft(id));
-        Assert.Equal(before, _manager.GetVersion(id)!.Definition);
+        var before = SuiteManager.GetVersion(id)!.Definition;
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.SaveDraft(id, new SuiteDefinition { Equipment = { "x" } }));
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.DeleteDraft(id));
+        Assert.Equal(before, SuiteManager.GetVersion(id)!.Definition);
     }
 
     [Fact]
     public void Retiring_a_published_version_is_audited_and_final()
     {
         var id = InsertPublished(50);
-        _manager.Retire(id);
-        var retired = _manager.GetVersion(id)!;
+        SuiteManager.Retire(id);
+        var retired = SuiteManager.GetVersion(id)!;
         Assert.Equal(SuiteStates.Retired, retired.State);
         Assert.NotNull(retired.RetiredDate);
         Assert.Equal(1, Scalar(_db, $"SELECT COUNT(*) FROM AuditLog WHERE Entity = 'TestSuiteVersion' AND EntityID = '{id}' AND Action = 'Retired'"));
 
-        Assert.Throws<SuiteLifecycleException>(() => _manager.Retire(id));   // no un-retire, and not retired twice
-        var copy = _manager.CreateDraft(CtSuiteId, id);                       // a retired version can be copied
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.Retire(id));   // no un-retire, and not retired twice
+        var copy = SuiteManager.CreateDraft(CtSuiteId, id);                       // a retired version can be copied
         Assert.Equal(id, copy.BasedOnVersionId);
     }
 
@@ -137,23 +136,23 @@ public sealed class SuiteLifecycleTests : IDisposable
     {
         var id = InsertPublished(50);
         IncludeInPublishedRelease(id);
-        Assert.Throws<SuiteLifecycleException>(() => _manager.Retire(id));
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(id)!.State);
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.Retire(id));
+        Assert.Equal(SuiteStates.Published, SuiteManager.GetVersion(id)!.State);
     }
 
     [Fact]
     public void A_suite_with_a_published_version_cannot_be_deleted_but_an_empty_one_can()
     {
-        Assert.Throws<SuiteLifecycleException>(() => _manager.DeleteSuite(CtSuiteId));   // the seed publishes version 1
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.DeleteSuite(CtSuiteId));   // the seed publishes version 1
 
-        var existing = _manager.GetSuites().Select(s => s.Modality).ToHashSet();
+        var existing = SuiteManager.GetSuites().Select(s => s.Modality).ToHashSet();
         var free = Modalities.All
             .FirstOrDefault(m => !existing.Contains(m));
         if (free is null) return;
-        var suite = _manager.CreateSuite(free, "Temp", null);
-        _manager.CreateDraft(suite.Id, null);
-        _manager.DeleteSuite(suite.Id);
-        Assert.Null(_manager.GetSuiteByModality(free));
+        var suite = SuiteManager.CreateSuite(free, "Temp", null);
+        SuiteManager.CreateDraft(suite.Id, null);
+        SuiteManager.DeleteSuite(suite.Id);
+        Assert.Null(SuiteManager.GetSuiteByModality(free));
         Assert.Equal(0, Scalar(_db, $"SELECT COUNT(*) FROM TestSuiteVersions WHERE SuiteID = {suite.Id}"));
     }
 
@@ -163,20 +162,20 @@ public sealed class SuiteLifecycleTests : IDisposable
         var id = InsertPublished(50);
         var physicist = UserManager.GetUser(UserManager.AddUser(new User { Username = "phys", FirstName = "Pat", AccessLevel = AccessLevels.Physicist }, "phys-pass"))!;
         GlobalConfig.currentUser = physicist;
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.CreateSuite("MRI", "x", null));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.CreateDraft(CtSuiteId, null));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.Retire(id));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.DeleteSuite(CtSuiteId));
+        Assert.Throws<UnauthorizedAccessException>(() => SuiteManager.CreateSuite("MRI", "x", null));
+        Assert.Throws<UnauthorizedAccessException>(() => SuiteManager.CreateDraft(CtSuiteId, null));
+        Assert.Throws<UnauthorizedAccessException>(() => SuiteManager.Retire(id));
+        Assert.Throws<UnauthorizedAccessException>(() => SuiteManager.DeleteSuite(CtSuiteId));
     }
 
     [Fact]
     public void The_hash_check_detects_a_changed_definition()
     {
         var id = InsertPublished(50);
-        Assert.True(_manager.IsHashValid(id));
+        Assert.True(SuiteManager.IsHashValid(id));
         using (var c = _db.Open())
             Db.Execute(c, "UPDATE TestSuiteVersions SET Definition = $d WHERE ID = $id", ("$d", "{\"equipment\":[\"tampered\"]}"), ("$id", id));
-        Assert.False(_manager.IsHashValid(id));
-        Assert.False(_manager.VerifyHash(_manager.GetVersion(id)!));
+        Assert.False(SuiteManager.IsHashValid(id));
+        Assert.False(SuiteManager.VerifyHash(SuiteManager.GetVersion(id)!));
     }
 }

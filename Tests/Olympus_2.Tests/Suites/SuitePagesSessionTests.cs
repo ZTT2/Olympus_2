@@ -14,14 +14,14 @@ public class SuitePagesSessionTests
         using var db = TestDatabase.Create(includeSuites:true); db.SkipAdminPasswordChange(); GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
-            var manager = new SuiteManager(); var d = PageFixtures.Definition(); var suite = manager.GetSuiteByModality("CT")!;
+            var d = PageFixtures.Definition(); var suite = SuiteManager.GetSuiteByModality("CT")!;
             var version = new SuiteVersion { SuiteId = suite.Id, VersionNumber = 100, SchemaVersion = 4, State = SuiteStates.Published, Definition = SuiteJson.Canonical(d) };
             using (var c = db.Open()) { using var tx = c.BeginTransaction(); version.Id = SuiteManager.InsertVersion(tx,version); tx.Commit(); }
             var session = new TestSession { UnitId = 1, UnitType = "CT", ProtocolName = "Pages", Status = TestSession.Draft, SuiteVersionId = version.Id, OverrideMake = "Acme", TestDate = new DateTime(2026,11,10) };
             TestManager.SaveSession(session); var loaded = TestManager.GetSession(session.Id!.Value)!;
-            var resolved = SuiteResolver.Resolve(manager.GetVersion(loaded.SuiteVersionId)!.ParseDefinition(),loaded.OverrideMake,loaded.OverrideModel);
+            var resolved = SuiteResolver.Resolve(SuiteManager.GetVersion(loaded.SuiteVersionId)!.ParseDefinition(),loaded.OverrideMake,loaded.OverrideModel);
             Assert.Equal(new[] { "70 kVp", "90 kVp", "110 kVp" }, resolved.Pages[0].Tables[0].Rows.Labels);
-            Assert.Equal(SuiteJson.Canonical(d),manager.GetVersion(version.Id)!.Definition);
+            Assert.Equal(SuiteJson.Canonical(d),SuiteManager.GetVersion(version.Id)!.Definition);
         }
         finally { GlobalConfig.currentUser = null; }
     }
@@ -56,10 +56,9 @@ public class SuitePagesSessionTests
 
     [Fact] public void A_seed_upgrade_preserves_stored_published_text_and_hashes()
     {
-        using var db = TestDatabase.Create(includeSuites:true); var manager = new SuiteManager();
-        var before = manager.GetSuites().SelectMany(s => manager.GetVersions(s.Id)).ToDictionary(v => v.Id,v => (v.Definition,v.ContentHash));
+        using var db = TestDatabase.Create(includeSuites:true);         var before = SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).ToDictionary(v => v.Id,v => (v.Definition,v.ContentHash));
         DatabaseSchema.EnsureCreated();
-        foreach (var (id,value) in before) { var v = manager.GetVersion(id)!; Assert.Equal(value.Definition,v.Definition); Assert.Equal(value.ContentHash,v.ContentHash); }
+        foreach (var (id,value) in before) { var v = SuiteManager.GetVersion(id)!; Assert.Equal(value.Definition,v.Definition); Assert.Equal(value.ContentHash,v.ContentHash); }
     }
 
     [Fact] public void Results_CSV_and_history_are_unchanged_by_page_keys()

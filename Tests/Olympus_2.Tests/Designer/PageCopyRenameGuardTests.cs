@@ -29,7 +29,7 @@ public class PageCopyRenameGuardTests
         try
         {
             var id = TestLibrary.Save("Page reader","CT",new SuiteTest { Id = "a", Formula = "{data.p.x}" });
-            var vm = new LibraryViewModel(); var d = new SuiteDraftViewModel(new SuiteManager(),0,new());
+            var vm = new LibraryViewModel(); var d = new SuiteDraftViewModel(0,new());
             Assert.NotNull(vm.AddToSuite(TestLibrary.Get(id)!,d)); Assert.Single(d.Definition.Tests);
         }
         finally { GlobalConfig.currentUser = null; }

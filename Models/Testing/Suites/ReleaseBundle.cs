@@ -84,7 +84,7 @@ public sealed record BundleImportResult(IReadOnlyList<string> Lines, int Importe
 /// bundle's content hash, so a release made on one computer is rebuilt on another from identical content, never from a copy that drifted.
 /// A published release is never made or changed by an import.
 /// </summary>
-public sealed class ReleaseBundle
+public static class ReleaseBundle
 {
     /// <summary>The <c>format</c> value of <c>release.json</c>.</summary>
     public const string FormatName = "olympus-release-bundle";
@@ -110,23 +110,6 @@ public sealed class ReleaseBundle
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    private readonly ReleaseManager _releases;
-    private readonly SuiteManager _suites;
-    private readonly ReportTemplateManager _templates;
-
-    /// <summary>Creates the bundle service on the real managers.</summary>
-    public ReleaseBundle() : this(new ReleaseManager(), new SuiteManager(), new ReportTemplateManager())
-    {
-    }
-
-    /// <summary>Creates the bundle service on the given managers.</summary>
-    public ReleaseBundle(ReleaseManager releases, SuiteManager suites, ReportTemplateManager templates)
-    {
-        _releases = releases;
-        _suites = suites;
-        _templates = templates;
-    }
-
     /// <summary>The file name for a release bundle: the release's name (unsafe characters replaced) plus <c>.olympus-release.zip</c>.</summary>
     public static string SuggestedFileName(string releaseName) => Safe(releaseName) + "." + ExtensionKind + ".zip";
 
@@ -145,23 +128,23 @@ public sealed class ReleaseBundle
     /// </summary>
     /// <param name="releaseId">The release to export, in any state.</param>
     /// <param name="notices">Sentences to show after saving (missing pictures); empty when there are none.</param>
-    public byte[] Export(int releaseId, out IReadOnlyList<string> notices)
+    public static byte[] Export(int releaseId, out IReadOnlyList<string> notices)
     {
-        var release = _releases.GetRelease(releaseId) ?? throw new SuiteLifecycleException("There is no such release.");
-        var items = _releases.GetItems(releaseId);
+        var release = ReleaseManager.GetRelease(releaseId) ?? throw new SuiteLifecycleException("There is no such release.");
+        var items = ReleaseManager.GetItems(releaseId);
         if (items.Count == 0) throw new SuiteLifecycleException("A release with no suite versions has nothing to export.");
         var notes = new List<string>();
         var files = new List<(string Name, byte[] Bytes)>();
         var templateFiles = new Dictionary<int, string>();
-        var standardId = _templates.GetStandardVersion1()?.Id;
+        var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
         var entries = new JsonArray();
         foreach (var item in items.OrderBy(i => i.Modality, StringComparer.Ordinal))
         {
-            var version = _suites.GetVersion(item.SuiteVersionId)
+            var version = SuiteManager.GetVersion(item.SuiteVersionId)
                           ?? throw new SuiteLifecycleException($"The {item.Modality} suite version of this release no longer exists.");
             if (string.IsNullOrEmpty(version.ContentHash))
                 throw new SuiteLifecycleException($"The {item.Modality} suite version is a draft; only published suite versions can be exported in a bundle.");
-            var suiteBytes = _suites.ExportVersionFile(version.Id, out var suiteZip, out var suiteMissing);
+            var suiteBytes = SuiteManager.ExportVersionFile(version.Id, out var suiteZip, out var suiteMissing);
             var suiteName = "suites/" + ExportEnvelope.SuggestedFileName(item.Modality, "olympus-suite", suiteZip);
             files.Add((suiteName, suiteBytes));
             // A bundle is matched by content hash, so a file that lost a picture could never be rebuilt into the same version.
@@ -175,15 +158,15 @@ public sealed class ReleaseBundle
             };
             if (item.TemplateVersionID is { } templateVersionId && templateVersionId != standardId)
             {
-                var templateVersion = _templates.GetVersion(templateVersionId)
+                var templateVersion = ReportTemplateManager.GetVersion(templateVersionId)
                                       ?? throw new SuiteLifecycleException($"The {item.Modality} template version of this release no longer exists.");
-                var template = _templates.GetTemplate(templateVersion.TemplateId)
+                var template = ReportTemplateManager.GetTemplate(templateVersion.TemplateId)
                                ?? throw new SuiteLifecycleException($"The {item.Modality} test report template of this release no longer exists.");
                 if (string.IsNullOrEmpty(templateVersion.ContentHash))
                     throw new SuiteLifecycleException($"The {item.Modality} template version is a draft; only published template versions can be exported in a bundle.");
                 if (!templateFiles.TryGetValue(templateVersionId, out var templateName))
                 {
-                    var bytes = _templates.ExportVersionFile(templateVersionId, out var templateZip, out var templateMissing);
+                    var bytes = ReportTemplateManager.ExportVersionFile(templateVersionId, out var templateZip, out var templateMissing);
                     var baseName = Safe(template.Name + "-v" + (templateVersion.VersionNumber?.ToString(CultureInfo.InvariantCulture) ?? "0"));
                     templateName = "templates/" + TemplateExchange.SuggestedFileName(baseName, templateZip);
                     templateFiles[templateVersionId] = templateName;
@@ -398,7 +381,7 @@ public sealed class ReleaseBundle
     /// is published and no release is made.
     /// </summary>
     /// <param name="bundle">A bundle that was read successfully.</param>
-    public BundleImportResult Import(ReleaseBundleRead bundle)
+    public static BundleImportResult Import(ReleaseBundleRead bundle)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can import a release bundle.");
         if (!bundle.Ok) throw new SuiteLifecycleException("The bundle could not be read, so it cannot be imported.");
@@ -431,11 +414,11 @@ public sealed class ReleaseBundle
         }
     }
 
-    private int ImportSuite(ReleaseBundleRead bundle, BundleItem item, string source, List<string> lines)
+    private static int ImportSuite(ReleaseBundleRead bundle, BundleItem item, string source, List<string> lines)
     {
         var label = item.Modality + " suite";
-        var suite = _suites.GetSuiteByModality(item.Modality);
-        var versions = suite is null ? new List<SuiteVersion>() : _suites.GetVersions(suite.Id);
+        var suite = SuiteManager.GetSuiteByModality(item.Modality);
+        var versions = suite is null ? new List<SuiteVersion>() : SuiteManager.GetVersions(suite.Id);
         if (versions.FirstOrDefault(v => v.State == SuiteStates.Published && string.Equals(v.ContentHash, item.SuiteHash, StringComparison.OrdinalIgnoreCase)) is { } have)
         {
             lines.Add($"{label}: already here as version {have.VersionNumber}.");
@@ -473,7 +456,7 @@ public sealed class ReleaseBundle
 
         if (SuiteJson.ImagesOf(read.Definition!).Count > 0)
         {
-            var stored = _suites.StoreImportedImages(read.Definition!, file.Images);
+            var stored = SuiteManager.StoreImportedImages(read.Definition!, file.Images);
             if (!stored.Ok || stored.Warnings.Count > 0)
             {
                 // A picture the file lacks would change the content, so the draft could never match the bundle's hash.
@@ -482,12 +465,12 @@ public sealed class ReleaseBundle
             }
         }
 
-        _suites.ImportDraft(read, source, false);
+        SuiteManager.ImportDraft(read, source, false);
         lines.Add($"{label}: imported as a draft; publish it on the Suites tab.");
         return 1;
     }
 
-    private int ImportTemplate(ReleaseBundleRead bundle, BundleItem item, string fileName, string hash, string source, List<string> lines)
+    private static int ImportTemplate(ReleaseBundleRead bundle, BundleItem item, string fileName, string hash, string source, List<string> lines)
     {
         var label = "Template " + (item.TemplateName ?? "(unnamed)");
         var read = TemplateExchange.Read(bundle.Files[fileName]);
@@ -510,8 +493,8 @@ public sealed class ReleaseBundle
             return 0;
         }
 
-        if (_templates.GetTemplateByName(read.Name) is { } existing
-            && _templates.GetVersions(existing.Id).FirstOrDefault(v => v.State == SuiteStates.Draft) is { } draft)
+        if (ReportTemplateManager.GetTemplateByName(read.Name) is { } existing
+            && ReportTemplateManager.GetVersions(existing.Id).FirstOrDefault(v => v.State == SuiteStates.Draft) is { } draft)
         {
             lines.Add(TemplateDraftHash(draft) == hash
                 ? $"{label}: already imported as a draft; publish it."
@@ -521,7 +504,7 @@ public sealed class ReleaseBundle
 
         if (TemplateExchange.ImagesOf(read.Layout!).Count > 0)
         {
-            var stored = _templates.StoreImportedImages(read.Layout!, read.Images);
+            var stored = ReportTemplateManager.StoreImportedImages(read.Layout!, read.Images);
             if (!stored.Ok || stored.Warnings.Count > 0)
             {
                 lines.Add($"{label}: refused. " + string.Join(" ", stored.Errors.Concat(stored.Warnings).Take(3)));
@@ -529,7 +512,7 @@ public sealed class ReleaseBundle
             }
         }
 
-        _templates.ImportDraft(read, source, false);
+        ReportTemplateManager.ImportDraft(read, source, false);
         lines.Add($"{label}: imported as a draft; publish it on the Report Templates page.");
         return 1;
     }
@@ -544,14 +527,14 @@ public sealed class ReleaseBundle
         LayoutJson.Read(draft.Layout).Layout is { } layout ? LayoutJson.ComputeHash(LayoutJson.Canonical(layout)) : null;
 
     /// <summary>A published template version with the content hash whose template fits the modality, the one named <paramref name="name"/> first.</summary>
-    private ReportTemplateVersion? FindPublishedTemplate(string? name, string hash, string modality)
+    private static ReportTemplateVersion? FindPublishedTemplate(string? name, string hash, string modality)
     {
-        var fitting = _templates.GetTemplates()
+        var fitting = ReportTemplateManager.GetTemplates()
             .Where(t => t.Scope == "Any" || string.Equals(Modalities.Normalize(t.Scope), modality, StringComparison.Ordinal))
             .OrderByDescending(t => name is not null && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase))
             .ToList();
         foreach (var template in fitting)
-            if (_templates.GetVersions(template.Id).FirstOrDefault(v => v.State == SuiteStates.Published
+            if (ReportTemplateManager.GetVersions(template.Id).FirstOrDefault(v => v.State == SuiteStates.Published
                     && string.Equals(v.ContentHash, hash, StringComparison.OrdinalIgnoreCase)) is { } version)
                 return version;
         return null;
@@ -564,13 +547,13 @@ public sealed class ReleaseBundle
     /// that content (publish it), or nothing yet. Read-only.
     /// </summary>
     /// <param name="bundle">A bundle that was read successfully.</param>
-    public IReadOnlyList<BundleItemStatus> Status(ReleaseBundleRead bundle)
+    public static IReadOnlyList<BundleItemStatus> Status(ReleaseBundleRead bundle)
     {
         var list = new List<BundleItemStatus>();
         foreach (var item in bundle.Items)
         {
-            var suite = _suites.GetSuiteByModality(item.Modality);
-            var versions = suite is null ? new List<SuiteVersion>() : _suites.GetVersions(suite.Id);
+            var suite = SuiteManager.GetSuiteByModality(item.Modality);
+            var versions = suite is null ? new List<SuiteVersion>() : SuiteManager.GetVersions(suite.Id);
             var published = versions.FirstOrDefault(v => v.State == SuiteStates.Published && string.Equals(v.ContentHash, item.SuiteHash, StringComparison.OrdinalIgnoreCase));
             var suiteState = published is not null ? BundleSideState.Published
                 : versions.Any(v => v.State == SuiteStates.Draft && SuiteDraftHash(v) == item.SuiteHash) ? BundleSideState.DraftImported
@@ -589,7 +572,7 @@ public sealed class ReleaseBundle
             {
                 var found = FindPublishedTemplate(item.TemplateName, hash, item.Modality);
                 templateVersionId = found?.Id;
-                var draftExists = found is null && _templates.GetTemplates().Any(t => _templates.GetVersions(t.Id)
+                var draftExists = found is null && ReportTemplateManager.GetTemplates().Any(t => ReportTemplateManager.GetVersions(t.Id)
                     .Any(v => v.State == SuiteStates.Draft && TemplateDraftHash(v) == hash));
                 templateState = found is not null ? BundleSideState.Published : draftExists ? BundleSideState.DraftImported : BundleSideState.Missing;
                 var label = item.TemplateName ?? "Template";
@@ -613,7 +596,7 @@ public sealed class ReleaseBundle
     /// missing, unless every item has both. The draft is then published like any release.
     /// </summary>
     /// <param name="bundle">A bundle that was read successfully.</param>
-    public Release CreateRelease(ReleaseBundleRead bundle)
+    public static Release CreateRelease(ReleaseBundleRead bundle)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a release from a bundle.");
         if (!bundle.Ok) throw new SuiteLifecycleException("The bundle could not be read, so no release can be made from it.");
@@ -621,22 +604,22 @@ public sealed class ReleaseBundle
         var notReady = status.Where(s => !s.Ready).Select(s => s.Modality).ToList();
         if (notReady.Count > 0)
             throw new SuiteLifecycleException("Not every item has a published version with the bundle's content hash yet: " + string.Join(", ", notReady) + ".");
-        var existing = _releases.GetReleases().Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existing = ReleaseManager.GetReleases().Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var name = bundle.Name;
         for (var n = 2; existing.Contains(name); n++) name = $"{bundle.Name} ({n})";
-        var release = _releases.CreateDraftRelease(name, bundle.Notes, null);
+        var release = ReleaseManager.CreateDraftRelease(name, bundle.Notes, null);
         var items = status.Select(s => new ReleaseItem
         {
             ReleaseId = release.Id, Modality = s.Modality, SuiteVersionId = s.SuiteVersionId!.Value, TemplateVersionID = s.TemplateVersionId
         }).ToList();
         try
         {
-            _releases.SaveDraftRelease(release.Id, name, bundle.Notes, Release.StandardTemplate, items);
+            ReleaseManager.SaveDraftRelease(release.Id, name, bundle.Notes, Release.StandardTemplate, items);
         }
         catch
         {
             // Never leave an empty draft release behind.
-            _releases.DeleteDraftRelease(release.Id);
+            ReleaseManager.DeleteDraftRelease(release.Id);
             throw;
         }
 

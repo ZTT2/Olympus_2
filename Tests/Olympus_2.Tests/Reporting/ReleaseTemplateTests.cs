@@ -15,9 +15,6 @@ namespace Olympus_2.Tests.Reporting;
 public sealed class ReleaseTemplateTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReleaseManager _releases = new();
-    private readonly SuiteManager _suites = new();
-    private readonly ReportTemplateManager _templates = new();
     private int _counter;
 
     public ReleaseTemplateTests()
@@ -43,7 +40,7 @@ public sealed class ReleaseTemplateTests : IDisposable
         var text = definition.ToJson();
         var version = new SuiteVersion
         {
-            SuiteId = _suites.GetSuiteByModality("CT")!.Id, State = SuiteStates.Published, VersionNumber = 100 + ++_counter, Definition = text,
+            SuiteId = SuiteManager.GetSuiteByModality("CT")!.Id, State = SuiteStates.Published, VersionNumber = 100 + ++_counter, Definition = text,
             SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
             CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
         };
@@ -62,10 +59,10 @@ public sealed class ReleaseTemplateTests : IDisposable
         var layout = new ReportLayout();
         layout.Body.Add(Block("formula", "b1", new JsonObject { ["testId"] = testId }));
         layout.Body.Add(Block("summaryTable", "b2", new JsonObject { ["filter"] = "section", ["section"] = section }));
-        var template = _templates.CreateTemplate("CT layout " + ++_counter, "CT", null);
-        var draft = _templates.CreateDraft(template.Id, null);
-        _templates.SaveDraft(draft.Id, layout);
-        Assert.True(_templates.Publish(draft.Id, "Setup").Published);
+        var template = ReportTemplateManager.CreateTemplate("CT layout " + ++_counter, "CT", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, layout);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         return draft.Id;
     }
 
@@ -74,16 +71,16 @@ public sealed class ReleaseTemplateTests : IDisposable
 
     private Release Draft(params ReleaseItem[] items)
     {
-        var draft = _releases.CreateDraftRelease("Release " + ++_counter, "notes", null);
-        if (items.Length > 0) _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, items);
+        var draft = ReleaseManager.CreateDraftRelease("Release " + ++_counter, "notes", null);
+        if (items.Length > 0) ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, items);
         return draft;
     }
 
     private Release Published(params ReleaseItem[] items)
     {
         var draft = Draft(items);
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
-        return _releases.GetRelease(draft.Id)!;
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        return ReleaseManager.GetRelease(draft.Id)!;
     }
 
     private int AddUser(string name) =>
@@ -96,9 +93,9 @@ public sealed class ReleaseTemplateTests : IDisposable
     [Fact]
     public void A_release_item_keeps_its_template_version_through_save_and_load()
     {
-        var draft = Draft(Item("CT", NewCtVersion(), 42), Item("MRI", _suites.GetLatestPublished(_suites.GetSuiteByModality("MRI")!.Id)!.Id));
+        var draft = Draft(Item("CT", NewCtVersion(), 42), Item("MRI", SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality("MRI")!.Id)!.Id));
 
-        var items = _releases.GetItems(draft.Id);
+        var items = ReleaseManager.GetItems(draft.Id);
 
         Assert.Equal(42, items.Single(i => i.Modality == "CT").TemplateVersionID);
         Assert.Null(items.Single(i => i.Modality == "MRI").TemplateVersionID);
@@ -109,9 +106,9 @@ public sealed class ReleaseTemplateTests : IDisposable
     {
         var source = Draft(Item("CT", NewCtVersion(), 42));
 
-        var copy = _releases.CreateDraftRelease("Copy " + ++_counter, null, source.Id);
+        var copy = ReleaseManager.CreateDraftRelease("Copy " + ++_counter, null, source.Id);
 
-        Assert.Equal(42, Assert.Single(_releases.GetItems(copy.Id)).TemplateVersionID);
+        Assert.Equal(42, Assert.Single(ReleaseManager.GetItems(copy.Id)).TemplateVersionID);
     }
 
     // ------------------------------------------------------------------ publish validation
@@ -121,13 +118,13 @@ public sealed class ReleaseTemplateTests : IDisposable
     {
         var draft = Draft(Item("CT", NewCtVersion(), NewPublishedTemplate("hvl", "Tube")));
 
-        var result = _releases.PublishRelease(draft.Id);
+        var result = ReleaseManager.PublishRelease(draft.Id);
 
         Assert.False(result.Published);
         var problem = Assert.Single(result.Problems);
         Assert.Contains("R603", problem);
         Assert.Contains("hvl", problem);
-        Assert.Equal(SuiteStates.Draft, _releases.GetRelease(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReleaseManager.GetRelease(draft.Id)!.State);
     }
 
     [Fact]
@@ -135,7 +132,7 @@ public sealed class ReleaseTemplateTests : IDisposable
     {
         var draft = Draft(Item("CT", NewCtVersion(), NewPublishedTemplate("kvp", "Table")));
 
-        var result = _releases.PublishRelease(draft.Id);
+        var result = ReleaseManager.PublishRelease(draft.Id);
 
         Assert.False(result.Published);
         Assert.Contains("R603", Assert.Single(result.Problems));
@@ -144,20 +141,20 @@ public sealed class ReleaseTemplateTests : IDisposable
     [Fact]
     public void Publishing_is_allowed_for_a_template_that_fits_the_suite_and_for_no_template()
     {
-        Assert.True(_releases.PublishRelease(Draft(Item("CT", NewCtVersion(), NewPublishedTemplate("kvp", "Tube"))).Id).Published);
-        Assert.True(_releases.PublishRelease(Draft(Item("CT", NewCtVersion(), null)).Id).Published);
+        Assert.True(ReleaseManager.PublishRelease(Draft(Item("CT", NewCtVersion(), NewPublishedTemplate("kvp", "Tube"))).Id).Published);
+        Assert.True(ReleaseManager.PublishRelease(Draft(Item("CT", NewCtVersion(), null)).Id).Published);
     }
 
     [Fact]
     public void Publishing_is_refused_for_a_template_whose_scope_is_another_modality()
     {
-        var template = _templates.CreateTemplate("MRI only " + ++_counter, "MRI", null);
-        var draftVersion = _templates.CreateDraft(template.Id, null);
-        _templates.SaveDraft(draftVersion.Id, new ReportLayout());
-        Assert.True(_templates.Publish(draftVersion.Id, "Setup").Published);
+        var template = ReportTemplateManager.CreateTemplate("MRI only " + ++_counter, "MRI", null);
+        var draftVersion = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draftVersion.Id, new ReportLayout());
+        Assert.True(ReportTemplateManager.Publish(draftVersion.Id, "Setup").Published);
         var draft = Draft(Item("CT", NewCtVersion(), draftVersion.Id));
 
-        var result = _releases.PublishRelease(draft.Id);
+        var result = ReleaseManager.PublishRelease(draft.Id);
 
         Assert.False(result.Published);
         var problem = Assert.Single(result.Problems);
@@ -169,16 +166,16 @@ public sealed class ReleaseTemplateTests : IDisposable
     [Fact]
     public void Publishing_allows_a_template_of_scope_Any_and_records_its_name_and_version_in_the_audit()
     {
-        var template = _templates.CreateTemplate("Annual", "Any", null);
-        var first = _templates.CreateDraft(template.Id, null);
-        _templates.SaveDraft(first.Id, new ReportLayout());
-        Assert.True(_templates.Publish(first.Id, "Setup").Published);
-        var second = _templates.CreateDraft(template.Id, first.Id);
-        _templates.SaveDraft(second.Id, new ReportLayout());
-        Assert.True(_templates.Publish(second.Id, "Setup").Published);
+        var template = ReportTemplateManager.CreateTemplate("Annual", "Any", null);
+        var first = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(first.Id, new ReportLayout());
+        Assert.True(ReportTemplateManager.Publish(first.Id, "Setup").Published);
+        var second = ReportTemplateManager.CreateDraft(template.Id, first.Id);
+        ReportTemplateManager.SaveDraft(second.Id, new ReportLayout());
+        Assert.True(ReportTemplateManager.Publish(second.Id, "Setup").Published);
         var draft = Draft(Item("CT", NewCtVersion(), second.Id));
 
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
 
         var entry = AuditTrail.For("Release", draft.Id.ToString()).Single(e => e.Action == "Published");
         Assert.Contains("CT uses test report template Annual v2", entry.NewValue);
@@ -189,10 +186,10 @@ public sealed class ReleaseTemplateTests : IDisposable
     public void Publishing_is_refused_for_a_retired_or_missing_template_version()
     {
         var retired = NewPublishedTemplate("kvp", "Tube");
-        _templates.Retire(retired);
+        ReportTemplateManager.Retire(retired);
 
-        var retiredResult = _releases.PublishRelease(Draft(Item("CT", NewCtVersion(), retired)).Id);
-        var missingResult = _releases.PublishRelease(Draft(Item("CT", NewCtVersion(), 987654)).Id);
+        var retiredResult = ReleaseManager.PublishRelease(Draft(Item("CT", NewCtVersion(), retired)).Id);
+        var missingResult = ReleaseManager.PublishRelease(Draft(Item("CT", NewCtVersion(), 987654)).Id);
 
         Assert.False(retiredResult.Published);
         Assert.Contains("retired", Assert.Single(retiredResult.Problems));
@@ -207,7 +204,7 @@ public sealed class ReleaseTemplateTests : IDisposable
         using (var c = _db.Open())
             Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = 'not json' WHERE ID = $id", ("$id", templateVersion));
 
-        var result = _releases.PublishRelease(Draft(Item("CT", NewCtVersion(), templateVersion)).Id);
+        var result = ReleaseManager.PublishRelease(Draft(Item("CT", NewCtVersion(), templateVersion)).Id);
 
         Assert.False(result.Published);
         Assert.Single(result.Problems);
@@ -220,27 +217,27 @@ public sealed class ReleaseTemplateTests : IDisposable
     {
         var pinnedRelease = Published(Item("CT", NewCtVersion(), NewPublishedTemplate("kvp", "Tube")));
         var defaultRelease = Published(Item("CT", NewCtVersion(), NewPublishedTemplate("kvp", "Tube")));
-        _releases.SetPracticeDefault(defaultRelease.Id, true);
+        ReleaseManager.SetPracticeDefault(defaultRelease.Id, true);
         var user = AddUser("templatePinned");
-        _releases.SetPin(user, pinnedRelease.Id);
+        ReleaseManager.SetPin(user, pinnedRelease.Id);
 
-        var pinned = _releases.ResolveFor(user, CtUnit()).Assignment!;
-        var fallback = _releases.ResolveFor((int?)null, CtUnit()).Assignment!;
+        var pinned = ReleaseManager.ResolveFor(user, CtUnit()).Assignment!;
+        var fallback = ReleaseManager.ResolveFor((int?)null, CtUnit()).Assignment!;
 
         Assert.Equal(AssignmentSources.Pin, pinned.Source);
-        Assert.Equal(_releases.GetItems(pinnedRelease.Id).Single().TemplateVersionID, pinned.TemplateVersionID);
+        Assert.Equal(ReleaseManager.GetItems(pinnedRelease.Id).Single().TemplateVersionID, pinned.TemplateVersionID);
         Assert.NotNull(pinned.TemplateVersionID);
         Assert.Equal(AssignmentSources.Default, fallback.Source);
-        Assert.Equal(_releases.GetItems(defaultRelease.Id).Single().TemplateVersionID, fallback.TemplateVersionID);
+        Assert.Equal(ReleaseManager.GetItems(defaultRelease.Id).Single().TemplateVersionID, fallback.TemplateVersionID);
         Assert.NotEqual(pinned.TemplateVersionID, fallback.TemplateVersionID);
     }
 
     [Fact]
     public void ResolveFor_returns_null_when_the_item_has_no_template_version()
     {
-        _releases.SetPracticeDefault(Published(Item("CT", NewCtVersion())).Id, true);
+        ReleaseManager.SetPracticeDefault(Published(Item("CT", NewCtVersion())).Id, true);
 
-        Assert.Null(_releases.ResolveFor((int?)null, CtUnit()).Assignment!.TemplateVersionID);
+        Assert.Null(ReleaseManager.ResolveFor((int?)null, CtUnit()).Assignment!.TemplateVersionID);
     }
 
     [Fact]
@@ -249,12 +246,12 @@ public sealed class ReleaseTemplateTests : IDisposable
         var session = new TestSession
         {
             UnitId = 1, UnitType = "CT", TestDate = new DateTime(2027, 1, 5), Status = TestSession.Draft,
-            SuiteVersionId = _suites.GetLatestPublished(_suites.GetSuiteByModality("CT")!.Id)!.Id, TemplateVersionID = 9
+            SuiteVersionId = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality("CT")!.Id)!.Id, TemplateVersionID = 9
         };
 
-        Assert.Equal(9, _releases.AssignmentFor(session)!.TemplateVersionID);
+        Assert.Equal(9, ReleaseManager.AssignmentFor(session)!.TemplateVersionID);
         session.TemplateVersionID = null;
-        Assert.Null(_releases.AssignmentFor(session)!.TemplateVersionID);
+        Assert.Null(ReleaseManager.AssignmentFor(session)!.TemplateVersionID);
     }
 
     // ------------------------------------------------------------------ test sessions

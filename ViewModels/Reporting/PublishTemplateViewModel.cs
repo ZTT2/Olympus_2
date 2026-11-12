@@ -19,21 +19,17 @@ namespace Olympus_2.ViewModels;
 public sealed partial class PublishTemplateViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
-    private readonly ReportTemplateManager _manager;
     private readonly int _draftId;
 
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them (plus warnings for the scope's suite).</summary>
     /// <param name="dialog">The dialog manager the dialog closes through.</param>
     /// <param name="draftVersionId">The draft template version's id; it must be saved before the dialog opens.</param>
-    /// <param name="manager">The template manager; null makes a new one.</param>
-    /// <param name="suites">The suite manager used to find the scope's published suite; null makes a new one.</param>
-    public PublishTemplateViewModel(DialogManager dialog, int draftVersionId, ReportTemplateManager? manager = null, SuiteManager? suites = null)
+    public PublishTemplateViewModel(DialogManager dialog, int draftVersionId)
     {
         _dialog = dialog;
-        _manager = manager ?? new ReportTemplateManager();
         _draftId = draftVersionId;
-        var draft = _manager.GetVersion(draftVersionId) ?? throw new ArgumentException("There is no such template version.", nameof(draftVersionId));
-        var template = _manager.GetTemplate(draft.TemplateId);
+        var draft = ReportTemplateManager.GetVersion(draftVersionId) ?? throw new ArgumentException("There is no such template version.", nameof(draftVersionId));
+        var template = ReportTemplateManager.GetTemplate(draft.TemplateId);
         TemplateName = template?.Name ?? "Template";
         var scope = template?.Scope ?? "Any";
 
@@ -48,7 +44,7 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
         }
         else
         {
-            var suite = TemplateDraftViewModel.ResolveSuite(suites ?? new SuiteManager(), scope);
+            var suite = TemplateDraftViewModel.ResolveSuite(scope);
             var problems = TemplateValidator.Validate(layout, scope, suite, new TemplateChecks(ImageExists: new ContentImageStore("ReportTemplates/images").Exists));
             foreach (var p in problems)
             {
@@ -60,7 +56,7 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
         Errors = errors;
         Warnings = warnings;
 
-        var previous = _manager.GetVersions(draft.TemplateId)
+        var previous = ReportTemplateManager.GetVersions(draft.TemplateId)
             .Where(v => v.State == SuiteStates.Published && v.VersionNumber is not null)
             .OrderByDescending(v => v.VersionNumber)
             .FirstOrDefault();
@@ -116,14 +112,14 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
     {
         try
         {
-            var result = _manager.Publish(_draftId, ChangeNote);
+            var result = ReportTemplateManager.Publish(_draftId, ChangeNote);
             if (!result.Published)
             {
                 ErrorMessage = "The draft could not be published: " +
                                string.Join("; ", result.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => $"{p.Code} {p.Message}"));
                 return;
             }
-            PublishedVersionNumber = _manager.GetVersion(_draftId)?.VersionNumber;
+            PublishedVersionNumber = ReportTemplateManager.GetVersion(_draftId)?.VersionNumber;
             ErrorMessage = null;
             HasPublished = true;
         }

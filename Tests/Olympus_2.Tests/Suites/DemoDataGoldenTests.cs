@@ -57,7 +57,7 @@ public sealed class DemoDataGoldenTests : IDisposable
             Assert.NotNull(session.SuiteVersionId);
             Assert.False(string.IsNullOrEmpty(session.AssignmentSource));
             Assert.False(string.IsNullOrWhiteSpace(session.ProtocolName));
-            Assert.NotNull(new SuiteManager().GetVersion(session.SuiteVersionId));
+            Assert.NotNull(SuiteManager.GetVersion(session.SuiteVersionId));
             if (session.RetestOfSessionId is null) Assert.NotNull(session.ReleaseId);
         }
     }
@@ -72,7 +72,7 @@ public sealed class DemoDataGoldenTests : IDisposable
         Assert.NotEmpty(sessions);
         foreach (var session in sessions)
         {
-            var version = new SuiteManager().GetVersion(session.SuiteVersionId)!;
+            var version = SuiteManager.GetVersion(session.SuiteVersionId)!;
             var resolved = SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel);
 
             // A retest holds only some tests; the others keep the readings of the original test.

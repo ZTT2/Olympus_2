@@ -62,19 +62,18 @@ public sealed class ReleasesTabTests : IDisposable
         var vm = Create();
         PublishDraftWithOneItem(vm);
         var id = vm.SelectedRelease!.Release.Id;
-        var releases = new ReleaseManager();
-        var hasGaps = releases.CoverageGaps(id).Count > 0;
+        var hasGaps = ReleaseManager.CoverageGaps(id).Count > 0;
         vm.SetDefaultCommand.Execute(null);
         if (hasGaps)
         {
             Assert.True(vm.HasConfirmation);
             Assert.Contains("practice default anyway", vm.ConfirmationText);
             vm.CancelConfirmationCommand.Execute(null);
-            Assert.NotEqual(id, releases.DefaultRelease()?.Id);
+            Assert.NotEqual(id, ReleaseManager.DefaultRelease()?.Id);
             vm.SetDefaultCommand.Execute(null);
             vm.ConfirmCommand.Execute(null);
         }
-        Assert.Equal(id, releases.DefaultRelease()?.Id);
+        Assert.Equal(id, ReleaseManager.DefaultRelease()?.Id);
     }
 
     [AvaloniaFact]
@@ -86,6 +85,6 @@ public sealed class ReleasesTabTests : IDisposable
         Assert.True(vm.IsPublishedSelected);
         vm.RetireCommand.Execute(null);
         Assert.Contains("practice default", vm.StatusMessage);
-        Assert.Equal(SuiteStates.Published, new ReleaseManager().GetRelease(def.Release.Id)!.State);
+        Assert.Equal(SuiteStates.Published, ReleaseManager.GetRelease(def.Release.Id)!.State);
     }
 }

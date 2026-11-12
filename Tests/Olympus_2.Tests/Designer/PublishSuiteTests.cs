@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class PublishSuiteTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public PublishSuiteTests()
     {
@@ -28,8 +27,8 @@ public sealed class PublishSuiteTests : IDisposable
 
     private SuiteVersion NewDraft()
     {
-        var suite = _manager.GetSuiteByModality("CT")!;
-        return _manager.CreateDraft(suite.Id, _manager.GetLatestPublished(suite.Id)!.Id);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        return SuiteManager.CreateDraft(suite.Id, SuiteManager.GetLatestPublished(suite.Id)!.Id);
     }
 
     [Fact]
@@ -38,9 +37,9 @@ public sealed class PublishSuiteTests : IDisposable
         var draft = NewDraft();
         var definition = SuiteDefinition.FromJson(draft.Definition);
         definition.Tests.Add(new SuiteTest { Id = definition.Tests[0].Id, Name = "Copy", Kind = SuiteTest.Checklist });
-        _manager.SaveDraft(draft.Id, definition);
+        SuiteManager.SaveDraft(draft.Id, definition);
 
-        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id, _manager) { ChangeNote = "Note" };
+        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id) { ChangeNote = "Note" };
         foreach (var w in vm.Warnings) w.IsAcknowledged = true;
 
         Assert.True(vm.HasErrors);
@@ -52,7 +51,7 @@ public sealed class PublishSuiteTests : IDisposable
     public void Publishing_needs_a_change_note_and_every_warning_acknowledged()
     {
         var draft = NewDraft();
-        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id, _manager);
+        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id);
         Assert.False(vm.HasErrors);
         Assert.False(vm.CanPublish);
 
@@ -70,12 +69,12 @@ public sealed class PublishSuiteTests : IDisposable
     public void Publish_publishes_the_draft_and_records_the_note()
     {
         var draft = NewDraft();
-        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id, _manager) { ChangeNote = "Second version" };
+        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id) { ChangeNote = "Second version" };
         foreach (var w in vm.Warnings) w.IsAcknowledged = true;
 
         vm.PublishCommand.Execute(null);
 
-        var published = _manager.GetVersion(draft.Id)!;
+        var published = SuiteManager.GetVersion(draft.Id)!;
         Assert.Equal(SuiteStates.Published, published.State);
         Assert.Equal("Second version", published.ChangeNote);
         Assert.Equal(published.VersionNumber, vm.PublishedVersionNumber);
@@ -86,7 +85,7 @@ public sealed class PublishSuiteTests : IDisposable
     public void The_diff_is_against_the_latest_published_version()
     {
         var draft = NewDraft();
-        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id, _manager);
+        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id);
         Assert.True(vm.Diff.IsEmpty);
     }
 }

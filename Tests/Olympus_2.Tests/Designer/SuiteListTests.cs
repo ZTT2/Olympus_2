@@ -10,7 +10,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class SuiteListTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public SuiteListTests()
     {
@@ -27,19 +26,19 @@ public sealed class SuiteListTests : IDisposable
 
     private SuiteListViewModel Create(bool confirm = true)
     {
-        var vm = new SuiteListViewModel(_manager) { Confirm = _ => Task.FromResult(confirm) };
+        var vm = new SuiteListViewModel() { Confirm = _ => Task.FromResult(confirm) };
         vm.SelectedSuite = vm.Suites.First(s => s.Modality == "CT");
         return vm;
     }
 
     private SuiteVersion Published(int suiteId, SuiteDefinition? def = null)
     {
-        var draft = _manager.CreateDraft(suiteId, null);
-        _manager.SaveDraft(draft.Id, def ?? new SuiteDefinition());
-        var result = _manager.Publish(draft.Id, "First", Array.Empty<string>());
+        var draft = SuiteManager.CreateDraft(suiteId, null);
+        SuiteManager.SaveDraft(draft.Id, def ?? new SuiteDefinition());
+        var result = SuiteManager.Publish(draft.Id, "First", Array.Empty<string>());
         // A definition passed in must really publish; without one the seeded version is the latest, as before.
         if (def is not null) Assert.True(result.Published, string.Join("; ", result.Problems.Select(p => p.Code + " " + p.Message)));
-        return _manager.GetLatestPublished(suiteId)!;
+        return SuiteManager.GetLatestPublished(suiteId)!;
     }
 
     [Fact]
@@ -51,13 +50,13 @@ public sealed class SuiteListTests : IDisposable
         vm.Reload();
         vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
         await vm.NewDraftFromCommand.ExecuteAsync(null);
-        var draftId = _manager.GetDraft(suiteId)!.Id;
-        Assert.Equal(published.Id, _manager.GetDraft(suiteId)!.BasedOnVersionId);
+        var draftId = SuiteManager.GetDraft(suiteId)!.Id;
+        Assert.Equal(published.Id, SuiteManager.GetDraft(suiteId)!.BasedOnVersionId);
 
         vm.Confirm = _ => Task.FromResult(false);
         vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
         await vm.NewDraftFromCommand.ExecuteAsync(null);
-        Assert.Equal(draftId, _manager.GetDraft(suiteId)!.Id);
+        Assert.Equal(draftId, SuiteManager.GetDraft(suiteId)!.Id);
     }
 
     [Fact]
@@ -66,14 +65,14 @@ public sealed class SuiteListTests : IDisposable
         var vm = Create();
         var suiteId = vm.SelectedSuite!.Id;
         Published(suiteId);
-        _manager.CreateDraft(suiteId, null);
+        SuiteManager.CreateDraft(suiteId, null);
         vm.Reload();
         vm.SelectedVersion = vm.Versions.First(v => v.State == SuiteStates.Published);
         Assert.False(vm.CanDeleteDraft);
         vm.SelectedVersion = vm.Versions.First(v => v.State == SuiteStates.Draft);
         Assert.True(vm.CanDeleteDraft);
         await vm.DeleteDraftCommand.ExecuteAsync(null);
-        Assert.Null(_manager.GetDraft(suiteId));
+        Assert.Null(SuiteManager.GetDraft(suiteId));
     }
 
     [Fact]
@@ -84,10 +83,10 @@ public sealed class SuiteListTests : IDisposable
         vm.Reload();
         vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
         await vm.RetireCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(published.Id)!.State);
+        Assert.Equal(SuiteStates.Published, SuiteManager.GetVersion(published.Id)!.State);
         vm.Confirm = _ => Task.FromResult(true);
         await vm.RetireCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteStates.Retired, _manager.GetVersion(published.Id)!.State);
+        Assert.Equal(SuiteStates.Retired, SuiteManager.GetVersion(published.Id)!.State);
     }
 
     [Fact]
@@ -109,12 +108,12 @@ public sealed class SuiteListTests : IDisposable
 
             vm.PickOpenPath = () => Task.FromResult<string?>(path);
             await vm.ImportCommand.ExecuteAsync(null);
-            Assert.True(_manager.GetDraft(suiteId) != null, vm.Message);
+            Assert.True(SuiteManager.GetDraft(suiteId) != null, vm.Message);
 
             await File.WriteAllTextAsync(path, "{ not json", TestContext.Current.CancellationToken);
-            _manager.DeleteDraft(_manager.GetDraft(suiteId)!.Id);
+            SuiteManager.DeleteDraft(SuiteManager.GetDraft(suiteId)!.Id);
             await vm.ImportCommand.ExecuteAsync(null);
-            Assert.Null(_manager.GetDraft(suiteId));
+            Assert.Null(SuiteManager.GetDraft(suiteId));
             Assert.StartsWith("Nothing was imported", vm.Message);
         }
         finally
@@ -150,7 +149,7 @@ public sealed class SuiteListTests : IDisposable
             vm.PickOpenPath = () => Task.FromResult<string?>(path);
             await vm.ImportCommand.ExecuteAsync(null);
 
-            var draft = _manager.GetDraft(suiteId);
+            var draft = SuiteManager.GetDraft(suiteId);
             Assert.True(draft != null, vm.Message);
             Assert.True(store.Exists(stored));
             var step = SuiteDefinition.FromJson(draft!.Definition).Tests[0].Walkthrough.Steps[0];
@@ -170,10 +169,10 @@ public sealed class SuiteListTests : IDisposable
         var vm = Create();
         var suiteId = vm.SelectedSuite!.Id;
         var published = Published(suiteId);
-        var draft = _manager.CreateDraft(suiteId, published.Id);
+        var draft = SuiteManager.CreateDraft(suiteId, published.Id);
         var def = SuiteDefinition.FromJson(draft.Definition);
         def.Equipment.Add("Dosimeter");
-        _manager.SaveDraft(draft.Id, def);
+        SuiteManager.SaveDraft(draft.Id, def);
         vm.Reload();
         vm.SelectedVersion = vm.Versions.First(v => v.State == SuiteStates.Draft);
         vm.CompareWith = vm.Versions.First(v => v.State == SuiteStates.Published);

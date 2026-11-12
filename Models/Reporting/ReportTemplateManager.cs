@@ -99,7 +99,7 @@ public sealed class TemplateLifecycleException : InvalidOperationException
 }
 
 /// <summary>Storage and lifecycle of test report templates and their template versions (ReportTemplates, ReportTemplateVersions).</summary>
-public sealed class ReportTemplateManager
+public static class ReportTemplateManager
 {
     /// <summary>The name of the seeded template.</summary>
     public const string StandardName = "Standard";
@@ -169,30 +169,30 @@ public sealed class ReportTemplateManager
     };
 
     /// <summary>Every template, by name; empty when the tables don't exist yet.</summary>
-    public List<ReportTemplate> GetTemplates() =>
+    public static List<ReportTemplate> GetTemplates() =>
         Read($"SELECT {TemplateColumns} FROM ReportTemplates ORDER BY Name", ReadTemplate);
 
     /// <summary>One template, or null.</summary>
-    public ReportTemplate? GetTemplate(int id) =>
+    public static ReportTemplate? GetTemplate(int id) =>
         Read($"SELECT {TemplateColumns} FROM ReportTemplates WHERE ID = $id", ReadTemplate, ("$id", id)).FirstOrDefault();
 
     /// <summary>The template versions of a template, newest first (a draft, which has no number yet, comes first).</summary>
-    public List<ReportTemplateVersion> GetVersions(int templateId) =>
+    public static List<ReportTemplateVersion> GetVersions(int templateId) =>
         Read($"SELECT {VersionColumns} FROM ReportTemplateVersions WHERE TemplateID = $t ORDER BY VersionNumber IS NOT NULL, VersionNumber DESC, ID DESC",
             ReadVersion, ("$t", templateId));
 
     /// <summary>One template version, or null.</summary>
-    public ReportTemplateVersion? GetVersion(int id) =>
+    public static ReportTemplateVersion? GetVersion(int id) =>
         Read($"SELECT {VersionColumns} FROM ReportTemplateVersions WHERE ID = $id", ReadVersion, ("$id", id)).FirstOrDefault();
 
     /// <summary>Standard version 1, the template version a null TemplateVersionID means; null when not seeded.</summary>
-    public ReportTemplateVersion? GetStandardVersion1() =>
+    public static ReportTemplateVersion? GetStandardVersion1() =>
         Read($"""
               SELECT {string.Join(", ", VersionColumns.Split(", ").Select(c => "v." + c))} FROM ReportTemplateVersions v
               JOIN ReportTemplates t ON t.ID = v.TemplateID WHERE t.Name = $n AND v.VersionNumber = 1
               """, ReadVersion, ("$n", StandardName)).FirstOrDefault();
 
-    private ReportTemplateVersion? GetDraft(int templateId) =>
+    private static ReportTemplateVersion? GetDraft(int templateId) =>
         Read($"SELECT {VersionColumns} FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", ReadVersion, ("$t", templateId)).FirstOrDefault();
 
     private static int InsertTemplate(SqliteTransaction t, ReportTemplate template, string? uid = null)
@@ -232,7 +232,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>Creates a template (administrator only); the name must be new and the scope "Any" or a modality.</summary>
-    public ReportTemplate CreateTemplate(string name, string scope, string? description)
+    public static ReportTemplate CreateTemplate(string name, string scope, string? description)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a test report template.");
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A test report template needs a name.", nameof(name));
@@ -253,7 +253,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>Creates the draft of a template, optionally from an existing template version; refused when a draft exists.</summary>
-    public ReportTemplateVersion CreateDraft(int templateId, int? basedOnVersionId)
+    public static ReportTemplateVersion CreateDraft(int templateId, int? basedOnVersionId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a draft template version.");
         if (GetTemplate(templateId) is null) throw new TemplateLifecycleException("There is no such test report template.");
@@ -281,7 +281,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>Saves the layout of a draft (not audited); refused for a published or retired template version, which is immutable.</summary>
-    public void SaveDraft(int versionId, ReportLayout layout)
+    public static void SaveDraft(int versionId, ReportLayout layout)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can edit a draft template version.");
         using var connection = Db.Open();
@@ -293,7 +293,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>Deletes a draft; refused for a published or retired template version.</summary>
-    public void DeleteDraft(int versionId)
+    public static void DeleteDraft(int versionId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a draft template version.");
         using var connection = Db.Open();
@@ -304,7 +304,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>Deletes a template that has no published version; false when it cannot be deleted.</summary>
-    public bool DeleteTemplate(int templateId)
+    public static bool DeleteTemplate(int templateId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a test report template.");
         using var connection = Db.Open();
@@ -318,7 +318,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>Retires a published template version (audited, no way back); refused while a published release includes it.</summary>
-    public void Retire(int versionId)
+    public static void Retire(int versionId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can retire a template version.");
         using var connection = Db.Open();
@@ -343,7 +343,7 @@ public sealed class ReportTemplateManager
     /// Validates and publishes a draft with a change note in one transaction (administrators only). An error stops it
     /// with nothing written and the problems returned. The audit entry's summary is the change note.
     /// </summary>
-    public TemplatePublishResult Publish(int versionId, string changeNote)
+    public static TemplatePublishResult Publish(int versionId, string changeNote)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can publish a template version.");
         using var connection = Db.Open();
@@ -376,14 +376,14 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>One template by name (compared without regard to case), or null.</summary>
-    public ReportTemplate? GetTemplateByName(string name) =>
+    public static ReportTemplate? GetTemplateByName(string name) =>
         Read($"SELECT {TemplateColumns} FROM ReportTemplates WHERE Name = $n COLLATE NOCASE", ReadTemplate, ("$n", name.Trim())).FirstOrDefault();
 
     /// <summary>
     /// The file bytes for a template version with its pictures embedded (JSON, or a ZIP when over 20 MB), exported under the signed-in
     /// user's name. A picture missing from the Assets folder is left out and listed in <paramref name="missingImages"/>.
     /// </summary>
-    public byte[] ExportVersionFile(int versionId, out bool isZip, out IReadOnlyList<string> missingImages)
+    public static byte[] ExportVersionFile(int versionId, out bool isZip, out IReadOnlyList<string> missingImages)
     {
         var version = GetVersion(versionId) ?? throw new TemplateLifecycleException("There is no such template version.");
         var template = GetTemplate(version.TemplateId) ?? throw new TemplateLifecycleException("There is no such test report template.");
@@ -395,7 +395,7 @@ public sealed class ReportTemplateManager
     /// before the draft that names them is saved. Blocks whose picture is not in the file lose it and are listed as warnings; a
     /// picture that cannot be stored is an error (the import must be refused).
     /// </summary>
-    public ImageImportResult StoreImportedImages(ReportLayout layout, IReadOnlyDictionary<string, byte[]> imagesInFile)
+    public static ImageImportResult StoreImportedImages(ReportLayout layout, IReadOnlyDictionary<string, byte[]> imagesInFile)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can import a template version.");
         return TemplateExchange.PrepareImages(layout, imagesInFile,
@@ -407,7 +407,7 @@ public sealed class ReportTemplateManager
     /// name is new; an existing template must have the file's scope. Refused over an existing draft unless
     /// <paramref name="replaceExistingDraft"/>. Nothing is stored when the file was refused.
     /// </summary>
-    public ReportTemplateVersion ImportDraft(TemplateFileRead read, string? sourceNote, bool replaceExistingDraft)
+    public static ReportTemplateVersion ImportDraft(TemplateFileRead read, string? sourceNote, bool replaceExistingDraft)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can import a template version.");
         if (!read.Ok) throw new TemplateLifecycleException("The file could not be read, so it cannot be imported.");
@@ -472,7 +472,7 @@ public sealed class ReportTemplateManager
     }
 
     /// <summary>The layout of a template version; null means Standard version 1. Never throws: falls back to <see cref="StandardLayout"/>.</summary>
-    public ReportLayout LayoutFor(int? templateVersionId)
+    public static ReportLayout LayoutFor(int? templateVersionId)
     {
         try
         {

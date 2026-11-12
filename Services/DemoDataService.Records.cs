@@ -249,11 +249,10 @@ public static partial class DemoDataService
         IReadOnlyDictionary<string, TestInstrument> instruments)
     {
         if (latestSummary.Id is not { } latestId || TestManager.GetSession(latestId) is not { } latest) return null;
-        var suites = new SuiteManager();
-        if (suites.GetVersion(latest.SuiteVersionId) is not { } version) return null;
+        if (SuiteManager.GetVersion(latest.SuiteVersionId) is not { } version) return null;
         // The retest runs on the original test's stamped suite version and layers.
         var assignment = new SuiteAssignment(version, null, AssignmentSources.Retest, latest.OverrideMake, latest.OverrideModel, null,
-            suites.GetSuiteByModality(Modalities.Normalize(unit.Modality)), null, latest.UnitAttributes);
+            SuiteManager.GetSuiteByModality(Modalities.Normalize(unit.Modality)), null, latest.UnitAttributes);
         var unitType = Modalities.Normalize(unit.Modality) ?? unit.Modality ?? "";
         var resolved = SuiteResolver.Resolve(version.ParseDefinition(), latest.OverrideMake, latest.OverrideModel,
             UnitAttributeReader.FromSnapshot(latest.UnitAttributes, unitType));

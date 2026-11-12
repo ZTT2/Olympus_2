@@ -211,9 +211,8 @@ public sealed class TestEditorCalculationTests
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
-            var manager = new SuiteManager();
-            var suite = manager.GetSuiteByModality("CT")!;
-            var draft = manager.CreateDraft(suite.Id, null);
+            var suite = SuiteManager.GetSuiteByModality("CT")!;
+            var draft = SuiteManager.CreateDraft(suite.Id, null);
             var test = NumericTest();
             var page = new TestSuitesViewModel();
             page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);

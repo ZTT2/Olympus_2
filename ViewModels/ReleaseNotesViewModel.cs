@@ -56,16 +56,14 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
     public const string ReportLayoutLine = "Report layout changed";
 
     private readonly DialogManager _dialog;
-    private readonly ReleaseManager _releases;
     private readonly int _userId;
     private readonly int _releaseId;
     private bool _stored;
 
     /// <summary>Creates the panel for a user and the release to store as seen when it is dismissed.</summary>
-    public ReleaseNotesViewModel(DialogManager dialog, ReleaseManager releases, int userId, int releaseId, string releaseName, IReadOnlyList<ReleaseNoteRow> rows)
+    public ReleaseNotesViewModel(DialogManager dialog, int userId, int releaseId, string releaseName, IReadOnlyList<ReleaseNoteRow> rows)
     {
         _dialog = dialog;
-        _releases = releases;
         _userId = userId;
         _releaseId = releaseId;
         ReleaseName = releaseName;
@@ -96,7 +94,7 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
         if (_stored) return;
         try
         {
-            _releases.SetNoticeSeen(_userId, _releaseId);
+            ReleaseManager.SetNoticeSeen(_userId, _releaseId);
             _stored = true;
         }
         catch (DbException e) { LogService.Warn("Could not record that the release notes were seen", e); }
@@ -121,44 +119,39 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
     /// </summary>
     /// <param name="dialog">The dialog manager the panel closes through.</param>
     /// <param name="user">The user who signed in.</param>
-    /// <param name="releases">The releases to read; the real ones when null.</param>
-    /// <param name="suites">The suites to read; the real ones when null.</param>
     /// <param name="units">The units to take the modalities from; all units when null.</param>
-    public static ReleaseNotesViewModel? CreateFor(DialogManager dialog, User? user, ReleaseManager? releases = null, SuiteManager? suites = null,
-        IEnumerable<Units>? units = null)
+    public static ReleaseNotesViewModel? CreateFor(DialogManager dialog, User? user, IEnumerable<Units>? units = null)
     {
         if (user?.UserId is not { } userId) return null;
         try
         {
-            releases ??= new ReleaseManager();
-            if (releases.EffectiveRelease(userId) is not { } effective) return null;
-            var notice = releases.GetNotice(userId);
+            if (ReleaseManager.EffectiveRelease(userId) is not { } effective) return null;
+            var notice = ReleaseManager.GetNotice(userId);
             if (notice is null)
             {
-                releases.SetNoticeSeen(userId, effective.Id);
+                ReleaseManager.SetNoticeSeen(userId, effective.Id);
                 return null;
             }
 
             if (notice.ReleaseId == effective.Id) return null;
             if (!ClientAccess.CanEdit(user))
             {
-                releases.SetNoticeSeen(userId, effective.Id);
+                ReleaseManager.SetNoticeSeen(userId, effective.Id);
                 return null;
             }
 
-            suites ??= new SuiteManager();
             var modalities = (units ?? EquipmentManager.GetUnits())
                 .Select(u => Modalities.Normalize(u.Modality))
                 .Where(m => m is not null).Select(m => m!)
                 .Distinct(StringComparer.Ordinal).OrderBy(m => m, StringComparer.Ordinal).ToList();
-            var rows = BuildRows(releases, suites, notice.ReleaseId, effective.Id, modalities);
+            var rows = BuildRows(notice.ReleaseId, effective.Id, modalities);
             if (rows.Count == 0)
             {
-                releases.SetNoticeSeen(userId, effective.Id);
+                ReleaseManager.SetNoticeSeen(userId, effective.Id);
                 return null;
             }
 
-            return new ReleaseNotesViewModel(dialog, releases, userId, effective.Id, effective.Name, rows);
+            return new ReleaseNotesViewModel(dialog, userId, effective.Id, effective.Name, rows);
         }
         catch (DbException e) { return Failed(e); }
         catch (InvalidOperationException e) { return Failed(e); }
@@ -173,10 +166,10 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
         return null;
     }
 
-    private static List<ReleaseNoteRow> BuildRows(ReleaseManager releases, SuiteManager suites, int oldReleaseId, int newReleaseId, IEnumerable<string> modalities)
+    private static List<ReleaseNoteRow> BuildRows(int oldReleaseId, int newReleaseId, IEnumerable<string> modalities)
     {
-        var oldItems = releases.GetItems(oldReleaseId);
-        var newItems = releases.GetItems(newReleaseId);
+        var oldItems = ReleaseManager.GetItems(oldReleaseId);
+        var newItems = ReleaseManager.GetItems(newReleaseId);
         var layoutChanged = ReleaseDiff.CompareTemplates(oldItems, newItems).Select(c => c.Modality).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var rows = new List<ReleaseNoteRow>();
         foreach (var modality in modalities)
@@ -194,8 +187,8 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
                 continue;
             }
 
-            if (suites.GetVersion(newItem.SuiteVersionId) is not { } newVersion) continue;
-            var oldVersion = oldItem is null ? null : suites.GetVersion(oldItem.SuiteVersionId);
+            if (SuiteManager.GetVersion(newItem.SuiteVersionId) is not { } newVersion) continue;
+            var oldVersion = oldItem is null ? null : SuiteManager.GetVersion(oldItem.SuiteVersionId);
 
             if (oldVersion is null)
             {
@@ -208,7 +201,7 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
             var notes = new List<string>();
             if (oldVersion.VersionNumber is { } lo && newVersion.VersionNumber is { } hi && oldVersion.SuiteId == newVersion.SuiteId)
             {
-                notes = suites.GetVersions(newVersion.SuiteId)
+                notes = SuiteManager.GetVersions(newVersion.SuiteId)
                     .Where(v => v.State != SuiteStates.Draft && v.VersionNumber > lo && v.VersionNumber <= hi && !string.IsNullOrWhiteSpace(v.ChangeNote))
                     .OrderBy(v => v.VersionNumber).Select(NoteText).ToList();
             }

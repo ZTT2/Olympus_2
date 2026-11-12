@@ -61,7 +61,7 @@ public class RecordedDisplayTests
         var text = definition.ToJson();
         var version = new SuiteVersion
         {
-            SuiteId = new SuiteManager().GetSuiteByModality(Modalities.XRayRoom)!.Id, State = state, VersionNumber = versionNumber, Definition = text,
+            SuiteId = SuiteManager.GetSuiteByModality(Modalities.XRayRoom)!.Id, State = state, VersionNumber = versionNumber, Definition = text,
             SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
             CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
         };

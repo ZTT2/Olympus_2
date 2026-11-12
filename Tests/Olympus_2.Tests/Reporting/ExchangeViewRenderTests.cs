@@ -50,7 +50,7 @@ public sealed class ExchangeViewRenderTests : IDisposable
     [AvaloniaFact]
     public void The_page_ribbon_draws_an_Import_button_that_runs_the_import_command()
     {
-        using var page = new ReportTemplatesViewModel(new ReportTemplateManager(), new ReleaseManager());
+        using var page = new ReportTemplatesViewModel();
         var view = new ReportTemplatesView { DataContext = page };
 
         var window = Show(view, 1600, 900);
@@ -88,22 +88,19 @@ public sealed class ExchangeViewRenderTests : IDisposable
     public async Task The_Releases_pane_lists_the_open_bundle_and_enables_Create_Release_From_Bundle_when_every_item_is_published()
     {
         // A release with the CT item on a published template, exported and then opened again as a bundle.
-        var templates = new ReportTemplateManager();
         var layout = new ReportLayout();
         layout.Body.Add(new ReportBlock { Type = "text", Id = "b1", Props = new JsonObject { ["text"] = "Hello" } });
-        var template = templates.CreateTemplate("Rendered", "Any", null);
-        var draft = templates.CreateDraft(template.Id, null);
-        templates.SaveDraft(draft.Id, layout);
-        Assert.True(templates.Publish(draft.Id, "Setup").Published);
-        var suites = new SuiteManager();
-        var releases = new ReleaseManager();
-        var release = releases.CreateDraftRelease("Rendered release", null, null);
-        releases.SaveDraftRelease(release.Id, "Rendered release", null, Release.StandardTemplate, new[]
+        var template = ReportTemplateManager.CreateTemplate("Rendered", "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, layout);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
+        var release = ReleaseManager.CreateDraftRelease("Rendered release", null, null);
+        ReleaseManager.SaveDraftRelease(release.Id, "Rendered release", null, Release.StandardTemplate, new[]
         {
-            new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = suites.GetLatestPublished(suites.GetSuiteByModality(Modalities.CT)!.Id)!.Id, TemplateVersionID = draft.Id }
+            new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id)!.Id, TemplateVersionID = draft.Id }
         });
         var path = Path.Combine(Path.GetDirectoryName(_db.Path)!, Guid.NewGuid().ToString("N") + ".olympus-release.zip");
-        await File.WriteAllBytesAsync(path, new ReleaseBundle().Export(release.Id, out _), TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(path, ReleaseBundle.Export(release.Id, out _), TestContext.Current.CancellationToken);
 
         var vm = new ReleasesViewModel { PickOpenPath = () => Task.FromResult<string?>(path) };
         var pane = new ReleasesPane { DataContext = vm };

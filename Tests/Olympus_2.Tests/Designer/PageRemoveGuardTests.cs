@@ -24,13 +24,13 @@ public class PageRemoveGuardTests
     }
     [AvaloniaFact] public void Remove_of_a_test_that_owns_a_page_asks_first()
     {
-        using var db = TestDatabase.Create(); var d = D(); var vm = new SuiteDraftViewModel(new SuiteManager(),0,d) { CountResults = _ => (0,0) };
+        using var db = TestDatabase.Create(); var d = D(); var vm = new SuiteDraftViewModel(0,d) { CountResults = _ => (0,0) };
         vm.RemoveTestCommand.Execute(null); Assert.True(vm.IsConfirmingRemove); Assert.Contains("Readings",vm.RemoveConfirmText); Assert.Single(d.Pages);
         vm.CancelRemoveCommand.Execute(null); Assert.False(vm.IsConfirmingRemove); Assert.Equal(2,d.Tests.Count); Assert.Single(d.Pages);
         vm.RemoveTestCommand.Execute(null); vm.ConfirmRemoveCommand.Execute(null); Assert.Empty(d.Pages); Assert.Single(d.Tests);
     }
     [AvaloniaFact] public void Remove_of_a_plain_test_is_unchanged()
     {
-        using var db = TestDatabase.Create(); var d = D(); var vm = new SuiteDraftViewModel(new SuiteManager(),0,d) { CountResults = _ => (0,0) }; vm.SelectedTest = d.Tests[1]; vm.RemoveTestCommand.Execute(null); Assert.False(vm.IsConfirmingRemove); Assert.Single(d.Tests); Assert.Single(d.Pages);
+        using var db = TestDatabase.Create(); var d = D(); var vm = new SuiteDraftViewModel(0,d) { CountResults = _ => (0,0) }; vm.SelectedTest = d.Tests[1]; vm.RemoveTestCommand.Execute(null); Assert.False(vm.IsConfirmingRemove); Assert.Single(d.Tests); Assert.Single(d.Pages);
     }
 }

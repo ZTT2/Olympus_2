@@ -73,40 +73,36 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
 {
     private readonly DialogManager? _dialog;
     private readonly Action<bool>? _close;
-    private readonly SuiteManager _suites;
-    private readonly ReleaseManager _releases;
     private readonly int _draftId;
     private readonly string _modality;
     private readonly string _suiteName;
     private ReleaseChoice? _createNextChoice;
 
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them.</summary>
-    public PublishSuiteViewModel(DialogManager dialog, int draftVersionId, SuiteManager? suites = null, ReleaseManager? releases = null)
-        : this(null, dialog, draftVersionId, suites, releases)
+    public PublishSuiteViewModel(DialogManager dialog, int draftVersionId)
+        : this(null, dialog, draftVersionId)
     {
     }
 
     /// <summary>Opens the Publish screen's content for a draft; <paramref name="close"/> runs (with true after a publish) when Cancel or Close is clicked.</summary>
-    public PublishSuiteViewModel(Action<bool> close, int draftVersionId, SuiteManager? suites = null, ReleaseManager? releases = null)
-        : this(close, null, draftVersionId, suites, releases)
+    public PublishSuiteViewModel(Action<bool> close, int draftVersionId)
+        : this(close, null, draftVersionId)
     {
     }
 
-    private PublishSuiteViewModel(Action<bool>? close, DialogManager? dialog, int draftVersionId, SuiteManager? suites, ReleaseManager? releases)
+    private PublishSuiteViewModel(Action<bool>? close, DialogManager? dialog, int draftVersionId)
     {
         _close = close;
         _dialog = dialog;
-        _suites = suites ?? new SuiteManager();
-        _releases = releases ?? new ReleaseManager();
         _draftId = draftVersionId;
-        var draft = _suites.GetVersion(draftVersionId) ?? throw new ArgumentException("There is no such suite version.", nameof(draftVersionId));
+        var draft = SuiteManager.GetVersion(draftVersionId) ?? throw new ArgumentException("There is no such suite version.", nameof(draftVersionId));
         var definition = SuiteDefinition.FromJson(draft.Definition);
-        var basedOn = _suites.GetVersion(draft.BasedOnVersionId) is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
-        var history = _suites.GetVersions(draft.SuiteId).Where(v => v.State != SuiteStates.Draft)
+        var basedOn = SuiteManager.GetVersion(draft.BasedOnVersionId) is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
+        var history = SuiteManager.GetVersions(draft.SuiteId).Where(v => v.State != SuiteStates.Draft)
             .Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
-        var previous = _suites.GetLatestPublished(draft.SuiteId);
+        var previous = SuiteManager.GetLatestPublished(draft.SuiteId);
         var previousDefinition = previous is null ? null : SuiteDefinition.FromJson(previous.Definition);
-        var suite = _suites.GetSuites().FirstOrDefault(s => s.Id == draft.SuiteId);
+        var suite = SuiteManager.GetSuites().FirstOrDefault(s => s.Id == draft.SuiteId);
         var modality = suite?.Modality;
         _modality = Modalities.Normalize(modality) ?? modality ?? string.Empty;
         _suiteName = string.IsNullOrWhiteSpace(suite?.Name) ? "Test suite" : suite.Name;
@@ -114,7 +110,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         Errors = problems.Where(p => p.IsError).Select(p => $"{p.Code} {p.Scope}: {p.Message}").ToList();
         ErrorRows = problems.Where(p => p.IsError).Select(p => new PublishErrorRow(p.Code, $"{p.Scope}: {p.Message}")).ToList();
         Warnings = problems.Where(p => p.Severity == ProblemSeverity.Warning).Select(p => new PublishWarningRow(p)).ToList();
-        NextVersionNumber = (_suites.GetVersions(draft.SuiteId).Max(v => v.VersionNumber) ?? 0) + 1;
+        NextVersionNumber = (SuiteManager.GetVersions(draft.SuiteId).Max(v => v.VersionNumber) ?? 0) + 1;
         foreach (var w in Warnings) w.PropertyChanged += (_, _) => Refresh();
         Diff = new SuiteDiffViewModel(
             previous is null ? "Nothing" : $"Version {previous.VersionNumber}",
@@ -209,7 +205,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         try
         {
             var codes = Warnings.Select(w => w.Code).Distinct().ToList();
-            var result = _suites.Publish(_draftId, ChangeNote, codes);
+            var result = SuiteManager.Publish(_draftId, ChangeNote, codes);
             if (!result.Published)
             {
                 ErrorMessage = "The draft could not be published: " + string.Join("; ", result.Problems.Where(p => p.IsError).Select(p => p.Code));
@@ -274,7 +270,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         var keep = SelectedRelease?.Release?.Id;
         AvailableDraftReleases.Clear();
         List<Release> drafts;
-        try { drafts = _releases.GetReleases().Where(r => r.State == SuiteStates.Draft).ToList(); }
+        try { drafts = ReleaseManager.GetReleases().Where(r => r.State == SuiteStates.Draft).ToList(); }
         catch (Microsoft.Data.Sqlite.SqliteException) { drafts = new List<Release>(); }
         foreach (var release in drafts) AvailableDraftReleases.Add(new ReleaseChoice(release));
         _createNextChoice = ReleaseChoice.CreateNext(NextReleaseName());
@@ -286,7 +282,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private string NextReleaseName()
     {
         List<Release> all;
-        try { all = _releases.GetReleases(); }
+        try { all = ReleaseManager.GetReleases(); }
         catch (Microsoft.Data.Sqlite.SqliteException) { all = new List<Release>(); }
         var n = all.Count + 1;
         while (all.Any(r => string.Equals(r.Name, $"Release {n}", StringComparison.OrdinalIgnoreCase))) n++;
@@ -313,12 +309,12 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         try
         {
             var target = choice.IsCreateNext
-                ? created = _releases.CreateDraftRelease(NextReleaseName(), null, _releases.DefaultRelease()?.Id)
+                ? created = ReleaseManager.CreateDraftRelease(NextReleaseName(), null, ReleaseManager.DefaultRelease()?.Id)
                 : choice.Release!;
-            var existing = _releases.GetItems(target.Id);
+            var existing = ReleaseManager.GetItems(target.Id);
             var items = existing.Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
             items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId, TemplateVersionID = existing.FirstOrDefault(i => string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal))?.TemplateVersionID });
-            _releases.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
+            ReleaseManager.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
             IsAddedToRelease = true;
             ReleaseNotice = $"Added {_suiteName} version {PublishedVersionNumber} to the draft release '{target.Name}'.";
             LoadReleaseChoices();
@@ -345,7 +341,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private void DiscardCreated(Release? created)
     {
         if (created is null) return;
-        try { _releases.DeleteDraftRelease(created.Id); }
+        try { ReleaseManager.DeleteDraftRelease(created.Id); }
         catch (SuiteLifecycleException) { /* Leave it: the notice already says what went wrong. */ }
         catch (UnauthorizedAccessException) { /* Same. */ }
     }

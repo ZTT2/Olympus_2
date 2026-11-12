@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class InputPagesNavigationTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _suites = new();
     private SuiteVersion? _version;
 
     public InputPagesNavigationTests()
@@ -50,8 +49,8 @@ public sealed class InputPagesNavigationTests : IDisposable
     /// <summary>A page on the suite home of a draft with tests "ownT" (owns page "own") and "readT" (reads the shared page "shared"), saved.</summary>
     private async Task<TestSuitesViewModel> OnHomeAsync()
     {
-        var suite = _suites.GetSuiteByModality("CT")!;
-        _version = _suites.CreateDraft(suite.Id, null);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        _version = SuiteManager.CreateDraft(suite.Id, null);
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == _version.Id);
@@ -151,7 +150,7 @@ public sealed class InputPagesNavigationTests : IDisposable
 
         page.ActiveSaveCommand.Execute(null);
 
-        Assert.Equal(3, SuiteDefinition.FromJson(_suites.GetVersion(_version!.Id)!.Definition).Pages.Count);
+        Assert.Equal(3, SuiteDefinition.FromJson(SuiteManager.GetVersion(_version!.Id)!.Definition).Pages.Count);
         await page.BackToSuiteCommand.ExecuteAsync(null);
         Assert.Equal(0, asked);
         Assert.Equal(SuiteScreen.Home, page.Screen);

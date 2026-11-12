@@ -13,7 +13,6 @@ namespace Olympus_2.Tests.ViewModels;
 public sealed class InputPageEntryEndToEndTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
     private readonly Sites _site;
     private readonly Units _unit;
     private readonly SuiteVersion _version;
@@ -56,12 +55,12 @@ public sealed class InputPageEntryEndToEndTests : IDisposable
         (_site, _unit) = _db.AddSiteAndUnit();
         var read = SuiteJson.Read(Fixture);
         Assert.True(read.Ok, string.Join("; ", read.Errors));
-        _version = _manager.ImportDraft(read, "P3 fixture", replaceExistingDraft: true);
+        _version = SuiteManager.ImportDraft(read, "P3 fixture", replaceExistingDraft: true);
         _definition = SuiteDefinition.FromJson(_version.Definition);
     }
     public void Dispose() { GlobalConfig.currentUser = null; _db.Dispose(); }
     private SuiteAssignment Assignment(SuiteDefinition? definition = null) => new(_version, null, AssignmentSources.Default,
-        null, null, null, _manager.GetSuiteByModality("CT"), SuiteResolver.Resolve(definition ?? _definition, null, null));
+        null, null, null, SuiteManager.GetSuiteByModality("CT"), SuiteResolver.Resolve(definition ?? _definition, null, null));
     private TestSession New(SuiteAssignment assignment) => TestSessionFactory.NewFromSuite(_unit.id!.Value, "CT", "Annual survey", DateTime.Today, "Admin", assignment);
     private TestSessionEditorViewModel Open(SuiteAssignment assignment, TestSession session) =>
         new(new DialogManager(), _site, _unit, assignment.Resolved!, session);
@@ -69,7 +68,7 @@ public sealed class InputPageEntryEndToEndTests : IDisposable
     [AvaloniaFact]
     public void Import_to_trial_run_draws_both_table_kinds_and_saves_nothing()
     {
-        var draft = new SuiteDraftViewModel(_manager, _version.Id, _definition);
+        var draft = new SuiteDraftViewModel(_version.Id, _definition);
         var before = CountSessions();
         var trial = draft.BuildTrialDialog(new DialogManager(), _unit);
         Assert.True(trial.IsTrial);

@@ -42,9 +42,8 @@ public class TestSuitesDraftLayoutTests
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
-        var suites = new Olympus_2.Models.Testing.Suites.SuiteManager();
-        var ct = suites.GetSuites().First(s => s.Modality == "CT");
-        suites.CreateDraft(ct.Id, suites.GetLatestPublished(ct.Id)?.Id);
+        var ct = Olympus_2.Models.Testing.Suites.SuiteManager.GetSuites().First(s => s.Modality == "CT");
+        Olympus_2.Models.Testing.Suites.SuiteManager.CreateDraft(ct.Id, Olympus_2.Models.Testing.Suites.SuiteManager.GetLatestPublished(ct.Id)?.Id);
         var vm = new TestSuitesViewModel();
         var window = new Window { Width = 1456, Height = 819, Content = vm };
         window.DataTemplates.Add(new ViewLocator());

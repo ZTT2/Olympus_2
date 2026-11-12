@@ -57,8 +57,8 @@ public partial class TestSuitesViewModel
         var tests = draft.Definition.Tests;
         var groups = tests.Select(t => string.IsNullOrWhiteSpace(t.Section) ? "General" : t.Section).Distinct(StringComparer.Ordinal).Count();
         home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning), draft.Definition.Pages.Count);
-        var version = _suiteManager.GetVersion(draft.VersionId);
-        var basedOn = version?.BasedOnVersionId is { } baseId ? _suiteManager.GetVersion(baseId)?.VersionNumber : null;
+        var version = SuiteManager.GetVersion(draft.VersionId);
+        var basedOn = version?.BasedOnVersionId is { } baseId ? SuiteManager.GetVersion(baseId)?.VersionNumber : null;
         home.SetDraftInfo(basedOn, version?.ModifiedDate?.ToLocalTime());
     }
 
@@ -377,7 +377,7 @@ public partial class TestSuitesViewModel
             if (Draft is not { } draft || !draft.Flush()) return false;
             try
             {
-                Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId, _suiteManager);
+                Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId);
             }
             catch (SuiteLifecycleException e)
             {

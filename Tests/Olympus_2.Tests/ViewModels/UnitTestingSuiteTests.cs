@@ -36,15 +36,13 @@ public class UnitTestingSuiteTests
     /// <summary>Publishes a release "Spring 2027" holding the seeded suite version of the unit's modality.</summary>
     private static Release PublishSpring(Units unit)
     {
-        var releases = new ReleaseManager();
-        var suites = new SuiteManager();
         var modality = Modalities.Normalize(unit.Modality)!;
-        var versionId = suites.GetLatestPublished(suites.GetSuiteByModality(modality)!.Id)!.Id;
-        var draft = releases.CreateDraftRelease("Spring 2027", null, null);
-        releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+        var versionId = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(modality)!.Id)!.Id;
+        var draft = ReleaseManager.CreateDraftRelease("Spring 2027", null, null);
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
             new[] { new ReleaseItem { Modality = modality, SuiteVersionId = versionId } });
-        Assert.True(releases.PublishRelease(draft.Id).Published);
-        return releases.GetRelease(draft.Id)!;
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        return ReleaseManager.GetRelease(draft.Id)!;
     }
 
     [AvaloniaFact]
@@ -53,7 +51,7 @@ public class UnitTestingSuiteTests
         var (db, site, unit) = Setup();
         using (db)
         {
-            var assignment = new ReleaseManager().ResolveFor((int?)null, unit).Assignment!;
+            var assignment = ReleaseManager.ResolveFor((int?)null, unit).Assignment!;
             var testing = Open(site, unit);
 
             Assert.StartsWith($"{assignment.SuiteName} v{assignment.SuiteVersion.VersionNumber} · release '{assignment.Release!.Name}' (practice default)",
@@ -71,7 +69,7 @@ public class UnitTestingSuiteTests
         using (db)
         {
             var spring = PublishSpring(unit);
-            new ReleaseManager().SetPin(GlobalConfig.currentUser!.UserId!.Value, spring.Id);
+            ReleaseManager.SetPin(GlobalConfig.currentUser!.UserId!.Value, spring.Id);
 
             var testing = Open(site, unit);
 
@@ -86,10 +84,9 @@ public class UnitTestingSuiteTests
         var (db, site, unit) = Setup();
         using (db)
         {
-            var releases = new ReleaseManager();
             var spring = PublishSpring(unit);
-            releases.SetPin(GlobalConfig.currentUser!.UserId!.Value, spring.Id);
-            releases.RetireRelease(spring.Id, true);
+            ReleaseManager.SetPin(GlobalConfig.currentUser!.UserId!.Value, spring.Id);
+            ReleaseManager.RetireRelease(spring.Id, true);
 
             var testing = Open(site, unit);
 
@@ -260,7 +257,7 @@ public class UnitTestingSuiteTests
         var (db, site, unit) = Setup();
         using (db)
         {
-            var assignment = new ReleaseManager().ResolveFor((int?)null, unit).Assignment!;
+            var assignment = ReleaseManager.ResolveFor((int?)null, unit).Assignment!;
             var draft = TestSessionFactory.NewFromSuite(unit.id!.Value, Modalities.Normalize(unit.Modality)!, "Annual survey",
                 new DateTime(2026, 3, 1), "Tester", assignment);
             TestManager.SaveSession(draft);

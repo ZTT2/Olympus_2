@@ -33,7 +33,6 @@ public class ImageLinksTests
     /// <summary>Stores a published suite version of the modality's suite with one test, and returns its id.</summary>
     private static int OneTestVersion(TestDatabase db, string modality, string testId, string testName)
     {
-        var suites = new SuiteManager();
         var definition = new SuiteDefinition
         {
             Tests = { new SuiteTest { Id = testId, Name = testName, Kind = SuiteTest.Checklist, Inputs = { new SuiteInput { Id = "i1", Label = "Item 1" } } } }
@@ -41,7 +40,7 @@ public class ImageLinksTests
         var text = definition.ToJson();
         var version = new SuiteVersion
         {
-            SuiteId = suites.GetSuiteByModality(modality)!.Id, State = SuiteStates.Published, VersionNumber = 101, Definition = text,
+            SuiteId = SuiteManager.GetSuiteByModality(modality)!.Id, State = SuiteStates.Published, VersionNumber = 101, Definition = text,
             SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
             CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
         };

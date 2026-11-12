@@ -44,7 +44,7 @@ public static class ReportContextBuilder
         ResolvedSuite? suite = null;
         if (session.SuiteVersionId is not null)
         {
-            try { suite = new ReleaseManager().AssignmentFor(session)?.Resolved; }
+            try { suite = ReleaseManager.AssignmentFor(session)?.Resolved; }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 LogService.Warn("The suite version of the test session could not be read; making the report from the stored results.", ex);
@@ -98,7 +98,7 @@ public static class ReportContextBuilder
             Session = session,
             Suite = suite,
             Protocol = Optional("the protocol", () => TestReportService.ProtocolFor(session)),
-            ReleaseName = Optional("the release name", () => new ReleaseManager().GetRelease(session.ReleaseId)?.Name),
+            ReleaseName = Optional("the release name", () => ReleaseManager.GetRelease(session.ReleaseId)?.Name),
             Previous = previous,
             FollowUps = followUps,
             History = history,

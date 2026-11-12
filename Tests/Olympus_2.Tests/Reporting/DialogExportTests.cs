@@ -20,7 +20,6 @@ public sealed class DialogExportTests : IDisposable
     private const string InternalMarker = "QUOKKA-INTERNAL-MARKER";
 
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
 
     public DialogExportTests()
     {
@@ -44,13 +43,13 @@ public sealed class DialogExportTests : IDisposable
 
     private int PublishedTemplate()
     {
-        var template = _manager.CreateTemplate("Dialog export", "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
+        var template = ReportTemplateManager.CreateTemplate("Dialog export", "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
         var layout = new ReportLayout();
         layout.Body.Add(Text("b1", Marker));
         layout.Body.Add(Text("b2", InternalMarker, "internal"));
-        _manager.SaveDraft(draft.Id, layout);
-        Assert.True(_manager.Publish(draft.Id, "Setup").Published);
+        ReportTemplateManager.SaveDraft(draft.Id, layout);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         return draft.Id;
     }
 

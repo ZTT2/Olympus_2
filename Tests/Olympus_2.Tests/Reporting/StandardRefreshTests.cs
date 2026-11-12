@@ -15,7 +15,6 @@ public sealed class StandardRefreshTests : IDisposable
     private const string StableColumns = "TemplateID, VersionNumber, State, CreatedDate, ModifiedDate, PublishedDate, Uid";
 
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
 
     public StandardRefreshTests()
     {
@@ -90,7 +89,7 @@ public sealed class StandardRefreshTests : IDisposable
 
         Refresh();
 
-        Assert.Equal(CurrentHash(), HashOf(_manager.LayoutFor(null)));
+        Assert.Equal(CurrentHash(), HashOf(ReportTemplateManager.LayoutFor(null)));
         Assert.Equal(id, StandardV1Id());
         Assert.Equal(CurrentHash(), Text(_db, "SELECT ContentHash FROM ReportTemplateVersions WHERE ID = " + id));
         Assert.Equal(before, Snapshot(StableColumns, "ID = " + id));
@@ -170,10 +169,10 @@ public sealed class StandardRefreshTests : IDisposable
     [Fact]
     public void A_user_copy_with_another_name_is_left_alone()
     {
-        var template = _manager.CreateTemplate("My copy", "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
-        _manager.SaveDraft(draft.Id, FixtureLayout());
-        Assert.True(_manager.Publish(draft.Id, "Copy").Published);
+        var template = ReportTemplateManager.CreateTemplate("My copy", "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, FixtureLayout());
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Copy").Published);
         var before = RowSnapshot();
         Refresh();
         Assert.Equal(before, RowSnapshot());
@@ -183,10 +182,10 @@ public sealed class StandardRefreshTests : IDisposable
     [Fact]
     public void A_Standard_version_2_is_left_alone()
     {
-        var standardId = _manager.GetTemplates().Single(t => t.Name == "Standard").Id;
-        var draft = _manager.CreateDraft(standardId, null);
-        _manager.SaveDraft(draft.Id, FixtureLayout());
-        Assert.True(_manager.Publish(draft.Id, "Second").Published);
+        var standardId = ReportTemplateManager.GetTemplates().Single(t => t.Name == "Standard").Id;
+        var draft = ReportTemplateManager.CreateDraft(standardId, null);
+        ReportTemplateManager.SaveDraft(draft.Id, FixtureLayout());
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Second").Published);
         var before = RowSnapshot();
         Refresh();
         Assert.Equal(before, RowSnapshot());

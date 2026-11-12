@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class SuiteDraftTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public SuiteDraftTests()
     {
@@ -28,9 +27,9 @@ public sealed class SuiteDraftTests : IDisposable
 
     private SuiteDraftViewModel NewEditor(out SuiteVersion draft)
     {
-        var suite = _manager.GetSuiteByModality("CT")!;
-        draft = _manager.CreateDraft(suite.Id, null);
-        return new SuiteDraftViewModel(_manager, draft.Id, SuiteDefinition.FromJson(draft.Definition));
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        draft = SuiteManager.CreateDraft(suite.Id, null);
+        return new SuiteDraftViewModel(draft.Id, SuiteDefinition.FromJson(draft.Definition));
     }
 
     [AvaloniaFact]
@@ -75,7 +74,7 @@ public sealed class SuiteDraftTests : IDisposable
         vm.SaveCommand.Execute(null);
 
         Assert.False(vm.IsDirty);
-        var saved = SuiteDefinition.FromJson(_manager.GetVersion(draft.Id)!.Definition).Find("linear")!;
+        var saved = SuiteDefinition.FromJson(SuiteManager.GetVersion(draft.Id)!.Definition).Find("linear")!;
         Assert.Equal("mean(a, b)", saved.Formula);
         Assert.Equal("1", saved.Limits!.Min);
         Assert.Equal(5.5, saved.Inputs[0].Nominal);
@@ -98,7 +97,7 @@ public sealed class SuiteDraftTests : IDisposable
     {
         var vm = NewEditor(out var draft);
         vm.AddTestCommand.Execute(null);
-        _manager.DeleteDraft(draft.Id);
+        SuiteManager.DeleteDraft(draft.Id);
         vm.SaveCommand.Execute(null);
         Assert.NotEmpty(vm.SaveError);
         Assert.True(vm.IsDirty);

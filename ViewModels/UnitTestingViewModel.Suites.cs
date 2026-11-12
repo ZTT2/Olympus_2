@@ -16,7 +16,7 @@ public partial class UnitTestingViewModel
     /// <summary>Resolves the loaded unit's suite assignment and whether it has a completed test to start from.</summary>
     private void LoadAssignment()
     {
-        Assignment = _unit is null ? null : new ReleaseManager().ResolveFor(GlobalConfig.currentUser, _unit);
+        Assignment = _unit is null ? null : ReleaseManager.ResolveFor(GlobalConfig.currentUser, _unit);
         try
         {
             HasLastCompleted = _unit?.id is { } lastId && TestManager.GetLatestCompleted(lastId) is not null;
@@ -101,7 +101,7 @@ public partial class UnitTestingViewModel
     private SuiteAssignment? ResolveNow()
     {
         if (_unit is null) return null;
-        var result = new ReleaseManager().ResolveFor(GlobalConfig.currentUser, _unit);
+        var result = ReleaseManager.ResolveFor(GlobalConfig.currentUser, _unit);
         Assignment = result;
         if (result.Assignment is null) _notify("Testing", result.DisabledReason ?? "This unit can't be tested yet.", false);
         return result.Assignment;

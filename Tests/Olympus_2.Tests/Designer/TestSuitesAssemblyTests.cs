@@ -20,7 +20,6 @@ public sealed class TestSuitesAssemblyTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _db;
-        public readonly SuiteManager Suites = new();
         public readonly TestSuitesViewModel Page;
         public readonly Window Window;
         public readonly TestSuitesView View;
@@ -30,9 +29,9 @@ public sealed class TestSuitesAssemblyTests
             _db = TestDatabase.Create(includeSuites: true);
             _db.SkipAdminPasswordChange();
             GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-            var ct = Suites.GetSuites().First(s => s.Modality == "CT");
-            if (Suites.GetDraft(ct.Id) is { } old) Suites.DeleteDraft(old.Id);
-            if (openDraft) Suites.CreateDraft(ct.Id, Suites.GetLatestPublished(ct.Id)?.Id);
+            var ct = SuiteManager.GetSuites().First(s => s.Modality == "CT");
+            if (SuiteManager.GetDraft(ct.Id) is { } old) SuiteManager.DeleteDraft(old.Id);
+            if (openDraft) SuiteManager.CreateDraft(ct.Id, SuiteManager.GetLatestPublished(ct.Id)?.Id);
             Page = new TestSuitesViewModel();
             Window = new Window { Width = 1456, Height = 819, Content = Page };
             Window.DataTemplates.Add(new ViewLocator());

@@ -16,8 +16,6 @@ namespace Olympus_2.Tests.Suites;
 public sealed class ReleaseTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReleaseManager _releases = new();
-    private readonly SuiteManager _suites = new();
     private int _counter;
 
     public ReleaseTests()
@@ -36,12 +34,12 @@ public sealed class ReleaseTests : IDisposable
 
     // ------------------------------------------------------------------ helpers
 
-    private int SeededVersion(string modality) => _suites.GetLatestPublished(_suites.GetSuiteByModality(modality)!.Id)!.Id;
+    private int SeededVersion(string modality) => SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(modality)!.Id)!.Id;
 
     /// <summary>Inserts a published suite version of the modality's suite, optionally with a definition and a hash.</summary>
     private int NewVersion(string modality, SuiteDefinition? definition = null, string? hash = null, string state = SuiteStates.Published)
     {
-        var suiteId = _suites.GetSuiteByModality(modality)!.Id;
+        var suiteId = SuiteManager.GetSuiteByModality(modality)!.Id;
         var text = (definition ?? new SuiteDefinition()).ToJson();
         var version = new SuiteVersion
         {
@@ -60,16 +58,16 @@ public sealed class ReleaseTests : IDisposable
 
     private Release Draft(string? name = null, params ReleaseItem[] items)
     {
-        var draft = _releases.CreateDraftRelease(name ?? "Release " + ++_counter, "notes", null);
-        if (items.Length > 0) _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, items);
+        var draft = ReleaseManager.CreateDraftRelease(name ?? "Release " + ++_counter, "notes", null);
+        if (items.Length > 0) ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, items);
         return draft;
     }
 
     private Release Published(string? name = null, params ReleaseItem[] items)
     {
         var draft = Draft(name, items);
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
-        return _releases.GetRelease(draft.Id)!;
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        return ReleaseManager.GetRelease(draft.Id)!;
     }
 
     private int AddUser(string name) =>
@@ -95,10 +93,10 @@ public sealed class ReleaseTests : IDisposable
     [Fact]
     public void Row_no_pin_uses_the_practice_default()
     {
-        var result = _releases.ResolveFor(AddUser("nopin"), Unit("CT"));
+        var result = ReleaseManager.ResolveFor(AddUser("nopin"), Unit("CT"));
         var assignment = Assert.IsType<SuiteAssignment>(result.Assignment);
         Assert.Equal(AssignmentSources.Default, assignment.Source);
-        Assert.Equal(_releases.DefaultRelease()!.Id, assignment.Release!.Id);
+        Assert.Equal(ReleaseManager.DefaultRelease()!.Id, assignment.Release!.Id);
         Assert.Equal(SeededVersion("CT"), assignment.SuiteVersion.Id);
         Assert.Null(assignment.Notice);
         Assert.Null(result.Notice);
@@ -108,7 +106,7 @@ public sealed class ReleaseTests : IDisposable
     [Fact]
     public void Row_no_signed_in_user_id_uses_the_practice_default()
     {
-        var assignment = _releases.ResolveFor((int?)null, Unit("MRI")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("MRI")).Assignment!;
         Assert.Equal(AssignmentSources.Default, assignment.Source);
     }
 
@@ -117,9 +115,9 @@ public sealed class ReleaseTests : IDisposable
     {
         var user = new User { UserId = AddUser("viaRecord") };
         var pinned = Published("Via record", Item("CT", NewVersion("CT")));
-        _releases.SetPin(user.UserId!.Value, pinned.Id);
-        Assert.Equal(pinned.Id, _releases.ResolveFor(user, Unit("CT")).Assignment!.Release!.Id);
-        Assert.Equal(AssignmentSources.Default, _releases.ResolveFor((User?)null, Unit("CT")).Assignment!.Source);
+        ReleaseManager.SetPin(user.UserId!.Value, pinned.Id);
+        Assert.Equal(pinned.Id, ReleaseManager.ResolveFor(user, Unit("CT")).Assignment!.Release!.Id);
+        Assert.Equal(AssignmentSources.Default, ReleaseManager.ResolveFor((User?)null, Unit("CT")).Assignment!.Source);
     }
 
     [Fact]
@@ -128,9 +126,9 @@ public sealed class ReleaseTests : IDisposable
         var user = AddUser("pinned");
         var version = NewVersion("CT");
         var pinned = Published("Pinned release", Item("CT", version));
-        _releases.SetPin(user, pinned.Id);
+        ReleaseManager.SetPin(user, pinned.Id);
 
-        var result = _releases.ResolveFor(user, Unit("CT"));
+        var result = ReleaseManager.ResolveFor(user, Unit("CT"));
         var assignment = result.Assignment!;
         Assert.Equal(AssignmentSources.Pin, assignment.Source);
         Assert.Equal(pinned.Id, assignment.Release!.Id);
@@ -144,13 +142,13 @@ public sealed class ReleaseTests : IDisposable
     {
         var user = AddUser("retiredPin");
         var pinned = Published("Old release", Item("CT", NewVersion("CT")));
-        _releases.SetPin(user, pinned.Id);
-        Assert.True(_releases.RetireRelease(pinned.Id, confirmedPinnedUsers: true).Retired);
+        ReleaseManager.SetPin(user, pinned.Id);
+        Assert.True(ReleaseManager.RetireRelease(pinned.Id, confirmedPinnedUsers: true).Retired);
 
-        var result = _releases.ResolveFor(user, Unit("CT"));
+        var result = ReleaseManager.ResolveFor(user, Unit("CT"));
         var assignment = result.Assignment!;
         Assert.Equal(AssignmentSources.PinFallback, assignment.Source);
-        Assert.Equal(_releases.DefaultRelease()!.Id, assignment.Release!.Id);
+        Assert.Equal(ReleaseManager.DefaultRelease()!.Id, assignment.Release!.Id);
         Assert.Equal("Your pinned release 'Old release' was retired; the practice default is used.", assignment.Notice);
         Assert.Equal(assignment.Notice, result.Notice);
     }
@@ -162,11 +160,11 @@ public sealed class ReleaseTests : IDisposable
     {
         var user = AddUser("noMri");
         var pinned = Published("CT only", Item("CT", NewVersion("CT")));
-        _releases.SetPin(user, pinned.Id);
+        ReleaseManager.SetPin(user, pinned.Id);
 
-        var assignment = _releases.ResolveFor(user, Unit("MRI")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor(user, Unit("MRI")).Assignment!;
         Assert.Equal(AssignmentSources.PinFallback, assignment.Source);
-        Assert.Equal(_releases.DefaultRelease()!.Id, assignment.Release!.Id);
+        Assert.Equal(ReleaseManager.DefaultRelease()!.Id, assignment.Release!.Id);
         Assert.Equal(SeededVersion("MRI"), assignment.SuiteVersion.Id);
         Assert.Equal("'CT only' has no MRI suite; the practice default is used.", assignment.Notice);
     }
@@ -174,7 +172,7 @@ public sealed class ReleaseTests : IDisposable
     [Fact]
     public void Row_the_modality_is_normalised_from_a_legacy_spelling()
     {
-        var assignment = _releases.ResolveFor((int?)null, Unit("Mammography")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("Mammography")).Assignment!;
         Assert.Equal(Modalities.MammoRoom, assignment.Suite!.Modality);
     }
 
@@ -182,7 +180,7 @@ public sealed class ReleaseTests : IDisposable
     public void Row_no_default_and_no_pin_is_not_testable_with_the_released_text()
     {
         ClearDefault();
-        var result = _releases.ResolveFor(AddUser("nodefault"), Unit("CT"));
+        var result = ReleaseManager.ResolveFor(AddUser("nodefault"), Unit("CT"));
         Assert.False(result.IsTestable);
         Assert.False(result.NotSetUp);
         Assert.Null(result.Assignment);
@@ -193,8 +191,8 @@ public sealed class ReleaseTests : IDisposable
     public void Row_default_without_the_modality_is_not_testable()
     {
         var onlyCt = Published("Only CT", Item("CT", NewVersion("CT")));
-        Assert.True(_releases.SetPracticeDefault(onlyCt.Id, acknowledgedGaps: true).Changed);
-        var result = _releases.ResolveFor((int?)null, Unit("Ultrasound"));
+        Assert.True(ReleaseManager.SetPracticeDefault(onlyCt.Id, acknowledgedGaps: true).Changed);
+        var result = ReleaseManager.ResolveFor((int?)null, Unit("Ultrasound"));
         Assert.False(result.IsTestable);
         Assert.Equal("No test suite is released for Ultrasound. Ask an administrator.", result.DisabledReason);
     }
@@ -204,11 +202,11 @@ public sealed class ReleaseTests : IDisposable
     {
         var user = AddUser("fallbackNone");
         var pinned = Published("Soon retired", Item("CT", NewVersion("CT")));
-        _releases.SetPin(user, pinned.Id);
-        _releases.RetireRelease(pinned.Id, true);
+        ReleaseManager.SetPin(user, pinned.Id);
+        ReleaseManager.RetireRelease(pinned.Id, true);
         ClearDefault();
 
-        var result = _releases.ResolveFor(user, Unit("CT"));
+        var result = ReleaseManager.ResolveFor(user, Unit("CT"));
         Assert.False(result.IsTestable);
         Assert.Equal("No test suite is released for CT. Ask an administrator.", result.DisabledReason);
         Assert.Equal("Your pinned release 'Soon retired' was retired; the practice default is used.", result.Notice);
@@ -217,7 +215,7 @@ public sealed class ReleaseTests : IDisposable
     [Fact]
     public void Row_a_modality_that_is_not_known_is_not_testable()
     {
-        var result = _releases.ResolveFor((int?)null, Unit("Telepathy"));
+        var result = ReleaseManager.ResolveFor((int?)null, Unit("Telepathy"));
         Assert.False(result.IsTestable);
         Assert.Equal("No test suite is released for Telepathy. Ask an administrator.", result.DisabledReason);
     }
@@ -231,7 +229,7 @@ public sealed class ReleaseTests : IDisposable
         var release = Published("Layered", Item("CT", version));
         ReleaseSetDefault(release);
 
-        var assignment = _releases.ResolveFor((int?)null, Unit("CT")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("CT")).Assignment!;
         Assert.Null(assignment.OverrideMake);
         Assert.Null(assignment.OverrideModel);
         Assert.Equal("base", assignment.Resolved!.Scope);
@@ -243,7 +241,7 @@ public sealed class ReleaseTests : IDisposable
         var version = NewVersion("CT", WithLayers(new OverrideLayer { Make = "Siemens" }, new OverrideLayer { Make = "Siemens", Model = "Somatom" }));
         ReleaseSetDefault(Published("Make layer", Item("CT", version)));
 
-        var assignment = _releases.ResolveFor((int?)null, Unit("CT", " siemens ", "Other")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("CT", " siemens ", "Other")).Assignment!;
         Assert.Equal("Siemens", assignment.OverrideMake);
         Assert.Null(assignment.OverrideModel);
     }
@@ -254,7 +252,7 @@ public sealed class ReleaseTests : IDisposable
         var version = NewVersion("CT", WithLayers(new OverrideLayer { Make = "Siemens" }, new OverrideLayer { Make = "Siemens", Model = "Somatom" }));
         ReleaseSetDefault(Published("Model layer", Item("CT", version)));
 
-        var assignment = _releases.ResolveFor((int?)null, Unit("CT", "Siemens", "SOMATOM")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("CT", "Siemens", "SOMATOM")).Assignment!;
         Assert.Equal("Siemens", assignment.OverrideMake);
         Assert.Equal("Somatom", assignment.OverrideModel);
     }
@@ -264,20 +262,20 @@ public sealed class ReleaseTests : IDisposable
     {
         var version = NewVersion("CT", WithLayers(new OverrideLayer { Make = "Siemens" }));
         ReleaseSetDefault(Published("No match", Item("CT", version)));
-        var assignment = _releases.ResolveFor((int?)null, Unit("CT", "GE", "Revolution")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("CT", "GE", "Revolution")).Assignment!;
         Assert.Null(assignment.OverrideMake);
         Assert.Null(assignment.OverrideModel);
     }
 
     private void ReleaseSetDefault(Release release) =>
-        Assert.True(_releases.SetPracticeDefault(release.Id, acknowledgedGaps: true).Changed);
+        Assert.True(ReleaseManager.SetPracticeDefault(release.Id, acknowledgedGaps: true).Changed);
 
     // ------------------------------------------------------------------ spec §6: rule 4, the stamp (AssignmentFor)
 
     [Fact]
     public void Row_report_template_comes_from_the_release()
     {
-        var assignment = _releases.ResolveFor((int?)null, Unit("CT")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, Unit("CT")).Assignment!;
         Assert.Equal(Release.StandardTemplate, assignment.ReportTemplate);
         Assert.Equal(assignment.Suite!.Name, assignment.SuiteName);
     }
@@ -288,11 +286,11 @@ public sealed class ReleaseTests : IDisposable
         var version = NewVersion("CT", WithLayers(new OverrideLayer { Make = "Siemens" }));
         var release = Published("Stamped", Item("CT", version));
         ReleaseSetDefault(Published("Replacement", Item("CT", NewVersion("CT"))));
-        _releases.RetireRelease(release.Id, true);
-        _suites.Retire(version);
+        ReleaseManager.RetireRelease(release.Id, true);
+        SuiteManager.Retire(version);
 
         var session = new TestSession { SuiteVersionId = version, ReleaseId = release.Id, OverrideMake = "Siemens" };
-        var assignment = _releases.AssignmentFor(session)!;
+        var assignment = ReleaseManager.AssignmentFor(session)!;
         Assert.Equal(version, assignment.SuiteVersion.Id);
         Assert.Equal(SuiteStates.Retired, assignment.SuiteVersion.State);
         Assert.Equal(release.Id, assignment.Release!.Id);
@@ -302,20 +300,20 @@ public sealed class ReleaseTests : IDisposable
         Assert.Equal("CT", assignment.Suite!.Modality);
         Assert.Null(assignment.Notice);
 
-        Assert.Equal(AssignmentSources.Legacy, _releases.AssignmentFor(session, AssignmentSources.Legacy)!.Source);
+        Assert.Equal(AssignmentSources.Legacy, ReleaseManager.AssignmentFor(session, AssignmentSources.Legacy)!.Source);
     }
 
     [Fact]
     public void AssignmentFor_a_session_without_a_suite_version_is_null()
     {
-        Assert.Null(_releases.AssignmentFor(new TestSession()));
-        Assert.Null(_releases.AssignmentFor(new TestSession { SuiteVersionId = 99999 }));
+        Assert.Null(ReleaseManager.AssignmentFor(new TestSession()));
+        Assert.Null(ReleaseManager.AssignmentFor(new TestSession { SuiteVersionId = 99999 }));
     }
 
     [Fact]
     public void AssignmentFor_a_legacy_session_has_no_release_and_the_standard_template()
     {
-        var assignment = _releases.AssignmentFor(new TestSession { SuiteVersionId = SeededVersion("CT") }, AssignmentSources.Legacy)!;
+        var assignment = ReleaseManager.AssignmentFor(new TestSession { SuiteVersionId = SeededVersion("CT") }, AssignmentSources.Legacy)!;
         Assert.Null(assignment.Release);
         Assert.Equal(Release.StandardTemplate, assignment.ReportTemplate);
     }
@@ -327,12 +325,12 @@ public sealed class ReleaseTests : IDisposable
     {
         using var bare = TestDatabase.Create(includeSuites: false);
         SuiteSeeder.ResetState();
-        var result = new ReleaseManager().ResolveFor(1, Unit("CT"));
+        var result = ReleaseManager.ResolveFor(1, Unit("CT"));
         Assert.True(result.NotSetUp);
         Assert.False(result.IsTestable);
         Assert.Equal("Test suites aren't set up yet. Ask an administrator.", result.DisabledReason);
-        Assert.Empty(new ReleaseManager().GetPins());
-        Assert.Empty(new ReleaseManager().PinnedUserIds(1));
+        Assert.Empty(ReleaseManager.GetPins());
+        Assert.Empty(ReleaseManager.PinnedUserIds(1));
     }
 
     [Fact]
@@ -344,7 +342,7 @@ public sealed class ReleaseTests : IDisposable
         SuiteSeeder.PrepareStartup(desktopLifetime: false, DateTime.Now);
         Assert.True(SuiteSeeder.State.Pending);
 
-        var result = new ReleaseManager().ResolveFor(1, Unit("CT"));
+        var result = ReleaseManager.ResolveFor(1, Unit("CT"));
         Assert.True(result.NotSetUp);
         Assert.Equal("Test suites aren't set up yet. Ask an administrator.", result.DisabledReason);
     }
@@ -355,7 +353,7 @@ public sealed class ReleaseTests : IDisposable
         using (var c = _db.Open()) AppSettings.Remove(c, AppSettings.SuiteSeedCompleted);
         Assert.False(SuiteSeeder.State.Pending);
 
-        var result = _releases.ResolveFor(1, Unit("CT"));
+        var result = ReleaseManager.ResolveFor(1, Unit("CT"));
 
         Assert.True(result.NotSetUp);
         Assert.False(result.IsTestable);
@@ -403,11 +401,11 @@ public sealed class ReleaseTests : IDisposable
     public void A_draft_release_is_created_empty_with_the_standard_template_and_is_not_audited()
     {
         var before = AuditTrail.Recent().Count;
-        var draft = _releases.CreateDraftRelease("  Spring 2027 ", "first", null);
+        var draft = ReleaseManager.CreateDraftRelease("  Spring 2027 ", "first", null);
         Assert.Equal("Spring 2027", draft.Name);
         Assert.Equal(SuiteStates.Draft, draft.State);
         Assert.Equal(Release.StandardTemplate, draft.ReportTemplate);
-        Assert.Empty(_releases.GetItems(draft.Id));
+        Assert.Empty(ReleaseManager.GetItems(draft.Id));
         Assert.Equal(before, AuditTrail.Recent().Count);
     }
 
@@ -415,32 +413,32 @@ public sealed class ReleaseTests : IDisposable
     public void A_draft_release_can_be_copied_from_any_release()
     {
         var source = Published("Source", Item("CT", NewVersion("CT")), Item("MRI", SeededVersion("MRI")));
-        var copy = _releases.CreateDraftRelease("Copy", null, source.Id);
+        var copy = ReleaseManager.CreateDraftRelease("Copy", null, source.Id);
         Assert.Equal(SuiteStates.Draft, copy.State);
         Assert.Equal(source.ReportTemplate, copy.ReportTemplate);
-        Assert.Equal(_releases.GetItems(source.Id).Select(i => (i.Modality, i.SuiteVersionId)),
-            _releases.GetItems(copy.Id).Select(i => (i.Modality, i.SuiteVersionId)));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.CreateDraftRelease("From nothing", null, 99999));
+        Assert.Equal(ReleaseManager.GetItems(source.Id).Select(i => (i.Modality, i.SuiteVersionId)),
+            ReleaseManager.GetItems(copy.Id).Select(i => (i.Modality, i.SuiteVersionId)));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.CreateDraftRelease("From nothing", null, 99999));
     }
 
     [Fact]
     public void A_release_name_is_required_and_unique()
     {
-        Assert.Throws<ArgumentException>(() => _releases.CreateDraftRelease("  ", null, null));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.CreateDraftRelease(SuiteSeeder.ImportedReleaseName.ToUpperInvariant(), null, null));
+        Assert.Throws<ArgumentException>(() => ReleaseManager.CreateDraftRelease("  ", null, null));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.CreateDraftRelease(SuiteSeeder.ImportedReleaseName.ToUpperInvariant(), null, null));
         var other = Draft("Another");
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(other.Id, SuiteSeeder.ImportedReleaseName, null, Release.StandardTemplate, Array.Empty<ReleaseItem>()));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SaveDraftRelease(other.Id, SuiteSeeder.ImportedReleaseName, null, Release.StandardTemplate, Array.Empty<ReleaseItem>()));
     }
 
     [Fact]
     public void Saving_a_draft_release_replaces_name_notes_template_and_items()
     {
         var draft = Draft("Before", Item("CT", SeededVersion("CT")));
-        _releases.SaveDraftRelease(draft.Id, " After ", "n2", "standard", new[] { Item("MRI", SeededVersion("MRI")) });
-        var saved = _releases.GetRelease(draft.Id)!;
+        ReleaseManager.SaveDraftRelease(draft.Id, " After ", "n2", "standard", new[] { Item("MRI", SeededVersion("MRI")) });
+        var saved = ReleaseManager.GetRelease(draft.Id)!;
         Assert.Equal("After", saved.Name);
         Assert.Equal("n2", saved.Notes);
-        var item = Assert.Single(_releases.GetItems(draft.Id));
+        var item = Assert.Single(ReleaseManager.GetItems(draft.Id));
         Assert.Equal("MRI", item.Modality);
     }
 
@@ -449,14 +447,14 @@ public sealed class ReleaseTests : IDisposable
     {
         var draft = Draft();
         var twice = new[] { Item("CT", SeededVersion("CT")), Item("ct", NewVersion("CT")) };
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", twice));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, null, "standard", twice));
 
         var draftVersion = NewVersion("CT", state: SuiteStates.Draft);
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", draftVersion) }));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("MRI", SeededVersion("CT")) }));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", 99999) }));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("Telepathy", 1) }));
-        Assert.Empty(_releases.GetItems(draft.Id));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", draftVersion) }));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("MRI", SeededVersion("CT")) }));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", 99999) }));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("Telepathy", 1) }));
+        Assert.Empty(ReleaseManager.GetItems(draft.Id));
     }
 
     [Fact]
@@ -466,26 +464,26 @@ public sealed class ReleaseTests : IDisposable
         var draft = Draft("No retired");
 
         var refused = Assert.Throws<SuiteLifecycleException>(() =>
-            _releases.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", retired) }));
+            ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, null, "standard", new[] { Item("CT", retired) }));
 
         Assert.Equal("The CT item must be a published suite version of the CT suite.", refused.Message);
-        Assert.Empty(_releases.GetItems(draft.Id));
+        Assert.Empty(ReleaseManager.GetItems(draft.Id));
     }
 
     [Fact]
     public void A_draft_release_is_deleted_with_its_items_but_a_published_or_retired_release_never_is()
     {
         var draft = Draft("Doomed", Item("CT", SeededVersion("CT")));
-        _releases.DeleteDraftRelease(draft.Id);
-        Assert.Null(_releases.GetRelease(draft.Id));
-        Assert.Empty(_releases.GetItems(draft.Id));
+        ReleaseManager.DeleteDraftRelease(draft.Id);
+        Assert.Null(ReleaseManager.GetRelease(draft.Id));
+        Assert.Empty(ReleaseManager.GetItems(draft.Id));
 
         var published = Published("Kept", Item("CT", NewVersion("CT")));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.DeleteDraftRelease(published.Id));
-        _releases.RetireRelease(published.Id, true);
-        Assert.Throws<SuiteLifecycleException>(() => _releases.DeleteDraftRelease(published.Id));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.DeleteDraftRelease(99999));
-        Assert.NotNull(_releases.GetRelease(published.Id));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.DeleteDraftRelease(published.Id));
+        ReleaseManager.RetireRelease(published.Id, true);
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.DeleteDraftRelease(published.Id));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.DeleteDraftRelease(99999));
+        Assert.NotNull(ReleaseManager.GetRelease(published.Id));
     }
 
     [Fact]
@@ -493,9 +491,9 @@ public sealed class ReleaseTests : IDisposable
     {
         var published = Published("Frozen", Item("CT", NewVersion("CT")));
         Assert.Throws<SuiteLifecycleException>(() =>
-            _releases.SaveDraftRelease(published.Id, "Renamed", null, "standard", new[] { Item("MRI", SeededVersion("MRI")) }));
-        Assert.Equal("Frozen", _releases.GetRelease(published.Id)!.Name);
-        Assert.Equal("CT", Assert.Single(_releases.GetItems(published.Id)).Modality);
+            ReleaseManager.SaveDraftRelease(published.Id, "Renamed", null, "standard", new[] { Item("MRI", SeededVersion("MRI")) }));
+        Assert.Equal("Frozen", ReleaseManager.GetRelease(published.Id)!.Name);
+        Assert.Equal("CT", Assert.Single(ReleaseManager.GetItems(published.Id)).Modality);
     }
 
     // ------------------------------------------------------------------ lifecycle: publish
@@ -504,10 +502,10 @@ public sealed class ReleaseTests : IDisposable
     public void Publishing_needs_at_least_one_item()
     {
         var draft = Draft("Empty");
-        var result = _releases.PublishRelease(draft.Id);
+        var result = ReleaseManager.PublishRelease(draft.Id);
         Assert.False(result.Published);
         Assert.Single(result.Problems);
-        Assert.Equal(SuiteStates.Draft, _releases.GetRelease(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReleaseManager.GetRelease(draft.Id)!.State);
     }
 
     [Fact]
@@ -515,11 +513,11 @@ public sealed class ReleaseTests : IDisposable
     {
         var version = NewVersion("CT");
         var draft = Draft("Stale", Item("CT", version));
-        _suites.Retire(version);
-        var result = _releases.PublishRelease(draft.Id);
+        SuiteManager.Retire(version);
+        var result = ReleaseManager.PublishRelease(draft.Id);
         Assert.False(result.Published);
         Assert.Contains(result.Problems, p => p.Contains("CT") && p.Contains("retired"));
-        Assert.Equal(SuiteStates.Draft, _releases.GetRelease(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReleaseManager.GetRelease(draft.Id)!.State);
     }
 
     [Fact]
@@ -527,7 +525,7 @@ public sealed class ReleaseTests : IDisposable
     {
         var version = NewVersion("CT", hash: new string('0', 64));
         var draft = Draft("Tampered", Item("CT", version));
-        var result = _releases.PublishRelease(draft.Id);
+        var result = ReleaseManager.PublishRelease(draft.Id);
         Assert.False(result.Published);
         Assert.Contains(result.Problems, p => p.Contains("hash"));
     }
@@ -536,15 +534,15 @@ public sealed class ReleaseTests : IDisposable
     public void Publishing_freezes_the_release_records_who_and_when_and_is_audited()
     {
         var draft = Draft("To publish", Item("CT", NewVersion("CT")), Item("MRI", SeededVersion("MRI")));
-        var result = _releases.PublishRelease(draft.Id);
+        var result = ReleaseManager.PublishRelease(draft.Id);
         Assert.True(result.Published);
         Assert.Empty(result.Problems);
-        var release = _releases.GetRelease(draft.Id)!;
+        var release = ReleaseManager.GetRelease(draft.Id)!;
         Assert.Equal(SuiteStates.Published, release.State);
         Assert.NotNull(release.PublishedDate);
         Assert.Equal("Admin", release.PublishedBy);
         Assert.Contains(AuditTrail.For("Release", draft.Id.ToString()), e => e.Action == "Published" && e.NewValue!.Contains("To publish"));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.PublishRelease(draft.Id));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.PublishRelease(draft.Id));
     }
 
     [Fact]
@@ -552,8 +550,8 @@ public sealed class ReleaseTests : IDisposable
     {
         var draft = Draft("Audit me", Item("CT", NewVersion("CT")));
         Assert.Empty(AuditTrail.For("Release", draft.Id.ToString()));
-        _releases.PublishRelease(draft.Id);
-        _releases.RetireRelease(draft.Id, false);
+        ReleaseManager.PublishRelease(draft.Id);
+        ReleaseManager.RetireRelease(draft.Id, false);
         var actions = AuditTrail.For("Release", draft.Id.ToString()).Select(e => e.Action).ToList();
         Assert.Contains("Published", actions);
         Assert.Contains("Retired", actions);
@@ -565,11 +563,11 @@ public sealed class ReleaseTests : IDisposable
     public void Retiring_a_published_release_with_no_pins_retires_it()
     {
         var published = Published("Retire me", Item("CT", NewVersion("CT")));
-        var result = _releases.RetireRelease(published.Id, confirmedPinnedUsers: false);
+        var result = ReleaseManager.RetireRelease(published.Id, confirmedPinnedUsers: false);
         Assert.True(result.Retired);
         Assert.False(result.IsPracticeDefault);
         Assert.Empty(result.PinnedUserIds);
-        var release = _releases.GetRelease(published.Id)!;
+        var release = ReleaseManager.GetRelease(published.Id)!;
         Assert.Equal(SuiteStates.Retired, release.State);
         Assert.Equal("Admin", release.RetiredBy);
         Assert.NotNull(release.RetiredDate);
@@ -578,10 +576,10 @@ public sealed class ReleaseTests : IDisposable
     [Fact]
     public void Retiring_the_practice_default_is_refused()
     {
-        var result = _releases.RetireRelease(_releases.DefaultRelease()!.Id, confirmedPinnedUsers: true);
+        var result = ReleaseManager.RetireRelease(ReleaseManager.DefaultRelease()!.Id, confirmedPinnedUsers: true);
         Assert.False(result.Retired);
         Assert.True(result.IsPracticeDefault);
-        Assert.Equal(SuiteStates.Published, _releases.DefaultRelease()!.State);
+        Assert.Equal(SuiteStates.Published, ReleaseManager.DefaultRelease()!.State);
     }
 
     [Fact]
@@ -590,26 +588,26 @@ public sealed class ReleaseTests : IDisposable
         var a = AddUser("pinA");
         var b = AddUser("pinB");
         var published = Published("Pinned by two", Item("CT", NewVersion("CT")));
-        _releases.SetPin(a, published.Id);
-        _releases.SetPin(b, published.Id);
-        Assert.Equal(new[] { a, b }.OrderBy(x => x), _releases.PinnedUserIds(published.Id));
+        ReleaseManager.SetPin(a, published.Id);
+        ReleaseManager.SetPin(b, published.Id);
+        Assert.Equal(new[] { a, b }.OrderBy(x => x), ReleaseManager.PinnedUserIds(published.Id));
 
-        var asked = _releases.RetireRelease(published.Id, confirmedPinnedUsers: false);
+        var asked = ReleaseManager.RetireRelease(published.Id, confirmedPinnedUsers: false);
         Assert.False(asked.Retired);
         Assert.False(asked.IsPracticeDefault);
         Assert.Equal(new[] { a, b }.OrderBy(x => x), asked.PinnedUserIds);
-        Assert.Equal(SuiteStates.Published, _releases.GetRelease(published.Id)!.State);
+        Assert.Equal(SuiteStates.Published, ReleaseManager.GetRelease(published.Id)!.State);
 
-        Assert.True(_releases.RetireRelease(published.Id, confirmedPinnedUsers: true).Retired);
-        Assert.Equal(SuiteStates.Retired, _releases.GetRelease(published.Id)!.State);
+        Assert.True(ReleaseManager.RetireRelease(published.Id, confirmedPinnedUsers: true).Retired);
+        Assert.Equal(SuiteStates.Retired, ReleaseManager.GetRelease(published.Id)!.State);
     }
 
     [Fact]
     public void Only_a_published_release_can_be_retired()
     {
         var draft = Draft("Still draft");
-        Assert.Throws<SuiteLifecycleException>(() => _releases.RetireRelease(draft.Id, true));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.RetireRelease(99999, true));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.RetireRelease(draft.Id, true));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.RetireRelease(99999, true));
     }
 
     [Fact]
@@ -617,10 +615,10 @@ public sealed class ReleaseTests : IDisposable
     {
         var version = NewVersion("CT");
         var published = Published("Holds version", Item("CT", version));
-        Assert.Throws<SuiteLifecycleException>(() => _suites.Retire(version));
-        _releases.RetireRelease(published.Id, true);
-        _suites.Retire(version);
-        Assert.Equal(SuiteStates.Retired, _suites.GetVersion(version)!.State);
+        Assert.Throws<SuiteLifecycleException>(() => SuiteManager.Retire(version));
+        ReleaseManager.RetireRelease(published.Id, true);
+        SuiteManager.Retire(version);
+        Assert.Equal(SuiteStates.Retired, SuiteManager.GetVersion(version)!.State);
     }
 
     // ------------------------------------------------------------------ practice default and coverage warning
@@ -634,11 +632,11 @@ public sealed class ReleaseTests : IDisposable
             EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = modality, Make = "X", Model = "Y", SerialNumber = serial });
         var release = Published("Gaps", Item("CT", NewVersion("CT")), Item(Modalities.XRayRoom, SeededVersion(Modalities.XRayRoom)));
 
-        var gaps = _releases.CoverageGaps(release.Id);
+        var gaps = ReleaseManager.CoverageGaps(release.Id);
         Assert.Equal(new[] { Modalities.FluoroRoom, Modalities.MammoRoom }, gaps.Select(g => g.Modality));
         Assert.Equal(1, gaps.Single(g => g.Modality == Modalities.FluoroRoom).ActiveUnitCount);
         Assert.Equal(3, gaps.Single(g => g.Modality == Modalities.MammoRoom).ActiveUnitCount);
-        Assert.Empty(_releases.CoverageGaps(_releases.DefaultRelease()!.Id));
+        Assert.Empty(ReleaseManager.CoverageGaps(ReleaseManager.DefaultRelease()!.Id));
     }
 
     [Fact]
@@ -646,17 +644,17 @@ public sealed class ReleaseTests : IDisposable
     {
         var site = _db.AddSiteAndUnit().Site;
         EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.MammoRoom, Make = "X", Model = "Y", SerialNumber = "M1" });
-        var original = _releases.DefaultRelease()!.Id;
+        var original = ReleaseManager.DefaultRelease()!.Id;
         var narrow = Published("Narrow", Item("CT", NewVersion("CT")));
 
-        var asked = _releases.SetPracticeDefault(narrow.Id, acknowledgedGaps: false);
+        var asked = ReleaseManager.SetPracticeDefault(narrow.Id, acknowledgedGaps: false);
         Assert.False(asked.Changed);
         Assert.Contains(asked.Gaps, g => g.Modality == Modalities.MammoRoom && g.ActiveUnitCount == 1);
-        Assert.Equal(original, _releases.DefaultRelease()!.Id);
+        Assert.Equal(original, ReleaseManager.DefaultRelease()!.Id);
 
-        var done = _releases.SetPracticeDefault(narrow.Id, acknowledgedGaps: true);
+        var done = ReleaseManager.SetPracticeDefault(narrow.Id, acknowledgedGaps: true);
         Assert.True(done.Changed);
-        Assert.Equal(narrow.Id, _releases.DefaultRelease()!.Id);
+        Assert.Equal(narrow.Id, ReleaseManager.DefaultRelease()!.Id);
         var entries = AuditTrail.For("PracticeDefaultRelease", "default");
         Assert.Contains(entries, e => e.Field == "ReleaseID" && e.OldValue == original.ToString() && e.NewValue == narrow.Id.ToString());
         Assert.Contains(entries, e => e.Field == "CoverageGapsAcknowledged" && e.NewValue!.Contains(Modalities.MammoRoom));
@@ -666,10 +664,10 @@ public sealed class ReleaseTests : IDisposable
     public void Setting_a_release_with_full_coverage_as_the_practice_default_needs_no_acknowledgement()
     {
         var full = Published("Full", Modalities.All.Select(m => Item(m, SeededVersion(m))).ToArray());
-        var result = _releases.SetPracticeDefault(full.Id, acknowledgedGaps: false);
+        var result = ReleaseManager.SetPracticeDefault(full.Id, acknowledgedGaps: false);
         Assert.True(result.Changed);
         Assert.Empty(result.Gaps);
-        Assert.Equal(full.Id, _releases.DefaultRelease()!.Id);
+        Assert.Equal(full.Id, ReleaseManager.DefaultRelease()!.Id);
         Assert.DoesNotContain(AuditTrail.For("PracticeDefaultRelease", "default"), e => e.Field == "CoverageGapsAcknowledged");
     }
 
@@ -677,11 +675,11 @@ public sealed class ReleaseTests : IDisposable
     public void Only_a_published_release_can_become_the_practice_default()
     {
         var draft = Draft("Draft default", Item("CT", NewVersion("CT")));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SetPracticeDefault(draft.Id, true));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SetPracticeDefault(draft.Id, true));
         var retired = Published("Retired default", Item("CT", NewVersion("CT")));
-        _releases.RetireRelease(retired.Id, true);
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SetPracticeDefault(retired.Id, true));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SetPracticeDefault(99999, true));
+        ReleaseManager.RetireRelease(retired.Id, true);
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SetPracticeDefault(retired.Id, true));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SetPracticeDefault(99999, true));
     }
 
     // ------------------------------------------------------------------ pins
@@ -692,18 +690,18 @@ public sealed class ReleaseTests : IDisposable
         var user = AddUser("pinUser");
         var first = Published("First", Item("CT", NewVersion("CT")));
         var second = Published("Second", Item("CT", NewVersion("CT")));
-        _releases.SetPin(user, first.Id);
-        _releases.SetPin(user, second.Id);
+        ReleaseManager.SetPin(user, first.Id);
+        ReleaseManager.SetPin(user, second.Id);
 
-        var pin = Assert.Single(_releases.GetPins());
+        var pin = Assert.Single(ReleaseManager.GetPins());
         Assert.Equal(user, pin.UserId);
         Assert.Equal(second.Id, pin.ReleaseId);
         Assert.Equal("Admin", pin.PinnedBy);
 
-        _releases.ClearPin(user);
-        Assert.Null(_releases.GetPin(user));
-        Assert.Empty(_releases.GetPins());
-        _releases.ClearPin(user);
+        ReleaseManager.ClearPin(user);
+        Assert.Null(ReleaseManager.GetPin(user));
+        Assert.Empty(ReleaseManager.GetPins());
+        ReleaseManager.ClearPin(user);
 
         var entries = AuditTrail.For("UserReleasePin", user.ToString());
         Assert.Contains(entries, e => e.Action == AuditTrail.Created && e.NewValue == first.Id.ToString());
@@ -716,9 +714,9 @@ public sealed class ReleaseTests : IDisposable
     {
         var user = AddUser("badPin");
         var draft = Draft("Draft pin", Item("CT", NewVersion("CT")));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SetPin(user, draft.Id));
-        Assert.Throws<SuiteLifecycleException>(() => _releases.SetPin(user, 99999));
-        Assert.Null(_releases.GetPin(user));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SetPin(user, draft.Id));
+        Assert.Throws<SuiteLifecycleException>(() => ReleaseManager.SetPin(user, 99999));
+        Assert.Null(ReleaseManager.GetPin(user));
     }
 
     [Fact]
@@ -727,7 +725,7 @@ public sealed class ReleaseTests : IDisposable
         var user = AddUser("ghostPin");
         using (var c = _db.Open())
             Db.Execute(c, "INSERT INTO UserReleasePins (UserID, ReleaseID) VALUES ($u, 99999)", ("$u", user));
-        var assignment = _releases.ResolveFor(user, Unit("CT")).Assignment!;
+        var assignment = ReleaseManager.ResolveFor(user, Unit("CT")).Assignment!;
         Assert.Equal(AssignmentSources.Default, assignment.Source);
         Assert.Null(assignment.Notice);
     }
@@ -740,20 +738,20 @@ public sealed class ReleaseTests : IDisposable
         var draft = Draft("Guarded", Item("CT", NewVersion("CT")));
         var published = Published("Guarded published", Item("CT", NewVersion("CT")));
         var user = AddUser("guardUser");
-        _releases.SetPin(user, published.Id);
+        ReleaseManager.SetPin(user, published.Id);
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
 
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.CreateDraftRelease("Nope", null, null));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.SaveDraftRelease(draft.Id, "Nope", null, "standard", Array.Empty<ReleaseItem>()));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.DeleteDraftRelease(draft.Id));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.PublishRelease(draft.Id));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.RetireRelease(published.Id, true));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.SetPracticeDefault(published.Id, true));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.SetPin(user, published.Id));
-        Assert.Throws<UnauthorizedAccessException>(() => _releases.ClearPin(user));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.CreateDraftRelease("Nope", null, null));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.SaveDraftRelease(draft.Id, "Nope", null, "standard", Array.Empty<ReleaseItem>()));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.DeleteDraftRelease(draft.Id));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.PublishRelease(draft.Id));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.RetireRelease(published.Id, true));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.SetPracticeDefault(published.Id, true));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.SetPin(user, published.Id));
+        Assert.Throws<UnauthorizedAccessException>(() => ReleaseManager.ClearPin(user));
 
         // Reading and resolving stay open: a physicist runs the suites.
-        Assert.True(_releases.ResolveFor(user, Unit("CT")).IsTestable);
-        Assert.NotEmpty(_releases.GetPins());
+        Assert.True(ReleaseManager.ResolveFor(user, Unit("CT")).IsTestable);
+        Assert.NotEmpty(ReleaseManager.GetPins());
     }
 }

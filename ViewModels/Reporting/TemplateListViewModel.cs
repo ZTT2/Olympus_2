@@ -102,15 +102,11 @@ public sealed class TemplateDiffViewModel : ViewModelBase
 /// </summary>
 public partial class TemplateListViewModel : VersionListViewModel
 {
-    private readonly ReportTemplateManager _manager;
-    private readonly ReleaseManager _releases;
     private bool _reloading;
 
-    /// <summary>Creates the list over a template manager (and a release manager, for the "used by N releases" count) and loads it.</summary>
-    public TemplateListViewModel(ReportTemplateManager manager, ReleaseManager? releases = null)
+    /// <summary>Creates the list and loads it.</summary>
+    public TemplateListViewModel()
     {
-        _manager = manager;
-        _releases = releases ?? new ReleaseManager();
         Templates.CollectionChanged += (_, _) => OnPropertyChanged(nameof(TemplatesCountText));
         Versions.CollectionChanged += (_, _) =>
         {
@@ -202,7 +198,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         try
         {
             Templates.Clear();
-            foreach (var t in _manager.GetTemplates()) Templates.Add(t);
+            foreach (var t in ReportTemplateManager.GetTemplates()) Templates.Add(t);
             SelectedTemplate = Templates.FirstOrDefault(t => t.Id == keepTemplate) ?? Templates.FirstOrDefault();
             LoadVersions();
             SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
@@ -248,7 +244,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         Versions.Clear();
         Rows.Clear();
         if (SelectedTemplate is null) return;
-        var versions = _manager.GetVersions(SelectedTemplate.Id);
+        var versions = ReportTemplateManager.GetVersions(SelectedTemplate.Id);
         var use = versions.Any(v => v.State != SuiteStates.Draft) ? CountReleaseUse() : new Dictionary<int, int>();
         foreach (var v in versions)
         {
@@ -264,10 +260,10 @@ public partial class TemplateListViewModel : VersionListViewModel
         var counts = new Dictionary<int, int>();
         try
         {
-            var standardId = _manager.GetStandardVersion1()?.Id;
-            foreach (var release in _releases.GetReleases())
+            var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
+            foreach (var release in ReleaseManager.GetReleases())
             {
-                var ids = _releases.GetItems(release.Id)
+                var ids = ReleaseManager.GetItems(release.Id)
                     .Select(i => i.TemplateVersionID ?? standardId)
                     .Where(id => id is not null)
                     .Select(id => id!.Value)
@@ -293,30 +289,30 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     /// <summary>True when the selected template has a draft.</summary>
     protected override bool OwnerHasDraft() =>
-        SelectedTemplate is { } template && _manager.GetVersions(template.Id).Any(v => v.State == SuiteStates.Draft);
+        SelectedTemplate is { } template && ReportTemplateManager.GetVersions(template.Id).Any(v => v.State == SuiteStates.Draft);
 
     /// <summary>Deletes the selected template's draft.</summary>
     protected override void DeleteOwnerDraft()
     {
         if (SelectedTemplate is not { } template) return;
-        if (_manager.GetVersions(template.Id).FirstOrDefault(v => v.State == SuiteStates.Draft) is { } draft) _manager.DeleteDraft(draft.Id);
+        if (ReportTemplateManager.GetVersions(template.Id).FirstOrDefault(v => v.State == SuiteStates.Draft) is { } draft) ReportTemplateManager.DeleteDraft(draft.Id);
     }
 
     /// <summary>Copies the given template version into the template's draft.</summary>
     protected override void CreateDraftFrom(IVersionRow row) =>
-        _manager.CreateDraft(SelectedTemplate!.Id, ((TemplateVersionRow)row).Version.Id);
+        ReportTemplateManager.CreateDraft(SelectedTemplate!.Id, ((TemplateVersionRow)row).Version.Id);
 
     /// <summary>Deletes the given draft template version.</summary>
-    protected override void DeleteDraftVersion(IVersionRow row) => _manager.DeleteDraft(((TemplateVersionRow)row).Version.Id);
+    protected override void DeleteDraftVersion(IVersionRow row) => ReportTemplateManager.DeleteDraft(((TemplateVersionRow)row).Version.Id);
 
     /// <summary>Retires the given published template version.</summary>
-    protected override void RetireVersion(IVersionRow row) => _manager.Retire(((TemplateVersionRow)row).Version.Id);
+    protected override void RetireVersion(IVersionRow row) => ReportTemplateManager.Retire(((TemplateVersionRow)row).Version.Id);
 
     /// <summary>Builds the template file (a ZIP when it is large) of the given template version.</summary>
     protected override VersionExport BuildExport(IVersionRow row)
     {
         var template = SelectedTemplate!;
-        var bytes = _manager.ExportVersionFile(((TemplateVersionRow)row).Version.Id, out var isZip, out var missing);
+        var bytes = ReportTemplateManager.ExportVersionFile(((TemplateVersionRow)row).Version.Id, out var isZip, out var missing);
         var baseName = string.Concat($"{template.Name} {row.Label}".Select(c => Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '-' : c)).Replace(' ', '-');
         var notice = missing.Count > 0
             ? $" {missing.Count} template picture(s) are missing from the Assets folder and are not in the file."
@@ -347,7 +343,7 @@ public partial class TemplateListViewModel : VersionListViewModel
             return;
         }
         ReportTemplate? created = null;
-        if (!Try(ActionTitle, () => created = _manager.CreateTemplate(name, NewScope, null))) return;
+        if (!Try(ActionTitle, () => created = ReportTemplateManager.CreateTemplate(name, NewScope, null))) return;
         NewName = string.Empty;
         Reload();
         SelectedTemplate = Templates.FirstOrDefault(t => t.Id == created!.Id) ?? SelectedTemplate;
@@ -360,7 +356,7 @@ public partial class TemplateListViewModel : VersionListViewModel
     {
         if (SelectedTemplate is not { } template) return;
         ReportTemplateVersion? draft = null;
-        if (!Try(ActionTitle, () => draft = _manager.CreateDraft(template.Id, null))) return;
+        if (!Try(ActionTitle, () => draft = ReportTemplateManager.CreateDraft(template.Id, null))) return;
         Reload();
         SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == draft!.Id) ?? SelectedVersion;
         Message = "Draft started.";
@@ -393,7 +389,7 @@ public partial class TemplateListViewModel : VersionListViewModel
             return;
         }
         var replace = false;
-        if (_manager.GetTemplateByName(read.Name) is { } existing && _manager.GetVersions(existing.Id).Any(v => v.State == SuiteStates.Draft))
+        if (ReportTemplateManager.GetTemplateByName(read.Name) is { } existing && ReportTemplateManager.GetVersions(existing.Id).Any(v => v.State == SuiteStates.Draft))
         {
             if (!await AskAsync("This template already has a draft. Replace it with the imported file?")) return;
             replace = true;
@@ -403,7 +399,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         if (TemplateExchange.ImagesOf(read.Layout!).Count > 0)
         {
             var stored = new ImageImportResult(Array.Empty<string>(), Array.Empty<string>());
-            if (!Try(ActionTitle, () => stored = _manager.StoreImportedImages(read.Layout!, read.Images))) return;
+            if (!Try(ActionTitle, () => stored = ReportTemplateManager.StoreImportedImages(read.Layout!, read.Images))) return;
             if (!stored.Ok)
             {
                 Message = "Nothing was imported. " + string.Join(" ", stored.Errors.Take(3));
@@ -412,7 +408,7 @@ public partial class TemplateListViewModel : VersionListViewModel
             pictureWarnings.AddRange(stored.Warnings);
         }
         ReportTemplateVersion? draft = null;
-        if (!Try(ActionTitle, () => draft = _manager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace))) return;
+        if (!Try(ActionTitle, () => draft = ReportTemplateManager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace))) return;
         Reload();
         SelectedTemplate = Templates.FirstOrDefault(t => t.Id == draft!.TemplateId) ?? SelectedTemplate;
         SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == draft!.Id) ?? SelectedVersion;
@@ -426,7 +422,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         if (SelectedTemplate is not { } template) return;
         if (!await AskAsync($"Delete the template {template.Name}? Its draft is lost and this cannot be undone.")) return;
         var deleted = false;
-        if (!Try(ActionTitle, () => deleted = _manager.DeleteTemplate(template.Id))) return;
+        if (!Try(ActionTitle, () => deleted = ReportTemplateManager.DeleteTemplate(template.Id))) return;
         if (deleted)
         {
             Reload();

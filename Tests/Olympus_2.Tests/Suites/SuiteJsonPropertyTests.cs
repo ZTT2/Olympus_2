@@ -902,9 +902,9 @@ public class SuiteJsonPropertyTests
     [Fact] public void Every_seeded_definition_passes_the_schema_walker()
     {
         using var db = Olympus_2.Tests.Infrastructure.TestDatabase.Create(includeSuites: true);
-        var manager = new SuiteManager(); var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!;
-        foreach (var suite in manager.GetSuites())
-            foreach (var version in manager.GetVersions(suite.Id))
+        var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!;
+        foreach (var suite in SuiteManager.GetSuites())
+            foreach (var version in SuiteManager.GetVersions(suite.Id))
                 WalkSchema(JsonNode.Parse(SuiteJson.Export(suite, version, "Admin"))!, schema, schema, "root");
     }
     private static void WalkSchema(JsonNode? node, JsonNode rule, JsonNode root, string path)

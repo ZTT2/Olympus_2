@@ -26,7 +26,6 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 {
     private static WeakReference<TestSuitesViewModel>? _openPage;
 
-    private readonly SuiteManager _suiteManager;
 
     /// <summary>Hosts the confirmation and Publish dialogs.</summary>
     [ObservableProperty] private DialogManager _dialog;
@@ -250,23 +249,17 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <summary>The Suggest From Pattern dialog that was opened last (null before the first); kept so tests can reach it.</summary>
     public NewTestPatternViewModel? PatternDialog { get; private set; }
 
-    /// <summary>Creates the page on the real managers.</summary>
-    public TestSuitesViewModel() : this(new SuiteManager(), new ReleaseManager())
+    /// <summary>Creates the page.</summary>
+    public TestSuitesViewModel()
     {
-    }
-
-    /// <summary>Creates the page on the given managers.</summary>
-    public TestSuitesViewModel(SuiteManager suites, ReleaseManager releases)
-    {
-        _suiteManager = suites;
         _dialog = new DialogManager();
         _dialog.Register<PublishSuiteView, PublishSuiteViewModel>();
         _dialog.Register<NewTestPatternView, NewTestPatternViewModel>();
         _dialog.Register<FormulaDialogView, FormulaDialogViewModel>();
         _dialog.Register<LeaveScreenView, LeaveScreenViewModel>();
         _dialog.Register<ReferenceModelEditorView, ReferenceModelEditorViewModel>();
-        _list =new SuiteListViewModel(suites) { Confirm = ConfirmAsync };
-        _releases = new ReleasesViewModel(releases, suites);
+        _list =new SuiteListViewModel() { Confirm = ConfirmAsync };
+        _releases = new ReleasesViewModel();
         _list.PropertyChanged += OnListChanged;
         _list.BackCommand = BackToListCommand;
         _list.SubjectName = _list.SelectedSuite?.Name;
@@ -393,10 +386,10 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         }
         if (Draft?.VersionId == row.Version.Id) return;
         var definition = SuiteDefinition.FromJson(row.Version.Definition);
-        var basedOn = _suiteManager.GetVersion(row.Version.BasedOnVersionId) is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
-        var history = _suiteManager.GetVersions(row.Version.SuiteId).Where(v => v.State != SuiteStates.Draft)
+        var basedOn = SuiteManager.GetVersion(row.Version.BasedOnVersionId) is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
+        var history = SuiteManager.GetVersions(row.Version.SuiteId).Where(v => v.State != SuiteStates.Draft)
             .Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
-        var draft = new SuiteDraftViewModel(_suiteManager, row.Version.Id, definition, basedOn, history) { DialogProvider = () => Dialog };
+        var draft = new SuiteDraftViewModel(row.Version.Id, definition, basedOn, history) { DialogProvider = () => Dialog };
         draft.DefinitionReplaced += (_, _) =>
         {
             if (!ReferenceEquals(Draft, draft)) return;
@@ -416,7 +409,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         try
         {
-            return _suiteManager.GetVersion(versionId) is { State: SuiteStates.Draft };
+            return SuiteManager.GetVersion(versionId) is { State: SuiteStates.Draft };
         }
         catch (Microsoft.Data.Sqlite.SqliteException e)
         {
@@ -530,8 +523,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         try
         {
-            var version = _suiteManager.GetVersion(draft.VersionId);
-            return version == null ? null : _suiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
+            var version = SuiteManager.GetVersion(draft.VersionId);
+            return version == null ? null : SuiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
         }
         catch (Microsoft.Data.Sqlite.SqliteException e)
         {

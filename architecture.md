@@ -141,9 +141,9 @@ Vertical slices across the layers. Each module's manager owns its tables.
   `PageFactory` creates pages.
 * **Everything else is static or created with `new`.** Managers and services are static, stateless
   classes (`EquipmentManager`, `UserManager`, `TestManager`, `InstrumentManager`, `AuditTrail`,
-  `BackupService` …), called by class name (`EquipmentManager.GetSites()`); the two test suite
-  managers (`SuiteManager`, `ReleaseManager`) are instance classes. Either way they read the connection
-  string and the signed-in account from `GlobalConfig`.
+  `BackupService` …), called by class name (`EquipmentManager.GetSites()`); since D82 the test suite and
+  template managers (`SuiteManager`, `ReleaseManager`, `ReportTemplateManager`) and `ReleaseBundle` are too.
+  They read the connection string and the signed-in account from `GlobalConfig`.
 * **Child view models** (a unit tab, the shielding design editor's `MethodInputs` and `DrawingImport`) hold
   no reference to their parent: values and small delegates come in through the constructor, changes leave
   through an event or a return value (D52). Each has its own `Loading`.
@@ -596,6 +596,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D79 | The type scale is about 25 % larger (Body 18, Caption 15, Small 16, Body large 20, Subtitle 22, Title 28, Headline 36, Display 60, reference px), and base control styles in `Styles/Controls.axaml` give windows, buttons, inputs and lists `FontSizeBody`. | Text was too small on every page, and ShadUI controls with no text role kept their own size; the size was chosen on the Test Suites redesign mock-ups. | 2026-11-11 |
 | D80 | A page other than the DICOM Viewer may have a ribbon: `RibbonGroup` (`Controls/`) and the ribbon styles in `Styles/Controls.axaml`, with its fixed groups written in the page's view; each button has an icon and a label. The DICOM Viewer keeps its data-driven `ViewerRibbonLayout`. | Ribbon groups keep related actions together and the rest out of the way (Test Suites and Report Templates redesign); a page with fixed groups needs no layout model. | 2026-11-11 |
 | D81 | Test Suites and Report Templates are sidebar pages in Physics Tools, visible to administrators only; the sidebar footer keeps their shortcuts. | The pages were reachable only from unlabelled footer icons. | 2026-11-11 |
+| D82 | The test suite and template managers (`SuiteManager`, `ReleaseManager`, `ReportTemplateManager`) and the release bundle service (`ReleaseBundle`) are static, stateless classes called by class name, like every other manager (completes D47). View models no longer take them as constructor parameters. | They held no instance state; one style everywhere, and view models and tests no longer pass manager objects around. | 2026-11-12 |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -609,7 +610,6 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 |---|---|---|---|
 | Backups | Each backup's assets ZIP holds every verification photo again (phase 8, D27), so ten automatic backups keep ten copies. | Backup folder grows with photo count. | The asset backup (D30) now copies photos incrementally; drop them from the per-backup ZIP once a restore can take them from there. |
 | Layering | `Floorplan`, `FloorplanItems`, `CalendarTask` (Models) use Avalonia types and `ObservableObject`; `GlobalSearch`, `TestSchedule` use `ExportService`. | Models can't be used without Avalonia; minor. | Accept for floorplan geometry; move `UnitLabel` into Models. |
-| Composition | Three instance managers remain (`SuiteManager`, `ReleaseManager` and `ReportTemplateManager`, test suites and templates), and `ReleaseBundle` is an instance service over them; every other manager is static. | Inconsistent style. | New managers: static, stateless, like `TestManager`. Convert the three together, now that the test suites and templates work has landed. |
 | Size | No file is over 800 lines except `TestSessionEditorViewModel.cs` (~2.0 k lines; the input page entry and the images are split out into the partial files `.Pages.cs` and `.Images.cs`, the rest is left for the test suites work), but some classes still are, over several partial files: `FloorplanCanvas` with its renderer and palette (~1.9 k lines, four files), `ShieldingDesignEditorViewModel` (~1.5 k, six files; its method inputs and drawing import are child view models, the radiographic workload and the tools are not), `ShieldingVerificationEditorViewModel` (~1.0 k, five files), `AdminViewModel` (~0.9 k, five files), `EquipmentManagerViewModel` (~0.9 k, four files; its unit tabs are child view models). | Hard to change safely. | Split by responsibility when next extended, into child view models that hold no reference to their parent (as the unit tabs and `DrawingImportViewModel` are). |
 | Duplication | `UnitReportsViewModel` and `UnitDesignsViewModel` carry the same keyed-load code (`SetUnit`, `Load`, `EnsureLoaded`, `Read`, about 55 lines). | A fix to the keyed-load rule must be made twice. | Extract a small helper when a third keyed tab appears. |
 | Errors | `catch (Exception` remains in view models other than `UnitTestingViewModel` (36 counted by `DebtRatchetTests`, which may only fall). | Some failures there bypass `Try` / `Attempt`. | Convert them when the page is next touched; lower `catch-count.txt`. |

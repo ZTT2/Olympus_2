@@ -334,7 +334,7 @@ public static partial class DemoDataService
     private static int AddHistory(Units unit, double quality, Random random, DateTime today,
         IReadOnlyDictionary<string, TestInstrument> instruments)
     {
-        var assignment = new ReleaseManager().ResolveFor((int?)null, unit).Assignment;
+        var assignment = ReleaseManager.ResolveFor((int?)null, unit).Assignment;
         if (assignment?.Resolved is not { } resolved || unit.id is not { } unitId) return 0;
         var unitType = Modalities.Normalize(unit.Modality) ?? unit.Modality ?? "";
 

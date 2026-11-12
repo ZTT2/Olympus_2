@@ -19,8 +19,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class TryDraftTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
-    private readonly ReleaseManager _releases = new();
     private readonly Sites _site;
 
     public TryDraftTests()
@@ -46,12 +44,12 @@ public sealed class TryDraftTests : IDisposable
 
     private SuiteVersion NewCtDraft()
     {
-        var suite = _manager.GetSuiteByModality("CT")!;
-        return _manager.CreateDraft(suite.Id, _manager.GetLatestPublished(suite.Id)!.Id);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        return SuiteManager.CreateDraft(suite.Id, SuiteManager.GetLatestPublished(suite.Id)!.Id);
     }
 
     private SuiteDraftViewModel OpenDraft(SuiteVersion draft) =>
-        new(_manager, draft.Id, SuiteDefinition.FromJson(draft.Definition));
+        new(draft.Id, SuiteDefinition.FromJson(draft.Definition));
 
     private long Count(string table) => SuiteTestHelpers.Scalar(_db, $"SELECT COUNT(*) FROM {table}");
 
@@ -78,7 +76,7 @@ public sealed class TryDraftTests : IDisposable
         Assert.Equal("123", editor.Tests.Single(t => t.SuiteTest!.Id == test.Id).SuiteTest!.Limits!.Max);
         Assert.Equal(before, (Count("TestSessions"), Count("TestResults"), Count("TestSuiteVersions")));
         // The edit is still unsaved: the stored draft has the old limit.
-        Assert.NotEqual("123", SuiteDefinition.FromJson(_manager.GetVersion(draft.Id)!.Definition).Find(test.Id)!.Limits!.Max);
+        Assert.NotEqual("123", SuiteDefinition.FromJson(SuiteManager.GetVersion(draft.Id)!.Definition).Find(test.Id)!.Limits!.Max);
     }
 
     [AvaloniaFact]
@@ -149,7 +147,7 @@ public sealed class TryDraftTests : IDisposable
 
     private PublishSuiteViewModel PublishDraft(SuiteVersion draft)
     {
-        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id, _manager, _releases) { ChangeNote = "Second version" };
+        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id) { ChangeNote = "Second version" };
         foreach (var w in vm.Warnings) w.IsAcknowledged = true;
         vm.PublishCommand.Execute(null);
         Assert.True(vm.HasPublished);
@@ -159,12 +157,12 @@ public sealed class TryDraftTests : IDisposable
     [AvaloniaFact]
     public void Add_to_release_puts_the_published_version_into_the_chosen_draft_release_and_keeps_its_other_items()
     {
-        var ct = _manager.GetSuiteByModality("CT")!;
-        var other = _manager.GetSuites().First(s => s.Modality != "CT");
-        var oldCt = _manager.GetLatestPublished(ct.Id)!;
-        var otherVersion = _manager.GetLatestPublished(other.Id)!;
-        var spring = _releases.CreateDraftRelease("Spring 2027", "Spring notes", null);
-        _releases.SaveDraftRelease(spring.Id, spring.Name, spring.Notes, spring.ReportTemplate, new[]
+        var ct = SuiteManager.GetSuiteByModality("CT")!;
+        var other = SuiteManager.GetSuites().First(s => s.Modality != "CT");
+        var oldCt = SuiteManager.GetLatestPublished(ct.Id)!;
+        var otherVersion = SuiteManager.GetLatestPublished(other.Id)!;
+        var spring = ReleaseManager.CreateDraftRelease("Spring 2027", "Spring notes", null);
+        ReleaseManager.SaveDraftRelease(spring.Id, spring.Name, spring.Notes, spring.ReportTemplate, new[]
         {
             new ReleaseItem { Modality = "CT", SuiteVersionId = oldCt.Id },
             new ReleaseItem { Modality = other.Modality, SuiteVersionId = otherVersion.Id }
@@ -179,11 +177,11 @@ public sealed class TryDraftTests : IDisposable
         Assert.False(vm.CreateNextRelease);
         vm.AddToReleaseCommand.Execute(null);
 
-        var items = _releases.GetItems(spring.Id);
+        var items = ReleaseManager.GetItems(spring.Id);
         Assert.Equal(2, items.Count);
         Assert.Equal(draft.Id, items.Single(i => i.Modality == "CT").SuiteVersionId);
         Assert.Equal(otherVersion.Id, items.Single(i => i.Modality == other.Modality).SuiteVersionId);
-        var saved = _releases.GetRelease(spring.Id)!;
+        var saved = ReleaseManager.GetRelease(spring.Id)!;
         Assert.Equal("Spring notes", saved.Notes);
         Assert.Equal(spring.ReportTemplate, saved.ReportTemplate);
         Assert.Equal(SuiteStates.Draft, saved.State);
@@ -195,7 +193,7 @@ public sealed class TryDraftTests : IDisposable
     [AvaloniaFact]
     public void Create_next_release_makes_a_new_draft_release_holding_the_published_version()
     {
-        var releasesBefore = _releases.GetReleases().Count;
+        var releasesBefore = ReleaseManager.GetReleases().Count;
         var draft = NewCtDraft();
 
         var vm = PublishDraft(draft);
@@ -203,32 +201,32 @@ public sealed class TryDraftTests : IDisposable
         Assert.True(vm.CreateNextRelease);   // no draft release exists yet, so the create entry is chosen
         vm.AddToReleaseCommand.Execute(null);
 
-        var all = _releases.GetReleases();
+        var all = ReleaseManager.GetReleases();
         Assert.Equal(releasesBefore + 1, all.Count);
         var created = all.Last();
         Assert.Equal(SuiteStates.Draft, created.State);
         Assert.StartsWith("Release ", created.Name);
-        Assert.Equal(draft.Id, _releases.GetItems(created.Id).Single(i => i.Modality == "CT").SuiteVersionId);
+        Assert.Equal(draft.Id, ReleaseManager.GetItems(created.Id).Single(i => i.Modality == "CT").SuiteVersionId);
         Assert.Contains(created.Name, vm.ReleaseNotice);
     }
 
     [AvaloniaFact]
     public void Nothing_is_added_to_a_release_unless_add_to_release_is_clicked()
     {
-        var spring = _releases.CreateDraftRelease("Spring 2027", null, null);
-        var releasesBefore = _releases.GetReleases().Count;
+        var spring = ReleaseManager.CreateDraftRelease("Spring 2027", null, null);
+        var releasesBefore = ReleaseManager.GetReleases().Count;
         var itemsBefore = Count("ReleaseItems");
         var draft = NewCtDraft();
 
         var vm = PublishDraft(draft);
         vm.CancelCommand.Execute(null);
 
-        Assert.Equal(releasesBefore, _releases.GetReleases().Count);
+        Assert.Equal(releasesBefore, ReleaseManager.GetReleases().Count);
         Assert.Equal(itemsBefore, Count("ReleaseItems"));
-        Assert.Empty(_releases.GetItems(spring.Id));
+        Assert.Empty(ReleaseManager.GetItems(spring.Id));
         Assert.Empty(vm.ReleaseNotice);
         Assert.False(vm.IsAddedToRelease);
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Published, SuiteManager.GetVersion(draft.Id)!.State);
     }
 
     // ------------------------------------------------------------------ Renders
@@ -263,9 +261,9 @@ public sealed class TryDraftTests : IDisposable
     [AvaloniaFact]
     public void The_publish_dialog_shows_the_add_to_release_section_after_a_publish()
     {
-        var spring = _releases.CreateDraftRelease("Spring 2027", null, null);
+        var spring = ReleaseManager.CreateDraftRelease("Spring 2027", null, null);
         var draft = NewCtDraft();
-        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id, _manager, _releases) { ChangeNote = "Second version" };
+        var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id) { ChangeNote = "Second version" };
         foreach (var w in vm.Warnings) w.IsAcknowledged = true;
         var view = new PublishSuiteView { DataContext = vm };
         var window = new Window { Width = 800, Height = 800, Content = view };

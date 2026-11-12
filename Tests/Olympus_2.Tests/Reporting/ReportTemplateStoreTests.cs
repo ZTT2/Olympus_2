@@ -12,7 +12,6 @@ namespace Olympus_2.Tests.Reporting;
 public sealed class ReportTemplateStoreTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
 
     public ReportTemplateStoreTests()
     {
@@ -36,16 +35,16 @@ public sealed class ReportTemplateStoreTests : IDisposable
 
     private (ReportTemplate Template, ReportTemplateVersion Draft) NewDraft(string name = "Custom", string text = "Hello")
     {
-        var template = _manager.CreateTemplate(name, "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
-        _manager.SaveDraft(draft.Id, Layout(text));
+        var template = ReportTemplateManager.CreateTemplate(name, "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, Layout(text));
         return (template, draft);
     }
 
     private int NewPublished(string name = "Published", string text = "Hello")
     {
         var (_, draft) = NewDraft(name, text);
-        Assert.True(_manager.Publish(draft.Id, "Setup").Published);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         return draft.Id;
     }
 
@@ -74,16 +73,16 @@ public sealed class ReportTemplateStoreTests : IDisposable
     public void A_template_has_at_most_one_draft()
     {
         var (template, _) = NewDraft("One draft");
-        Assert.Throws<TemplateLifecycleException>(() => _manager.CreateDraft(template.Id, null));
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.CreateDraft(template.Id, null));
     }
 
     [Fact]
     public void Publishing_numbers_the_version_hashes_the_layout_and_audits_with_the_change_note()
     {
         var (template, draft) = NewDraft("Numbered");
-        var result = _manager.Publish(draft.Id, " First version ");
+        var result = ReportTemplateManager.Publish(draft.Id, " First version ");
         Assert.True(result.Published);
-        var stored = _manager.GetVersion(draft.Id)!;
+        var stored = ReportTemplateManager.GetVersion(draft.Id)!;
         Assert.Equal(SuiteStates.Published, stored.State);
         Assert.Equal(1, stored.VersionNumber);
         Assert.Equal("First version", stored.ChangeNote);
@@ -93,28 +92,28 @@ public sealed class ReportTemplateStoreTests : IDisposable
         Assert.Equal(1, AuditCount(draft.Id, "Published"));
         Assert.Equal("First version", Text(_db, $"SELECT NewValue FROM AuditLog WHERE Entity = 'ReportTemplateVersion' AND EntityID = '{draft.Id}' AND Action = 'Published'"));
 
-        var second = _manager.CreateDraft(template.Id, draft.Id);
+        var second = ReportTemplateManager.CreateDraft(template.Id, draft.Id);
         Assert.Equal(draft.Id, second.BasedOnVersionId);
-        Assert.True(_manager.Publish(second.Id, "Again").Published);
-        Assert.Equal(2, _manager.GetVersion(second.Id)!.VersionNumber);
+        Assert.True(ReportTemplateManager.Publish(second.Id, "Again").Published);
+        Assert.Equal(2, ReportTemplateManager.GetVersion(second.Id)!.VersionNumber);
     }
 
     [Fact]
     public void Publishing_needs_a_change_note()
     {
         var (_, draft) = NewDraft("No note");
-        Assert.Throws<TemplateLifecycleException>(() => _manager.Publish(draft.Id, "  "));
-        Assert.Equal(SuiteStates.Draft, _manager.GetVersion(draft.Id)!.State);
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.Publish(draft.Id, "  "));
+        Assert.Equal(SuiteStates.Draft, ReportTemplateManager.GetVersion(draft.Id)!.State);
     }
 
     [Fact]
     public void A_validation_error_stops_publishing_and_writes_nothing()
     {
         var (_, draft) = NewDraft("Bad token", "{unit.serialNo}");
-        var result = _manager.Publish(draft.Id, "Try");
+        var result = ReportTemplateManager.Publish(draft.Id, "Try");
         Assert.False(result.Published);
         Assert.Contains(result.Problems, p => p.Code == "R602");
-        var stored = _manager.GetVersion(draft.Id)!;
+        var stored = ReportTemplateManager.GetVersion(draft.Id)!;
         Assert.Equal(SuiteStates.Draft, stored.State);
         Assert.Null(stored.VersionNumber);
         Assert.Equal(0, AuditCount(draft.Id, "Published"));
@@ -124,9 +123,9 @@ public sealed class ReportTemplateStoreTests : IDisposable
     public void A_published_version_is_immutable()
     {
         var id = NewPublished("Immutable");
-        Assert.Throws<TemplateLifecycleException>(() => _manager.SaveDraft(id, Layout("Changed")));
-        Assert.Throws<TemplateLifecycleException>(() => _manager.DeleteDraft(id));
-        Assert.Throws<TemplateLifecycleException>(() => _manager.Publish(id, "Twice"));
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.SaveDraft(id, Layout("Changed")));
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.DeleteDraft(id));
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.Publish(id, "Twice"));
     }
 
     [Fact]
@@ -142,12 +141,12 @@ public sealed class ReportTemplateStoreTests : IDisposable
             t.Commit();
         }
 
-        Assert.Throws<TemplateLifecycleException>(() => _manager.Retire(id));
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(id)!.State);
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.Retire(id));
+        Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(id)!.State);
 
         using (var c = _db.Open()) Db.Execute(c, "UPDATE Releases SET State = 'Retired' WHERE ID = $r", ("$r", releaseId));
-        _manager.Retire(id);
-        var retired = _manager.GetVersion(id)!;
+        ReportTemplateManager.Retire(id);
+        var retired = ReportTemplateManager.GetVersion(id)!;
         Assert.Equal(SuiteStates.Retired, retired.State);
         Assert.Equal("Admin", retired.RetiredBy);
         Assert.Equal(1, AuditCount(id, "Retired"));
@@ -156,7 +155,7 @@ public sealed class ReportTemplateStoreTests : IDisposable
     [Fact]
     public void Standard_version_1_is_not_retired_while_a_published_release_has_a_null_template_version()
     {
-        var standard = _manager.GetStandardVersion1()!;
+        var standard = ReportTemplateManager.GetStandardVersion1()!;
         int releaseId;
         using (var c = _db.Open())
         {
@@ -166,25 +165,25 @@ public sealed class ReportTemplateStoreTests : IDisposable
             t.Commit();
         }
 
-        Assert.Throws<TemplateLifecycleException>(() => _manager.Retire(standard.Id));
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(standard.Id)!.State);
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.Retire(standard.Id));
+        Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(standard.Id)!.State);
 
         // The seed's own published release (null template version) counts too: retire every release.
         using (var c = _db.Open()) Db.Execute(c, "UPDATE Releases SET State = 'Retired'");
-        _manager.Retire(standard.Id);
-        Assert.Equal(SuiteStates.Retired, _manager.GetVersion(standard.Id)!.State);
+        ReportTemplateManager.Retire(standard.Id);
+        Assert.Equal(SuiteStates.Retired, ReportTemplateManager.GetVersion(standard.Id)!.State);
     }
 
     [Fact]
     public void Publishing_a_layout_that_cannot_be_read_keeps_the_reader_code()
     {
-        var template = _manager.CreateTemplate("Unknown block", "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
+        var template = ReportTemplateManager.CreateTemplate("Unknown block", "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
         using (var c = _db.Open())
             Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id",
                 ("$l", """{"schemaVersion":1,"body":[{"type":"summryTable","id":"b1","props":{}}]}"""), ("$id", draft.Id));
 
-        var result = _manager.Publish(draft.Id, "Try");
+        var result = ReportTemplateManager.Publish(draft.Id, "Try");
 
         Assert.False(result.Published);
         Assert.Contains(result.Problems, p => p.Code == "R601");
@@ -226,13 +225,13 @@ public sealed class ReportTemplateStoreTests : IDisposable
     public void A_template_with_a_published_version_is_not_deleted_but_one_with_only_a_draft_is()
     {
         var id = NewPublished("Kept");
-        var template = _manager.GetVersion(id)!.TemplateId;
-        Assert.False(_manager.DeleteTemplate(template));
-        Assert.NotNull(_manager.GetTemplate(template));
+        var template = ReportTemplateManager.GetVersion(id)!.TemplateId;
+        Assert.False(ReportTemplateManager.DeleteTemplate(template));
+        Assert.NotNull(ReportTemplateManager.GetTemplate(template));
 
         var (draftOnly, _) = NewDraft("Throwaway");
-        Assert.True(_manager.DeleteTemplate(draftOnly.Id));
-        Assert.Null(_manager.GetTemplate(draftOnly.Id));
+        Assert.True(ReportTemplateManager.DeleteTemplate(draftOnly.Id));
+        Assert.Null(ReportTemplateManager.GetTemplate(draftOnly.Id));
     }
 
     [Fact]
@@ -242,13 +241,13 @@ public sealed class ReportTemplateStoreTests : IDisposable
         var published = NewPublished("Guarded published");
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
 
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.CreateTemplate("Nope", "Any", null));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.CreateDraft(template.Id, null));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.SaveDraft(draft.Id, Layout()));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.DeleteDraft(draft.Id));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.DeleteTemplate(template.Id));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.Publish(draft.Id, "Nope"));
-        Assert.Throws<UnauthorizedAccessException>(() => _manager.Retire(published));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.CreateTemplate("Nope", "Any", null));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.CreateDraft(template.Id, null));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.SaveDraft(draft.Id, Layout()));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.DeleteDraft(draft.Id));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.DeleteTemplate(template.Id));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.Publish(draft.Id, "Nope"));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportTemplateManager.Retire(published));
     }
 
     // ------------------------------------------------------------------ the Standard seed
@@ -256,12 +255,12 @@ public sealed class ReportTemplateStoreTests : IDisposable
     [Fact]
     public void The_seed_creates_Standard_version_1_once_as_the_system()
     {
-        var standard = _manager.GetStandardVersion1();
+        var standard = ReportTemplateManager.GetStandardVersion1();
         Assert.NotNull(standard);
         Assert.Equal(1, standard.VersionNumber);
         Assert.Equal(SuiteStates.Published, standard.State);
         Assert.Equal("system", standard.PublishedBy);
-        var template = _manager.GetTemplate(standard.TemplateId)!;
+        var template = ReportTemplateManager.GetTemplate(standard.TemplateId)!;
         Assert.Equal("Standard", template.Name);
         Assert.Equal("Any", template.Scope);
         Assert.NotNull(AppSettings.Get(ReportTemplateManager.SeedCompletedKey));
@@ -275,11 +274,11 @@ public sealed class ReportTemplateStoreTests : IDisposable
     [Fact]
     public void A_corrupted_Standard_row_falls_back_to_the_embedded_layout()
     {
-        var standard = _manager.GetStandardVersion1()!;
+        var standard = ReportTemplateManager.GetStandardVersion1()!;
         using (var c = _db.Open())
             Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = 'not json {' WHERE ID = $id", ("$id", standard.Id));
 
-        var layout = _manager.LayoutFor(null);
+        var layout = ReportTemplateManager.LayoutFor(null);
         Assert.NotNull(layout);
         Assert.Equal(ReportTemplateManager.StandardLayout().Body.Count, layout.Body.Count);
     }
@@ -289,7 +288,7 @@ public sealed class ReportTemplateStoreTests : IDisposable
     {
         Assert.NotNull(ReportTemplateManager.StandardLayout());
         Assert.NotEmpty(ReportTemplateManager.StandardLayout().Body);
-        Assert.Equal(ReportTemplateManager.StandardLayout().Body.Count, _manager.LayoutFor(987654).Body.Count);
-        Assert.Equal("Hello", _manager.LayoutFor(NewPublished("Own layout")).Body[0].Str("text"));
+        Assert.Equal(ReportTemplateManager.StandardLayout().Body.Count, ReportTemplateManager.LayoutFor(987654).Body.Count);
+        Assert.Equal("Hello", ReportTemplateManager.LayoutFor(NewPublished("Own layout")).Body[0].Str("text"));
     }
 }

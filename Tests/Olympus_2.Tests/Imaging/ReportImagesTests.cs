@@ -80,7 +80,7 @@ public class ReportImagesTests
         MarkKey(s.Id, 1);
         var images = await ReportImages.ForSessionAsync(session.Id!.Value, TestContext.Current.CancellationToken);
         var stored = TestManager.GetSession(session.Id!.Value)!;
-        var layout = new Olympus_2.Models.Reporting.ReportTemplateManager().LayoutFor(stored.TemplateVersionID);
+        var layout = Olympus_2.Models.Reporting.ReportTemplateManager.LayoutFor(stored.TemplateVersionID);
         var context = await Olympus_2.Services.Reporting.ReportContextBuilder.CreateAsync(site, unit, stored, layout, TestContext.Current.CancellationToken);
 
         var without = Olympus_2.Services.Reporting.ReportRenderer.Render(layout, context with { KeyImages = Array.Empty<ReportImage>() }, new Olympus_2.Services.Reporting.RenderOptions());

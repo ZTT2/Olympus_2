@@ -80,7 +80,6 @@ public sealed class ConstantRowViewModel : ObservableObject
 /// </summary>
 public sealed partial class SuiteDraftViewModel : ViewModelBase
 {
-    private readonly SuiteManager _manager;
     private readonly SuiteDefinition? _basedOn;
     private readonly IReadOnlyCollection<SuiteDefinition>? _history;
     private string? _modality;
@@ -158,15 +157,14 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     public bool CanRedo => Core.CanRedo;
 
     /// <summary>Creates the editor for a draft; <paramref name="basedOn"/> and <paramref name="history"/> feed the validator's warnings.</summary>
-    public SuiteDraftViewModel(SuiteManager manager, int versionId, SuiteDefinition definition,
+    public SuiteDraftViewModel(int versionId, SuiteDefinition definition,
         SuiteDefinition? basedOn = null, IReadOnlyCollection<SuiteDefinition>? history = null)
     {
-        _manager = manager;
         VersionId = versionId;
         _basedOn = basedOn;
         _history = history;
         Core = new DraftEditorViewModel<SuiteDefinition>(definition, d => d.ToJson(), SuiteDefinition.FromJson,
-            d => Attempt(() => _manager.SaveDraft(VersionId, d), "The draft could not be saved."), null, TimerFactory?.Invoke());
+            d => Attempt(() => SuiteManager.SaveDraft(VersionId, d), "The draft could not be saved."), null, TimerFactory?.Invoke());
         Core.PropertyChanged += OnCoreChanged;
         Core.Restored += OnCoreRestored;
         foreach (var t in definition.Tests) Tests.Add(t);
@@ -382,11 +380,11 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     {
         try
         {
-            var version = _manager.GetVersion(VersionId);
+            var version = SuiteManager.GetVersion(VersionId);
             if (version == null) return;
-            _modality = _manager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
-            _lastPublished = _manager.GetLatestPublished(version.SuiteId) is { } latest ? SuiteDefinition.FromJson(latest.Definition) : null;
-            foreach (var v in _manager.GetVersions(version.SuiteId).Where(v => v.State != SuiteStates.Draft))
+            _modality = SuiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
+            _lastPublished = SuiteManager.GetLatestPublished(version.SuiteId) is { } latest ? SuiteDefinition.FromJson(latest.Definition) : null;
+            foreach (var v in SuiteManager.GetVersions(version.SuiteId).Where(v => v.State != SuiteStates.Draft))
                 foreach (var t in SuiteDefinition.FromJson(v.Definition).Tests)
                     _publishedIds.Add(t.Id);
         }
@@ -616,8 +614,8 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         var definition = SuiteDefinition.FromJson(Definition.ToJson());
         var attributes = UnitAttributeReader.ValuesFor(unit);
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
-        var version = _manager.GetVersion(VersionId) ?? new SuiteVersion { Id = VersionId };
-        var suite = _manager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId);
+        var version = SuiteManager.GetVersion(VersionId) ?? new SuiteVersion { Id = VersionId };
+        var suite = SuiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId);
         var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
         var assignment = new SuiteAssignment(version, null, TrialSource, resolved.Make, resolved.Model, null, suite, resolved, snapshot);
         var unitType = Olympus_2.Data.Modalities.Normalize(unit.Modality) ?? unit.Modality ?? string.Empty;

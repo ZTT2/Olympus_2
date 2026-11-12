@@ -69,10 +69,9 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
     {
         try
         {
-            var suites = new SuiteManager();
             var resolved = new List<ResolvedSuite>();
-            foreach (var suite in suites.GetSuites().Where(s => includeModality(s.Modality)))
-                foreach (var version in suites.GetVersions(suite.Id).Where(v => v.State != SuiteStates.Draft).OrderByDescending(v => v.VersionNumber))
+            foreach (var suite in SuiteManager.GetSuites().Where(s => includeModality(s.Modality)))
+                foreach (var version in SuiteManager.GetVersions(suite.Id).Where(v => v.State != SuiteStates.Draft).OrderByDescending(v => v.VersionNumber))
                 {
                     var definition = version.ParseDefinition();
                     resolved.Add(SuiteResolver.Resolve(definition, null, null));

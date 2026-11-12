@@ -69,9 +69,8 @@ public class PageOpeningTests
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
-            var suites = new SuiteManager();
-            var suite = suites.GetSuiteByModality("CT")!;
-            var draft = suites.CreateDraft(suite.Id, null);
+            var suite = SuiteManager.GetSuiteByModality("CT")!;
+            var draft = SuiteManager.CreateDraft(suite.Id, null);
             var definition = SuiteDefinition.FromJson(draft.Definition);
             definition.Pages.Add(new SuitePage
             {
@@ -79,7 +78,7 @@ public class PageOpeningTests
                 Name = "Tube potential by technique",
                 Test = definition.Tests.FirstOrDefault()?.Id ?? "kvpAccuracy",
             });
-            suites.SaveDraft(draft.Id, definition);
+            SuiteManager.SaveDraft(draft.Id, definition);
 
             var page = new TestSuitesViewModel();
             page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);

@@ -23,7 +23,6 @@ namespace Olympus_2.Tests.ReportDesigner;
 public sealed class TemplateDraftTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
 
     public TemplateDraftTests()
     {
@@ -61,24 +60,24 @@ public sealed class TemplateDraftTests : IDisposable
 
     private (ReportTemplate Template, ReportTemplateVersion Draft) NewDraft(string name = "Custom", string scope = "Any", ReportLayout? layout = null)
     {
-        var template = _manager.CreateTemplate(name, scope, null);
-        var draft = _manager.CreateDraft(template.Id, null);
-        _manager.SaveDraft(draft.Id, layout ?? Layout());
+        var template = ReportTemplateManager.CreateTemplate(name, scope, null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, layout ?? Layout());
         return (template, draft);
     }
 
     private (ReportTemplate Template, int VersionId) NewPublished(string name = "Published", string text = "Hello")
     {
         var (template, draft) = NewDraft(name, "Any", Layout(text));
-        Assert.True(_manager.Publish(draft.Id, "Setup").Published);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         return (template, draft.Id);
     }
 
     private TemplateListViewModel NewList(bool confirm = true) =>
-        new(_manager) { Confirm = _ => Task.FromResult(confirm) };
+        new() { Confirm = _ => Task.FromResult(confirm) };
 
-    private static PublishTemplateViewModel NewPublishDialog(int draftId, ReportTemplateManager manager) =>
-        new(new DialogManager(), draftId, manager);
+    private static PublishTemplateViewModel NewPublishDialog(int draftId) =>
+        new(new DialogManager(), draftId);
 
     private static void SignInAsPhysicist() =>
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
@@ -121,7 +120,7 @@ public sealed class TemplateDraftTests : IDisposable
 
         vm.NewCommand.Execute(null);
 
-        var stored = Assert.Single(_manager.GetTemplates(), t => t.Name == "Acme CT");
+        var stored = Assert.Single(ReportTemplateManager.GetTemplates(), t => t.Name == "Acme CT");
         Assert.Equal("CT", stored.Scope);
         Assert.Equal(stored.Id, vm.SelectedTemplate!.Id);
         Assert.Equal("", vm.NewName);
@@ -135,7 +134,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void New_refuses_an_empty_name_and_a_name_in_use_and_shows_the_message()
     {
         var vm = NewList();
-        var before = _manager.GetTemplates().Count;
+        var before = ReportTemplateManager.GetTemplates().Count;
 
         vm.NewName = "   ";
         vm.NewCommand.Execute(null);
@@ -144,7 +143,7 @@ public sealed class TemplateDraftTests : IDisposable
         vm.NewName = "standard";
         vm.NewCommand.Execute(null);
         Assert.Equal("There is already a test report template named standard.", vm.Message);
-        Assert.Equal(before, _manager.GetTemplates().Count);
+        Assert.Equal(before, ReportTemplateManager.GetTemplates().Count);
     }
 
     [Fact]
@@ -152,12 +151,12 @@ public sealed class TemplateDraftTests : IDisposable
     {
         var vm = NewList();
         var standard = vm.SelectedTemplate!;
-        var version1 = _manager.GetStandardVersion1()!;
+        var version1 = ReportTemplateManager.GetStandardVersion1()!;
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == version1.Id);
 
         await vm.NewDraftFromCommand.ExecuteAsync(null);
 
-        var draft = Assert.Single(_manager.GetVersions(standard.Id), v => v.State == SuiteStates.Draft);
+        var draft = Assert.Single(ReportTemplateManager.GetVersions(standard.Id), v => v.State == SuiteStates.Draft);
         Assert.Equal(version1.Id, draft.BasedOnVersionId);
         Assert.Equal("Draft started from Version 1.", vm.Message);
         Assert.Contains(vm.Versions, v => v.State == SuiteStates.Draft);
@@ -166,14 +165,14 @@ public sealed class TemplateDraftTests : IDisposable
         vm.Confirm = _ => Task.FromResult(false);
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == version1.Id);
         await vm.NewDraftFromCommand.ExecuteAsync(null);
-        Assert.Equal(draft.Id, Assert.Single(_manager.GetVersions(standard.Id), v => v.State == SuiteStates.Draft).Id);
+        Assert.Equal(draft.Id, Assert.Single(ReportTemplateManager.GetVersions(standard.Id), v => v.State == SuiteStates.Draft).Id);
     }
 
     [Fact]
     public async Task Delete_Draft_removes_the_draft_and_is_not_offered_for_a_published_version()
     {
         var (template, versionId) = NewPublished("Has a draft");
-        _manager.CreateDraft(template.Id, versionId);
+        ReportTemplateManager.CreateDraft(template.Id, versionId);
         var vm = NewList();
         vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
 
@@ -184,7 +183,7 @@ public sealed class TemplateDraftTests : IDisposable
 
         await vm.DeleteDraftCommand.ExecuteAsync(null);
 
-        Assert.DoesNotContain(_manager.GetVersions(template.Id), v => v.State == SuiteStates.Draft);
+        Assert.DoesNotContain(ReportTemplateManager.GetVersions(template.Id), v => v.State == SuiteStates.Draft);
         Assert.Equal("Draft deleted.", vm.Message);
     }
 
@@ -198,13 +197,13 @@ public sealed class TemplateDraftTests : IDisposable
         Assert.True(vm.CanRetire);
 
         await vm.RetireCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(versionId)!.State);
+        Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(versionId)!.State);
 
         vm.Confirm = _ => Task.FromResult(true);
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == versionId);
         await vm.RetireCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteStates.Retired, _manager.GetVersion(versionId)!.State);
+        Assert.Equal(SuiteStates.Retired, ReportTemplateManager.GetVersion(versionId)!.State);
         Assert.Equal("Version 1 retired.", vm.Message);
         Assert.False(vm.CanRetire);
         Assert.True(vm.CanNewDraftFrom);
@@ -214,7 +213,7 @@ public sealed class TemplateDraftTests : IDisposable
     public async Task A_refused_write_shows_the_managers_message()
     {
         var (template, versionId) = NewPublished("Refusals");
-        _manager.CreateDraft(template.Id, versionId);
+        ReportTemplateManager.CreateDraft(template.Id, versionId);
         var vm = NewList();
         vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
 
@@ -225,14 +224,14 @@ public sealed class TemplateDraftTests : IDisposable
         // A template with a published version is kept.
         await vm.DeleteTemplateCommand.ExecuteAsync(null);
         Assert.Equal("Refusals has a published or retired version, so it cannot be deleted.", vm.Message);
-        Assert.NotNull(_manager.GetTemplate(template.Id));
+        Assert.NotNull(ReportTemplateManager.GetTemplate(template.Id));
 
         // A non-administrator is refused by the manager.
         SignInAsPhysicist();
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == versionId);
         await vm.RetireCommand.ExecuteAsync(null);
         Assert.Equal("Only an administrator can retire a template version.", vm.Message);
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(versionId)!.State);
+        Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(versionId)!.State);
     }
 
     [Fact]
@@ -247,7 +246,7 @@ public sealed class TemplateDraftTests : IDisposable
 
         await vm.DeleteTemplateCommand.ExecuteAsync(null);
 
-        Assert.Null(_manager.GetTemplate(scratch.Id));
+        Assert.Null(ReportTemplateManager.GetTemplate(scratch.Id));
         Assert.DoesNotContain(vm.Templates, t => t.Id == scratch.Id);
         Assert.Equal("Template Scratch deleted.", vm.Message);
     }
@@ -256,9 +255,9 @@ public sealed class TemplateDraftTests : IDisposable
     public void Compare_opens_a_diff_of_the_two_versions()
     {
         var (template, firstId) = NewPublished("Compared", "Hello");
-        var second = _manager.CreateDraft(template.Id, firstId);
-        _manager.SaveDraft(second.Id, Layout("Goodbye"));
-        Assert.True(_manager.Publish(second.Id, "Reworded").Published);
+        var second = ReportTemplateManager.CreateDraft(template.Id, firstId);
+        ReportTemplateManager.SaveDraft(second.Id, Layout("Goodbye"));
+        Assert.True(ReportTemplateManager.Publish(second.Id, "Reworded").Published);
         var vm = NewList();
         vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
         vm.CompareWith = vm.Versions.Single(v => v.VersionId == firstId);
@@ -280,8 +279,8 @@ public sealed class TemplateDraftTests : IDisposable
     public void Compare_refuses_a_version_whose_layout_cannot_be_read_and_opens_no_diff()
     {
         var (template, firstId) = NewPublished("Unreadable compare", "Hello");
-        var second = _manager.CreateDraft(template.Id, firstId);
-        Assert.True(_manager.Publish(second.Id, "Next").Published);
+        var second = ReportTemplateManager.CreateDraft(template.Id, firstId);
+        Assert.True(ReportTemplateManager.Publish(second.Id, "Next").Published);
         using (var c = _db.Open())
             Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id", ("$l", "{ not json"), ("$id", second.Id));
         var vm = NewList();
@@ -300,7 +299,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void Reload_keeps_the_selection_and_tells_the_page_only_when_the_selected_version_changed()
     {
         var (template, firstId) = NewPublished("Reloaded", "Hello");
-        var draft = _manager.CreateDraft(template.Id, firstId);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, firstId);
         var vm = NewList();
         vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == draft.Id);
@@ -314,7 +313,7 @@ public sealed class TemplateDraftTests : IDisposable
         Assert.DoesNotContain(nameof(TemplateListViewModel.SelectedVersion), raised);
 
         // The selected draft is gone: the selection moves and the page is told once.
-        _manager.DeleteDraft(draft.Id);
+        ReportTemplateManager.DeleteDraft(draft.Id);
         vm.Reload();
         Assert.Equal(firstId, vm.SelectedVersion!.VersionId);
         Assert.Single(raised, nameof(TemplateListViewModel.SelectedVersion));
@@ -326,7 +325,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void Apply_Undo_and_Redo_replace_the_layout_and_tell_the_view()
     {
         var (_, draft) = NewDraft();
-        var vm = new TemplateDraftViewModel(_manager, draft.Id);
+        var vm = new TemplateDraftViewModel(draft.Id);
         Assert.True(vm.CanEdit);
         Assert.False(vm.IsDirty);
         Assert.False(vm.CanUndo);
@@ -371,7 +370,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void Apply_selects_the_block_an_edit_names_and_Undo_drops_a_selection_that_is_gone()
     {
         var (_, draft) = NewDraft();
-        var vm = new TemplateDraftViewModel(_manager, draft.Id);
+        var vm = new TemplateDraftViewModel(draft.Id);
         var more = Copy(vm.Layout);
         more.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Second" } });
 
@@ -387,24 +386,24 @@ public sealed class TemplateDraftTests : IDisposable
     public void Flushing_saves_the_draft_and_an_untouched_draft_is_not_written()
     {
         var (_, draft) = NewDraft();
-        var vm = new TemplateDraftViewModel(_manager, draft.Id);
+        var vm = new TemplateDraftViewModel(draft.Id);
         Assert.True(vm.Flush());
 
         Assert.True(vm.Apply(TextEdit(vm.Layout, "Changed")));
-        Assert.Equal("Hello", TextOf(LayoutJson.Read(_manager.GetVersion(draft.Id)!.Layout).Layout!));
+        Assert.Equal("Hello", TextOf(LayoutJson.Read(ReportTemplateManager.GetVersion(draft.Id)!.Layout).Layout!));
 
         Assert.True(vm.Flush());
 
         Assert.False(vm.IsDirty);
         Assert.Equal("", vm.SaveError);
-        Assert.Equal("Changed", TextOf(LayoutJson.Read(_manager.GetVersion(draft.Id)!.Layout).Layout!));
+        Assert.Equal("Changed", TextOf(LayoutJson.Read(ReportTemplateManager.GetVersion(draft.Id)!.Layout).Layout!));
     }
 
     [Fact]
     public void A_save_the_manager_refuses_is_reported_and_the_draft_stays_dirty()
     {
         var (_, draft) = NewDraft();
-        var vm = new TemplateDraftViewModel(_manager, draft.Id);
+        var vm = new TemplateDraftViewModel(draft.Id);
         Assert.True(vm.Apply(TextEdit(vm.Layout, "Changed")));
         SignInAsPhysicist();
 
@@ -418,7 +417,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void An_edit_with_a_problem_changes_nothing()
     {
         var (_, draft) = NewDraft();
-        var vm = new TemplateDraftViewModel(_manager, draft.Id);
+        var vm = new TemplateDraftViewModel(draft.Id);
         var before = vm.Layout;
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
@@ -441,7 +440,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void A_published_version_opens_read_only()
     {
         var (_, versionId) = NewPublished("Read only");
-        var vm = new TemplateDraftViewModel(_manager, versionId);
+        var vm = new TemplateDraftViewModel(versionId);
 
         Assert.False(vm.IsDraft);
         Assert.False(vm.CanEdit);
@@ -455,7 +454,7 @@ public sealed class TemplateDraftTests : IDisposable
     {
         var (_, draft) = NewDraft();
         SignInAsPhysicist();
-        var vm = new TemplateDraftViewModel(_manager, draft.Id);
+        var vm = new TemplateDraftViewModel(draft.Id);
 
         Assert.True(vm.IsDraft);
         Assert.False(vm.CanEdit);
@@ -471,8 +470,8 @@ public sealed class TemplateDraftTests : IDisposable
         var (_, ctDraft) = NewDraft("CT report", "CT");
         var (_, anyDraft) = NewDraft("Any report", "Any");
 
-        var ct = new TemplateDraftViewModel(_manager, ctDraft.Id);
-        var any = new TemplateDraftViewModel(_manager, anyDraft.Id);
+        var ct = new TemplateDraftViewModel(ctDraft.Id);
+        var any = new TemplateDraftViewModel(anyDraft.Id);
 
         Assert.NotEmpty(ct.TestChoices);
         Assert.NotEmpty(ct.SectionChoices);
@@ -489,8 +488,8 @@ public sealed class TemplateDraftTests : IDisposable
         var (_, ctDraft) = NewDraft("CT missing", "CT", withMissingTest);
         var (_, anyDraft) = NewDraft("Any missing", "Any", Copy(withMissingTest));
 
-        var ct = new TemplateDraftViewModel(_manager, ctDraft.Id);
-        var any = new TemplateDraftViewModel(_manager, anyDraft.Id);
+        var ct = new TemplateDraftViewModel(ctDraft.Id);
+        var any = new TemplateDraftViewModel(anyDraft.Id);
 
         var warning = Assert.Single(ct.Problems, p => p.Code == "R603");
         Assert.Equal(ProblemSeverity.Warning, warning.Severity);
@@ -517,34 +516,34 @@ public sealed class TemplateDraftTests : IDisposable
         broken.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Serial {unit.serialNo}" } });
         var (_, draft) = NewDraft("Broken", "Any", broken);
 
-        var vm = NewPublishDialog(draft.Id, _manager);
+        var vm = NewPublishDialog(draft.Id);
         vm.ChangeNote = "A note";
 
         Assert.True(vm.HasErrors);
         Assert.Contains(vm.Errors, e => e.StartsWith("R602 b2:") && e.Contains("unit.serialNo"));
         Assert.False(vm.CanPublish);
         Assert.False(vm.PublishCommand.CanExecute(null));
-        var direct = _manager.Publish(draft.Id, "A note");
+        var direct = ReportTemplateManager.Publish(draft.Id, "A note");
         Assert.False(direct.Published);
-        Assert.Equal(SuiteStates.Draft, _manager.GetVersion(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReportTemplateManager.GetVersion(draft.Id)!.State);
     }
 
     [Fact]
     public void A_layout_that_cannot_be_read_is_not_editable_and_not_publishable()
     {
-        var template = _manager.CreateTemplate("Unreadable", "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
+        var template = ReportTemplateManager.CreateTemplate("Unreadable", "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
         using (var c = _db.Open())
             Db.Execute(c, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id",
                 ("$l", """{"schemaVersion":1,"body":[{"type":"summryTable","id":"b1","props":{}}]}"""), ("$id", draft.Id));
 
-        var editor = new TemplateDraftViewModel(_manager, draft.Id);
+        var editor = new TemplateDraftViewModel(draft.Id);
         Assert.StartsWith("This template version could not be read:", editor.LoadError);
         Assert.False(editor.CanEdit);
         Assert.False(editor.Apply(TextEdit(Layout(), "Changed")));
         Assert.True(editor.Flush());   // nothing was changed, so nothing is written over the stored text
 
-        var dialog = NewPublishDialog(draft.Id, _manager);
+        var dialog = NewPublishDialog(draft.Id);
         dialog.ChangeNote = "A note";
         Assert.Contains(dialog.Errors, e => e.StartsWith("R601") && e.Contains("summryTable"));
         Assert.False(dialog.CanPublish);
@@ -554,7 +553,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void Publishing_needs_a_change_note_and_then_publishes_through_the_manager()
     {
         var (template, draft) = NewDraft("To publish");
-        var vm = NewPublishDialog(draft.Id, _manager);
+        var vm = NewPublishDialog(draft.Id);
         Assert.False(vm.HasErrors);
         Assert.False(vm.CanPublish);
         Assert.False(vm.PublishCommand.CanExecute(null));
@@ -563,7 +562,7 @@ public sealed class TemplateDraftTests : IDisposable
         Assert.True(vm.CanPublish);
         vm.PublishCommand.Execute(null);
 
-        var published = _manager.GetVersion(draft.Id)!;
+        var published = ReportTemplateManager.GetVersion(draft.Id)!;
         Assert.Equal(SuiteStates.Published, published.State);
         Assert.Equal(1, published.VersionNumber);
         Assert.Equal("First version", published.ChangeNote);
@@ -579,7 +578,7 @@ public sealed class TemplateDraftTests : IDisposable
     public void A_database_failure_while_publishing_is_shown_in_the_dialog()
     {
         var (_, draft) = NewDraft("Database failure");
-        var vm = NewPublishDialog(draft.Id, _manager);
+        var vm = NewPublishDialog(draft.Id);
         vm.ChangeNote = "A note";
         using (var c = _db.Open())
             Db.Execute(c, "CREATE TRIGGER FailPublish BEFORE UPDATE ON ReportTemplateVersions BEGIN SELECT RAISE(ABORT, 'disk failure'); END;");
@@ -588,14 +587,14 @@ public sealed class TemplateDraftTests : IDisposable
 
         Assert.Equal("The template version could not be published.", vm.ErrorMessage);
         Assert.False(vm.HasPublished);
-        Assert.Equal(SuiteStates.Draft, _manager.GetVersion(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReportTemplateManager.GetVersion(draft.Id)!.State);
     }
 
     [Fact]
     public void A_refusal_from_the_manager_is_shown_in_the_dialog()
     {
         var (_, draft) = NewDraft("Refused");
-        var vm = NewPublishDialog(draft.Id, _manager);
+        var vm = NewPublishDialog(draft.Id);
         vm.ChangeNote = "A note";
         SignInAsPhysicist();
 
@@ -603,15 +602,15 @@ public sealed class TemplateDraftTests : IDisposable
 
         Assert.Equal("Only an administrator can publish a template version.", vm.ErrorMessage);
         Assert.False(vm.HasPublished);
-        Assert.Equal(SuiteStates.Draft, _manager.GetVersion(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReportTemplateManager.GetVersion(draft.Id)!.State);
     }
 
     [Fact]
     public void The_diff_summary_is_against_the_latest_published_version()
     {
         var (template, firstId) = NewPublished("Diffed", "Hello");
-        var draft = _manager.CreateDraft(template.Id, firstId);
-        var vm = NewPublishDialog(draft.Id, _manager);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, firstId);
+        var vm = NewPublishDialog(draft.Id);
         Assert.True(vm.Diff.IsEmpty);
         Assert.Equal("No changes", vm.Diff.Summary);
         Assert.Equal("Version 1 to Draft", vm.Diff.Title);
@@ -619,8 +618,8 @@ public sealed class TemplateDraftTests : IDisposable
         var changed = Copy(Layout("Reworded"));
         changed.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "More" } });
         changed.Page.Margins = 50;
-        _manager.SaveDraft(draft.Id, changed);
-        var reopened = NewPublishDialog(draft.Id, _manager);
+        ReportTemplateManager.SaveDraft(draft.Id, changed);
+        var reopened = NewPublishDialog(draft.Id);
 
         Assert.Equal("1 added, 1 changed; page: margins", reopened.Diff.Summary);
         Assert.Contains(reopened.Diff.Lines, l => l.Heading == "Block added" && l.Detail.StartsWith("b2"));
@@ -632,7 +631,7 @@ public sealed class TemplateDraftTests : IDisposable
     {
         var (_, draft) = NewDraft("Brand new");
 
-        var vm = NewPublishDialog(draft.Id, _manager);
+        var vm = NewPublishDialog(draft.Id);
 
         Assert.Equal("Nothing to Draft", vm.Diff.Title);
         Assert.Contains("1 added", vm.Diff.Summary);
@@ -666,10 +665,10 @@ public sealed class TemplateDraftTests : IDisposable
     public void The_Templates_pane_draws_the_templates_the_versions_and_a_diff()
     {
         var (template, firstId) = NewPublished("Drawn template", "Hello");
-        var second = _manager.CreateDraft(template.Id, firstId);
-        _manager.SaveDraft(second.Id, Layout("Goodbye"));
-        Assert.True(_manager.Publish(second.Id, "Reworded").Published);
-        _manager.CreateDraft(template.Id, second.Id);
+        var second = ReportTemplateManager.CreateDraft(template.Id, firstId);
+        ReportTemplateManager.SaveDraft(second.Id, Layout("Goodbye"));
+        Assert.True(ReportTemplateManager.Publish(second.Id, "Reworded").Published);
+        ReportTemplateManager.CreateDraft(template.Id, second.Id);
         var vm = NewList();
         vm.SelectedTemplate = vm.Templates.Single(t => t.Id == template.Id);
         var pane = new TemplateListPane { DataContext = vm };
@@ -721,7 +720,7 @@ public sealed class TemplateDraftTests : IDisposable
             vm.NewCommand.Execute(null);
             Settle(window);
 
-            Assert.Contains(_manager.GetTemplates(), t => t.Name == "Typed in the box");
+            Assert.Contains(ReportTemplateManager.GetTemplates(), t => t.Name == "Typed in the box");
             Assert.Contains("Typed in the box", VisibleTexts(pane));
         }
         finally
@@ -734,11 +733,11 @@ public sealed class TemplateDraftTests : IDisposable
     public void The_Publish_dialog_draws_the_problems_the_diff_and_the_note_box()
     {
         var (template, firstId) = NewPublished("Dialog template", "Hello");
-        var draft = _manager.CreateDraft(template.Id, firstId);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, firstId);
         var changed = Copy(Layout("Reworded"));
         changed.Body.Add(new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = "Serial {unit.serialNo}" } });
-        _manager.SaveDraft(draft.Id, changed);
-        var vm = NewPublishDialog(draft.Id, _manager);
+        ReportTemplateManager.SaveDraft(draft.Id, changed);
+        var vm = NewPublishDialog(draft.Id);
         var view = new PublishTemplateView { DataContext = vm };
         var window = ShowIn(view);
         try
@@ -756,8 +755,8 @@ public sealed class TemplateDraftTests : IDisposable
             Assert.False(publish.IsEnabled);   // an error blocks publishing, note or not
 
             // Fix the error: the dialog is built again for the corrected draft and publishes.
-            _manager.SaveDraft(draft.Id, Copy(Layout("Reworded")));
-            var fixedVm = NewPublishDialog(draft.Id, _manager);
+            ReportTemplateManager.SaveDraft(draft.Id, Copy(Layout("Reworded")));
+            var fixedVm = NewPublishDialog(draft.Id);
             view.DataContext = fixedVm;
             Settle(window);
             Assert.DoesNotContain("ERRORS (FIX THESE BEFORE PUBLISHING)", VisibleTexts(view));
@@ -769,7 +768,7 @@ public sealed class TemplateDraftTests : IDisposable
             publish.Command!.Execute(null);
             Settle(window);
 
-            Assert.Equal(SuiteStates.Published, _manager.GetVersion(draft.Id)!.State);
+            Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(draft.Id)!.State);
             Assert.Contains($"Published Dialog template as version {fixedVm.PublishedVersionNumber}.", VisibleTexts(view));
             Assert.Contains("Close", VisibleButtons(view));
             Assert.DoesNotContain("Publish", VisibleButtons(view));

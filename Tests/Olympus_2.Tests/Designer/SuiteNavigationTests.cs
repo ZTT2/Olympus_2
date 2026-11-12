@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class SuiteNavigationTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _suites = new();
 
     public SuiteNavigationTests()
     {
@@ -39,8 +38,8 @@ public sealed class SuiteNavigationTests : IDisposable
 
     private TestSuitesViewModel OpenDraftPage()
     {
-        var suite = _suites.GetSuiteByModality("CT")!;
-        var draft = _suites.CreateDraft(suite.Id, null);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        var draft = SuiteManager.CreateDraft(suite.Id, null);
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == draft.Id);
@@ -91,7 +90,7 @@ public sealed class SuiteNavigationTests : IDisposable
     [AvaloniaFact]
     public async Task Open_on_a_suite_with_only_released_versions_goes_to_Versions()
     {
-        var suite = _suites.GetSuiteByModality("CT")!;
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         Assert.DoesNotContain(page.List.Versions, v => v.State == SuiteStates.Draft);

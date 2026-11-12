@@ -31,7 +31,6 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     private readonly string _subfolder = "TestSuites/images-pane-" + Guid.NewGuid().ToString("N");
     private readonly ContentImageStore _store;
     private int _edits;
-    private readonly SuiteManager _suites = new();
     private readonly List<string> _sharedImages = new();
 
     public WalkthroughEditorPaneTests() => _store = new ContentImageStore(_subfolder);
@@ -189,8 +188,8 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "Siemens", Model = "Somatom", SerialNumber = "SN-WT-1", Room = "1", Department = "Radiology" });
         EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution", SerialNumber = "SN-WT-2", Room = "2", Department = "Radiology" });
 
-        var suite = _suites.GetSuiteByModality("CT")!;
-        var draft = _suites.CreateDraft(suite.Id, null);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        var draft = SuiteManager.CreateDraft(suite.Id, null);
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == draft.Id);

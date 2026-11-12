@@ -17,7 +17,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class LibraryTabTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public LibraryTabTests()
     {
@@ -45,8 +44,8 @@ public sealed class LibraryTabTests : IDisposable
 
     private SuiteDraftViewModel NewDraft()
     {
-        var draft = _manager.CreateDraft(_manager.GetSuiteByModality("CT")!.Id, null);
-        return new SuiteDraftViewModel(_manager, draft.Id, SuiteDefinition.FromJson(draft.Definition));
+        var draft = SuiteManager.CreateDraft(SuiteManager.GetSuiteByModality("CT")!.Id, null);
+        return new SuiteDraftViewModel(draft.Id, SuiteDefinition.FromJson(draft.Definition));
     }
 
     private sealed class FakeTimer : IDraftTimer

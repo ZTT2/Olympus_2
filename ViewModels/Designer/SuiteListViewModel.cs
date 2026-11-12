@@ -128,12 +128,9 @@ public sealed partial class ModalityFilterOption : ObservableObject
 /// </summary>
 public partial class SuiteListViewModel : VersionListViewModel
 {
-    private readonly SuiteManager _manager;
-
-    /// <summary>Creates the list over a suite manager and loads it.</summary>
-    public SuiteListViewModel(SuiteManager manager)
+    /// <summary>Creates the list and loads it.</summary>
+    public SuiteListViewModel()
     {
-        _manager = manager;
         Reload();
     }
 
@@ -206,7 +203,7 @@ public partial class SuiteListViewModel : VersionListViewModel
         if (NewSuiteModality is not { } modality) return;
         var name = string.IsNullOrWhiteSpace(NewSuiteName) ? $"{modality} annual survey" : NewSuiteName.Trim();
         TestSuite? created = null;
-        if (!Try("Test Suites", () => created = _manager.CreateSuite(modality, name, null))) return;
+        if (!Try("Test Suites", () => created = SuiteManager.CreateSuite(modality, name, null))) return;
         NewSuiteName = string.Empty;
         SelectedSuite = null;
         Reload();
@@ -268,8 +265,8 @@ public partial class SuiteListViewModel : VersionListViewModel
         var keepSuite = SelectedSuite?.Id;
         var keepVersion = SelectedVersion?.Version.Id;
         Suites.Clear();
-        foreach (var s in _manager.GetSuites()) Suites.Add(s);
-        _allRows = Suites.Select(s => new SuiteListRow(s, _manager.GetLatestPublished(s.Id), _manager.GetDraft(s.Id) is not null)).ToList();
+        foreach (var s in SuiteManager.GetSuites()) Suites.Add(s);
+        _allRows = Suites.Select(s => new SuiteListRow(s, SuiteManager.GetLatestPublished(s.Id), SuiteManager.GetDraft(s.Id) is not null)).ToList();
         RebuildModalityFilters();
         NewSuiteModalities.Clear();
         foreach (var m in Modalities.All.Where(m => !Suites.Any(s => string.Equals(s.Modality, m, StringComparison.OrdinalIgnoreCase)))) NewSuiteModalities.Add(m);
@@ -326,7 +323,7 @@ public partial class SuiteListViewModel : VersionListViewModel
         Versions.Clear();
         Rows.Clear();
         if (SelectedSuite is null) return;
-        foreach (var v in _manager.GetVersions(SelectedSuite.Id))
+        foreach (var v in SuiteManager.GetVersions(SelectedSuite.Id))
         {
             var row = new SuiteVersionRow(v);
             Versions.Add(row);
@@ -343,29 +340,29 @@ public partial class SuiteListViewModel : VersionListViewModel
         $"Retire {row.Label}? It stays readable for test sessions already on it but is never offered for new releases, and cannot be un-retired.";
 
     /// <summary>True when the selected test suite has a draft.</summary>
-    protected override bool OwnerHasDraft() => SelectedSuite is { } suite && _manager.GetDraft(suite.Id) is not null;
+    protected override bool OwnerHasDraft() => SelectedSuite is { } suite && SuiteManager.GetDraft(suite.Id) is not null;
 
     /// <summary>Deletes the selected test suite's draft.</summary>
     protected override void DeleteOwnerDraft()
     {
-        if (SelectedSuite is { } suite && _manager.GetDraft(suite.Id) is { } draft) _manager.DeleteDraft(draft.Id);
+        if (SelectedSuite is { } suite && SuiteManager.GetDraft(suite.Id) is { } draft) SuiteManager.DeleteDraft(draft.Id);
     }
 
     /// <summary>Copies the given suite version into the test suite's draft.</summary>
     protected override void CreateDraftFrom(IVersionRow row) =>
-        _manager.CreateDraft(SelectedSuite!.Id, ((SuiteVersionRow)row).Version.Id);
+        SuiteManager.CreateDraft(SelectedSuite!.Id, ((SuiteVersionRow)row).Version.Id);
 
     /// <summary>Deletes the given draft suite version.</summary>
-    protected override void DeleteDraftVersion(IVersionRow row) => _manager.DeleteDraft(((SuiteVersionRow)row).Version.Id);
+    protected override void DeleteDraftVersion(IVersionRow row) => SuiteManager.DeleteDraft(((SuiteVersionRow)row).Version.Id);
 
     /// <summary>Retires the given published suite version.</summary>
-    protected override void RetireVersion(IVersionRow row) => _manager.Retire(((SuiteVersionRow)row).Version.Id);
+    protected override void RetireVersion(IVersionRow row) => SuiteManager.Retire(((SuiteVersionRow)row).Version.Id);
 
     /// <summary>Builds the suite file (a zip when it has step pictures) of the given suite version.</summary>
     protected override VersionExport BuildExport(IVersionRow row)
     {
         var suite = SelectedSuite!;
-        var bytes = _manager.ExportVersionFile(((SuiteVersionRow)row).Version.Id, out var isZip, out var missing);
+        var bytes = SuiteManager.ExportVersionFile(((SuiteVersionRow)row).Version.Id, out var isZip, out var missing);
         var name = $"{suite.Modality} {suite.Name} {row.Label}{(isZip ? ".olympus-suite.zip" : ".olympus-suite.json")}".Replace(' ', '-');
         var notice = missing.Count > 0
             ? $" {missing.Count} step picture(s) are missing from the Assets folder and are not in the file."
@@ -406,9 +403,9 @@ public partial class SuiteListViewModel : VersionListViewModel
             Message = "Nothing was imported. " + string.Join(" ", read.Errors.Take(3).Select(e => $"{e.Path}: {e.Message}"));
             return;
         }
-        var suite = _manager.GetSuiteByModality(read.Modality);
+        var suite = SuiteManager.GetSuiteByModality(read.Modality);
         var replace = false;
-        if (suite is not null && _manager.GetDraft(suite.Id) is not null)
+        if (suite is not null && SuiteManager.GetDraft(suite.Id) is not null)
         {
             if (!await AskAsync("This test suite already has a draft. Replace it with the imported file?")) return;
             replace = true;
@@ -418,7 +415,7 @@ public partial class SuiteListViewModel : VersionListViewModel
         if (SuiteJson.ImagesOf(read.Definition!).Count > 0)
         {
             var stored = new ImageImportResult(Array.Empty<string>(), Array.Empty<string>());
-            if (!Try("Test Suites", () => stored = _manager.StoreImportedImages(read.Definition!, file.Images))) return;
+            if (!Try("Test Suites", () => stored = SuiteManager.StoreImportedImages(read.Definition!, file.Images))) return;
             if (!stored.Ok)
             {
                 Message = "Nothing was imported. " + string.Join(" ", stored.Errors.Take(3));
@@ -426,7 +423,7 @@ public partial class SuiteListViewModel : VersionListViewModel
             }
             pictureWarnings.AddRange(stored.Warnings);
         }
-        if (Try("Test Suites", () => _manager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace)))
+        if (Try("Test Suites", () => SuiteManager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace)))
         {
             Message = "Imported as a draft." + (pictureWarnings.Count > 0 ? " " + string.Join(" ", pictureWarnings.Take(3)) : string.Empty);
             Reload();

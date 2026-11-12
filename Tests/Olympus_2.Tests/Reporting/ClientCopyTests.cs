@@ -88,16 +88,15 @@ public sealed class ClientCopyTests
 
     private static int PublishTemplateWithInternalBlock()
     {
-        var manager = new ReportTemplateManager();
-        var template = manager.CreateTemplate("Client copy " + Guid.NewGuid().ToString("N"), "Any", null);
-        var draft = manager.CreateDraft(template.Id, null);
+        var template = ReportTemplateManager.CreateTemplate("Client copy " + Guid.NewGuid().ToString("N"), "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
         var layout = new ReportLayout();
         layout.Body.Add(new ReportBlock { Type = "text", Id = "b1", Props = new JsonObject { ["text"] = PublicText } });
         var secret = new ReportBlock { Type = "text", Id = "b2", Props = new JsonObject { ["text"] = InternalText } };
         secret.Tags.Add("internal");
         layout.Body.Add(secret);
-        manager.SaveDraft(draft.Id, layout);
-        Assert.True(manager.Publish(draft.Id, "Client copy test").Published);
+        ReportTemplateManager.SaveDraft(draft.Id, layout);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Client copy test").Published);
         return draft.Id;
     }
 

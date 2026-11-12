@@ -17,8 +17,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class ReleaseTemplateColumnTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _templates = new();
-    private readonly ReleaseManager _releases = new();
 
     public ReleaseTemplateColumnTests()
     {
@@ -43,16 +41,16 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
 
     private ReportTemplateVersion Draft(string name, string scope)
     {
-        var template = _templates.CreateTemplate(name, scope, null);
-        var draft = _templates.CreateDraft(template.Id, null);
-        _templates.SaveDraft(draft.Id, Layout());
+        var template = ReportTemplateManager.CreateTemplate(name, scope, null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, Layout());
         return draft;
     }
 
     private int Published(string name, string scope)
     {
         var draft = Draft(name, scope);
-        Assert.True(_templates.Publish(draft.Id, "Setup").Published);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         return draft.Id;
     }
 
@@ -72,7 +70,7 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
         var anyId = Published("Any one", "Any");
         var mriId = Published("MRI only", Modalities.MRI);
         var retiredId = Published("CT retired", Modalities.CT);
-        _templates.Retire(retiredId);
+        ReportTemplateManager.Retire(retiredId);
         var draftId = Draft("CT draft", Modalities.CT).Id;
 
         var ids = CtRow(OpenNewDraft()).TemplateOptions.Select(o => o.VersionId).ToList();
@@ -82,7 +80,7 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
         Assert.DoesNotContain(mriId, ids);
         Assert.DoesNotContain(retiredId, ids);
         Assert.DoesNotContain(draftId, ids);
-        Assert.DoesNotContain(_templates.GetStandardVersion1()!.Id, ids);
+        Assert.DoesNotContain(ReportTemplateManager.GetStandardVersion1()!.Id, ids);
     }
 
     [AvaloniaFact]
@@ -118,24 +116,24 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
         }
 
         vm.SaveDraftCommand.Execute(null);
-        Assert.Equal(ctId, _releases.GetItems(releaseId).Single(i => i.Modality == modality).TemplateVersionID);
+        Assert.Equal(ctId, ReleaseManager.GetItems(releaseId).Single(i => i.Modality == modality).TemplateVersionID);
 
         var again = vm.Items.Single(i => i.Modality == modality);
         Assert.Equal(ctId, again.SelectedTemplate.VersionId);
         again.SelectedTemplate = again.TemplateOptions[0];
         vm.SaveDraftCommand.Execute(null);
-        Assert.Null(_releases.GetItems(releaseId).Single(i => i.Modality == modality).TemplateVersionID);
+        Assert.Null(ReleaseManager.GetItems(releaseId).Single(i => i.Modality == modality).TemplateVersionID);
     }
 
     [AvaloniaFact]
     public void A_retired_stored_version_stays_selected_with_retired_in_its_label()
     {
         var versionId = Published("CT old", Modalities.CT);
-        var draft = _releases.CreateDraftRelease("Pinned template", null, null);
-        var suiteVersion = new SuiteManager().GetLatestPublished(new SuiteManager().GetSuiteByModality(Modalities.CT)!.Id)!.Id;
-        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+        var draft = ReleaseManager.CreateDraftRelease("Pinned template", null, null);
+        var suiteVersion = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id)!.Id;
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
             new[] { new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = suiteVersion, TemplateVersionID = versionId } });
-        _templates.Retire(versionId);
+        ReportTemplateManager.Retire(versionId);
 
         var vm = new ReleasesViewModel();
         vm.SelectedRelease = vm.Releases.Single(r => r.Release.Id == draft.Id);
@@ -149,9 +147,9 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
 
     private ReleaseItemRow CtRowStoring(int templateVersionId)
     {
-        var draft = _releases.CreateDraftRelease("Stored " + templateVersionId, null, null);
-        var suiteVersion = new SuiteManager().GetLatestPublished(new SuiteManager().GetSuiteByModality(Modalities.CT)!.Id)!.Id;
-        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+        var draft = ReleaseManager.CreateDraftRelease("Stored " + templateVersionId, null, null);
+        var suiteVersion = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id)!.Id;
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
             new[] { new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = suiteVersion, TemplateVersionID = templateVersionId } });
         var vm = new ReleasesViewModel();
         vm.SelectedRelease = vm.Releases.Single(r => r.Release.Id == draft.Id);
@@ -202,18 +200,18 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
 
         vm.SaveDraftCommand.Execute(null);
 
-        Assert.Null(_releases.GetItems(releaseId).Single(i => i.Modality == Modalities.CT).TemplateVersionID);
+        Assert.Null(ReleaseManager.GetItems(releaseId).Single(i => i.Modality == Modalities.CT).TemplateVersionID);
     }
 
     [AvaloniaFact]
     public void A_published_release_is_read_only()
     {
         var versionId = Published("CT only", Modalities.CT);
-        var draft = _releases.CreateDraftRelease("Final", null, null);
-        var suiteVersion = new SuiteManager().GetLatestPublished(new SuiteManager().GetSuiteByModality(Modalities.CT)!.Id)!.Id;
-        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+        var draft = ReleaseManager.CreateDraftRelease("Final", null, null);
+        var suiteVersion = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id)!.Id;
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
             new[] { new ReleaseItem { Modality = Modalities.CT, SuiteVersionId = suiteVersion } });
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
 
         var vm = new ReleasesViewModel();
         vm.SelectedRelease = vm.Releases.Single(r => r.Release.Id == draft.Id);
@@ -223,7 +221,7 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
         row.SelectedTemplate = row.TemplateOptions.Single(o => o.VersionId == versionId);
         vm.SaveDraftCommand.Execute(null);
 
-        Assert.Null(_releases.GetItems(draft.Id).Single().TemplateVersionID);
+        Assert.Null(ReleaseManager.GetItems(draft.Id).Single().TemplateVersionID);
     }
 
     [AvaloniaFact]

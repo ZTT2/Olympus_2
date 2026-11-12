@@ -61,7 +61,7 @@ public sealed class ReportContextBuilderTests : IDisposable
     /// <summary>A published suite version with one test, "t1", with a formula, on the unit's modality; returns the version id.</summary>
     private int InsertSuiteVersion(string? rawDefinition = null)
     {
-        var suiteId = new SuiteManager().GetSuiteByModality(_unit.Modality!)!.Id;
+        var suiteId = SuiteManager.GetSuiteByModality(_unit.Modality!)!.Id;
         var definition = new SuiteDefinition
         {
             Tests =

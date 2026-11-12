@@ -68,7 +68,7 @@ internal static class TestingTestData
     /// <summary>The suite assignment and resolved suite a unit is tested with today (no signed-in user, so the practice default release).</summary>
     public static (SuiteAssignment Assignment, ResolvedSuite Resolved) Resolve(Units unit)
     {
-        var assignment = new ReleaseManager().ResolveFor((int?)null, unit).Assignment;
+        var assignment = ReleaseManager.ResolveFor((int?)null, unit).Assignment;
         Assert.NotNull(assignment);
         Assert.NotNull(assignment!.Resolved);
         return (assignment, assignment.Resolved!);
@@ -462,7 +462,7 @@ public class TestingViewModelTests
         Assert.DoesNotContain(saved.Results.Single(r => r.TestId == "kvpAccuracy").Inputs.Keys, k => k.EndsWith(":target"));
 
         // Reopened, the readings are back.
-        var stamped = new ReleaseManager().AssignmentFor(saved)!;
+        var stamped = ReleaseManager.AssignmentFor(saved)!;
         var reopened = new TestSessionEditorViewModel(dialog, site, unit, stamped.Resolved!, saved);
         Assert.Equal("3.3", reopened.Tests.Single(t => t.Definition.Id == "hvl").Inputs[0].Value);
         Assert.True(reopened.Tests.Single(t => t.Definition.Id == "timerAccuracy").NotPerformed);

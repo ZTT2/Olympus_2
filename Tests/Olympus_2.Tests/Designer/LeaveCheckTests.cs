@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class LeaveCheckTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _suites = new();
     private readonly List<FakeTimer> _timers = new();
     private SuiteVersion? _version;
 
@@ -63,13 +62,13 @@ public sealed class LeaveCheckTests : IDisposable
         Inputs = { new SuiteInput { Id = "x", Label = "Reading", Readings = "n" } }
     };
 
-    private string? SavedName() => SuiteDefinition.FromJson(_suites.GetVersion(_version!.Id)!.Definition).Find("leaveT")?.Name;
+    private string? SavedName() => SuiteDefinition.FromJson(SuiteManager.GetVersion(_version!.Id)!.Definition).Find("leaveT")?.Name;
 
     /// <summary>A page on the Outline screen of a draft with one saved test named "Original".</summary>
     private async Task<TestSuitesViewModel> OnOutlineAsync()
     {
-        var suite = _suites.GetSuiteByModality("CT")!;
-        _version = _suites.CreateDraft(suite.Id, null);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        _version = SuiteManager.CreateDraft(suite.Id, null);
         var page = new TestSuitesViewModel();
         page.List.SelectedSuite = page.List.Suites.First(s => s.Id == suite.Id);
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == _version.Id);

@@ -99,11 +99,10 @@ public sealed class LibraryWrapperRowTests : IDisposable
     public void ReferencedImages_sees_the_step_images_of_a_wrapper_and_an_unreadable_entry_still_throws()
     {
         TestLibrary.Save("Pictured", null, Test("pics/step.png"), new[] { Page() });
-        var manager = new SuiteManager();
 
-        Assert.Contains("pics/step.png", manager.ReferencedImages());
+        Assert.Contains("pics/step.png", SuiteManager.ReferencedImages());
 
         using (var c = Db.Open()) Db.Execute(c, "UPDATE TestLibrary SET Definition = '[1,2'");
-        Assert.ThrowsAny<Exception>(() => manager.ReferencedImages());
+        Assert.ThrowsAny<Exception>(() => SuiteManager.ReferencedImages());
     }
 }

@@ -12,7 +12,6 @@ namespace Olympus_2.Tests.Suites;
 public sealed class ImageSweepTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
     private readonly string _subfolder = "TestSuites/images-sweep-" + Guid.NewGuid().ToString("N");
 
     public ImageSweepTests()
@@ -29,7 +28,7 @@ public sealed class ImageSweepTests : IDisposable
         _db.Dispose();
     }
 
-    private int CtSuiteId => _manager.GetSuiteByModality("CT")!.Id;
+    private int CtSuiteId => SuiteManager.GetSuiteByModality("CT")!.Id;
 
     private string FolderPath() => Path.Combine(GlobalConfig.assetsRoot, _subfolder.Replace('/', Path.DirectorySeparatorChar));
 
@@ -76,13 +75,13 @@ public sealed class ImageSweepTests : IDisposable
         var libraryImage = Image("library.png");
         var orphan = Image("orphan.png");
 
-        var draft = _manager.GetDraft(CtSuiteId) ?? _manager.CreateDraft(CtSuiteId, null);
-        _manager.SaveDraft(draft.Id, new SuiteDefinition { Tests = { WithImage("d", draftImage) } });
+        var draft = SuiteManager.GetDraft(CtSuiteId) ?? SuiteManager.CreateDraft(CtSuiteId, null);
+        SuiteManager.SaveDraft(draft.Id, new SuiteDefinition { Tests = { WithImage("d", draftImage) } });
         InsertVersion(SuiteStates.Published, 91, DefinitionWithImage("p", publishedImage));
         InsertVersion(SuiteStates.Retired, 92, DefinitionWithImage("r", retiredImage));
         TestLibrary.Save("Library picture test", null, WithImage("l", libraryImage));
 
-        var images = _manager.ReferencedImages();
+        var images = SuiteManager.ReferencedImages();
 
         Assert.Contains(draftImage, images);
         Assert.Contains(publishedImage, images);
@@ -115,7 +114,7 @@ public sealed class ImageSweepTests : IDisposable
         };
         InsertVersion(SuiteStates.Published, 93, definition.ToJson());
 
-        var images = _manager.ReferencedImages();
+        var images = SuiteManager.ReferencedImages();
 
         Assert.Contains(replaceImage, images);
         Assert.Contains(patchImage, images);
@@ -146,8 +145,8 @@ public sealed class ImageSweepTests : IDisposable
             }
         }
 
-        Assert.ThrowsAny<Exception>(() => _manager.ReferencedImages());
-        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
+        Assert.ThrowsAny<Exception>(() => SuiteManager.ReferencedImages());
+        var deleted = SuiteImageSweep.SweepImages(store, now);
 
         Assert.Equal(0, deleted);
         Assert.True(File.Exists(oldOrphan));
@@ -161,8 +160,8 @@ public sealed class ImageSweepTests : IDisposable
         var store = new ContentImageStore(_subfolder);
         var now = DateTime.UtcNow;
         var old = now.AddDays(-400);
-        var draft = _manager.GetDraft(CtSuiteId) ?? _manager.CreateDraft(CtSuiteId, null);
-        _manager.SaveDraft(draft.Id, new SuiteDefinition { Tests = { WithImage("d", Image("draft.png")) } });
+        var draft = SuiteManager.GetDraft(CtSuiteId) ?? SuiteManager.CreateDraft(CtSuiteId, null);
+        SuiteManager.SaveDraft(draft.Id, new SuiteDefinition { Tests = { WithImage("d", Image("draft.png")) } });
         InsertVersion(SuiteStates.Published, 91, DefinitionWithImage("p", Image("published.png")));
         InsertVersion(SuiteStates.Retired, 92, DefinitionWithImage("r", Image("retired.png")));
         TestLibrary.Save("Library picture test", null, WithImage("l", Image("library.png")));
@@ -180,7 +179,7 @@ public sealed class ImageSweepTests : IDisposable
             session.SuiteVersionId = Db.Query(c, "SELECT ID FROM TestSuiteVersions WHERE VersionNumber = 92", r => r.GetInt32(0)).Single();
         TestManager.SaveSession(session);
 
-        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
+        var deleted = SuiteImageSweep.SweepImages(store, now);
 
         Assert.Equal(1, deleted);
         Assert.All(files, f => Assert.True(File.Exists(f), f));
@@ -197,7 +196,7 @@ public sealed class ImageSweepTests : IDisposable
         var fresh = WriteFile("fresh.png", now);
         var older = WriteFile("older.png", now.AddDays(-31));
 
-        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
+        var deleted = SuiteImageSweep.SweepImages(store, now);
 
         Assert.Equal(1, deleted);
         Assert.True(File.Exists(young));
@@ -213,7 +212,7 @@ public sealed class ImageSweepTests : IDisposable
         bitmap.Erase(SkiaSharp.SKColors.Orange);
         using var data = SkiaSharp.SKImage.FromBitmap(bitmap).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
         var definition = new SuiteDefinition { Tests = { WithImage("imp", "TestSuites/images/hand-edited-name.png") } };
-        var result = _manager.StoreImportedImages(definition,
+        var result = SuiteManager.StoreImportedImages(definition,
             new Dictionary<string, byte[]> { ["TestSuites/images/hand-edited-name.png"] = data.ToArray() });
         Assert.True(result.Ok);
         var stored = definition.Tests[0].Walkthrough.Steps[0].Image!;
@@ -221,9 +220,9 @@ public sealed class ImageSweepTests : IDisposable
         try
         {
             Assert.True(imported.Exists(stored));
-            Assert.DoesNotContain(stored, _manager.ReferencedImages());   // no draft names it yet
+            Assert.DoesNotContain(stored, SuiteManager.ReferencedImages());   // no draft names it yet
 
-            var deleted = SuiteImageSweep.SweepImages(imported, _manager, DateTime.UtcNow);
+            var deleted = SuiteImageSweep.SweepImages(imported, DateTime.UtcNow);
 
             Assert.Equal(0, deleted);
             Assert.True(imported.Exists(stored));
@@ -240,7 +239,7 @@ public sealed class ImageSweepTests : IDisposable
     {
         var store = new ContentImageStore(_subfolder);
 
-        var deleted = SuiteImageSweep.SweepImages(store, _manager, DateTime.UtcNow);
+        var deleted = SuiteImageSweep.SweepImages(store, DateTime.UtcNow);
 
         Assert.Equal(0, deleted);
     }
@@ -256,7 +255,7 @@ public sealed class ImageSweepTests : IDisposable
         var recentOrphan = WriteFile("recent-orphan.png", now.AddDays(-2));
         InsertVersion(SuiteStates.Published, 95, DefinitionWithImage("s", Image("old-referenced.png")));
 
-        var deleted = SuiteImageSweep.SweepImages(store, _manager, now);
+        var deleted = SuiteImageSweep.SweepImages(store, now);
 
         Assert.Equal(1, deleted);
         Assert.False(File.Exists(oldOrphan));

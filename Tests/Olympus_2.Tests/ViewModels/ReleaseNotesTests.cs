@@ -20,8 +20,6 @@ namespace Olympus_2.Tests.ViewModels;
 public sealed class ReleaseNotesTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReleaseManager _releases = new();
-    private readonly SuiteManager _suites = new();
     private readonly Release _initial;
     private int _counter;
 
@@ -30,7 +28,7 @@ public sealed class ReleaseNotesTests : IDisposable
         _db = TestDatabase.Create(includeSuites: true);
         _db.SkipAdminPasswordChange();
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        _initial = _releases.DefaultRelease()!;
+        _initial = ReleaseManager.DefaultRelease()!;
     }
 
     public void Dispose()
@@ -49,43 +47,43 @@ public sealed class ReleaseNotesTests : IDisposable
 
     private static Units[] CtUnits() => new[] { new Units { Modality = Modalities.CT } };
 
-    private string OtherModality() => _suites.GetSuites().First(s => s.Modality != Modalities.CT).Modality;
+    private string OtherModality() => SuiteManager.GetSuites().First(s => s.Modality != Modalities.CT).Modality;
 
     /// <summary>Publishes a new version of the modality's suite (one test is renamed so the diff is not empty) and returns it.</summary>
     private SuiteVersion PublishChange(string modality, string note)
     {
-        var suite = _suites.GetSuiteByModality(modality)!;
-        var draft = _suites.CreateDraft(suite.Id, _suites.GetLatestPublished(suite.Id)!.Id);
+        var suite = SuiteManager.GetSuiteByModality(modality)!;
+        var draft = SuiteManager.CreateDraft(suite.Id, SuiteManager.GetLatestPublished(suite.Id)!.Id);
         var definition = SuiteDefinition.FromJson(draft.Definition);
         definition.Tests[0].Name += " changed " + ++_counter;
-        _suites.SaveDraft(draft.Id, definition);
-        var publish = new PublishSuiteViewModel(new DialogManager(), draft.Id, _suites, _releases) { ChangeNote = note };
+        SuiteManager.SaveDraft(draft.Id, definition);
+        var publish = new PublishSuiteViewModel(new DialogManager(), draft.Id) { ChangeNote = note };
         foreach (var w in publish.Warnings) w.IsAcknowledged = true;
         publish.PublishCommand.Execute(null);
         Assert.True(publish.HasPublished, publish.ErrorMessage);
-        return _suites.GetVersion(draft.Id)!;
+        return SuiteManager.GetVersion(draft.Id)!;
     }
 
     /// <summary>A published release that is the initial release with the given suite versions swapped in.</summary>
     private Release NewRelease(string name, params SuiteVersion[] versions)
     {
-        var items = _releases.GetItems(_initial.Id);
+        var items = ReleaseManager.GetItems(_initial.Id);
         foreach (var version in versions)
         {
-            var modality = _suites.GetSuites().Single(s => s.Id == version.SuiteId).Modality;
+            var modality = SuiteManager.GetSuites().Single(s => s.Id == version.SuiteId).Modality;
             items.RemoveAll(i => i.Modality == modality);
             items.Add(new ReleaseItem { Modality = modality, SuiteVersionId = version.Id });
         }
 
-        var draft = _releases.CreateDraftRelease(name, null, null);
-        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, items);
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
-        return _releases.GetRelease(draft.Id)!;
+        var draft = ReleaseManager.CreateDraftRelease(name, null, null);
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, items);
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        return ReleaseManager.GetRelease(draft.Id)!;
     }
 
-    private void MakeDefault(Release release) => Assert.True(_releases.SetPracticeDefault(release.Id, true).Changed);
+    private void MakeDefault(Release release) => Assert.True(ReleaseManager.SetPracticeDefault(release.Id, true).Changed);
 
-    private void SeenInitial(User user) => _releases.SetNoticeSeen(user.UserId!.Value, _initial.Id);
+    private void SeenInitial(User user) => ReleaseManager.SetNoticeSeen(user.UserId!.Value, _initial.Id);
 
     // ------------------------------------------------------------------ decisions
 
@@ -93,12 +91,12 @@ public sealed class ReleaseNotesTests : IDisposable
     public void The_first_sign_in_stores_the_effective_release_and_shows_nothing()
     {
         var user = AddUser("notes1");
-        Assert.Null(_releases.GetNotice(user.UserId!.Value));
+        Assert.Null(ReleaseManager.GetNotice(user.UserId!.Value));
 
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits());
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits());
 
         Assert.Null(vm);
-        var notice = _releases.GetNotice(user.UserId!.Value);
+        var notice = ReleaseManager.GetNotice(user.UserId!.Value);
         Assert.NotNull(notice);
         Assert.Equal(_initial.Id, notice!.ReleaseId);
         Assert.NotNull(notice.SeenDate);
@@ -109,12 +107,12 @@ public sealed class ReleaseNotesTests : IDisposable
     {
         var user = AddUser("notes2");
         SeenInitial(user);
-        var before = _releases.GetNotice(user.UserId!.Value)!;
+        var before = ReleaseManager.GetNotice(user.UserId!.Value)!;
 
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits());
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits());
 
         Assert.Null(vm);
-        var after = _releases.GetNotice(user.UserId!.Value)!;
+        var after = ReleaseManager.GetNotice(user.UserId!.Value)!;
         Assert.Equal(before.ReleaseId, after.ReleaseId);
         Assert.Equal(before.SeenDate, after.SeenDate);
     }
@@ -124,13 +122,13 @@ public sealed class ReleaseNotesTests : IDisposable
     {
         var user = AddUser("notes3");
         SeenInitial(user);
-        var oldVersion = _suites.GetVersion(_releases.GetItems(_initial.Id).Single(i => i.Modality == Modalities.CT).SuiteVersionId)!;
+        var oldVersion = SuiteManager.GetVersion(ReleaseManager.GetItems(_initial.Id).Single(i => i.Modality == Modalities.CT).SuiteVersionId)!;
         PublishChange(Modalities.CT, "Second CT note");
         var latest = PublishChange(Modalities.CT, "Third CT note");
         var release = NewRelease("Spring release", latest);
         MakeDefault(release);
 
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits());
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits());
 
         Assert.NotNull(vm);
         var row = Assert.Single(vm!.Rows);
@@ -142,12 +140,12 @@ public sealed class ReleaseNotesTests : IDisposable
         Assert.Equal(new[] { $"Version {oldVersion.VersionNumber + 1}: Second CT note", $"Version {latest.VersionNumber}: Third CT note" }, row.Notes);
         Assert.Equal("What changed in your tests", vm.Title);
         // Showing the panel is not dismissing it.
-        Assert.Equal(_initial.Id, _releases.GetNotice(user.UserId!.Value)!.ReleaseId);
+        Assert.Equal(_initial.Id, ReleaseManager.GetNotice(user.UserId!.Value)!.ReleaseId);
 
         vm.GotItCommand.Execute(null);
 
-        Assert.Equal(release.Id, _releases.GetNotice(user.UserId!.Value)!.ReleaseId);
-        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits()));
+        Assert.Equal(release.Id, ReleaseManager.GetNotice(user.UserId!.Value)!.ReleaseId);
+        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits()));
     }
 
     [AvaloniaFact]
@@ -159,7 +157,7 @@ public sealed class ReleaseNotesTests : IDisposable
         EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.CT, Make = "Siemens", Model = "Somatom", SerialNumber = "CT-NOTES" });
         MakeDefault(NewRelease("Summer release", PublishChange(Modalities.CT, "CT changed")));
 
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites);
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user);
 
         Assert.Equal(Modalities.CT, Assert.Single(vm!.Rows).Modality);
     }
@@ -173,10 +171,10 @@ public sealed class ReleaseNotesTests : IDisposable
         var release = NewRelease("Autumn release", PublishChange(Modalities.CT, "CT changed"), PublishChange(other, "Other changed"));
         MakeDefault(release);
 
-        var ctOnly = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits());
+        var ctOnly = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits());
         Assert.Equal(Modalities.CT, Assert.Single(ctOnly!.Rows).Modality);
 
-        var otherOnly = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, new[] { new Units { Modality = other } });
+        var otherOnly = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, new[] { new Units { Modality = other } });
         Assert.Equal(other, Assert.Single(otherOnly!.Rows).Modality);
     }
 
@@ -188,8 +186,8 @@ public sealed class ReleaseNotesTests : IDisposable
         var release = NewRelease("Winter release", PublishChange(OtherModality(), "Other changed"));
         MakeDefault(release);
 
-        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits()));
-        Assert.Equal(release.Id, _releases.GetNotice(user.UserId!.Value)!.ReleaseId);
+        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits()));
+        Assert.Equal(release.Id, ReleaseManager.GetNotice(user.UserId!.Value)!.ReleaseId);
     }
 
     [AvaloniaFact]
@@ -200,8 +198,8 @@ public sealed class ReleaseNotesTests : IDisposable
         var release = NewRelease("Client release", PublishChange(Modalities.CT, "CT changed"));
         MakeDefault(release);
 
-        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), client, _releases, _suites, CtUnits()));
-        Assert.Equal(release.Id, _releases.GetNotice(client.UserId!.Value)!.ReleaseId);
+        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), client, CtUnits()));
+        Assert.Equal(release.Id, ReleaseManager.GetNotice(client.UserId!.Value)!.ReleaseId);
     }
 
     [AvaloniaFact]
@@ -210,23 +208,23 @@ public sealed class ReleaseNotesTests : IDisposable
         var pinned = AddUser("notes6");
         SeenInitial(pinned);
         var release = NewRelease("Pinned release", PublishChange(Modalities.CT, "CT changed"));
-        _releases.SetPin(pinned.UserId!.Value, release.Id);
+        ReleaseManager.SetPin(pinned.UserId!.Value, release.Id);
 
         // The practice default is still the initial release, but this user's effective release is the pin.
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), pinned, _releases, _suites, CtUnits());
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), pinned, CtUnits());
         Assert.NotNull(vm);
         Assert.Equal(release.Id, vm!.ReleaseId);
         Assert.Equal(release.Name, vm.ReleaseName);
         vm.GotItCommand.Execute(null);
-        Assert.Equal(release.Id, _releases.GetNotice(pinned.UserId!.Value)!.ReleaseId);
+        Assert.Equal(release.Id, ReleaseManager.GetNotice(pinned.UserId!.Value)!.ReleaseId);
 
         // A user who saw the initial release and is pinned to it sees nothing when the practice default moves on.
         var other = AddUser("notes6b");
         SeenInitial(other);
-        _releases.SetPin(other.UserId!.Value, _initial.Id);
+        ReleaseManager.SetPin(other.UserId!.Value, _initial.Id);
         MakeDefault(release);
-        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), other, _releases, _suites, CtUnits()));
-        Assert.Equal(_initial.Id, _releases.GetNotice(other.UserId!.Value)!.ReleaseId);
+        Assert.Null(ReleaseNotesViewModel.CreateFor(new DialogManager(), other, CtUnits()));
+        Assert.Equal(_initial.Id, ReleaseManager.GetNotice(other.UserId!.Value)!.ReleaseId);
     }
 
     [AvaloniaFact]
@@ -235,14 +233,14 @@ public sealed class ReleaseNotesTests : IDisposable
         var user = AddUser("notes7");
         var latest = PublishChange(Modalities.CT, "CT changed");
         // The release last seen had no CT item; the new one has.
-        var withoutCt = _releases.GetItems(_initial.Id).Where(i => i.Modality != Modalities.CT).ToList();
-        var seen = _releases.CreateDraftRelease("No CT release", null, null);
-        _releases.SaveDraftRelease(seen.Id, seen.Name, seen.Notes, seen.ReportTemplate, withoutCt);
-        Assert.True(_releases.PublishRelease(seen.Id).Published);
-        _releases.SetNoticeSeen(user.UserId!.Value, seen.Id);
+        var withoutCt = ReleaseManager.GetItems(_initial.Id).Where(i => i.Modality != Modalities.CT).ToList();
+        var seen = ReleaseManager.CreateDraftRelease("No CT release", null, null);
+        ReleaseManager.SaveDraftRelease(seen.Id, seen.Name, seen.Notes, seen.ReportTemplate, withoutCt);
+        Assert.True(ReleaseManager.PublishRelease(seen.Id).Published);
+        ReleaseManager.SetNoticeSeen(user.UserId!.Value, seen.Id);
         MakeDefault(NewRelease("CT release", latest));
 
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites, CtUnits());
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, CtUnits());
 
         var row = Assert.Single(vm!.Rows);
         Assert.Equal("New suite", row.VersionChange);
@@ -258,7 +256,7 @@ public sealed class ReleaseNotesTests : IDisposable
         SeenInitial(user);
         var other = OtherModality();
         MakeDefault(NewRelease("Render release", PublishChange(Modalities.CT, "CT render note"), PublishChange(other, "Other render note")));
-        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user, _releases, _suites,
+        var vm = ReleaseNotesViewModel.CreateFor(new DialogManager(), user,
             new[] { new Units { Modality = Modalities.CT }, new Units { Modality = other } });
         Assert.Equal(2, vm!.Rows.Count);
 

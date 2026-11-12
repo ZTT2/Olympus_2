@@ -18,8 +18,6 @@ namespace Olympus_2.Tests.Suites;
 public sealed class UnitAttributeTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReleaseManager _releases = new();
-    private readonly SuiteManager _suites = new();
     private int _counter;
 
     public UnitAttributeTests()
@@ -74,7 +72,7 @@ public sealed class UnitAttributeTests : IDisposable
         var text = definition.ToJson();
         var version = new SuiteVersion
         {
-            SuiteId = _suites.GetSuiteByModality("CT")!.Id, State = SuiteStates.Published, VersionNumber = 100 + ++_counter, Definition = text,
+            SuiteId = SuiteManager.GetSuiteByModality("CT")!.Id, State = SuiteStates.Published, VersionNumber = 100 + ++_counter, Definition = text,
             SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(text)),
             CreatedDate = DateTime.UtcNow, PublishedDate = DateTime.UtcNow
         };
@@ -89,11 +87,11 @@ public sealed class UnitAttributeTests : IDisposable
     private int ReleaseCt(SuiteDefinition definition)
     {
         var versionId = NewVersion(definition);
-        var draft = _releases.CreateDraftRelease("Conditions " + ++_counter, null, null);
-        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+        var draft = ReleaseManager.CreateDraftRelease("Conditions " + ++_counter, null, null);
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
             new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = versionId } });
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
-        Assert.True(_releases.SetPracticeDefault(draft.Id, acknowledgedGaps: true).Changed);
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        Assert.True(ReleaseManager.SetPracticeDefault(draft.Id, acknowledgedGaps: true).Changed);
         return versionId;
     }
 
@@ -358,7 +356,7 @@ public sealed class UnitAttributeTests : IDisposable
         ReleaseCt(ConditionalCt());
         var unit = new Units { Modality = "CT" };
 
-        var result = _releases.ResolveFor((int?)null, unit);
+        var result = ReleaseManager.ResolveFor((int?)null, unit);
         var assignment = Assert.IsType<SuiteAssignment>(result.Assignment);
         var resolved = assignment.Resolved!;
 
@@ -383,14 +381,14 @@ public sealed class UnitAttributeTests : IDisposable
     {
         ReleaseCt(ConditionalCt());
         var user = UserManager.AddUser(new User { Username = "pinner", FirstName = "F", LastName = "L", AccessLevel = AccessLevels.Physicist }, "first-pass");
-        var pinned = _releases.CreateDraftRelease("Pinned and retired", null, null);
-        _releases.SaveDraftRelease(pinned.Id, pinned.Name, null, pinned.ReportTemplate,
+        var pinned = ReleaseManager.CreateDraftRelease("Pinned and retired", null, null);
+        ReleaseManager.SaveDraftRelease(pinned.Id, pinned.Name, null, pinned.ReportTemplate,
             new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = NewVersion(Definition(Test("x", "X"))) } });
-        Assert.True(_releases.PublishRelease(pinned.Id).Published);
-        _releases.SetPin(user, pinned.Id);
-        _releases.RetireRelease(pinned.Id, confirmedPinnedUsers: true);
+        Assert.True(ReleaseManager.PublishRelease(pinned.Id).Published);
+        ReleaseManager.SetPin(user, pinned.Id);
+        ReleaseManager.RetireRelease(pinned.Id, confirmedPinnedUsers: true);
 
-        var assignment = _releases.ResolveFor(user, new Units { Modality = "CT" }).Assignment!;
+        var assignment = ReleaseManager.ResolveFor(user, new Units { Modality = "CT" }).Assignment!;
         var lines = assignment.Notice!.Split('\n');
         Assert.Equal(2, lines.Length);
         Assert.StartsWith("Your pinned release 'Pinned and retired' was retired", lines[0]);
@@ -405,7 +403,7 @@ public sealed class UnitAttributeTests : IDisposable
         var referenceId = ReferenceDataManager.AddReferenceModel(CtModel("Acme", "CT1", ("maxKvp", "140"), ("detectorRows", "64"), ("powerKw", "80")));
         var unit = new Units { Modality = "CT", Make = "Acme", Model = "CT1", ReferenceModelID = referenceId };
 
-        var assignment = _releases.ResolveFor((int?)null, unit).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, unit).Assignment!;
         using var document = JsonDocument.Parse(assignment.UnitAttributes!);
         Assert.Equal(new[] { "detectorRows", "maxKvp" }, document.RootElement.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(140, document.RootElement.GetProperty("maxKvp").GetDouble());
@@ -417,7 +415,7 @@ public sealed class UnitAttributeTests : IDisposable
     public void A_suite_that_uses_no_unit_attribute_has_no_snapshot()
     {
         ReleaseCt(Definition(Test("a", "A")));
-        var assignment = _releases.ResolveFor((int?)null, new Units { Modality = "CT" }).Assignment!;
+        var assignment = ReleaseManager.ResolveFor((int?)null, new Units { Modality = "CT" }).Assignment!;
         Assert.Null(assignment.UnitAttributes);
         Assert.Null(assignment.Notice);
     }
@@ -429,14 +427,14 @@ public sealed class UnitAttributeTests : IDisposable
         var referenceId = ReferenceDataManager.AddReferenceModel(CtModel("Acme", "CT2", ("maxKvp", "140")));
         var unit = new Units { Modality = "CT", Make = "Acme", Model = "CT2", ReferenceModelID = referenceId };
 
-        var first = _releases.ResolveFor((int?)null, unit).Assignment!;
+        var first = ReleaseManager.ResolveFor((int?)null, unit).Assignment!;
         Assert.Equal(new[] { "kvp", "hvl", "always" }, Ids(first.Resolved!));
 
         var changed = ReferenceDataManager.GetReferenceModel(referenceId)!;
         changed["maxKvp"] = "80";
         ReferenceDataManager.UpdateReferenceModel(changed);
 
-        var now = _releases.ResolveFor((int?)null, unit).Assignment!;
+        var now = ReleaseManager.ResolveFor((int?)null, unit).Assignment!;
         Assert.Equal(new[] { "kvp", "always" }, Ids(now.Resolved!));
 
         var session = new TestSession
@@ -444,7 +442,7 @@ public sealed class UnitAttributeTests : IDisposable
             SuiteVersionId = versionId, ReleaseId = first.Release!.Id, UnitType = "CT", OverrideMake = first.OverrideMake,
             OverrideModel = first.OverrideModel, UnitAttributes = first.UnitAttributes
         };
-        var reopened = _releases.AssignmentFor(session)!;
+        var reopened = ReleaseManager.AssignmentFor(session)!;
         Assert.Equal(Ids(first.Resolved!), Ids(reopened.Resolved!));
         Assert.Equal(first.UnitAttributes, reopened.UnitAttributes);
         Assert.Null(reopened.Notice);
@@ -455,11 +453,11 @@ public sealed class UnitAttributeTests : IDisposable
     {
         var versionId = ReleaseCt(ConditionalCt());
         var unit = new Units { Modality = "CT" };
-        var first = _releases.ResolveFor((int?)null, unit).Assignment!;
+        var first = ReleaseManager.ResolveFor((int?)null, unit).Assignment!;
         Assert.Contains("\"maxKvp\":null", first.UnitAttributes);
 
         var session = new TestSession { SuiteVersionId = versionId, UnitType = "CT", UnitAttributes = first.UnitAttributes };
-        var reopened = _releases.AssignmentFor(session)!;
+        var reopened = ReleaseManager.AssignmentFor(session)!;
         Assert.Equal(new[] { "kvp", "hvl", "always" }, Ids(reopened.Resolved!));
         Assert.Equal("'HVL' was included because this unit has no value for 'Max tube potential'.", reopened.Notice);
     }

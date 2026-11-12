@@ -107,26 +107,14 @@ public sealed class ReleaseListRow
 /// </summary>
 public sealed partial class ReleasesViewModel : ObservableObject
 {
-    private readonly ReleaseManager _releases;
-    private readonly SuiteManager _suites;
-    private readonly ReportTemplateManager _templates = new();
-    private readonly ReleaseBundle _bundle;
     private Action? _confirmAction;
 
     /// <summary>The label of the entry that means Standard version 1 (a null template version).</summary>
     public const string StandardTemplateText = "Standard (default)";
 
-    /// <summary>Creates the tab on the real managers.</summary>
-    public ReleasesViewModel() : this(new ReleaseManager(), new SuiteManager())
+    /// <summary>Creates the tab.</summary>
+    public ReleasesViewModel()
     {
-    }
-
-    /// <summary>Creates the tab on the given managers.</summary>
-    public ReleasesViewModel(ReleaseManager releases, SuiteManager suites)
-    {
-        _releases = releases;
-        _suites = suites;
-        _bundle = new ReleaseBundle(releases, suites, _templates);
         Refresh();
     }
 
@@ -185,9 +173,9 @@ public sealed partial class ReleasesViewModel : ObservableObject
     public void Refresh()
     {
         var keep = SelectedRelease?.Release.Id;
-        var defaultId = _releases.DefaultRelease()?.Id;
+        var defaultId = ReleaseManager.DefaultRelease()?.Id;
         Releases.Clear();
-        foreach (var r in _releases.GetReleases()) Releases.Add(new ReleaseListRow(r, r.Id == defaultId));
+        foreach (var r in ReleaseManager.GetReleases()) Releases.Add(new ReleaseListRow(r, r.Id == defaultId));
         SelectedRelease = Releases.FirstOrDefault(r => r.Release.Id == keep) ?? Releases.FirstOrDefault();
         LoadItems();
         OnPropertyChanged(nameof(IsDraftSelected));
@@ -209,21 +197,21 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
         Name = row.Release.Name;
         Notes = row.Release.Notes ?? string.Empty;
-        var stored = _releases.GetItems(row.Release.Id).ToList();
+        var stored = ReleaseManager.GetItems(row.Release.Id).ToList();
         var chosen = stored.ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
         var chosenTemplate = stored.ToDictionary(i => i.Modality, i => i.TemplateVersionID, StringComparer.Ordinal);
         var draft = row.Release.State == SuiteStates.Draft;
-        var standardId = _templates.GetStandardVersion1()?.Id;
-        var templates = _templates.GetTemplates();
+        var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
+        var templates = ReportTemplateManager.GetTemplates();
         var published = templates
-            .SelectMany(t => _templates.GetVersions(t.Id).Where(v => v.State == SuiteStates.Published && v.Id != standardId).Select(v => (Template: t, Version: v)))
+            .SelectMany(t => ReportTemplateManager.GetVersions(t.Id).Where(v => v.State == SuiteStates.Published && v.Id != standardId).Select(v => (Template: t, Version: v)))
             .ToList();
         foreach (var modality in Modalities.All)
         {
             var options = new List<ReleaseVersionOption> { new(null, "None") };
-            if (_suites.GetSuiteByModality(modality) is { } suite)
+            if (SuiteManager.GetSuiteByModality(modality) is { } suite)
             {
-                foreach (var v in _suites.GetVersions(suite.Id).Where(v => v.State == SuiteStates.Published || chosen.GetValueOrDefault(modality) == v.Id))
+                foreach (var v in SuiteManager.GetVersions(suite.Id).Where(v => v.State == SuiteStates.Published || chosen.GetValueOrDefault(modality) == v.Id))
                     options.Add(new ReleaseVersionOption(v.Id, $"Version {v.VersionNumber}" + (string.IsNullOrWhiteSpace(v.ChangeNote) ? string.Empty : ": " + v.ChangeNote)));
             }
             var selected = chosen.TryGetValue(modality, out var id) ? options.FirstOrDefault(o => o.VersionId == id) ?? options[0] : options[0];
@@ -250,8 +238,8 @@ public sealed partial class ReleasesViewModel : ObservableObject
     /// </summary>
     private ReleaseTemplateOption KeptTemplateOption(int versionId)
     {
-        var version = _templates.GetVersion(versionId);
-        var template = version is null ? null : _templates.GetTemplate(version.TemplateId);
+        var version = ReportTemplateManager.GetVersion(versionId);
+        var template = version is null ? null : ReportTemplateManager.GetTemplate(version.TemplateId);
         if (version is null || template is null)
             return new ReleaseTemplateOption(versionId, $"Template version {versionId} (missing)");
         var name = $"{template.Name} v{version.VersionNumber}";
@@ -307,7 +295,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         var copy = SelectedRelease?.Release.Id;
         var name = "New release";
         for (var n = 2; Releases.Any(r => string.Equals(r.Release.Name, name, StringComparison.OrdinalIgnoreCase)); n++) name = $"New release {n}";
-        if (!Run(() => created = _releases.CreateDraftRelease(name, null, copy))) return;
+        if (!Run(() => created = ReleaseManager.CreateDraftRelease(name, null, copy))) return;
         StatusMessage = $"Created the draft '{created!.Name}'.";
         Reselect(created.Id);
     }
@@ -319,7 +307,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
         var items = Items.Where(i => i.SelectedOption.VersionId is not null)
             .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId }).ToList();
-        if (!Run(() => _releases.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items))) return;
+        if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items))) return;
         StatusMessage = "Saved the draft.";
         Reselect(row.Release.Id);
     }
@@ -329,7 +317,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     private void DeleteDraft()
     {
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
-        if (!Run(() => _releases.DeleteDraftRelease(row.Release.Id))) return;
+        if (!Run(() => ReleaseManager.DeleteDraftRelease(row.Release.Id))) return;
         StatusMessage = $"Deleted the draft '{row.Release.Name}'.";
         Refresh();
     }
@@ -344,7 +332,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (StatusMessage != "Saved the draft.") return;
         var name = Name;
         ReleasePublishResult? result = null;
-        if (!Run(() => result = _releases.PublishRelease(id))) return;
+        if (!Run(() => result = ReleaseManager.PublishRelease(id))) return;
         StatusMessage = result!.Published ? $"Published '{name}'. It can no longer be changed." : "Not published: " + string.Join(" ", result.Problems);
         Reselect(id);
     }
@@ -356,7 +344,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (SelectedRelease is not { } row || !IsPublishedSelected) return;
         var id = row.Release.Id;
         ReleaseRetireResult? result = null;
-        if (!Run(() => result = _releases.RetireRelease(id, false))) return;
+        if (!Run(() => result = ReleaseManager.RetireRelease(id, false))) return;
         if (result!.Retired)
         {
             StatusMessage = $"Retired '{row.Release.Name}'.";
@@ -371,7 +359,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         ConfirmationText = $"{result.PinnedUserIds.Count} user(s) are pinned to '{row.Release.Name}': {string.Join(", ", PinnedUserNames(result.PinnedUserIds))}. They will use the practice default release instead. Retire it anyway?";
         _confirmAction = () =>
         {
-            if (!Run(() => result = _releases.RetireRelease(id, true))) return;
+            if (!Run(() => result = ReleaseManager.RetireRelease(id, true))) return;
             StatusMessage = result!.Retired ? $"Retired '{row.Release.Name}'." : "The release was not retired.";
             Reselect(id);
         };
@@ -390,7 +378,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (SelectedRelease is not { } row || !CanSetDefault) return;
         var id = row.Release.Id;
         PracticeDefaultResult? result = null;
-        if (!Run(() => result = _releases.SetPracticeDefault(id, false))) return;
+        if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, false))) return;
         if (result!.Changed)
         {
             StatusMessage = $"'{row.Release.Name}' is now the practice default.";
@@ -401,7 +389,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         ConfirmationText = $"This release has no suite for {gaps}. New tests for those units will be disabled. Set it as the practice default anyway?";
         _confirmAction = () =>
         {
-            if (!Run(() => result = _releases.SetPracticeDefault(id, true))) return;
+            if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, true))) return;
             StatusMessage = $"'{row.Release.Name}' is now the practice default.";
             Reselect(id);
         };
@@ -461,7 +449,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         IReadOnlyList<string> notices = Array.Empty<string>();
         try
         {
-            await Task.Run(() => bytes = _bundle.Export(id, out notices));
+            await Task.Run(() => bytes = ReleaseBundle.Export(id, out notices));
         }
         catch (SystemException e) when (e is not OutOfMemoryException)
         {
@@ -511,7 +499,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
 
         BundleImportResult? result = null;
-        if (!Run(() => result = _bundle.Import(bundle))) return;
+        if (!Run(() => result = ReleaseBundle.Import(bundle))) return;
         _openBundle = bundle;
         BundleLines.Clear();
         foreach (var line in result!.Lines) BundleLines.Add(line);
@@ -545,7 +533,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
 
         Release? created = null;
-        if (!Run(() => created = _bundle.CreateRelease(bundle))) return;
+        if (!Run(() => created = ReleaseBundle.CreateRelease(bundle))) return;
         // The bundle is used up: closing it keeps a second click from making a second draft release.
         ClearBundle();
         Reselect(created!.Id);
@@ -565,7 +553,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     {
         BundleItems.Clear();
         if (_openBundle is { } bundle)
-            foreach (var status in _bundle.Status(bundle)) BundleItems.Add(status);
+            foreach (var status in ReleaseBundle.Status(bundle)) BundleItems.Add(status);
         OnPropertyChanged(nameof(CanCreateFromBundle));
     }
 }

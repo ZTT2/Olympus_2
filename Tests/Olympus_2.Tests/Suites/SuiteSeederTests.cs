@@ -45,7 +45,7 @@ public class SuiteSeederTests
 
         Assert.True(HasColumn(db, "TestSessions", "SuiteVersionID"));
         Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM TestSessions WHERE ID = {id} AND SuiteVersionID IS NOT NULL"));
-        Assert.Equal(14, new SuiteManager().GetSuites().Count);
+        Assert.Equal(14, SuiteManager.GetSuites().Count);
     }
 
     [Fact]
@@ -100,14 +100,13 @@ public class SuiteSeederTests
     public void All_fourteen_files_become_published_version_one_with_their_source()
     {
         using var db = TestDatabase.Create(includeSuites: true);
-        var manager = new SuiteManager();
         var tests = 0;
 
         foreach (var modality in Modalities.All)
         {
-            var suite = manager.GetSuiteByModality(modality)!;
+            var suite = SuiteManager.GetSuiteByModality(modality)!;
             var protocol = TestProtocolService.For(modality)!;
-            var version = Assert.Single(manager.GetVersions(suite.Id));
+            var version = Assert.Single(SuiteManager.GetVersions(suite.Id));
             Assert.Equal(protocol.Name, suite.Name);
             Assert.Equal(1, version.VersionNumber);
             Assert.Equal(SuiteStates.Published, version.State);
@@ -122,28 +121,26 @@ public class SuiteSeederTests
         }
 
         Assert.Equal(Modalities.All.Sum(m => TestProtocolService.For(m)!.Tests.Count), tests);
-        Assert.Equal(14, manager.GetSuites().Count);
+        Assert.Equal(14, SuiteManager.GetSuites().Count);
     }
 
     [Fact]
     public void The_imported_protocols_release_holds_all_fourteen_and_is_the_practice_default()
     {
         using var db = TestDatabase.Create(includeSuites: true);
-        var releases = new ReleaseManager();
-        var release = Assert.Single(releases.GetReleases());
+        var release = Assert.Single(ReleaseManager.GetReleases());
         Assert.Equal(SuiteSeeder.ImportedReleaseName, release.Name);
         Assert.Equal(SuiteStates.Published, release.State);
         Assert.Equal(Release.StandardTemplate, release.ReportTemplate);
-        Assert.Equal(release.Id, releases.DefaultRelease()!.Id);
+        Assert.Equal(release.Id, ReleaseManager.DefaultRelease()!.Id);
 
-        var items = releases.GetItems(release.Id);
+        var items = ReleaseManager.GetItems(release.Id);
         Assert.Equal(Modalities.All.OrderBy(m => m, StringComparer.Ordinal), items.Select(i => i.Modality).OrderBy(m => m, StringComparer.Ordinal));
-        var manager = new SuiteManager();
         foreach (var item in items)
         {
-            var version = manager.GetVersion(item.SuiteVersionId)!;
+            var version = SuiteManager.GetVersion(item.SuiteVersionId)!;
             Assert.Equal(1, version.VersionNumber);
-            Assert.Equal(item.Modality, manager.GetSuites().Single(s => s.Id == version.SuiteId).Modality);
+            Assert.Equal(item.Modality, SuiteManager.GetSuites().Single(s => s.Id == version.SuiteId).Modality);
         }
     }
 
@@ -170,9 +167,8 @@ public class SuiteSeederTests
         TestProtocolService.Reload();
 
         using var db = TestDatabase.Create(includeSuites: true);
-        var manager = new SuiteManager();
-        var suite = manager.GetSuiteByModality(Modalities.CT)!;
-        var version = manager.GetVersions(suite.Id).Single();
+        var suite = SuiteManager.GetSuiteByModality(Modalities.CT)!;
+        var version = SuiteManager.GetVersions(suite.Id).Single();
         Assert.Equal("Edited CT survey", suite.Name);
         Assert.Equal("Imported from ct.json (protocol version 4)", version.Source);
         Assert.Equal("4", version.ParseDefinition().Tests[0].Limits!.Max);
@@ -190,12 +186,11 @@ public class SuiteSeederTests
         TestProtocolService.Reload();
 
         using var db = TestDatabase.Create(includeSuites: true);
-        var manager = new SuiteManager();
-        var version = manager.GetVersions(manager.GetSuiteByModality(Modalities.CT)!.Id).Single();
+        var version = SuiteManager.GetVersions(SuiteManager.GetSuiteByModality(Modalities.CT)!.Id).Single();
         Assert.StartsWith("Built-in default; ct.json could not be imported: test id 'Bad_Id'", version.Source);
         Assert.DoesNotContain(version.ParseDefinition().Tests, t => t.Id == "Bad_Id");
         Assert.Equal(new[] { Modalities.CT }, SuiteSeeder.Fallbacks);
-        Assert.Equal(14, manager.GetSuites().Count);                      // a modality is never left without a suite
+        Assert.Equal(14, SuiteManager.GetSuites().Count);                      // a modality is never left without a suite
     }
 
     [Fact]
@@ -207,8 +202,7 @@ public class SuiteSeederTests
         TestProtocolService.Reload();
 
         using var db = TestDatabase.Create(includeSuites: true);
-        var manager = new SuiteManager();
-        var version = manager.GetVersions(manager.GetSuiteByModality(Modalities.MRI)!.Id).Single();
+        var version = SuiteManager.GetVersions(SuiteManager.GetSuiteByModality(Modalities.MRI)!.Id).Single();
         Assert.StartsWith("Built-in default; mri.json could not be imported:", version.Source);
         Assert.Equal(new[] { Modalities.MRI }, SuiteSeeder.Fallbacks);
     }
@@ -226,10 +220,9 @@ public class SuiteSeederTests
 
         DatabaseSchema.EnsureCreated(includeSuites: true);
 
-        var manager = new SuiteManager();
         long VersionOf(int id) => Scalar(db, $"SELECT COALESCE(SuiteVersionID, 0) FROM TestSessions WHERE ID = {id}");
         string Source(int id) => Text(db, $"SELECT AssignmentSource FROM TestSessions WHERE ID = {id}")!;
-        long V1(string modality) => manager.GetVersions(manager.GetSuiteByModality(modality)!.Id).Single().Id;
+        long V1(string modality) => SuiteManager.GetVersions(SuiteManager.GetSuiteByModality(modality)!.Id).Single().Id;
 
         Assert.Equal(V1(Modalities.CT), VersionOf(ct));
         Assert.Equal(V1(Modalities.MammoRoom), VersionOf(legacySpelling));
@@ -413,7 +406,7 @@ public class SuiteSeederTests
         Assert.False(HasTable(db, "TestSuites"));
         Assert.False(HasTable(db, "AppSettings"));
         Assert.False(HasColumn(db, "TestSessions", "SuiteVersionID"));
-        Assert.Empty(new SuiteManager().GetSuites());                          // reads answer "not set up", never throw
+        Assert.Empty(SuiteManager.GetSuites());                          // reads answer "not set up", never throw
         Assert.True(DatabaseSchema.SuiteSeedPending());                        // the next start tries again
     }
 
@@ -431,7 +424,7 @@ public class SuiteSeederTests
         DatabaseSchema.EnsureCreated(includeSuites: true);
 
         Assert.Single(UpgradeBackups());
-        Assert.Equal(14, new SuiteManager().GetSuites().Count);
+        Assert.Equal(14, SuiteManager.GetSuites().Count);
     }
 
     [Fact]

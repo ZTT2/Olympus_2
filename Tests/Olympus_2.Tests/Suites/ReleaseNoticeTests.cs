@@ -17,13 +17,13 @@ public class ReleaseNoticeTests
     }
 
     /// <summary>Publishes a second release (a copy of the practice default's items) and returns it.</summary>
-    private static Release PublishedCopy(ReleaseManager releases, string name)
+    private static Release PublishedCopy(string name)
     {
-        var first = releases.DefaultRelease()!;
-        var draft = releases.CreateDraftRelease(name, "notes", null);
-        releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, releases.GetItems(first.Id));
-        Assert.True(releases.PublishRelease(draft.Id).Published);
-        return releases.GetRelease(draft.Id)!;
+        var first = ReleaseManager.DefaultRelease()!;
+        var draft = ReleaseManager.CreateDraftRelease(name, "notes", null);
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate, ReleaseManager.GetItems(first.Id));
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        return ReleaseManager.GetRelease(draft.Id)!;
     }
 
     [Fact]
@@ -47,20 +47,19 @@ public class ReleaseNoticeTests
     public void A_notice_round_trips_and_a_second_one_replaces_the_first()
     {
         using var db = TestDatabase.Create(includeSuites: true);
-        var releases = new ReleaseManager();
-        var first = releases.DefaultRelease()!;
-        var second = PublishedCopy(releases, "Notice release");
+        var first = ReleaseManager.DefaultRelease()!;
+        var second = PublishedCopy("Notice release");
         const int userId = 7;
 
-        Assert.Null(releases.GetNotice(userId));
+        Assert.Null(ReleaseManager.GetNotice(userId));
 
-        releases.SetNoticeSeen(userId, first.Id);
-        var notice = releases.GetNotice(userId)!;
+        ReleaseManager.SetNoticeSeen(userId, first.Id);
+        var notice = ReleaseManager.GetNotice(userId)!;
         Assert.Equal(first.Id, notice.ReleaseId);
         Assert.NotNull(notice.SeenDate);
 
-        releases.SetNoticeSeen(userId, second.Id);
-        Assert.Equal(second.Id, releases.GetNotice(userId)!.ReleaseId);
+        ReleaseManager.SetNoticeSeen(userId, second.Id);
+        Assert.Equal(second.Id, ReleaseManager.GetNotice(userId)!.ReleaseId);
         Assert.Equal(1, Scalar(db, $"SELECT COUNT(*) FROM UserReleaseNotices WHERE UserID = {userId}"));
     }
 
@@ -68,13 +67,12 @@ public class ReleaseNoticeTests
     public void A_physicist_who_is_not_an_administrator_can_record_the_notice_they_saw()
     {
         using var db = TestDatabase.Create(includeSuites: true);
-        var releases = new ReleaseManager();
-        var release = releases.DefaultRelease()!;
+        var release = ReleaseManager.DefaultRelease()!;
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
 
-        releases.SetNoticeSeen(8, release.Id);
+        ReleaseManager.SetNoticeSeen(8, release.Id);
 
-        Assert.Equal(release.Id, releases.GetNotice(8)!.ReleaseId);
+        Assert.Equal(release.Id, ReleaseManager.GetNotice(8)!.ReleaseId);
     }
 
     [Fact]
@@ -83,16 +81,15 @@ public class ReleaseNoticeTests
         using var db = TestDatabase.Create(includeSuites: true);
         var gone = UserManager.AddUser(new User { Username = "seen", FirstName = "S", LastName = "S", AccessLevel = AccessLevels.Physicist }, "first-pass");
         var kept = UserManager.AddUser(new User { Username = "kept", FirstName = "K", LastName = "K", AccessLevel = AccessLevels.Physicist }, "first-pass");
-        var releases = new ReleaseManager();
-        var release = releases.DefaultRelease()!;
-        releases.SetNoticeSeen(gone, release.Id);
-        releases.SetNoticeSeen(kept, release.Id);
+        var release = ReleaseManager.DefaultRelease()!;
+        ReleaseManager.SetNoticeSeen(gone, release.Id);
+        ReleaseManager.SetNoticeSeen(kept, release.Id);
 
         UserManager.DeleteUser(gone, signedInUserId: null);
 
         Assert.Null(UserManager.GetUser(gone));
-        Assert.Null(releases.GetNotice(gone));
-        Assert.NotNull(releases.GetNotice(kept));
+        Assert.Null(ReleaseManager.GetNotice(gone));
+        Assert.NotNull(ReleaseManager.GetNotice(kept));
     }
 
     [Fact]
@@ -100,18 +97,17 @@ public class ReleaseNoticeTests
     {
         using var db = TestDatabase.Create(includeSuites: true);
         GlobalConfig.currentUser = new User { Username = "root", AccessLevel = AccessLevels.Administrator };
-        var releases = new ReleaseManager();
-        var defaultRelease = releases.DefaultRelease()!;
-        var pinnedRelease = PublishedCopy(releases, "Pinned release");
+        var defaultRelease = ReleaseManager.DefaultRelease()!;
+        var pinnedRelease = PublishedCopy("Pinned release");
         const int userId = 9;
 
-        Assert.Equal(defaultRelease.Id, releases.EffectiveRelease(userId)!.Id);
+        Assert.Equal(defaultRelease.Id, ReleaseManager.EffectiveRelease(userId)!.Id);
 
-        releases.SetPin(userId, pinnedRelease.Id);
-        Assert.Equal(pinnedRelease.Id, releases.EffectiveRelease(userId)!.Id);
+        ReleaseManager.SetPin(userId, pinnedRelease.Id);
+        Assert.Equal(pinnedRelease.Id, ReleaseManager.EffectiveRelease(userId)!.Id);
 
-        Assert.True(releases.RetireRelease(pinnedRelease.Id, confirmedPinnedUsers: true).Retired);
-        Assert.Equal(defaultRelease.Id, releases.EffectiveRelease(userId)!.Id);
+        Assert.True(ReleaseManager.RetireRelease(pinnedRelease.Id, confirmedPinnedUsers: true).Retired);
+        Assert.Equal(defaultRelease.Id, ReleaseManager.EffectiveRelease(userId)!.Id);
     }
 
     [Fact]
@@ -120,7 +116,7 @@ public class ReleaseNoticeTests
         using var db = TestDatabase.Create(includeSuites: true);
         using (var c = db.Open()) AppSettings.Remove(c, AppSettings.DefaultReleaseId);
 
-        Assert.Null(new ReleaseManager().EffectiveRelease(10));
+        Assert.Null(ReleaseManager.EffectiveRelease(10));
     }
 
     [Fact]
@@ -129,10 +125,9 @@ public class ReleaseNoticeTests
         using var db = TestDatabase.Create(includeSuites: false);
         Assert.False(HasTable(db, "UserReleaseNotices"));
 
-        var releases = new ReleaseManager();
-        Assert.Null(releases.GetNotice(1));
-        releases.SetNoticeSeen(1, 1);
-        Assert.Null(releases.EffectiveRelease(1));
+        Assert.Null(ReleaseManager.GetNotice(1));
+        ReleaseManager.SetNoticeSeen(1, 1);
+        Assert.Null(ReleaseManager.EffectiveRelease(1));
         Assert.False(HasTable(db, "UserReleaseNotices"));
     }
 

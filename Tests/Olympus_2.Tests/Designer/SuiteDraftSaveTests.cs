@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class SuiteDraftSaveTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _suites = new();
 
     public SuiteDraftSaveTests()
     {
@@ -29,8 +28,8 @@ public sealed class SuiteDraftSaveTests : IDisposable
 
     private SuiteVersion NewDraft()
     {
-        var suite = _suites.GetSuiteByModality("CT")!;
-        return _suites.CreateDraft(suite.Id, null);
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        return SuiteManager.CreateDraft(suite.Id, null);
     }
 
     private TestSuitesViewModel OpenPage(SuiteVersion draft)
@@ -44,7 +43,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
     }
 
     private string? SavedName(SuiteVersion draft, string testId) =>
-        SuiteDefinition.FromJson(_suites.GetVersion(draft.Id)!.Definition).Find(testId)?.Name;
+        SuiteDefinition.FromJson(SuiteManager.GetVersion(draft.Id)!.Definition).Find(testId)?.Name;
 
     private static string AddAndRename(SuiteDraftViewModel draft, string name)
     {
@@ -141,7 +140,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
     public void A_refused_save_keeps_the_draft_dirty_and_Flush_returns_false()
     {
         var version = NewDraft();
-        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        var draft = new SuiteDraftViewModel(version.Id, SuiteDefinition.FromJson(version.Definition));
         draft.AddTestCommand.Execute(null);
         GlobalConfig.currentUser = new User { Username = "tech", AccessLevel = AccessLevels.Administrator + 1 };
 
@@ -173,7 +172,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
             Assert.Equal(notice.Message, page.LeaveNotice);
             Assert.Contains("could not be saved", notice.Message);
             Assert.Contains("A copy of the draft was kept", notice.Message);
-            Assert.DoesNotContain(SuiteDefinition.FromJson(_suites.GetVersion(version.Id)!.Definition).Tests, t => t.Name == "Kept test");
+            Assert.DoesNotContain(SuiteDefinition.FromJson(SuiteManager.GetVersion(version.Id)!.Definition).Tests, t => t.Name == "Kept test");
 
             // The unsaved edits are in a file in the Recovery folder.
             file = Directory.GetFiles(Path.Combine(GlobalConfig.appFolder, "Recovery"), "suite-draft-*.json").OrderByDescending(f => f).First();
@@ -207,7 +206,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
 
         Assert.Equal(0, raised);
         Assert.Null(page.LeaveNotice);
-        Assert.Contains(SuiteDefinition.FromJson(_suites.GetVersion(version.Id)!.Definition).Tests, t => t.Name == "Saved test");
+        Assert.Contains(SuiteDefinition.FromJson(SuiteManager.GetVersion(version.Id)!.Definition).Tests, t => t.Name == "Saved test");
     }
 
     [AvaloniaFact]
@@ -221,7 +220,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
 
         await page.List.DeleteDraftAsync();
 
-        Assert.Null(_suites.GetVersion(version.Id));
+        Assert.Null(SuiteManager.GetVersion(version.Id));
         Assert.Null(page.Draft);
         Assert.Null(page.Scope);
         Assert.NotNull(page.List.SelectedVersion);
@@ -229,7 +228,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
         Assert.Equal(version.SuiteId, page.List.SelectedSuite!.Id);
 
         // The page can open a new draft afterwards.
-        var next = _suites.CreateDraft(version.SuiteId, null);
+        var next = SuiteManager.CreateDraft(version.SuiteId, null);
         page.List.Reload();
         page.List.SelectedVersion = page.List.Versions.First(v => v.Version.Id == next.Id);
         Assert.Equal(next.Id, page.Draft!.VersionId);
@@ -287,7 +286,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
     public void Removing_through_the_outline_asks_first_when_the_test_has_stored_results()
     {
         var version = NewDraft();
-        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        var draft = new SuiteDraftViewModel(version.Id, SuiteDefinition.FromJson(version.Definition));
         draft.AddTestCommand.Execute(null);
         var test = draft.SelectedTest!;
         Assert.Same(test, draft.Outline.SelectedTest);
@@ -309,7 +308,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
     public void Removing_through_the_outline_without_stored_results_removes_at_once()
     {
         var version = NewDraft();
-        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        var draft = new SuiteDraftViewModel(version.Id, SuiteDefinition.FromJson(version.Definition));
         draft.AddTestCommand.Execute(null);
         var test = draft.SelectedTest!;
         draft.CountResults = _ => (0, 0);
@@ -324,7 +323,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
     public void Show_Suite_Header_deselects_the_test_and_closes_the_test_form()
     {
         var version = NewDraft();
-        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        var draft = new SuiteDraftViewModel(version.Id, SuiteDefinition.FromJson(version.Definition));
         if (draft.SelectedTest is null) draft.AddTestCommand.Execute(null);
         Assert.NotNull(draft.SelectedTest);
         Assert.NotNull(draft.Editor);
@@ -340,7 +339,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
     public void Edits_to_the_same_field_within_a_second_are_one_undo_step()
     {
         var version = NewDraft();
-        var draft = new SuiteDraftViewModel(_suites, version.Id, SuiteDefinition.FromJson(version.Definition));
+        var draft = new SuiteDraftViewModel(version.Id, SuiteDefinition.FromJson(version.Definition));
         Assert.False(draft.Core.CanUndo);
         var original = draft.Definition.GeneralNotes.ToList();
 

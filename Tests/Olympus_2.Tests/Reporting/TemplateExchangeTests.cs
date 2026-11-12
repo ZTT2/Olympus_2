@@ -20,7 +20,6 @@ public sealed class TemplateExchangeTests : IDisposable
 {
     private const string Folder = "ReportTemplates/images/";
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
 
     public TemplateExchangeTests()
     {
@@ -95,11 +94,11 @@ public sealed class TemplateExchangeTests : IDisposable
 
     private ReportTemplateVersion PublishedTemplate(string name, ReportLayout layout, string scope = "Any")
     {
-        var template = _manager.CreateTemplate(name, scope, null);
-        var draft = _manager.CreateDraft(template.Id, null);
-        _manager.SaveDraft(draft.Id, layout);
-        Assert.True(_manager.Publish(draft.Id, "Setup").Published);
-        return _manager.GetVersion(draft.Id)!;
+        var template = ReportTemplateManager.CreateTemplate(name, scope, null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, layout);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
+        return ReportTemplateManager.GetVersion(draft.Id)!;
     }
 
     private long AuditCount(int versionId, string action) =>
@@ -306,16 +305,16 @@ public sealed class TemplateExchangeTests : IDisposable
     {
         var read = TemplateExchange.Read(ExportBytes(PlainLayout("Imported"), null, "Brand New", "CT"));
 
-        var draft = _manager.ImportDraft(read, "Imported from Brand-New.olympus-template.json", false);
+        var draft = ReportTemplateManager.ImportDraft(read, "Imported from Brand-New.olympus-template.json", false);
 
-        var template = _manager.GetTemplate(draft.TemplateId)!;
+        var template = ReportTemplateManager.GetTemplate(draft.TemplateId)!;
         Assert.Equal("Brand New", template.Name);
         Assert.Equal("CT", template.Scope);
         Assert.Equal("For clinics", template.Description);
         Assert.Equal(SuiteStates.Draft, draft.State);
         Assert.Null(draft.VersionNumber);
         Assert.Equal("Imported from Brand-New.olympus-template.json", draft.Source);
-        Assert.Equal(HashOf(PlainLayout("Imported")), HashOf(LayoutJson.Read(_manager.GetVersion(draft.Id)!.Layout).Layout!));
+        Assert.Equal(HashOf(PlainLayout("Imported")), HashOf(LayoutJson.Read(ReportTemplateManager.GetVersion(draft.Id)!.Layout).Layout!));
         Assert.Equal(1, AuditCount(draft.Id, "Imported"));
     }
 
@@ -323,31 +322,31 @@ public sealed class TemplateExchangeTests : IDisposable
     public void Import_into_an_existing_template_keeps_its_published_versions_and_refuses_over_a_draft_unless_replacing()
     {
         var published = PublishedTemplate("Existing", PlainLayout("Published"));
-        var first = _manager.ImportDraft(TemplateExchange.Read(ExportBytes(PlainLayout("One"), null, "existing")), null, false);
+        var first = ReportTemplateManager.ImportDraft(TemplateExchange.Read(ExportBytes(PlainLayout("One"), null, "existing")), null, false);
         Assert.Equal(published.TemplateId, first.TemplateId);
         Assert.Equal("Imported from file", first.Source);
 
         var second = TemplateExchange.Read(ExportBytes(PlainLayout("Two"), null, "Existing"));
-        var refused = Assert.Throws<TemplateLifecycleException>(() => _manager.ImportDraft(second, null, false));
+        var refused = Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.ImportDraft(second, null, false));
         Assert.Contains("already has a draft", refused.Message);
-        Assert.Contains("One", _manager.GetVersion(first.Id)!.Layout);
+        Assert.Contains("One", ReportTemplateManager.GetVersion(first.Id)!.Layout);
 
-        var replaced = _manager.ImportDraft(second, null, true);
-        Assert.Null(_manager.GetVersion(first.Id));
-        Assert.Contains("Two", _manager.GetVersion(replaced.Id)!.Layout);
-        Assert.Single(_manager.GetVersions(published.TemplateId), v => v.State == SuiteStates.Published);
+        var replaced = ReportTemplateManager.ImportDraft(second, null, true);
+        Assert.Null(ReportTemplateManager.GetVersion(first.Id));
+        Assert.Contains("Two", ReportTemplateManager.GetVersion(replaced.Id)!.Layout);
+        Assert.Single(ReportTemplateManager.GetVersions(published.TemplateId), v => v.State == SuiteStates.Published);
     }
 
     [Fact]
     public void Import_refuses_a_template_whose_scope_differs_from_the_file()
     {
-        _manager.CreateTemplate("Scoped", "CT", null);
+        ReportTemplateManager.CreateTemplate("Scoped", "CT", null);
 
         var ex = Assert.Throws<TemplateLifecycleException>(() =>
-            _manager.ImportDraft(TemplateExchange.Read(ExportBytes(PlainLayout(), null, "Scoped", "MRI")), null, false));
+            ReportTemplateManager.ImportDraft(TemplateExchange.Read(ExportBytes(PlainLayout(), null, "Scoped", "MRI")), null, false));
 
         Assert.Contains("CT", ex.Message);
-        Assert.Empty(_manager.GetVersions(_manager.GetTemplateByName("Scoped")!.Id));
+        Assert.Empty(ReportTemplateManager.GetVersions(ReportTemplateManager.GetTemplateByName("Scoped")!.Id));
     }
 
     [Fact]
@@ -355,9 +354,9 @@ public sealed class TemplateExchangeTests : IDisposable
     {
         var read = ReadEdited(j => j["colour"] = "red");
 
-        Assert.Throws<TemplateLifecycleException>(() => _manager.ImportDraft(read, null, false));
+        Assert.Throws<TemplateLifecycleException>(() => ReportTemplateManager.ImportDraft(read, null, false));
 
-        Assert.Null(_manager.GetTemplateByName("Clinic"));
+        Assert.Null(ReportTemplateManager.GetTemplateByName("Clinic"));
     }
 
     [Fact]
@@ -366,11 +365,11 @@ public sealed class TemplateExchangeTests : IDisposable
         var read = TemplateExchange.Read(ExportBytes(PlainLayout(), null, "Nope"));
         GlobalConfig.currentUser = new User { Username = "phys", AccessLevel = AccessLevels.Physicist };
 
-        Assert.ThrowsAny<UnauthorizedAccessException>(() => _manager.ImportDraft(read, null, false));
-        Assert.ThrowsAny<UnauthorizedAccessException>(() => _manager.StoreImportedImages(read.Layout!, read.Images));
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => ReportTemplateManager.ImportDraft(read, null, false));
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => ReportTemplateManager.StoreImportedImages(read.Layout!, read.Images));
 
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        Assert.Null(_manager.GetTemplateByName("Nope"));
+        Assert.Null(ReportTemplateManager.GetTemplateByName("Nope"));
     }
 
     [Fact]
@@ -378,7 +377,7 @@ public sealed class TemplateExchangeTests : IDisposable
     {
         var published = PublishedTemplate("Share Me", PlainLayout("Shared"));
 
-        var bytes = _manager.ExportVersionFile(published.Id, out var isZip, out var missing);
+        var bytes = ReportTemplateManager.ExportVersionFile(published.Id, out var isZip, out var missing);
         var read = TemplateExchange.Read(bytes);
 
         Assert.False(isZip);
@@ -393,7 +392,7 @@ public sealed class TemplateExchangeTests : IDisposable
     private string TempFile(string name) => Path.Combine(Path.GetDirectoryName(_db.Path)!, Guid.NewGuid().ToString("N") + "-" + name);
 
     private TemplateListViewModel NewList(bool confirm = true) =>
-        new(_manager) { Confirm = _ => Task.FromResult(confirm) };
+        new() { Confirm = _ => Task.FromResult(confirm) };
 
     [Fact]
     public async Task Export_writes_the_selected_version_to_the_chosen_file()
@@ -446,32 +445,32 @@ public sealed class TemplateExchangeTests : IDisposable
 
         Assert.StartsWith("Nothing was imported.", vm.Message);
         Assert.Contains("colour", vm.Message);
-        Assert.Null(_manager.GetTemplateByName("Tampered"));
+        Assert.Null(ReportTemplateManager.GetTemplateByName("Tampered"));
         File.Delete(path);
     }
 
     [Fact]
     public async Task Import_asks_before_replacing_a_draft_and_keeps_it_when_declined()
     {
-        var existing = _manager.CreateTemplate("Has Draft", "Any", null);
-        var draft = _manager.CreateDraft(existing.Id, null);
-        _manager.SaveDraft(draft.Id, PlainLayout("Mine"));
+        var existing = ReportTemplateManager.CreateTemplate("Has Draft", "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(existing.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, PlainLayout("Mine"));
         var path = TempFile("replace.olympus-template.json");
         await File.WriteAllBytesAsync(path, ExportBytes(PlainLayout("Theirs"), null, "Has Draft"), TestContext.Current.CancellationToken);
         string? asked = null;
-        var vm = new TemplateListViewModel(_manager) { Confirm = q => { asked = q; return Task.FromResult(false); } };
+        var vm = new TemplateListViewModel() { Confirm = q => { asked = q; return Task.FromResult(false); } };
         vm.PickOpenPath = () => Task.FromResult<string?>(path);
 
         await vm.ImportCommand.ExecuteAsync(null);
 
         Assert.Contains("already has a draft", asked);
-        Assert.Contains("Mine", _manager.GetVersion(draft.Id)!.Layout);
+        Assert.Contains("Mine", ReportTemplateManager.GetVersion(draft.Id)!.Layout);
 
         vm.Confirm = _ => Task.FromResult(true);
         await vm.ImportCommand.ExecuteAsync(null);
 
-        Assert.Null(_manager.GetVersion(draft.Id));
-        Assert.Contains("Theirs", _manager.GetVersions(existing.Id).Single().Layout);
+        Assert.Null(ReportTemplateManager.GetVersion(draft.Id));
+        Assert.Contains("Theirs", ReportTemplateManager.GetVersions(existing.Id).Single().Layout);
         File.Delete(path);
     }
 }

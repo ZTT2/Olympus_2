@@ -239,10 +239,9 @@ public sealed class WalkthroughLifecycleTests : IDisposable
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        var suites = new SuiteManager();
-        var ct = suites.GetSuites().First(s => s.Modality == "CT");
-        if (suites.GetDraft(ct.Id) is { } old) suites.DeleteDraft(old.Id);
-        suites.CreateDraft(ct.Id, suites.GetLatestPublished(ct.Id)?.Id);
+        var ct = SuiteManager.GetSuites().First(s => s.Modality == "CT");
+        if (SuiteManager.GetDraft(ct.Id) is { } old) SuiteManager.DeleteDraft(old.Id);
+        SuiteManager.CreateDraft(ct.Id, SuiteManager.GetLatestPublished(ct.Id)?.Id);
         var page = new TestSuitesViewModel();
         page.List.SelectedVersion = page.List.Versions.First(v => v.State == SuiteStates.Draft);
         var draft = page.Draft!;

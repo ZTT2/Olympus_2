@@ -15,7 +15,6 @@ public sealed class StartFromLastTests : IDisposable
     private static readonly DateTime NewDate = new(2027, 9, 1);
 
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public StartFromLastTests()
     {
@@ -81,8 +80,8 @@ public sealed class StartFromLastTests : IDisposable
 
     private int StoredVersion(SuiteDefinition definition)
     {
-        var draft = _manager.CreateDraft(_manager.GetSuiteByModality("CT")!.Id, null);
-        _manager.SaveDraft(draft.Id, definition);
+        var draft = SuiteManager.CreateDraft(SuiteManager.GetSuiteByModality("CT")!.Id, null);
+        SuiteManager.SaveDraft(draft.Id, definition);
         return draft.Id;
     }
 

@@ -13,7 +13,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class TestEditorSchemaTwoTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public TestEditorSchemaTwoTests()
     {
@@ -30,9 +29,9 @@ public sealed class TestEditorSchemaTwoTests : IDisposable
 
     private SuiteDraftViewModel NewDraft(out SuiteVersion draft)
     {
-        var suite = _manager.GetSuiteByModality("CT")!;
-        draft = _manager.CreateDraft(suite.Id, null);
-        return new SuiteDraftViewModel(_manager, draft.Id, SuiteDefinition.FromJson(draft.Definition));
+        var suite = SuiteManager.GetSuiteByModality("CT")!;
+        draft = SuiteManager.CreateDraft(suite.Id, null);
+        return new SuiteDraftViewModel(draft.Id, SuiteDefinition.FromJson(draft.Definition));
     }
 
     private static TestEditorViewModel FormOf(SuiteTest test, SuiteDefinition? definition = null, bool published = false,

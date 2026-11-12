@@ -31,7 +31,7 @@ public static class TestReportService
         {
             try
             {
-                if (new Olympus_2.Models.Testing.Suites.ReleaseManager().AssignmentFor(session)?.Resolved is { } resolved)
+                if (Olympus_2.Models.Testing.Suites.ReleaseManager.AssignmentFor(session)?.Resolved is { } resolved)
                     return ProtocolOf(resolved, session);
             }
             catch (Microsoft.Data.Sqlite.SqliteException)
@@ -97,7 +97,7 @@ public static class TestReportService
     /// </summary>
     public static async Task<byte[]> GeneratePdfAsync(Sites site, Units unit, TestSession session, RenderOptions options, CancellationToken ct)
     {
-        var layout = new ReportTemplateManager().LayoutFor(session.TemplateVersionID);
+        var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
         var context = await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct);
         return await Task.Run(() => ReportRenderer.Render(layout, context, options), ct);
     }
@@ -109,11 +109,10 @@ public static class TestReportService
     public static async Task<byte[]> GenerateCombinedPdfAsync(IReadOnlyList<(Sites Site, Units Unit, TestSession Session)> reports, string title, RenderOptions options, CancellationToken ct)
     {
         if (reports.Count == 0) throw new ArgumentException("There are no tests to put in the report.", nameof(reports));
-        var manager = new ReportTemplateManager();
         var list = new List<(ReportLayout Layout, ReportContext Context)>();
         foreach (var (site, unit, session) in reports)
         {
-            var layout = manager.LayoutFor(session.TemplateVersionID);
+            var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
             list.Add((layout, await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct)));
         }
         return await Task.Run(() => ReportRenderer.RenderCombined(list, title, options), ct);

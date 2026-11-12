@@ -32,7 +32,6 @@ public sealed class ReportDesignerTests : IDisposable
     private static readonly byte[] FakePdf = Encoding.ASCII.GetBytes("%PDF-fake");
 
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
     private readonly List<Window> _windows = new();
     private readonly List<ReportTemplatesViewModel> _pages = new();
 
@@ -73,13 +72,13 @@ public sealed class ReportDesignerTests : IDisposable
 
     private static string TextOf(ReportLayout layout) => layout.Body[0].Str("text") ?? "";
 
-    private ReportLayout StoredLayout(int versionId) => LayoutJson.Read(_manager.GetVersion(versionId)!.Layout).Layout!;
+    private ReportLayout StoredLayout(int versionId) => LayoutJson.Read(ReportTemplateManager.GetVersion(versionId)!.Layout).Layout!;
 
     private (ReportTemplate Template, ReportTemplateVersion Draft) NewDraft(string name = "Custom", ReportLayout? layout = null)
     {
-        var template = _manager.CreateTemplate(name, "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
-        _manager.SaveDraft(draft.Id, layout ?? Layout());
+        var template = ReportTemplateManager.CreateTemplate(name, "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, layout ?? Layout());
         return (template, draft);
     }
 
@@ -97,7 +96,7 @@ public sealed class ReportDesignerTests : IDisposable
 
     private ReportTemplatesViewModel NewPage()
     {
-        var page = new ReportTemplatesViewModel(_manager, new ReleaseManager(), new SuiteManager(), Seams());
+        var page = new ReportTemplatesViewModel(Seams());
         _pages.Add(page);
         return page;
     }
@@ -224,7 +223,7 @@ public sealed class ReportDesignerTests : IDisposable
     public void A_published_version_opens_read_only_with_no_editable_designer()
     {
         var (template, draft) = NewDraft("Frozen");
-        Assert.True(_manager.Publish(draft.Id, "Setup").Published);
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         var page = OpenPage("Frozen");
 
         var designer = page.Designer!;
@@ -356,7 +355,7 @@ public sealed class ReportDesignerTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal("The draft has 1 error. Fix it before publishing.", page.List.Message);
-        Assert.Equal(SuiteStates.Draft, _manager.GetVersion(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Draft, ReportTemplateManager.GetVersion(draft.Id)!.State);
 
         // fixing it clears the line
         layout = Copy(designer.Draft.Layout);
@@ -385,7 +384,7 @@ public sealed class ReportDesignerTests : IDisposable
         dialog.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(SuiteStates.Published, _manager.GetVersion(draft.Id)!.State);
+        Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(draft.Id)!.State);
         Assert.StartsWith("Published as version", page.List.Message);
         Assert.Equal(draft.Id, page.List.SelectedVersion!.VersionId);
         Assert.Equal(draft.Id, page.Designer!.Draft.VersionId);

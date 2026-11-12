@@ -11,7 +11,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class SuiteListScreensTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly SuiteManager _manager = new();
 
     public SuiteListScreensTests()
     {
@@ -29,7 +28,7 @@ public sealed class SuiteListScreensTests : IDisposable
     [Fact]
     public void Modality_filter_buttons_count_the_suites_of_each_group_and_All()
     {
-        var vm = new SuiteListViewModel(_manager);
+        var vm = new SuiteListViewModel();
 
         Assert.Null(vm.ModalityFilters[0].Group);
         Assert.Equal(vm.Suites.Count, vm.ModalityFilters[0].Count);
@@ -42,7 +41,7 @@ public sealed class SuiteListScreensTests : IDisposable
     [Fact]
     public void Choosing_a_modality_group_filters_the_rows_and_back_to_All_shows_every_suite()
     {
-        var vm = new SuiteListViewModel(_manager);
+        var vm = new SuiteListViewModel();
         var all = vm.FilteredSuites.Count;
 
         vm.SelectGroupCommand.Execute(ModalityGroup.CT);
@@ -60,7 +59,7 @@ public sealed class SuiteListScreensTests : IDisposable
     [Fact]
     public void The_summary_text_counts_suites_and_drafts()
     {
-        var vm = new SuiteListViewModel(_manager);
+        var vm = new SuiteListViewModel();
         var drafts = vm.FilteredSuites.Count(r => r.IsDraft);
 
         Assert.Equal($"{vm.Suites.Count} {(vm.Suites.Count == 1 ? "suite" : "suites")} · {drafts} {(drafts == 1 ? "draft" : "drafts")}", vm.SummaryText);
@@ -69,7 +68,7 @@ public sealed class SuiteListScreensTests : IDisposable
     [Fact]
     public void Status_icon_follows_the_status()
     {
-        var vm = new SuiteListViewModel(_manager);
+        var vm = new SuiteListViewModel();
 
         foreach (var row in vm.FilteredSuites)
             Assert.Equal(row.IsDraft ? LucideIconKind.Pencil : LucideIconKind.CircleCheck, row.StatusIcon);

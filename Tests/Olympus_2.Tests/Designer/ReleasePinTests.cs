@@ -12,8 +12,6 @@ namespace Olympus_2.Tests.Designer;
 public sealed class ReleasePinTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReleaseManager _releases = new();
-    private readonly SuiteManager _suites = new();
 
     public ReleasePinTests()
     {
@@ -30,12 +28,12 @@ public sealed class ReleasePinTests : IDisposable
 
     private Release PublishedRelease(string name)
     {
-        var draft = _releases.CreateDraftRelease(name, null, null);
-        var version = _suites.GetLatestPublished(_suites.GetSuiteByModality("CT")!.Id)!.Id;
-        _releases.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
+        var draft = ReleaseManager.CreateDraftRelease(name, null, null);
+        var version = SuiteManager.GetLatestPublished(SuiteManager.GetSuiteByModality("CT")!.Id)!.Id;
+        ReleaseManager.SaveDraftRelease(draft.Id, draft.Name, draft.Notes, draft.ReportTemplate,
             new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = version } });
-        Assert.True(_releases.PublishRelease(draft.Id).Published);
-        return _releases.GetRelease(draft.Id)!;
+        Assert.True(ReleaseManager.PublishRelease(draft.Id).Published);
+        return ReleaseManager.GetRelease(draft.Id)!;
     }
 
     private static User AddUser(string name)
@@ -61,13 +59,13 @@ public sealed class ReleasePinTests : IDisposable
         var user = AddUser("pinuser2");
         var editor = new UserEditorViewModel(new DialogManager(), user) { ReleasePinName = "Pin B" };
         editor.ApplyReleasePin(user.UserId!.Value);
-        Assert.Equal(release.Id, _releases.GetPin(user.UserId!.Value)!.ReleaseId);
+        Assert.Equal(release.Id, ReleaseManager.GetPin(user.UserId!.Value)!.ReleaseId);
 
         var again = new UserEditorViewModel(new DialogManager(), user);
         Assert.Equal("Pin B", again.ReleasePinName);
         again.ReleasePinName = UserEditorViewModel.NoReleasePinText;
         again.ApplyReleasePin(user.UserId!.Value);
-        Assert.Null(_releases.GetPin(user.UserId!.Value));
+        Assert.Null(ReleaseManager.GetPin(user.UserId!.Value));
     }
 
     [Fact]
@@ -81,6 +79,6 @@ public sealed class ReleasePinTests : IDisposable
         Assert.Single(editor.ReleasePinOptions);
         editor.ReleasePinName = "Pin C";
         editor.ApplyReleasePin(user.UserId!.Value);
-        Assert.Null(_releases.GetPin(user.UserId!.Value));
+        Assert.Null(ReleaseManager.GetPin(user.UserId!.Value));
     }
 }

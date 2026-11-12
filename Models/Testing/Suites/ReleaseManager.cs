@@ -15,7 +15,7 @@ namespace Olympus_2.Models.Testing.Suites;
 /// <c>UserReleasePins</c>, <c>UserReleaseNotices</c>) and the practice default release (<c>AppSettings['DefaultReleaseID']</c>).
 /// Holds the tables, reads, the seeder's inserts, the release lifecycle, pins and the suite assignment rules. A missing table means "not set up yet" and reads answer empty.
 /// </summary>
-public sealed class ReleaseManager
+public static class ReleaseManager
 {
     internal static void CreateTables(SqliteConnection connection)
     {
@@ -65,13 +65,13 @@ public sealed class ReleaseManager
         PublishedDate = r.Date(7), PublishedBy = r.Str(8), RetiredDate = r.Date(9), RetiredBy = r.Str(10)
     };
 
-    public List<Release> GetReleases() =>
+    public static List<Release> GetReleases() =>
         Read($"SELECT {ReleaseColumns} FROM Releases ORDER BY ID", ReadRelease);
 
-    public Release? GetRelease(int? id) =>
+    public static Release? GetRelease(int? id) =>
         id is null ? null : Read($"SELECT {ReleaseColumns} FROM Releases WHERE ID = $id", ReadRelease, ("$id", id)).FirstOrDefault();
 
-    public List<ReleaseItem> GetItems(int releaseId) =>
+    public static List<ReleaseItem> GetItems(int releaseId) =>
         Read(ItemSelect + " WHERE ReleaseID = $r ORDER BY Modality", ReadItem, ("$r", releaseId));
 
     private const string ItemSelect = "SELECT ReleaseID, Modality, SuiteVersionID, TemplateVersionID FROM ReleaseItems";
@@ -80,19 +80,19 @@ public sealed class ReleaseManager
         new() { ReleaseId = r.GetInt32(0), Modality = r.GetString(1), SuiteVersionId = r.GetInt32(2), TemplateVersionID = r.Int(3) };
 
     /// <summary>The practice default release, or null when none is set (or the suites aren't set up).</summary>
-    public Release? DefaultRelease()
+    public static Release? DefaultRelease()
     {
         var text = AppSettings.Get(AppSettings.DefaultReleaseId);
         return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? GetRelease(id) : null;
     }
 
-    public UserReleasePin? GetPin(int userId) =>
+    public static UserReleasePin? GetPin(int userId) =>
         Read("SELECT UserID, ReleaseID, PinnedDate, PinnedBy FROM UserReleasePins WHERE UserID = $u",
             r => new UserReleasePin { UserId = r.GetInt32(0), ReleaseId = r.GetInt32(1), PinnedDate = r.Date(2), PinnedBy = r.Str(3) },
             ("$u", userId)).FirstOrDefault();
 
     /// <summary>Pins a user to a published release (replacing an earlier pin; audited). Administrators only.</summary>
-    public void SetPin(int userId, int releaseId)
+    public static void SetPin(int userId, int releaseId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can pin a user to a release.");
         using var connection = Db.Open();
@@ -126,7 +126,7 @@ public sealed class ReleaseManager
     /// </summary>
     /// <param name="userId">The signed-in user's id, or null (then only the practice default applies).</param>
     /// <param name="unit">The unit to be tested (its modality, make and model).</param>
-    public AssignmentResult ResolveFor(int? userId, Units unit)
+    public static AssignmentResult ResolveFor(int? userId, Units unit)
     {
         try
         {
@@ -145,7 +145,7 @@ public sealed class ReleaseManager
         Db.Query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('Releases', 'TestSuites', 'TestSuiteVersions')",
             r => r.GetInt32(0)).FirstOrDefault() == 3;
 
-    private AssignmentResult Resolve(int? userId, Units unit)
+    private static AssignmentResult Resolve(int? userId, Units unit)
     {
         var modality = Modalities.Normalize(unit.Modality);
         var label = string.IsNullOrWhiteSpace(modality) ? (unit.Modality ?? "this unit type") : modality;
@@ -177,8 +177,7 @@ public sealed class ReleaseManager
             (release, source) = (practice, fellBack ? AssignmentSources.PinFallback : AssignmentSources.Default);
         }
 
-        var suites = new SuiteManager();
-        var version = suites.GetVersion(item.SuiteVersionId);
+        var version = SuiteManager.GetVersion(item.SuiteVersionId);
         if (version is null) return AssignmentResult.NotTestable(NotReleased(), notice);
 
         // Rule 3: the make and model override layers.
@@ -188,27 +187,26 @@ public sealed class ReleaseManager
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
         var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
         var assignment = new SuiteAssignment(version, release, source!, resolved.Make, resolved.Model, WithNotices(notice, resolved),
-            suites.GetSuiteByModality(modality), resolved, snapshot, item.TemplateVersionID);
+            SuiteManager.GetSuiteByModality(modality), resolved, snapshot, item.TemplateVersionID);
         return AssignmentResult.Testable(assignment);
     }
 
     /// <summary>The same as <see cref="ResolveFor(int?, Units)"/>, taking the user record (its <c>UserId</c>).</summary>
-    public AssignmentResult ResolveFor(User? user, Units unit) => ResolveFor(user?.UserId, unit);
+    public static AssignmentResult ResolveFor(User? user, Units unit) => ResolveFor(user?.UserId, unit);
 
     /// <summary>
     /// The assignment of a test session that already has one: its stamped suite version and override layers
     /// (<see cref="AssignmentSources.Retest"/> when <paramref name="source"/> is null), whatever has been retired or
     /// re-pinned since. Null when the session carries no suite version (a legacy session that could not be linked).
     /// </summary>
-    public SuiteAssignment? AssignmentFor(TestSession session, string? source = null)
+    public static SuiteAssignment? AssignmentFor(TestSession session, string? source = null)
     {
-        var suites = new SuiteManager();
-        if (suites.GetVersion(session.SuiteVersionId) is not { } version) return null;
+        if (SuiteManager.GetVersion(session.SuiteVersionId) is not { } version) return null;
         var release = GetRelease(session.ReleaseId);
         // The stored snapshot, not the unit as it is now: the same tests come back whatever happens to the unit later.
         var attributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType);
         var resolved = SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes);
-        var suite = suites.GetSuites().FirstOrDefault(x => x.Id == version.SuiteId);
+        var suite = SuiteManager.GetSuites().FirstOrDefault(x => x.Id == version.SuiteId);
         return new SuiteAssignment(version, release, source ?? AssignmentSources.Retest, session.OverrideMake, session.OverrideModel,
             WithNotices(null, resolved), suite, resolved, session.UnitAttributes, session.TemplateVersionID);
     }
@@ -225,7 +223,7 @@ public sealed class ReleaseManager
     // ------------------------------------------------------------------ Step 5: release lifecycle
 
     /// <summary>Creates the draft release, empty or as a copy of any release's items and template. Administrators only.</summary>
-    public Release CreateDraftRelease(string name, string? notes, int? copyFromReleaseId)
+    public static Release CreateDraftRelease(string name, string? notes, int? copyFromReleaseId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a draft release.");
         var clean = RequireName(name);
@@ -262,7 +260,7 @@ public sealed class ReleaseManager
         ?? throw new SuiteLifecycleException("There is no such release.");
 
     /// <summary>Saves a draft release's name, notes, report template and items (one published suite version per modality). Administrators only; not audited.</summary>
-    public void SaveDraftRelease(int releaseId, string name, string? notes, string reportTemplate, IReadOnlyCollection<ReleaseItem> items)
+    public static void SaveDraftRelease(int releaseId, string name, string? notes, string reportTemplate, IReadOnlyCollection<ReleaseItem> items)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can edit a draft release.");
         var clean = RequireName(name);
@@ -292,7 +290,7 @@ public sealed class ReleaseManager
     }
 
     /// <summary>Deletes a draft release. A published or retired release is never deleted. Administrators only.</summary>
-    public void DeleteDraftRelease(int releaseId)
+    public static void DeleteDraftRelease(int releaseId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can delete a draft release.");
         using var connection = Db.Open();
@@ -308,7 +306,7 @@ public sealed class ReleaseManager
     /// Publishes a draft release: needs at least one item, every item a published (not retired) suite version with a
     /// valid hash. Freezes it and audits it. Administrators only.
     /// </summary>
-    public ReleasePublishResult PublishRelease(int releaseId)
+    public static ReleasePublishResult PublishRelease(int releaseId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can publish a release.");
         using var connection = Db.Open();
@@ -318,13 +316,12 @@ public sealed class ReleaseManager
         var items = Db.Query(transaction, ItemSelect + " WHERE ReleaseID = $r ORDER BY Modality", ReadItem, ("$r", releaseId));
         var problems = new List<string>();
         if (items.Count == 0) problems.Add("A release needs at least one suite version.");
-        var suites = new SuiteManager();
         foreach (var item in items)
         {
-            var version = suites.GetVersion(item.SuiteVersionId);
+            var version = SuiteManager.GetVersion(item.SuiteVersionId);
             if (version is null) problems.Add($"The {item.Modality} suite version no longer exists.");
             else if (version.State != SuiteStates.Published) problems.Add($"The {item.Modality} suite version is {version.State.ToLowerInvariant()}; only a published suite version can be released.");
-            else if (!suites.VerifyHash(version)) problems.Add($"The {item.Modality} suite version does not match its content hash.");
+            else if (!SuiteManager.VerifyHash(version)) problems.Add($"The {item.Modality} suite version does not match its content hash.");
             else if (item.TemplateVersionID is { } templateVersionId)
                 problems.AddRange(TemplateProblems(item.Modality, version, templateVersionId));
         }
@@ -346,8 +343,7 @@ public sealed class ReleaseManager
     {
         try
         {
-            var templates = new ReportTemplateManager();
-            if (templates.GetVersion(templateVersionId) is { } version && templates.GetTemplate(version.TemplateId) is { } template)
+            if (ReportTemplateManager.GetVersion(templateVersionId) is { } version && ReportTemplateManager.GetTemplate(version.TemplateId) is { } template)
                 return version.VersionNumber is { } number ? $"{template.Name} v{number.ToString(CultureInfo.InvariantCulture)}" : template.Name;
         }
         catch (Exception e) when (e is not OutOfMemoryException) { }
@@ -365,8 +361,7 @@ public sealed class ReleaseManager
         var problems = new List<string>();
         try
         {
-            var templates = new ReportTemplateManager();
-            if (templates.GetVersion(templateVersionId) is not { } templateVersion)
+            if (ReportTemplateManager.GetVersion(templateVersionId) is not { } templateVersion)
             {
                 problems.Add($"The {modality} report template version no longer exists.");
                 return problems;
@@ -385,7 +380,7 @@ public sealed class ReleaseManager
                 return problems;
             }
 
-            var template = templates.GetTemplate(templateVersion.TemplateId);
+            var template = ReportTemplateManager.GetTemplate(templateVersion.TemplateId);
             var scope = template?.Scope ?? "Any";
             if (!string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(Modalities.Normalize(scope), Modalities.Normalize(modality), StringComparison.Ordinal))
@@ -412,7 +407,7 @@ public sealed class ReleaseManager
     /// Retires a published release. Refused while it is the practice default. When users are pinned to it nothing
     /// changes until <paramref name="confirmedPinnedUsers"/> is true (they then fall back, spec §6). Audited. Administrators only.
     /// </summary>
-    public ReleaseRetireResult RetireRelease(int releaseId, bool confirmedPinnedUsers)
+    public static ReleaseRetireResult RetireRelease(int releaseId, bool confirmedPinnedUsers)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can retire a release.");
         using var connection = Db.Open();
@@ -433,14 +428,14 @@ public sealed class ReleaseManager
     }
 
     /// <summary>The user ids pinned to a release (the users to list when retiring it).</summary>
-    public List<int> PinnedUserIds(int releaseId) =>
+    public static List<int> PinnedUserIds(int releaseId) =>
         Read("SELECT UserID FROM UserReleasePins WHERE ReleaseID = $r ORDER BY UserID", r => r.GetInt32(0), ("$r", releaseId));
 
     /// <summary>
     /// The modalities that have at least one active unit but no item in the release (the practice default coverage
     /// warning: "This release has no suite for Mammography (3 units) and ...").
     /// </summary>
-    public List<ReleaseCoverageGap> CoverageGaps(int releaseId)
+    public static List<ReleaseCoverageGap> CoverageGaps(int releaseId)
     {
         var covered = GetItems(releaseId).Select(i => i.Modality).ToHashSet(StringComparer.Ordinal);
         var counts = EquipmentManager.GetUnits()
@@ -458,7 +453,7 @@ public sealed class ReleaseManager
     /// Sets the published release as the practice default. When it has <see cref="CoverageGaps"/> nothing changes until
     /// <paramref name="acknowledgedGaps"/> is true; the answer is written into the audit entry. Administrators only.
     /// </summary>
-    public PracticeDefaultResult SetPracticeDefault(int releaseId, bool acknowledgedGaps)
+    public static PracticeDefaultResult SetPracticeDefault(int releaseId, bool acknowledgedGaps)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can set the practice default release.");
         var release = GetRelease(releaseId) ?? throw new SuiteLifecycleException("There is no such release.");
@@ -479,7 +474,7 @@ public sealed class ReleaseManager
     }
 
     /// <summary>Removes a user's release pin (audited). Administrators only.</summary>
-    public void ClearPin(int userId)
+    public static void ClearPin(int userId)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can clear a release pin.");
         using var connection = Db.Open();
@@ -494,7 +489,7 @@ public sealed class ReleaseManager
     }
 
     /// <summary>The release notice a user last saw, or null when none has been recorded (or the suites aren't set up).</summary>
-    public UserReleaseNotice? GetNotice(int userId) =>
+    public static UserReleaseNotice? GetNotice(int userId) =>
         Read("SELECT UserID, ReleaseID, SeenDate FROM UserReleaseNotices WHERE UserID = $u",
             r => new UserReleaseNotice { UserId = r.GetInt32(0), ReleaseId = r.GetInt32(1), SeenDate = r.Date(2) },
             ("$u", userId)).FirstOrDefault();
@@ -503,7 +498,7 @@ public sealed class ReleaseManager
     /// Records that a user has seen a release's notes (replacing an earlier notice). Any signed-in user records their own;
     /// not audited. A missing table (suites not set up yet) is ignored.
     /// </summary>
-    public void SetNoticeSeen(int userId, int releaseId)
+    public static void SetNoticeSeen(int userId, int releaseId)
     {
         try
         {
@@ -524,7 +519,7 @@ public sealed class ReleaseManager
     /// The release a user is tested with: their pin when that release exists and is published, else the practice
     /// default. Null when neither exists. Never throws (missing tables answer null).
     /// </summary>
-    public Release? EffectiveRelease(int userId)
+    public static Release? EffectiveRelease(int userId)
     {
         var pinned = GetPin(userId) is { } pin ? GetRelease(pin.ReleaseId) : null;
         if (pinned is not null && pinned.State == SuiteStates.Published) return pinned;
@@ -532,7 +527,7 @@ public sealed class ReleaseManager
     }
 
     /// <summary>All release pins, for the admin pins list.</summary>
-    public List<UserReleasePin> GetPins() =>
+    public static List<UserReleasePin> GetPins() =>
         Read("SELECT UserID, ReleaseID, PinnedDate, PinnedBy FROM UserReleasePins ORDER BY UserID",
             r => new UserReleasePin { UserId = r.GetInt32(0), ReleaseId = r.GetInt32(1), PinnedDate = r.Date(2), PinnedBy = r.Str(3) });
 

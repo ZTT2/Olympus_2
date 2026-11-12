@@ -201,7 +201,7 @@ public class PracticeBrandTests
     /// <summary>The test report of one test session through the template entry point, with the given letterhead in place of the practice brand.</summary>
     private static async Task<byte[]> TestReportPdf(Sites site, Units unit, TestSession session, ReportLetterhead letterhead)
     {
-        var layout = new Olympus_2.Models.Reporting.ReportTemplateManager().LayoutFor(session.TemplateVersionID);
+        var layout = Olympus_2.Models.Reporting.ReportTemplateManager.LayoutFor(session.TemplateVersionID);
         var context = await Olympus_2.Services.Reporting.ReportContextBuilder.CreateAsync(site, unit, session, layout, CancellationToken.None);
         return Olympus_2.Services.Reporting.ReportRenderer.Render(layout, context with { Letterhead = letterhead }, new Olympus_2.Services.Reporting.RenderOptions());
     }
@@ -209,11 +209,10 @@ public class PracticeBrandTests
     /// <summary>One PDF of several test sessions (a site visit) through the template entry point, each with the given letterhead.</summary>
     private static async Task<byte[]> CombinedTestReportPdf(IReadOnlyList<(Sites Site, Units Unit, TestSession Session)> reports, string title, ReportLetterhead letterhead)
     {
-        var manager = new Olympus_2.Models.Reporting.ReportTemplateManager();
         var list = new List<(Olympus_2.Models.Reporting.ReportLayout Layout, Olympus_2.Services.Reporting.ReportContext Context)>();
         foreach (var (site, unit, session) in reports)
         {
-            var layout = manager.LayoutFor(session.TemplateVersionID);
+            var layout = Olympus_2.Models.Reporting.ReportTemplateManager.LayoutFor(session.TemplateVersionID);
             var context = await Olympus_2.Services.Reporting.ReportContextBuilder.CreateAsync(site, unit, session, layout, CancellationToken.None);
             list.Add((layout, context with { Letterhead = letterhead }));
         }

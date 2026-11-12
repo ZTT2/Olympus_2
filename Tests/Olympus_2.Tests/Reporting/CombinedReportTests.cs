@@ -17,7 +17,6 @@ namespace Olympus_2.Tests.Reporting;
 public sealed class CombinedReportTests : IDisposable
 {
     private readonly TestDatabase _db;
-    private readonly ReportTemplateManager _manager = new();
     private readonly Sites _site;
     private readonly Units _unit;
 
@@ -45,10 +44,10 @@ public sealed class CombinedReportTests : IDisposable
     /// <summary>Publishes a template version whose body is the given blocks; returns the version id.</summary>
     private int Publish(string name, params ReportBlock[] body)
     {
-        var template = _manager.CreateTemplate(name, "Any", null);
-        var draft = _manager.CreateDraft(template.Id, null);
-        _manager.SaveDraft(draft.Id, new ReportLayout { Body = body.ToList() });
-        Assert.True(_manager.Publish(draft.Id, "Setup").Published);
+        var template = ReportTemplateManager.CreateTemplate(name, "Any", null);
+        var draft = ReportTemplateManager.CreateDraft(template.Id, null);
+        ReportTemplateManager.SaveDraft(draft.Id, new ReportLayout { Body = body.ToList() });
+        Assert.True(ReportTemplateManager.Publish(draft.Id, "Setup").Published);
         return draft.Id;
     }
 
