@@ -24,10 +24,16 @@
                                 <TextBlock Classes="PanelTitle" Text="Appearance" />
                             </Border>
                             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                                <ComboBox HorizontalAlignment="Left" Width="420"
-                                          shadUi:ControlAssist.Label="Theme"
-                                          ItemsSource="{Binding ThemeOptions}"
-                                          SelectedItem="{Binding Theme}" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}">
+                                    <ComboBox Width="{DynamicResource FormFieldWidth}"
+                                              shadUi:ControlAssist.Label="Mode"
+                                              ItemsSource="{Binding ModeOptions}"
+                                              SelectedItem="{Binding Mode}" />
+                                    <ComboBox Width="{DynamicResource FormFieldWidth}"
+                                              shadUi:ControlAssist.Label="Colours"
+                                              ItemsSource="{Binding ColourOptions}"
+                                              SelectedItem="{Binding Colours}" />
+                                </StackPanel>
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
                             </StackPanel>
                         </Grid>

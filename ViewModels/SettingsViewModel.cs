@@ -14,7 +14,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Settings: appearance (theme), display (UI scale, full screen), your own profile and password,
+/// Settings: appearance (mode and colours), display (UI scale, full screen), your own profile and password,
 /// and where Olympus keeps its data. Display settings are per computer; profile settings are per account.
 /// </summary>
 public partial class SettingsViewModel : PageViewModel
@@ -29,7 +29,8 @@ public partial class SettingsViewModel : PageViewModel
     public SettingsViewModel()
     {
         var settings = UiScaleService.Settings;
-        _theme = ThemeService.Normalize(settings.Theme);
+        _mode = ThemeService.NormalizeMode(settings.Theme);
+        _colours = ThemeService.NormalizeColours(settings.Colours);
         _scaleMode = settings.ScaleOverride is > 0 ? FixedScaleMode : AutomaticScaleMode;
         _sizeAdjustment = Math.Round(settings.UserScaleMultiplier * 100);
         _fixedScale = Math.Round((settings.ScaleOverride ?? UiScaleService.CurrentScale) * 100);
@@ -39,22 +40,34 @@ public partial class SettingsViewModel : PageViewModel
 
     // ------------------------------------------------------------- appearance
 
-    public IReadOnlyList<string> ThemeOptions => ThemeService.Options;
+    public IReadOnlyList<string> ModeOptions => ThemeService.Modes;
 
-    /// <summary>Applied and saved as soon as it changes.</summary>
-    [ObservableProperty] private string _theme;
+    public IReadOnlyList<string> ColourOptions => ThemeService.ColourOptions;
 
-    partial void OnThemeChanged(string value)
+    /// <summary>Dark, Light or System. Applied and saved as soon as it changes.</summary>
+    [ObservableProperty] private string _mode;
+
+    /// <summary>The colour family (Olympus, Nord, …). Applied and saved as soon as it changes.</summary>
+    [ObservableProperty] private string _colours;
+
+    partial void OnModeChanged(string value) => ApplyAppearance();
+
+    partial void OnColoursChanged(string value) => ApplyAppearance();
+
+    private void ApplyAppearance()
     {
-        var theme = ThemeService.Normalize(value);
-        ThemeService.Apply(theme);
-        UiScaleService.Settings.Theme = theme;
+        var mode = ThemeService.NormalizeMode(Mode);
+        var colours = ThemeService.NormalizeColours(Colours);
+        ThemeService.Apply(mode, colours);
+        UiScaleService.Settings.Theme = mode;
+        UiScaleService.Settings.Colours = colours;
         UiScaleService.Save();
     }
 
     public string ThemeHint =>
-        "\"System\" follows your operating system's light or dark setting. To add your own theme, put a theme " +
-        $"JSON file in {ThemeService.UserFolder} and restart Olympus.";
+        "\"System\" follows your operating system's light or dark setting. Colours change only the palette; " +
+        "text size and layout stay the same. To add your own colours, put a theme JSON file in " +
+        $"{ThemeService.UserFolder} and restart Olympus.";
 
     // ------------------------------------------------------------- display
 

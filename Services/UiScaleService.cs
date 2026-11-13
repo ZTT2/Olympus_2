@@ -34,8 +34,14 @@ public sealed class DisplaySettings
     /// <summary>Launch full screen (true) or maximized with normal window controls (false).</summary>
     public bool StartFullScreen { get; set; } = true;
 
-    /// <summary>Colour theme: "Dark", "Light" or "System" (follow the operating system).</summary>
+    /// <summary>
+    ///     Settings › Appearance › Mode: "Dark", "Light" or "System" (follow the operating system). Files saved
+    ///     before Mode and Colours were separate may hold a full theme name ("Nord Dark"); loading splits it.
+    /// </summary>
     public string Theme { get; set; } = ThemeService.Dark;
+
+    /// <summary>Settings › Appearance › Colours: the colour family ("Olympus", "Nord", …).</summary>
+    public string Colours { get; set; } = ThemeService.Olympus;
 }
 
 /// <summary>
@@ -193,7 +199,7 @@ public static class UiScaleService
         }
     }
 
-    private static DisplaySettings Sanitize(DisplaySettings s)
+    internal static DisplaySettings Sanitize(DisplaySettings s)
     {
         if (s.ReferenceWidth <= 0) s.ReferenceWidth = 2560;
         if (s.ReferenceHeight <= 0) s.ReferenceHeight = 1440;
@@ -201,7 +207,12 @@ public static class UiScaleService
         if (s.MaxScale < s.MinScale) s.MaxScale = Math.Max(s.MinScale, 2.5);
         if (s.UserScaleMultiplier <= 0) s.UserScaleMultiplier = 1.0;
         if (s.ScaleOverride is <= 0) s.ScaleOverride = null;
-        s.Theme = ThemeService.Normalize(s.Theme);
+        // A full theme name from before Mode and Colours were separate: "Nord Dark" → Dark + Nord.
+        if (!ThemeService.Modes.Contains(s.Theme?.Trim() ?? "", StringComparer.OrdinalIgnoreCase)
+            && ThemeService.Find(s.Theme) is not null)
+            (s.Theme, s.Colours) = ThemeService.Split(s.Theme);
+        s.Theme = ThemeService.NormalizeMode(s.Theme);
+        s.Colours = ThemeService.NormalizeColours(s.Colours);
         return s;
     }
 }

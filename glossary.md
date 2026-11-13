@@ -445,6 +445,8 @@ use the **canonical term**.
 | Badge · app icon | Badge: the ring with the Gaussian peak, without text. App icon: the badge on a dark rounded tile (exe, taskbar, window). *Avoid:* symbol, avatar (for the badge). | sidebar header | `Assets/Logos/Olympus Badge-on-dark.png`, `…-on-light.png`; `Assets/Icons/Olympus Icon.ico` |
 | Backlog | The user's living list of bugs, layout errors and wanted changes; entries have a Kind (BUG, LAY, CHG, ADD, REM) and an ID such as LAY-014. *Avoid:* issue list, bug list (Paperclip issues are a different system). | | `docs/backlog.md`, `docs/backlog-archive.md` |
 | Accent colour | The one brand colour (teal). Only for the primary button, focus ring, selected sidebar item, selected grid row or list item (architecture.md D39) and the logo's peak. Never a status colour. | | `AccentColor*` in `Styles/Theme.axaml` (added with the OLY-31 wiring spec) |
+| Mode | Settings › Appearance: Dark, Light or System (follow the operating system's light or dark setting). Saved per computer. *Avoid:* theme (on screen). | Mode | `DisplaySettings.Theme`, `ThemeService.Modes`, `SettingsViewModel.Mode` |
+| Colours | Settings › Appearance: the colour family (Olympus, Aurora, Neutral, Nord, Synthwave, then any user-added family): up to two theme JSON files, a dark and a light one, that change colour tokens only, never type or layout. Saved per computer. *Avoid:* theme, palette (on screen). | Colours | `DisplaySettings.Colours`, `ThemeService.ColourOptions`, `SettingsViewModel.Colours`; `Themes/*.json` |
 
 ## Data and operations
 
@@ -531,7 +533,6 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | Where | Problem | Canonical fix |
 |---|---|---|
 | Field label case | Details panes of the Equipment Manager and Client Report Viewer use sentence case ("Parent facility", "Serial no.", "Last tested", "Next due"); editor dialogs and grid columns still show Title Case ("Parent Facility", "Serial Number"), which is what this glossary's On screen column lists. | Sentence case for field labels everywhere (CODEBASE.md §14.1) when the dialogs and grids are next touched. |
-| Accent colour | This glossary says teal and that the primary button uses it; `Styles/Theme.axaml` has a blue `AccentColor` (architecture.md D45) and a neutral `PrimaryColor` button. | Board decides between the brand guide (OLY-31) and D45; then align this row or the theme. |
 | Database column `Modality` | Holds a unit modality in `Units`/`TestIntervals` but a modality group in `ReferenceUnitModels`/`Resources`. | Treat by table; any new column uses `ModalityGroup` for groups. |
 | `UnitType` | Code/JSON name for unit modality (`TestProtocol`, `TestSession`, `ReferenceModel`). | Keep in code; say "unit modality" in docs. |
 | `Owner` columns | Mean primary physicist. | Keep in database; say "primary physicist". |

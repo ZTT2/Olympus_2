@@ -522,6 +522,7 @@ public class SettingsPageTests
     private sealed class RestoreSettings : IDisposable
     {
         private readonly string _theme = UiScaleService.Settings.Theme;
+        private readonly string _colours = UiScaleService.Settings.Colours;
         private readonly double _multiplier = UiScaleService.Settings.UserScaleMultiplier;
         private readonly double? _override = UiScaleService.Settings.ScaleOverride;
         private readonly bool _fullScreen = UiScaleService.Settings.StartFullScreen;
@@ -530,11 +531,12 @@ public class SettingsPageTests
         {
             var s = UiScaleService.Settings;
             s.Theme = _theme;
+            s.Colours = _colours;
             s.UserScaleMultiplier = _multiplier;
             s.ScaleOverride = _override;
             s.StartFullScreen = _fullScreen;
             UiScaleService.Save();
-            ThemeService.Apply(_theme);
+            ThemeService.Apply(_theme, _colours);
         }
     }
 
@@ -547,19 +549,54 @@ public class SettingsPageTests
         Assert.Equal(expected, ThemeService.Normalize(input));
 
     [AvaloniaFact]
-    public void Choosing_a_theme_applies_and_saves_it()
+    public void Choosing_a_mode_applies_and_saves_it()
     {
         using var restore = new RestoreSettings();
         var vm = new SettingsViewModel();
-        vm.Theme = ThemeService.Light;
+        Assert.Equal(["Dark", "Light", "System"], vm.ModeOptions);
+        Assert.Equal("Olympus", vm.ColourOptions[0]);
+        vm.Mode = ThemeService.Light;
         Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
         Assert.Equal(ThemeVariant.Light, Application.Current.ActualThemeVariant);
         Assert.Equal("Light", UiScaleService.Settings.Theme);
         Assert.Contains("\"Theme\": \"Light\"",
             File.ReadAllText(Path.Combine(GlobalConfig.appFolder, "display-settings.json")));
 
-        vm.Theme = ThemeService.Dark;
+        vm.Mode = ThemeService.Dark;
         Assert.Equal(ThemeVariant.Dark, Application.Current.RequestedThemeVariant);
+    }
+
+    [AvaloniaFact]
+    public void Choosing_colours_applies_and_saves_both_choices()
+    {
+        using var restore = new RestoreSettings();
+        var vm = new SettingsViewModel { Mode = ThemeService.Light };
+        vm.Colours = "Nord";
+        Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
+        Assert.True(Application.Current.TryGetResource("WindowBackgroundColor", ThemeVariant.Light, out var window));
+        Assert.Equal(Color.Parse("#FFECEFF4"), ((ISolidColorBrush)window!).Color);
+        Assert.Equal("Light", UiScaleService.Settings.Theme);
+        Assert.Equal("Nord", UiScaleService.Settings.Colours);
+        var file = File.ReadAllText(Path.Combine(GlobalConfig.appFolder, "display-settings.json"));
+        Assert.Contains("\"Theme\": \"Light\"", file);
+        Assert.Contains("\"Colours\": \"Nord\"", file);
+
+        vm.Colours = "nonsense";
+        Assert.Equal("Olympus", UiScaleService.Settings.Colours);
+    }
+
+    [Theory]
+    [InlineData("{\"Theme\": \"Nord Dark\"}", "Dark", "Nord")]
+    [InlineData("{\"Theme\": \"Aurora Light\"}", "Light", "Aurora")]
+    [InlineData("{\"Theme\": \"Light\"}", "Light", "Olympus")]
+    [InlineData("{\"Theme\": \"System\", \"Colours\": \"synthwave\"}", "System", "Synthwave")]
+    [InlineData("{\"Theme\": \"purple\", \"Colours\": \"plaid\"}", "Dark", "Olympus")]
+    [InlineData("{}", "Dark", "Olympus")]
+    public void Saved_theme_settings_load_as_mode_and_colours(string json, string mode, string colours)
+    {
+        var settings = UiScaleService.Sanitize(System.Text.Json.JsonSerializer.Deserialize<DisplaySettings>(json)!);
+        Assert.Equal(mode, settings.Theme);
+        Assert.Equal(colours, settings.Colours);
     }
 
     [AvaloniaFact]

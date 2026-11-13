@@ -16,8 +16,9 @@ public class ThemeServiceTests
     /// <summary>Theme is app-wide; put it back after each test.</summary>
     private sealed class RestoreTheme : IDisposable
     {
-        private readonly string _theme = UiScaleService.Settings.Theme;
-        public void Dispose() => ThemeService.Apply(_theme);
+        private readonly string _mode = UiScaleService.Settings.Theme;
+        private readonly string _colours = UiScaleService.Settings.Colours;
+        public void Dispose() => ThemeService.Apply(_mode, _colours);
     }
 
     private static (Window Window, Border Probe) Probe()
@@ -70,6 +71,104 @@ public class ThemeServiceTests
     {
         Assert.Equal([.. BuiltIn, "System"], ThemeService.Options);
         Assert.All(BuiltIn, name => Assert.StartsWith("built-in ", ThemeService.Find(name)!.Source));
+    }
+
+    [Fact]
+    public void Modes_and_colour_families_are_listed_with_olympus_first()
+    {
+        Assert.Equal(["Dark", "Light", "System"], ThemeService.Modes);
+        Assert.Equal(["Olympus", "Aurora", "Neutral", "Nord", "Synthwave"], ThemeService.ColourOptions);
+        Assert.Equal("Olympus", ThemeService.FamilyName("Dark"));
+        Assert.Equal("Olympus", ThemeService.FamilyName("light"));
+        Assert.Equal("Nord", ThemeService.FamilyName("Nord Light"));
+        Assert.Equal("Solarized", ThemeService.FamilyName("Solarized"));
+    }
+
+    [Theory]
+    [InlineData("Nord Dark", "Dark", "Nord")]
+    [InlineData("nord light", "Light", "Nord")]
+    [InlineData("Synthwave Light", "Light", "Synthwave")]
+    [InlineData("Dark", "Dark", "Olympus")]
+    [InlineData("Light", "Light", "Olympus")]
+    [InlineData("System", "System", "Olympus")]
+    [InlineData("Solarized", "Dark", "Olympus")]
+    [InlineData(null, "Dark", "Olympus")]
+    public void Legacy_theme_names_split_into_mode_and_colours(string? legacy, string mode, string colours) =>
+        Assert.Equal((mode, colours), ThemeService.Split(legacy));
+
+    [Theory]
+    [InlineData("light", "nord", "Light", "Nord")]
+    [InlineData("SYSTEM", "Olympus", "System", "Olympus")]
+    [InlineData(null, null, "Dark", "Olympus")]
+    [InlineData("Nord Dark", "Solarized", "Dark", "Olympus")]
+    public void Modes_and_colours_are_normalised(string? mode, string? colours, string expectedMode, string expectedColours)
+    {
+        Assert.Equal(expectedMode, ThemeService.NormalizeMode(mode));
+        Assert.Equal(expectedColours, ThemeService.NormalizeColours(colours));
+    }
+
+    [AvaloniaFact]
+    public void Light_mode_with_nord_colours_shows_nord_light()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        ThemeService.Apply("Light", "Nord");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
+        Assert.Equal(Color.Parse("#FFECEFF4"), BrushColour(probe, "WindowBackgroundColor"));
+
+        ThemeService.Apply("Dark", "Nord");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemeVariant.Dark, Application.Current.RequestedThemeVariant);
+        Assert.Equal(Color.Parse("#FF2E3440"), BrushColour(probe, "WindowBackgroundColor"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void System_mode_fills_both_variants_from_the_colour_family()
+    {
+        using var restore = new RestoreTheme();
+        var (window, probe) = Probe();
+
+        ThemeService.Apply("System", "Nord");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemeVariant.Default, Application.Current!.RequestedThemeVariant);
+        Assert.True(probe.TryFindResource("WindowBackgroundColor", ThemeVariant.Dark, out var dark));
+        Assert.True(probe.TryFindResource("WindowBackgroundColor", ThemeVariant.Light, out var light));
+        Assert.Equal(Color.Parse("#FF2E3440"), ((ISolidColorBrush)dark!).Color);
+        Assert.Equal(Color.Parse("#FFECEFF4"), ((ISolidColorBrush)light!).Color);
+        window.Close();
+    }
+
+    [Fact]
+    public void A_family_without_a_variant_uses_olympus_for_it()
+    {
+        var olympusDark = new ThemeDefinition { Name = "Dark", BaseVariant = "Dark" };
+        var olympusLight = new ThemeDefinition { Name = "Light", BaseVariant = "Light" };
+        var solo = new ThemeDefinition { Name = "Solarized", BaseVariant = "Dark" };
+        var nordLight = new ThemeDefinition { Name = "Nord Light", BaseVariant = "Light" };
+        ThemeDefinition[] themes = [olympusDark, olympusLight, solo, nordLight];
+
+        Assert.Same(solo, ThemeService.ThemeFor(themes, "Solarized", light: false));
+        Assert.Same(olympusLight, ThemeService.ThemeFor(themes, "Solarized", light: true));
+        Assert.Same(nordLight, ThemeService.ThemeFor(themes, "Nord", light: true));
+        Assert.Same(olympusDark, ThemeService.ThemeFor(themes, "Nord", light: false));
+        Assert.Same(olympusLight, ThemeService.ThemeFor(themes, "Olympus", light: true));
+    }
+
+    /// <summary>A theme may change colour tokens only: switching Colours must never change type, spacing or radius.</summary>
+    [AvaloniaFact]
+    public void Switching_colours_changes_colours_only()
+    {
+        var app = Application.Current!;
+        foreach (var name in BuiltIn)
+        {
+            var theme = ThemeService.Find(name)!;
+            var resources = ThemeService.Build(app, theme, theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark);
+            foreach (var (key, value) in resources)
+                Assert.True(value is Color or ISolidColorBrush, $"{name}: {key} is {value?.GetType().Name ?? "null"}");
+        }
     }
 
     [Theory]

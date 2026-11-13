@@ -25,9 +25,16 @@ public class ThemeContrastTests
     }
 
     [AvaloniaTheory]
-    // 1.3 extends this list to every built-in theme
     [InlineData("Dark")]
     [InlineData("Light")]
+    [InlineData("Aurora Dark")]
+    [InlineData("Aurora Light")]
+    [InlineData("Neutral Dark")]
+    [InlineData("Neutral Light")]
+    [InlineData("Nord Dark")]
+    [InlineData("Nord Light")]
+    [InlineData("Synthwave Dark")]
+    [InlineData("Synthwave Light")]
     public void Text_status_and_control_edges_meet_wcag_contrast(string name)
     {
         var theme = ThemeService.Find(name)!;

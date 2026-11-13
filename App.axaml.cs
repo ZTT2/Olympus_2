@@ -156,7 +156,7 @@ public partial class App : Application
 
         // Saved colour theme (Settings › Appearance); the XAML default is dark.
         using (Services.LogService.Time("Start-up: theme"))
-            Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme);
+            Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme, Services.UiScaleService.Settings.Colours);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

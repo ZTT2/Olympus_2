@@ -18,7 +18,7 @@ namespace Olympus_2.Services;
 /// <summary>A colour theme read from a JSON file (see the Themes folder).</summary>
 public sealed class ThemeDefinition
 {
-    /// <summary>Shown in Settings › Appearance and saved as the chosen theme (matched case-insensitively).</summary>
+    /// <summary>Matched case-insensitively. "Nord Dark" and "Nord Light" form the colour family "Nord" in Settings › Appearance › Colours (see <see cref="ThemeService.FamilyName" />).</summary>
     public string Name { get; set; } = "";
 
     public string? Description { get; set; }
@@ -43,12 +43,18 @@ public sealed class ThemeDefinition
 ///     Applies the colour theme. Themes are JSON files: the built-in ones (Themes/*.json, embedded in the app)
 ///     plus any in the data folder's Themes folder, which can add themes or replace a built-in one of the same
 ///     name. "System" follows the operating system using the Dark and Light themes.
+///     Settings › Appearance picks a Mode (<see cref="Modes" />) and Colours (a colour family, see
+///     <see cref="ColourOptions" />): a family is up to two themes, "Nord Dark" and "Nord Light" form "Nord", and
+///     the themes named "Dark" and "Light" form "Olympus". Themes change colour tokens only, never type or layout.
 /// </summary>
 public static class ThemeService
 {
     public const string Dark = "Dark";
     public const string Light = "Light";
     public const string System = "System";
+
+    /// <summary>The built-in colour family (the themes named "Dark" and "Light").</summary>
+    public const string Olympus = "Olympus";
 
     private const string ResourcePrefix = "Themes.";
 
@@ -65,6 +71,7 @@ public static class ThemeService
 
     private static Dictionary<string, ThemeDefinition> _themes = new(StringComparer.OrdinalIgnoreCase);
     private static List<string> _options = [Dark, Light, System];
+    private static List<string> _colourOptions = [Olympus];
     private static IResourceProvider? _overlay;
 
     static ThemeService() => Reload();
@@ -74,6 +81,12 @@ public static class ThemeService
 
     /// <summary>Theme names for the picker: Dark, Light, other themes A–Z, then System.</summary>
     public static IReadOnlyList<string> Options => _options;
+
+    /// <summary>Settings › Appearance › Mode: Dark, Light, or System (follow the operating system).</summary>
+    public static IReadOnlyList<string> Modes { get; } = [Dark, Light, System];
+
+    /// <summary>Settings › Appearance › Colours: Olympus, then the other colour families A–Z.</summary>
+    public static IReadOnlyList<string> ColourOptions => _colourOptions;
 
     public static IReadOnlyCollection<ThemeDefinition> Themes => _themes.Values;
 
@@ -110,6 +123,63 @@ public static class ThemeService
         _themes = themes;
         _options = [Dark, Light,
             ..themes.Keys.Where(n => !IsReserved(n)).Order(StringComparer.OrdinalIgnoreCase), System];
+        _colourOptions = [Olympus,
+            ..themes.Keys.Select(FamilyName).Where(f => !f.Equals(Olympus, StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    ///     The colour family a theme belongs to: its name without a trailing " Dark" or " Light"; the themes named
+    ///     "Dark" and "Light" are <see cref="Olympus" />. A name without that suffix is a family of its own.
+    /// </summary>
+    public static string FamilyName(string name)
+    {
+        name = name.Trim();
+        if (name.Equals(Dark, StringComparison.OrdinalIgnoreCase) || name.Equals(Light, StringComparison.OrdinalIgnoreCase))
+            return Olympus;
+        foreach (var suffix in new[] { " " + Dark, " " + Light })
+            if (name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return name[..^suffix.Length].Trim();
+        return name;
+    }
+
+    /// <summary>Unknown or missing modes fall back to Dark.</summary>
+    public static string NormalizeMode(string? mode) =>
+        Modes.FirstOrDefault(m => string.Equals(m, mode?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Dark;
+
+    /// <summary>Unknown or missing colour families fall back to Olympus.</summary>
+    public static string NormalizeColours(string? colours) =>
+        _colourOptions.FirstOrDefault(c => string.Equals(c, colours?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Olympus;
+
+    /// <summary>
+    ///     Mode and Colours for a theme name saved before they were separate choices: "Nord Dark" → (Dark, Nord),
+    ///     "Dark" → (Dark, Olympus), "System" → (System, Olympus); unknown names → (Dark, Olympus).
+    /// </summary>
+    public static (string Mode, string Colours) Split(string? legacyName)
+    {
+        var name = legacyName?.Trim();
+        if (Modes.FirstOrDefault(m => m.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } mode)
+            return (mode, Olympus);
+        if (Find(name) is not { } theme) return (Dark, Olympus);
+        return (theme.IsLight ? Light : Dark, NormalizeColours(FamilyName(theme.Name)));
+    }
+
+    /// <summary>
+    ///     The theme of colour family <paramref name="colours" /> for the light or dark variant, from
+    ///     <paramref name="themes" />; a family without that variant uses the Olympus theme for it.
+    /// </summary>
+    internal static ThemeDefinition? ThemeFor(IEnumerable<ThemeDefinition> themes, string colours, bool light)
+    {
+        var all = themes.ToList();
+        var olympus = all.FirstOrDefault(t => t.Name.Equals(light ? Light : Dark, StringComparison.OrdinalIgnoreCase));
+        if (colours.Trim().Equals(Olympus, StringComparison.OrdinalIgnoreCase)) return olympus;
+
+        var preferred = colours.Trim() + " " + (light ? Light : Dark);
+        return all.Where(t => t.IsLight == light && FamilyName(t.Name).Equals(colours.Trim(), StringComparison.OrdinalIgnoreCase))
+                   .OrderBy(t => t.Name.Equals(preferred, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                   .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+                   .FirstOrDefault()
+               ?? olympus;
     }
 
     /// <summary>Unknown or missing values fall back to dark (the app's original look).</summary>
@@ -123,32 +193,59 @@ public static class ThemeService
         return (Find(name)?.IsLight ?? name == Light) ? ThemeVariant.Light : ThemeVariant.Dark;
     }
 
-    /// <summary>Raised on the UI thread after <see cref="Apply" /> has swapped in a theme's colours, even when the variant stays the same (Dark to Nord Dark).</summary>
+    /// <summary>Raised on the UI thread after <see cref="Apply(string)" /> has swapped in a theme's colours, even when the variant stays the same (Dark to Nord Dark).</summary>
     public static event Action? Changed;
 
     /// <summary>Switches the running app to a theme (does not save it). Call on the UI thread.</summary>
     public static void Apply(string? theme)
     {
+        var name = Normalize(theme);
+        if (name == System)
+        {
+            Apply(System, Olympus);
+            return;
+        }
+
+        var variant = ToVariant(name);
+        Overlay(variant, new (ThemeVariant, ThemeDefinition?)[] { (variant, Find(name)) });
+    }
+
+    /// <summary>
+    ///     Switches the running app to a Mode and colour family (does not save them). Call on the UI thread.
+    ///     A family without a theme for the variant shown uses the Olympus theme for it.
+    /// </summary>
+    public static void Apply(string? mode, string? colours)
+    {
+        var chosenMode = NormalizeMode(mode);
+        var family = NormalizeColours(colours);
+        if (chosenMode == System)
+        {
+            // Follow the OS: each variant gets the family's own theme for it.
+            Overlay(ThemeVariant.Default, new (ThemeVariant, ThemeDefinition?)[]
+            {
+                (ThemeVariant.Dark, ThemeFor(_themes.Values, family, false)),
+                (ThemeVariant.Light, ThemeFor(_themes.Values, family, true))
+            });
+            return;
+        }
+
+        var light = chosenMode == Light;
+        var variant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+        Overlay(variant, new (ThemeVariant, ThemeDefinition?)[] { (variant, ThemeFor(_themes.Values, family, light)) });
+    }
+
+    private static void Overlay(ThemeVariant requested, IEnumerable<(ThemeVariant Variant, ThemeDefinition? Theme)> sets)
+    {
         if (Application.Current is not { } app) return;
 
-        var name = Normalize(theme);
-        var variant = ToVariant(name);
         // Colours are filed under the theme's own variant, so if the variant is changed some other way the
         // matching set in Styles/Theme.axaml shows instead of this theme's colours in the wrong variant.
         var overlay = new ResourceDictionary();
-        if (name == System)
-        {
-            // Follow the OS: each variant gets its own JSON theme.
-            foreach (var (v, themeName) in new[] { (ThemeVariant.Dark, Dark), (ThemeVariant.Light, Light) })
-                if (Find(themeName) is { } t)
-                    overlay.ThemeDictionaries[v] = Build(app, t, v);
-        }
-        else if (Find(name) is { } t)
-        {
-            overlay.ThemeDictionaries[variant] = Build(app, t, variant);
-        }
+        foreach (var (v, t) in sets)
+            if (t is not null)
+                overlay.ThemeDictionaries[v] = Build(app, t, v);
 
-        app.RequestedThemeVariant = variant;
+        app.RequestedThemeVariant = requested;
 
         // Merged dictionaries are searched last-first, so the overlay wins over Styles/Theme.axaml while any key
         // it lacks still comes from there. Swapping it in one step refreshes DynamicResource bindings once.
