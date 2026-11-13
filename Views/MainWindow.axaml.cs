@@ -1,7 +1,6 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Avalonia.Platform;
 using Olympus_2.Services;
 
@@ -108,7 +107,7 @@ public partial class MainWindow : ShadUI.Window
             return;
 
         _appliedScale = scale;
-        ScaleHost.LayoutTransform = new ScaleTransform(scale, scale);
+        UiScaleService.ApplyScale(ScaleHost, scale);
         Services.LogService.Info($"{UiScaleService.LastDetection}");
     }
 }

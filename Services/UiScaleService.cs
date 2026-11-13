@@ -4,7 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Olympus_2.Data;
 
 namespace Olympus_2.Services;
@@ -97,6 +100,9 @@ public static class UiScaleService
 
     public static double CurrentScale { get; private set; } = 1.0;
 
+    /// <summary>Raised when <see cref="Update"/> records a different scale, so secondary windows follow the main window.</summary>
+    public static event EventHandler<double>? ScaleChanged;
+
     /// <summary>Human-readable description of the last detection, written to the console log.</summary>
     public static string LastDetection { get; private set; } = "not yet detected";
 
@@ -157,8 +163,38 @@ public static class UiScaleService
                 clientArea?.Width ?? 0, clientArea?.Height ?? 0, scale);
         }
 
+        var changed = Math.Abs(scale - CurrentScale) >= 0.001;
         CurrentScale = scale;
+        if (changed) ScaleChanged?.Invoke(null, scale);
         return scale;
+    }
+
+    /// <summary>Scales everything inside <paramref name="host"/> (laid out against the reference canvas) by <paramref name="scale"/>.</summary>
+    public static void ApplyScale(LayoutTransformControl host, double scale) =>
+        host.LayoutTransform = new ScaleTransform(scale, scale);
+
+    /// <summary>
+    /// For a secondary window (the DICOM viewer window, the side panel window): applies the main window's current scale
+    /// to <paramref name="host"/> now and again whenever it changes, until <paramref name="window"/> closes.
+    /// <paramref name="onScale"/> runs with each scale, e.g. to scale the window's minimum size.
+    /// </summary>
+    public static void FollowScale(Window window, LayoutTransformControl host, Action<double>? onScale = null)
+    {
+        void Apply(double scale)
+        {
+            ApplyScale(host, scale);
+            onScale?.Invoke(scale);
+        }
+
+        void OnScaleChanged(object? sender, double scale)
+        {
+            if (Dispatcher.UIThread.CheckAccess()) Apply(scale);
+            else Dispatcher.UIThread.Post(() => Apply(scale));
+        }
+
+        Apply(CurrentScale);
+        ScaleChanged += OnScaleChanged;
+        window.Closed += (_, _) => ScaleChanged -= OnScaleChanged;
     }
 
     private static double? GetForcedScale()

@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -10,14 +11,23 @@ namespace Olympus_2.Views;
 /// made larger or moved to another monitor. It shares the page's view model and never disposes it; the page's view
 /// opens and closes it, and puts the side panel back when it closes.
 /// </summary>
-public partial class ViewerSidePanelWindow : Window
+public partial class ViewerSidePanelWindow : ShadUI.Window
 {
+    /// <summary>Initial and minimum content size at the 2560 × 1440 reference canvas; the window uses these times the UI scale.</summary>
     public const double InitialWidth = 720;
     public const double InitialHeight = 800;
+    public const double MinContentWidth = 420;
+    public const double MinContentHeight = 360;
 
     public ViewerSidePanelWindow()
     {
         InitializeComponent();
+        // Content is scaled like the main window's, so the minimum size grows and shrinks with it.
+        UiScaleService.FollowScale(this, ScaleHost, scale =>
+        {
+            MinWidth = MinContentWidth * scale;
+            MinHeight = MinContentHeight * scale;
+        });
         ViewerFileDrop.Attach(this, () => DataContext as DicomViewerViewModel);
     }
 
@@ -30,7 +40,8 @@ public partial class ViewerSidePanelWindow : Window
 
     /// <summary>
     /// Shows <paramref name="panel"/> in a new side panel window over <paramref name="owner"/> (the main window, or the
-    /// hosting viewer window): 720 × 800, capped to the working area, at the right edge of the owner.
+    /// hosting viewer window): 720 × 800 of content times the UI scale, capped to the working area, at the right edge of
+    /// the owner.
     /// </summary>
     public static ViewerSidePanelWindow Show(Window owner, DicomViewerViewModel vm, Control panel)
     {
@@ -39,8 +50,8 @@ public partial class ViewerSidePanelWindow : Window
 
         var screen = owner.Screens.ScreenFromWindow(owner);
         var scaling = screen?.Scaling ?? 1;
-        var width = InitialWidth;
-        var height = InitialHeight;
+        var width = InitialWidth * UiScaleService.CurrentScale;
+        var height = InitialHeight * UiScaleService.CurrentScale;
         if (screen is not null && scaling > 0)
         {
             width = Math.Min(width, screen.WorkingArea.Width / scaling);

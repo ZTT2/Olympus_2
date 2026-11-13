@@ -1,18 +1,22 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-        mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="800"
-        x:Class="Olympus_2.Views.ViewerSidePanelWindow"
-        x:DataType="vm:DicomViewerViewModel"
-        Title="{Binding SidePanelWindowTitle}"
-        Background="{DynamicResource WindowBackgroundColor}"
-        MinWidth="420" MinHeight="360"
-        ShowInTaskbar="False"
-        WindowStartupLocation="Manual">
-    <!-- The side panel window: hosts the page's side panel (the same control, moved here). Never disposes the view model. -->
-    <Border Classes="Panel" Margin="16">
-        <ContentControl x:Name="PanelHost" />
-    </Border>
-</Window>
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="800"
+               x:Class="Olympus_2.Views.ViewerSidePanelWindow"
+               x:DataType="vm:DicomViewerViewModel"
+               Title="{Binding SidePanelWindowTitle}"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               Background="{DynamicResource WindowBackgroundColor}"
+               ShowInTaskbar="False"
+               WindowStartupLocation="Manual">
+    <!-- The side panel window: hosts the page's side panel (the same control, moved here). Never disposes the view model.
+         Scaled like the main window (UiScaleService.FollowScale); the minimum size is set in code because it follows the scale. -->
+    <LayoutTransformControl x:Name="ScaleHost">
+        <Border Classes="Panel" Margin="16">
+            <ContentControl x:Name="PanelHost" />
+        </Border>
+    </LayoutTransformControl>
+</shadUi:Window>

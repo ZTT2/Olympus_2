@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -14,18 +15,32 @@ namespace Olympus_2.Views;
 /// A window hosting the DICOM Viewer for saved image series, so the Equipment Manager, testing dialog, follow-ups,
 /// Daily QC and the Client Report Viewer open series without leaving their page (plan B ruling R4).
 /// </summary>
-public partial class DicomViewerWindow : Window
+public partial class DicomViewerWindow : ShadUI.Window
 {
+    /// <summary>Smallest usable viewer, at the 2560 × 1440 reference canvas (the window's minimum is this times the UI scale).</summary>
+    public const double MinContentWidth = 720;
+    public const double MinContentHeight = 480;
+
+    /// <summary>Smallest initial viewer, at the reference canvas (times the UI scale).</summary>
+    private const double MinInitialWidth = 1000;
+    private const double MinInitialHeight = 700;
+
     public DicomViewerWindow()
     {
         InitializeComponent();
+        // Content is scaled like the main window's, so the minimum size grows and shrinks with it.
+        UiScaleService.FollowScale(this, ScaleHost, scale =>
+        {
+            MinWidth = MinContentWidth * scale;
+            MinHeight = MinContentHeight * scale;
+        });
     }
 
     /// <summary>Shows <paramref name="vm"/> in a window over <paramref name="owner"/> (80 % of its size); the view model is disposed on close.</summary>
     public static DicomViewerWindow Show(Window owner, DicomViewerViewModel vm)
     {
         var screen = owner.Screens.ScreenFromWindow(owner);
-        var (width, height) = InitialSize(owner.Bounds.Size, screen?.WorkingArea.Size, screen?.Scaling ?? 1);
+        var (width, height) = InitialSize(owner.Bounds.Size, screen?.WorkingArea.Size, screen?.Scaling ?? 1, UiScaleService.CurrentScale);
         var window = new DicomViewerWindow
         {
             DataContext = vm,
@@ -38,14 +53,15 @@ public partial class DicomViewerWindow : Window
     }
 
     /// <summary>
-    /// 80 % of the owner window, at least 1000 × 700, but never larger than the screen's working area (so a small or
-    /// scaled display doesn't push the toolbar or the status line off screen). Width and Height are the client size, so
-    /// the cap leaves room for the title bar and borders.
+    /// 80 % of the owner window, at least 1000 × 700 of content (times <paramref name="uiScale"/>, the UI scale the
+    /// content is drawn at), but never larger than the screen's working area (so a small or scaled display doesn't push
+    /// the toolbar or the status line off screen). Width and Height are the client size, so the cap leaves room for the
+    /// title bar and borders.
     /// </summary>
-    internal static (double Width, double Height) InitialSize(Size owner, PixelSize? workingArea, double scaling)
+    internal static (double Width, double Height) InitialSize(Size owner, PixelSize? workingArea, double scaling, double uiScale = 1)
     {
-        var width = Math.Max(1000, owner.Width * 0.8);
-        var height = Math.Max(700, owner.Height * 0.8);
+        var width = Math.Max(MinInitialWidth * uiScale, owner.Width * 0.8);
+        var height = Math.Max(MinInitialHeight * uiScale, owner.Height * 0.8);
         if (workingArea is { } area && scaling > 0)
         {
             width = Math.Min(width, area.Width / scaling * 0.95);

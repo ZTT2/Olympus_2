@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 
 namespace Olympus_2.Services;
@@ -138,38 +139,7 @@ public static class CrashHandler
             _showingMessage = true;
             var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
-            var text = new SelectableTextBlock
-            {
-                Text = MessageFor(error, savedDraft),
-                TextWrapping = TextWrapping.Wrap
-            };
-            var openLogs = new Button { Content = "Open Log Folder" };
-            var close = new Button { Content = "Continue" };
-            var buttons = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Spacing = 8
-            };
-            buttons.Children.Add(openLogs);
-            buttons.Children.Add(close);
-
-            var panel = new StackPanel { Margin = new Thickness(24), Spacing = 20 };
-            panel.Children.Add(text);
-            panel.Children.Add(buttons);
-
-            var window = new Window
-            {
-                Title = "Olympus: something went wrong",
-                Width = 620,
-                SizeToContent = SizeToContent.Height,
-                CanResize = false,
-                ShowInTaskbar = false,
-                WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
-                Content = panel
-            };
-            close.Click += (_, _) => window.Close();
-            openLogs.Click += async (_, _) => await LauncherService.OpenFolderAsync(window, LogService.Folder);
+            var window = CreateMessageWindow(MessageFor(error, savedDraft), owner, AppResource);
             window.Closed += (_, _) => _showingMessage = false;
 
             if (owner is { IsVisible: true }) _ = window.ShowDialog(owner);
@@ -179,6 +149,108 @@ public static class CrashHandler
         {
             _showingMessage = false;
             LogService.Error("Could not show the error message", e);
+        }
+    }
+
+    /// <summary>Width of the message at the 2560 × 1440 reference canvas; the window is this times the UI scale.</summary>
+    internal const double MessageContentWidth = 880;
+
+    private const string IconUri = "avares://Olympus_2/Assets/Icons/Olympus Icon.ico";
+
+    /// <summary>A resource of the running app for its current theme, or null (no app, or the key isn't there).</summary>
+    internal static object? AppResource(string key) =>
+        Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var value) ? value : null;
+
+    /// <summary>
+    /// Builds the error window in code (a plain window, not a ShadUI one, so it needs no window template from the theme)
+    /// so it still appears when the app is in a bad state. Every theme value comes from <paramref name="resource"/> and
+    /// falls back to a fixed value when it is missing, of the wrong type, or the lookup throws.
+    /// </summary>
+    internal static Window CreateMessageWindow(string message, Window? owner, Func<string, object?> resource)
+    {
+        T Token<T>(string key, T fallback)
+        {
+            try
+            {
+                return resource(key) is T value ? value : fallback;
+            }
+            catch (Exception)
+            {
+                return fallback;
+            }
+        }
+
+        var foreground = Token<IBrush>("ForegroundColor", new SolidColorBrush(Color.FromArgb(0xFF, 0xE7, 0xEE, 0xEE)));
+        var background = Token<IBrush>("WindowBackgroundColor", new SolidColorBrush(Color.FromArgb(0xFF, 0x0E, 0x14, 0x16)));
+
+        var text = new SelectableTextBlock
+        {
+            Text = message,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = foreground,
+            FontSize = Token("FontSizeBody", 22d)
+        };
+        var openLogs = new Button { Content = "Open Log Folder", Classes = { "Outline" } };
+        var close = new Button { Content = "Continue", Classes = { "Primary" } };
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = Token("SpaceMd", 8d)
+        };
+        buttons.Children.Add(openLogs);
+        buttons.Children.Add(close);
+
+        var panel = new StackPanel { Margin = Token("PagePadding", new Thickness(24)), Spacing = Token("SpaceLg", 20d) };
+        panel.Children.Add(text);
+        panel.Children.Add(buttons);
+
+        // Drawn at the main window's UI scale, like every other window; unscaled if that can't be read.
+        var host = new LayoutTransformControl { Child = panel };
+        var scale = 1.0;
+        try
+        {
+            var current = UiScaleService.CurrentScale;
+            if (current > 0 && !double.IsInfinity(current))
+            {
+                UiScaleService.ApplyScale(host, current);
+                scale = current;
+            }
+        }
+        catch (Exception e)
+        {
+            LogService.Warn("Could not read the UI scale for the error message", e);
+        }
+
+        var window = new Window
+        {
+            Title = "Olympus: something went wrong",
+            Width = MessageContentWidth * scale,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+            Background = background,
+            Foreground = foreground,
+            Icon = LoadIcon(owner),
+            Content = host
+        };
+        close.Click += (_, _) => window.Close();
+        openLogs.Click += async (_, _) => await LauncherService.OpenFolderAsync(window, LogService.Folder);
+        return window;
+    }
+
+    /// <summary>The app icon: the main window's, else loaded from the app's assets; null (the platform default) if neither works.</summary>
+    private static WindowIcon? LoadIcon(Window? owner)
+    {
+        try
+        {
+            return owner?.Icon ?? new WindowIcon(AssetLoader.Open(new Uri(IconUri)));
+        }
+        catch (Exception e)
+        {
+            LogService.Warn("Could not load the app icon for the error message", e);
+            return null;
         }
     }
 }
