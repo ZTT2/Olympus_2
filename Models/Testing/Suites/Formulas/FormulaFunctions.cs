@@ -33,7 +33,10 @@ public static class FormulaFunctions
         ["linearity"] = (2, 2),
         ["interpolate"] = (3, 3),
         ["halfvalue"] = (2, 2),
-        ["linfit"] = (2, 2)
+        ["linfit"] = (2, 2),
+        ["polyval"] = (4, 4),
+        ["polyrsq"] = (3, 3),
+        ["polycoef"] = (4, 4)
     };
 
     public static IEnumerable<string> Names => Table.Keys;

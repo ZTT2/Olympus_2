@@ -28,4 +28,7 @@ public class Units
     /// Intervals). Null = use the standard interval; 0 = not scheduled.
     /// </summary>
     public int? TestIntervalMonths { get; set; }
+
+    /// <summary>The date the unit was made (date part only); null when not known. Formulas read it as {unit.manufactureDate}.</summary>
+    public System.DateTime? ManufactureDate { get; set; }
 }

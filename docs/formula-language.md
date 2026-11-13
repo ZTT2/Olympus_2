@@ -64,6 +64,16 @@ the referenced test is Incomplete, this test is Incomplete too; if it is Not per
 the unit's reference model (its field values) and the unit record. Used for model-specific
 constants and for conditions (section 6).
 
+`{unit.manufactureDate}` is the unit's manufacture date as a number yyyymmdd (10 June 2006 is `20060610`), so
+`{unit.manufactureDate} >= 20060610` reads "made on or after 10 June 2006". It has no value when the date is not entered.
+
+### 2.3a Fleet values
+
+`{fleet.output80.mean}` — a statistic of the latest result of test `output80` on each *other* unit of the same make
+and model (the fleet of the Performance Averages tab). The statistics are `mean`, `min`, `max` and `count`. Allowed in
+formulas and limits, not in conditions. The values are taken when the test session is created and kept with it. When no
+other unit has a result, a formula that reads one is Incomplete (E306).
+
 ### 2.4 Constants
 
 `{const.mmAlPerMmCu}` — a constant from the suite's Constants table (id, value, unit, symbol).
@@ -231,6 +241,9 @@ Inside `sum` and `product`, `n` is a shorthand for the count of the test's first
 | `interpolate({xs}, {ys}, at)` | linear interpolation of `ys` against `xs` at `at` |
 | `halfvalue({thickness}, {reading})` | thickness at which the reading falls to half of the unattenuated value, log-linear interpolation |
 | `linfit({xs}, {ys})` | least-squares line; `linfit(…)_1` slope, `_2` intercept, `_3` r² |
+| `polyval({xs}, {ys}, d, x)` | value at `x` of the least-squares polynomial of degree `d` (1 to 4) through `ys` against `xs` |
+| `polyrsq({xs}, {ys}, d)` | r² of that polynomial fit |
+| `polycoef({xs}, {ys}, d, k)` | coefficient of `x^k` (k from 0 to d) of that polynomial fit |
 | `count({x})` | number of readings |
 
 ### 3.2 What is *not* Typst here

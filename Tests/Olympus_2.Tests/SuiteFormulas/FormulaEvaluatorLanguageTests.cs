@@ -686,6 +686,36 @@ public class FormulaEvaluatorLanguageTests
     }
 
     [Fact]
+    public void Polynomial_fits_recover_an_exact_quadratic_and_match_linfit_at_degree_1()
+    {
+        // y = 0.0001 x² + 0.002 x + 0.05 over the kVp sweep: the fit must find it exactly.
+        double[] kv = { 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140 };
+        var y = kv.Select(x => 0.0001 * x * x + 0.002 * x + 0.05).ToArray();
+        var scope = With(Many("kv", "kVp", kv.Select(v => (double?)v).ToArray()), Many("out", "Output", y.Select(v => (double?)v).ToArray()));
+        Assert.Equal(0.0001 * 85 * 85 + 0.002 * 85 + 0.05, Num("polyval({kv}, {out}, 2, 85)", scope), 9);
+        Assert.Equal(1, Num("polyrsq({kv}, {out}, 2)", scope), 9);
+        Assert.Equal(0.05, Num("polycoef({kv}, {out}, 2, 0)", scope), 9);
+        Assert.Equal(0.002, Num("polycoef({kv}, {out}, 2, 1)", scope), 9);
+        Assert.Equal(0.0001, Num("polycoef({kv}, {out}, 2, 2)", scope), 9);
+        Assert.Equal(0, Num("polycoef({kv}, {out}, 4, 4)", scope), 9);    // a higher degree adds nothing
+
+        var line = With(Many("xs", "X", 1, 2, 3, 4), Many("ys", "Y", 3, 5.5, 7, 9.5));
+        Assert.Equal(Num("linfit({xs}, {ys})_1", line), Num("polycoef({xs}, {ys}, 1, 1)", line), 9);
+        Assert.Equal(Num("linfit({xs}, {ys})_3", line), Num("polyrsq({xs}, {ys}, 1)", line), 9);
+    }
+
+    [Fact]
+    public void Polynomial_fits_refuse_a_bad_degree_too_few_points_and_a_bad_power()
+    {
+        var scope = With(Many("xs", "X", 1, 2, 3), Many("ys", "Y", 3, 5, 7));
+        Assert.Contains("whole number from 1 to 4", Error("polyrsq({xs}, {ys}, 5)", scope).Message);
+        Assert.Contains("whole number from 1 to 4", Error("polyrsq({xs}, {ys}, 1.5)", scope).Message);
+        Assert.Contains("at least 4 different x values", Error("polyval({xs}, {ys}, 3, 2)", scope).Message);
+        Assert.Equal("E300", Error("polycoef({xs}, {ys}, 2, 3)", scope).Code);
+        Assert.Equal("E312", Error("polyrsq({xs}, {ys}, 1)", With(Many("xs", "X", 1, 2, 3), Many("ys", "Y", 1, 2))).Code);
+    }
+
+    [Fact]
     public void A_wrong_subscript_is_E300()
     {
         var scope = With(Many("xs", "X", 1, 2, 3), Many("ys", "Y", 3, 5, 7));

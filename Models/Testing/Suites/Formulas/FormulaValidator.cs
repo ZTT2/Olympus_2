@@ -140,7 +140,7 @@ public static partial class FormulaValidator
     private static readonly HashSet<string> ListFunctions = new(StringComparer.Ordinal)
     {
         "min", "max", "mean", "avg", "sd", "median", "worst", "count", "cov",
-        "percenterror", "deviation", "linearity", "interpolate", "halfvalue", "linfit"
+        "percenterror", "deviation", "linearity", "interpolate", "halfvalue", "linfit", "polyval", "polyrsq", "polycoef"
     };
 
     private enum Kind
@@ -421,8 +421,9 @@ public static partial class FormulaValidator
             var kind = kinds[i];
             if (ListFunctions.Contains(c.Name))
             {
-                // The last value of interpolate is a plain number; every other argument is a number or a list of readings.
-                var numberOnly = c.Name == "interpolate" && i == 2;
+                // The last value of interpolate, and the degree, x and power of the polynomial fits, are plain numbers;
+                // every other argument is a number or a list of readings.
+                var numberOnly = (c.Name == "interpolate" && i == 2) || (c.Name is "polyval" or "polyrsq" or "polycoef" && i >= 2);
                 if (kind == Kind.List && !numberOnly) continue;
                 Expect(kind, Kind.Number, arg, $"{c.Name} needs numbers or a list of readings", errors);
             }
@@ -464,7 +465,7 @@ public static partial class FormulaValidator
         }
         if (ctx.Part == FormulaPart.PageColumn && v.Kind == VariableKind.Input && ctx.Table?.Columns.TryGetValue(v.Name,out var local) == true)
             return PageItemKind(local,false);
-        if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test)
+        if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Fleet)
         {
             errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
             return Kind.Unknown;
@@ -484,7 +485,7 @@ public static partial class FormulaValidator
         }
 
         if (ctx.Part == FormulaPart.BlockWhen
-            && (v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Unit
+            && (v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Unit or VariableKind.Fleet
                 || (v.Kind == VariableKind.Const && !BuiltInConstants.Contains(v.Name, StringComparer.Ordinal))))
         {
             errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
@@ -510,6 +511,9 @@ public static partial class FormulaValidator
                 return Kind.Number;
             case VariableKind.Test:
                 CheckTestReference(v, ctx, errors, s.Tests);
+                return Kind.Number;
+            case VariableKind.Fleet:
+                CheckFleetReference(v, ctx, errors);
                 return Kind.Number;
             case VariableKind.Unit:
                 if (!ctx.UnitAttributes.TryGetValue(v.Name, out var attribute))
@@ -604,6 +608,26 @@ public static partial class FormulaValidator
         }
 
         if (!tests.Contains(v.Name)) tests.Add(v.Name);
+    }
+
+    /// <summary>
+    /// <c>{fleet.id.stat}</c>: a statistic from <see cref="FleetAverages.Statistics"/> of a numeric suite test. A test may read
+    /// its own fleet value (it is not a dependency on this session), so no F208 here.
+    /// </summary>
+    private static void CheckFleetReference(VariableExpr v, ValidationContext ctx, List<FormulaError> errors)
+    {
+        if (!FleetAverages.Statistics.Contains(v.Property ?? string.Empty, StringComparer.Ordinal))
+            errors.Add(new FormulaError("F210", $"{{{v.Raw}}}: use .{string.Join(", .", FleetAverages.Statistics)}", v.Start, v.Length));
+
+        if (!ctx.Tests.TryGetValue(v.Name, out var checklist))
+        {
+            var hint = FormulaError.Suggest(v.Name, ctx.Tests.Keys);
+            errors.Add(new FormulaError("F206", $"Unknown test {{{v.Raw}}}" + (hint is null ? string.Empty : $" — did you mean {hint}?"), v.Start, v.Length, hint));
+            return;
+        }
+
+        if (checklist)
+            errors.Add(new FormulaError("F207", $"\"{v.Name}\" is a checklist and has no numeric result", v.Start, v.Length));
     }
 
     /// <summary>The check context of one formula: the test's inputs with their reading rules, and the unit attributes.</summary>

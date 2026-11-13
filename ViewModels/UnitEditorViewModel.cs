@@ -60,6 +60,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         Room = existing.Room;
         Notes = existing.Notes;
         Owner = existing.Owner;
+        ManufactureDate = existing.ManufactureDate;
         Photo = ImageService.TryLoad(existing.PhotoPath);
         RefreshIntervalChoices(existing.TestIntervalMonths);
     }
@@ -137,6 +138,7 @@ public partial class UnitEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _room;
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private string? _owner;
+    [ObservableProperty] private DateTime? _manufactureDate;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPhoto))]
     private Bitmap? _photo;
@@ -289,6 +291,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.Notes = Notes;
         unit.Owner = Owner?.Trim();
         unit.TestIntervalMonths = interval;
+        unit.ManufactureDate = ManufactureDate?.Date;
 
         if (Photo != null && (IsNew || _photoChanged))
             unit.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units, $"{unit.SiteID}_{unit.SerialNumber}")

@@ -31,7 +31,7 @@
                 <!-- Fields -->
                 <Grid Grid.Column="0"
                       ColumnDefinitions="*,*"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}"
                       RowSpacing="{DynamicResource SpaceLg}">
                     <ComboBox Grid.Row="0" Grid.Column="0"
@@ -96,7 +96,12 @@
                                  shadUi:ControlAssist.Label="Custom interval (months)"
                                  Text="{Binding CustomIntervalMonths}" />
                     </StackPanel>
-                    <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
+                    <StackPanel Grid.Row="6" Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="FieldLabel" Text="Manufacture Date" />
+                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ManufactureDate}"
+                                            ToolTip.Tip="The date the unit was made. Some tests use it, for example the HVL limit chart of 21 CFR 1020.30." />
+                    </StackPanel>
+                    <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2"
                              PlaceholderText="Anything worth knowing about this unit"
                              shadUi:ControlAssist.Label="Notes"
                              AcceptsReturn="True"

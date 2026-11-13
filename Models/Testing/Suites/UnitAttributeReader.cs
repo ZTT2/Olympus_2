@@ -14,10 +14,14 @@ namespace Olympus_2.Models.Testing.Suites;
 /// </summary>
 public static class UnitAttributeReader
 {
-    private static readonly (string Key, string Label)[] UnitRecordKeys =
+    private static readonly (string Key, string Label, UnitAttributeKind Kind)[] UnitRecordKeys =
     {
-        ("make", "Make"), ("model", "Model"), ("serial", "Serial number")
+        ("make", "Make", UnitAttributeKind.Text), ("model", "Model", UnitAttributeKind.Text),
+        ("serial", "Serial number", UnitAttributeKind.Text), ("manufactureDate", "Manufacture date", UnitAttributeKind.Number)
     };
+
+    /// <summary>A date as the number a formula compares: yyyymmdd (10 June 2006 is 20060610).</summary>
+    public static double DateNumber(DateTime date) => date.Year * 10000 + date.Month * 100 + date.Day;
 
     /// <summary>
     /// The attribute values of a unit, given its linked reference model (null when it has none: the reference-model keys
@@ -29,7 +33,9 @@ public static class UnitAttributeReader
         {
             ["make"] = new("Make", TextValue(unit.Make)),
             ["model"] = new("Model", TextValue(unit.Model)),
-            ["serial"] = new("Serial number", TextValue(unit.SerialNumber))
+            ["serial"] = new("Serial number", TextValue(unit.SerialNumber)),
+            ["manufactureDate"] = new("Manufacture date",
+                unit.ManufactureDate is { } made ? FormulaValue.Of(DateNumber(made)) : null)
         };
         foreach (var field in ReferenceModelSchema.FieldsFor(ModalityGroup.ForModality(unit.Modality)?.Name))
         {
@@ -47,14 +53,19 @@ public static class UnitAttributeReader
     }
 
     /// <summary>The attribute values of a unit, looking up its linked reference model (<c>Units.ReferenceModelID</c>).</summary>
-    public static IReadOnlyDictionary<string, UnitAttributeValue> ValuesFor(Units unit) =>
-        ValuesFor(unit, ReferenceDataManager.GetReferenceModel(unit.ReferenceModelID));
+    public static IReadOnlyDictionary<string, UnitAttributeValue> ValuesFor(Units unit)
+    {
+        var values = new Dictionary<string, UnitAttributeValue>(
+            ValuesFor(unit, ReferenceDataManager.GetReferenceModel(unit.ReferenceModelID)), StringComparer.Ordinal);
+        foreach (var (key, value) in FleetAverages.For(unit)) values[key] = value;
+        return values;
+    }
 
     /// <summary>The attribute keys a suite of this modality may read, with their labels and kinds.</summary>
     public static IReadOnlyDictionary<string, UnitAttributeInfo> KeysFor(string? modality)
     {
         var keys = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
-        foreach (var (key, label) in UnitRecordKeys) keys[key] = new UnitAttributeInfo(label, UnitAttributeKind.Text);
+        foreach (var (key, label, kind) in UnitRecordKeys) keys[key] = new UnitAttributeInfo(label, kind);
         foreach (var field in ReferenceModelSchema.FieldsFor(ModalityGroup.ForModality(modality)?.Name))
             keys.TryAdd(field.Key, new UnitAttributeInfo(field.Label, KindOf(field.Kind)));
         return keys;
@@ -63,7 +74,7 @@ public static class UnitAttributeReader
     /// <summary>The label of a key in any modality group (the first one found), or null when no group has it.</summary>
     internal static string? LabelFor(string key)
     {
-        foreach (var (k, label) in UnitRecordKeys)
+        foreach (var (k, label, _) in UnitRecordKeys)
             if (k == key) return label;
         foreach (var group in ModalityGroup.All)
             foreach (var field in ReferenceModelSchema.FieldsFor(group.Name))
@@ -194,6 +205,7 @@ public static class UnitAttributeReader
         FormulaWalker.Walk(parsed.Root, e =>
         {
             if (e is VariableExpr { Kind: VariableKind.Unit } v) keys.Add(v.Name);
+            else if (e is VariableExpr { Kind: VariableKind.Fleet } f) keys.Add(FleetAverages.Key(f.Name, f.Property ?? string.Empty));
         });
     }
 

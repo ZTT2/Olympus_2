@@ -207,7 +207,7 @@ public static class SyncSchema
             Root("SiteContacts", B, "ID# SiteID>Sites Name Role Phone Email Notes IsPrimary", site: "SiteID"),
             Root("Units", B,
                 "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber} " +
-                "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths",
+                "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths ManufactureDate",
                 natural: new[] { "SerialNumber" }, site: "SiteID",
                 note: "LocalID is the unit's own label text and TestIssues.TestID is a protocol test code: neither is a link."),
             Root("UnitReports", B,

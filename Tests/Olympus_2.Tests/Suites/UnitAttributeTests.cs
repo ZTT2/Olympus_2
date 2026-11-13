@@ -122,6 +122,39 @@ public sealed class UnitAttributeTests : IDisposable
     }
 
     [Fact]
+    public void The_manufacture_date_is_a_yyyymmdd_number_and_blank_when_unknown()
+    {
+        var unit = XRayUnit();
+        Assert.Null(UnitAttributeReader.ValuesFor(unit, null)["manufactureDate"].Value);
+
+        unit.ManufactureDate = new DateTime(2006, 6, 10);
+        var value = UnitAttributeReader.ValuesFor(unit, null)["manufactureDate"].Value!.Value;
+        Assert.True(value.IsNumber);
+        Assert.Equal(20060610, value.Number);
+        Assert.Equal(UnitAttributeKind.Number, UnitAttributeReader.KeysFor(Modalities.XRayRoom)["manufactureDate"].Kind);
+        Assert.Equal("Manufacture date", UnitAttributeReader.KeysFor(Modalities.CT)["manufactureDate"].Label);
+    }
+
+    [Fact]
+    public void The_manufacture_date_is_stored_and_older_databases_get_the_column()
+    {
+        var (site, _) = _db.AddSiteAndUnit("Date site", "MD-0");
+        var unit = new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "Acme", Model = "X1", SerialNumber = "MD-1",
+            ManufactureDate = new DateTime(2005, 3, 1, 15, 30, 0) };
+        Assert.True(EquipmentManager.AddUnit(unit));
+        Assert.Equal(new DateTime(2005, 3, 1), EquipmentManager.GetUnit(unit.id!.Value)!.ManufactureDate);
+
+        unit.ManufactureDate = null;
+        EquipmentManager.EditUnit(unit);
+        Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.ManufactureDate);
+
+        using (var c = _db.Open()) Db.Execute(c, "ALTER TABLE Units DROP COLUMN ManufactureDate");
+        DatabaseSchema.EnsureCreated();
+        using (var c = _db.Open()) Assert.True(Db.HasColumn(c, "Units", "ManufactureDate"));
+        Assert.Null(EquipmentManager.GetUnit(unit.id!.Value)!.ManufactureDate);
+    }
+
+    [Fact]
     public void Yes_no_no_is_false_and_anything_else_is_missing()
     {
         var no = UnitAttributeReader.ValuesFor(XRayUnit(), XRayModel(("dapMeter", "No")));

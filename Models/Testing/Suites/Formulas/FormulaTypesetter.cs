@@ -89,7 +89,7 @@ public static class FormulaTypesetter
     private static MathHue HueOf(VariableKind kind) => kind switch
     {
         VariableKind.Input or VariableKind.Data or VariableKind.Row => MathHue.Input,
-        VariableKind.Test => MathHue.Test,
+        VariableKind.Test or VariableKind.Fleet => MathHue.Test,
         VariableKind.Unit => MathHue.Unit,
         VariableKind.Const => MathHue.Const,
         _ => MathHue.None,
@@ -396,6 +396,9 @@ public static class FormulaTypesetter
             var hue = HueOf(v.Kind);
             if (_substitute)
                 return new MathText(SafeValueText(path) ?? "?", MathStyle.Upright, hue);
+
+            if (v.Kind == VariableKind.Fleet)
+                return new MathText($"fleet {v.Property} ({v.Name})", MathStyle.Upright, hue);
 
             if (v.Kind == VariableKind.Unit)
                 return new MathText(SafeSymbol(path) is { } label && !string.IsNullOrWhiteSpace(label) ? label : v.Name,

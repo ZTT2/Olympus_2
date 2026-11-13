@@ -290,4 +290,108 @@ public static class FormulaMath
             return MathResult<LinFitValues>.Fail(MathProblem.NotANumber, DivisionMessage);
         return MathResult<LinFitValues>.Success(new LinFitValues(slope, intercept, r2));
     }
+
+    /// <summary>The highest degree <see cref="PolyFit"/> accepts.</summary>
+    public const int MaxPolyDegree = 4;
+
+    /// <summary>
+    /// <c>polyval</c>, <c>polyrsq</c>, <c>polycoef</c>: the least-squares polynomial of a degree from 1 to
+    /// <see cref="MaxPolyDegree"/>. It needs equal lengths and at least degree + 1 different x values. The fit is solved
+    /// on x centred and scaled to unit spread (so kVp to the 4th power stays well conditioned), then expanded back to
+    /// coefficients of x itself. r² is 1 when the y values are all the same.
+    /// </summary>
+    public static MathResult<PolyFitValues> PolyFit(IReadOnlyList<double> xs, IReadOnlyList<double> ys, double degree)
+    {
+        if (xs.Count != ys.Count)
+            return MathResult<PolyFitValues>.Fail(MathProblem.LengthMismatch,
+                $"The two lists need the same number of readings ({xs.Count} and {ys.Count})", xs.Count, ys.Count);
+        if (degree != Math.Floor(degree) || degree < 1 || degree > MaxPolyDegree)
+            return MathResult<PolyFitValues>.Fail(MathProblem.NotANumber,
+                $"The degree of a polynomial fit must be a whole number from 1 to {MaxPolyDegree}");
+        var d = (int)degree;
+        if (xs.Distinct().Count() < d + 1)
+            return MathResult<PolyFitValues>.Fail(MathProblem.TooFewValues,
+                $"A degree {d} fit needs at least {d + 1} different x values");
+
+        var n = xs.Count;
+        var mean = xs.Sum() / n;
+        var spread = Math.Sqrt(xs.Sum(x => (x - mean) * (x - mean)) / n);
+        var u = xs.Select(x => (x - mean) / spread).ToArray();
+
+        // Normal equations A c = b for the polynomial in u.
+        var size = d + 1;
+        var a = new double[size, size + 1];
+        for (var row = 0; row < size; row++)
+        {
+            for (var col = 0; col < size; col++)
+                for (var k = 0; k < n; k++) a[row, col] += Math.Pow(u[k], row + col);
+            for (var k = 0; k < n; k++) a[row, size] += ys[k] * Math.Pow(u[k], row);
+        }
+
+        // Gaussian elimination with partial pivoting.
+        for (var col = 0; col < size; col++)
+        {
+            var pivot = col;
+            for (var row = col + 1; row < size; row++)
+                if (Math.Abs(a[row, col]) > Math.Abs(a[pivot, col])) pivot = row;
+            if (Math.Abs(a[pivot, col]) < 1e-12)
+                return MathResult<PolyFitValues>.Fail(MathProblem.NotANumber, "The x values do not support a fit of this degree");
+            if (pivot != col)
+                for (var k = 0; k <= size; k++) (a[col, k], a[pivot, k]) = (a[pivot, k], a[col, k]);
+            for (var row = 0; row < size; row++)
+            {
+                if (row == col) continue;
+                var factor = a[row, col] / a[col, col];
+                for (var k = col; k <= size; k++) a[row, k] -= factor * a[col, k];
+            }
+        }
+
+        var scaled = new double[size];
+        for (var j = 0; j < size; j++) scaled[j] = a[j, size] / a[j, j];
+
+        // Expand sum c'_j ((x - mean) / spread)^j into coefficients of x^k.
+        var coefficients = new double[size];
+        for (var j = 0; j < size; j++)
+        {
+            var factor = scaled[j] / Math.Pow(spread, j);
+            for (var k = 0; k <= j; k++)
+                coefficients[k] += factor * Binomial(j, k) * Math.Pow(-mean, j - k);
+        }
+
+        var meanY = ys.Sum() / n;
+        double ssTot = 0, ssRes = 0;
+        for (var k = 0; k < n; k++)
+        {
+            var fitted = Horner(scaled, u[k]);
+            ssRes += (ys[k] - fitted) * (ys[k] - fitted);
+            ssTot += (ys[k] - meanY) * (ys[k] - meanY);
+        }
+
+        var r2 = ssTot == 0 ? 1.0 : 1 - ssRes / ssTot;
+        if (coefficients.Any(c => !double.IsFinite(c)) || !double.IsFinite(r2))
+            return MathResult<PolyFitValues>.Fail(MathProblem.NotANumber, DivisionMessage);
+        return MathResult<PolyFitValues>.Success(new PolyFitValues(coefficients, r2));
+    }
+
+    /// <summary>The value of a polynomial (coefficients from x^0 up) at x.</summary>
+    public static double Horner(IReadOnlyList<double> coefficients, double x)
+    {
+        var value = 0.0;
+        for (var k = coefficients.Count - 1; k >= 0; k--) value = value * x + coefficients[k];
+        return value;
+    }
+
+    private static double Binomial(int n, int k)
+    {
+        var result = 1.0;
+        for (var i = 1; i <= k; i++) result = result * (n - k + i) / i;
+        return result;
+    }
+}
+
+/// <summary>A least-squares polynomial: <see cref="Coefficients"/> of x^0, x^1 … and its r².</summary>
+public sealed record PolyFitValues(IReadOnlyList<double> Coefficients, double RSquared)
+{
+    /// <summary>The fitted value at x.</summary>
+    public double At(double x) => FormulaMath.Horner(Coefficients, x);
 }

@@ -167,6 +167,10 @@ public static class FormulaEvaluator
                     return FormulaValue.Of(TestResult(v));
                 case VariableKind.Unit:
                     return UnitAttribute(v);
+                case VariableKind.Fleet:
+                    return _scope.Unit.TryGetValue(FleetAverages.Key(v.Name, v.Property ?? string.Empty), out var fleet) && fleet.Value is { } fleetValue
+                        ? fleetValue
+                        : throw Fail("E306", $"No other unit of this make and model has a result for \"{v.Name}\" yet", v);
                 case VariableKind.Session:
                     return _scope.Session.TryGetValue(v.Name, out var sessionValue)
                         ? sessionValue
@@ -679,6 +683,18 @@ public static class FormulaEvaluator
                     var fit = Result(FormulaMath.LinFit(ListArgument(c.Args[0]), ListArgument(c.Args[1])), c, divides: true, c.Args[0], c.Args[1]);
                     return FormulaValue.Of(new[] { fit.Slope, fit.Intercept, fit.RSquared });
                 }
+                case "polyval":
+                    return FormulaValue.Of(Finite(PolyFit(c).At(Number(c.Args[3])), c));
+                case "polyrsq":
+                    return FormulaValue.Of(PolyFit(c).RSquared);
+                case "polycoef":
+                {
+                    var fit = PolyFit(c);
+                    var power = Number(c.Args[3]);
+                    if (power != Math.Floor(power) || power < 0 || power >= fit.Coefficients.Count)
+                        throw Fail("E300", $"The power must be a whole number from 0 to {fit.Coefficients.Count - 1}", c.Args[3]);
+                    return FormulaValue.Of(fit.Coefficients[(int)power]);
+                }
             }
 
             // A list argument counts as its readings, so max({x}) and max({a}, {b}) are the same function.
@@ -714,6 +730,11 @@ public static class FormulaEvaluator
                     throw Fail("E300", $"\"{c.Name}\" is not supported in this version", c);
             }
         }
+
+        /// <summary>The fit of <c>polyval</c>, <c>polyrsq</c> or <c>polycoef</c>: x list, y list, degree.</summary>
+        private PolyFitValues PolyFit(CallExpr c) =>
+            Result(FormulaMath.PolyFit(ListArgument(c.Args[0]), ListArgument(c.Args[1]), Number(c.Args[2])), c, divides: true,
+                c.Args[0], c.Args[1])!;
 
         /// <summary>A helper of the form <c>f(x, t)</c>, whose target is a number or a list of the same length as the readings.</summary>
         private FormulaValue AgainstTarget(

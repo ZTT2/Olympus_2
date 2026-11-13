@@ -23,7 +23,7 @@ public static class EquipmentManager
 
     private const string UnitColumns =
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
-        "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths";
+        "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate";
 
     // ------------------------------------------------------------------ sites
 
@@ -150,7 +150,8 @@ public static class EquipmentManager
         id = r.Int(0), SiteID = r.Int(1), Modality = r.Str(2), Make = r.Str(3), Model = r.Str(4),
         SerialNumber = r.Str(5), ModelNumber = r.Str(6), LocalID = r.Str(7), Department = r.Str(8),
         PhotoPath = r.Str(9), Room = r.Str(10), LastTested = r.Date(11), CurrentStatus = r.Str(12),
-        Notes = r.Str(13), Owner = r.Str(14), ReferenceModelID = r.Int(15), TestIntervalMonths = r.Int(16)
+        Notes = r.Str(13), Owner = r.Str(14), ReferenceModelID = r.Int(15), TestIntervalMonths = r.Int(16),
+        ManufactureDate = r.Date(17)
     };
 
     private static (string, object?)[] UnitParameters(Units u) =>
@@ -160,6 +161,7 @@ public static class EquipmentManager
         ("$Department", u.Department), ("$Photopath", u.PhotoPath), ("$Room", u.Room),
         ("$LastTested", u.LastTested), ("$CurrentStatus", u.CurrentStatus), ("$Notes", u.Notes),
         ("$Owner", u.Owner), ("$ReferenceModelID", u.ReferenceModelID), ("$TestIntervalMonths", u.TestIntervalMonths),
+        ("$ManufactureDate", u.ManufactureDate?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
         ("$ID", u.id)
     ];
 
@@ -174,8 +176,8 @@ public static class EquipmentManager
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         var added = Db.Execute(transaction, """
-                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths)
-                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths
+                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate)
+                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate
                                            WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber)
                                            """, UnitParameters(unit)) > 0;
         if (added)
@@ -201,7 +203,7 @@ public static class EquipmentManager
                                 SET SiteID = $SiteID, Modality = $Modality, Make = $Make, Model = $Model, SerialNumber = $SerialNumber,
                                     ModelNumber = $ModelNumber, LocalID = $LocalID, Department = $Department, Photopath = $Photopath,
                                     Room = $Room, Notes = $Notes, Owner = $Owner, ReferenceModelID = $ReferenceModelID,
-                                    TestIntervalMonths = $TestIntervalMonths
+                                    TestIntervalMonths = $TestIntervalMonths, ManufactureDate = $ManufactureDate
                                 WHERE ID = $ID
                                 """, UnitParameters(unit));
         if (before is not null)
@@ -216,6 +218,7 @@ public static class EquipmentManager
                 ("Owner", before.Owner, unit.Owner),
                 ("ReferenceModel", ReferenceModelName(transaction, before.ReferenceModelID), ReferenceModelName(transaction, unit.ReferenceModelID)),
                 ("TestIntervalMonths", before.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture), unit.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)),
+                ("ManufactureDate", before.ManufactureDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), unit.ManufactureDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             });
         transaction.Commit();
     }

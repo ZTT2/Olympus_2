@@ -52,7 +52,8 @@ public static class DatabaseSchema
                                         Notes TEXT,
                                         Owner  TEXT,
                                         ReferenceModelID INTEGER,
-                                        TestIntervalMonths INTEGER);
+                                        TestIntervalMonths INTEGER,
+                                        ManufactureDate DATETIME);
                                     """;
 
     private const string UsersSql = """
@@ -112,6 +113,9 @@ public static class DatabaseSchema
             // Added after the first release: the reference model (Resources page) a unit is an instance of.
             if (!Db.HasColumn(connection, "Units", "ReferenceModelID"))
                 Db.Execute(connection, "ALTER TABLE Units ADD COLUMN ReferenceModelID INTEGER");
+            // Added with the X-ray room suite: the date the unit was made, read by formulas as {unit.manufactureDate}.
+            if (!Db.HasColumn(connection, "Units", "ManufactureDate"))
+                Db.Execute(connection, "ALTER TABLE Units ADD COLUMN ManufactureDate DATETIME");
             Db.Execute(connection, IndexesSql);
 
             SeedDefaultAdministrator(connection);

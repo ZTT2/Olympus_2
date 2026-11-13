@@ -554,6 +554,8 @@ public static class FormulaParser
                     return Make(VariableKind.Input, parts[0], parts[1]);
                 case 3 when parts[0] == "test":
                     return Make(VariableKind.Test, parts[1], parts[2]);
+                case 3 when parts[0] == "fleet":
+                    return Make(VariableKind.Fleet, parts[1], parts[2]);
                 default:
                     return Make(VariableKind.Unknown, t.Text, null);
             }
