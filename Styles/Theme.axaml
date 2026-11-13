@@ -326,6 +326,8 @@
     <Thickness x:Key="PanelHeaderPadding">16,10</Thickness>
     <!-- Compact inner padding of an inset row (file chooser row in an editor) -->
     <Thickness x:Key="InsetRowPadding">12,8</Thickness>
+    <!-- Column titles over a list whose rows use InsetRowPadding (the extra right inset clears the scrollbar) -->
+    <Thickness x:Key="InsetRowHeaderMargin">12,8,24,8</Thickness>
     <Thickness x:Key="SectionGap">0,0,0,16</Thickness>
     <!-- Padding of a panel section (SpaceLg across, SpaceMd down), of a card (SpaceMd) and the margin of a list row -->
     <Thickness x:Key="SectionPadding">16,12</Thickness>
@@ -393,6 +395,9 @@
     <x:Double x:Key="DialogBodyMaxHeight">640</x:Double>
     <!-- Height of the body of one tab in a tabbed editor dialog -->
     <x:Double x:Key="EditorTabBodyHeight">640</x:Double>
+    <!-- Testing dialog: its height before it is fitted to the window, and the gap it keeps to the window edge -->
+    <x:Double x:Key="EditorMinHeight">880</x:Double>
+    <x:Double x:Key="EditorWindowMargin">40</x:Double>
     <!-- Taller tab body for the shielding verification editor (its tables need more room) -->
     <x:Double x:Key="VerificationTabBodyHeight">790</x:Double>
     <!-- Right margin that keeps content clear of a vertical scrollbar -->

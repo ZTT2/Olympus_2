@@ -86,7 +86,21 @@ public class XRayRoomTrialRunTests
 
         Assert.True(editor.IsTrial);
         Assert.Equal(53, editor.Tests.Count);
-        Assert.Equal(editor.InputPages.Count, Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<InputPageEntryView>().Count());
+        // One group tab per group; only the shown group's cards (and the pages they draw) are built.
+        Assert.Equal(8, editor.TestGroups.Count);
+        int DrawnPages() => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<InputPageEntryView>().Count();
+        int Expected() => editor.VisibleTests.SelectMany(t => t.VisiblePages).Distinct().Count();
+        Assert.Equal("X-Ray Tube Tests", editor.SelectedGroup!.Name);
+        Assert.Equal(8, editor.VisibleTests.Count);
+        Assert.Equal(Expected(), DrawnPages());
+        Assert.True(DrawnPages() > 0);
+
+        // The jump drop-down: picking a test in another group shows that group.
+        editor.JumpTarget = editor.Tests.Single(t => t.Definition.Id == "leakage");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Shielding", editor.SelectedGroup!.Name);
+        Assert.Null(editor.JumpTarget);
+        Assert.Equal(Expected(), DrawnPages());
         window.Close();
     }
 }

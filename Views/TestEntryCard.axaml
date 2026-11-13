@@ -15,8 +15,8 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
-        <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
+    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,20">
+        <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding ShowSectionHeader}"
                    Text="{Binding SectionHeader}" />
         <Border Classes="Panel Padded">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
@@ -201,24 +201,34 @@
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotPerformedReason}" />
                 </Border>
 
-                <Rectangle Classes="HDivider" />
-
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" MinWidth="240">
-                        <TextBlock Classes="FieldLabel" Text="Result" />
-                        <TextBlock Classes="FieldValue" Text="{Binding ResultText}" />
-                        <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" />
+                <!-- Result strip: the outcome, the limits and the test's own actions, set apart from the readings above -->
+                <Border Background="{DynamicResource SurfaceRaisedColor}" CornerRadius="{DynamicResource MdCornerRadius}" Padding="16,12">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" MinWidth="240">
+                                <TextBlock Classes="FieldLabel" Text="Result" />
+                                <TextBlock Classes="FieldValue" Text="{Binding ResultText}" />
+                                <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" Text="{Binding Detail}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasLimits}">
+                                <TextBlock Classes="FieldLabel" Text="Limits" />
+                                <TextBlock Classes="Body" Text="{Binding LimitText}" />
+                                <TextBlock Classes="Hint" IsVisible="{Binding HasReference}" Text="{Binding Reference}" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Top" IsVisible="{Binding ShowAddNote}"
+                                    ToolTip.Tip="Add a note to this test (shown on the report)" Command="{Binding AddNoteCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="NotebookPen" />
+                                    <TextBlock Text="Add Note" />
+                                </StackPanel>
+                            </Button>
+                            <CheckBox Grid.Column="3" VerticalAlignment="Top" Content="Not performed"
+                                      IsEnabled="{Binding CanEdit}" IsChecked="{Binding NotPerformed}" />
+                        </Grid>
+                        <TextBox PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True" IsVisible="{Binding ShowNotes}"
+                                 TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasLimits}">
-                        <TextBlock Classes="FieldLabel" Text="Limits" />
-                        <TextBlock Classes="Body" Text="{Binding LimitText}" />
-                        <TextBlock Classes="Hint" IsVisible="{Binding HasReference}" Text="{Binding Reference}" />
-                    </StackPanel>
-                    <CheckBox Grid.Column="2" VerticalAlignment="Top" Content="Not performed"
-                              IsEnabled="{Binding CanEdit}" IsChecked="{Binding NotPerformed}" />
-                </Grid>
-                <TextBox PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True"
-                         TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+                </Border>
             </StackPanel>
         </Border>
     </StackPanel>

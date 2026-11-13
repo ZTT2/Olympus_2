@@ -88,7 +88,7 @@ public sealed partial class TryDraftViewModel : ViewModelBase
 
     /// <summary>The line under the heading: what a trial run is.</summary>
     public string Description =>
-        $"Pick a {Modality} unit. The testing dialog opens on the draft as it is now, with that unit's make, model and attributes. Nothing is saved.";
+        $"Pick the {Modality} unit to try the draft on. The testing dialog opens on the draft as it is now, with that unit's make, model and attributes. Nothing is saved.";
 
     /// <summary>The units that match the search, shown in the list.</summary>
     public ObservableCollection<TryDraftUnitRow> Rows { get; } = new();
@@ -98,9 +98,12 @@ public sealed partial class TryDraftViewModel : ViewModelBase
 
     /// <summary>The unit chosen in the list; Start Trial Run needs one.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedUnit))]
+    [NotifyPropertyChangedFor(nameof(SelectedUnit), nameof(HasNoSelection))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private TryDraftUnitRow? _selectedRow;
+
+    /// <summary>True until a unit is chosen: the dialog then says why Start Trial Run is not available.</summary>
+    public bool HasNoSelection => SelectedRow is null;
 
     /// <summary>The chosen unit, or null when none is chosen.</summary>
     public Units? SelectedUnit => SelectedRow?.Unit;

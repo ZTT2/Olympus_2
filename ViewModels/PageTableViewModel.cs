@@ -35,7 +35,13 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
     public string RowLabel => Definition.RowLabel ?? string.Empty;
     public IReadOnlyList<PageColumn> Columns => Definition.Columns;
     public ObservableCollection<PageRowViewModel> Rows { get; } = new();
-    [ObservableProperty] private string _note = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNote))] private string _note = string.Empty;
+
+    /// <summary>
+    /// The note bar under the table shows a problem worth reading: nothing when there is no note, and not the "No rows entered"
+    /// note of an untouched table (the result already says what is missing; an error code on a fresh form is noise).
+    /// </summary>
+    public bool ShowNote => !string.IsNullOrWhiteSpace(Note) && !Note.StartsWith("No rows entered", System.StringComparison.Ordinal);
     [ObservableProperty] private string _importNotice = string.Empty;
     public bool CanImport => !_readOnly() && _import is not null;
     public Func<Task<string?>>? PickImportFile { get; set; }

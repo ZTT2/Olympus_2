@@ -74,7 +74,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="suite:PageColumn">
                                                 <StackPanel Width="{DynamicResource PageCellMinWidth}" Classes="GapRightSm">
-                                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                                    <TextBlock Classes="FieldLabel" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding Label}" Text="{Binding Label}" />
                                                     <TextBlock Classes="Hint" Text="{Binding Unit}" />
                                                 </StackPanel>
                                             </DataTemplate>
@@ -95,19 +95,25 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </ScrollViewer>
-                            <Border Classes="PageNote"><TextBlock Classes="Hint" Text="{Binding Note}" /></Border>
+                            <Border Classes="PageNote" IsVisible="{Binding ShowNote}"><TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Note}" /></Border>
                         </StackPanel>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- Page cells: a row of fields (label above, unit beside the box) that wraps, so they read as one group -->
         <ItemsControl ItemsSource="{Binding Cells}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs GapBottomSm">
+                    <StackPanel Classes="StackXs" HorizontalAlignment="Left">
                         <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
-                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageCellTemplate}" />
-                        <TextBlock Classes="Hint" Text="{Binding Unit}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageCellTemplate}" />
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Unit}" />
+                        </StackPanel>
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

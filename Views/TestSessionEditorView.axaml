@@ -29,9 +29,14 @@
     </UserControl.KeyBindings>
 
     <Panel>
-    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- Sized to the window minus a margin in code-behind (FitToWindow): a test session needs the room. -->
+    <Border x:Name="EditorCard" Classes="Panel" Padding="{DynamicResource SectionBodyPadding}" Width="{DynamicResource DialogWidthEditor}" Height="{DynamicResource EditorMinHeight}"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- Header, body (fills the height: the tab lists scroll themselves) and footer. Not a shadUi:Card: its body
+         scrolls as a whole, so the tab body could not take a fixed height. -->
+    <Grid RowDefinitions="Auto,*,Auto">
 
-        <shadUi:Card.Header>
+        <Panel Grid.Row="0">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <StackPanel Grid.Column="0" Spacing="4">
                     <shadUi:CardTitle Content="{Binding Title}" />
@@ -68,9 +73,9 @@
                     <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding ProgressText}" />
                 </StackPanel>
             </Grid>
-        </shadUi:Card.Header>
+        </Panel>
 
-        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
 
             <!-- Session details -->
             <Grid Grid.Row="0" ColumnDefinitions="1*,1.4*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
@@ -87,7 +92,14 @@
             <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasStartNotice}" Text="{Binding StartNotice}" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasSuiteNotices}" Text="{Binding SuiteNotices}" />
+                    <!-- What the unit's attributes changed in the suite: worth reading, so a callout, not fine print -->
+                    <Border Classes="Callout" IsVisible="{Binding HasSuiteNotices}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Grid.Column="0" Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
+                                        Foreground="{DynamicResource InfoForegroundColor}" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding SuiteNotices}" />
+                        </Grid>
+                    </Border>
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasCarriedResults}">
                         <TextBlock Classes="FieldLabel" Text="Results used from the original test (read-only)" />
@@ -155,14 +167,61 @@
 
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
-                    <ScrollViewer Name="TestsScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                  <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,8,0,0">
+                    <!-- One tab per group of tests, and a drop-down to jump to a test of the group shown -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Panel Grid.Column="0" IsVisible="{Binding HasGroupTabs}">
+                            <ItemsControl Name="GroupTabs" ItemsSource="{Binding TestGroups}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TestGroupViewModel">
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                                                ToolTip.Tip="{Binding ProgressText, StringFormat='{}{0} tests done'}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <LucideIcon Kind="CircleX" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding HasFail}"
+                                                            Foreground="{DynamicResource DestructiveColor}" VerticalAlignment="Center" />
+                                                <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource SuccessColor}">
+                                                    <LucideIcon.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="IsDone" />
+                                                            <Binding Path="!HasFail" />
+                                                        </MultiBinding>
+                                                    </LucideIcon.IsVisible>
+                                                </LucideIcon>
+                                                <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeSmall}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Classes="Hint" Text="{Binding ProgressText}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Panel>
+                        <ComboBox Grid.Column="1" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
+                                  ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
+                                  PlaceholderText="{Binding GroupJumpPlaceholder}"
+                                  ToolTip.Tip="Scroll to a test of the group shown">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TestEntryViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Secondary" Text="{Binding Number}" MinWidth="24" />
+                                        <TextBlock Text="{Binding Name}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Status}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" Name="TestsScroll" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="StackMd">
                         <ItemsControl ItemsSource="{Binding PageConflicts}" IsVisible="{Binding HasPageConflicts}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PageConflictViewModel"><views:PageConflictView /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ItemsControl Name="TestsList" ItemsSource="{Binding Tests}" Margin="{DynamicResource ScrollGutterMargin}">
+                        <ItemsControl Name="TestsList" ItemsSource="{Binding VisibleTests}" Margin="{DynamicResource ScrollGutterMargin}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TestEntryViewModel">
                                     <views:TestEntryCard />
@@ -184,11 +243,12 @@
                         </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
+                  </Grid>
                 </TabItem>
 
                 <!-- ================= Testing Walkthrough ================= -->
                 <TabItem Header="Testing Walkthrough">
-                    <ScrollViewer Name="WalkthroughScroll" Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer Name="WalkthroughScroll" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="Panel Padded">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
@@ -226,7 +286,7 @@
 
                 <!-- ================= Summary ================= -->
                 <TabItem Header="Summary">
-                    <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                             <UniformGrid Columns="5" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource SuccessColor}"
@@ -326,7 +386,7 @@
 
                 <!-- ================= Test equipment ================= -->
                 <TabItem Header="Test Equipment">
-                    <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="Callout">
                                 <TextBlock Classes="Body" TextWrapping="Wrap"
@@ -381,7 +441,7 @@
 
                 <!-- ================= Images ================= -->
                 <TabItem Header="Images">
-                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Height="{DynamicResource EditorTabBodyHeight}" Margin="0,8,0,0">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,8,0,0">
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding CanLinkImages}">
                             <Button Classes="Outline" ToolTip.Tip="Save anonymised phantom images and link them to this test">
@@ -480,7 +540,7 @@
             </Panel>
         </Grid>
 
-        <shadUi:Card.Footer>
+        <Panel Grid.Row="2">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                   RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
                 <TextBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" IsVisible="{Binding NeedsAmendmentReason}"
@@ -518,8 +578,9 @@
                     </StackPanel>
                 </Button>
             </Grid>
-        </shadUi:Card.Footer>
-    </shadUi:Card>
+        </Panel>
+    </Grid>
+    </Border>
     <!-- Add image series / Add from unit library open over the testing dialog. -->
     <shadUi:DialogHost Manager="{Binding InnerDialog}" />
     </Panel>

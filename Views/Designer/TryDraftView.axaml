@@ -3,40 +3,67 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.TryDraftView"
              x:DataType="vm:TryDraftViewModel">
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource DialogWidthMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
-        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
-        <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding Description}" TextWrapping="Wrap" />
-        <TextBlock Grid.Row="2" x:Name="ProblemsNoteText" Classes="Secondary" Text="{Binding ProblemsNote}" TextWrapping="Wrap"
-                   IsVisible="{Binding HasProblemsNote}" />
-        <StackPanel Grid.Row="3" Classes="StackXs">
-            <TextBlock Classes="Hint" Text="Search units" />
-            <TextBox x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="Site, make, model or serial number" />
-        </StackPanel>
-        <Grid Grid.Row="4" MinHeight="{DynamicResource ListHeightSm}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}">
-            <Grid ColumnDefinitions="*,*,*,*" Classes="GridSm" Margin="{DynamicResource ScrollGutterMargin}">
-                <TextBlock Grid.Column="0" Classes="GroupLabel" Text="SITE" />
-                <TextBlock Grid.Column="1" Classes="GroupLabel" Text="MAKE" />
-                <TextBlock Grid.Column="2" Classes="GroupLabel" Text="MODEL" />
-                <TextBlock Grid.Column="3" Classes="GroupLabel" Text="SERIAL NUMBER" />
+    <UserControl.Styles>
+        <!-- Rows and the column header share one inset, so each value sits under its heading. -->
+        <Style Selector="ListBox#UnitList > ListBoxItem">
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <!-- Every row keeps the selected row's edge width, so selecting a row does not shift its text -->
+            <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
+        </Style>
+    </UserControl.Styles>
+    <!-- The unit picker of a trial run: heading, what happens, the draft's problem count, search, the units, then
+         Cancel and Start Trial Run. Same layout as the other small dialogs (LeaveScreenView). -->
+    <Border Padding="{DynamicResource SectionBodyPadding}" MinWidth="{DynamicResource DialogWidthLg}">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackSm">
+                <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource AccentColor}" VerticalAlignment="Center" />
+                <TextBlock Classes="SectionHeading" Text="{Binding Title}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthLg}" HorizontalAlignment="Left" />
+            <Border Grid.Row="2" Classes="Callout" IsVisible="{Binding HasProblemsNote}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Grid.Column="0" Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
+                                Foreground="{DynamicResource InfoForegroundColor}" />
+                    <TextBlock Grid.Column="1" x:Name="ProblemsNoteText" Classes="Body" Text="{Binding ProblemsNote}" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+            <TextBox Grid.Row="3" x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="Site, make, model or serial number">
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Size="{DynamicResource IconSizeSm}" Margin="{DynamicResource SearchIconMargin}" VerticalAlignment="Center"
+                                Foreground="{DynamicResource MutedForegroundColor}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <Border Grid.Row="4" Classes="Panel" MinHeight="{DynamicResource ListHeightSm}">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="1.4*,*,1.2*,*" Classes="GridSm" Margin="{DynamicResource InsetRowHeaderMargin}">
+                        <TextBlock Grid.Column="0" Classes="GroupLabel" Text="SITE" />
+                        <TextBlock Grid.Column="1" Classes="GroupLabel" Text="MAKE" />
+                        <TextBlock Grid.Column="2" Classes="GroupLabel" Text="MODEL" />
+                        <TextBlock Grid.Column="3" Classes="GroupLabel" Text="SERIAL NUMBER" />
+                    </Grid>
+                    <Rectangle Grid.Row="0" Classes="HDivider" VerticalAlignment="Bottom" />
+                    <ListBox Grid.Row="1" x:Name="UnitList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TryDraftUnitRow">
+                                <Grid ColumnDefinitions="1.4*,*,1.2*,*" Classes="GridSm">
+                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Site}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Make}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Model}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" Classes="Secondary" Text="{Binding Serial}" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="{DynamicResource CardPadding}" />
+                </Grid>
+            </Border>
+            <Grid Grid.Row="5" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" Text="Pick a unit to start." IsVisible="{Binding HasNoSelection}" />
+                <Button Grid.Column="1" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Grid.Column="2" x:Name="StartButton" Classes="Primary" Content="Start Trial Run" Command="{Binding StartCommand}" />
             </Grid>
-            <ListBox Grid.Row="1" x:Name="UnitList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TryDraftUnitRow">
-                        <Grid ColumnDefinitions="*,*,*,*" Classes="GridSm">
-                            <TextBlock Grid.Column="0" Text="{Binding Site}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="{Binding Make}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="2" Text="{Binding Model}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="3" Classes="Secondary" Text="{Binding Serial}" TextTrimming="CharacterEllipsis" />
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
         </Grid>
-        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Classes="StackSm">
-            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button x:Name="StartButton" Content="Start Trial Run" Command="{Binding StartCommand}" />
-        </StackPanel>
-    </Grid>
+    </Border>
 </UserControl>

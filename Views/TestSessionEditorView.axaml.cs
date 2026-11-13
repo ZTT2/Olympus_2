@@ -80,9 +80,16 @@ public partial class TestSessionEditorView : UserControl
         base.OnAttachedToVisualTree(e);
         _window = TopLevel.GetTopLevel(this) as Window;
         if (_window is not null) _window.Closing += OnWindowClosing;
+        // The dialog host covers the page area (not the sidebar); without one (a test window) the window is the area.
+        _area = this.FindAncestorOfType<ShadUI.DialogHost>() ?? (Control?)TopLevel.GetTopLevel(this);
+        if (_area is not null)
+        {
+            _area.PropertyChanged += OnAreaPropertyChanged;
+            FitToWindow();
+        }
         Dispatcher.UIThread.Post(() =>
         {
-            if (_viewModel is { CanEdit: true } vm && vm.FirstEmptyReading() is { } first) Focus(first);
+            if (_viewModel is { CanEdit: true } vm && vm.FirstEmptyShownReading() is { } first) Focus(first);
         }, DispatcherPriority.Background);
     }
 
@@ -91,6 +98,31 @@ public partial class TestSessionEditorView : UserControl
         base.OnDetachedFromVisualTree(e);
         if (_window is not null) _window.Closing -= OnWindowClosing;
         _window = null;
+        if (_area is not null) _area.PropertyChanged -= OnAreaPropertyChanged;
+        _area = null;
+    }
+
+    /// <summary>The area the dialog is shown over: the page's dialog host, else the window.</summary>
+    private Control? _area;
+
+    private void OnAreaPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == BoundsProperty || e.Property == TopLevel.ClientSizeProperty) FitToWindow();
+    }
+
+    /// <summary>
+    /// The testing dialog fills the area it is shown over (the page's dialog host), less a margin on each side: a session
+    /// can hold dozens of tests and large input pages. The design-time size (DialogWidthEditor, EditorMinHeight) stays as
+    /// the size until the area is known.
+    /// </summary>
+    private void FitToWindow()
+    {
+        if (_area is null) return;
+        var margin = this.TryFindResource("EditorWindowMargin", out var m) && m is double d ? d : 24;
+        var size = _area is TopLevel top ? top.ClientSize : _area.Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0) return;
+        EditorCard.Width = Math.Max(640, size.Width - 2 * margin);
+        EditorCard.Height = Math.Max(480, size.Height - 2 * margin);
     }
 
     /// <summary>The window's close button asks about unsaved changes as Close does, and the window closes once they are dealt with.</summary>
@@ -138,6 +170,12 @@ public partial class TestSessionEditorView : UserControl
     /// <summary>Focuses the visible field of a reading (its box, the one box of a single-reading input, or the drop-down of a checklist item).</summary>
     private void Focus(ReadingViewModel reading)
     {
+        // The next reading may be in another group: show that group's tab first, then focus once its cards are laid out.
+        if (_viewModel?.SelectGroupOf(reading.Input.Entry) == true)
+        {
+            Dispatcher.UIThread.Post(() => Focus(reading), DispatcherPriority.Background);
+            return;
+        }
         var input = reading.Input;
         var target = TestsList.GetVisualDescendants().OfType<Control>()
             .FirstOrDefault(c => c.Classes.Contains("Reading") && c.IsVisible &&

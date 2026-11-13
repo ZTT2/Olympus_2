@@ -720,6 +720,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         RecordedCount = Tests.Count(t => t.Status == TestStatus.Recorded);
         OverallResult = TestStatus.Overall(Tests.Select(t => t.Status));
         OnPropertyChanged(nameof(ProgressText));
+        RefreshGroups();
     }
 
     // ------------------------------------------------------------------ walkthrough step images
@@ -777,10 +778,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         ScrollRequested?.Invoke(WalkthroughTab, index);
     }
 
+    /// <summary>Shows a test card on the Tests tab: selects its group tab, then scrolls to it (the index is in <see cref="Tests"/>).</summary>
     internal void ShowTest(int index)
     {
         SelectedTabIndex = TestsTab;
-        ScrollRequested?.Invoke(TestsTab, index);
+        if (index < 0 || index >= Tests.Count) return;
+        var entry = Tests[index];
+        SelectGroupOf(entry);
+        var shown = VisibleTests.ToList().IndexOf(entry);
+        if (shown >= 0) ScrollRequested?.Invoke(TestsTab, shown);
     }
 
     // ------------------------------------------------------------------ saving and exporting
@@ -1205,7 +1211,7 @@ public partial class TestEntryViewModel : ObservableObject
 
     public ObservableCollection<TestInputViewModel> Inputs { get; } = new();
 
-    [ObservableProperty] private string? _notes;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNotes), nameof(ShowAddNote))] private string? _notes;
     [ObservableProperty] private bool _notPerformed;
 
     partial void OnNotPerformedChanged(bool value) { _owner.RefreshAllPageVisibility(); Evaluate(); }
