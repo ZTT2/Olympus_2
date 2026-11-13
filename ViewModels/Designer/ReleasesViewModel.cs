@@ -139,6 +139,9 @@ public sealed partial class ReleasesViewModel : ObservableObject
     /// <summary>The question waiting for a Yes or No (empty when none).</summary>
     [ObservableProperty] private string _confirmationText = string.Empty;
 
+    /// <summary>The confirm button's text, naming the action the waiting question is about ("Retire Anyway", "Set Default Anyway").</summary>
+    [ObservableProperty] private string _confirmLabel = string.Empty;
+
     /// <summary>"3 releases" (or "1 release").</summary>
     public string CountText => $"{Releases.Count} {(Releases.Count == 1 ? "release" : "releases")}";
 
@@ -279,6 +282,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     {
         _confirmAction = null;
         ConfirmationText = string.Empty;
+        ConfirmLabel = string.Empty;
     }
 
     private void Reselect(int id)
@@ -357,6 +361,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
             return;
         }
         ConfirmationText = $"{result.PinnedUserIds.Count} user(s) are pinned to '{row.Release.Name}': {string.Join(", ", PinnedUserNames(result.PinnedUserIds))}. They will use the practice default release instead. Retire it anyway?";
+        ConfirmLabel = "Retire Anyway";
         _confirmAction = () =>
         {
             if (!Run(() => result = ReleaseManager.RetireRelease(id, true))) return;
@@ -387,6 +392,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
         var gaps = string.Join(" and ", result.Gaps.Select(g => $"{g.Modality} ({g.ActiveUnitCount} {(g.ActiveUnitCount == 1 ? "unit" : "units")})"));
         ConfirmationText = $"This release has no suite for {gaps}. New tests for those units will be disabled. Set it as the practice default anyway?";
+        ConfirmLabel = "Set Default Anyway";
         _confirmAction = () =>
         {
             if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, true))) return;

@@ -241,19 +241,13 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         _dialog = dialog;
         _existing = existing;
         _activityText = string.Empty;
-        _activityReferenceDateText = string.Empty;
         _maxReadingText = string.Empty;
-        if (existing is null)
-        {
-            _calibrationDateText = string.Empty;
-            _calibrationDueText = string.Empty;
-            return;
-        }
+        if (existing is null) return;
 
         _nuclide = existing.Nuclide;
         _activityText = NumberText(existing.Activity);
         _activityUnit = existing.ActivityUnit ?? ActivityUnits.MicroCurie;
-        _activityReferenceDateText = DateText(existing.ActivityReferenceDate);
+        _activityReferenceDate = existing.ActivityReferenceDate?.Date;
         _maxReadingText = NumberText(existing.MaxReading);
         _readingUnit = existing.ReadingUnit ?? ReadingUnits.MicroSievertPerHour;
 
@@ -262,8 +256,8 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         _make = existing.Make;
         _model = existing.Model;
         _serialNumber = existing.SerialNumber;
-        _calibrationDateText = DateText(existing.CalibrationDate);
-        _calibrationDueText = DateText(existing.CalibrationDue);
+        _calibrationDate = existing.CalibrationDate?.Date;
+        _calibrationDue = existing.CalibrationDue?.Date;
         _calibratedBy = existing.CalibratedBy;
         _certificateNumber = existing.CertificateNumber;
         _notes = existing.Notes;
@@ -314,8 +308,9 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
     private string? _activityUnit = ActivityUnits.MicroCurie;
 
+    /// <summary>The certificate's reference date for the activity (optional).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
-    private string _activityReferenceDateText;
+    private DateTime? _activityReferenceDate;
 
     [ObservableProperty] private string _maxReadingText;
     [ObservableProperty] private string? _readingUnit = ReadingUnits.MicroSievertPerHour;
@@ -330,7 +325,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         {
             if (string.IsNullOrWhiteSpace(ActivityText)) return "Enter the activity from the source certificate.";
             if (!TryParseNumber(ActivityText, out var activity) || activity is not > 0) return "Enter the activity as a number.";
-            if (!ParseDate(ActivityReferenceDateText, out var reference)) return "Enter the reference date as yyyy-mm-dd.";
+            var reference = ActivityReferenceDate?.Date;
             var probe = new TestInstrument { Nuclide = Nuclide, Activity = activity, ActivityUnit = ActivityUnit, ActivityReferenceDate = reference };
             if (reference is null) return "Enter the reference date to correct for decay.";
             if (RadionuclideDataService.Get(Nuclide) is null)
@@ -346,8 +341,8 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _make;
     [ObservableProperty] private string? _model;
     [ObservableProperty] private string? _serialNumber;
-    [ObservableProperty] private string _calibrationDateText;
-    [ObservableProperty] private string _calibrationDueText;
+    [ObservableProperty] private DateTime? _calibrationDate;
+    [ObservableProperty] private DateTime? _calibrationDue;
     [ObservableProperty] private string? _calibratedBy;
     [ObservableProperty] private string? _certificateNumber;
     [ObservableProperty] private string? _notes;
@@ -358,25 +353,20 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
     // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    // The dates have none: the date fields take only dates, and all three are optional.
     [ObservableProperty] private string? _nameError;
-    [ObservableProperty] private string? _calibrationDateError;
-    [ObservableProperty] private string? _calibrationDueError;
     [ObservableProperty] private string? _activityError;
-    [ObservableProperty] private string? _activityReferenceDateError;
     [ObservableProperty] private string? _maxReadingError;
 
     partial void OnNameChanged(string? value) => NameError = null;
-    partial void OnCalibrationDueTextChanged(string value) => CalibrationDueError = null;
     partial void OnActivityTextChanged(string value) => ActivityError = null;
-    partial void OnActivityReferenceDateTextChanged(string value) => ActivityReferenceDateError = null;
     partial void OnMaxReadingTextChanged(string value) => MaxReadingError = null;
 
     /// <summary>Fills the due date one year after the calibration date (the usual cycle) when it is empty.</summary>
-    partial void OnCalibrationDateTextChanged(string value)
+    partial void OnCalibrationDateChanged(DateTime? value)
     {
-        CalibrationDateError = null;
-        if (string.IsNullOrWhiteSpace(CalibrationDueText) && ParseDate(value, out var done) && done is { } d)
-            CalibrationDueText = DateText(d.AddYears(1));
+        if (CalibrationDue is null && value is { } d)
+            CalibrationDue = d.Date.AddYears(1);
     }
 
     public TestInstrument? Result { get; private set; }
@@ -385,25 +375,15 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     private void Save()
     {
         // A message from an earlier attempt no longer applies.
-        ValidationMessage = NameError = CalibrationDateError = CalibrationDueError = ActivityError = ActivityReferenceDateError = MaxReadingError = null;
+        ValidationMessage = NameError = ActivityError = MaxReadingError = null;
         if (string.IsNullOrWhiteSpace(Name))
         {
             ValidationMessage = NameError = "Required: Name";
             return;
         }
 
-        if (!ParseDate(CalibrationDateText, out var calibrated))
-        {
-            ValidationMessage = CalibrationDateError = "Enter the calibration date as yyyy-mm-dd (or leave it empty).";
-            return;
-        }
-
-        if (!ParseDate(CalibrationDueText, out var due))
-        {
-            ValidationMessage = CalibrationDueError = "Enter the calibration due date as yyyy-mm-dd (or leave it empty).";
-            return;
-        }
-
+        var calibrated = CalibrationDate?.Date;
+        var due = CalibrationDue?.Date;
         double? activity = null, maxReading = null;
         DateTime? activityReference = null;
         if (IsCheckSource)
@@ -419,11 +399,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
                 activity = a;
             }
 
-            if (!ParseDate(ActivityReferenceDateText, out activityReference))
-            {
-                ValidationMessage = ActivityReferenceDateError = "Enter the activity reference date as yyyy-mm-dd (or leave it empty).";
-                return;
-            }
+            activityReference = ActivityReferenceDate?.Date;
         }
 
         if (ShowMeterFields && !string.IsNullOrWhiteSpace(MaxReadingText))
@@ -468,27 +444,10 @@ public partial class InstrumentEditorViewModel : ViewModelBase
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-    private static string DateText(DateTime? d) => d?.ToIsoDay() ?? string.Empty;
-
     private static string NumberText(double? d) => d?.ToString("0.######", CultureInfo.CurrentCulture) ?? string.Empty;
 
     /// <summary>A number in the current culture (or invariant, with a point).</summary>
     internal static bool TryParseNumber(string? text, out double value) =>
         double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
         double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-
-    /// <summary>Empty is fine (no date); otherwise yyyy-mm-dd or a date in the current culture.</summary>
-    internal static bool ParseDate(string? text, out DateTime? date)
-    {
-        date = null;
-        if (string.IsNullOrWhiteSpace(text)) return true;
-        if (DateTime.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ||
-            DateTime.TryParse(text.Trim(), CultureInfo.CurrentCulture, DateTimeStyles.None, out d))
-        {
-            date = d.Date;
-            return true;
-        }
-
-        return false;
-    }
 }

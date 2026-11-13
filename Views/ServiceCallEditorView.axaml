@@ -28,20 +28,10 @@
                         <TextBlock Classes="ErrorText" Text="{Binding VendorError}"
                                    IsVisible="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="FieldLabel Stacked" Text="Opened *" />
-                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding OpenedDate}"
-                                            Classes.Error="{Binding OpenedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding OpenedDateError}"
-                                   IsVisible="{Binding OpenedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="FieldLabel Stacked" Text="Closed" />
-                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ClosedDate}"
-                                            Classes.Error="{Binding ClosedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding ClosedDateError}"
-                                   IsVisible="{Binding ClosedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
+                    <controls:DateField Grid.Row="0" Grid.Column="1" Label="Opened *"
+                                        SelectedDate="{Binding OpenedDate}" Error="{Binding OpenedDateError}" />
+                    <controls:DateField Grid.Row="0" Grid.Column="2" Label="Closed"
+                                        SelectedDate="{Binding ClosedDate}" Error="{Binding ClosedDateError}" />
                     <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Description"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="The fault and what the vendor did" Text="{Binding Description}" />

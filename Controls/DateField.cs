@@ -1,0 +1,187 @@
+using System;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Input;
+
+namespace Olympus_2.Controls;
+
+/// <summary>
+/// The one date field of the app's dialogs and forms: a label above a date picker (ShadUI-themed
+/// <see cref="CalendarDatePicker" />) that also takes a typed date, and an error line under it. The calendar prevents
+/// format errors; typing still works for people who type dates: the box shows and reads <c>yyyy-MM-dd</c>
+/// (<see cref="DateFormat" />), a complete typed date is taken at once (so Ctrl+S right after typing saves it), and
+/// anything else is read when the box loses focus or on Enter. Text that is not a date is put back to the last date
+/// (or emptied) by the picker, and the field says so under the box until the date changes or the box is focused again.
+/// The label is ShadUI's <c>ControlAssist.Label</c> on the inner picker, the same label text boxes have, so the picker
+/// (the focusable part) is also named by it (<see cref="Services.AccessibleNames" />). The look is the
+/// <c>controls|DateField</c> template in <c>Styles/Controls.axaml</c>.
+/// </summary>
+public partial class DateField : TemplatedControl
+{
+    /// <summary>The format the box shows a date in and reads a typed date in.</summary>
+    public const string DateFormat = "yyyy-MM-dd";
+
+    /// <summary>The message shown when the typed text is not a date.</summary>
+    public const string NotADateMessage = "That is not a date. Type it as yyyy-mm-dd or pick it from the calendar.";
+
+    public static readonly StyledProperty<string?> LabelProperty =
+        AvaloniaProperty.Register<DateField, string?>(nameof(Label));
+
+    public static readonly StyledProperty<DateTime?> SelectedDateProperty =
+        AvaloniaProperty.Register<DateField, DateTime?>(nameof(SelectedDate), defaultBindingMode: BindingMode.TwoWay);
+
+    public static readonly StyledProperty<string?> ErrorProperty =
+        AvaloniaProperty.Register<DateField, string?>(nameof(Error));
+
+    public static readonly StyledProperty<string?> PlaceholderTextProperty =
+        AvaloniaProperty.Register<DateField, string?>(nameof(PlaceholderText), "yyyy-mm-dd");
+
+    public static readonly StyledProperty<bool> IsReadOnlyProperty =
+        AvaloniaProperty.Register<DateField, bool>(nameof(IsReadOnly));
+
+    public static readonly DirectProperty<DateField, string?> ShownErrorProperty =
+        AvaloniaProperty.RegisterDirect<DateField, string?>(nameof(ShownError), f => f.ShownError);
+
+    private CalendarDatePicker? _picker;
+    private TextBox? _textBox;
+    private string? _typedError;
+    private string? _shownError;
+
+    /// <summary>The label above the box, e.g. "Exam date *" (with " *" when the date is required).</summary>
+    public string? Label
+    {
+        get => GetValue(LabelProperty);
+        set => SetValue(LabelProperty, value);
+    }
+
+    /// <summary>The date (time of day 00:00), or null when the box is empty. Binds two-way by default.</summary>
+    public DateTime? SelectedDate
+    {
+        get => GetValue(SelectedDateProperty);
+        set => SetValue(SelectedDateProperty, value);
+    }
+
+    /// <summary>The view model's message about this field (its <c>&lt;Field&gt;Error</c>): red edge and the line under the box.</summary>
+    public string? Error
+    {
+        get => GetValue(ErrorProperty);
+        set => SetValue(ErrorProperty, value);
+    }
+
+    /// <summary>Shown in the empty box; "yyyy-mm-dd" unless the field needs a longer hint.</summary>
+    public string? PlaceholderText
+    {
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
+    }
+
+    /// <summary>Shows the date without letting it be changed (ShadUI's read-only look).</summary>
+    public bool IsReadOnly
+    {
+        get => GetValue(IsReadOnlyProperty);
+        set => SetValue(IsReadOnlyProperty, value);
+    }
+
+    /// <summary>The line under the box: <see cref="Error" />, else the "not a date" message for typed text.</summary>
+    public string? ShownError
+    {
+        get => _shownError;
+        private set => SetAndRaise(ShownErrorProperty, ref _shownError, value);
+    }
+
+    /// <summary>A complete typed date in <see cref="DateFormat" />, e.g. "2026-11-13"; null for anything else.</summary>
+    public static DateTime? ParseTyped(string? text)
+    {
+        var trimmed = text?.Trim();
+        if (trimmed is null || !CompleteDate().IsMatch(trimmed)) return null;
+        return DateTime.TryParseExact(trimmed, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.Date
+            : null;
+    }
+
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")]
+    private static partial Regex CompleteDate();
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        if (_picker is not null)
+        {
+            _picker.DateValidationError -= OnDateValidationError;
+            _picker.TemplateApplied -= OnPickerTemplateApplied;
+            _picker.GotFocus -= OnPickerGotFocus;
+        }
+
+        SetTextBox(null);
+        _picker = e.NameScope.Find<CalendarDatePicker>("PART_Picker");
+        if (_picker is not null)
+        {
+            _picker.DateValidationError += OnDateValidationError;
+            _picker.TemplateApplied += OnPickerTemplateApplied;
+            _picker.GotFocus += OnPickerGotFocus;
+        }
+
+        UpdateShownError();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ErrorProperty)
+        {
+            UpdateShownError();
+        }
+        else if (change.Property == SelectedDateProperty)
+        {
+            _typedError = null;
+            UpdateShownError();
+        }
+    }
+
+    private void OnPickerTemplateApplied(object? sender, TemplateAppliedEventArgs e)
+    {
+        if (e.NameScope.Find<TextBox>("PART_TextBox") is { } textBox) SetTextBox(textBox);
+    }
+
+    private void SetTextBox(TextBox? textBox)
+    {
+        if (_textBox is not null) _textBox.PropertyChanged -= OnTextBoxPropertyChanged;
+        _textBox = textBox;
+        if (_textBox is not null) _textBox.PropertyChanged += OnTextBoxPropertyChanged;
+    }
+
+    // A complete date typed into the box is taken at once; the picker itself only reads the text on Enter or when the
+    // box loses focus, which Ctrl+S (save) does not do.
+    private void OnTextBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != TextBox.TextProperty || _picker is null || IsReadOnly) return;
+        if (ParseTyped(e.NewValue as string) is { } date && date != _picker.SelectedDate?.Date)
+            _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, date);
+    }
+
+    private void OnDateValidationError(object? sender, CalendarDatePickerDateValidationErrorEventArgs e)
+    {
+        _typedError = NotADateMessage;
+        UpdateShownError();
+    }
+
+    private void OnPickerGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (_typedError is null) return;
+        _typedError = null;
+        UpdateShownError();
+    }
+
+    private void UpdateShownError()
+    {
+        ShownError = string.IsNullOrEmpty(Error) ? _typedError : Error;
+        if (_picker is null) return;
+        var hasError = !string.IsNullOrEmpty(ShownError);
+        if (hasError && !_picker.Classes.Contains("Error")) _picker.Classes.Add("Error");
+        else if (!hasError) _picker.Classes.Remove("Error");
+    }
+}

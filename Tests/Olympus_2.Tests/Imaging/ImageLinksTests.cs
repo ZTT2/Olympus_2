@@ -241,7 +241,7 @@ public class ImageLinksTests
 
         page.Severity = TestIssues.Critical;
         page.Responsible = "Service engineer";
-        page.NotifiedText = "2026-11-08";
+        page.NotifiedDate = new DateTime(2026, 11, 8);
         page.Resolution = "Collimator recalibrated; retest passed";
         page.ResolveCommand.Execute(null);
 

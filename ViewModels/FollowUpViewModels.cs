@@ -116,7 +116,8 @@ public partial class FollowUpsViewModel : PageViewModel
 
     [ObservableProperty] private string _severity = TestIssues.Major;
     [ObservableProperty] private string? _responsible;
-    [ObservableProperty] private string? _notifiedText;
+    /// <summary>The day the site was told about the fault (optional).</summary>
+    [ObservableProperty] private DateTime? _notifiedDate;
     [ObservableProperty] private string? _resolution;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
@@ -129,7 +130,7 @@ public partial class FollowUpsViewModel : PageViewModel
         ValidationMessage = null;
         Severity = value?.Issue.Severity ?? TestIssues.Major;
         Responsible = value?.Issue.Responsible;
-        NotifiedText = value?.Issue.NotifiedDate?.ToIsoDay();
+        NotifiedDate = value?.Issue.NotifiedDate?.Date;
         Resolution = value?.Issue.Resolution;
         LoadArtifacts();
     }
@@ -193,12 +194,7 @@ public partial class FollowUpsViewModel : PageViewModel
     {
         if (!CanChange || Selected is not { } row) return;
         ValidationMessage = null;
-        if (!InstrumentEditorViewModel.ParseDate(NotifiedText, out var notified))
-        {
-            ValidationMessage = "Enter the date the site was told as yyyy-mm-dd (or leave it empty).";
-            return;
-        }
-
+        var notified = NotifiedDate?.Date;
         ValidationMessage = Attempt(() => TestIssues.Update(row.Issue.Id, Severity, Responsible, notified), "Could not save the follow-up.");
         if (ValidationMessage is not null) return;
         NotifyUser("Follow-ups", "Follow-up saved");
@@ -209,7 +205,7 @@ public partial class FollowUpsViewModel : PageViewModel
     [RelayCommand]
     private void NotifiedToday()
     {
-        NotifiedText = DateTime.Today.ToIsoDay();
+        NotifiedDate = DateTime.Today;
         SaveDetails();
     }
 
@@ -224,12 +220,7 @@ public partial class FollowUpsViewModel : PageViewModel
             return;
         }
 
-        if (!InstrumentEditorViewModel.ParseDate(NotifiedText, out var notified))
-        {
-            ValidationMessage = "Enter the date the site was told as yyyy-mm-dd (or leave it empty).";
-            return;
-        }
-
+        var notified = NotifiedDate?.Date;
         ValidationMessage = Attempt(() =>
         {
             // Resolve saves the details too, so nothing typed above is lost.

@@ -130,11 +130,8 @@
                                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceMd}">
                                     <TextBlock Classes="GroupLabel" Text="SURVEY" />
                                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                                        <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Classes="FieldLabel" Text="Survey date *" />
-                                            <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding Date}"
-                                                                IsEnabled="{Binding IsEditable}" />
-                                        </StackPanel>
+                                        <ctl:DateField Grid.Column="0" Label="Survey date *" SelectedDate="{Binding Date}"
+                                                       IsEnabled="{Binding IsEditable}" />
                                         <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Surveyor" IsReadOnly="{Binding IsReadOnly}"
                                                  Text="{Binding Surveyor}" />
                                         <ComboBox Grid.Column="2" shadUi:ControlAssist.Label="Method" IsEnabled="{Binding IsEditable}"

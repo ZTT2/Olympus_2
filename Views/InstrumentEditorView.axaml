@@ -41,19 +41,9 @@
                              PlaceholderText="Serial number" Text="{Binding SerialNumber}" />
                     <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Calibration Certificate"
                              PlaceholderText="Certificate or report number" Text="{Binding CertificateNumber}" />
-                    <StackPanel Grid.Row="3" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <TextBox shadUi:ControlAssist.Label="Calibration Date" PlaceholderText="yyyy-mm-dd" Text="{Binding CalibrationDateText}"
-                                 Classes.Error="{Binding CalibrationDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding CalibrationDateError}"
-                                   IsVisible="{Binding CalibrationDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="3" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                        <TextBox shadUi:ControlAssist.Label="Calibration Due"
-                                 PlaceholderText="yyyy-mm-dd (filled in one year on if left empty)" Text="{Binding CalibrationDueText}"
-                                 Classes.Error="{Binding CalibrationDueError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding CalibrationDueError}"
-                                   IsVisible="{Binding CalibrationDueError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
+                    <controls:DateField Grid.Row="3" Grid.Column="0" Label="Calibration Date" SelectedDate="{Binding CalibrationDate}" />
+                    <controls:DateField Grid.Row="3" Grid.Column="1" Label="Calibration Due"
+                                        PlaceholderText="yyyy-mm-dd (filled in one year on if left empty)" SelectedDate="{Binding CalibrationDue}" />
 
                     <!-- Check source: nuclide and activity on the certificate's reference date -->
                     <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding IsCheckSource}"
@@ -69,13 +59,8 @@
                         </StackPanel>
                         <ComboBox Grid.Row="0" Grid.Column="2" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
                                   ItemsSource="{Binding ActivityUnitOptions}" SelectedItem="{Binding ActivityUnit}" />
-                        <StackPanel Grid.Row="0" Grid.Column="3" Spacing="{DynamicResource SpaceXs}">
-                            <TextBox shadUi:ControlAssist.Label="Reference Date" PlaceholderText="yyyy-mm-dd (from the certificate)"
-                                     Text="{Binding ActivityReferenceDateText}"
-                                     Classes.Error="{Binding ActivityReferenceDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="ErrorText" Text="{Binding ActivityReferenceDateError}"
-                                       IsVisible="{Binding ActivityReferenceDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
+                        <controls:DateField Grid.Row="0" Grid.Column="3" Label="Reference Date" PlaceholderText="yyyy-mm-dd (from the certificate)"
+                                            SelectedDate="{Binding ActivityReferenceDate}" />
                         <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Classes="Hint" TextWrapping="Wrap"
                                    Text="{Binding ActivityTodayDisplay}" />
                     </Grid>

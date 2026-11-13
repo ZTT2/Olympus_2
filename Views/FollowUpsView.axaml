@@ -108,8 +108,8 @@
                             <TextBox shadUi:ControlAssist.Label="Responsible" PlaceholderText="e.g. service engineer, site contact"
                                      IsReadOnly="{Binding !CanChange}" Text="{Binding Responsible}" />
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Site told on" PlaceholderText="yyyy-mm-dd"
-                                         IsReadOnly="{Binding !CanChange}" Text="{Binding NotifiedText}" />
+                                <controls:DateField Grid.Column="0" Label="Site told on"
+                                                    IsReadOnly="{Binding !CanChange}" SelectedDate="{Binding NotifiedDate}" />
                                 <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" IsEnabled="{Binding CanChange}"
                                         ToolTip.Tip="Record that the site was told today, and save" Command="{Binding NotifiedTodayCommand}">
                                     <StackPanel Classes="ButtonContent">

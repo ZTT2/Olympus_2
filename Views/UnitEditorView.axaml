@@ -109,11 +109,8 @@
                                        IsVisible="{Binding CustomIntervalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Row="6" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="FieldLabel" Text="Manufacture Date" />
-                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ManufactureDate}"
-                                            ToolTip.Tip="The date the unit was made. Some tests use it, for example the HVL limit chart of 21 CFR 1020.30." />
-                    </StackPanel>
+                    <controls:DateField Grid.Row="6" Grid.Column="0" Label="Manufacture Date" SelectedDate="{Binding ManufactureDate}"
+                                        ToolTip.Tip="The date the unit was made. Some tests use it, for example the HVL limit chart of 21 CFR 1020.30." />
                     <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2"
                              PlaceholderText="Anything worth knowing about this unit"
                              shadUi:ControlAssist.Label="Notes"

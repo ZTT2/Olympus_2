@@ -1385,4 +1385,26 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
+
+    <!-- ===== Date field (step 3.3) =====
+         The one date entry of dialogs and forms (Controls/DateField.cs): ShadUI's label above a date picker that also
+         takes a typed yyyy-MM-dd date, and the field's error line under it. The picker carries the label, so it is
+         also its accessible name; the red edge is the CalendarDatePicker.Error class, set by the control. -->
+    <Style Selector="controls|DateField">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:DateField">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <CalendarDatePicker Name="PART_Picker" HorizontalAlignment="Stretch"
+                                        SelectedDateFormat="Custom" CustomDateFormatString="yyyy-MM-dd"
+                                        shadUi:ControlAssist.Label="{TemplateBinding Label}"
+                                        shadUi:ControlAssist.ReadOnly="{TemplateBinding IsReadOnly}"
+                                        PlaceholderText="{TemplateBinding PlaceholderText}"
+                                        SelectedDate="{TemplateBinding SelectedDate, Mode=TwoWay}" />
+                    <TextBlock Name="PART_Error" Classes="ErrorText" Text="{TemplateBinding ShownError}"
+                               IsVisible="{TemplateBinding ShownError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <!-- ===== end Date field ===== -->
 </Styles>

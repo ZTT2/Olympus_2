@@ -31,12 +31,8 @@
                             <TextBlock Classes="ErrorText" Text="{Binding PatientMrnError}"
                                        IsVisible="{Binding PatientMrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                            <TextBox shadUi:ControlAssist.Label="Date of birth" PlaceholderText="yyyy-mm-dd" Text="{Binding PatientDobText}"
-                                     Classes.Error="{Binding PatientDobError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="ErrorText" Text="{Binding PatientDobError}"
-                                       IsVisible="{Binding PatientDobError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
+                        <controls:DateField Grid.Row="0" Grid.Column="1" Label="Date of birth"
+                                            SelectedDate="{Binding PatientDob}" Error="{Binding PatientDobError}" />
                         <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Name"
                                  Text="{Binding PatientName}" />
                     </Grid>
@@ -45,12 +41,8 @@
                           RowSpacing="{DynamicResource SpaceLg}">
                         <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Exam type *"
                                   ItemsSource="{Binding ExamTypes}" SelectedItem="{Binding ExamType}" />
-                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                            <TextBox shadUi:ControlAssist.Label="Exam date *" PlaceholderText="yyyy-mm-dd" Text="{Binding ExamDateText}"
-                                     Classes.Error="{Binding ExamDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="ErrorText" Text="{Binding ExamDateError}"
-                                       IsVisible="{Binding ExamDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
+                        <controls:DateField Grid.Row="0" Grid.Column="1" Label="Exam date *"
+                                            SelectedDate="{Binding ExamDate}" Error="{Binding ExamDateError}" />
                         <ComboBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Stretch"
                                   shadUi:ControlAssist.Label="Method *" ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" />
                         <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Physicist"

@@ -11,14 +11,6 @@
              x:DataType="viewmodel:TaskEditorViewModel"
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <UserControl.Styles>
-        <Style Selector="CalendarDatePicker">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="SelectedDateFormat" Value="Custom" />
-            <Setter Property="CustomDateFormatString" Value="ddd, MMM d, yyyy" />
-        </Style>
-    </UserControl.Styles>
-
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}"
@@ -45,25 +37,24 @@
                 <!-- When -->
                 <Border Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="{DynamicResource PanelHeaderPadding}">
-                    <Grid ColumnDefinitions="64,*,150" RowDefinitions="Auto,Auto,Auto"
+                    <Grid ColumnDefinitions="*,150" RowDefinitions="Auto,Auto,Auto"
                           ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
-                        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <LucideIcon Kind="CalendarClock" Size="16" VerticalAlignment="Center"
                                         Foreground="{DynamicResource ForegroundColor}" />
                             <TextBlock Classes="PanelTitle" Text="When" VerticalAlignment="Center" />
                         </StackPanel>
-                        <CheckBox Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right"
+                        <CheckBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right"
                                   Content="All day" IsChecked="{Binding IsAllDay}" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Starts" />
-                        <CalendarDatePicker Grid.Row="1" Grid.Column="1" SelectedDate="{Binding StartDate}" />
-                        <ComboBox Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
+                        <!-- The time boxes sit level with the date box under the date's label. -->
+                        <controls:DateField Grid.Row="1" Grid.Column="0" Label="Starts" SelectedDate="{Binding StartDate}" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                   IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
                                   ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding StartTimeOption}" />
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Ends" />
-                        <CalendarDatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding EndDate}" />
-                        <ComboBox Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch"
+                        <controls:DateField Grid.Row="2" Grid.Column="0" Label="Ends" SelectedDate="{Binding EndDate}" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                   IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
                                   ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding EndTimeOption}" />
                     </Grid>

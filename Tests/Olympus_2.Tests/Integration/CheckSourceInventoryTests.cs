@@ -242,7 +242,7 @@ public class CheckSourceInventoryTests
         vm.ActivityText = "10";
         vm.ActivityUnit = ActivityUnits.MicroCurie;
         Assert.StartsWith("Enter the reference date", vm.ActivityTodayDisplay);
-        vm.ActivityReferenceDateText = "2020-01-01";
+        vm.ActivityReferenceDate = new DateTime(2020, 1, 1);
         Assert.Matches(@"^Activity today: 8\.5\d µCi \(0\.31\d MBq\)$", vm.ActivityTodayDisplay);
 
         vm.SaveCommand.Execute(null);

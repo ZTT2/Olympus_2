@@ -53,10 +53,8 @@
                         <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top"
                                   shadUi:ControlAssist.Label="Type *"
                                   ItemsSource="{Binding ReportTypes}" SelectedItem="{Binding ReportType}" />
-                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="FieldLabel Stacked" Text="Report date" />
-                            <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ReportDate}" />
-                        </StackPanel>
+                        <controls:DateField Grid.Row="0" Grid.Column="2" VerticalAlignment="Top" Label="Report date"
+                                            SelectedDate="{Binding ReportDate}" />
                         <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Notes"
                                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                  PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />

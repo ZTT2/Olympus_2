@@ -316,8 +316,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         Site = site;
         _patientMrn = existing?.PatientMrn;
         _patientName = existing?.PatientName;
-        _patientDobText = existing?.PatientDob?.ToIsoDay();
-        _examDateText = (existing?.ExamDate ?? DateTime.Today).ToIsoDay();
+        _patientDob = existing?.PatientDob?.Date;
+        _examDate = (existing?.ExamDate ?? DateTime.Today).Date;
         _physicist = existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _notes = existing?.Notes;
         if (existing is not null)
@@ -337,8 +337,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
 
     [ObservableProperty] private string? _patientMrn;
     [ObservableProperty] private string? _patientName;
-    [ObservableProperty] private string? _patientDobText;
-    [ObservableProperty] private string? _examDateText;
+    [ObservableProperty] private DateTime? _patientDob;
+    [ObservableProperty] private DateTime? _examDate;
     [ObservableProperty] private string? _physicist;
     [ObservableProperty] private string? _notes;
 
@@ -376,8 +376,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _examDateError;
 
     partial void OnPatientMrnChanged(string? value) => PatientMrnError = null;
-    partial void OnPatientDobTextChanged(string? value) => PatientDobError = null;
-    partial void OnExamDateTextChanged(string? value) => ExamDateError = null;
+    partial void OnPatientDobChanged(DateTime? value) => PatientDobError = null;
+    partial void OnExamDateChanged(DateTime? value) => ExamDateError = null;
 
     public int? SavedId { get; private set; }
 
@@ -414,17 +414,13 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     private void Save()
     {
         ValidationMessage = PatientMrnError = PatientDobError = ExamDateError = null;
-        if (!InstrumentEditorViewModel.ParseDate(ExamDateText, out var examDate) || examDate is null)
+        if (ExamDate?.Date is not { } examDate)
         {
-            ValidationMessage = ExamDateError = "Enter the exam date as yyyy-mm-dd.";
+            ValidationMessage = ExamDateError = "Required: Exam date";
             return;
         }
 
-        if (!InstrumentEditorViewModel.ParseDate(PatientDobText, out var dob))
-        {
-            ValidationMessage = PatientDobError = "Enter the date of birth as yyyy-mm-dd (or leave it empty).";
-            return;
-        }
+        var dob = PatientDob?.Date;
 
         Recalculate();
         if (!Calculation.IsComplete)
@@ -436,7 +432,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         var report = new DoseReport
         {
             Id = _existing?.Id, SiteId = Site.SiteID ?? 0, PatientMrn = PatientMrn?.Trim() ?? string.Empty, PatientName = PatientName,
-            PatientDob = dob, ExamType = ExamType, ExamDate = examDate.Value, Physicist = Physicist, Method = Method, Notes = Notes,
+            PatientDob = dob, ExamType = ExamType, ExamDate = examDate, Physicist = Physicist, Method = Method, Notes = Notes,
             Inputs = CurrentInputs(),
             Results = Calculation.Results.ToDictionary(r => r.Key, r => r.Value, StringComparer.OrdinalIgnoreCase),
             UnitIds = Units.Where(u => u.IsSelected && u.Unit.id is not null).Select(u => u.Unit.id!.Value).ToList()

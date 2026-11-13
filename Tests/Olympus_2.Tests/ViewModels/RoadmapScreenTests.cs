@@ -394,6 +394,42 @@ public class RoadmapScreenTests
     }
 
     [AvaloniaFact]
+    public void The_dose_editor_requires_the_exam_date_and_saves_both_dates()
+    {
+        using var db = TestDatabase.Create();
+        TestEnvironment.UseInvariantNumbers();
+        var (site, unit) = db.AddSiteAndUnit();
+        var editor = new DoseReportEditorViewModel(new DialogManager(), site, new[] { unit }, null)
+        {
+            PatientMrn = "MRN-78", ExamType = DoseReport.Ct
+        };
+        Assert.Equal(DateTime.Today, editor.ExamDate);              // today by default
+        Assert.Null(editor.PatientDob);                             // optional
+        editor.Fields.Single(f => f.Field.Key == "ctdi").Value = "15";
+        editor.Fields.Single(f => f.Field.Key == "length").Value = "40";
+        editor.Fields.Single(f => f.Field.Key == "region").Value = "Abdomen";
+
+        editor.ExamDate = null;
+        editor.SaveCommand.Execute(null);
+        Assert.Equal("Required: Exam date", editor.ValidationMessage);
+        Assert.Equal("Required: Exam date", editor.ExamDateError);
+        Assert.Null(editor.SavedId);
+
+        editor.ExamDate = new DateTime(2026, 11, 2);
+        Assert.Null(editor.ExamDateError);                          // cleared when the date changes
+        editor.PatientDob = new DateTime(1990, 5, 6);
+        editor.SaveCommand.Execute(null);
+        Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
+        var saved = DoseReports.Get(editor.SavedId!.Value)!;
+        Assert.Equal(new DateTime(2026, 11, 2), saved.ExamDate);
+        Assert.Equal(new DateTime(1990, 5, 6), saved.PatientDob);
+
+        var reopened = new DoseReportEditorViewModel(new DialogManager(), site, new[] { unit }, saved);
+        Assert.Equal(new DateTime(2026, 11, 2), reopened.ExamDate);
+        Assert.Equal(new DateTime(1990, 5, 6), reopened.PatientDob);
+    }
+
+    [AvaloniaFact]
     public void The_client_report_viewer_switches_between_units_and_a_sites_dosimetry_reports()
     {
         using var db = TestDatabase.Create();

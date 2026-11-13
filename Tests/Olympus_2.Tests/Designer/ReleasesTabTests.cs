@@ -87,4 +87,35 @@ public sealed class ReleasesTabTests : IDisposable
         Assert.Contains("practice default", vm.StatusMessage);
         Assert.Equal(SuiteStates.Published, ReleaseManager.GetRelease(def.Release.Id)!.State);
     }
+
+    [AvaloniaFact]
+    public void The_confirm_button_names_the_action_it_confirms()
+    {
+        var vm = Create();
+        PublishDraftWithOneItem(vm);
+        Assert.True(vm.IsPublishedSelected, vm.StatusMessage);
+        var id = vm.SelectedRelease!.Release.Id;
+        Assert.Equal(string.Empty, vm.ConfirmLabel);
+
+        // Setting the default asks only when the release leaves units uncovered (it depends on the seeded suites).
+        vm.SetDefaultCommand.Execute(null);
+        if (vm.HasConfirmation)
+        {
+            Assert.Contains("practice default anyway", vm.ConfirmationText);
+            Assert.Equal("Set Default Anyway", vm.ConfirmLabel);
+            vm.CancelConfirmationCommand.Execute(null);
+            Assert.Equal(string.Empty, vm.ConfirmLabel);
+        }
+
+        // Retiring a release that someone is pinned to always asks, unless it became the practice default above.
+        if (ReleaseManager.DefaultRelease()?.Id == id) return;
+        ReleaseManager.SetPin(GlobalConfig.currentUser!.UserId!.Value, id);
+        vm.RetireCommand.Execute(null);
+        Assert.True(vm.HasConfirmation, vm.StatusMessage);
+        Assert.Contains("Retire it anyway", vm.ConfirmationText);
+        Assert.Equal("Retire Anyway", vm.ConfirmLabel);
+        vm.ConfirmCommand.Execute(null);
+        Assert.Equal(string.Empty, vm.ConfirmLabel);
+        Assert.Equal(SuiteStates.Retired, ReleaseManager.GetRelease(id)!.State);
+    }
 }

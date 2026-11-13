@@ -420,15 +420,15 @@ public class TestEquipmentTests
 
             var editor = new InstrumentEditorViewModel(new DialogManager(), null)
             {
-                Name = "Light meter", Category = "Light meter / photometer", CalibrationDateText = "2026-03-01"
+                Name = "Light meter", Category = "Light meter / photometer", CalibrationDate = new DateTime(2026, 3, 1)
             };
-            Assert.Equal("2027-03-01", editor.CalibrationDueText);         // one year on, filled in
-            editor.CalibrationDueText = "not a date";
-            editor.SaveCommand.Execute(null);
-            Assert.Contains("yyyy-mm-dd", editor.ValidationMessage);
-            editor.CalibrationDueText = "2027-03-01";
+            Assert.Equal(new DateTime(2027, 3, 1), editor.CalibrationDue);   // one year on, filled in
+            editor.CalibrationDate = new DateTime(2026, 4, 1);                // a due date already there is kept
+            Assert.Equal(new DateTime(2027, 3, 1), editor.CalibrationDue);
             editor.SaveCommand.Execute(null);
             Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
+            Assert.Equal(new DateTime(2026, 4, 1), editor.Result!.CalibrationDate);
+            Assert.Equal(new DateTime(2027, 3, 1), editor.Result.CalibrationDue);
 
             page.Refresh();
             page.Selected = Assert.Single(page.Items);
