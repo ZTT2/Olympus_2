@@ -318,8 +318,8 @@
     <CornerRadius x:Key="PanelHeaderCornerRadius">16,16,0,0</CornerRadius>
 
     <!-- ================= Typography (reference canvas px) =================
-         The UI redesign's scale (direction B): about 20 % larger than the previous one (body 18 to 22). Provisional
-         until the user confirms it. Controls without a text role get FontSizeBody from the base control styles in
+         The UI redesign's scale (direction B): about 20 % larger than the previous one (body 18 to 22). Confirmed by
+         the user on 2026-11-13 from screenshots at 100 % size adjustment. Controls without a text role get FontSizeBody from the base control styles in
          Controls.axaml. -->
     <x:Double x:Key="FontSizeCaption">18</x:Double>
     <x:Double x:Key="FontSizeSmall">19</x:Double>
