@@ -34,7 +34,7 @@
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Top">
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="GroupLabel" Text="SITE" />
-                        <TextBlock Classes="Title" Text="{Binding SiteName}" />
+                        <TextBlock Classes="PageTitle" Text="{Binding SiteName}" />
                         <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SiteAddress}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
@@ -60,7 +60,7 @@
                 <Grid Grid.Column="3" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
                     <StackPanel Grid.Row="0" Spacing="4">
                         <TextBlock Classes="GroupLabel" Text="UNITS AT SITE" />
-                        <TextBlock Classes="Title" Text="{Binding TotalUnitCount}" />
+                        <TextBlock Classes="PageTitle" Text="{Binding TotalUnitCount}" />
                     </StackPanel>
 
                     <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource Space2Xl}">
@@ -397,7 +397,7 @@
 
                                             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
                                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                    <TextBlock Classes="Title" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock Classes="PageTitle" TextTrimming="CharacterEllipsis">
                                                         <Run Text="{Binding SelectedUnit.Make}" /><Run Text=" " /><Run Text="{Binding SelectedUnit.Model}" />
                                                     </TextBlock>
                                                     <TextBlock Classes="Secondary" Text="{Binding SelectedUnit.Modality}" />

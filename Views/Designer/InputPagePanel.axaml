@@ -31,7 +31,7 @@
 
         <!-- Shared pages the test reads: read-only here, edited in the Input Pages screen. -->
         <StackPanel Classes="StackSm" IsVisible="{Binding SharedPagesRead, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="FormLabel" Text="Shared input pages this test reads" />
+            <TextBlock Classes="FieldLabel Stacked" Text="Shared input pages this test reads" />
             <ItemsControl ItemsSource="{Binding SharedPagesRead}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="suites:SuitePage">

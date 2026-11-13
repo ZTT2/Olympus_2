@@ -12,7 +12,7 @@
             <Border Classes="Panel">
                 <StackPanel>
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Test result" />
+                        <TextBlock Classes="PanelTitle" Text="Test result" />
                     </Border>
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
@@ -29,7 +29,7 @@
             <Border Classes="Panel" IsVisible="{Binding HasOtherResults}">
                 <StackPanel>
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Other results" />
+                        <TextBlock Classes="PanelTitle" Text="Other results" />
                     </Border>
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
@@ -44,7 +44,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:OtherResultRow">
                                         <StackPanel Classes="StackXs">
-                                            <TextBlock Classes="FormLabel" TextWrapping="Wrap" Text="{Binding Name}" />
+                                            <TextBlock Classes="FieldLabel Stacked" TextWrapping="Wrap" Text="{Binding Name}" />
                                             <TextBox PlaceholderText="Result" TextAlignment="Left" HorizontalAlignment="Stretch" Text="{Binding Value}" />
                                         </StackPanel>
                                     </DataTemplate>
@@ -60,14 +60,14 @@
         <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding HasUnitSamples}">
             <StackPanel>
                 <Border Classes="SectionHeader">
-                    <TextBlock Classes="SectionHeading" Text="Unit attributes" />
+                    <TextBlock Classes="PanelTitle" Text="Unit attributes" />
                 </Border>
                 <Border Classes="SectionBody">
                     <StackPanel Classes="StackMd">
                         <TextBlock Classes="Hint" TextWrapping="Wrap"
                                    Text="Sample values of the unit under test. Pick a unit to fill them, or type your own." />
                         <StackPanel Classes="StackXs" IsVisible="{Binding HasUnitChoices}">
-                            <TextBlock Classes="FormLabel" Text="Fill from a unit" />
+                            <TextBlock Classes="FieldLabel Stacked" Text="Fill from a unit" />
                             <ComboBox ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnit}"
                                       PlaceholderText="Pick a unit" HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
@@ -86,7 +86,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:UnitSampleRow">
                                     <StackPanel Classes="StackXs">
-                                        <TextBlock Classes="FormLabel" TextWrapping="Wrap" Text="{Binding Label}" />
+                                        <TextBlock Classes="FieldLabel Stacked" TextWrapping="Wrap" Text="{Binding Label}" />
                                         <TextBox TextAlignment="Left" HorizontalAlignment="Stretch" IsVisible="{Binding IsText}"
                                                  PlaceholderText="{Binding Placeholder}" Text="{Binding Value}" />
                                         <ComboBox HorizontalAlignment="Stretch" IsVisible="{Binding IsChoice}" PlaceholderText="{Binding Placeholder}"

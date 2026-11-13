@@ -18,7 +18,7 @@
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackSm">
                 <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource AccentColor}" VerticalAlignment="Center" />
-                <TextBlock Classes="SectionHeading" Text="{Binding Title}" VerticalAlignment="Center" />
+                <TextBlock Classes="PanelTitle" Text="{Binding Title}" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Grid.Row="1" Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthLg}" HorizontalAlignment="Left" />
             <Border Grid.Row="2" Classes="Callout" IsVisible="{Binding HasProblemsNote}">

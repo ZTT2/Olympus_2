@@ -31,7 +31,7 @@
                     <Border Classes="SectionHeader">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Orientation="Horizontal" Classes="StackMd">
-                                <TextBlock Classes="SectionHeading" Text="Steps" />
+                                <TextBlock Classes="PanelTitle" Text="Steps" />
                                 <TextBlock Classes="Secondary" Text="{Binding StepCountText}" VerticalAlignment="Center" />
                             </StackPanel>
                             <Button x:Name="AddStepButton" Grid.Column="1" Classes="Outline" Command="{Binding AddStepCommand}">
@@ -46,7 +46,7 @@
                         <StackPanel Classes="StackMd">
                             <StackPanel Classes="EmptyState" IsVisible="{Binding !HasSteps}">
                                 <LucideIcon Kind="ListChecks" />
-                                <TextBlock Classes="SectionHeading" Text="No steps yet" />
+                                <TextBlock Classes="PanelTitle" Text="No steps yet" />
                                 <TextBlock Text="Add a step, or drop a picture file here to start one." />
                             </StackPanel>
                             <ListBox x:Name="StepList" ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}"

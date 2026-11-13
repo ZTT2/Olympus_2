@@ -37,7 +37,7 @@
                                     </Button>
                                     <LucideIcon Grid.Column="1" Kind="GripVertical" Size="{DynamicResource IconSizeMd}"
                                                 Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" ToolTip.Tip="Drag to move the group" />
-                                    <TextBlock Grid.Column="2" Classes="SectionHeading" Text="{Binding HeaderText}" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="2" Classes="PanelTitle" Text="{Binding HeaderText}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" IsVisible="{Binding !Group.IsRenaming}" />
                                     <ContentControl Grid.Column="2" Classes="RenameHost" />
                                     <Border Grid.Column="3" Classes="StatusBadge Neutral" VerticalAlignment="Center">

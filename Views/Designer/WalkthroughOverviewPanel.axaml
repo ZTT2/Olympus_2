@@ -13,7 +13,7 @@
                 <Border Classes="Panel">
                     <StackPanel>
                         <Border Classes="SectionHeader">
-                            <TextBlock Classes="SectionHeading" Text="Purpose" />
+                            <TextBlock Classes="PanelTitle" Text="Purpose" />
                         </Border>
                         <Border Classes="SectionBody">
                             <TextBox x:Name="PurposeBox" Text="{Binding Purpose}" AcceptsReturn="True" TextWrapping="Wrap"
@@ -27,7 +27,7 @@
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Classes="SectionHeading" Text="Equipment" />
+                                <TextBlock Classes="PanelTitle" Text="Equipment" />
                                 <Button x:Name="AddEquipmentButton" Grid.Column="1" Classes="Outline" Command="{Binding AddEquipmentCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Plus" />
@@ -76,7 +76,7 @@
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Classes="SectionHeading" Text="Notes" />
+                                <TextBlock Classes="PanelTitle" Text="Notes" />
                                 <Button x:Name="AddNoteButton" Grid.Column="1" Classes="Outline" Command="{Binding AddNoteCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Plus" />
@@ -124,7 +124,7 @@
                 <StackPanel>
                     <Border Classes="SectionHeader">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="SectionHeading" Text="Manufacturer notes" />
+                            <TextBlock Classes="PanelTitle" Text="Manufacturer notes" />
                             <Button x:Name="AddManufacturerNoteButton" Grid.Column="1" Classes="Outline" Command="{Binding AddManufacturerNoteCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Plus" />

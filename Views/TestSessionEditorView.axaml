@@ -293,35 +293,35 @@
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Passed" />
-                                        <TextBlock Classes="Title" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding PassCount}" />
+                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding PassCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource ErrorColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Failed" />
-                                        <TextBlock Classes="Title" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding FailCount}" />
+                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding FailCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Recorded" />
-                                        <TextBlock Classes="Title" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding RecordedCount}" />
+                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding RecordedCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource WarningColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Still to do" />
-                                        <TextBlock Classes="Title" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding IncompleteCount}" />
+                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding IncompleteCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Not performed" />
-                                        <TextBlock Classes="Title" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding NotPerformedCount}" />
+                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding NotPerformedCount}" />
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>

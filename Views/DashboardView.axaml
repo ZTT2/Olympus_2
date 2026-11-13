@@ -425,7 +425,7 @@
                 <StackPanel Grid.Row="1" Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
                         <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                            <TextBlock Classes="SectionTitle" Text="{Binding MonthTitle}" />
+                            <TextBlock Classes="PanelTitle" Text="{Binding MonthTitle}" />
                             <TextBlock Classes="Hint" Text="{Binding MonthSummary}" />
                         </StackPanel>
                         <Button Grid.Column="1" Classes="Outline" Command="{Binding GoToTodayCommand}"
@@ -571,7 +571,7 @@
                         <ScrollViewer MaxHeight="380">
                             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Classes="SectionTitle" Text="{Binding SelectedTask.Name}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="PanelTitle" Text="{Binding SelectedTask.Name}" TextWrapping="Wrap" />
                                     <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Top"
                                             Classes.Fail="{Binding SelectedTask.IsOverdue}"
                                             Classes.Accent="{Binding SelectedTask.IsAwaitingApproval}">

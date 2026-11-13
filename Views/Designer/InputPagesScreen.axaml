@@ -94,7 +94,7 @@
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="SectionHeader">
                         <StackPanel Orientation="Horizontal" Classes="StackMd">
-                            <TextBlock Classes="SectionHeading" Text="Pages" />
+                            <TextBlock Classes="PanelTitle" Text="Pages" />
                             <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding PageCountText}" />
                         </StackPanel>
                     </Border>
@@ -123,7 +123,7 @@
                     </ListBox>
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoPages}">
                         <LucideIcon Kind="Table" />
-                        <TextBlock Classes="SectionHeading" Text="No input pages yet" />
+                        <TextBlock Classes="PanelTitle" Text="No input pages yet" />
                         <TextBlock Text="Add a page for the tables of readings that tests read." />
                         <Button Classes="Primary" HorizontalAlignment="Center" Command="{Binding AddInputPageCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -162,7 +162,7 @@
                     <Border Classes="Panel" IsVisible="{Binding ShowNoSelection}">
                         <StackPanel Classes="EmptyState">
                             <LucideIcon Kind="Table" />
-                            <TextBlock Classes="SectionHeading" Text="Pick a page" />
+                            <TextBlock Classes="PanelTitle" Text="Pick a page" />
                             <TextBlock Text="Pick a page to see it, or add one." />
                         </StackPanel>
                     </Border>
@@ -172,7 +172,7 @@
                         <Grid RowDefinitions="Auto,*">
                             <Border Grid.Row="0" Classes="SectionHeader">
                                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" DataContext="{Binding SelectedRow}" x:DataType="vm:PageCardRow">
-                                    <TextBlock Grid.Column="0" Classes="SectionHeading" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                     <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding OwnerText}" />
                                     </Border>
@@ -209,7 +209,7 @@
                                     </Border>
                                     <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNoCells}">
                                         <LucideIcon Kind="Table" />
-                                        <TextBlock Classes="SectionHeading" Text="This page has no cells yet" />
+                                        <TextBlock Classes="PanelTitle" Text="This page has no cells yet" />
                                         <TextBlock Text="Edit the page to add tables and cells for the readings." />
                                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding OpenCommand}">
                                             <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Edit Page" /></StackPanel>

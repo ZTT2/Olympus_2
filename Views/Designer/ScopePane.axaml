@@ -29,7 +29,7 @@
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="SectionHeader">
                         <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Override layers" />
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Override layers" />
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding LayerCountText}" />
                             <Button Grid.Column="3" Classes="Outline IconButton" VerticalAlignment="Center" IsVisible="{Binding CanEdit}"
                                     Command="{Binding ShowAddFormCommand}" ToolTip.Tip="Add layer">
@@ -55,7 +55,7 @@
                     </ListBox>
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoLayers}">
                         <LucideIcon Kind="Layers" />
-                        <TextBlock Classes="SectionHeading" Text="No override layers yet" />
+                        <TextBlock Classes="PanelTitle" Text="No override layers yet" />
                         <TextBlock Text="Add a layer to change tests for one make or model." />
                         <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" Command="{Binding ShowAddFormCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -71,7 +71,7 @@
             <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding ShowForm}" VerticalAlignment="Top">
                 <Grid RowDefinitions="Auto,Auto,Auto">
                     <Border Grid.Row="0" Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Add an override layer" />
+                        <TextBlock Classes="PanelTitle" Text="Add an override layer" />
                     </Border>
                     <Border Grid.Row="1" Classes="SectionBody">
                         <StackPanel Classes="StackMd">
@@ -130,7 +130,7 @@
                 <Border Grid.Column="0" Classes="Panel">
                     <Grid RowDefinitions="Auto,Auto,Auto,*">
                         <Border Grid.Row="0" Classes="SectionHeader">
-                            <TextBlock Classes="SectionHeading" Text="Tests in this scope" />
+                            <TextBlock Classes="PanelTitle" Text="Tests in this scope" />
                         </Border>
                         <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="{DynamicResource SectionBodyPadding}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}"
                                    IsVisible="{Binding CanEdit}">
@@ -182,14 +182,14 @@
                 <Border Grid.Column="1" Classes="Panel">
                     <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="SectionHeader">
-                            <TextBlock Classes="SectionHeading" Text="Compared with the base" />
+                            <TextBlock Classes="PanelTitle" Text="Compared with the base" />
                         </Border>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasComparison}">
                             <Border Classes="SectionBody"><views:TestComparisonPane DataContext="{Binding Comparison}" /></Border>
                         </ScrollViewer>
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasComparison}">
                             <LucideIcon Kind="Layers" />
-                            <TextBlock Classes="SectionHeading" Text="No test selected" />
+                            <TextBlock Classes="PanelTitle" Text="No test selected" />
                             <TextBlock Text="Select a test to compare it with the base." />
                         </StackPanel>
                     </Grid>

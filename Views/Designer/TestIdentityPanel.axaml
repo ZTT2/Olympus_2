@@ -11,13 +11,13 @@
             <Border Classes="Panel FormCard">
                 <StackPanel x:Name="IdentityGroup">
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Identity" />
+                        <TextBlock Classes="PanelTitle" Text="Identity" />
                     </Border>
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Classes="FormLabel" Text="Test id" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Test id" />
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                         <TextBox Grid.Column="0" Text="{Binding Id}" IsEnabled="{Binding IsIdEditable}" />
                                         <Button Grid.Column="1" Classes="Outline" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}">
@@ -29,18 +29,18 @@
                                     </Grid>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Classes="FormLabel" Text="Name" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Name" />
                                     <TextBox Text="{Binding Name}" />
                                     <TextBlock Classes="Hint" Text="{Binding BaseName, StringFormat='Base: {0}'}" IsVisible="{Binding IsNameChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Classes="FormLabel" Text="Group" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Group" />
                                     <TextBox Text="{Binding Section}" />
                                 </StackPanel>
                             </Grid>
                             <Border Classes="Callout" IsVisible="{Binding IsRenaming}">
                                 <StackPanel Classes="StackSm">
-                                    <TextBlock Classes="FormLabel" Text="New test id" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="New test id" />
                                     <TextBox Text="{Binding NewId}" />
                                     <TextBlock Classes="Hint" Text="{Binding RenameCountText}" TextWrapping="Wrap" />
                                     <TextBlock Classes="ErrorText" Text="{Binding RenameError}" TextWrapping="Wrap"
@@ -63,7 +63,7 @@
                             </Border>
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Classes="FormLabel" Text="Kind" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Kind" />
                                     <ComboBox ItemsSource="{x:Static vm:TestEditorViewModel.KindChoices}" SelectedItem="{Binding Kind}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
@@ -76,12 +76,12 @@
             <Border Classes="Panel FormCard">
                 <StackPanel>
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="When this test applies" />
+                        <TextBlock Classes="PanelTitle" Text="When this test applies" />
                     </Border>
                     <Border Classes="SectionBody">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Grid.Column="0">
-                                <TextBlock Classes="FormLabel" Text="Condition" />
+                                <TextBlock Classes="FieldLabel Stacked" Text="Condition" />
                                 <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                     <controls:FormulaEditor x:Name="ConditionEditor" Text="{Binding Condition}" Context="{Binding ConditionContext}" />
                                     <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Condition" ToolTip.Tip="Edit in a Larger Window">
@@ -93,7 +93,7 @@
                                            IsVisible="{Binding ConditionProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Classes="FormLabel" Text="Applies when (live)" />
+                                <TextBlock Classes="FieldLabel Stacked" Text="Applies when (live)" />
                                 <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                     <controls:FormulaEditor x:Name="AppliesEditor" Text="{Binding AppliesWhen}" Context="{Binding AppliesContext}" />
                                     <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Applies" ToolTip.Tip="Edit in a Larger Window">
@@ -112,16 +112,16 @@
             <Border Classes="Panel FormCard">
                 <StackPanel>
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Reference and criteria" />
+                        <TextBlock Classes="PanelTitle" Text="Reference and criteria" />
                     </Border>
                     <Border Classes="SectionBody">
                         <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Grid.Column="0">
-                                <TextBlock Classes="FormLabel" Text="Reference" />
+                                <TextBlock Classes="FieldLabel Stacked" Text="Reference" />
                                 <TextBox Text="{Binding Reference}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Classes="FormLabel" Text="Criteria" />
+                                <TextBlock Classes="FieldLabel Stacked" Text="Criteria" />
                                 <TextBox Text="{Binding Criteria}" />
                             </StackPanel>
                         </Grid>

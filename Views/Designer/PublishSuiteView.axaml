@@ -32,7 +32,7 @@
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="Before you publish" />
+                                <TextBlock Classes="PanelTitle" Text="Before you publish" />
                             </Border>
                             <Border Classes="SectionBody">
                                 <StackPanel Classes="StackMd">
@@ -77,7 +77,7 @@
                     <Border Classes="Panel" IsVisible="{Binding HasWarnings}">
                         <StackPanel>
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="Warnings to acknowledge" />
+                                <TextBlock Classes="PanelTitle" Text="Warnings to acknowledge" />
                             </Border>
                             <ItemsControl ItemsSource="{Binding Warnings}" IsEnabled="{Binding !HasPublished}">
                                 <ItemsControl.ItemTemplate>
@@ -111,7 +111,7 @@
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="Change note" />
+                                <TextBlock Classes="PanelTitle" Text="Change note" />
                             </Border>
                             <Border Classes="SectionBody">
                                 <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource ListHeightSm}"
@@ -127,7 +127,7 @@
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="What changes" />
+                                <TextBlock Classes="PanelTitle" Text="What changes" />
                             </Border>
                             <Border Classes="SectionBody">
                                 <views:SuiteDiffView DataContext="{Binding Diff}" />
@@ -138,7 +138,7 @@
                     <Border x:Name="AddToReleaseSection" Classes="Panel" IsVisible="{Binding HasPublished}">
                         <StackPanel>
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="Add to a release" />
+                                <TextBlock Classes="PanelTitle" Text="Add to a release" />
                             </Border>
                             <Border Classes="SectionBody">
                                 <StackPanel Classes="StackMd">

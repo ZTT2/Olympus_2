@@ -47,28 +47,46 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
 
-    <!-- ===== Text roles ===== -->
-    <Style Selector=":is(TextBlock).PageTitle">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeHeadline}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    <!-- ===== Focus ring =====
+         Keyboard focus (focus-visible) on every focusable control: a 2 px FocusRingColor ring, 2 px outside the
+         control. The adorner layer draws it only when focus came from the keyboard. -->
+    <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderThickness="2"
+                        BorderBrush="{DynamicResource FocusRingColor}"
+                        CornerRadius="{DynamicResource MdCornerRadius}"
+                        Margin="-4" />
+            </FocusAdornerTemplate>
+        </Setter>
     </Style>
-    <Style Selector=":is(TextBlock).Title">
+
+    <!-- ===== Text roles ===== -->
+    <!-- Text classes: PageTitle, PanelTitle, DialogTitle, Body, Secondary, Hint, FieldLabel, SectionLabel, ErrorText,
+         TileValue (plus the list and form helpers below) -->
+    <Style Selector=":is(TextBlock).PageTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style Selector=":is(TextBlock).SectionTitle">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
     <Style Selector=":is(TextBlock).PanelTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(TextBlock).DialogTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <!-- Small muted label over a group of fields or rows -->
+    <Style Selector=":is(TextBlock).SectionLabel">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="LetterSpacing" Value="1" />
     </Style>
     <Style Selector=":is(TextBlock).GroupLabel">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
@@ -91,11 +109,13 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
-    <!-- FormLabel: label stacked above a control that has no ControlAssist.Label (matches ShadUI's label) -->
-    <Style Selector=":is(TextBlock).FormLabel">
+    <!-- FieldLabel Stacked: label stacked above a control that has no ControlAssist.Label (matches ShadUI's label).
+         Declared after FieldLabel so its alignment and margin win. -->
+    <Style Selector=":is(TextBlock).FieldLabel.Stacked">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
     <Style Selector=":is(TextBlock).FieldValue">
@@ -117,7 +137,7 @@
 
     
     <Style Selector=":is(TextBlock).TileValue">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeHeadline}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
@@ -227,7 +247,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
-        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
     </Style>
     <Style Selector="Border.Callout.Warning">
         <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
@@ -253,7 +273,8 @@
         <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
     </Style>
 
-    <!-- EmptyState: centred message (icon, text, optional action) for a list or panel with nothing in it -->
+    <!-- EmptyState: centred message for a list or panel with nothing in it: muted icon, a one-line title (the first
+         TextBlock), a one-line hint (any later TextBlock) and the action that fixes it (optional Button) -->
     <Style Selector="StackPanel.EmptyState">
         <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -266,23 +287,34 @@
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
     </Style>
     <Style Selector="StackPanel.EmptyState > TextBlock">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <!-- The title: the first TextBlock, after the icon or first of all when there is no icon -->
+    <Style Selector="StackPanel.EmptyState > TextBlock:nth-child(1), StackPanel.EmptyState > TextBlock:nth-child(2)">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
 
-    <!-- SubTabs: underline tabs for a TabControl nested inside another TabControl, so the two strips differ -->
+    <!-- SubTabs: underline tabs. Unselected tabs are muted; the selected tab has the text colour and a 2 px accent
+         underline -->
     <Style Selector="TabControl.SubTabs TabItem">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0,0,0,2" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>
+    <Style Selector="TabControl.SubTabs TabItem:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
     <Style Selector="TabControl.SubTabs TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
 
     <!-- Strip: a TabControl whose tab strip is one row that scrolls sideways (DICOM Viewer ribbon and side panel,
@@ -486,7 +518,7 @@
         <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="8" />
     </Style>
     <Style Selector="FlyoutPresenter.Dropdown">
@@ -495,6 +527,31 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="MaxWidth" Value="10000" />
         <Setter Property="MaxHeight" Value="10000" />
+    </Style>
+
+    <!-- ===== Menus =====
+         One look for every MenuFlyout and ContextMenu, the same as Border.DropdownSurface: card background, 1 px
+         border, MdCornerRadius; items SmCornerRadius with SurfaceRaisedColor under the pointer. ShadUI paints the
+         hover with GhostColor, which several themes make the same as the card. Destructive items (MenuItem.Destructive)
+         go last, after a Separator. -->
+    <Style Selector="MenuFlyoutPresenter, ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="0,4" />
+    </Style>
+    <Style Selector="MenuItem">
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+    </Style>
+    <Style Selector="MenuItem /template/ Border#HoverBackground">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="MenuItem.Destructive">
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+    </Style>
+    <Style Selector="MenuItem.Destructive /template/ Border#HoverBackground">
+        <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
     </Style>
 
     <!-- Search / filter icon inside a filter box -->
@@ -536,21 +593,20 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
 
-    <!-- StatusBadge: pill with a state colour. Optional 12 px LucideIcon first in a horizontal StackPanel.
-         The theme's palette is grayscale, so only Fail and Accent are coloured; Pass and Warning rely on
-         their icons (CircleCheck, TriangleAlert). -->
+    <!-- StatusBadge: status chip. A pill with a solid status background, an optional 12 px LucideIcon first in a
+         horizontal StackPanel, then the word. Pass, Warning and Fail take the status pairs; Accent the accent;
+         Pending, Neutral and a badge with no state the raised surface. -->
     <Style Selector="Border.StatusBadge">
         <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
     <Style Selector="Border.StatusBadge TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
     <Style Selector="Border.StatusBadge LucideIcon">
@@ -558,56 +614,58 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Pass">
-        <Setter Property="Background" Value="{DynamicResource SuccessColor20}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor60}" />
+        <Setter Property="Background" Value="{DynamicResource SuccessBackgroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Pass TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Pass LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Warning TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Warning LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Fail">
-        <Setter Property="Background" Value="{DynamicResource ErrorColor20}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Fail TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Fail LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Warning">
-        <Setter Property="Background" Value="{DynamicResource WarningColor20}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
+        <Setter Property="Background" Value="{DynamicResource WarningBackgroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pending TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    <Style Selector="Border.StatusBadge.Warning TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pending LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    <Style Selector="Border.StatusBadge.Warning LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Neutral TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    <Style Selector="Border.StatusBadge.Fail">
+        <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Neutral LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    <Style Selector="Border.StatusBadge.Fail TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Fail LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Accent">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
     </Style>
     <Style Selector="Border.StatusBadge.Accent TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Accent LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pending">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pending TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Pending LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
 
     <!-- ===== Buttons ===== -->
@@ -615,7 +673,7 @@
     <Style Selector="Button.IconButton">
         <Setter Property="Width" Value="{DynamicResource IconButtonSize}" />
         <Setter Property="Height" Value="{DynamicResource IconButtonSize}" />
-        <Setter Property="Padding" Value="8" />
+        <Setter Property="Padding" Value="{DynamicResource IconButtonPadding}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -669,17 +727,36 @@
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="8,0,4,0" />
+        <Setter Property="Margin" Value="{DynamicResource SidebarHeaderTextMargin}" />
     </Style>
-    <!-- Disabled destructive (delete) buttons: the red fill at the theme's usual disabled
-         strength still read as active, so fade them further. -->
+    <!-- Button variants (ShadUI classes). Outline is the default button: its edge is InputBorderColor, like inputs. -->
+    <Style Selector="Button.Outline">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+    </Style>
+    <!-- Destructive: never a filled red button. Error-coloured text and icon on a transparent background, with
+         ErrorBackgroundColor under the pointer. ShadUI colours the content through the template's ContentPresenters
+         and paints the hover on Border#HoverBackground (ShadUI 0.2.4 Button theme), so both are overridden here. -->
+    <Style Selector="Button.Destructive">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+    </Style>
+    <Style Selector="Button.Destructive /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+    </Style>
+    <Style Selector="Button.Destructive /template/ Border#HoverBackground">
+        <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
+    </Style>
+    <!-- Disabled destructive (delete) buttons: faded further than the theme's usual disabled strength, which still
+         read as active. -->
     <Style Selector="Button.Destructive:disabled">
         <Setter Property="Opacity" Value="0.35" />
     </Style>
     <!-- Buttons with an icon + label -->
     <Style Selector="StackPanel.ButtonContent">
         <Setter Property="Orientation" Value="Horizontal" />
-        <Setter Property="Spacing" Value="8" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
     </Style>
     <Style Selector="StackPanel.ButtonContent > LucideIcon">
         <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
@@ -706,20 +783,20 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
-    <!-- Column header row: quieter labels than the rows, with a full-strength line under them -->
+    <!-- Column header row: muted labels, with a full-strength line under them -->
     <Style Selector="TreeDataGrid /template/ Border#ColumnHeadersPresenterBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector="TreeDataGridColumnHeader">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
     </Style>
-    <!-- Rows: a faint fill under the pointer; the selected row has the same cue as the current sidebar page
+    <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->
     <Style Selector="TreeDataGridRow:pointerover /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
     <Style Selector="TreeDataGridRow:selected /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
@@ -740,7 +817,7 @@
         <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="ListBoxItem:pointerover">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
     <Style Selector="ListBoxItem:selected">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
@@ -755,7 +832,7 @@
 
     <!-- GroupHeader: the first-column cell of a group header row in a grouped list (Controls/GroupHeaderCell). -->
     <Style Selector="Border.GroupHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,1,0,1" />
         <Setter Property="Padding" Value="8,5" />
@@ -764,10 +841,6 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <!-- ===== Test Suites rebuild: shared containers, rows and helpers ===== -->
-    <!-- A panel one step raised: a card's header or a block inside a panel -->
-    <Style Selector="Border.Panel.Raised">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-    </Style>
     <!-- Title and actions row at the top of a screen: raised surface, line under it, PanelHeaderPadding -->
     <Style Selector="Border.ScreenHeader">
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
@@ -805,14 +878,9 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Row title that is bold (replaces an inline FontWeight) and the large count on a card -->
+    <!-- Row title that is bold (replaces an inline FontWeight) -->
     <Style Selector=":is(TextBlock).RowTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-    </Style>
-    <Style Selector=":is(TextBlock).CardCount">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
@@ -822,6 +890,7 @@
         <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
     </Style>
@@ -847,14 +916,14 @@
 
     <!-- Group header row of a grouped list: collapsible (a Button.Chevron opens and closes it) -->
     <Style Selector="Border.GroupRow">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,1,0,1" />
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Border.GroupRow:pointerover">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
     <Style Selector="Button.Chevron">
         <Setter Property="Background" Value="Transparent" />
@@ -879,6 +948,7 @@
         <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
@@ -955,9 +1025,6 @@
     <Style Selector=":is(Control).GapBottomSm">
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
-    <Style Selector=":is(Control).GapTopSm">
-        <Setter Property="Margin" Value="0,8,0,0" />
-    </Style>
     <Style Selector=":is(Control).GapRightSm">
         <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
@@ -1022,14 +1089,6 @@
     <Style Selector=":is(TextBlock).Struck">
         <Setter Property="TextDecorations" Value="Strikethrough" />
     </Style>
-    <Style Selector="Border.PageTableHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-        <Setter Property="Padding" Value="{DynamicResource FieldCellPadding}" />
-    </Style>
-    <Style Selector="Grid.PageGrid">
-        <Setter Property="RowSpacing" Value="{DynamicResource SpaceSm}" />
-        <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceSm}" />
-    </Style>
 
     <!-- ===== Redesigned screens (Test Suites, Report Templates; D80) =====
          One purpose per screen: a ScreenHeader (title, meta, actions), an optional page ribbon, then Sections. -->
@@ -1066,12 +1125,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="Padding" Value="{DynamicResource SectionHeaderPadding}" />
-    </Style>
-    <Style Selector=":is(TextBlock).SectionHeading">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector=":is(TextBlock).ScreenLead">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
@@ -1143,7 +1196,7 @@
         <Setter Property="Background" Value="{DynamicResource BorderColor30}" />
     </Style>
     <Style Selector="ListBox.Zebra > ListBoxItem:nth-child(2n):pointerover">
-        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
     <Style Selector="ListBox.Zebra > ListBoxItem:selected">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />

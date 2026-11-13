@@ -9,7 +9,7 @@
         <Grid RowDefinitions="Auto,Auto,*" Grid.IsSharedSizeScope="True">
             <Border Grid.Row="0" Classes="SectionHeader">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <TextBlock Grid.Column="0" Classes="SectionHeading" Text="All tests" />
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="All tests" />
                     <TextBox Grid.Column="1" x:Name="FilterBox" PlaceholderText="Filter by test name, id or group" Text="{Binding FindFilter}" />
                     <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding FindCountText}" />
                 </Grid>
@@ -72,7 +72,7 @@
                     </ItemsControl>
                     <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoFindRows}">
                         <LucideIcon Kind="Search" />
-                        <TextBlock Classes="SectionHeading" Text="No tests found" />
+                        <TextBlock Classes="PanelTitle" Text="No tests found" />
                         <TextBlock Text="Change the filter, or add a test from the ribbon." />
                     </StackPanel>
                 </Panel>

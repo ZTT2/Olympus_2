@@ -308,7 +308,7 @@
                                Height="{DynamicResource IconSizeMd}"
                                VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2"
-                               Classes="SectionTitle"
+                               Classes="PanelTitle"
                                VerticalAlignment="Center"
                                Text="{Binding ViewTitleName}" />
                     <!-- Search everything (Ctrl+K): sites, units and tests -->

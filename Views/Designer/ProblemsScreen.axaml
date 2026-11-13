@@ -36,7 +36,7 @@
                 <Border Classes="Panel" IsVisible="{Binding HasNoProblems}">
                     <StackPanel Classes="EmptyState">
                         <LucideIcon Kind="CircleCheck" />
-                        <TextBlock Classes="SectionHeading" Text="No problems" />
+                        <TextBlock Classes="PanelTitle" Text="No problems" />
                         <TextBlock Text="The draft is ready to publish." />
                     </StackPanel>
                 </Border>
@@ -46,7 +46,7 @@
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <StackPanel Orientation="Horizontal" Classes="StackMd">
-                                <TextBlock Classes="SectionHeading" Text="Errors" />
+                                <TextBlock Classes="PanelTitle" Text="Errors" />
                                 <Border Classes="StatusBadge Fail">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                         <LucideIcon Kind="CircleX" />
@@ -90,7 +90,7 @@
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <StackPanel Orientation="Horizontal" Classes="StackMd">
-                                <TextBlock Classes="SectionHeading" Text="Warnings" />
+                                <TextBlock Classes="PanelTitle" Text="Warnings" />
                                 <Border Classes="StatusBadge Warning">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                         <LucideIcon Kind="TriangleAlert" />

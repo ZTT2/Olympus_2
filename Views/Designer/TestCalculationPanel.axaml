@@ -11,7 +11,7 @@
             <Border Classes="Panel FormCard" IsVisible="{Binding !IsNumeric}">
                 <StackPanel Classes="EmptyState">
                     <LucideIcon Kind="ListChecks" />
-                    <TextBlock Classes="SectionHeading" Text="This test has no calculation" />
+                    <TextBlock Classes="PanelTitle" Text="This test has no calculation" />
                     <TextBlock Text="A checklist test records ticks, not a result, so it has no formula or limits." />
                 </StackPanel>
             </Border>
@@ -20,7 +20,7 @@
                 <StackPanel x:Name="CalculationGroup">
                     <Border Classes="SectionHeader">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="SectionHeading" Text="Calculation" />
+                            <TextBlock Classes="PanelTitle" Text="Calculation" />
                             <Button Grid.Column="1" Classes="Ghost">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="BookOpen" />
@@ -39,7 +39,7 @@
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
                             <StackPanel>
-                                <TextBlock Classes="FormLabel" Text="Formula" />
+                                <TextBlock Classes="FieldLabel Stacked" Text="Formula" />
                                 <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                     <controls:FormulaEditor x:Name="FormulaTextEditor" Text="{Binding Formula}" Context="{Binding FormulaContext}" />
                                     <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="Formula" ToolTip.Tip="Edit in a Larger Window">
@@ -50,18 +50,18 @@
                             </StackPanel>
                             <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Classes="FormLabel" Text="Typeset preview" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Typeset preview" />
                                     <Border Classes="Callout">
                                         <controls:MathBlock x:Name="FormulaPreview" Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
                                     </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Classes="FormLabel" Text="Result unit" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Result unit" />
                                     <TextBox Text="{Binding ResultUnit}" />
                                     <TextBlock Classes="Hint" Text="{Binding BaseResultUnit, StringFormat='Base: {0}'}" IsVisible="{Binding IsResultUnitChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Classes="FormLabel" Text="Decimals" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Decimals" />
                                     <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
                                     <TextBlock Classes="Hint" Text="{Binding BaseDecimals, StringFormat='Base: {0}'}" IsVisible="{Binding IsDecimalsChanged}" />
                                 </StackPanel>
@@ -74,7 +74,7 @@
             <Border Classes="Panel FormCard" IsVisible="{Binding HasLimits}">
                 <StackPanel x:Name="LimitsGroup">
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Limits" />
+                        <TextBlock Classes="PanelTitle" Text="Limits" />
                     </Border>
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
@@ -100,7 +100,7 @@
                             </Border>
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Classes="FormLabel" Text="Limit: minimum" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Limit: minimum" />
                                     <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                         <controls:FormulaEditor x:Name="LimitMinEditor" Text="{Binding LimitMin}" Context="{Binding LimitContext}" />
                                         <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMin" ToolTip.Tip="Edit in a Larger Window">
@@ -110,7 +110,7 @@
                                     <TextBlock Classes="Hint" Text="{Binding BaseLimitMin, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Classes="FormLabel" Text="Limit: maximum" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Limit: maximum" />
                                     <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                         <controls:FormulaEditor x:Name="LimitMaxEditor" Text="{Binding LimitMax}" Context="{Binding LimitContext}" />
                                         <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitMax" ToolTip.Tip="Edit in a Larger Window">
@@ -120,7 +120,7 @@
                                     <TextBlock Classes="Hint" Text="{Binding BaseLimitMax, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Classes="FormLabel" Text="Limit: pass condition" />
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Limit: pass condition" />
                                     <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                         <controls:FormulaEditor x:Name="LimitPassEditor" Text="{Binding LimitPass}" Context="{Binding LimitPassContext}" />
                                         <Button Grid.Column="1" Classes="Outline IconButton" VerticalAlignment="Top" Command="{Binding ExpandFormulaCommand}" CommandParameter="LimitPass" ToolTip.Tip="Edit in a Larger Window">

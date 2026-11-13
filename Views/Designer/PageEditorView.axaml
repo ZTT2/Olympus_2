@@ -12,7 +12,7 @@
         <!-- Problems strip: F218 to F227, S414 to S424, W509 to W512 for this page. -->
         <Border x:Name="ProblemsStrip" Classes="ProblemStrip" IsVisible="{Binding HasProblems}">
             <StackPanel Classes="StackXs">
-                <TextBlock Classes="SectionTitle" Text="Problems" />
+                <TextBlock Classes="PanelTitle" Text="Problems" />
                 <ItemsControl ItemsSource="{Binding Problems}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="suite:SuiteProblem">
@@ -52,7 +52,7 @@
             </StackPanel>
 
             <!-- One block per table. -->
-            <TextBlock Classes="SectionTitle" Text="Tables" />
+            <TextBlock Classes="PanelTitle" Text="Tables" />
             <ItemsControl x:Name="TablesList" ItemsSource="{Binding Tables}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PageTableEditorViewModel">
@@ -267,7 +267,7 @@
             </StackPanel>
 
             <!-- Page cells (reading or calculated, outside any table). -->
-            <TextBlock Classes="SectionTitle" Text="Page cells" />
+            <TextBlock Classes="PanelTitle" Text="Page cells" />
             <ItemsControl x:Name="CellsList" ItemsSource="{Binding Cells}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PageCellEditorViewModel">
@@ -322,7 +322,7 @@
 
             <!-- Layer: base tables and cells that this page removed. -->
             <StackPanel x:Name="RemovedItemsPanel" Classes="StackXs" IsVisible="{Binding HasRemovedItems}">
-                <TextBlock Classes="SectionTitle" Text="Removed from the base" />
+                <TextBlock Classes="PanelTitle" Text="Removed from the base" />
                 <ItemsControl ItemsSource="{Binding RemovedItems}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RemovedItem">
@@ -339,7 +339,7 @@
         <Rectangle Classes="HDivider" />
 
         <!-- Live preview: the real entry view. This Panel sets the DataContext; the entry view declares its own type. -->
-        <TextBlock Classes="SectionTitle" Text="Live preview" />
+        <TextBlock Classes="PanelTitle" Text="Live preview" />
         <Panel x:Name="PreviewHost" DataContext="{Binding Preview}">
             <views:InputPageEntryView x:Name="PagePreview" />
         </Panel>

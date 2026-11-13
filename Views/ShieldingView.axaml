@@ -35,7 +35,7 @@
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="GroupLabel" Text="SITE" />
-                        <TextBlock Classes="Title" Text="{Binding SiteName}" />
+                        <TextBlock Classes="PageTitle" Text="{Binding SiteName}" />
                         <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SiteAddress}" />
                     </StackPanel>
                     <StackPanel IsVisible="{Binding FacilitySelected}">
@@ -71,7 +71,7 @@
                                Text="No unit selected" />
                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding UnitSelected}">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="Title" Text="{Binding SelectedUnitTitle}" />
+                            <TextBlock Classes="PageTitle" Text="{Binding SelectedUnitTitle}" />
                             <TextBlock Classes="Secondary" Text="{Binding SelectedUnitModality}" />
                         </StackPanel>
                         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
@@ -306,7 +306,7 @@
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="Title" Text="{Binding DesignName}" />
+                                <TextBlock Classes="PageTitle" Text="{Binding DesignName}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="Secondary" Text="{Binding DesignRevision}" />
                                     <TextBlock Classes="Secondary" Text="·" />

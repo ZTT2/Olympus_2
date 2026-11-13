@@ -36,7 +36,7 @@
             <Grid RowDefinitions="Auto,*">
                 <Border Grid.Row="0" Classes="SectionHeader">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Templates" />
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Templates" />
                         <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding TemplatesCountText}" />
                     </Grid>
                 </Border>
@@ -59,7 +59,7 @@
             <Grid RowDefinitions="Auto,*">
                 <Border Grid.Row="0" Classes="SectionHeader">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Versions" />
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Versions" />
                         <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding VersionsCountText}" />
                     </Grid>
                 </Border>
@@ -100,7 +100,7 @@
             <StackPanel>
                 <Border Classes="SectionHeader">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Comparison" />
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Comparison" />
                         <Button Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Close the comparison" Command="{Binding CloseDiffCommand}">
                             <LucideIcon Kind="X" />
                         </Button>

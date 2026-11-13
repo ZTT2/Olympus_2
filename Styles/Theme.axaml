@@ -157,6 +157,8 @@
             <Color x:Key="SystemAccentColorLight3">#FF7A9094</Color>
             <!-- Which logo variant to show (light artwork on dark backgrounds) -->
             <x:Boolean x:Key="IsDarkTheme">True</x:Boolean>
+            <!-- Elevation: the one soft shadow shared by cards (and later panels, menus and dialogs) -->
+            <BoxShadows x:Key="PanelShadow">0 1 2 0 #59000000, 0 8 24 0 #59000000</BoxShadows>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
             <!-- ================= Palette: Olympus light: logo teal accent, teal-leaning neutrals ================= -->
@@ -301,6 +303,8 @@
             <Color x:Key="SystemAccentColorLight2">#FFC2CDCE</Color>
             <Color x:Key="SystemAccentColorLight3">#FFD7DFE0</Color>
             <x:Boolean x:Key="IsDarkTheme">False</x:Boolean>
+            <!-- Elevation: the one soft shadow shared by cards (and later panels, menus and dialogs) -->
+            <BoxShadows x:Key="PanelShadow">0 1 2 0 #0F102024, 0 6 20 0 #12102024</BoxShadows>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -308,14 +312,9 @@
     <CornerRadius x:Key="SmCornerRadius">8</CornerRadius>
     <CornerRadius x:Key="MdCornerRadius">12</CornerRadius>
     <CornerRadius x:Key="LgCornerRadius">10</CornerRadius>
-    <CornerRadius x:Key="XLCornerRadius">14</CornerRadius>
     <CornerRadius x:Key="XlCornerRadius">14</CornerRadius>
-    <CornerRadius x:Key="2XLCornerRadius">18</CornerRadius>
-    <CornerRadius x:Key="3XLCornerRadius">22</CornerRadius>
-    <CornerRadius x:Key="4XLCornerRadius">26</CornerRadius>
     <CornerRadius x:Key="FullCornerRadius">999</CornerRadius>
     <CornerRadius x:Key="PanelCornerRadius">16</CornerRadius>
-    <CornerRadius x:Key="PanelHeaderCornerRadius">16,16,0,0</CornerRadius>
 
     <!-- ================= Typography (reference canvas px) =================
          The UI redesign's scale (direction B): about 20 % larger than the previous one (body 18 to 22). Confirmed by
@@ -394,7 +393,6 @@
     <x:Double x:Key="PhotoSizeSmall">140</x:Double>
     <!-- Height of a page's summary header (Shielding): fits a photo and four lines of details -->
     <x:Double x:Key="SummaryHeaderMinHeight">164</x:Double>
-    <x:Double x:Key="PhotoSizeLarge">300</x:Double>
     <x:Double x:Key="FilterBoxMinWidth">200</x:Double>
     <!-- A filter box or site picker that sits in an Auto column of a panel header (it can't stretch) -->
     <x:Double x:Key="FilterBoxWidthWide">280</x:Double>
@@ -414,7 +412,7 @@
     <Thickness x:Key="ToolbarDividerMargin">4,0</Thickness>
     <!-- Accent edge on top of a count card (Testing dialog Summary) -->
     <Thickness x:Key="CountCardAccentThickness">0,3,0,0</Thickness>
-    <!-- Dialog widths and the tallest scrolling body inside a dialog -->
+    <!-- Dialog widths and the tallest scrolling body inside a dialog (also the body height of a tabbed editor dialog) -->
     <x:Double x:Key="DialogWidthSm">420</x:Double>
     <x:Double x:Key="DialogWidthMd">560</x:Double>
     <x:Double x:Key="DialogWidthLg">760</x:Double>
@@ -423,15 +421,12 @@
     <x:Double x:Key="DialogWidthEditor">1280</x:Double>
     <x:Double x:Key="DialogWidthEditorWide">1640</x:Double>
     <x:Double x:Key="DialogBodyMaxHeight">640</x:Double>
-    <!-- Height of the body of one tab in a tabbed editor dialog -->
-    <x:Double x:Key="EditorTabBodyHeight">640</x:Double>
     <!-- Testing dialog: its height before it is fitted to the window, and the gap it keeps to the window edge -->
     <x:Double x:Key="EditorMinHeight">880</x:Double>
     <x:Double x:Key="EditorWindowMargin">40</x:Double>
     <!-- Taller tab body for the shielding verification editor (its tables need more room) -->
     <x:Double x:Key="VerificationTabBodyHeight">790</x:Double>
     <!-- Right margin that keeps content clear of a vertical scrollbar -->
-    <x:Double x:Key="ScrollGutter">12</x:Double>
     <Thickness x:Key="ScrollGutterMargin">0,0,12,0</Thickness>
     <!-- Fixed width of a label column in a detail list -->
     <x:Double x:Key="DetailLabelWidth">220</x:Double>
@@ -460,8 +455,7 @@
     <Thickness x:Key="SectionBodyPadding">24</Thickness>
     <Thickness x:Key="SectionHeaderPadding">24,14</Thickness>
 
-    <!-- Test Suites screens: side column and list heights, a label column, a form editor's minimum height and the narrowest field -->
-    <x:Double x:Key="SideColumnWidth">320</x:Double>
+    <!-- Test Suites screens: side column minimum width and list heights, a label column, a form editor's minimum height and the narrowest field -->
     <x:Double x:Key="SideColumnMinWidth">240</x:Double>
     <x:Double x:Key="LabelColumnWidth">180</x:Double>
     <x:Double x:Key="FormEditorMinHeight">320</x:Double>
@@ -473,15 +467,12 @@
     <x:Double x:Key="PageRowLabelWidth">96</x:Double>
     <x:Double x:Key="PageListWidth">280</x:Double>
     <x:Double x:Key="CellMinWidth">96</x:Double>
-    <!-- Test Suites screens: combo box minimum width, dialog minimum height, text area minimum heights (Xs, Sm, Md),
-         handle minimum width, picture maximum width and drop zone height -->
+    <!-- Test Suites screens: combo box minimum width, dialog minimum height, text area minimum heights (Xs, Md) and
+         drop zone height -->
     <x:Double x:Key="ComboMinWidth">220</x:Double>
     <x:Double x:Key="DialogMinHeight">600</x:Double>
     <x:Double x:Key="TextAreaMinHeightXs">40</x:Double>
-    <x:Double x:Key="TextAreaMinHeightSm">56</x:Double>
     <x:Double x:Key="TextAreaMinHeightMd">64</x:Double>
-    <x:Double x:Key="HandleMinWidth">28</x:Double>
-    <x:Double x:Key="PictureMaxWidth">480</x:Double>
     <x:Double x:Key="DropZoneHeight">12</x:Double>
     <!-- Test Suites screens: row gap, insets (left, header, top-left) and cell padding -->
     <Thickness x:Key="RowGapY">0,2,0,2</Thickness>

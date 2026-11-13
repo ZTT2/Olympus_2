@@ -131,7 +131,7 @@
                                 <Border Grid.Row="0" Classes="SectionHeader">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <StackPanel Grid.Column="0" Classes="StackXs" VerticalAlignment="Center">
-                                            <TextBlock Classes="SectionHeading" Text="Outline" />
+                                            <TextBlock Classes="PanelTitle" Text="Outline" />
                                             <TextBlock x:Name="OutlineCount" Classes="Hint" Text="{Binding Outline.CountText}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
@@ -152,7 +152,7 @@
                                 </Border>
                                 <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding Outline.HasNoTests}">
                                     <LucideIcon Kind="ListChecks" />
-                                    <TextBlock Classes="SectionHeading" Text="No tests yet" />
+                                    <TextBlock Classes="PanelTitle" Text="No tests yet" />
                                     <TextBlock Text="Add Test in the ribbon creates the first one, or Suggest From Pattern proposes several." />
                                 </StackPanel>
                                 <views:OutlinePane Grid.Row="3" DataContext="{Binding Outline}" />
@@ -163,13 +163,13 @@
                         <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <Grid RowDefinitions="Auto,*,Auto">
                                 <Border Grid.Row="0" Classes="SectionHeader">
-                                    <TextBlock Classes="SectionHeading" Text="Selected test" />
+                                    <TextBlock Classes="PanelTitle" Text="Selected test" />
                                 </Border>
                                 <ScrollViewer Grid.Row="1">
                                     <Border Classes="SectionBody">
                                         <StackPanel Classes="StackMd">
                                             <StackPanel Classes="StackXs">
-                                                <TextBlock Classes="SectionHeading" Text="{Binding SelectedTest.Name}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="PanelTitle" Text="{Binding SelectedTest.Name}" TextWrapping="Wrap" />
                                                 <Border Classes="CodeChip" HorizontalAlignment="Left"><TextBlock Text="{Binding SelectedTest.Id}" /></Border>
                                             </StackPanel>
                                             <StackPanel Classes="StackXs">
@@ -200,11 +200,11 @@
                         <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
                             <Grid RowDefinitions="Auto,Auto,*">
                                 <Border Grid.Row="0" Classes="SectionHeader">
-                                    <TextBlock Classes="SectionHeading" Text="Suite header" />
+                                    <TextBlock Classes="PanelTitle" Text="Suite header" />
                                 </Border>
                                 <StackPanel Grid.Row="1" Classes="EmptyState">
                                     <LucideIcon Kind="MousePointerClick" />
-                                    <TextBlock Classes="SectionHeading" Text="No test selected" />
+                                    <TextBlock Classes="PanelTitle" Text="No test selected" />
                                     <TextBlock Text="Select a test in the outline to see it here. Until then, edit the suite header." />
                                 </StackPanel>
                                 <!-- The suite header editor: shown while no test is selected. -->

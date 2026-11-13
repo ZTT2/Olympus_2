@@ -77,7 +77,7 @@
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource PanelPadding}">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="Title" TextWrapping="Wrap" Text="{Binding Selected.Issue.TestName}" />
+                                <TextBlock Classes="PageTitle" TextWrapping="Wrap" Text="{Binding Selected.Issue.TestName}" />
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.UnitText}" />
                                 <TextBlock Classes="Hint" Text="{Binding Selected.SiteName}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">

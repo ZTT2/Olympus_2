@@ -11,7 +11,7 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}">
             <StackPanel Spacing="4">
-                <TextBlock Classes="Title" Text="{Binding Title}" />
+                <TextBlock Classes="PageTitle" Text="{Binding Title}" />
                 <SelectableTextBlock Classes="Secondary" Text="{Binding PatientText}" />
                 <TextBlock Classes="Hint" Text="{Binding Report.PatientDob, StringFormat='Date of birth {0:yyyy-MM-dd}'}"
                            IsVisible="{Binding Report.PatientDob, Converter={x:Static ObjectConverters.IsNotNull}}" />

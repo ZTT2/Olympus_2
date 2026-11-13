@@ -58,7 +58,7 @@
                             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackMd">
                                     <Border Classes="IconTile"><LucideIcon Kind="{Binding IconKind}" /></Border>
-                                    <TextBlock Classes="Title" VerticalAlignment="Center" Text="{Binding Title}" />
+                                    <TextBlock Classes="PageTitle" VerticalAlignment="Center" Text="{Binding Title}" />
                                 </StackPanel>
                                 <TextBlock Grid.Row="1" Classes="ScreenLead" Text="{Binding Description}" />
                                 <StackPanel Grid.Row="2" Classes="StackSm" VerticalAlignment="Center">

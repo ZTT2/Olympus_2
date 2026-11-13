@@ -65,7 +65,7 @@
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                                <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Releases" />
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Releases" />
                                 <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding CountText}" />
                             </Grid>
                         </Border>
@@ -106,7 +106,7 @@
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="Release details" />
+                                <TextBlock Classes="PanelTitle" Text="Release details" />
                             </Border>
                             <Border Classes="SectionBody">
                                 <StackPanel Classes="StackMd">
@@ -128,7 +128,7 @@
                     <Border Classes="Panel">
                         <StackPanel Grid.IsSharedSizeScope="True">
                             <Border Classes="SectionHeader">
-                                <TextBlock Classes="SectionHeading" Text="Suites in this release" />
+                                <TextBlock Classes="PanelTitle" Text="Suites in this release" />
                             </Border>
                             <Border Classes="ListHeader">
                                 <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="ItemModality" MinWidth="{DynamicResource DetailLabelWidth}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>

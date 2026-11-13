@@ -11,7 +11,7 @@
         <Grid RowDefinitions="Auto,Auto,Auto,*">
             <Border Grid.Row="0" Classes="SectionHeader">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Blocks" />
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Blocks" />
                     <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding CountText}" />
                 </Grid>
             </Border>

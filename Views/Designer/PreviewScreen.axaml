@@ -42,11 +42,11 @@
                 <Border Classes="Panel" IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNull}}">
                     <StackPanel DataContext="{Binding Draft}" x:DataType="vm:SuiteDraftViewModel">
                         <Border Classes="SectionHeader">
-                            <TextBlock Classes="SectionHeading" Text="Pick a test" />
+                            <TextBlock Classes="PanelTitle" Text="Pick a test" />
                         </Border>
                         <Border Classes="SectionBody">
                             <StackPanel Classes="StackXs">
-                                <TextBlock Classes="FormLabel" Text="Test" />
+                                <TextBlock Classes="FieldLabel Stacked" Text="Test" />
                                 <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}" HorizontalAlignment="Stretch">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="suites:SuiteTest">

@@ -34,7 +34,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="formulas:GuideSection">
                         <StackPanel Classes="StackXs GapBottomSm">
-                            <TextBlock Classes="SectionTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Classes="PanelTitle" Text="{Binding Title}" TextWrapping="Wrap" />
                             <ItemsControl ItemsSource="{Binding Lines}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="sys:String">

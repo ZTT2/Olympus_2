@@ -32,7 +32,7 @@
                     <StackPanel Grid.IsSharedSizeScope="True">
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Versions" />
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Versions" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
                                     <Button Classes="Outline" Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="New Draft From..." /></StackPanel>
@@ -88,7 +88,7 @@
                     <StackPanel>
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Compare" />
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Compare" />
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm">
                                     <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Compare with" />
                                     <ComboBox MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding Rows}" SelectedItem="{Binding CompareWithRow}">

@@ -59,7 +59,7 @@
 
             <!-- =============================== TAB 1: DESIGN =============================== -->
             <TabItem Header="Design">
-                <ScrollViewer Height="{DynamicResource EditorTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                <ScrollViewer Height="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
                     <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
 
                         <!-- ============ Design ============ -->
@@ -471,7 +471,7 @@
 
             <!-- =============================== TAB 2: FLOORPLAN =============================== -->
             <TabItem Header="Floorplan">
-                <Grid Height="{DynamicResource EditorTabBodyHeight}" Margin="0,12,0,0"
+                <Grid Height="{DynamicResource DialogBodyMaxHeight}" Margin="0,12,0,0"
                       ColumnDefinitions="*,360" RowDefinitions="Auto,*,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
 
@@ -530,36 +530,38 @@
                                     <LucideIcon Kind="ChevronDown" Size="12" />
                                 </StackPanel>
                                 <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
-                                            <ItemsControl Width="390" Margin="4"
-                                                          ItemsSource="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SymbolGroups}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:SymbolMenuGroup">
-                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                            <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
-                                                            <ItemsControl ItemsSource="{Binding Items}">
-                                                                <ItemsControl.ItemsPanel>
-                                                                    <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
-                                                                </ItemsControl.ItemsPanel>
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate x:DataType="vm:SymbolMenuItem">
-                                                                        <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
-                                                                                Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}"
-                                                                                CommandParameter="{Binding Kind}">
-                                                                            <StackPanel Classes="ButtonContent">
-                                                                                <LucideIcon Kind="{Binding Icon}" />
-                                                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                                            </StackPanel>
-                                                                        </Button>
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </ScrollViewer>
+                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                        <Border Classes="DropdownSurface">
+                                            <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
+                                                <ItemsControl Width="390" Margin="4"
+                                                              ItemsSource="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SymbolGroups}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:SymbolMenuGroup">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:SymbolMenuItem">
+                                                                            <Button Classes="Ghost InsertItem" Click="OnInsertPicked"
+                                                                                    Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).InsertSymbolCommand}"
+                                                                                    CommandParameter="{Binding Kind}">
+                                                                                <StackPanel Classes="ButtonContent">
+                                                                                    <LucideIcon Kind="{Binding Icon}" />
+                                                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                                </StackPanel>
+                                                                            </Button>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Border>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
@@ -601,45 +603,47 @@
                                     <LucideIcon Kind="ChevronDown" Size="12" />
                                 </StackPanel>
                                 <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <StackPanel Spacing="{DynamicResource SpaceMd}" Width="{DynamicResource FlyoutWidthSm}">
-                                            <CheckBox Content="Show grid lines" IsChecked="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).ShowGrid}" />
-                                            <CheckBox Content="Snap to grid" IsChecked="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SnapToGrid}" />
-                                            <TextBlock Classes="GroupLabel" Text="GRID / SNAP SIZE" />
-                                            <UniformGrid Columns="3">
-                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="1 cm"
-                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.01" />
-                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="5 cm"
-                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.05" />
-                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="10 cm"
-                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.1" />
-                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="25 cm"
-                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.25" />
-                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="50 cm"
-                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.5" />
-                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="1 m"
-                                                        IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                        Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="1" />
-                                            </UniformGrid>
-                                            <TextBox shadUi:ControlAssist.Label="Custom size (m)" IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
-                                                     Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridSize}" />
-                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                <Grid ColumnDefinitions="*,Auto">
-                                                    <TextBlock Classes="FieldLabel" Text="Grid opacity" />
-                                                    <TextBlock Grid.Column="1" Classes="Hint"
-                                                               Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridOpacity, StringFormat={}{0:P0}}" />
-                                                </Grid>
-                                                <Slider Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1"
-                                                        Value="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridOpacity}" />
+                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                        <Border Classes="DropdownSurface">
+                                            <StackPanel Spacing="{DynamicResource SpaceMd}" Width="{DynamicResource FlyoutWidthSm}">
+                                                <CheckBox Content="Show grid lines" IsChecked="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).ShowGrid}" />
+                                                <CheckBox Content="Snap to grid" IsChecked="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SnapToGrid}" />
+                                                <TextBlock Classes="GroupLabel" Text="GRID / SNAP SIZE" />
+                                                <UniformGrid Columns="3">
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="1 cm"
+                                                            IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                            Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.01" />
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="5 cm"
+                                                            IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                            Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.05" />
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="10 cm"
+                                                            IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                            Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.1" />
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="25 cm"
+                                                            IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                            Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.25" />
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="50 cm"
+                                                            IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                            Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="0.5" />
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" Content="1 m"
+                                                            IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                            Command="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).SetGridSizeCommand}" CommandParameter="1" />
+                                                </UniformGrid>
+                                                <TextBox shadUi:ControlAssist.Label="Custom size (m)" IsEnabled="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).IsEditable}"
+                                                         Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridSize}" />
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Classes="FieldLabel" Text="Grid opacity" />
+                                                        <TextBlock Grid.Column="1" Classes="Hint"
+                                                                   Text="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridOpacity, StringFormat={}{0:P0}}" />
+                                                    </Grid>
+                                                    <Slider Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1"
+                                                            Value="{Binding #FloorplanEditor.((vm:ShieldingDesignEditorViewModel)DataContext).Floorplan.GridOpacity}" />
+                                                </StackPanel>
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                           Text="Lines closer than a few pixels are thinned out until you zoom in; snapping always uses the size above." />
                                             </StackPanel>
-                                            <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                       Text="Lines closer than a few pixels are thinned out until you zoom in; snapping always uses the size above." />
-                                        </StackPanel>
+                                        </Border>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
@@ -763,7 +767,7 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Name" Text="{Binding SelectedWall.Name}" />
                                             <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Bottom">
-                                                <TextBlock Classes="FormLabel" Text="Colour" />
+                                                <TextBlock Classes="FieldLabel Stacked" Text="Colour" />
                                                 <ctl:ColorPickerButton Color="{Binding SelectedWall.Color}" DefaultLabel="By type" MinWidth="110" />
                                             </StackPanel>
                                         </Grid>
@@ -886,7 +890,7 @@
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Room name" PlaceholderText="Corridor"
                                                      Text="{Binding SelectedZone.Name}" />
                                             <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Bottom">
-                                                <TextBlock Classes="FormLabel" Text="Colour" />
+                                                <TextBlock Classes="FieldLabel Stacked" Text="Colour" />
                                                 <ctl:ColorPickerButton Color="{Binding SelectedZone.Color}" DefaultLabel="Default" MinWidth="110" />
                                             </StackPanel>
                                         </Grid>
@@ -1002,7 +1006,7 @@
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Text height (m)"
                                                      Text="{Binding SelectedElement.FontSize}" />
                                             <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Bottom">
-                                                <TextBlock Classes="FormLabel" Text="Colour" />
+                                                <TextBlock Classes="FieldLabel Stacked" Text="Colour" />
                                                 <ctl:ColorPickerButton Color="{Binding SelectedElement.Color}" MinWidth="110" />
                                             </StackPanel>
                                         </Grid>
@@ -1016,7 +1020,7 @@
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Label (optional)"
                                                      PlaceholderText="e.g. Control desk" Text="{Binding SelectedElement.Label}" />
                                             <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Bottom">
-                                                <TextBlock Classes="FormLabel" Text="Colour" />
+                                                <TextBlock Classes="FieldLabel Stacked" Text="Colour" />
                                                 <ctl:ColorPickerButton Color="{Binding SelectedElement.Color}" MinWidth="110" />
                                             </StackPanel>
                                         </Grid>

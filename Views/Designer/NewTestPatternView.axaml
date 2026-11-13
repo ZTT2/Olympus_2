@@ -8,7 +8,7 @@
 
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
             <!-- The eight patterns. -->
-            <ListBox x:Name="PatternList" Grid.Column="0" Width="{DynamicResource SideColumnWidth}" ItemsSource="{Binding Patterns}" SelectedItem="{Binding SelectedPatternItem}">
+            <ListBox x:Name="PatternList" Grid.Column="0" Width="{DynamicResource InspectorWidth}" ItemsSource="{Binding Patterns}" SelectedItem="{Binding SelectedPatternItem}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:PatternChoice">
                         <StackPanel Classes="StackXxs">

@@ -26,7 +26,7 @@
             <Border Classes="SectionBody">
                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Column="0" Classes="StackXs">
-                        <TextBlock Classes="FormLabel" Text="Unit" />
+                        <TextBlock Classes="FieldLabel Stacked" Text="Unit" />
                         <ComboBox x:Name="PreviewUnitBox" ItemsSource="{Binding PreviewUnits}" SelectedItem="{Binding SelectedPreviewUnit}"
                                   MinWidth="{DynamicResource ComboMinWidth}" />
                     </StackPanel>

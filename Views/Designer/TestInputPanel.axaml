@@ -12,7 +12,7 @@
                 <StackPanel x:Name="InputsGroup">
                     <Border Classes="SectionHeader">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="SectionHeading" Text="Inputs" VerticalAlignment="Center" />
+                            <TextBlock Classes="PanelTitle" Text="Inputs" VerticalAlignment="Center" />
                             <Button x:Name="AddInputButton" Grid.Column="1" Classes="Outline" Command="{Binding AddInputCommand}"
                                     ToolTip.Tip="Add Input (Ctrl+I)">
                                 <StackPanel Classes="ButtonContent">
@@ -66,7 +66,7 @@
             <Border Classes="Panel">
                 <StackPanel x:Name="InputPagesGroup">
                     <Border Classes="SectionHeader">
-                        <TextBlock Classes="SectionHeading" Text="Input pages" />
+                        <TextBlock Classes="PanelTitle" Text="Input pages" />
                     </Border>
                     <Border Classes="SectionBody">
                         <views:InputPagePanel x:Name="InputPagePanelHost" />

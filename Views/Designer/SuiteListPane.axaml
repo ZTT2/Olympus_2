@@ -52,7 +52,7 @@
                     <StackPanel Grid.IsSharedSizeScope="True">
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                <TextBlock Grid.Column="0" Classes="SectionHeading" Text="Suites" />
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Suites" />
                                 <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding SummaryText}" />
                                 <TextBox Grid.Column="2" VerticalAlignment="Center" VerticalContentAlignment="Center"
                                          MinWidth="{DynamicResource FilterBoxMinWidth}"

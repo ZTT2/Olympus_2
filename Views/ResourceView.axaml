@@ -180,7 +180,7 @@
                                       IsVisible="{Binding IsModelsView}">
                                     <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSelectedModel}">
                                         <TextBlock Classes="GroupLabel" Text="{Binding ModelHeader}" />
-                                        <TextBlock Classes="Title" Text="{Binding SelectedModel.DisplayName}" />
+                                        <TextBlock Classes="PageTitle" Text="{Binding SelectedModel.DisplayName}" />
                                         <TextBlock Classes="Secondary"
                                                    Text="{Binding SelectedModel.UnitType, TargetNullValue='Unit type not set'}" />
                                     </StackPanel>
@@ -256,7 +256,7 @@
                                                 IsVisible="{Binding HasSelectedResource}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="GroupLabel" Text="{Binding ResourceHeader}" />
-                                            <TextBlock Classes="Title" TextWrapping="Wrap" Text="{Binding SelectedResource.Title}" />
+                                            <TextBlock Classes="PageTitle" TextWrapping="Wrap" Text="{Binding SelectedResource.Title}" />
                                             <TextBlock Classes="Secondary" Text="{Binding SelectedResource.SourceLine}" />
                                         </StackPanel>
 

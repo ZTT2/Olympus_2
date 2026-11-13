@@ -23,21 +23,20 @@ public class DesignerStyleTests
 
     private static readonly string[] Tokens =
     [
-        "SideColumnWidth", "SideColumnMinWidth", "LabelColumnWidth", "FormEditorMinHeight",
+        "InspectorWidth", "SideColumnMinWidth", "LabelColumnWidth", "FormEditorMinHeight",
         "ListHeightSm", "ListHeightMd", "ListHeightLg", "FieldMinWidth",
         "PageListWidth", "CellMinWidth",
     ];
 
     private static readonly string[] Classes =
     [
-        "Border.Panel.Raised", "Border.ScreenHeader", "ListBoxItem:selected", "StackPanel.Breadcrumb",
+        "Border.ScreenHeader", "ListBoxItem:selected", "StackPanel.Breadcrumb",
         "Button.Crumb", "TextBlock.CrumbSeparator", "TextBlock.CrumbCurrent", ":is(TextBlock).RowTitle",
-        ":is(TextBlock).CardCount", "Border.HomeCard", "Border.OriginRow.Make", "Border.OriginRow.Model",
+        "Border.HomeCard", "Border.OriginRow.Make", "Border.OriginRow.Model",
         "Border.OriginKey", "Border.GroupRow", "Button.Chevron", "Rectangle.DropLine", "Border.StepCard",
         "Border.StepDropZone", "GridSplitter.Side", "StackPanel.StackXs", "StackPanel.StackSm", "StackPanel.StackMd",
-        "Grid.GridSm", ":is(Control).GapBottomXs", ":is(Control).GapBottomSm", ":is(Control).GapTopSm",
-        ":is(Control).GapRightSm", "Border.ProblemStrip", ":is(TextBlock).Struck", "Border.PageTableHeader",
-        "Grid.PageGrid",
+        "Grid.GridSm", ":is(Control).GapBottomXs", ":is(Control).GapBottomSm",
+        ":is(Control).GapRightSm", "Border.ProblemStrip", ":is(TextBlock).Struck",
     ];
 
     private static readonly Regex CommentPattern = new(@"<!--.*?-->", RegexOptions.Singleline | RegexOptions.Compiled);

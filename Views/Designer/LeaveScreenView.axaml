@@ -8,7 +8,7 @@
         <StackPanel Classes="StackMd">
             <StackPanel Orientation="Horizontal" Classes="StackSm">
                 <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource WarningForegroundColor}" VerticalAlignment="Center" />
-                <TextBlock Classes="SectionHeading" Text="Save changes?" />
+                <TextBlock Classes="PanelTitle" Text="Save changes?" />
             </StackPanel>
             <TextBlock Classes="Body" Text="{Binding Prompt}" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
