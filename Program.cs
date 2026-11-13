@@ -1,5 +1,4 @@
 ﻿using Avalonia;
-using Avalonia.Media;
 using System;
 
 namespace Olympus_2;
@@ -32,10 +31,9 @@ sealed class Program
 #if DEBUG
             .WithDeveloperTools()
 #endif
-            // Ship and use the bundled Inter font everywhere so text metrics are identical on
-            // Windows (Segoe UI), macOS (SF Pro) and Ubuntu (Ubuntu/DejaVu) instead of falling
-            // back to each OS's system font.
-            .WithInterFont()
-            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
+            // Ship and use the bundled IBM Plex Sans (400/500/600) everywhere, falling back to the
+            // bundled Inter and then the system font, so text metrics are identical on Windows,
+            // macOS and Ubuntu instead of depending on each OS's system font. See AppFonts.
+            .WithOlympusFonts()
             .LogToTrace();
 }

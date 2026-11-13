@@ -11,7 +11,7 @@ namespace Olympus_2.Tests.Services;
 
 public class ThemeServiceTests
 {
-    private static readonly string[] BuiltIn = ["Dark", "Light", "Aurora Dark", "Aurora Light", "Nord Dark", "Nord Light", "Synthwave Dark", "Synthwave Light"];
+    private static readonly string[] BuiltIn = ["Dark", "Light", "Aurora Dark", "Aurora Light", "Neutral Dark", "Neutral Light", "Nord Dark", "Nord Light", "Synthwave Dark", "Synthwave Light"];
 
     /// <summary>Theme is app-wide; put it back after each test.</summary>
     private sealed class RestoreTheme : IDisposable
@@ -101,8 +101,8 @@ public class ThemeServiceTests
             var variant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
             var resources = ThemeService.Build(app, theme, variant);
 
-            // Same 105 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
-            Assert.Equal(105, resources.Count);
+            // Same 111 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
+            Assert.Equal(111, resources.Count);
             Assert.IsType<Color>(resources["SystemAccentColor"]);
             Assert.IsAssignableFrom<ISolidColorBrush>(resources["PrimaryColor"]);
         }
@@ -125,7 +125,7 @@ public class ThemeServiceTests
         }
     }
 
-    private static double Luminance(Color c)
+    internal static double Luminance(Color c)
     {
         static double Channel(byte v)
         {
@@ -136,7 +136,7 @@ public class ThemeServiceTests
         return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
     }
 
-    private static double Contrast(Color a, Color b)
+    internal static double Contrast(Color a, Color b)
     {
         var (hi, lo) = (Math.Max(Luminance(a), Luminance(b)), Math.Min(Luminance(a), Luminance(b)));
         return (hi + 0.05) / (lo + 0.05);
@@ -179,7 +179,7 @@ public class ThemeServiceTests
 
         ThemeService.Apply("Dark");
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(Color.Parse("#FF0C0C0D"), BrushColour(probe, "WindowBackgroundColor"));
+        Assert.Equal(Color.Parse("#FF0E1416"), BrushColour(probe, "WindowBackgroundColor"));
         window.Close();
     }
 
@@ -210,8 +210,8 @@ public class ThemeServiceTests
         // The headless platform has no OS theme, so check both sets the OS could pick.
         Assert.True(probe.TryFindResource("WindowBackgroundColor", ThemeVariant.Dark, out var dark));
         Assert.True(probe.TryFindResource("WindowBackgroundColor", ThemeVariant.Light, out var light));
-        Assert.Equal(Color.Parse("#FF0C0C0D"), ((ISolidColorBrush)dark!).Color);
-        Assert.Equal(Color.Parse("#FFF7F7F8"), ((ISolidColorBrush)light!).Color);
+        Assert.Equal(Color.Parse("#FF0E1416"), ((ISolidColorBrush)dark!).Color);
+        Assert.Equal(Color.Parse("#FFF3F6F6"), ((ISolidColorBrush)light!).Color);
         window.Close();
     }
 

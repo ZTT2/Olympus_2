@@ -22,7 +22,7 @@ public enum SidePanelTab { Series, Measurements, Profile, Header }
 public static class SidePanelLayout
 {
     /// <summary>The docked width (the side panel's width in the theme, SidePanelWidth).</summary>
-    public const double Docked = 520;
+    public const double Docked = 580;
 
     /// <summary>The narrowest the panes may be made by an expanded side panel.</summary>
     public const double MinPanes = 480;

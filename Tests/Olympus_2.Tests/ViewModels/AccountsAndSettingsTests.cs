@@ -715,8 +715,8 @@ public class AccountPageViewTests
             Assert.True(probe.TryFindResource("WindowBackgroundColor", probe.ActualThemeVariant, out var light));
             Assert.True(probe.TryFindResource("IsDarkTheme", probe.ActualThemeVariant, out var isLight));
 
-            Assert.Equal(Color.Parse("#FF0C0C0D"), ((ISolidColorBrush)dark!).Color);
-            Assert.Equal(Color.Parse("#FFF7F7F8"), ((ISolidColorBrush)light!).Color);
+            Assert.Equal(Color.Parse("#FF0E1416"), ((ISolidColorBrush)dark!).Color);
+            Assert.Equal(Color.Parse("#FFF3F6F6"), ((ISolidColorBrush)light!).Color);
             Assert.Equal(true, isDark);
             Assert.Equal(false, isLight);
             window.Close();

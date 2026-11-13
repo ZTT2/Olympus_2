@@ -14,53 +14,55 @@
     -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
-            <!-- ================= Palette: neutral dark grayscale ================= -->
+            <!-- ================= Palette: Olympus dark: logo teal accent, teal-leaning neutrals ================= -->
             <!-- Surfaces, darkest to lightest -->
-            <SolidColorBrush x:Key="WindowBackgroundColor">#FF0C0C0D</SolidColorBrush>
-            <SolidColorBrush x:Key="SidebarBackgroundColor">#FF111112</SolidColorBrush>
-            <SolidColorBrush x:Key="TitleBarBackgroundColor">#FF0C0C0D</SolidColorBrush>
-            <SolidColorBrush x:Key="CardBackgroundColor">#FF151516</SolidColorBrush>
-            <SolidColorBrush x:Key="SurfaceRaisedColor">#FF202023</SolidColorBrush>
-            <SolidColorBrush x:Key="SurfaceInsetColor">#FF101011</SolidColorBrush>
-            <SolidColorBrush x:Key="DialogBackgroundColor">#FF121213</SolidColorBrush>
-            <SolidColorBrush x:Key="DialogOverlayColor">#B3000000</SolidColorBrush>
+            <SolidColorBrush x:Key="WindowBackgroundColor">#FF0E1416</SolidColorBrush>
+            <SolidColorBrush x:Key="SidebarBackgroundColor">#FF121A1C</SolidColorBrush>
+            <SolidColorBrush x:Key="TitleBarBackgroundColor">#FF0E1416</SolidColorBrush>
+            <SolidColorBrush x:Key="CardBackgroundColor">#FF172124</SolidColorBrush>
+            <SolidColorBrush x:Key="SurfaceRaisedColor">#FF1F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="SurfaceInsetColor">#FF121A1C</SolidColorBrush>
+            <SolidColorBrush x:Key="DialogBackgroundColor">#FF172124</SolidColorBrush>
+            <SolidColorBrush x:Key="DialogOverlayColor">#99000000</SolidColorBrush>
 
             <!-- Text -->
-            <SolidColorBrush x:Key="ForegroundColor">#FFEDEDED</SolidColorBrush>
-            <SolidColorBrush x:Key="ForegroundLeadColor">#FFA3A3A8</SolidColorBrush>
-            <SolidColorBrush x:Key="MutedColor">#FF7E7E84</SolidColorBrush>
-            <SolidColorBrush x:Key="MutedForegroundColor">#FF7E7E84</SolidColorBrush>
+            <SolidColorBrush x:Key="ForegroundColor">#FFE7EEEE</SolidColorBrush>
+            <SolidColorBrush x:Key="ForegroundLeadColor">#FFC3CFD0</SolidColorBrush>
+            <SolidColorBrush x:Key="MutedColor">#FF9AAAAD</SolidColorBrush>
+            <SolidColorBrush x:Key="MutedForegroundColor">#FF9AAAAD</SolidColorBrush>
 
             <!-- Lines -->
-            <SolidColorBrush x:Key="BorderColor">#FF333337</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor60">#FF29292C</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor30">#4D333337</SolidColorBrush>
-            <SolidColorBrush x:Key="OutlineColor">#FF3A3A3E</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor">#FF2A383C</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor60">#FF223033</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor30">#4D2A383C</SolidColorBrush>
+            <SolidColorBrush x:Key="OutlineColor">#FF6F8185</SolidColorBrush>
+            <SolidColorBrush x:Key="InputBorderColor">#FF6F8185</SolidColorBrush>
+            <SolidColorBrush x:Key="FocusRingColor">#FF6FDCCB</SolidColorBrush>
 
             <!-- Interaction -->
             <SolidColorBrush x:Key="BackgroundColor">#00FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="GhostColor">#FF1F1F21</SolidColorBrush>
-            <SolidColorBrush x:Key="GhostHoverColor">#B31F1F21</SolidColorBrush>
-            <SolidColorBrush x:Key="GhostHoverColor50">#4D1F1F21</SolidColorBrush>
-            <SolidColorBrush x:Key="SelectionColor">#14EDEDED</SolidColorBrush>
-            <SolidColorBrush x:Key="WindowButtonHoverColor">#0DFAFAFA</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostColor">#FF1F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostHoverColor">#B31F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostHoverColor50">#4D1F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="SelectionColor">#14E7EEEE</SolidColorBrush>
+            <SolidColorBrush x:Key="WindowButtonHoverColor">#0DE7EEEE</SolidColorBrush>
             <SolidColorBrush x:Key="BusyAreaOverlayColor">#1971717A</SolidColorBrush>
 
             <!-- Theme roles -->
-            <SolidColorBrush x:Key="PrimaryColor">#FFE8E8E8</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryColor75">#BFE8E8E8</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryColor50">#80E8E8E8</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryColor10">#1AE8E8E8</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryForegroundColor">#FF111112</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryColor">#FF232325</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryColor75">#BF232325</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryColor50">#80232325</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryForegroundColor">#FFEDEDED</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor">#FF45C7B5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor75">#BF45C7B5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor50">#8045C7B5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor10">#1A45C7B5</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryForegroundColor">#FF06211D</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor">#FF1F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor75">#BF1F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor50">#801F2B2E</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryForegroundColor">#FFE7EEEE</SolidColorBrush>
             <!-- Destructive actions keep their own red; status colours are in the Notifications block -->
-            <SolidColorBrush x:Key="DestructiveColor">#FF9D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="DestructiveColor75">#BF9D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="DestructiveColor50">#809D4042</SolidColorBrush>
-            <SolidColorBrush x:Key="DestructiveForegroundColor">#FFEDEDED</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor">#FFF58486</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor75">#BFF58486</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor50">#80F58486</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveForegroundColor">#FF2A0D0E</SolidColorBrush>
 
             <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D45) -->
             <SolidColorBrush x:Key="InfoColor">#FF4F7FD6</SolidColorBrush>
@@ -85,15 +87,21 @@
             <SolidColorBrush x:Key="ErrorColor5">#0DE0686A</SolidColorBrush>
 
             <!-- Status text and icons (>= 4.5:1 on CardBackgroundColor and DialogBackgroundColor) -->
-            <SolidColorBrush x:Key="SuccessForegroundColor">#FF5BC48C</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningForegroundColor">#FFF0B44C</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorForegroundColor">#FFF0787B</SolidColorBrush>
-            <SolidColorBrush x:Key="InfoForegroundColor">#FF84A9F0</SolidColorBrush>
+            <SolidColorBrush x:Key="SuccessForegroundColor">#FF62CC93</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningForegroundColor">#FFF0B650</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorForegroundColor">#FFF58486</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoForegroundColor">#FF8EB0F3</SolidColorBrush>
+
+            <!-- Status backgrounds: the tinted fill behind status text (each *ForegroundColor >= 4.5:1 on its own background) -->
+            <SolidColorBrush x:Key="SuccessBackgroundColor">#FF153527</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningBackgroundColor">#FF3A2C10</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorBackgroundColor">#FF40191B</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoBackgroundColor">#FF18294A</SolidColorBrush>
 
             <!-- Accent: selected sidebar item, selected tab, active tool or segment, links; AccentColor20 fills a selected list or grid row -->
-            <SolidColorBrush x:Key="AccentColor">#FF7C9CF5</SolidColorBrush>
-            <SolidColorBrush x:Key="AccentColor10">#1A7C9CF5</SolidColorBrush>
-            <SolidColorBrush x:Key="AccentColor20">#337C9CF5</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor">#FF45C7B5</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor10">#1A45C7B5</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor20">#FF143A36</SolidColorBrush>
 
             <!-- Media: images and documents do not follow the theme -->
             <SolidColorBrush x:Key="ImageViewportBackgroundColor">#FF000000</SolidColorBrush>
@@ -133,70 +141,72 @@
             <SolidColorBrush x:Key="FormulaErrorColor">#FF9D4042</SolidColorBrush>
 
             <!-- Specific controls -->
-            <SolidColorBrush x:Key="SwitchBackgroundColor">#FF2A2A2D</SolidColorBrush>
+            <SolidColorBrush x:Key="SwitchBackgroundColor">#FF33464A</SolidColorBrush>
             <SolidColorBrush x:Key="SwitchForegroundColor">#FFFAFAFA</SolidColorBrush>
-            <SolidColorBrush x:Key="TabItemSelectedColor">#FF0C0C0D</SolidColorBrush>
-            <SolidColorBrush x:Key="TabItemsBackgroundColor">#FF1F1F21</SolidColorBrush>
+            <SolidColorBrush x:Key="TabItemSelectedColor">#FF0E1416</SolidColorBrush>
+            <SolidColorBrush x:Key="TabItemsBackgroundColor">#FF1F2B2E</SolidColorBrush>
 
             <!-- Fluent accent (used by TreeDataGrid selection, focus rings, etc.). Without this Fluent
-                 picks up the OS accent colour (blue on Windows) and breaks the grayscale theme. -->
-            <Color x:Key="SystemAccentColor">#FF4A4A4F</Color>
-            <Color x:Key="SystemAccentColorDark1">#FF3F3F44</Color>
-            <Color x:Key="SystemAccentColorDark2">#FF35353A</Color>
-            <Color x:Key="SystemAccentColorDark3">#FF2B2B2F</Color>
-            <Color x:Key="SystemAccentColorLight1">#FF5A5A60</Color>
-            <Color x:Key="SystemAccentColorLight2">#FF6E6E74</Color>
-            <Color x:Key="SystemAccentColorLight3">#FF85858B</Color>
+                 picks up the OS accent colour (blue on Windows) and breaks the theme. -->
+            <Color x:Key="SystemAccentColor">#FF3F5357</Color>
+            <Color x:Key="SystemAccentColorDark1">#FF36484B</Color>
+            <Color x:Key="SystemAccentColorDark2">#FF2D3C3F</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF243033</Color>
+            <Color x:Key="SystemAccentColorLight1">#FF4E666A</Color>
+            <Color x:Key="SystemAccentColorLight2">#FF62797D</Color>
+            <Color x:Key="SystemAccentColorLight3">#FF7A9094</Color>
             <!-- Which logo variant to show (light artwork on dark backgrounds) -->
             <x:Boolean x:Key="IsDarkTheme">True</x:Boolean>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-            <!-- ================= Palette: neutral light grayscale ================= -->
+            <!-- ================= Palette: Olympus light: logo teal accent, teal-leaning neutrals ================= -->
             <!-- Surfaces, darkest to lightest -->
-            <SolidColorBrush x:Key="WindowBackgroundColor">#FFF7F7F8</SolidColorBrush>
-            <SolidColorBrush x:Key="SidebarBackgroundColor">#FFF0F0F2</SolidColorBrush>
-            <SolidColorBrush x:Key="TitleBarBackgroundColor">#FFF7F7F8</SolidColorBrush>
+            <SolidColorBrush x:Key="WindowBackgroundColor">#FFF3F6F6</SolidColorBrush>
+            <SolidColorBrush x:Key="SidebarBackgroundColor">#FFE9EEEE</SolidColorBrush>
+            <SolidColorBrush x:Key="TitleBarBackgroundColor">#FFF3F6F6</SolidColorBrush>
             <SolidColorBrush x:Key="CardBackgroundColor">#FFFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="SurfaceRaisedColor">#FFF0F0F2</SolidColorBrush>
-            <SolidColorBrush x:Key="SurfaceInsetColor">#FFEFEFF1</SolidColorBrush>
+            <SolidColorBrush x:Key="SurfaceRaisedColor">#FFEDF2F2</SolidColorBrush>
+            <SolidColorBrush x:Key="SurfaceInsetColor">#FFF6F9F9</SolidColorBrush>
             <SolidColorBrush x:Key="DialogBackgroundColor">#FFFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="DialogOverlayColor">#59000000</SolidColorBrush>
+            <SolidColorBrush x:Key="DialogOverlayColor">#61102024</SolidColorBrush>
 
             <!-- Text -->
-            <SolidColorBrush x:Key="ForegroundColor">#FF18181B</SolidColorBrush>
-            <SolidColorBrush x:Key="ForegroundLeadColor">#FF52525B</SolidColorBrush>
-            <SolidColorBrush x:Key="MutedColor">#FF71717A</SolidColorBrush>
-            <SolidColorBrush x:Key="MutedForegroundColor">#FF71717A</SolidColorBrush>
+            <SolidColorBrush x:Key="ForegroundColor">#FF132024</SolidColorBrush>
+            <SolidColorBrush x:Key="ForegroundLeadColor">#FF3C4D51</SolidColorBrush>
+            <SolidColorBrush x:Key="MutedColor">#FF56676B</SolidColorBrush>
+            <SolidColorBrush x:Key="MutedForegroundColor">#FF56676B</SolidColorBrush>
 
             <!-- Lines -->
-            <SolidColorBrush x:Key="BorderColor">#FFD6D6DC</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor60">#FFE2E2E7</SolidColorBrush>
-            <SolidColorBrush x:Key="BorderColor30">#4DD6D6DC</SolidColorBrush>
-            <SolidColorBrush x:Key="OutlineColor">#FFCFCFD4</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor">#FFD3DCDD</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor60">#FFE1E8E8</SolidColorBrush>
+            <SolidColorBrush x:Key="BorderColor30">#4DD3DCDD</SolidColorBrush>
+            <SolidColorBrush x:Key="OutlineColor">#FF7D8D90</SolidColorBrush>
+            <SolidColorBrush x:Key="InputBorderColor">#FF7D8D90</SolidColorBrush>
+            <SolidColorBrush x:Key="FocusRingColor">#FF0D7A6E</SolidColorBrush>
 
             <!-- Interaction -->
             <SolidColorBrush x:Key="BackgroundColor">#00FFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="GhostColor">#FFEDEDF0</SolidColorBrush>
-            <SolidColorBrush x:Key="GhostHoverColor">#B3E6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="GhostHoverColor50">#4DE6E6EA</SolidColorBrush>
-            <SolidColorBrush x:Key="SelectionColor">#14000000</SolidColorBrush>
-            <SolidColorBrush x:Key="WindowButtonHoverColor">#0D000000</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostColor">#FFEDF2F2</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostHoverColor">#B3E1E8E8</SolidColorBrush>
+            <SolidColorBrush x:Key="GhostHoverColor50">#4DE1E8E8</SolidColorBrush>
+            <SolidColorBrush x:Key="SelectionColor">#14132024</SolidColorBrush>
+            <SolidColorBrush x:Key="WindowButtonHoverColor">#0D132024</SolidColorBrush>
             <SolidColorBrush x:Key="BusyAreaOverlayColor">#19A1A1AA</SolidColorBrush>
 
             <!-- Theme roles -->
-            <SolidColorBrush x:Key="PrimaryColor">#FF18181B</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryColor75">#BF18181B</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryColor50">#8018181B</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryColor10">#1A18181B</SolidColorBrush>
-            <SolidColorBrush x:Key="PrimaryForegroundColor">#FFFAFAFA</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryColor">#FFEDEDF0</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryColor75">#BFEDEDF0</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryColor50">#80EDEDF0</SolidColorBrush>
-            <SolidColorBrush x:Key="SecondaryForegroundColor">#FF18181B</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor">#FF0D7A6E</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor75">#BF0D7A6E</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor50">#800D7A6E</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryColor10">#1A0D7A6E</SolidColorBrush>
+            <SolidColorBrush x:Key="PrimaryForegroundColor">#FFFFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor">#FFEDF2F2</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor75">#BFEDF2F2</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryColor50">#80EDF2F2</SolidColorBrush>
+            <SolidColorBrush x:Key="SecondaryForegroundColor">#FF132024</SolidColorBrush>
             <!-- Destructive actions keep their own red; status colours are in the Notifications block -->
-            <SolidColorBrush x:Key="DestructiveColor">#FFC0393C</SolidColorBrush>
-            <SolidColorBrush x:Key="DestructiveColor75">#BFC0393C</SolidColorBrush>
-            <SolidColorBrush x:Key="DestructiveColor50">#80C0393C</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor">#FFB3282C</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor75">#BFB3282C</SolidColorBrush>
+            <SolidColorBrush x:Key="DestructiveColor50">#80B3282C</SolidColorBrush>
             <SolidColorBrush x:Key="DestructiveForegroundColor">#FFFFFFFF</SolidColorBrush>
 
             <!-- Notifications and status: *Color = fills and borders; *ForegroundColor = text and icons on cards (4.5:1). Hues added 2026-11-08 (decision D45) -->
@@ -223,14 +233,20 @@
 
             <!-- Status text and icons (>= 4.5:1 on CardBackgroundColor and DialogBackgroundColor) -->
             <SolidColorBrush x:Key="SuccessForegroundColor">#FF17723F</SolidColorBrush>
-            <SolidColorBrush x:Key="WarningForegroundColor">#FF8F5200</SolidColorBrush>
-            <SolidColorBrush x:Key="ErrorForegroundColor">#FFB4282C</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningForegroundColor">#FF8A5200</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorForegroundColor">#FFB3282C</SolidColorBrush>
             <SolidColorBrush x:Key="InfoForegroundColor">#FF2B5BB8</SolidColorBrush>
 
+            <!-- Status backgrounds: the tinted fill behind status text (each *ForegroundColor >= 4.5:1 on its own background) -->
+            <SolidColorBrush x:Key="SuccessBackgroundColor">#FFDCF1E4</SolidColorBrush>
+            <SolidColorBrush x:Key="WarningBackgroundColor">#FFFBECD0</SolidColorBrush>
+            <SolidColorBrush x:Key="ErrorBackgroundColor">#FFFBE0E0</SolidColorBrush>
+            <SolidColorBrush x:Key="InfoBackgroundColor">#FFE0E9FB</SolidColorBrush>
+
             <!-- Accent: selected sidebar item, selected tab, active tool or segment, links; AccentColor20 fills a selected list or grid row -->
-            <SolidColorBrush x:Key="AccentColor">#FF3559C7</SolidColorBrush>
-            <SolidColorBrush x:Key="AccentColor10">#1A3559C7</SolidColorBrush>
-            <SolidColorBrush x:Key="AccentColor20">#333559C7</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor">#FF0D7A6E</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor10">#1A0D7A6E</SolidColorBrush>
+            <SolidColorBrush x:Key="AccentColor20">#FFD9EFEC</SolidColorBrush>
 
             <!-- Media: images and documents do not follow the theme -->
             <SolidColorBrush x:Key="ImageViewportBackgroundColor">#FF000000</SolidColorBrush>
@@ -270,27 +286,27 @@
             <SolidColorBrush x:Key="FormulaErrorColor">#FFB4282C</SolidColorBrush>
 
             <!-- Specific controls -->
-            <SolidColorBrush x:Key="SwitchBackgroundColor">#FFD4D4D8</SolidColorBrush>
+            <SolidColorBrush x:Key="SwitchBackgroundColor">#FFC5D0D1</SolidColorBrush>
             <SolidColorBrush x:Key="SwitchForegroundColor">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="TabItemSelectedColor">#FFFFFFFF</SolidColorBrush>
-            <SolidColorBrush x:Key="TabItemsBackgroundColor">#FFEDEDF0</SolidColorBrush>
+            <SolidColorBrush x:Key="TabItemsBackgroundColor">#FFE9EEEE</SolidColorBrush>
 
             <!-- Fluent accent (used by TreeDataGrid selection, focus rings, etc.). Without this Fluent
-                 picks up the OS accent colour (blue on Windows) and breaks the grayscale theme. -->
-            <Color x:Key="SystemAccentColor">#FFA1A1AA</Color>
-            <Color x:Key="SystemAccentColorDark1">#FF8E8E97</Color>
-            <Color x:Key="SystemAccentColorDark2">#FF7A7A83</Color>
-            <Color x:Key="SystemAccentColorDark3">#FF66666F</Color>
-            <Color x:Key="SystemAccentColorLight1">#FFB4B4BC</Color>
-            <Color x:Key="SystemAccentColorLight2">#FFC8C8CF</Color>
-            <Color x:Key="SystemAccentColorLight3">#FFDCDCE1</Color>
+                 picks up the OS accent colour (blue on Windows) and breaks the theme. -->
+            <Color x:Key="SystemAccentColor">#FF9AAAAD</Color>
+            <Color x:Key="SystemAccentColorDark1">#FF879799</Color>
+            <Color x:Key="SystemAccentColorDark2">#FF748486</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF617173</Color>
+            <Color x:Key="SystemAccentColorLight1">#FFAEBBBD</Color>
+            <Color x:Key="SystemAccentColorLight2">#FFC2CDCE</Color>
+            <Color x:Key="SystemAccentColorLight3">#FFD7DFE0</Color>
             <x:Boolean x:Key="IsDarkTheme">False</x:Boolean>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
     <!-- ================= Corner radius ================= -->
-    <CornerRadius x:Key="SmCornerRadius">6</CornerRadius>
-    <CornerRadius x:Key="MdCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="SmCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="MdCornerRadius">12</CornerRadius>
     <CornerRadius x:Key="LgCornerRadius">10</CornerRadius>
     <CornerRadius x:Key="XLCornerRadius">14</CornerRadius>
     <CornerRadius x:Key="XlCornerRadius">14</CornerRadius>
@@ -298,19 +314,20 @@
     <CornerRadius x:Key="3XLCornerRadius">22</CornerRadius>
     <CornerRadius x:Key="4XLCornerRadius">26</CornerRadius>
     <CornerRadius x:Key="FullCornerRadius">999</CornerRadius>
-    <CornerRadius x:Key="PanelCornerRadius">12</CornerRadius>
-    <CornerRadius x:Key="PanelHeaderCornerRadius">12,12,0,0</CornerRadius>
+    <CornerRadius x:Key="PanelCornerRadius">16</CornerRadius>
+    <CornerRadius x:Key="PanelHeaderCornerRadius">16,16,0,0</CornerRadius>
 
     <!-- ================= Typography (reference canvas px) =================
-         About 25 % larger than the first scale (body 14 to 18), chosen on the Test Suites redesign mock-ups (D-row in
-         architecture.md). Controls without a text role get FontSizeBody from the base control styles in Controls.axaml. -->
-    <x:Double x:Key="FontSizeCaption">15</x:Double>
-    <x:Double x:Key="FontSizeSmall">16</x:Double>
-    <x:Double x:Key="FontSizeBody">18</x:Double>
-    <x:Double x:Key="FontSizeBodyLarge">20</x:Double>
-    <x:Double x:Key="FontSizeSubtitle">22</x:Double>
-    <x:Double x:Key="FontSizeTitle">28</x:Double>
-    <x:Double x:Key="FontSizeHeadline">36</x:Double>
+         The UI redesign's scale (direction B): about 20 % larger than the previous one (body 18 to 22). Provisional
+         until the user confirms it. Controls without a text role get FontSizeBody from the base control styles in
+         Controls.axaml. -->
+    <x:Double x:Key="FontSizeCaption">18</x:Double>
+    <x:Double x:Key="FontSizeSmall">19</x:Double>
+    <x:Double x:Key="FontSizeBody">22</x:Double>
+    <x:Double x:Key="FontSizeBodyLarge">24</x:Double>
+    <x:Double x:Key="FontSizeSubtitle">26</x:Double>
+    <x:Double x:Key="FontSizeTitle">32</x:Double>
+    <x:Double x:Key="FontSizeHeadline">44</x:Double>
     <x:Double x:Key="FontSizeDisplay">60</x:Double>
 
     <!-- ================= Spacing ================= -->
@@ -321,8 +338,15 @@
     <x:Double x:Key="SpaceXl">24</x:Double>
     <x:Double x:Key="Space2Xl">32</x:Double>
 
-    <Thickness x:Key="PagePadding">24</Thickness>
-    <Thickness x:Key="PanelPadding">20</Thickness>
+    <!-- Vertical gap between form rows and between blocks of a panel -->
+    <Thickness x:Key="StackGap">0,16,0,0</Thickness>
+    <!-- Smaller vertical gap, between a label and its field or between tightly related lines -->
+    <Thickness x:Key="StackGapSm">0,8,0,0</Thickness>
+    <!-- Gap between panels side by side or stacked on a page -->
+    <x:Double x:Key="PanelGap">24</x:Double>
+
+    <Thickness x:Key="PagePadding">28</Thickness>
+    <Thickness x:Key="PanelPadding">28</Thickness>
     <Thickness x:Key="PanelHeaderPadding">16,10</Thickness>
     <!-- Compact inner padding of an inset row (file chooser row in an editor) -->
     <Thickness x:Key="InsetRowPadding">12,8</Thickness>
@@ -355,6 +379,12 @@
     <x:Double x:Key="IconButtonSize">36</x:Double>
     <!-- Width of the sidebar when collapsed: a strip of page and page group icons (names in tooltips) -->
     <x:Double x:Key="SidebarCollapsedWidth">56</x:Double>
+    <!-- Width of the expanded sidebar -->
+    <x:Double x:Key="SidebarWidth">360</x:Double>
+    <!-- Height of a list or grid row -->
+    <x:Double x:Key="RowHeight">58</x:Double>
+    <!-- Height of a two-line list or grid row -->
+    <x:Double x:Key="RowHeightTall">78</x:Double>
     <!-- Sidebar footer (exit, settings, admin): 1.5× the usual icon buttons -->
     <x:Double x:Key="SidebarFooterButtonSize">54</x:Double>
     <x:Double x:Key="SidebarFooterIconSize">24</x:Double>
@@ -406,7 +436,7 @@
     <!-- Fixed width of a label column in a detail list -->
     <x:Double x:Key="DetailLabelWidth">220</x:Double>
     <!-- Right-hand side panel and inspector widths -->
-    <x:Double x:Key="SidePanelWidth">520</x:Double>
+    <x:Double x:Key="SidePanelWidth">580</x:Double>
     <x:Double x:Key="InspectorWidth">320</x:Double>
     <!-- DICOM Viewer ribbon: the fixed height of the row of ribbon groups (never wraps, so the panes keep their
          height when tabs change) and its padding (SpaceMd across, SpaceXs down) -->

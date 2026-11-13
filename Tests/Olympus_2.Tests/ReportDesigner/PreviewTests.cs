@@ -541,7 +541,7 @@ public sealed class PreviewTests : IDisposable
 
     // ------------------------------------------------------------------ the real panes, drawn
 
-    private static Window ShowIn(Control pane, double width = 420, double height = 2400)
+    private static Window ShowIn(Control pane, double width = 420, double height = 3600)
     {
         var window = new Window { Width = width, Height = height, Content = pane };
         window.Show();
