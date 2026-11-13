@@ -72,6 +72,31 @@ public class RenderingTests
     public void Nothing_to_draw_gives_no_bitmap() =>
         Assert.Null(FloorplanRenderer.RenderToBitmap(new FloorplanModel(), null));
 
+    /// <summary>A room with a source, drawn with the print palette (no zones, grid off), distance lines on or off.</summary>
+    private static byte[] DrawnWith(bool showDistances)
+    {
+        var m = new FloorplanModel();
+        m.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North" });
+        m.Walls.Add(new FloorplanWall { X1 = 6, Y1 = 0, X2 = 6, Y2 = 4, Name = "East" });
+        m.Sources.Add(new FloorplanSource { X = 3, Y = 2 });
+        using var bmp = new RenderTargetBitmap(new PixelSize(600, 400), new Vector(96, 96));
+        using (var ctx = bmp.CreateDrawingContext())
+            FloorplanRenderer.Render(ctx, m, new FloorplanView(60, new Vector(60, 60), new Size(600, 400)),
+                FloorplanPalette.Print, null, null, showDistances, readOnly: true, drawGrid: false);
+        return Pixels(bmp);
+    }
+
+    [AvaloniaFact]
+    public void Distance_lines_are_drawn_only_when_ShowDistances_is_on()
+    {
+        var on = DrawnWith(true);
+        var off = DrawnWith(false);
+
+        Assert.NotEqual(on, off);
+        var changed = on.Zip(off, (x, y) => x != y).Count(d => d) / 4;               // pixels the lines and "d = …" tags add
+        Assert.True(changed > 200, $"only about {changed} pixels differ");
+    }
+
     [AvaloniaFact]
     public void Renders_a_png_at_the_requested_size()
     {

@@ -74,7 +74,7 @@ public class RecordedDisplayTests
     private static Func<string, IReadOnlyList<string>> PublishedIds() =>
         PerformanceAveragesViewModel.PublishedIdsOf(m => Modalities.Is(m, Modalities.XRayRoom))!;
 
-    [AvaloniaFact]
+    [Fact]
     public void A_rename_in_an_override_layer_joins_the_history()
     {
         using var db = TestDatabase.Create(includeSuites: true);
@@ -93,7 +93,7 @@ public class RecordedDisplayTests
         Assert.Equal(new[] { "kvpAccuracy", "kvp" }, PublishedIds()("kvp"));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void A_rename_on_a_version_outside_the_practice_default_joins_the_history()
     {
         using var db = TestDatabase.Create(includeSuites: true);
@@ -107,7 +107,7 @@ public class RecordedDisplayTests
         Assert.Equal(new[] { "c", "a", "b" }, idsOf("a"));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void A_rename_only_in_a_draft_does_not_join_the_history()
     {
         using var db = TestDatabase.Create(includeSuites: true);

@@ -40,25 +40,31 @@ public class BackupAndLogTests
     {
         using var db = TestDatabase.Create();
         ResetBackups(keep: 3);
-        var start = new DateTime(2026, 3, 1, 9, 0, 0);
+        try
+        {
+            var start = new DateTime(2026, 3, 1, 9, 0, 0);
 
-        Assert.True(BackupService.IsDue(start));                                       // none yet
-        Assert.NotNull(BackupService.RunScheduledBackup(start));
-        Assert.Null(BackupService.RunScheduledBackup(start.AddHours(2)));              // not due again yet
-        Assert.NotNull(BackupService.RunScheduledBackup(start.AddHours(25)));
+            Assert.True(BackupService.IsDue(start));                                       // none yet
+            Assert.NotNull(BackupService.RunScheduledBackup(start));
+            Assert.Null(BackupService.RunScheduledBackup(start.AddHours(2)));              // not due again yet
+            Assert.NotNull(BackupService.RunScheduledBackup(start.AddHours(25)));
 
-        for (var i = 2; i <= 5; i++) BackupService.CreateBackup(BackupService.AutomaticPrefix, start.AddDays(i));
-        BackupService.CreateBackup(BackupService.ManualPrefix, start);
-        BackupService.Prune();
+            for (var i = 2; i <= 5; i++) BackupService.CreateBackup(BackupService.AutomaticPrefix, start.AddDays(i));
+            BackupService.CreateBackup(BackupService.ManualPrefix, start);
+            BackupService.Prune();
 
-        var backups = BackupService.GetBackups();
-        Assert.Equal(3, backups.Count(b => b.IsAutomatic));                            // the newest three
-        Assert.Equal(start.AddDays(5), backups.First(b => b.IsAutomatic).Created);
-        Assert.Single(backups, b => b.Kind == "Manual");                               // manual backups are never pruned
+            var backups = BackupService.GetBackups();
+            Assert.Equal(3, backups.Count(b => b.IsAutomatic));                            // the newest three
+            Assert.Equal(start.AddDays(5), backups.First(b => b.IsAutomatic).Created);
+            Assert.Single(backups, b => b.Kind == "Manual");                               // manual backups are never pruned
 
-        BackupService.Settings.AutomaticBackups = false;
-        Assert.False(BackupService.IsDue(start.AddYears(1)));
-        ResetBackups();
+            BackupService.Settings.AutomaticBackups = false;
+            Assert.False(BackupService.IsDue(start.AddYears(1)));
+        }
+        finally
+        {
+            ResetBackups();
+        }
     }
 
     [Fact]
@@ -66,18 +72,24 @@ public class BackupAndLogTests
     {
         using var db = TestDatabase.Create();
         ResetBackups();
-        BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(5));
-        Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(6)));         // nothing changed since
+        try
+        {
+            BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(5));
+            Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(6)));         // nothing changed since
 
-        ResetBackups();
-        BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(-5));
-        AddSite("Changed Site");
-        Assert.NotNull(BackupService.RunExitBackup(DateTime.Now));
+            ResetBackups();
+            BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(-5));
+            AddSite("Changed Site");
+            Assert.NotNull(BackupService.RunExitBackup(DateTime.Now));
 
-        BackupService.Settings.BackupOnExit = false;
-        AddSite("Changed Again");
-        Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(1)));
-        ResetBackups();
+            BackupService.Settings.BackupOnExit = false;
+            AddSite("Changed Again");
+            Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(1)));
+        }
+        finally
+        {
+            ResetBackups();
+        }
     }
 
     [Fact]
@@ -85,33 +97,39 @@ public class BackupAndLogTests
     {
         using var db = TestDatabase.Create();
         ResetBackups();
-        db.AddSiteAndUnit();
-        var good = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now);
-        var check = BackupService.Validate(good.Path);
-        Assert.True(check.IsValid, check.Message);
-        Assert.Contains("1 sites, 1 units", check.Message);
-
-        var garbage = Path.Combine(TestEnvironment.Root, $"not-a-db {Guid.NewGuid():N}.db");
-        File.WriteAllText(garbage, "this is not a database");
-        Assert.False(BackupService.Validate(garbage).IsValid);
-
-        var empty = Path.Combine(TestEnvironment.Root, $"empty {Guid.NewGuid():N}.db");
-        File.WriteAllBytes(empty, Array.Empty<byte>());
-        Assert.Contains("empty", BackupService.Validate(empty).Message);
-
-        var other = Path.Combine(TestEnvironment.Root, $"other {Guid.NewGuid():N}.db");
-        using (var c = new SqliteConnection($"Data Source={other};Pooling=False"))
+        try
         {
-            c.Open();
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = "CREATE TABLE Something (ID INTEGER)";
-            cmd.ExecuteNonQuery();
-        }
+            db.AddSiteAndUnit();
+            var good = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now);
+            var check = BackupService.Validate(good.Path);
+            Assert.True(check.IsValid, check.Message);
+            Assert.Contains("1 sites, 1 units", check.Message);
 
-        Assert.Contains("isn't an Olympus database", BackupService.Validate(other).Message);
-        Assert.False(BackupService.Validate(Path.Combine(TestEnvironment.Root, "missing.db")).IsValid);
-        Assert.Throws<InvalidOperationException>(() => BackupService.Restore(garbage, DateTime.Now));
-        ResetBackups();
+            var garbage = Path.Combine(TestEnvironment.Root, $"not-a-db {Guid.NewGuid():N}.db");
+            File.WriteAllText(garbage, "this is not a database");
+            Assert.False(BackupService.Validate(garbage).IsValid);
+
+            var empty = Path.Combine(TestEnvironment.Root, $"empty {Guid.NewGuid():N}.db");
+            File.WriteAllBytes(empty, Array.Empty<byte>());
+            Assert.Contains("empty", BackupService.Validate(empty).Message);
+
+            var other = Path.Combine(TestEnvironment.Root, $"other {Guid.NewGuid():N}.db");
+            using (var c = new SqliteConnection($"Data Source={other};Pooling=False"))
+            {
+                c.Open();
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Something (ID INTEGER)";
+                cmd.ExecuteNonQuery();
+            }
+
+            Assert.Contains("isn't an Olympus database", BackupService.Validate(other).Message);
+            Assert.False(BackupService.Validate(Path.Combine(TestEnvironment.Root, "missing.db")).IsValid);
+            Assert.Throws<InvalidOperationException>(() => BackupService.Restore(garbage, DateTime.Now));
+        }
+        finally
+        {
+            ResetBackups();
+        }
     }
 
     // On the UI thread: a restore signs out every open MainViewModel, which updates bound views.
@@ -175,15 +193,21 @@ public class BackupAndLogTests
     public void Backup_settings_are_saved_and_kept_within_limits()
     {
         ResetBackups();
-        BackupService.Settings.KeepCount = 0;
-        BackupService.Settings.IntervalHours = 5000;
-        Assert.True(BackupService.SaveSettings());
-        BackupService.ReloadSettings();
-        Assert.Equal(1, BackupService.Settings.KeepCount);
-        Assert.Equal(24 * 31, BackupService.Settings.IntervalHours);
-        BackupService.Settings.KeepCount = 10;
-        BackupService.Settings.IntervalHours = 24;
-        BackupService.SaveSettings();
+        try
+        {
+            BackupService.Settings.KeepCount = 0;
+            BackupService.Settings.IntervalHours = 5000;
+            Assert.True(BackupService.SaveSettings());
+            BackupService.ReloadSettings();
+            Assert.Equal(1, BackupService.Settings.KeepCount);
+            Assert.Equal(24 * 31, BackupService.Settings.IntervalHours);
+        }
+        finally
+        {
+            BackupService.Settings.KeepCount = 10;
+            BackupService.Settings.IntervalHours = 24;
+            BackupService.SaveSettings();
+        }
     }
 
     [Theory]

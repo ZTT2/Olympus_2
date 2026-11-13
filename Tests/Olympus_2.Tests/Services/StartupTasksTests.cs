@@ -60,6 +60,40 @@ public class StartupTasksTests
         return Db.Query(c, "PRAGMA quick_check", r => r.Str(0) ?? string.Empty).First();
     }
 
+    private static int LoggedCount(string text)
+    {
+        if (!File.Exists(LogService.CurrentFile)) return 0;
+        using var stream = new FileStream(LogService.CurrentFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var content = new StreamReader(stream).ReadToEnd();
+        return content.Split(text).Length - 1;
+    }
+
+    [Fact]
+    public void RunDeferred_never_throws_and_logs_when_the_work_fails()
+    {
+        using var db = TestDatabase.Create();
+        using var aside = new BackupsSetAside();
+        BackupService.Settings.AutomaticBackups = false;
+        StartupTasks.IntegrityProblem = null;
+        var before = LoggedCount("Deferred start-up work failed");
+        var goodPath = GlobalConfig.dbLocation_test;
+        try
+        {
+            GlobalConfig.dbLocation_test = "bad\0path.db";      // not a SqliteException, so the integrity check lets it through
+
+            var ex = Record.Exception(() => StartupTasks.RunDeferred(DateTime.Now));
+
+            Assert.Null(ex);
+        }
+        finally
+        {
+            GlobalConfig.dbLocation_test = goodPath;
+        }
+
+        Assert.Equal(before + 1, LoggedCount("Deferred start-up work failed"));
+        Assert.Null(StartupTasks.IntegrityProblem);
+    }
+
     [Fact]
     public void RunDeferred_reports_a_healthy_database()
     {

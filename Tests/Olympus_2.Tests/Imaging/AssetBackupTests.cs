@@ -120,18 +120,26 @@ public class AssetBackupTests
     {
         using var db = TestDatabase.Create();
         using var sample = new Sample();
+        var original = BackupService.Settings.LastAssetBackup;
         var last = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         BackupService.Settings.LastAssetBackup = last;
-        var missing = Path.Combine(Path.GetTempPath(), "OlympusTests", "no-such-drive-" + Guid.NewGuid().ToString("N"), "Backups");
+        try
+        {
+            var missing = Path.Combine(Path.GetTempPath(), "OlympusTests", "no-such-drive-" + Guid.NewGuid().ToString("N"), "Backups");
 
-        var result = await Run(missing);
+            var result = await Run(missing);
 
-        Assert.False(result.Completed);
-        Assert.Equal(0, result.Copied);
-        Assert.Equal($"The backup folder isn't available: {missing}", Assert.Single(result.Errors));
-        Assert.Equal(last, BackupService.Settings.LastAssetBackup);
-        Assert.False(Directory.Exists(missing));
-        Assert.Contains(AuditTrail.For(AssetBackupService.Entity, "Run"), a => a.NewValue!.Contains("not complete"));
+            Assert.False(result.Completed);
+            Assert.Equal(0, result.Copied);
+            Assert.Equal($"The backup folder isn't available: {missing}", Assert.Single(result.Errors));
+            Assert.Equal(last, BackupService.Settings.LastAssetBackup);
+            Assert.False(Directory.Exists(missing));
+            Assert.Contains(AuditTrail.For(AssetBackupService.Entity, "Run"), a => a.NewValue!.Contains("not complete"));
+        }
+        finally
+        {
+            BackupService.Settings.LastAssetBackup = original;
+        }
     }
 
     [Fact]
@@ -142,15 +150,22 @@ public class AssetBackupTests
         using var dest = new TempFolder();
         // A folder where a file must go: the copy of that one file fails, the rest are copied.
         Directory.CreateDirectory(Target(dest.Path, sample.Files[2]));
+        var original = BackupService.Settings.LastAssetBackup;
         var last = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         BackupService.Settings.LastAssetBackup = last;
+        try
+        {
+            var result = await Run(dest.Path);
 
-        var result = await Run(dest.Path);
-
-        Assert.False(result.Completed);
-        Assert.Contains(result.Errors, e => e.Contains("photo2.jpg"));
-        Assert.True(File.Exists(Target(dest.Path, sample.Files[0])));
-        Assert.Equal(last, BackupService.Settings.LastAssetBackup);
+            Assert.False(result.Completed);
+            Assert.Contains(result.Errors, e => e.Contains("photo2.jpg"));
+            Assert.True(File.Exists(Target(dest.Path, sample.Files[0])));
+            Assert.Equal(last, BackupService.Settings.LastAssetBackup);
+        }
+        finally
+        {
+            BackupService.Settings.LastAssetBackup = original;
+        }
     }
 
     [Fact]

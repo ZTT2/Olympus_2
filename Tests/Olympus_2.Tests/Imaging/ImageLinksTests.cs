@@ -51,7 +51,7 @@ public class ImageLinksTests
         return id;
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void ProtocolFor_a_stamped_session_lists_the_tests_of_its_suite_version()
     {
         using var db = TestDatabase.Create(includeSuites: true);
@@ -68,7 +68,7 @@ public class ImageLinksTests
         Assert.NotEqual(TestProtocolService.For(unit.Modality)!.Tests.Count, protocol.Tests.Count);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void ProtocolFor_a_session_without_a_stamp_gives_the_legacy_protocol()
     {
         using var db = TestDatabase.Create(includeSuites: true);
@@ -80,7 +80,7 @@ public class ImageLinksTests
         Assert.Equal(TestProtocolService.For(unit.Modality)!.Tests.Select(t => t.Id), protocol.Tests.Select(t => t.Id));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public void ProtocolFor_where_suites_are_not_set_up_gives_the_legacy_protocol()
     {
         using var db = TestDatabase.Create();

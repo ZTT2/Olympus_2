@@ -122,7 +122,7 @@ public class ServiceLogAndReportDeliveryTests
 
     // ------------------------------------------------------------------ work states from the database
 
-    [AvaloniaFact]
+    [Fact]
     public void Work_states_are_read_from_the_service_log_and_report_deliveries()
     {
         using var db = TestDatabase.Create();

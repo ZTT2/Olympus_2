@@ -33,20 +33,26 @@ public class VerificationPhotoBackupTests
     {
         using var db = TestDatabase.Create();
         Reset();
-        AddPhoto(5, "a.jpg");
-        AddPhoto(6, "b.png");
-        var staging = VerificationPhotoStore.StagingFolder("open-editor");
-        Directory.CreateDirectory(staging);
-        File.WriteAllBytes(Path.Combine(staging, "c.jpg"), new byte[] { 9 });
+        try
+        {
+            AddPhoto(5, "a.jpg");
+            AddPhoto(6, "b.png");
+            var staging = VerificationPhotoStore.StagingFolder("open-editor");
+            Directory.CreateDirectory(staging);
+            File.WriteAllBytes(Path.Combine(staging, "c.jpg"), new byte[] { 9 });
 
-        var backup = BackupService.CreateBackup(BackupService.ManualPrefix, new DateTime(2026, 11, 7, 10, 0, 0));
-        Assert.True(backup.HasAssets);
-        Assert.EndsWith(" assets.zip", backup.AssetsPath);
-        using (var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath))
-            Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png" },
-                zip.Entries.Select(e => e.FullName).OrderBy(n => n));
-        Assert.Single(BackupService.GetBackups());                                    // the ZIP isn't listed as a backup
-        Reset();
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, new DateTime(2026, 11, 7, 10, 0, 0));
+            Assert.True(backup.HasAssets);
+            Assert.EndsWith(" assets.zip", backup.AssetsPath);
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath))
+                Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png" },
+                    zip.Entries.Select(e => e.FullName).OrderBy(n => n));
+            Assert.Single(BackupService.GetBackups());                                    // the ZIP isn't listed as a backup
+        }
+        finally
+        {
+            Reset();
+        }
     }
 
     [Fact]
@@ -54,18 +60,24 @@ public class VerificationPhotoBackupTests
     {
         using var db = TestDatabase.Create();
         Reset();
-        BackupService.Settings.KeepCount = 1;
-        var bare = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 1));
-        Assert.False(bare.HasAssets);
+        try
+        {
+            BackupService.Settings.KeepCount = 1;
+            var bare = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 1));
+            Assert.False(bare.HasAssets);
 
-        AddPhoto(1, "a.jpg");
-        var old = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 2));
-        var newest = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 3));
-        Assert.True(old.HasAssets);
-        BackupService.Prune();
-        Assert.False(File.Exists(old.AssetsPath));
-        Assert.True(newest.HasAssets);
-        Reset();
+            AddPhoto(1, "a.jpg");
+            var old = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 2));
+            var newest = BackupService.CreateBackup(BackupService.AutomaticPrefix, new DateTime(2026, 11, 3));
+            Assert.True(old.HasAssets);
+            BackupService.Prune();
+            Assert.False(File.Exists(old.AssetsPath));
+            Assert.True(newest.HasAssets);
+        }
+        finally
+        {
+            Reset();
+        }
     }
 
     [AvaloniaFact]
@@ -73,13 +85,41 @@ public class VerificationPhotoBackupTests
     {
         using var db = TestDatabase.Create();
         Reset();
-        var photo = AddPhoto(3, "seam.jpg");
-        var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
-        File.Delete(photo);
+        try
+        {
+            var photo = AddPhoto(3, "seam.jpg");
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+            File.Delete(photo);
 
-        BackupService.Restore(backup.Path, DateTime.Now);
-        Assert.True(File.Exists(photo));
+            BackupService.Restore(backup.Path, DateTime.Now);
+            Assert.True(File.Exists(photo));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Restoring_with_a_corrupt_assets_zip_still_restores_the_database()
+    {
+        using var db = TestDatabase.Create();
         Reset();
+        try
+        {
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+            File.WriteAllText(backup.AssetsPath, "this is not a zip file");
+            Assert.Throws<System.IO.InvalidDataException>(() => BackupService.RestoreAssets(backup.AssetsPath));
+
+            var safety = BackupService.Restore(backup.Path, DateTime.Now);        // the bad ZIP is logged, not thrown
+
+            Assert.True(File.Exists(safety.Path));
+            Assert.Null(StartupTasks.IntegrityProblem);
+        }
+        finally
+        {
+            Reset();
+        }
     }
 
     [Fact]
@@ -87,16 +127,23 @@ public class VerificationPhotoBackupTests
     {
         Reset();
         var zipPath = Path.Combine(TestEnvironment.Root, $"assets_{Guid.NewGuid():N}.zip");
-        using (var zip = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+        try
         {
-            zip.CreateEntry("Shielding/Verifications/9/ok.jpg");
-            zip.CreateEntry("Sites/logo.png");
-            zip.CreateEntry("Shielding/Verifications/../../../escape.txt");
-        }
+            using (var zip = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                zip.CreateEntry("Shielding/Verifications/9/ok.jpg");
+                zip.CreateEntry("Sites/logo.png");
+                zip.CreateEntry("Shielding/Verifications/../../../escape.txt");
+            }
 
-        Assert.Equal(1, BackupService.RestoreAssets(zipPath));
-        Assert.True(File.Exists(Path.Combine(VerificationPhotoStore.FolderFor(9), "ok.jpg")));
-        Assert.False(File.Exists(Path.Combine(GlobalConfig.assetsRoot, "Sites", "logo.png")));
-        Reset();
+            Assert.Equal(1, BackupService.RestoreAssets(zipPath));
+            Assert.True(File.Exists(Path.Combine(VerificationPhotoStore.FolderFor(9), "ok.jpg")));
+            Assert.False(File.Exists(Path.Combine(GlobalConfig.assetsRoot, "Sites", "logo.png")));
+        }
+        finally
+        {
+            File.Delete(zipPath);
+            Reset();
+        }
     }
 }

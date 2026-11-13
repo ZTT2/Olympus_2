@@ -225,62 +225,58 @@ public class CrossTestTests
     private static Dictionary<string, string[]> ChainReadings(int length) =>
         Enumerable.Range(0, length).ToDictionary(i => "t" + i, i => new[] { i == 0 ? "x=4" : "y=1" });
 
-    [Fact]
-    public void Not_performed_passes_on_along_a_chain_and_names_the_marked_test()
+    /// <summary>One propagation case: the suite, its readings, the marked test, the tests that must be passed on to, and the marked test's name.</summary>
+    private static (SuiteTest[] Tests, Dictionary<string, string[]> Values, string Marked, string[] Dependants, string Source) PropagationCase(string name)
     {
-        var tests = new[] { T("a", "{x}", name: "Output A"), T("b", "{test.a.result}", "y", name: "Output B"), T("c", "{test.b.result}", "z", name: "Output C") };
-        var results = RunSuite(tests, Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("c", new[] { "z=1" })), "a");
-        foreach (var id in new[] { "b", "c" })
+        switch (name)
         {
+            case "chain":
+                return (new[] { T("a", "{x}", name: "Output A"), T("b", "{test.a.result}", "y", name: "Output B"), T("c", "{test.b.result}", "z", name: "Output C") },
+                    Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("c", new[] { "z=1" })), "a", new[] { "b", "c" }, "Output A");
+            case "four deep":
+                return (Chain(5), ChainReadings(5), "t0", new[] { "t1", "t2", "t3", "t4" }, "Output 0");
+            case "diamond":
+                return (new[]
+                    {
+                        T("a", "{x}", name: "Output A"),
+                        T("b", "{test.a.result}", "y", name: "Output B"),
+                        T("c", "{test.a.result}", "y", name: "Output C"),
+                        T("d", "{test.b.result} + {test.c.result}", "y", name: "Output D")
+                    },
+                    Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("c", new[] { "y=1" }), ("d", new[] { "y=1" })),
+                    "a", new[] { "b", "c", "d" }, "Output A");
+            case "one marked, one normal":
+                return (new[] { T("a", "{x}", name: "Output A"), T("n", "{x}", name: "Output N"), T("d", "{test.n.result} + {test.a.result}", "y", name: "Output D") },
+                    Readings(("a", new[] { "x=4" }), ("n", new[] { "x=2" }), ("d", new[] { "y=1" })), "a", new[] { "d" }, "Output A");
+            case "read only by a limit":
+                return (new[] { T("a", "{x}", name: "Output A"), T("b", "{y}", "y", max: "{test.a.result}", name: "Output B") },
+                    Readings(("a", new[] { "x=4" })), "a", new[] { "b" }, "Output A");
+            default:
+                throw new ArgumentException("Unknown propagation case: " + name);
+        }
+    }
+
+    [Theory]
+    [InlineData("chain")]
+    [InlineData("four deep")]
+    [InlineData("diamond")]
+    [InlineData("one marked, one normal")]
+    [InlineData("read only by a limit")]
+    public void Not_performed_passes_on_to_every_dependant_and_names_the_marked_test(string name)
+    {
+        var (tests, values, marked, dependants, source) = PropagationCase(name);
+        var results = RunSuite(tests, values, marked);
+
+        foreach (var id in dependants)
+        {
+            Assert.Equal(TestStatus.NotPerformed, results[id].Evaluation.Status);
             Assert.Equal("E307", results[id].Error!.Code);
-            Assert.Equal(TestStatus.NotPerformed, results[id].Evaluation.Status);
-            Assert.Equal("Not performed: needs \"Output A\", which was not performed", results[id].Evaluation.Detail);
-            Assert.Equal("Output A", results[id].PropagatedFrom);
-        }
-
-        Assert.DoesNotContain(results.Values, r => r.TestId != "a" && r.MarkedNotPerformed);
-    }
-
-    [Fact]
-    public void Not_performed_passes_on_through_a_chain_four_deep()
-    {
-        var results = RunSuite(Chain(5), ChainReadings(5), "t0");
-        for (var i = 1; i < 5; i++)
-        {
-            Assert.Equal(TestStatus.NotPerformed, results["t" + i].Evaluation.Status);
-            Assert.Equal("E307", results["t" + i].Error!.Code);
-            Assert.Contains("\"Output 0\"", results["t" + i].Evaluation.Detail);
-            Assert.False(results["t" + i].MarkedNotPerformed);
-        }
-    }
-
-    [Fact]
-    public void Not_performed_passes_on_down_a_diamond_with_two_paths_to_the_marked_test()
-    {
-        var tests = new[]
-        {
-            T("a", "{x}", name: "Output A"),
-            T("b", "{test.a.result}", "y", name: "Output B"),
-            T("c", "{test.a.result}", "y", name: "Output C"),
-            T("d", "{test.b.result} + {test.c.result}", "y", name: "Output D")
-        };
-        var values = Readings(("a", new[] { "x=4" }), ("b", new[] { "y=1" }), ("c", new[] { "y=1" }), ("d", new[] { "y=1" }));
-        var results = RunSuite(tests, values, "a");
-        foreach (var id in new[] { "b", "c", "d" })
-        {
-            Assert.Equal(TestStatus.NotPerformed, results[id].Evaluation.Status);
-            Assert.Equal("Output A", results[id].PropagatedFrom);
+            Assert.Contains($"\"{source}\"", results[id].Evaluation.Detail);
+            Assert.Equal(source, results[id].PropagatedFrom);
             Assert.False(results[id].MarkedNotPerformed);
         }
-    }
 
-    [Fact]
-    public void A_dependant_that_reads_one_marked_and_one_normal_test_is_not_performed()
-    {
-        var tests = new[] { T("a", "{x}", name: "Output A"), T("n", "{x}", name: "Output N"), T("d", "{test.n.result} + {test.a.result}", "y", name: "Output D") };
-        var results = RunSuite(tests, Readings(("a", new[] { "x=4" }), ("n", new[] { "x=2" }), ("d", new[] { "y=1" })), "a");
-        Assert.Equal(TestStatus.NotPerformed, results["d"].Evaluation.Status);
-        Assert.Equal("Output A", results["d"].PropagatedFrom);
+        Assert.DoesNotContain(results.Values, r => r.TestId != marked && r.MarkedNotPerformed);
     }
 
     [Fact]
@@ -317,15 +313,6 @@ public class CrossTestTests
         Assert.Equal(TestStatus.Incomplete, results["b"].Evaluation.Status);
         Assert.Equal("E301", results["b"].Error!.Code);
         Assert.Null(results["b"].PropagatedFrom);
-    }
-
-    [Fact]
-    public void A_not_performed_test_read_only_by_a_limit_makes_the_dependant_not_performed()
-    {
-        var tests = new[] { T("a", "{x}", name: "Output A"), T("b", "{y}", "y", max: "{test.a.result}", name: "Output B") };
-        var results = RunSuite(tests, Readings(("a", new[] { "x=4" })), "a");
-        Assert.Equal(TestStatus.NotPerformed, results["b"].Evaluation.Status);
-        Assert.Equal("Output A", results["b"].PropagatedFrom);
     }
 
     [Fact]
