@@ -968,9 +968,12 @@
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
     </Style>
+    <!-- Input page cells: numbers centred and at body size, in a box no wider than the numbers need -->
     <Style Selector="TextBox.PageCell">
         <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
     <Style Selector="TextBox.PageCell.Error, TextBox.PageCell.Draft">
         <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
@@ -978,10 +981,35 @@
     <Style Selector="TextBox.PageCell.Ambiguous">
         <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
     </Style>
-    <Style Selector="TextBlock.PageCalculated, TextBlock.PageRowLabel">
+    <Style Selector="TextBlock.PageCalculated">
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="MinWidth" Value="{DynamicResource PageCellMinWidth}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <!-- Row labels of an input page table ("40 kVp", "Value"): readable size and colour, centred on their row -->
+    <Style Selector="TextBlock.PageRowLabel">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="MinWidth" Value="{DynamicResource PageRowLabelWidth}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Column titles of an input page table: centred over their cells, wrapping as far as they need -->
+    <Style Selector="TextBlock.PageColumnTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.PageColumnUnit">
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="Border.PageNote">
         <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />

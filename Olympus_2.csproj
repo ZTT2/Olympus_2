@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
@@ -8,8 +8,8 @@
         <ApplicationIcon>Assets\Icons\Olympus Icon.ico</ApplicationIcon>
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
-        <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.3.1</Version>
+        <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md Â§0c). -->
+        <Version>2.3.2</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -27,7 +27,7 @@
         <EmbeddedResource Include="TestProtocols\*.json" LogicalName="TestProtocols.%(Filename)%(Extension)" />
         <!-- Test report template layouts (Standard), read by ReportTemplateManager. -->
         <EmbeddedResource Include="ReportTemplates\*.json" LogicalName="ReportTemplates.%(Filename)%(Extension)" />
-        <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->
+        <!-- Built-in colour themes (Settings â€º Appearance); the data folder's Themes folder can add more. -->
         <EmbeddedResource Include="Themes\*.json" LogicalName="Themes.%(Filename)%(Extension)" />
         <!-- The formula-language guide, shown in the Test Designer and used by the guide-driven tests. -->
         <EmbeddedResource Include="docs\formula-language.md" LogicalName="Docs.formula-language.md" />

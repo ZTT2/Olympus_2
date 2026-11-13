@@ -73,9 +73,9 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="suite:PageColumn">
-                                                <StackPanel Width="{DynamicResource PageCellMinWidth}" Classes="GapRightSm">
-                                                    <TextBlock Classes="FieldLabel" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding Label}" Text="{Binding Label}" />
-                                                    <TextBlock Classes="Hint" Text="{Binding Unit}" />
+                                                <StackPanel Width="{DynamicResource PageCellMinWidth}" Classes="GapRightSm" VerticalAlignment="Bottom">
+                                                    <TextBlock Classes="PageColumnTitle" Text="{Binding Label}" />
+                                                    <TextBlock Classes="PageColumnUnit" Text="{Binding Unit}" />
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

@@ -44,7 +44,9 @@ public class InputPageEntryViewTests
             Assert.Equal(2, borders.Count);
             Assert.All(borders, b => { Assert.NotNull(b.Background); Assert.True(b.Padding.Left > 0); });
             var reading = view.GetVisualDescendants().OfType<TextBox>().First(b => b.Classes.Contains("PageCell"));
-            Assert.Equal(140, reading.MinWidth);
+            Assert.True(view.TryFindResource("PageCellMinWidth", out var width));
+            Assert.Equal((double)width!, reading.MinWidth);
+            Assert.Equal(Avalonia.Media.TextAlignment.Center, reading.TextAlignment);
             var calculated = view.GetVisualDescendants().OfType<TextBlock>().First(b => b.Classes.Contains("PageCalculated"));
             Assert.False(calculated.Focusable);
             vm.Tables[0].PasteText("12\tB\tSample\n13\tA\tOther", 1, 1);
