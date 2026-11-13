@@ -365,13 +365,26 @@ public partial class QcCheckEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _nameError;
+    [ObservableProperty] private string? _lowLimitError;
+    [ObservableProperty] private string? _highLimitError;
+
+    partial void OnNameChanged(string? value) => NameError = null;
+    partial void OnLowTextChanged(string? value) => LowLimitError = null;
+    partial void OnHighTextChanged(string? value) => HighLimitError = null;
+
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = null;
-        if (!Limit(LowText, out var low) || !Limit(HighText, out var high))
+        ValidationMessage = NameError = LowLimitError = HighLimitError = null;
+        var lowIsNumber = Limit(LowText, out var low);
+        var highIsNumber = Limit(HighText, out var high);
+        if (!lowIsNumber || !highIsNumber)
         {
             ValidationMessage = "Limits must be numbers (or left empty).";
+            if (!lowIsNumber) LowLimitError = ValidationMessage;
+            if (!highIsNumber) HighLimitError = ValidationMessage;
             return;
         }
 
@@ -383,6 +396,9 @@ public partial class QcCheckEditorViewModel : ViewModelBase
         if (QualityControl.Problem(_check) is { } problem)
         {
             ValidationMessage = problem;
+            // The field the problem is about, in QualityControl.Problem's order (name, frequency, limits).
+            if (string.IsNullOrWhiteSpace(_check.Name)) NameError = problem;
+            else if (QcCheck.Frequencies.Contains(_check.Frequency) && low > high) LowLimitError = problem;
             return;
         }
 

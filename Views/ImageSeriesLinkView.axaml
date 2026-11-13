@@ -3,68 +3,63 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
-             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="560"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="560"
              x:Class="Olympus_2.Views.ImageSeriesLinkView"
-             x:DataType="vm:ImageSeriesLinkViewModel">
-    <shadUi:Card Width="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+             x:DataType="vm:ImageSeriesLinkViewModel"
+             controls:DialogKeys.SaveCommand="{Binding LinkCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle Content="Add from unit library" />
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap" Text="Test series saved to this unit that aren't linked to a test yet." />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="Add from unit library"
+                                   Lead="Test series saved to this unit that aren't linked to a test yet."
+                                   CloseCommand="{Binding CancelCommand}" />
         </shadUi:Card.Header>
 
-        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceMd}" Margin="0,16,0,0">
-            <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding HasNoCandidates}">
-                <LucideIcon Kind="Layers" />
-                <TextBlock Text="No unlinked image series" />
-                <TextBlock Classes="Hint" Text="Series saved to this unit appear here until they are linked to a test." />
-            </StackPanel>
-            <ListBox Grid.Row="0" MaxHeight="220" ItemsSource="{Binding Candidates}" SelectedItem="{Binding Selected}"
-                     IsVisible="{Binding !HasNoCandidates}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="img:ImageSeries">
-                        <StackPanel>
-                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding ScanSetting}" />
-                            <TextBlock Classes="Hint">
-                                <TextBlock.Text>
-                                    <MultiBinding StringFormat="{}{0:yyyy-MM-dd} · {1} images · {2}">
-                                        <Binding Path="CreatedAt" />
-                                        <Binding Path="ImageCount" />
-                                        <Binding Path="SizeText" />
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Grid.Row="1" Classes="GroupLabel" Text="TESTS THESE IMAGES BELONG TO (OPTIONAL)" />
-            <ScrollViewer Grid.Row="2" MaxHeight="200">
-                <ItemsControl ItemsSource="{Binding Tests}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SelectableTest">
-                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding HasNoCandidates}">
+                    <LucideIcon Kind="Layers" />
+                    <TextBlock Text="No unlinked image series" />
+                    <TextBlock Classes="Hint" Text="Series saved to this unit appear here until they are linked to a test." />
+                </StackPanel>
+                <ListBox Grid.Row="0" MaxHeight="{DynamicResource ListHeightMd}" ItemsSource="{Binding Candidates}" SelectedItem="{Binding Selected}"
+                         IsVisible="{Binding !HasNoCandidates}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="img:ImageSeries">
+                            <StackPanel>
+                                <TextBlock Classes="ItemTitle" Text="{Binding ScanSetting}" />
+                                <TextBlock Classes="Hint">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0:yyyy-MM-dd} · {1} images · {2}">
+                                            <Binding Path="CreatedAt" />
+                                            <Binding Path="ImageCount" />
+                                            <Binding Path="SizeText" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </StackPanel>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Grid>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" Classes="GroupLabel" Text="TESTS THESE IMAGES BELONG TO (OPTIONAL)" />
+                <ScrollViewer Grid.Row="2" MaxHeight="{DynamicResource ListHeightMd}">
+                    <ItemsControl ItemsSource="{Binding Tests}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SelectableTest">
+                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-                <Button Classes="Primary" Command="{Binding LinkCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Layers" />
-                        <TextBlock Text="Link" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Link" PrimaryIcon="Layers" PrimaryCommand="{Binding LinkCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

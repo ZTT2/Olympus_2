@@ -3,61 +3,55 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
              x:Class="Olympus_2.Views.ServiceCallEditorView"
-             x:DataType="vm:ServiceCallEditorViewModel">
+             x:DataType="vm:ServiceCallEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle Content="{Binding DialogTitle}" />
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap" Text="{Binding Subtitle}" />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
-                      HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="DETAILS" />
                 <Grid ColumnDefinitions="2*,*,*" RowDefinitions="Auto,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-                    <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Vendor *"
-                             PlaceholderText="e.g. Siemens Healthineers" Text="{Binding Vendor}" />
-                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Opened *" />
-                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding OpenedDate}" />
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Vendor *" PlaceholderText="e.g. Siemens Healthineers" Text="{Binding Vendor}"
+                                 Classes.Error="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding VendorError}"
+                                   IsVisible="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="4">
-                        <TextBlock Classes="FieldLabel" Text="Closed" />
-                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ClosedDate}" />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="FieldLabel Stacked" Text="Opened *" />
+                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding OpenedDate}"
+                                            Classes.Error="{Binding OpenedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding OpenedDateError}"
+                                   IsVisible="{Binding OpenedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="FieldLabel Stacked" Text="Closed" />
+                        <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ClosedDate}"
+                                            Classes.Error="{Binding ClosedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding ClosedDateError}"
+                                   IsVisible="{Binding ClosedDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Description"
-                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="The fault and what the vendor did" Text="{Binding Description}" />
                 </Grid>
             </StackPanel>
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding SaveCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Check" />
-                        <TextBlock Text="{Binding SaveText}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

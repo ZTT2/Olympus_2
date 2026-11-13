@@ -71,6 +71,25 @@
     <Style Selector="shadUi|CardDescription">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     </Style>
+    <!-- ShadUI's confirm dialog (its internal SimpleDialog: "Exit Olympus?", the Delete confirmations) sets the font size
+         of its title (18) and message (14, on 20 px lines) on the TextBlocks of its template. A template value beats a
+         plain style, so these selectors end in :nth-child, which makes them style triggers. The path runs through the
+         dialog host's container to a templated control whose own template is a StackPanel of TextBlocks: Olympus's
+         dialog views are UserControls, whose content is not part of their template, so they are not matched. -->
+    <Style Selector="shadUi|DialogHost /template/ ContentControl#PART_DialogContainer > :is(TemplatedControl) /template/ StackPanel > TextBlock:nth-child(1)">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+    </Style>
+    <Style Selector="shadUi|DialogHost /template/ ContentControl#PART_DialogContainer > :is(TemplatedControl) /template/ StackPanel > TextBlock:nth-child(2)">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="LineHeight" Value="{DynamicResource LineHeightBody}" />
+    </Style>
+    <!-- A dialog with a DialogHeader has its own Close button and Esc key (DialogKeys): the header gives the host the
+         class HasDialogHeader, which hides ShadUI's small X and disables its Escape hot key (Controls/DialogHeader.cs).
+         The X's visibility is a template binding, so the class (a style trigger) is what lets this setter win. -->
+    <Style Selector="shadUi|DialogHost.HasDialogHeader /template/ Button#PART_CloseButton">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="IsEnabled" Value="False" />
+    </Style>
     <Style Selector="ComboBox, ComboBoxItem, ListBoxItem, MenuItem, CheckBox, RadioButton, TabItem, NumericUpDown, ToolTip">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
@@ -286,6 +305,13 @@
     <Style Selector="TextBox.Error">
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
     </Style>
+    <!-- The same for an auto-complete box and a date picker (ShadUI draws their edge from the control's BorderBrush) -->
+    <Style Selector="AutoCompleteBox.Error">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="CalendarDatePicker.Error">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+    </Style>
 
     <!-- KeyChip: a keyboard shortcut key, e.g. Ctrl+S -->
     <Style Selector="Border.KeyChip">
@@ -299,6 +325,74 @@
     <Style Selector="Border.KeyChip > TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+    </Style>
+
+    <!-- ===== Dialogs =====
+         The anatomy (header, scrolling body, footer, keys, validation) is the checklist in Controls/DialogFooter.cs. -->
+    <!-- The lead sentence under a dialog's title -->
+    <Style Selector=":is(TextBlock).DialogLead">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Dialog header: title, lead, "* required" legend, and an icon-only Close button (tooltip "Close") -->
+    <Style Selector="controls|DialogHeader">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:DialogHeader">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Name="PART_Title" Classes="DialogTitle" TextWrapping="Wrap" Text="{TemplateBinding Title}" />
+                        <TextBlock Name="PART_Lead" Classes="DialogLead" Text="{TemplateBinding Lead}"
+                                   IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Name="PART_RequiredLegend" Classes="Hint" Text="* required"
+                                   IsVisible="{TemplateBinding ShowRequiredLegend}" />
+                    </StackPanel>
+                    <Button Name="PART_CloseButton" Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top"
+                            ToolTip.Tip="Close" Command="{TemplateBinding CloseCommand}">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <!-- Dialog footer: message on the left; key hints; Cancel (Outline) then the one Primary button, the default
+         button. Without a PrimaryCommand (a viewer) the Primary button and its Ctrl+S hint are hidden. -->
+    <Style Selector="controls|DialogFooter">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:DialogFooter">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBlock Name="PART_Message" Grid.Column="0" Classes="ErrorText" Text="{TemplateBinding Message}"
+                               IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Name="PART_KeyHints" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                Spacing="{DynamicResource SpaceMd}" IsVisible="{TemplateBinding ShowKeyHints}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                    IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Border Classes="KeyChip"><TextBlock Text="Ctrl+S" /></Border>
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{TemplateBinding PrimaryText}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Border Classes="KeyChip"><TextBlock Text="Esc" /></Border>
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{TemplateBinding CancelText}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Name="PART_CancelButton" Classes="Outline" Command="{TemplateBinding CancelCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="{TemplateBinding CancelText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Name="PART_PrimaryButton" Classes="Primary" IsDefault="True" Command="{TemplateBinding PrimaryCommand}"
+                                IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />
+                                <TextBlock Text="{TemplateBinding PrimaryText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
     </Style>
 
     <!-- EmptyState: centred message for a list or panel with nothing in it: muted icon, a one-line title (the first

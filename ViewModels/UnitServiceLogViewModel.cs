@@ -188,25 +188,34 @@ public partial class ServiceCallEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _openedDateError;
+    [ObservableProperty] private string? _vendorError;
+    [ObservableProperty] private string? _closedDateError;
+
+    partial void OnOpenedDateChanged(DateTime? value) => OpenedDateError = null;
+    partial void OnVendorChanged(string? value) => VendorError = null;
+    partial void OnClosedDateChanged(DateTime? value) => ClosedDateError = null;
+
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = null;
+        ValidationMessage = OpenedDateError = VendorError = ClosedDateError = null;
         if (OpenedDate is not { } opened)
         {
-            ValidationMessage = "Enter the opened date.";
+            ValidationMessage = OpenedDateError = "Enter the opened date.";
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Vendor))
         {
-            ValidationMessage = "Enter the vendor.";
+            ValidationMessage = VendorError = "Enter the vendor.";
             return;
         }
 
         if (ClosedDate is { } closed && closed.Date < opened.Date)
         {
-            ValidationMessage = "The closed date can't be before the opened date.";
+            ValidationMessage = ClosedDateError = "The closed date can't be before the opened date.";
             return;
         }
 

@@ -36,15 +36,20 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private string? _validationMessage;
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _scanSettingError;
+
+    partial void OnScanSettingChanged(string value) => ScanSettingError = null;
+
     public bool Saved { get; private set; }
 
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = null;
+        ValidationMessage = ScanSettingError = null;
         if (string.IsNullOrWhiteSpace(ScanSetting))
         {
-            ValidationMessage = "Enter a scan setting.";
+            ValidationMessage = ScanSettingError = "Enter a scan setting.";
             return;
         }
         try

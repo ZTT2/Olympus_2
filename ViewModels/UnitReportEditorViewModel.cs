@@ -51,6 +51,13 @@ public partial class UnitReportEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _fileError;
+    [ObservableProperty] private string? _titleError;
+
+    partial void OnFileChanged(string? value) => FileError = null;
+    partial void OnTitleChanged(string? value) => TitleError = null;
+
     public UnitReport? Result { get; private set; }
 
     /// <summary>Uses a file chosen outside the picker (tests, drag and drop).</summary>
@@ -81,10 +88,10 @@ public partial class UnitReportEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = null;
+        ValidationMessage = FileError = TitleError = null;
         if (File is null)
         {
-            ValidationMessage = "Choose the report file.";
+            ValidationMessage = FileError = "Choose the report file.";
             return;
         }
 
@@ -98,7 +105,12 @@ public partial class UnitReportEditorViewModel : ViewModelBase
         };
 
         ValidationMessage = Attempt(() => UnitReportManager.AddReport(report, File), "Could not add the report.");
-        if (ValidationMessage is not null) return;
+        if (ValidationMessage is not null)
+        {
+            // AddReport refuses a blank title first ("Enter a title for the report."): show it under the title too.
+            if (string.IsNullOrWhiteSpace(report.Title)) TitleError = ValidationMessage;
+            return;
+        }
 
         Result = report;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
